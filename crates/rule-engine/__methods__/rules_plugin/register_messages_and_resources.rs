@@ -4,6 +4,7 @@ use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::effects;
 use crate::events;
+use crate::legality;
 use crate::rules::traits::event_registration_ext::EventRegistrationExt;
 use crate::rules::traits::hook_event_registration_ext::HookEventRegistrationExt;
 use crate::stack;
@@ -49,6 +50,7 @@ pub fn register_messages_and_resources(app: &mut App) {
         .add_message::<turns::MulligansComplete>()
         .add_message::<turns::TurnStarted>();
     app.init_resource::<actions::PendingChoice>();
+    app.world_mut().spawn(legality::Ruleset::default());
     app.init_resource::<actions::LegalActions>();
     app.init_resource::<actions::AskQueue>();
     app.init_resource::<turns::CombatDamageParticipants>();
@@ -62,6 +64,7 @@ mod tests {
     use bevy::prelude::{App, Messages};
 
     use crate::actions;
+    use crate::legality;
     use crate::turns;
 
     use super::register_messages_and_resources;
@@ -73,5 +76,7 @@ mod tests {
         assert!(app.world().get_resource::<Messages<actions::PlayerAction>>().is_some());
         assert!(app.world().get_resource::<Messages<turns::StepStarted>>().is_some());
         assert!(app.world().get_resource::<actions::PendingChoice>().is_some());
+        let mut singletons = app.world_mut().query::<&legality::Ruleset>();
+        assert_eq!(singletons.iter(app.world()).count(), 1);
     }
 }

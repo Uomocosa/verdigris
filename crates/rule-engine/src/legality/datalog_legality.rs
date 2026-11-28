@@ -59,6 +59,9 @@ impl DatalogLegality {
         player: players::PlayerId,
     ) {
     }
+    pub(crate) fn registry_base<E: vocabulary::rules::traits::event::Event>() -> Vec<frogmyr::Rule>
+    {
+    }
     pub(crate) fn registry_rules<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
         event: &E,
@@ -228,6 +231,7 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(*legality::DatalogLegality::VIOLATES, "violates");
+        assert_eq!(*legality::DatalogLegality::PLAY_CANDIDATE, "play_candidate");
         assert_eq!(*legality::DatalogLegality::PLAY_CANDIDATE, "play_candidate");
         assert_eq!(*legality::DatalogLegality::HAS, "has");
         assert_eq!(legality::DatalogLegality::CREATURE, "creature");

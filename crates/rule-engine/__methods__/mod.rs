@@ -33,6 +33,7 @@ pub mod priority;
 pub mod rule_registry;
 pub mod rules;
 pub mod rules_plugin;
+pub mod ruleset;
 pub mod targeting;
 #[cfg(feature = "testing")]
 pub mod test_card;

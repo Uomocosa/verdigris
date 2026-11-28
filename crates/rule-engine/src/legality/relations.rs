@@ -21,6 +21,9 @@ relations! {
     waived(Sym, Value, Value, Sym);
     added(Value, Value, Sym);
     violates(Sym, Value, Value, Sym);
+    source(Entity);
+    controller(Entity, Entity);
+    opponent(Entity, Entity);
     holds_0(Value, Value);
     holds_1(Value, Value);
     holds_2(Value, Value);
@@ -100,6 +103,18 @@ mod tests {
     fn test_usage() {
         super::__frogmyr_relation_object!(1);
         assert_eq!(object(7), (Rel("object"), vec![Value::Entity(7)]));
+        super::__frogmyr_relation_source!(1);
+        assert_eq!(source(7), (Rel("source"), vec![Value::Entity(7)]));
+        super::__frogmyr_relation_controller!(2);
+        assert_eq!(
+            controller(7, 8),
+            (Rel("controller"), vec![Value::Entity(7), Value::Entity(8)])
+        );
+        super::__frogmyr_relation_opponent!(2);
+        assert_eq!(
+            opponent(7, 8),
+            (Rel("opponent"), vec![Value::Entity(7), Value::Entity(8)])
+        );
         super::__frogmyr_relation_candidate!(3);
         assert_eq!(
             candidate("s", DUMMY, DUMMY),

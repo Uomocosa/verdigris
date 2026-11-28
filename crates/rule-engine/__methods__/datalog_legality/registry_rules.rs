@@ -1,6 +1,4 @@
-use crate::events;
 use crate::legality;
-use crate::legality_rules;
 use crate::rules;
 use frogmyr::Atom;
 use frogmyr::Rule;
@@ -15,20 +13,11 @@ pub fn registry_rules<E: Event>(
     program_rules: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<bool, legality::TranslationError> {
-    if E::ID == events::Play::ID {
-        program_rules.extend(legality_rules::r305_1_play::r305_1_play());
-        program_rules.extend(legality_rules::r305_2_land_plays::r305_2_land_plays());
-        program_rules.extend(legality_rules::r305_3_own_turn::r305_3_own_turn());
-    } else if E::ID == events::Cast::ID {
-        program_rules.extend(legality_rules::r601_2a_cast::r601_2a_cast());
-    } else if E::ID == events::Attack::ID {
-        program_rules
-            .extend(legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers());
-    } else if E::ID == events::DeclareBlocker::ID {
-        program_rules.extend(legality_rules::r509_1a_declare_blockers::r509_1a_declare_blockers());
-    } else {
+    let base = legality::DatalogLegality::registry_base::<E>();
+    if base.is_empty() {
         return Ok(false);
     }
+    program_rules.extend(base);
     for restriction in E::restrictions() {
         if !restriction.unwaivable {
             legality::DatalogLegality::waiver_rules(
