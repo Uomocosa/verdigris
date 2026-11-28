@@ -1,6 +1,7 @@
 use crate::events;
-use bevy::prelude::{Commands, Has, MessageReader, Query, ResMut};
+use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, ResMut};
 
+use crate::Did;
 use crate::GRAVEYARD;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
@@ -12,6 +13,7 @@ use crate::zones;
 /// spell that’s finished resolving. Each player’s graveyard starts out empty.
 pub fn r404_1_put_into_graveyard(
     mut proceeds: MessageReader<Resolve<events::PutIntoGraveyard>>,
+    mut did_graveyards: MessageWriter<Did<events::PutIntoGraveyard>>,
     mut commands: Commands,
     mut state_based_actions_performed: ResMut<StateBasedActionsPerformed>,
     cards: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
@@ -32,6 +34,7 @@ pub fn r404_1_put_into_graveyard(
             has_token.then_some(cards::Token),
             graveyard,
         );
+        did_graveyards.write(Did(**event));
         **state_based_actions_performed = true;
     }
 }
