@@ -11,7 +11,7 @@ pub const RULE_OF_LAW: testing::Card = testing::Card {
     name: testing::TestCardName("Rule of Law"),
     definition: || {
         card! {
-            cards::CardDefinition::from_enchantment("Rule of Law", cost![3, W]);
+            cards::CardDefinition::from_enchantment("Rule of Law", cost![2, W]);
             statics::all(PLAYER).restriction::<events::Cast>(
                 events::Cast::CASTER,
                 rules::RestrictionId("rule-of-law/one-spell"),

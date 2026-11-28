@@ -103,6 +103,7 @@ mod tests {
                 spell: bolt_2.into()
             })
         );
+        game.assert_legal_actions_agree()?;
         Ok(())
     }
 
