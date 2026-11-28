@@ -33,6 +33,10 @@ pub fn turn_facts(answers: &rules::Rules, facts: &mut Facts) {
             vec![Value::Entity(state.turn.active.to_bits())],
         );
         let _ = facts.add(
+            legality::DatalogLegality::TURN_NUMBER,
+            vec![Value::Int(i64::from(state.turn.number))],
+        );
+        let _ = facts.add(
             legality::DatalogLegality::STEP,
             vec![Value::Sym(step_name(state.turn.step))],
         );
@@ -79,6 +83,7 @@ mod tests {
                 &legality::DatalogLegality::ACTIVE,
                 &[Value::Entity(players::PlayerId(*p1).to_bits())]
             ));
+            assert!(facts.contains(&legality::DatalogLegality::TURN_NUMBER, &[Value::Int(1)]));
             assert!(facts.contains(
                 &legality::DatalogLegality::PRIORITY,
                 &[Value::Entity(players::PlayerId(*p2).to_bits())]

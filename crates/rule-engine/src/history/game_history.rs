@@ -6,7 +6,7 @@ use crate::rules;
 
 #[derive(Component, Debug, Clone, Default, PartialEq, Eq)]
 pub struct GameHistory {
-    pub(crate) next_seq: u64,
+    pub(crate) next_seq: u32,
     pub(crate) happened_rows: Vec<history::HappenedRow>,
     pub(crate) was_rows: Vec<history::WasRow>,
 }
@@ -18,7 +18,7 @@ impl GameHistory {
         turn: u32,
         event: rules::EventId,
         args: &[(rules::ArgId, rules::ArgValue)],
-    ) -> u64 {
+    ) -> u32 {
     }
 }
 

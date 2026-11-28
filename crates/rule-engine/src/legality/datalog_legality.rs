@@ -93,6 +93,12 @@ impl DatalogLegality {
     ) {
     }
     pub(crate) fn turn_facts(answers: &rules::Rules, facts: &mut Facts) {}
+    pub(crate) fn history_facts(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+    }
     pub(crate) fn stack_facts(
         answers: &rules::Rules,
         facts: &mut Facts,
@@ -228,6 +234,14 @@ impl DatalogLegality {
     pub(crate) const SOURCE: Rel = Rel("source");
     pub(crate) const CONTROLLER: Rel = Rel("controller");
     pub(crate) const OPPONENT: Rel = Rel("opponent");
+    pub(crate) const HAPPENED: Rel = Rel("happened");
+    pub(crate) const WAS: Rel = Rel("was");
+    pub(crate) const TURN_NUMBER: Rel = Rel("turn_number");
+    pub(crate) const DID_CAST: Rel = Rel("did_cast");
+    pub(crate) const DID_PLAY: Rel = Rel("did_play");
+    pub(crate) const DID_ATTACK: Rel = Rel("did_attack");
+    pub(crate) const DID_DECLARE_BLOCKER: Rel = Rel("did_declare_blocker");
+    pub(crate) const DID_PUT_INTO_GRAVEYARD: Rel = Rel("did_put_into_graveyard");
     pub(crate) const HAS_KEYWORD: Rel = Rel("has_keyword");
     pub(crate) const CHARACTERISTIC: Rel = Rel("characteristic");
     pub(crate) const POINTS_TO: Rel = Rel("points_to");

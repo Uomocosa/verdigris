@@ -44,6 +44,7 @@ pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts
     }
     legality::DatalogLegality::turn_facts(answers, &mut facts);
     legality::DatalogLegality::stack_facts(answers, &mut facts, &players_in_game);
+    legality::DatalogLegality::history_facts(answers, viewer, &mut facts);
     for entity in &visible {
         for player in &players_in_game {
             legality::DatalogLegality::pair_facts(answers, &mut facts, *entity, *player);

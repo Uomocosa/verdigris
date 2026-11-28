@@ -6,7 +6,7 @@ pub fn record(
     turn: u32,
     event: rules::EventId,
     args: &[(rules::ArgId, rules::ArgValue)],
-) -> u64 {
+) -> u32 {
     let seq = history.next_seq;
     history.next_seq = history.next_seq.wrapping_add(1);
     for (arg, value) in args {
