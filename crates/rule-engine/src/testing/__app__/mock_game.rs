@@ -107,19 +107,9 @@ impl MockGame {
         }
     }
 
-    pub fn act(&mut self, player: impl Into<Entity>, action: actions::Action) {
-        let player = players::PlayerId(player.into());
-        let _ = self.app.world_mut().write_message(actions::PlayerAction { player, action });
-        self.app.update();
-    }
-
     pub fn pass_priority(&mut self) {
         let player = self.priority().holder.unwrap_or_else(|| self.turn().active);
-        let _ = self.app.world_mut().write_message(actions::PlayerAction {
-            player,
-            action: actions::Action::PassPriority,
-        });
-        self.app.update();
+        self.act(*player, actions::Action::PassPriority);
     }
 
     pub fn pass_priority_all(&mut self) {
@@ -141,6 +131,8 @@ impl MockGame {
 impl MockGame {
     #[must_use]
     pub fn p(&self, seat: usize) -> testing::TestPlayer {}
+
+    pub fn act(&mut self, player: impl Into<Entity>, action: actions::Action) {}
 
     #[must_use]
     pub fn stack(&self) -> testing::CardsInZone {}
@@ -182,6 +174,8 @@ impl MockGame {
     }
 
     pub fn assert_legal_actions_agree(&mut self) -> testing::TestResult {}
+
+    pub fn check_datalog_legality_agrees(&mut self) -> testing::TestResult {}
 }
 
 #[atomic_delegates]
@@ -198,6 +192,8 @@ impl MockGame {
     pub(crate) fn rejection_count(&self) -> usize {}
 
     pub(crate) fn check_pick_previews(&mut self, disagreements: &mut Vec<String>) {}
+
+    pub(crate) fn propagate_datalog_disagreement(&mut self) -> Result<(), testing::PlayError> {}
 }
 
 impl MockGame {
@@ -417,14 +413,6 @@ mod tests {
         let (mut game, [p1, ..]) = MockGame::new([P1, P2]);
         assert!(game.player(p1).cards_in(HAND).has_no(LIGHTNING_BOLT));
         assert!(game.target_choice().is_none());
-        assert!(game.last_rejection().is_none());
-    }
-
-    #[test]
-    fn act_and_pass_priority_advance_the_app() {
-        let (mut game, [p1, ..]) = MockGame::new([P1, P2]);
-        game.act(p1, actions::Action::PassPriority);
-        game.pass_priority_all();
         assert!(game.last_rejection().is_none());
     }
 }

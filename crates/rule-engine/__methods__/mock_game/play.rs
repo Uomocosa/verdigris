@@ -11,6 +11,7 @@ pub fn play(
 ) -> Result<(), testing::PlayError> {
     let mut auto_passes: Vec<testing::ActiveAutoPass> = Vec::new();
     let mut budget = testing::PassBudget::of(MAX_PASSES_PER_PLAY);
+    game.propagate_datalog_disagreement()?;
     for (index, step) in actions.into_iter().flat_map(|action| action.steps).enumerate() {
         match &step {
             testing::PlayStep::Act(player, action) => {
@@ -107,7 +108,7 @@ pub fn play(
             budget.record_pass()?;
         }
     }
-    Ok(())
+    game.propagate_datalog_disagreement()
 }
 
 #[cfg(test)]

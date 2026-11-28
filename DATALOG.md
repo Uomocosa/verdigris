@@ -1,7 +1,8 @@
 # verdigris-datalog — experiment branch
 
-Status: **placeholder** (2026-11-27). Specifics are decided after two fixes land on
-`refactor/keywords-as-abilities` (per-element waivers, Filter-based choice candidates).
+Status: Level 2 legality oracle wired into every MockGame action (2026-11-28) —
+`check_datalog_legality_agrees` compares the Play/Cast/Attack/Block Datalog answers with
+`Rules::legality` after each `act`, and `play` fails the test on the first disagreement.
 
 ## What this branch is for
 

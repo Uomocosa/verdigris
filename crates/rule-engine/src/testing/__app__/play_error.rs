@@ -17,6 +17,8 @@ pub enum PlayError {
         card: Entity,
         count: usize,
     },
+    #[error("datalog legality disagrees with the engine:\n{0}")]
+    OracleDisagreement(String),
     #[error("game stalled: too many passes without progress")]
     Stalled,
 }
@@ -26,7 +28,7 @@ impl PlayError {
     pub const fn rejection(&self) -> Option<&actions::Rejected> {
         match self {
             Self::Rejected { rejection, .. } => Some(rejection),
-            Self::AmbiguousAbility { .. } | Self::Stalled => None,
+            Self::AmbiguousAbility { .. } | Self::Stalled | Self::OracleDisagreement(_) => None,
         }
     }
 }
