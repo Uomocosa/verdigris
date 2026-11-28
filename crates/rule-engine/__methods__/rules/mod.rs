@@ -1,3 +1,4 @@
+mod affected_player;
 mod changes;
 mod characteristics;
 mod defines;
@@ -37,6 +38,7 @@ mod validate_blockers;
 mod value;
 mod visible_entities;
 mod waived;
+pub use affected_player::affected_player;
 pub use changes::changes;
 pub use characteristics::characteristics;
 pub use defines::defines;

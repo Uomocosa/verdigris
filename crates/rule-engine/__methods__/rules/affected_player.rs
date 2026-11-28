@@ -1,0 +1,52 @@
+use crate::players;
+use crate::rules;
+use crate::rules::traits::event::Event;
+
+pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<players::PlayerId> {
+    let arg = match event.affected().into_iter().next() {
+        Some(player) => return Some(players::PlayerId(player)),
+        None => match E::HOLDER {
+            rules::ArgRef::Arg(id)
+            | rules::ArgRef::ControllerOf(id)
+            | rules::ArgRef::OwnerOf(id)
+            | rules::ArgRef::SourceOf(id) => id,
+        },
+    };
+    answers.resolve(rules::ArgRef::ControllerOf(arg), event)?.player()
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use crate::BATTLEFIELD;
+    use crate::events;
+    use crate::rules;
+    use crate::testing::*;
+
+    use super::affected_player;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield_owned_by(&P2, [GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let buried = events::PutIntoGraveyard {
+            object: *bears,
+            cause: rules::EventId("701.8a/destroy"),
+        };
+        let damage = events::DealDamage {
+            source: *bears,
+            recipient: *p2.id,
+            amount: 3,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert_eq!(affected_player(&answers, &buried), Some(p1.id));
+                assert_eq!(affected_player(&answers, &damage), Some(p2.id));
+            })
+            .unwrap();
+        Ok(())
+    }
+}
