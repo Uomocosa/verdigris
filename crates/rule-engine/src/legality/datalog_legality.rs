@@ -72,6 +72,8 @@ impl DatalogLegality {
 #[cfg(test)]
 mod tests {
     use crate::HAND;
+    use crate::cards;
+    use crate::legality;
     use crate::legality::DatalogLegality;
     use crate::players;
     use crate::testing::FOREST;
@@ -82,6 +84,11 @@ mod tests {
 
     #[test]
     fn test_usage() {
+        assert_eq!(*legality::PlayDatalog::VIOLATES, "violates");
+        assert_eq!(
+            legality::PlayDatalog::card_type_name(cards::CardType::Land),
+            "Land"
+        );
         let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
         game.pass_priority();

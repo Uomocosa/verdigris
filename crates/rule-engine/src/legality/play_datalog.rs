@@ -1,13 +1,9 @@
-use crate::players;
 use crate::rules;
 use atomic_delegate_macros::atomic_delegates;
-use bevy::prelude::Entity;
 use frogmyr::Facts;
-use frogmyr::Program;
 use frogmyr::Rel;
 
 use crate::cards;
-use crate::events;
 use crate::legality;
 
 #[derive(Debug, Clone, Copy)]
@@ -16,48 +12,11 @@ pub struct PlayDatalog;
 #[atomic_delegates]
 impl PlayDatalog {
     #[must_use]
-    pub fn snapshot(answers: &rules::Rules, viewer: players::PlayerId) -> Facts {}
-    #[must_use]
-    pub fn play_program(
-        answers: &rules::Rules,
-        event: &events::Play,
-    ) -> Result<Program, legality::TranslationError> {
-    }
-    pub fn legality(
-        answers: &rules::Rules,
-        card: Entity,
-        player: players::PlayerId,
-    ) -> Result<Option<rules::Legality>, legality::TranslationError> {
-    }
-}
-
-#[atomic_delegates]
-impl PlayDatalog {
-    #[must_use]
-    pub(crate) fn visible_entities(
-        answers: &rules::Rules,
-        viewer: players::PlayerId,
-    ) -> Vec<Entity> {
-    }
-    #[must_use]
     pub(crate) fn holder_changes<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
         event: &E,
         target: rules::Target,
     ) -> Vec<rules::Change> {
-    }
-    pub(crate) fn entity_facts(
-        answers: &rules::Rules,
-        facts: &mut Facts,
-        entity: bevy::prelude::Entity,
-    ) {
-    }
-    pub(crate) fn pair_facts(
-        answers: &rules::Rules,
-        facts: &mut Facts,
-        card: bevy::prelude::Entity,
-        player: players::PlayerId,
-    ) {
     }
     pub(crate) fn pair_facts_for<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
@@ -69,17 +28,6 @@ impl PlayDatalog {
         card_ref: &rules::ArgRef,
         holder_ref: &rules::ArgRef,
     ) {
-    }
-    pub(crate) fn base_restriction_rules<E: vocabulary::rules::traits::event::Event>(
-        answers: &rules::Rules,
-        event: &E,
-        candidate: &frogmyr::Atom,
-        card: &rules::ArgRef,
-        holder: &rules::ArgRef,
-        event_name: &'static str,
-        rules: &mut Vec<frogmyr::Rule>,
-        next_hold: &mut usize,
-    ) -> Result<(), legality::TranslationError> {
     }
     pub(crate) fn card_restriction_rules<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
@@ -149,7 +97,6 @@ impl PlayDatalog {
 }
 
 impl PlayDatalog {
-    pub(crate) const PLAY: &'static str = "play";
     pub(crate) const CARD_VAR: &'static str = "C";
     pub(crate) const PLAYER_VAR: &'static str = "P";
     pub(crate) const OBJECT: Rel = Rel("object");
@@ -202,8 +149,6 @@ impl PlayDatalog {
 
 #[cfg(test)]
 mod tests {
-    use frogmyr::Rel;
-
     use crate::cards;
 
     use super::PlayDatalog;
@@ -212,8 +157,6 @@ mod tests {
     fn test_usage() {
         assert_eq!(*PlayDatalog::VIOLATES, "violates");
         assert_eq!(*PlayDatalog::PLAY_CANDIDATE, "play_candidate");
-        assert_eq!(PlayDatalog::PLAY, "play");
-        assert_eq!(Rel(PlayDatalog::PLAY), Rel("play"));
         assert_eq!(
             PlayDatalog::card_type_name(cards::CardType::Instant),
             "Instant"

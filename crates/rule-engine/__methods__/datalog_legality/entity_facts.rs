@@ -112,14 +112,17 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
 mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
+    use crate::cards;
     use crate::keywords;
     use crate::legality;
+    use crate::rules;
     use crate::testing::FOREST;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
     use crate::testing::WIND_DRAKE;
     use frogmyr::Facts;
+    use frogmyr::Term;
     use frogmyr::Value;
 
     use super::entity_facts;
@@ -139,10 +142,39 @@ mod tests {
                 &[Value::Entity(drake.to_bits())]
             ));
             assert!(drake_facts.contains(
+                &legality::PlayDatalog::CARD_TYPE,
+                &[Value::Entity(drake.to_bits()), Value::Sym("Creature")]
+            ));
+            assert!(drake_facts.contains(
                 &legality::PlayDatalog::HAS_KEYWORD,
                 &[
                     Value::Entity(drake.to_bits()),
                     Value::Sym(*keywords::flying().id)
+                ]
+            ));
+            assert!(drake_facts.contains(
+                &legality::PlayDatalog::CHARACTERISTIC,
+                &[
+                    Value::Entity(drake.to_bits()),
+                    Value::Sym("Power"),
+                    Value::Int(2)
+                ]
+            ));
+            assert!(drake_facts.contains(
+                &legality::PlayDatalog::CHARACTERISTIC,
+                &[
+                    Value::Entity(drake.to_bits()),
+                    Value::Sym("Toughness"),
+                    Value::Int(2)
+                ]
+            ));
+            let controller = rules::ComponentRef::relation::<cards::Controller>();
+            assert!(drake_facts.contains(
+                &legality::PlayDatalog::POINTS_TO,
+                &[
+                    Value::Entity(drake.to_bits()),
+                    Value::Sym(controller.name),
+                    Value::Entity((*p1).to_bits()),
                 ]
             ));
             let mut forest_facts = Facts::default();
@@ -151,6 +183,13 @@ mod tests {
                 &legality::PlayDatalog::CARD_TYPE,
                 &[Value::Entity(forest.to_bits()), Value::Sym("Land")]
             ));
+            assert_eq!(
+                forest_facts.matching(
+                    &legality::PlayDatalog::HAS_KEYWORD,
+                    &[Term::Val(Value::Entity(forest.to_bits())), Term::Var("K")]
+                ),
+                Vec::<&Vec<Value>>::new()
+            );
         });
     }
 }

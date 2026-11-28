@@ -83,7 +83,6 @@ pub fn waiver_rules<E: Event>(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::events;
-    use crate::legality;
     use crate::rules;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -112,7 +111,7 @@ mod tests {
                 &testing::attack_candidate(),
                 &rules::ArgRef::Arg(events::Attack::ATTACKER),
                 &rules::ArgRef::Arg(events::Attack::ATTACKER),
-                legality::AttackDatalog::ATTACK,
+                *events::Attack::ID,
                 &mut added,
                 &mut next_hold,
             )

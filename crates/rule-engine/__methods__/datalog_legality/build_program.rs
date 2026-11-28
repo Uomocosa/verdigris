@@ -45,7 +45,7 @@ pub fn build_program<E: Event>(
         [] => return Ok(Program { rules: Vec::new() }),
     };
     let mut next_hold = 0;
-    let known = legality::DatalogLegality::registry_rules(
+    let _known = legality::DatalogLegality::registry_rules(
         answers,
         event,
         &candidate,
@@ -54,18 +54,6 @@ pub fn build_program<E: Event>(
         &mut program_rules,
         &mut next_hold,
     )?;
-    if !known {
-        legality::PlayDatalog::base_restriction_rules(
-            answers,
-            event,
-            &candidate,
-            &card,
-            &holder,
-            *E::ID,
-            &mut program_rules,
-            &mut next_hold,
-        )?;
-    }
     legality::PlayDatalog::card_restriction_rules(
         answers,
         event,

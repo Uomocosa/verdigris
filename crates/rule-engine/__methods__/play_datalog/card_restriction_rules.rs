@@ -88,7 +88,6 @@ pub fn card_restriction_rules<E: Event>(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::events;
-    use crate::legality;
     use crate::rules;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -98,6 +97,7 @@ mod tests {
 
     use super::card_restriction_rules;
     use crate::testing;
+    use vocabulary::rules::traits::event::Event;
 
     #[test]
     fn test_usage() {
@@ -120,7 +120,7 @@ mod tests {
                 &testing::block_candidate(),
                 &rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER),
                 &rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER),
-                legality::BlockDatalog::BLOCK,
+                *events::DeclareBlocker::ID,
                 &mut added,
                 &mut next_hold,
             )

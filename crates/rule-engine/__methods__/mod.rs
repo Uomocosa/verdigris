@@ -1,9 +1,7 @@
 #[cfg(feature = "testing")]
 pub mod absolute_rule;
 pub mod action;
-pub mod attack_datalog;
 pub mod attempt;
-pub mod block_datalog;
 pub mod candidate;
 #[cfg(feature = "testing")]
 pub mod card_check;
@@ -11,7 +9,6 @@ pub mod card_check;
 pub mod cards;
 #[cfg(feature = "testing")]
 pub mod cards_in_zone;
-pub mod cast_datalog;
 pub mod characteristics;
 pub mod choice;
 pub mod combat_damage_choice;

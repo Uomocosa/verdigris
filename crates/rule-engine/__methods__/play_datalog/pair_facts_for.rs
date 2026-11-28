@@ -113,6 +113,7 @@ mod tests {
     use frogmyr::Value;
 
     use super::pair_facts_for;
+    use vocabulary::rules::traits::event::Event;
 
     #[test]
     fn test_usage() {
@@ -149,14 +150,14 @@ mod tests {
                     &event,
                     forest,
                     *first,
-                    legality::PlayDatalog::PLAY,
+                    *events::Play::ID,
                     &rules::ArgRef::Arg(events::Play::CARD),
                     &rules::ArgRef::Arg(events::Play::PLAYER),
                 );
                 let waived: Vec<&Vec<Value>> = facts.matching(
                     &legality::PlayDatalog::WAIVED,
                     &[
-                        Term::Val(Value::Sym(legality::PlayDatalog::PLAY)),
+                        Term::Val(Value::Sym(*events::Play::ID)),
                         Term::Val(Value::Entity(forest.to_bits())),
                         Term::Val(Value::Entity(first.to_bits())),
                         Term::Var("I"),

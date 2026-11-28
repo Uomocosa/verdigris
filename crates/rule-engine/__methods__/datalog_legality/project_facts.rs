@@ -87,6 +87,10 @@ mod tests {
                 &[Value::Entity(forest.to_bits()), Value::Sym("Land")]
             ));
             assert!(facts.contains(
+                &legality::PlayDatalog::PLAYER_FACT,
+                &[Value::Entity(players::PlayerId(*p1).to_bits())]
+            ));
+            assert!(facts.contains(
                 &legality::AttackDatalog::HAS,
                 &[Value::Entity(bears.to_bits()), Value::Sym("creature")]
             ));
