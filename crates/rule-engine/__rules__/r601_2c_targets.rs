@@ -47,6 +47,9 @@ type AskedSpell<'w, 's> = Query<
 ///
 /// 702.11b “Hexproof” on a permanent means “This permanent can’t be the target of spells or
 /// abilities your opponents control.”
+///
+/// 702.18a Shroud is a static ability. “Shroud” means “This permanent or player can’t be the
+/// target of spells or abilities.”
 pub fn r601_2c_targets() -> ScheduleConfigs<ScheduleSystem> {
     (ask_for_targets, take_the_chosen_targets).chain()
 }
@@ -486,6 +489,47 @@ mod tests {
             p1.end_turn(),
         ])?;
         assert_eq!(game.life(p2), 17);
+        Ok(())
+    }
+
+    #[test]
+    fn a_creature_with_shroud_cannot_be_targeted_by_its_controller() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([
+            P1.hand([GIANT_GROWTH]).mana_pool(mana![G]).battlefield([HUMBLE_BUDOKA]),
+            P2,
+        ]);
+        let [growth] = game.player(p1).cards_in(HAND).exactly::<1>(GIANT_GROWTH)?;
+        let [budoka] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HUMBLE_BUDOKA)?;
+
+        let err = game.play([p1.cast(growth).targeting(budoka)]).unwrap_err();
+        let [growth_back] = game.player(p1).cards_in(HAND).exactly::<1>(GIANT_GROWTH)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::NoLegalTargets {
+                spell: growth_back.into()
+            })
+        );
+        assert!(game.moved(growth).to(HAND).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn an_opponent_cannot_target_a_creature_with_shroud() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([HUMBLE_BUDOKA, GRIZZLY_BEARS]),
+            P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+        ]);
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [budoka] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HUMBLE_BUDOKA)?;
+
+        let err = game.play([p1.pass_priority(), p2.cast(bolt).targeting(budoka)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::InvalidChoice {
+                player: p2.id,
+                why: actions::ChoiceWhy::NotAllowed(budoka.into())
+            })
+        );
         Ok(())
     }
 }

@@ -57,6 +57,11 @@ pub fn hexproof() -> keywords::Keyword {
 }
 
 #[must_use]
+pub fn shroud() -> keywords::Keyword {
+    keywords::shroud::r702_18a_r702_18b_shroud()
+}
+
+#[must_use]
 pub fn first_strike() -> keywords::Keyword {
     keywords::first_strike::r702_7b_first_strike()
 }
