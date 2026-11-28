@@ -1,0 +1,73 @@
+use atomic_delegate_macros::atomic_delegates;
+use bevy::prelude::Entity;
+use frogmyr::Facts;
+
+use crate::players;
+use crate::rules;
+
+#[derive(Debug, Clone, Copy)]
+pub struct DatalogLegality;
+
+#[atomic_delegates]
+impl DatalogLegality {
+    #[must_use]
+    pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts {}
+}
+
+#[atomic_delegates]
+impl DatalogLegality {
+    #[must_use]
+    pub(crate) fn visible_entities(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+    ) -> Vec<Entity> {
+    }
+    pub(crate) fn entity_facts(
+        answers: &rules::Rules,
+        facts: &mut Facts,
+        entity: bevy::prelude::Entity,
+    ) {
+    }
+    pub(crate) fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
+    pub(crate) fn turn_facts(answers: &rules::Rules, facts: &mut Facts) {}
+    pub(crate) fn stack_facts(
+        answers: &rules::Rules,
+        facts: &mut Facts,
+        players_in_game: &[players::PlayerId],
+    ) {
+    }
+    pub(crate) fn pair_facts(
+        answers: &rules::Rules,
+        facts: &mut Facts,
+        card: bevy::prelude::Entity,
+        player: players::PlayerId,
+    ) {
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::HAND;
+    use crate::legality::DatalogLegality;
+    use crate::players;
+    use crate::testing::FOREST;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use frogmyr::Value;
+
+    #[test]
+    fn test_usage() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        game.pass_priority();
+        game.read_rules(|answers, _legal| {
+            let facts = DatalogLegality::project_facts(answers, players::PlayerId(*p1));
+            assert!(facts.contains(
+                &crate::legality::PlayDatalog::OBJECT,
+                &[Value::Entity(forest.to_bits())]
+            ));
+        })
+        .unwrap();
+    }
+}

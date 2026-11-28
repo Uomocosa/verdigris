@@ -15,6 +15,7 @@ pub mod cast_datalog;
 pub mod characteristics;
 pub mod choice;
 pub mod combat_damage_choice;
+pub mod datalog_legality;
 #[cfg(feature = "testing")]
 pub mod expected_targets;
 pub mod game_mut;

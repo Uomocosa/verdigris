@@ -1,0 +1,137 @@
+use crate::events;
+use crate::players;
+use crate::rules;
+use frogmyr::Facts;
+use frogmyr::Value;
+use vocabulary::rules::traits::event::Event;
+
+use crate::legality;
+
+pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts {
+    let mut facts = Facts::default();
+    let players_in_game = answers.players_in_game(rules::Players::All, Some(viewer));
+    for player in &players_in_game {
+        let _ = facts.add(
+            legality::PlayDatalog::PLAYER_FACT,
+            vec![Value::Entity(player.to_bits())],
+        );
+    }
+    let visible = legality::DatalogLegality::visible_entities(answers, viewer);
+    for entity in &visible {
+        legality::DatalogLegality::entity_facts(answers, &mut facts, *entity);
+        legality::DatalogLegality::has_facts(answers, &mut facts, *entity);
+    }
+    legality::DatalogLegality::turn_facts(answers, &mut facts);
+    legality::DatalogLegality::stack_facts(answers, &mut facts, &players_in_game);
+    for entity in &visible {
+        for player in &players_in_game {
+            legality::DatalogLegality::pair_facts(answers, &mut facts, *entity, *player);
+        }
+    }
+    for blocker in &visible {
+        for attacker in &visible {
+            let declare = events::DeclareBlocker {
+                blocker: *blocker,
+                attacker: *attacker,
+            };
+            legality::PlayDatalog::pair_facts_for(
+                answers,
+                &mut facts,
+                &declare,
+                *blocker,
+                *attacker,
+                *events::DeclareBlocker::ID,
+                &rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER),
+                &rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER),
+            );
+        }
+    }
+    facts
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::BATTLEFIELD;
+    use crate::HAND;
+    use crate::events;
+    use crate::legality;
+    use crate::mana;
+    use crate::players;
+    use crate::testing::FOREST;
+    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use crate::testing::WALKING_CORPSE;
+    use frogmyr::Term;
+    use frogmyr::Value;
+    use vocabulary::rules::traits::event::Event;
+
+    use super::project_facts;
+
+    #[test]
+    fn test_usage() {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.hand([FOREST]).battlefield([GRIZZLY_BEARS]), P2]);
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        game.pass_priority();
+        game.read_rules(|answers, _legal| {
+            let facts = project_facts(answers, players::PlayerId(*p1));
+            assert!(facts.contains(
+                &legality::PlayDatalog::OBJECT,
+                &[Value::Entity(forest.to_bits())]
+            ));
+            assert!(facts.contains(
+                &legality::PlayDatalog::CARD_TYPE,
+                &[Value::Entity(forest.to_bits()), Value::Sym("Land")]
+            ));
+            assert!(facts.contains(
+                &legality::AttackDatalog::HAS,
+                &[Value::Entity(bears.to_bits()), Value::Sym("creature")]
+            ));
+            assert!(!facts.contains(
+                &legality::AttackDatalog::HAS,
+                &[Value::Entity(forest.to_bits()), Value::Sym("creature")]
+            ));
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn projection_carries_has_facts_and_new_event_ids() {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([WALKING_CORPSE]).mana_pool(mana![1, B]), P2]);
+        let [corpse] = game.player(p1).cards_in(HAND).exactly::<1>(WALKING_CORPSE).unwrap();
+        game.play([p1.cast(corpse).pass_priority(), p2.pass_priority()]).unwrap();
+        let [corpse_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE).unwrap();
+        game.read_rules(|answers, _legal| {
+            let facts = project_facts(answers, players::PlayerId(*p1));
+            assert!(facts.contains(
+                &legality::AttackDatalog::HAS,
+                &[
+                    Value::Entity(corpse_on_battlefield.to_bits()),
+                    Value::Sym("summoning_sick"),
+                ]
+            ));
+            for row in facts.matching(
+                &legality::PlayDatalog::WAIVED,
+                &[
+                    Term::Var("E"),
+                    Term::Var("C"),
+                    Term::Var("P"),
+                    Term::Var("I"),
+                ],
+            ) {
+                assert!(
+                    row[0] == Value::Sym(*events::Play::ID)
+                        || row[0] == Value::Sym(*events::Cast::ID)
+                        || row[0] == Value::Sym(*events::Attack::ID)
+                        || row[0] == Value::Sym(*events::DeclareBlocker::ID)
+                );
+            }
+        })
+        .unwrap();
+    }
+}
