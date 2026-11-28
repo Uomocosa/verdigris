@@ -81,6 +81,7 @@ pub fn r608_2_r608_2c_resolve(
             &answers,
         );
         for kind in std::iter::once(effect.kind).chain(effect.follow_ups.into_iter().flatten()) {
+            let kind = resolve_conditional(&answers, spell, battlefield_target, kind);
             match kind {
                 effects::EffectKind::Damage(amount) => {
                     request_damage(&mut damage_dealt, &lookups, spell, chosen_target, amount);
@@ -150,6 +151,7 @@ pub fn r608_2_r608_2c_resolve(
                 effects::EffectKind::AdditionalPhase(phase) => {
                     request_additional_phase(&mut player_effects.p5(), controller, phase);
                 }
+                effects::EffectKind::Conditional { .. } => {}
             }
         }
     }
@@ -199,6 +201,30 @@ fn effect_of(lookups: &stack::ResolutionLookups<'_, '_>, spell: Entity) -> Optio
         .ok()
         .and_then(|definition| definition.spell_ability().cloned())
         .or_else(|| lookups.abilities.get(spell).ok().map(|ability| ability.effect.clone()))
+}
+
+fn resolve_conditional(
+    answers: &rules::Rules,
+    spell: Entity,
+    battlefield_target: Option<Entity>,
+    kind: effects::EffectKind,
+) -> effects::EffectKind {
+    let effects::EffectKind::Conditional {
+        when,
+        then,
+        otherwise,
+    } = kind
+    else {
+        return kind;
+    };
+    let context = events::AbilityContext {
+        spell_or_ability: spell,
+    };
+    if answers.eval(&when, &context, battlefield_target) {
+        *then
+    } else {
+        *otherwise
+    }
 }
 
 fn request_destroy(
@@ -448,6 +474,7 @@ fn resolve_player_targets(
 #[cfg(test)]
 mod tests {
     use crate::mana;
+    use crate::pt;
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
@@ -504,14 +531,26 @@ mod tests {
     #[test]
     fn bolt_kills_bears() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
-            P2.battlefield([GRIZZLY_BEARS]),
+            P1.hand([LIGHTNING_BOLT, TRAGIC_SLIP]).mana_pool(mana![R, B]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
         ]);
-        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bears_1, bears_2] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
         let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
-        game.play([p1.cast(bolt).targeting(bears).end_turn(), p2.end_turn()])?;
-        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        let [tragic] = game.player(p1).cards_in(HAND).exactly::<1>(TRAGIC_SLIP)?;
+        game.play([
+            p1.cast(bolt).targeting(bears_1).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([
+            p1.cast(tragic).targeting(bears_2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears_1).to(GRAVEYARD).of(p2));
         assert!(game.moved(bolt).to(GRAVEYARD).of(p1));
+        assert!(game.moved(tragic).to(GRAVEYARD).of(p1));
+        assert!(game.moved(bears_2).to(GRAVEYARD).of(p2));
+        assert_eq!(game.pt(bears_2), Some(pt!(-11, -11)));
         Ok(())
     }
 

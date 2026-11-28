@@ -7,7 +7,9 @@ DeclareBlocker base restrictions remain hand-written Datalog rules in
 `crates/rule-engine/__legality_rules__/`. `DatalogLegality::legality` answers through
 the cached program plus `project_facts`, and `check_datalog_legality_agrees` compares
 it with `Rules::legality` after each `MockGame::act` (zero disagreements on the full
-suite).
+suite). History (`GameHistory`, `did_cast`, `did_put_into_graveyard`, `was` last-known
+zone) feeds `Condition::Happened`: Rule of Law counts casts this turn through the
+compiled program, and Tragic Slip's morbid conditional resolves in the Rust evaluator.
 
 ## What this branch is for
 

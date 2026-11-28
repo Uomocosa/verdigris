@@ -97,6 +97,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TEST_WAR_DRUMS,
     testing::TEST_WEIGHT_OF_COMMAND,
     testing::TOME_SCOUR,
+    testing::TRAGIC_SLIP,
     testing::TUNDRA,
     testing::TYPHOID_RATS,
     testing::UPWELLING,

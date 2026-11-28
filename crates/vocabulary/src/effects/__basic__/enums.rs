@@ -27,6 +27,11 @@ pub enum EffectKind {
     GainKeyword(keywords::Keyword),
     AdditionalPhase(turns::Phase),
     WinTheGame,
+    Conditional {
+        when: rules::Condition,
+        then: Box<Self>,
+        otherwise: Box<Self>,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
