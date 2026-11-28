@@ -19,6 +19,7 @@ pub enum EffectKind {
     LoseLife(u32),
     Poison(counters::CounterAmount),
     GainLife(u32),
+    SetLifeTotal(u32),
     Discard(u32),
     ModifyPowerToughness {
         power: i32,

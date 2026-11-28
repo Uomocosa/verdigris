@@ -17,6 +17,7 @@ pub mod r117_4_priority;
 pub mod r117_5_r704_3_state_based_actions;
 pub mod r119_3_life_loss;
 pub mod r119_4_r119_8_pay_life;
+pub mod r119_5_set_life_total;
 pub mod r120_3_damage_results;
 pub mod r120_3a_damage_to_a_player;
 pub mod r120_3e_damage_to_a_creature;

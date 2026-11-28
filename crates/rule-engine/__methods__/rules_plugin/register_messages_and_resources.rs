@@ -44,6 +44,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::PutIntoGraveyard::register(app);
     app.add_message::<effects::PowerToughnessModified>()
         .add_message::<effects::KeywordGranted>()
+        .add_message::<effects::LifeTotalSet>()
         .add_message::<turns::StepStarted>()
         .add_message::<turns::NextStep>()
         .add_message::<turns::AllPlayersPassed>()

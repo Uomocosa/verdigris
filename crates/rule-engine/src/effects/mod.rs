@@ -3,7 +3,7 @@ mod basic;
 
 pub use basic::card_text::{
     additional_phase, counter, creates, destroy, discard, draw, exile, gain, gain_life, get,
-    lose_life, mill, target, win_the_game,
+    lose_life, mill, set_life_total, target, win_the_game,
 };
 pub use basic::components::ContinuousEffect;
 pub use basic::enums::{Duration, EffectKind, Layered, Modification};
@@ -12,7 +12,7 @@ pub use basic::filter_builders::{
     enchantment, instant_spell, nonblack_creature, noncreature_spell, owned_by, player, spell,
     token,
 };
-pub use basic::messages::{KeywordGranted, PowerToughnessModified};
+pub use basic::messages::{KeywordGranted, LifeTotalSet, PowerToughnessModified};
 
 #[path = "__traits__/mod.rs"]
 pub mod traits;

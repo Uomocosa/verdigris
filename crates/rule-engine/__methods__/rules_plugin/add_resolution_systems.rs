@@ -15,6 +15,7 @@ pub fn add_resolution_systems(app: &mut App) {
                 comprehensive_rules::r608_2a_intervening_if::r608_2a_intervening_if,
                 comprehensive_rules::r608_2b_illegal_targets::r608_2b_illegal_targets,
                 comprehensive_rules::r608_2_r608_2c_resolve::r608_2_r608_2c_resolve,
+                comprehensive_rules::r119_5_set_life_total::r119_5_set_life_total,
                 comprehensive_rules::r611_2a_continuous_effects::r611_2a_continuous_effects,
             )
                 .chain(),
@@ -115,7 +116,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(39)
+            Some(40)
         );
     }
 }

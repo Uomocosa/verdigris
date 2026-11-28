@@ -1,6 +1,7 @@
 use bevy::prelude::{Entity, Message};
 
 use crate::keywords;
+use crate::players;
 
 #[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PowerToughnessModified {
@@ -13,4 +14,10 @@ pub struct PowerToughnessModified {
 pub struct KeywordGranted {
     pub target: Entity,
     pub keyword: keywords::Keyword,
+}
+
+#[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LifeTotalSet {
+    pub player: players::PlayerId,
+    pub total: u32,
 }

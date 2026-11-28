@@ -16,11 +16,12 @@ use crate::stack;
 use crate::turns;
 use crate::zones;
 
-type EffectMessageWriters<'a, 'b, 'c, 'd> = (
+type EffectMessageWriters<'a, 'b, 'c, 'd, 'e> = (
     MessageWriter<'a, effects::PowerToughnessModified>,
     MessageWriter<'b, effects::KeywordGranted>,
     MessageWriter<'c, Attempt<events::Mill>>,
     MessageWriter<'d, Attempt<events::Create>>,
+    MessageWriter<'e, effects::LifeTotalSet>,
 );
 
 type PlayerEffectWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g> = (
@@ -52,7 +53,7 @@ pub fn r608_2_r608_2c_resolve(
     mut exiles: MessageWriter<Attempt<events::Exile>>,
     mut commands: Commands,
     mut player_effects: ParamSet<PlayerEffectWriters<'_, '_, '_, '_, '_, '_, '_>>,
-    mut effect_messages: ParamSet<EffectMessageWriters<'_, '_, '_, '_>>,
+    mut effect_messages: ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_>>,
     lookups: stack::ResolutionLookups<'_, '_>,
     answers: rules::Rules,
 ) {
@@ -127,6 +128,9 @@ pub fn r608_2_r608_2c_resolve(
                         controller,
                         amount,
                     );
+                }
+                effects::EffectKind::SetLifeTotal(total) => {
+                    request_life_totals(&mut effect_messages.p4(), &player_targets, total);
                 }
                 effects::EffectKind::Discard(count) => {
                     request_discard(&mut player_effects.p1(), &player_targets, count);
@@ -246,7 +250,7 @@ fn request_exile(
 }
 
 fn request_modify_power_toughness(
-    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_>>,
+    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_>>,
     target: Option<Entity>,
     power: i32,
     toughness: i32,
@@ -261,7 +265,7 @@ fn request_modify_power_toughness(
 }
 
 fn request_gain_keyword(
-    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_>>,
+    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_>>,
     target: Option<Entity>,
     keyword: keywords::Keyword,
 ) {
@@ -340,6 +344,19 @@ fn request_life_loss(
             player: *player,
             amount,
         }));
+    }
+}
+
+fn request_life_totals(
+    settings: &mut MessageWriter<effects::LifeTotalSet>,
+    players: &[players::PlayerId],
+    total: u32,
+) {
+    for player in players {
+        settings.write(effects::LifeTotalSet {
+            player: *player,
+            total,
+        });
     }
 }
 

@@ -5,6 +5,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::AMBUSH_VIPER,
     testing::AZUSA_LOST_BUT_SEEKING,
     testing::BATTLEGROWTH,
+    testing::BLESSED_WIND,
     testing::BLADEBRAND,
     testing::BORDERLAND_MARAUDER,
     testing::CANCEL,

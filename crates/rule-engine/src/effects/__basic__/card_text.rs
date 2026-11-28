@@ -94,6 +94,16 @@ pub const fn gain_life(amount: u32) -> effects::Effect {
 }
 
 #[must_use]
+pub const fn set_life_total(total: u32) -> effects::Effect {
+    effects::Effect {
+        kind: effects::EffectKind::SetLifeTotal(total),
+        follow_ups: [None, None, None, None],
+        target: None,
+        affected: None,
+    }
+}
+
+#[must_use]
 pub const fn discard(count: u32) -> effects::Effect {
     effects::Effect {
         kind: effects::EffectKind::Discard(count),
