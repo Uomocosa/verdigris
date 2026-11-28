@@ -1,8 +1,8 @@
 use bevy::prelude::Entity;
 
 use crate::rules;
-use crate::rules::traits::event_args::EventArgs;
 use crate::zones;
+use vocabulary::rules::traits::event_args::EventArgs;
 
 pub fn eval<E: EventArgs>(
     answers: &rules::Rules,

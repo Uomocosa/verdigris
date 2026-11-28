@@ -97,11 +97,11 @@ pub fn block_program(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::events;
-    use crate::rules::traits::event::Event;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use vocabulary::rules::traits::event::Event;
 
     use super::block_program;
     use crate::testing;

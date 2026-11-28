@@ -5,7 +5,8 @@ use crate::May;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::rules;
-use crate::rules::traits::event::Event;
+use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
+use vocabulary::rules::traits::event::Event;
 
 /// 614.1a Effects that use the word “instead” are replacement effects. Most replacement effects use
 /// the word “instead” to indicate what events will be replaced with other events.

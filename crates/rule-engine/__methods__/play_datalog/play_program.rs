@@ -98,11 +98,11 @@ mod tests {
     use crate::HAND;
     use crate::events;
     use crate::players;
-    use crate::rules::traits::event::Event;
     use crate::testing::FOREST;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use vocabulary::rules::traits::event::Event;
 
     use super::play_program;
 

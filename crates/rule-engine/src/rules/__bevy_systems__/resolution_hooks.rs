@@ -4,7 +4,8 @@ use crate::May;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::rules;
-use crate::rules::traits::event::Event;
+use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
+use vocabulary::rules::traits::event::Event;
 
 pub fn resolution_hooks<E: Event>(
     mut resolved: MessageReader<Resolve<E>>,

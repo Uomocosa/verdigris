@@ -1,6 +1,6 @@
 use crate::rules;
-use crate::rules::traits::event::Event;
 use frogmyr::Atom;
+use vocabulary::rules::traits::event::Event;
 
 use crate::legality;
 

@@ -1,10 +1,10 @@
 use crate::rules;
-use crate::rules::traits::event::Event;
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
+use vocabulary::rules::traits::event::Event;
 
 use crate::legality;
 

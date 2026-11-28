@@ -1,4 +1,5 @@
 #![cfg_attr(test, allow(clippy::panic_in_result_fn))]
+pub use vocabulary::{cost, mana_symbol};
 pub mod abilities;
 pub mod actions;
 mod attempt;
@@ -10,8 +11,7 @@ mod comprehensive_rules;
 pub mod counters;
 pub mod damage;
 pub mod effects;
-#[path = "../__events__/mod.rs"]
-pub mod events;
+pub use vocabulary::events;
 mod game;
 mod game_mut;
 pub mod keywords;
@@ -38,15 +38,18 @@ pub use rules_plugin::RulesPlugin;
 
 mod constants;
 pub use constants::{
-    ASSIGNS_AGAIN, BATTLEFIELD, BEGINNING_OF_COMBAT, CLEANUP, COMBAT_DAMAGE, DECLARE_ATTACKERS,
-    DECLARE_BLOCKERS, DEFENDING_PLAYER, DRAW, END, END_OF_COMBAT, EXILE, FIRST_COMBAT_DAMAGE_STEP,
-    GRAVEYARD, GRAVEYARD_ORDER, HAND, LEGEND, LIBRARY, LOSES_LIFE, MAIN_1, MAIN_2,
-    MAX_STATE_BASED_PASSES, OPPONENT, ORDER_TRIGGERS, PLAYER, RESOLUTION_CAUSE, STACK, TARGET,
-    THIS, UNTAP, UPKEEP, YOU,
+    DEFENDING_PLAYER, GRAVEYARD_ORDER, LEGEND, MAX_STATE_BASED_PASSES, ORDER_TRIGGERS, TARGET,
 };
 pub use effects::{
     another_creature, any_target, creature, creature_spell, enchantment, instant_spell,
     nonblack_creature, noncreature_spell, spell,
+};
+pub use vocabulary::rules::PLAYER;
+pub use vocabulary::{
+    ASSIGNS_AGAIN, BATTLEFIELD, BEGINNING_OF_COMBAT, CLEANUP, COMBAT_DAMAGE, DECLARE_ATTACKERS,
+    DECLARE_BLOCKERS, DRAW, END, END_OF_COMBAT, EXILE, FIRST_COMBAT_DAMAGE_STEP, GRAVEYARD, HAND,
+    LIBRARY, LOSES_LIFE, MAIN_1, MAIN_2, OPPONENT, RESOLUTION_CAUSE, STACK, THIS, UNTAP, UPKEEP,
+    YOU,
 };
 
 #[path = "../__methods__/mod.rs"]

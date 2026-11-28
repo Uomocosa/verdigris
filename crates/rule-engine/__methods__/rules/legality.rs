@@ -1,5 +1,5 @@
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 pub fn legality<E: Event>(answers: &rules::Rules, event: &E) -> rules::Legality {
     let waived = |restriction: &rules::Restriction| {

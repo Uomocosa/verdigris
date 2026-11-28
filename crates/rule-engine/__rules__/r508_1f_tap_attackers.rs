@@ -3,7 +3,7 @@ use bevy::prelude::{Added, Entity, MessageWriter, Query};
 use crate::Attempt;
 use crate::cards;
 use crate::events;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 /// 508.1f The active player taps the chosen creatures. Tapping a creature when it’s declared as
 /// an attacker isn’t a cost; attacking simply causes creatures to become tapped.
@@ -24,9 +24,9 @@ mod tests {
     use crate::Attempt;
     use crate::BATTLEFIELD;
     use crate::events;
-    use crate::rules::traits::event::Event;
     use crate::testing::*;
     use crate::turns;
+    use vocabulary::rules::traits::event::Event;
 
     #[test]
     fn vigilance_creature_does_not_tap_to_attack() -> TestResult {

@@ -4,8 +4,8 @@ use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::effects;
 use crate::events;
-use crate::rules::traits::event::Event;
-use crate::rules::traits::hook_event::HookEvent;
+use crate::rules::traits::event_registration_ext::EventRegistrationExt;
+use crate::rules::traits::hook_event_registration_ext::HookEventRegistrationExt;
 use crate::stack;
 use crate::turns;
 

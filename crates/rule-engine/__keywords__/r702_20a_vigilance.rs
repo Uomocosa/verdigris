@@ -2,7 +2,7 @@ use crate::effects;
 use crate::events;
 use crate::keywords;
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 /// 702.20a Vigilance is a static ability that modifies the rules for the declare attackers step.
 #[must_use]
@@ -26,7 +26,7 @@ mod tests {
     use crate::effects;
     use crate::events;
     use crate::rules;
-    use crate::rules::traits::event::Event;
+    use vocabulary::rules::traits::event::Event;
 
     #[test]
     fn test_usage() {

@@ -4,9 +4,9 @@ use crate::cards;
 use crate::cost;
 use crate::events;
 use crate::rules;
-use crate::rules::traits::event::Event;
 use crate::statics;
 use crate::testing;
+use vocabulary::rules::traits::event::Event;
 
 pub const LEYLINE_OF_THE_VOID: testing::Card = testing::Card {
     name: testing::TestCardName("Leyline of the Void"),

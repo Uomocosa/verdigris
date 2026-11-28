@@ -4,9 +4,9 @@ use crate::cost;
 use crate::events;
 use crate::pt;
 use crate::rules;
-use crate::rules::traits::event::Event;
 use crate::statics;
 use crate::testing;
+use vocabulary::rules::traits::event::Event;
 
 pub const LABORATORY_MANIAC: testing::Card = testing::Card {
     name: testing::TestCardName("Laboratory Maniac"),

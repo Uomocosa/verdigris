@@ -3,11 +3,11 @@ use std::collections::HashSet;
 use crate::LOSES_LIFE;
 use crate::events;
 use crate::rules;
-use crate::rules::traits::event::Event;
-use crate::rules::traits::hook_event::HookEvent;
 #[cfg(any(test, feature = "testing"))]
 use crate::testing;
 use crate::{ASSIGNS_AGAIN, FIRST_COMBAT_DAMAGE_STEP};
+use vocabulary::rules::traits::event::Event;
+use vocabulary::rules::traits::hook_event::HookEvent;
 use vocabulary::rules::traits::value_rule::ValueRule;
 
 pub fn engine() -> rules::RuleRegistry {
@@ -110,7 +110,7 @@ pub fn engine() -> rules::RuleRegistry {
 mod tests {
     use crate::events;
     use crate::rules;
-    use crate::rules::traits::event::Event;
+    use vocabulary::rules::traits::event::Event;
     use vocabulary::rules::traits::value_rule::ValueRule;
 
     use super::engine;

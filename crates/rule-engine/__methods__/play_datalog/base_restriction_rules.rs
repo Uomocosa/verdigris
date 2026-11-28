@@ -1,10 +1,10 @@
 use crate::rules;
-use crate::rules::traits::event::Event;
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
+use vocabulary::rules::traits::event::Event;
 
 use crate::legality;
 
@@ -74,11 +74,11 @@ mod tests {
     use crate::legality;
     use crate::players;
     use crate::rules;
-    use crate::rules::traits::event::Event;
     use crate::testing::FOREST;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use vocabulary::rules::traits::event::Event;
 
     use super::base_restriction_rules;
     use crate::testing;

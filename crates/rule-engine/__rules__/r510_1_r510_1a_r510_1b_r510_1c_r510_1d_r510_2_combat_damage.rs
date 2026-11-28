@@ -6,6 +6,7 @@ use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, Res, With};
 use crate::Attempt;
 use crate::actions;
 use crate::cards;
+use crate::cards::traits::blocked_damage_ext::BlockedDamageExt;
 use crate::damage;
 use crate::players;
 use crate::rules;

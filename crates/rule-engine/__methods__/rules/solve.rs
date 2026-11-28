@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 
 use crate::players;
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 #[must_use]
 pub fn solve<E: Event>(

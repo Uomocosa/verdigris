@@ -1,0 +1,39 @@
+use bevy::prelude::App;
+
+use crate::{Attempt, Did, May, Resolve};
+use vocabulary::rules::traits::event::Event;
+
+pub trait EventRegistrationExt {
+    fn register(app: &mut App);
+}
+
+impl<E: Event> EventRegistrationExt for E {
+    fn register(app: &mut App) {
+        app.add_message::<Attempt<E>>()
+            .add_message::<Resolve<E>>()
+            .add_message::<May<E>>()
+            .add_message::<Did<E>>();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::prelude::{App, Messages};
+
+    use crate::events::Draw;
+    use crate::rules::traits::event_registration_ext::EventRegistrationExt;
+    use crate::{Attempt, Did, May, Resolve};
+    use vocabulary::rules::EventId;
+    use vocabulary::rules::traits::event::Event;
+
+    #[test]
+    fn test_usage() {
+        let mut app = App::new();
+        Draw::register(&mut app);
+        assert_eq!(Draw::ID, EventId("121.1/draw"));
+        assert!(app.world().get_resource::<Messages<Attempt<Draw>>>().is_some());
+        assert!(app.world().get_resource::<Messages<Resolve<Draw>>>().is_some());
+        assert!(app.world().get_resource::<Messages<May<Draw>>>().is_some());
+        assert!(app.world().get_resource::<Messages<Did<Draw>>>().is_some());
+    }
+}

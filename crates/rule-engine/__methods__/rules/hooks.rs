@@ -1,5 +1,5 @@
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 pub fn hooks<E: Event>(answers: &rules::Rules, event: &E) -> Vec<rules::Then> {
     answers

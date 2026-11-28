@@ -4,8 +4,8 @@ use bevy::prelude::{MessageReader, MessageWriter, Query};
 
 use crate::Attempt;
 use crate::Resolve;
-use crate::rules::traits::event::Event;
 use crate::zones;
+use vocabulary::rules::traits::event::Event;
 
 /// 701.6a To counter a spell or ability means to cancel it, removing it from the stack. It doesn’t
 /// resolve and none of its effects occur. A countered spell is put into its owner’s graveyard.

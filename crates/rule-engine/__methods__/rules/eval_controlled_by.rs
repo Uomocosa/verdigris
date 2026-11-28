@@ -3,7 +3,7 @@ use bevy::prelude::Entity;
 use crate::cards;
 use crate::players;
 use crate::rules;
-use crate::rules::traits::event_args::EventArgs;
+use vocabulary::rules::traits::event_args::EventArgs;
 
 pub fn eval_controlled_by<E: EventArgs>(
     answers: &rules::Rules,

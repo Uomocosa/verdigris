@@ -4,7 +4,7 @@ use bevy::prelude::Message;
 use derive_more::Deref;
 
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 #[derive(Message, Clone, Debug, Deref)]
 pub struct Resolve<E>(pub E);

@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 
 use crate::cards;
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 pub fn holder_changes<E: Event>(
     answers: &rules::Rules,

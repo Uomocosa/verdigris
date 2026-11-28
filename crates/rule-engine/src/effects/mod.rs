@@ -1,39 +1,21 @@
 #[path = "__basic__/mod.rs"]
 mod basic;
 
-pub use basic::card_text::{
-    additional_phase, counter, creates, destroy, discard, draw, exile, gain, gain_life, get,
-    lose_life, mill, target, win_the_game,
-};
-pub use basic::components::ContinuousEffect;
-pub use basic::enums::{Duration, EffectKind, Layered, Modification};
-pub use basic::filter_builders::{
-    another_creature, any_target, creature, creature_spell, enchantment, instant_spell,
-    nonblack_creature, noncreature_spell, spell,
-};
+pub use basic::card_text::creates;
+pub use basic::components::{ContinuousEffect, SourceTimestamp};
 pub use basic::messages::{KeywordGranted, PowerToughnessModified};
-
-#[path = "__traits__/mod.rs"]
-pub mod traits;
-
-mod token_definition;
-pub use basic::components::SourceTimestamp;
-pub use target::Target;
-pub use token_definition::TokenDefinition;
-
-mod target;
+pub use vocabulary::effects::{DealsDamage, Duration, Effect, Layered, Target};
+pub use vocabulary::effects::{
+    EffectKind, Filter, Modification, additional_phase, another_creature, any_target, counter,
+    creature, creature_spell, destroy, discard, draw, enchantment, exile, gain, gain_life, get,
+    instant_spell, lose_life, mill, nonblack_creature, noncreature_spell, spell, target,
+    win_the_game,
+};
 
 mod timestamp;
 pub use timestamp::Timestamp;
 
-mod effect;
-pub use effect::Effect;
+mod token_definition;
+pub use token_definition::TokenDefinition;
 
-mod deals_damage;
-pub use deals_damage::DealsDamage;
-
-mod filter;
-pub use filter::Filter;
-
-mod zone_ref;
-pub use zone_ref::ZoneRef;
+pub use vocabulary::effects::ZoneRef;

@@ -3,8 +3,8 @@ use bevy::prelude::Entity;
 use crate::events;
 use crate::players;
 use crate::rules;
-use crate::rules::traits::event::Event;
 use frogmyr::Value;
+use vocabulary::rules::traits::event::Event;
 
 use crate::legality;
 

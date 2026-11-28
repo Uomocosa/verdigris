@@ -1,5 +1,5 @@
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 pub fn replacement<E: Event>(answers: &rules::Rules, event: &E) -> Option<rules::Then> {
     answers.holder_changes(event, rules::Target::event::<E>()).into_iter().find_map(|change| {

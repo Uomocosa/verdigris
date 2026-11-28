@@ -40,7 +40,7 @@ impl PlayDatalog {
     ) -> Vec<Entity> {
     }
     #[must_use]
-    pub(crate) fn holder_changes<E: rules::traits::event::Event>(
+    pub(crate) fn holder_changes<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
         event: &E,
         target: rules::Target,
@@ -59,7 +59,7 @@ impl PlayDatalog {
         player: players::PlayerId,
     ) {
     }
-    pub(crate) fn pair_facts_for<E: rules::traits::event::Event>(
+    pub(crate) fn pair_facts_for<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
         facts: &mut Facts,
         event: &E,
@@ -70,7 +70,7 @@ impl PlayDatalog {
         holder_ref: &rules::ArgRef,
     ) {
     }
-    pub(crate) fn base_restriction_rules<E: rules::traits::event::Event>(
+    pub(crate) fn base_restriction_rules<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
         event: &E,
         candidate: &frogmyr::Atom,
@@ -81,7 +81,7 @@ impl PlayDatalog {
         next_hold: &mut usize,
     ) -> Result<(), legality::TranslationError> {
     }
-    pub(crate) fn card_restriction_rules<E: rules::traits::event::Event>(
+    pub(crate) fn card_restriction_rules<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
         event: &E,
         candidate: &frogmyr::Atom,
@@ -93,7 +93,7 @@ impl PlayDatalog {
     ) -> Result<(), legality::TranslationError> {
     }
     #[must_use]
-    pub(crate) fn translatable_restriction<E: rules::traits::event::Event>(
+    pub(crate) fn translatable_restriction<E: vocabulary::rules::traits::event::Event>(
         event: &E,
         restriction: &rules::Restriction,
         card: &rules::ArgRef,
@@ -114,7 +114,7 @@ impl PlayDatalog {
     ) -> Result<Option<Vec<frogmyr::Literal>>, legality::TranslationError> {
     }
     #[must_use]
-    pub(crate) fn untranslated_waiver<E: rules::traits::event::Event>(
+    pub(crate) fn untranslated_waiver<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
         event: &E,
         id: rules::RestrictionId,
@@ -123,7 +123,7 @@ impl PlayDatalog {
         candidate: &frogmyr::Atom,
     ) -> bool {
     }
-    pub(crate) fn waiver_rules<E: rules::traits::event::Event>(
+    pub(crate) fn waiver_rules<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
         event: &E,
         id: rules::RestrictionId,

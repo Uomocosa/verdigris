@@ -13,6 +13,11 @@ impl Card {
     pub fn trigger(self) -> testing::TriggerQuery { self.into() }
 }
 
+#[rustfmt::skip]
+impl From<Card> for cards::CardDefinition {
+    fn from(card: Card) -> Self { (card.definition)() }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::testing::*;
