@@ -1,0 +1,59 @@
+use std::collections::BTreeSet;
+
+use bevy::prelude::Commands;
+use bevy::prelude::Entity;
+use bevy::prelude::Query;
+use bevy::prelude::With;
+
+use crate::events;
+use crate::legality;
+use crate::rules;
+
+pub fn compile_rules(
+    answers: rules::Rules,
+    singletons: Query<Entity, With<legality::Ruleset>>,
+    mut commands: Commands,
+) {
+    let Ok(singleton) = singletons.single() else {
+        return;
+    };
+    let mut staged = answers.rulesets.iter().next().cloned().unwrap_or_default();
+    let start = staged.revision;
+    let mut affected = BTreeSet::new();
+    for effect in answers.effects.iter() {
+        affected.insert(effect.affected);
+    }
+    let mut seen = BTreeSet::new();
+    for entity in answers.entities.iter() {
+        let id = entity.id();
+        if answers.definitions.get(id).is_err() && !affected.contains(&id) {
+            continue;
+        }
+        seen.insert(id.to_bits());
+        staged.compile_source(
+            id,
+            legality::DatalogLegality::compile_card::<events::Play>(&answers, id),
+        );
+        staged.compile_source(
+            id,
+            legality::DatalogLegality::compile_card::<events::Cast>(&answers, id),
+        );
+        staged.compile_source(
+            id,
+            legality::DatalogLegality::compile_card::<events::Attack>(&answers, id),
+        );
+        staged.compile_source(
+            id,
+            legality::DatalogLegality::compile_card::<events::DeclareBlocker>(&answers, id),
+        );
+    }
+    let stored: Vec<u64> = staged.cards.keys().copied().collect();
+    for key in stored {
+        if !seen.contains(&key) {
+            staged.remove_source(Entity::from_bits(key));
+        }
+    }
+    if staged.revision != start {
+        commands.entity(singleton).insert(staged);
+    }
+}

@@ -1,5 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Component;
+use bevy::prelude::Entity;
 use std::collections::BTreeMap;
 
 use crate::events;
@@ -49,6 +50,14 @@ impl Ruleset {
     pub(crate) fn base_rules<E: Event>() -> Vec<frogmyr::Rule> {}
 }
 
+impl Ruleset {
+    pub(crate) fn remove_source(&mut self, source: Entity) {
+        if self.cards.remove(&source.to_bits()).is_some() {
+            self.revision = self.revision.wrapping_add(1);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::events;
@@ -78,5 +87,22 @@ mod tests {
         let play = ruleset.program_for(*events::Play::ID).unwrap();
         assert!(play.rules.iter().any(|rule| *rule.head.rel == "candidate"));
         assert!(play.rules.iter().any(|rule| *rule.head.rel == "violates"));
+        let mut stored = Ruleset::default();
+        let compiled = legality::CompiledCardRules {
+            event: *events::Play::ID,
+            rules: Vec::new(),
+            holds_used: 0,
+            inputs: Vec::new(),
+        };
+        stored.compile_source(bevy::prelude::Entity::PLACEHOLDER, compiled);
+        assert_eq!(stored.revision, 1);
+        stored.remove_source(bevy::prelude::Entity::PLACEHOLDER);
+        assert_eq!(stored.revision, 2);
+        assert_eq!(
+            stored.cards,
+            std::collections::BTreeMap::<u64, Vec<legality::CompiledCardRules>>::new()
+        );
+        stored.remove_source(bevy::prelude::Entity::PLACEHOLDER);
+        assert_eq!(stored.revision, 2);
     }
 }

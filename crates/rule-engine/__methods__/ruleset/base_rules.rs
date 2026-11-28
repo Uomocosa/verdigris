@@ -1,41 +1,17 @@
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Program;
-use frogmyr::Rel;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
 use vocabulary::rules::traits::event::Event;
 
 use crate::legality;
-use crate::rules;
 
 pub fn base_rules<E: Event>() -> Vec<Rule> {
-    let holder_rel = match E::kinds() {
-        [_, rules::ArgKind::Player] | [_] => legality::DatalogLegality::PLAYER_FACT,
-        _ => legality::DatalogLegality::OBJECT,
-    };
-    let candidate = Atom {
-        rel: Rel("candidate"),
-        terms: vec![
-            Term::Val(Value::Sym(*E::ID)),
-            Term::Var(legality::DatalogLegality::CARD_VAR),
-            Term::Var(legality::DatalogLegality::PLAYER_VAR),
-        ],
-    };
-    let mut rules = vec![Rule {
-        head: candidate.clone(),
-        body: vec![
-            Literal::Pos(Atom {
-                rel: legality::DatalogLegality::OBJECT,
-                terms: vec![Term::Var(legality::DatalogLegality::CARD_VAR)],
-            }),
-            Literal::Pos(Atom {
-                rel: holder_rel,
-                terms: vec![Term::Var(legality::DatalogLegality::PLAYER_VAR)],
-            }),
-        ],
-    }];
+    let candidate = legality::DatalogLegality::candidate_for::<E>();
+    let candidate_head = candidate.head.clone();
+    let mut rules = vec![candidate];
     rules.extend(legality::DatalogLegality::registry_base::<E>());
     rules.push(Rule {
         head: Atom {
@@ -48,7 +24,7 @@ pub fn base_rules<E: Event>() -> Vec<Rule> {
             ],
         },
         body: vec![
-            Literal::Pos(candidate),
+            Literal::Pos(candidate_head),
             Literal::Pos(Atom {
                 rel: legality::DatalogLegality::ADDED,
                 terms: vec![

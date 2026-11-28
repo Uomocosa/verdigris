@@ -46,6 +46,46 @@ impl DatalogLegality {
     ) {
     }
     pub(crate) fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
+    #[must_use]
+    pub(crate) fn candidate_for<E: vocabulary::rules::traits::event::Event>() -> frogmyr::Rule {}
+    #[must_use]
+    pub(crate) fn bind_legality_shape(condition: &rules::Condition) -> rules::Condition {}
+    pub(crate) fn compile_card<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        source: bevy::prelude::Entity,
+    ) -> legality::CompiledCardRules {
+    }
+    pub(crate) fn compile_card_restrictions<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        source: bevy::prelude::Entity,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        candidate: &frogmyr::Atom,
+        compiled: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+        inputs: &mut Vec<(rules::Target, rules::Change)>,
+        restriction_ids: &mut Vec<rules::RestrictionId>,
+    ) {
+    }
+    pub(crate) fn compile_card_waivers<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        source: bevy::prelude::Entity,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        candidate: &frogmyr::Atom,
+        restriction_ids: Vec<rules::RestrictionId>,
+        compiled: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+        inputs: &mut Vec<(rules::Target, rules::Change)>,
+    ) {
+    }
+    #[must_use]
+    pub(crate) fn source_tie(
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        change_holder: &rules::ArgRef,
+    ) -> Option<Vec<frogmyr::Literal>> {
+    }
     pub(crate) fn turn_facts(answers: &rules::Rules, facts: &mut Facts) {}
     pub(crate) fn stack_facts(
         answers: &rules::Rules,
@@ -220,6 +260,16 @@ impl DatalogLegality {
 }
 
 impl DatalogLegality {
+    #[must_use]
+    pub(crate) fn event_refs<E: vocabulary::rules::traits::event::Event>()
+    -> Option<(rules::ArgRef, rules::ArgRef)> {
+        match E::args() {
+            [first, second, ..] => Some((rules::ArgRef::Arg(*first), rules::ArgRef::Arg(*second))),
+            [only] => Some((rules::ArgRef::Arg(*only), rules::ArgRef::Arg(*only))),
+            [] => None,
+        }
+    }
+
     pub(crate) fn controller_facts(
         answers: &rules::Rules,
         facts: &mut Facts,
@@ -243,9 +293,11 @@ impl DatalogLegality {
 mod tests {
     use crate::HAND;
     use crate::cards;
+    use crate::events;
     use crate::legality;
     use crate::legality::DatalogLegality;
     use crate::players;
+    use crate::rules;
     use crate::testing::FOREST;
     use crate::testing::MockGame;
     use crate::testing::P1;
@@ -259,7 +311,20 @@ mod tests {
         assert_eq!(*legality::DatalogLegality::CONTROLLER, "controller");
         assert_eq!(*legality::DatalogLegality::OPPONENT, "opponent");
         assert_eq!(*legality::DatalogLegality::PLAY_CANDIDATE, "play_candidate");
-        assert_eq!(*legality::DatalogLegality::PLAY_CANDIDATE, "play_candidate");
+        assert_eq!(
+            DatalogLegality::event_refs::<events::Play>(),
+            Some((
+                rules::ArgRef::Arg(events::Play::CARD),
+                rules::ArgRef::Arg(events::Play::PLAYER),
+            ))
+        );
+        assert_eq!(
+            DatalogLegality::event_refs::<events::DeclareBlocker>(),
+            Some((
+                rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER),
+                rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER),
+            ))
+        );
         assert_eq!(*legality::DatalogLegality::HAS, "has");
         assert_eq!(legality::DatalogLegality::CREATURE, "creature");
         assert_eq!(legality::DatalogLegality::ON_BATTLEFIELD, "on_battlefield");

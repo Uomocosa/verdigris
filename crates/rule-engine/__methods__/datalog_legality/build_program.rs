@@ -2,7 +2,6 @@ use crate::rules;
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Program;
-use frogmyr::Rel;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
@@ -14,25 +13,11 @@ pub fn build_program<E: Event>(
     answers: &rules::Rules,
     event: &E,
 ) -> Result<Program, legality::TranslationError> {
-    let candidate = Atom {
-        rel: Rel("candidate"),
-        terms: vec![
-            Term::Val(Value::Sym(*E::ID)),
-            Term::Var(legality::DatalogLegality::CARD_VAR),
-            Term::Var(legality::DatalogLegality::PLAYER_VAR),
-        ],
+    let candidate = legality::DatalogLegality::candidate_for::<E>().head;
+    let Some((card, holder)) = legality::DatalogLegality::event_refs::<E>() else {
+        return Ok(Program { rules: Vec::new() });
     };
-    let (card, holder) = match E::args() {
-        [first, second, ..] => (rules::ArgRef::Arg(*first), rules::ArgRef::Arg(*second)),
-        [only] => (rules::ArgRef::Arg(*only), rules::ArgRef::Arg(*only)),
-        [] => return Ok(Program { rules: Vec::new() }),
-    };
-    let mut program_rules = answers
-        .rulesets
-        .iter()
-        .next()
-        .and_then(|ruleset| ruleset.program_for(*E::ID))
-        .map_or_else(legality::Ruleset::base_rules::<E>, |program| program.rules);
+    let mut program_rules = legality::Ruleset::base_rules::<E>();
     let mut next_hold = 0;
     let _known = legality::DatalogLegality::registry_rules(
         answers,
