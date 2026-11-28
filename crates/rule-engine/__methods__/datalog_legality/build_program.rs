@@ -3,6 +3,7 @@ use crate::rules;
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Program;
+use frogmyr::Rel;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
@@ -14,31 +15,14 @@ pub fn build_program<E: Event>(
     answers: &rules::Rules,
     event: &E,
 ) -> Result<Program, legality::TranslationError> {
-    let candidate_rel = if E::ID == events::Play::ID {
-        legality::PlayDatalog::PLAY_CANDIDATE
-    } else if E::ID == events::Cast::ID {
-        legality::CastDatalog::CAST_CANDIDATE
-    } else if E::ID == events::Attack::ID {
-        legality::AttackDatalog::ATTACK_CANDIDATE
-    } else {
-        legality::BlockDatalog::BLOCK_CANDIDATE
-    };
-    let holder_fact = |holder: Term| {
-        if E::ID == events::DeclareBlocker::ID {
-            Atom {
-                rel: legality::PlayDatalog::OBJECT,
-                terms: vec![holder],
-            }
-        } else {
-            Atom {
-                rel: legality::PlayDatalog::PLAYER_FACT,
-                terms: vec![holder],
-            }
-        }
+    let holder_rel = match E::kinds() {
+        [_, rules::ArgKind::Player] | [_] => legality::PlayDatalog::PLAYER_FACT,
+        _ => legality::PlayDatalog::OBJECT,
     };
     let candidate = Atom {
-        rel: candidate_rel,
+        rel: Rel("candidate"),
         terms: vec![
+            Term::Val(Value::Sym(*E::ID)),
             Term::Var(legality::PlayDatalog::CARD_VAR),
             Term::Var(legality::PlayDatalog::PLAYER_VAR),
         ],
@@ -50,7 +34,10 @@ pub fn build_program<E: Event>(
                 rel: legality::PlayDatalog::OBJECT,
                 terms: vec![Term::Var(legality::PlayDatalog::CARD_VAR)],
             }),
-            Literal::Pos(holder_fact(Term::Var(legality::PlayDatalog::PLAYER_VAR))),
+            Literal::Pos(Atom {
+                rel: holder_rel,
+                terms: vec![Term::Var(legality::PlayDatalog::PLAYER_VAR)],
+            }),
         ],
     }];
     let (card, holder) = match E::args() {
@@ -59,16 +46,28 @@ pub fn build_program<E: Event>(
         [] => return Ok(Program { rules: Vec::new() }),
     };
     let mut next_hold = 0;
-    legality::PlayDatalog::base_restriction_rules(
-        answers,
-        event,
-        &candidate,
-        &card,
-        &holder,
-        *E::ID,
-        &mut program_rules,
-        &mut next_hold,
-    )?;
+    if E::ID == events::Play::ID {
+        legality::DatalogLegality::registry_rules(
+            answers,
+            event,
+            &candidate,
+            &card,
+            &holder,
+            &mut program_rules,
+            &mut next_hold,
+        )?;
+    } else {
+        legality::PlayDatalog::base_restriction_rules(
+            answers,
+            event,
+            &candidate,
+            &card,
+            &holder,
+            *E::ID,
+            &mut program_rules,
+            &mut next_hold,
+        )?;
+    }
     legality::PlayDatalog::card_restriction_rules(
         answers,
         event,
@@ -118,17 +117,21 @@ pub fn build_program<E: Event>(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use super::build_program;
     use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::events;
+    use crate::legality;
     use crate::players;
-    use crate::testing;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use frogmyr::Term;
+    use frogmyr::Value;
     use vocabulary::rules::traits::event::Event;
 
     #[test]
@@ -141,8 +144,8 @@ mod tests {
                 player: players::PlayerId(*p1),
             };
             let program = build_program(answers, &event).unwrap();
-            assert_eq!(program.rules.len(), 18);
-            assert!(program.rules.iter().any(|rule| *rule.head.rel == "play_candidate"));
+            assert_eq!(program.rules.len(), 10);
+            assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
                 9,
@@ -150,14 +153,43 @@ mod tests {
             );
             assert_eq!(
                 program.rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
-                8,
-                "one holds rule per single-atom Play restriction"
+                0,
+                "base restrictions are hand-written; holds rules come only from card text"
             );
             assert_eq!(
                 events::Play::restrictions().len(),
                 8,
                 "Play gained a restriction; the program must cover it"
             );
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn play_restrictions_match_the_hand_written_rules() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::Play {
+                card: *forest,
+                player: players::PlayerId(*p1),
+            };
+            let program = build_program(answers, &event).unwrap();
+            let mut written = BTreeSet::new();
+            for rule in &program.rules {
+                if *rule.head.rel != *legality::PlayDatalog::VIOLATES {
+                    continue;
+                }
+                if let [Term::Val(Value::Sym(play)), _, _, Term::Val(Value::Sym(id))] =
+                    rule.head.terms.as_slice()
+                    && *play == *events::Play::ID
+                {
+                    written.insert(*id);
+                }
+            }
+            let expected: BTreeSet<&str> =
+                events::Play::restrictions().iter().map(|restriction| *restriction.id).collect();
+            assert_eq!(written, expected);
         })
         .unwrap();
     }
@@ -193,7 +225,7 @@ mod tests {
                 5,
                 "Cast gained a restriction; the program must cover it"
             );
-            assert!(program.rules.iter().any(|rule| *rule.head.rel == "cast_candidate"));
+            assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
                 6,
@@ -233,7 +265,7 @@ mod tests {
                 "Attack gained a restriction; the program must cover it"
             );
             assert_eq!(program.rules.len(), 12);
-            assert!(program.rules.iter().any(|rule| rule.head == testing::attack_candidate()));
+            assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
                 5,
@@ -282,7 +314,7 @@ mod tests {
                 "DeclareBlocker gained a restriction; the program must cover it"
             );
             assert_eq!(program.rules.len(), 9);
-            assert!(program.rules.iter().any(|rule| rule.head == testing::block_candidate()));
+            assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
                 4,

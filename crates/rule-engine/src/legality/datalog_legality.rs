@@ -57,6 +57,16 @@ impl DatalogLegality {
         player: players::PlayerId,
     ) {
     }
+    pub(crate) fn registry_rules<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        event: &E,
+        candidate: &frogmyr::Atom,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        program_rules: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+    ) -> Result<(), legality::TranslationError> {
+    }
 }
 
 #[cfg(test)]
