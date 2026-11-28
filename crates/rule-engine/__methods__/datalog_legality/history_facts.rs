@@ -112,6 +112,7 @@ pub fn history_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &
             }
         }
     }
+    legality::DatalogLegality::burial_facts(answers, viewer, facts);
 }
 
 #[cfg(test)]

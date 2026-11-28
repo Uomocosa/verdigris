@@ -81,6 +81,9 @@ pub fn translate_holds(
                 holds,
                 next_hold,
             ),
+            rules::Condition::Happened(..) => {
+                legality::DatalogLegality::happened_holds(condition, candidate, holds, next_hold)
+            }
             _ => {
                 let head = legality::DatalogLegality::holds_head(*next_hold)?;
                 *next_hold = next_hold.saturating_add(1);

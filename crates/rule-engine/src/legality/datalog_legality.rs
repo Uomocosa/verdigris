@@ -99,6 +99,12 @@ impl DatalogLegality {
         facts: &mut Facts,
     ) {
     }
+    pub(crate) fn burial_facts(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+    }
     pub(crate) fn stack_facts(
         answers: &rules::Rules,
         facts: &mut Facts,
@@ -202,6 +208,13 @@ impl DatalogLegality {
         card: &rules::ArgRef,
         holder: &rules::ArgRef,
         subject: &'static str,
+        candidate: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+    ) -> Result<frogmyr::Atom, legality::TranslationError> {
+    }
+    pub(crate) fn happened_holds(
+        condition: &rules::Condition,
         candidate: &frogmyr::Atom,
         holds: &mut Vec<frogmyr::Rule>,
         next_hold: &mut usize,
