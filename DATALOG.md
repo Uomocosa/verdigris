@@ -1,8 +1,10 @@
 # verdigris-datalog — experiment branch
 
-Status: Level 2 legality oracle wired into every MockGame action (2026-11-28) —
-`check_datalog_legality_agrees` compares the Play/Cast/Attack/Block Datalog answers with
-`Rules::legality` after each `act`, and `play` fails the test on the first disagreement.
+Status: Level 3 base rules as data (2026-11-28) — the Play/Cast/Attack/DeclareBlocker base
+restrictions are hand-written Datalog rules in `crates/rule-engine/__legality_rules__/`;
+`DatalogLegality::legality` answers through `build_program` + `project_facts` and
+`check_datalog_legality_agrees` compares it with `Rules::legality` after each `MockGame::act`
+(zero disagreements on the full suite).
 
 ## What this branch is for
 
