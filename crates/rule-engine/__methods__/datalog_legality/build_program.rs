@@ -46,7 +46,7 @@ pub fn build_program<E: Event>(
         [] => return Ok(Program { rules: Vec::new() }),
     };
     let mut next_hold = 0;
-    if E::ID == events::Play::ID {
+    if E::ID == events::Play::ID || E::ID == events::Cast::ID {
         legality::DatalogLegality::registry_rules(
             answers,
             event,
@@ -228,9 +228,38 @@ mod tests {
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
-                6,
-                "one violates rule per restriction plus the card-side veto"
+                8,
+                "one violates rule per restriction plus the card-side veto; timing needs three"
             );
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn cast_restrictions_match_the_hand_written_rules() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [spell] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::Cast {
+                spell: *spell,
+                caster: players::PlayerId(*p1),
+            };
+            let program = build_program(answers, &event).unwrap();
+            let mut written = BTreeSet::new();
+            for rule in &program.rules {
+                if *rule.head.rel != *legality::PlayDatalog::VIOLATES {
+                    continue;
+                }
+                if let [Term::Val(Value::Sym(cast)), _, _, Term::Val(Value::Sym(id))] =
+                    rule.head.terms.as_slice()
+                    && *cast == *events::Cast::ID
+                {
+                    written.insert(*id);
+                }
+            }
+            let expected: BTreeSet<&str> =
+                events::Cast::restrictions().iter().map(|restriction| *restriction.id).collect();
+            assert_eq!(written, expected);
         })
         .unwrap();
     }
