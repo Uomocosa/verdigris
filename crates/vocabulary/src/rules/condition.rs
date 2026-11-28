@@ -37,6 +37,7 @@ pub enum Condition {
     ArgAtLeastRemainingToughness(rules::ArgId),
     Count(rules::ArgId, rules::Comparison),
     CausedBy(rules::EventId),
+    Happened(rules::EventPattern, rules::Window),
     LandPlayAvailable(rules::ArgRef),
 }
 

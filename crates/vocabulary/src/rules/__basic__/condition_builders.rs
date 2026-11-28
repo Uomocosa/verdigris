@@ -157,6 +157,18 @@ pub const fn count(id: rules::ArgId) -> rules::Count {
 }
 
 #[must_use]
+pub const fn happened(pattern: rules::EventPattern) -> rules::Happened {
+    rules::Happened(pattern)
+}
+
+#[must_use]
+pub fn cast_by(players: impl Into<rules::Players>) -> rules::EventPattern {
+    rules::EventPattern::Cast {
+        caster: players.into(),
+    }
+}
+
+#[must_use]
 pub fn each(players: impl Into<rules::Players>) -> rules::Each {
     rules::Each(players.into())
 }

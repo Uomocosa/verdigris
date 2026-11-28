@@ -13,6 +13,11 @@ pub enum ArgKind {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Window {
+    ThisTurn,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Amount {
     Fixed(u32),
     FromArg(rules::ArgId),

@@ -135,6 +135,31 @@ impl Filter {
     pub const fn enters(self) -> abilities::TriggerEvent { abilities::TriggerEvent::Enters(self) }
 }
 
+impl Filter {
+    #[must_use]
+    pub fn died(self) -> rules::EventPattern {
+        let battlefield = rules::has::<cards::OnBattlefield>();
+        let stripped = match (*self).clone() {
+            rules::Condition::All(children) => children
+                .into_iter()
+                .filter(|child| *child != battlefield)
+                .collect::<Vec<rules::Condition>>(),
+            _ => {
+                return rules::EventPattern::Died {
+                    subject: Box::new(self),
+                };
+            }
+        };
+        rules::EventPattern::Died {
+            subject: Box::new(Self(if stripped.is_empty() {
+                rules::Condition::True
+            } else {
+                rules::Condition::All(stripped)
+            })),
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::cards;
@@ -154,5 +179,13 @@ mod tests {
             effects::Filter::player() & effects::Filter::controlled_by(rules::Players::You)
         );
         assert_eq!(!effects::Filter::token(), !effects::Filter::token());
+        let died = effects::creature().died();
+        let rules::EventPattern::Died { subject } = &died else {
+            panic!("died builds a Died pattern");
+        };
+        assert_eq!(
+            ***subject,
+            rules::Condition::All(vec![rules::card_type(cards::CardType::Creature)]),
+        );
     }
 }

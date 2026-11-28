@@ -2,13 +2,13 @@
 mod basic;
 
 pub use basic::condition_builders::{
-    a, active_player, an, card_type, cards_in_hand, cards_in_library, color, controlled_by, count,
-    counters, damage, each, enchanted, exactly, greater_than, has, has_keyword, has_priority,
-    in_zone, is, land_play_available, less_than, life, main_phase, points_to, power, spell,
-    stack_empty, step_is, subtype, supertype, toughness,
+    a, active_player, an, card_type, cards_in_hand, cards_in_library, cast_by, color,
+    controlled_by, count, counters, damage, each, enchanted, exactly, greater_than, happened, has,
+    has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
+    points_to, power, spell, stack_empty, step_is, subtype, supertype, toughness,
 };
 pub use basic::constants::PLAYER;
-pub use basic::enums::{Amount, ArgKind, Change, EventTemplate, Legality, Then, Why, may};
+pub use basic::enums::{Amount, ArgKind, Change, EventTemplate, Legality, Then, Why, Window, may};
 pub use basic::newtypes::{An, EventId, ResultId, RuleId};
 pub use basic::structs::RuleChange;
 pub use basic::type_aliases::{Definition, Restriction};
@@ -48,6 +48,12 @@ pub use damage_filter::{COMBAT_DAMAGE, DAMAGE, DamageFilter};
 
 mod each;
 pub use each::Each;
+
+mod event_pattern;
+pub use event_pattern::EventPattern;
+
+mod happened;
+pub use happened::Happened;
 
 mod player_quantity;
 pub use player_quantity::PlayerQuantity;
