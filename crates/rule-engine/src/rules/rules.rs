@@ -153,9 +153,6 @@ impl Rules<'_, '_> {
 #[rustfmt::skip]
 impl Rules<'_, '_> {
     #[must_use]
-    pub fn replacement<E: rules::traits::event::Event>(&self, event: &E) -> Option<rules::Then> { self.replacements(event).into_iter().map(|(_, then)| then).next() }
-
-    #[must_use]
     pub fn required<E: rules::traits::event::Event>(&self, entity: Entity) -> bool {
         self.changes(entity, rules::Target::event::<E>()).contains(&rules::Change::Must)
     }
@@ -359,10 +356,6 @@ mod tests {
                 assert_eq!(
                     answers.resolve(events::DealDamage::SOURCE.controller(), &library_damage),
                     Some(rules::ArgValue::Player(p1.id))
-                );
-                assert_eq!(
-                    answers.replacement(&damage),
-                    answers.replacements(&damage).into_iter().map(|(_, then)| then).next()
                 );
             })
             .unwrap();

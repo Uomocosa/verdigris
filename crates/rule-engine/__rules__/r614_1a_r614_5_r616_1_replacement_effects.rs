@@ -11,27 +11,28 @@ use crate::rules::traits::event::Event;
 /// 614.1a Effects that use the word “instead” are replacement effects. Most replacement effects use
 /// the word “instead” to indicate what events will be replaced with other events.
 ///
+/// 614.5. A replacement effect doesn’t invoke itself repeatedly; it gets only one opportunity to
+/// affect an event or any modified events that may replace that event.
+///
 /// 616.1. If two or more replacement and/or prevention effects are attempting to modify the way an
 /// event affects an object or player, the affected object’s controller (or its owner if it has no
 /// controller) or the affected player chooses one to apply, following the steps listed below. If
 /// two or more players have to make these choices at the same time, choices are made in APNAP order
 /// (see rule 101.4).
 ///
-/// # Implementation
+/// # Notes
 ///
-/// With several applicable `Instead` effects, the first affected object or player chooses one;
-/// the chosen `Then` reaches the performer through the same path as a single replacement. When
-/// several players would choose at the same time, 101.4's APNAP order is not implemented: only
-/// the first affected object or player is asked. Each re-announced event carries the changes
-/// already applied to its chain, including the chosen one; a change applied to an event never
-/// applies to any event that replaces it. An optional `Then::May` does not carry that set past the
-/// answer, so a replacement that offers a choice can still invoke itself repeatedly.
-///
-/// # See also
-///
-/// 614.5. A replacement effect doesn’t invoke itself repeatedly; it gets only one opportunity to
-/// affect an event or any modified events that may replace that event.
-pub fn r614_1a_r616_1_replacement_effects<E: Event>(
+/// With several applicable `Instead` effects, the affected object’s controller or affected player
+/// chooses one; the chosen `Then` reaches the performer through the same pipeline as a single
+/// replacement. Not implemented: 616.1’s “choices are made in APNAP order (see rule 101.4)” when
+/// several players choose at the same time — only the first affected object or player is asked.
+/// 614.5’s “gets only one opportunity to affect an event or any modified events that may replace
+/// that event” is partial: the applied set compares `RuleChange` values, not effect instances;
+/// `Then::May` drops the set; and only `Draw`, `Mill`, `Create`, `Counter`, `DealDamage`,
+/// `LoseLife` and `GainLife` carry it on `ReplacedAttempt`. One `Local<PendingReplacement<E>>`
+/// per registration holds a single pending choice, so a second simultaneous choice for the same
+/// event type overwrites the first.
+pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
     mut incoming: MessageReader<Attempt<E>>,
     mut replaced: MessageReader<rules::ReplacedAttempt<E>>,
     mut proceeds: MessageWriter<Resolve<E>>,

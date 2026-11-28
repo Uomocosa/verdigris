@@ -8,7 +8,7 @@ pub fn resolved_by<E: Event, Marker>(
     default: impl IntoScheduleConfigs<ScheduleSystem, Marker>,
 ) -> ScheduleConfigs<ScheduleSystem> {
     (
-        comprehensive_rules::r614_1a_r616_1_replacement_effects::r614_1a_r616_1_replacement_effects::<
+        comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
             E,
         >,
         default,

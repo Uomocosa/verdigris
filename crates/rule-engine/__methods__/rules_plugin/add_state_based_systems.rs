@@ -39,13 +39,13 @@ pub fn add_state_based_systems(app: &mut App) {
                     comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library,
                     comprehensive_rules::r704_5c_poison::r704_5c_poison,
                     comprehensive_rules::r104_2a_wins_when_opponents_left::r104_2a_wins_when_opponents_left,
-                    comprehensive_rules::r614_1a_r616_1_replacement_effects::r614_1a_r616_1_replacement_effects::<
+                    comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
                         events::DrawFromEmptyLibrary,
                     >,
-                    comprehensive_rules::r614_1a_r616_1_replacement_effects::r614_1a_r616_1_replacement_effects::<
+                    comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
                         events::LoseGame,
                     >,
-                    comprehensive_rules::r614_1a_r616_1_replacement_effects::r614_1a_r616_1_replacement_effects::<
+                    comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
                         events::WinGame,
                     >,
                     comprehensive_rules::r121_4_draw_from_empty_library::r121_4_draw_from_empty_library,

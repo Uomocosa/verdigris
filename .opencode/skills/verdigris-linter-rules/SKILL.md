@@ -120,7 +120,7 @@ graveyards.write(Attempt(events::PutIntoGraveyard {
 }));
 ```
 
-How the linter will check it: flag `MessageWriter<Resolve<…>>` in `__rules__/` except `r614_1a_r616_1_replacement_effects.rs`, `r104_2a_wins_when_opponents_left.rs` and `r104_3a_concede.rs`.
+How the linter will check it: flag `MessageWriter<Resolve<…>>` in `__rules__/` except `r614_1a_r614_5_r616_1_replacement_effects.rs`, `r104_2a_wins_when_opponents_left.rs` and `r104_3a_concede.rs`.
 
 ## VRDG011 bare_event_stages · WILL_BE_ENFORCED
 
