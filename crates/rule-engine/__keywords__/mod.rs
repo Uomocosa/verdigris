@@ -6,6 +6,7 @@ pub mod r702_17b_reach;
 pub mod r702_18a_r702_18b_shroud;
 pub mod r702_19b_r702_19d_trample;
 pub mod r702_20a_vigilance;
+pub mod r702_28a_r702_28b_r702_28c_shadow;
 pub mod r702_2c_deathtouch;
 pub mod r702_3a_defender;
 pub mod r702_4b_double_strike;

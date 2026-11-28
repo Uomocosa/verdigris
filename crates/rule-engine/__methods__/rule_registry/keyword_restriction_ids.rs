@@ -17,6 +17,7 @@ pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
         keywords::infect().abilities(),
         keywords::lifelink().abilities(),
         keywords::reach().abilities(),
+        keywords::shadow().abilities(),
         keywords::shroud().abilities(),
         keywords::trample().abilities(),
         keywords::vigilance().abilities(),
@@ -46,6 +47,8 @@ mod tests {
         assert!(ids.contains(&keywords::defender::CANT_ATTACK));
         assert!(ids.contains(&keywords::hexproof::CANT_BE_TARGETED));
         assert!(ids.contains(&keywords::shroud::CANT_BE_TARGETED));
+        assert!(ids.contains(&keywords::shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW));
+        assert!(ids.contains(&keywords::shadow::CANT_BLOCK_WITHOUT_SHADOW));
         assert!(ids.contains(&keywords::indestructible::CANT_BE_DESTROYED));
         assert!(
             ids.contains(&keywords::defender::CANT_ATTACK),

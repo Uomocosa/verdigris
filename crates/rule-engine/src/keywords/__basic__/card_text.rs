@@ -62,6 +62,11 @@ pub fn shroud() -> keywords::Keyword {
 }
 
 #[must_use]
+pub fn shadow() -> keywords::Keyword {
+    keywords::shadow::r702_28a_r702_28b_r702_28c_shadow()
+}
+
+#[must_use]
 pub fn first_strike() -> keywords::Keyword {
     keywords::first_strike::r702_7b_first_strike()
 }
