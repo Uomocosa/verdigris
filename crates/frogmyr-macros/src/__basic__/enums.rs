@@ -22,3 +22,11 @@ pub enum TermSpec {
     Const(proc_macro2::TokenStream),
     Int(i64),
 }
+
+#[derive(Debug)]
+pub enum SchemaType {
+    Entity,
+    Sym,
+    Int,
+    Value,
+}

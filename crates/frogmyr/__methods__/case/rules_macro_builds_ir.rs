@@ -1,11 +1,17 @@
 use crate::Atom;
 use crate::Case;
+use crate::Facts;
 use crate::Literal;
 use crate::Program;
 use crate::Rel;
 use crate::Rule;
 use crate::Term;
 use crate::Value;
+use crate::case::{
+    __frogmyr_relation_big, __frogmyr_relation_dead, __frogmyr_relation_marked,
+    __frogmyr_relation_num, __frogmyr_relation_pair_count, __frogmyr_relation_small, big, dead,
+    marked, num, pair_count, small,
+};
 use crate::rules;
 
 const LAND_CARD: u64 = 13;
@@ -19,7 +25,7 @@ pub fn rules_macro_builds_ir() -> Case {
         small(X) <- num(X), !big(X);
         marked(LAND_CARD) <- num(4);
     ];
-    let mut hand_built = comparison.program.rules.clone();
+    let mut hand_built = comparison.program.rules;
     hand_built.push(Rule {
         head: Atom {
             rel: Rel("pair_count"),
@@ -60,16 +66,31 @@ pub fn rules_macro_builds_ir() -> Case {
         })],
     });
     assert_eq!(from_macro, hand_built);
-    let mut expected = comparison.expected.clone();
-    let _ = expected.add(Rel("pair_count"), vec![Value::Int(5)]);
-    let _ = expected.add(Rel("small"), vec![Value::Int(1)]);
-    let _ = expected.add(Rel("small"), vec![Value::Int(2)]);
-    let _ = expected.add(Rel("small"), vec![Value::Int(3)]);
-    let _ = expected.add(Rel("marked"), vec![Value::Entity(LAND_CARD)]);
+    let mut facts = Facts::default();
+    for value in 1..=5 {
+        let (relation, tuple) = num(value);
+        let _ = facts.add(relation, tuple);
+    }
+    let mut expected = facts.clone();
+    for value in [4, 5] {
+        let (relation, tuple) = big(value);
+        let _ = expected.add(relation, tuple);
+    }
+    let (relation, tuple) = pair_count(5);
+    let _ = expected.add(relation, tuple);
+    for value in [1, 2, 3] {
+        let (relation, tuple) = small(value);
+        let _ = expected.add(relation, tuple);
+    }
+    let (relation, tuple) = marked(LAND_CARD);
+    let _ = expected.add(relation, tuple);
+    let (relation, tuple) = dead(1);
+    assert_eq!(relation, Rel("dead"));
+    assert_eq!(tuple, vec![Value::Int(1)]);
     Case {
         name: "rules_macro_builds_ir",
         program: Program { rules: from_macro },
-        facts: comparison.facts,
+        facts,
         expected,
     }
 }

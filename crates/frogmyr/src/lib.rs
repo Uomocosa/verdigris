@@ -22,6 +22,7 @@ pub use case::Case;
 pub(crate) use compiled_rule::CompiledRule;
 pub(crate) use constants::COUNT_RELATION;
 pub use facts::Facts;
+pub use frogmyr_macros::relations;
 pub use frogmyr_macros::rules;
 pub use program::Program;
 pub(crate) use wired_rule::WiredRule;

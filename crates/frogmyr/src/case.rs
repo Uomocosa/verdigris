@@ -2,6 +2,20 @@ use atomic_delegate_macros::atomic_delegates;
 
 use crate::Facts;
 use crate::Program;
+use crate::relations;
+
+relations! {
+    big(Int);
+    dead(Int);
+    hand_count(Int);
+    in_zone(Entity, Sym, Entity);
+    library_card(Entity, Entity);
+    marked(Entity);
+    num(Int);
+    pair_count(Int);
+    priority(Entity);
+    small(Int);
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Case {
@@ -34,6 +48,8 @@ impl Case {
     #[must_use]
     pub fn rules_macro_builds_ir() -> Case {}
     #[must_use]
+    pub fn relations_and_macro_count() -> Case {}
+    #[must_use]
     pub fn two_independent_strata() -> Case {}
     #[must_use]
     pub fn negated_relation_empty() -> Case {}
@@ -50,7 +66,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let all = Case::cases();
-        assert_eq!(all.len(), 12);
+        assert_eq!(all.len(), 13);
         assert_eq!(all[0].name, "transitive_closure");
     }
 }

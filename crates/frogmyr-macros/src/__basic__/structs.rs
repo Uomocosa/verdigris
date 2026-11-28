@@ -1,4 +1,5 @@
 use crate::basic::enums::ConjunctSpec;
+use crate::basic::enums::SchemaType;
 use crate::basic::enums::TermSpec;
 
 pub struct AtomSpec {
@@ -9,4 +10,9 @@ pub struct AtomSpec {
 pub struct RuleSpec {
     pub head: AtomSpec,
     pub body: Vec<ConjunctSpec>,
+}
+
+pub struct RelationSpec {
+    pub name: String,
+    pub types: Vec<SchemaType>,
 }

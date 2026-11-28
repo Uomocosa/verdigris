@@ -1,4 +1,6 @@
+use proc_macro2::Span;
 use proc_macro2::TokenStream;
+use quote::format_ident;
 use quote::quote;
 
 use crate::RulesExpansion;
@@ -70,7 +72,30 @@ pub fn into_tokens(expansion: &RulesExpansion) -> TokenStream {
             body: vec![#(#body),*],
         })
     });
-    quote!(vec![#(#rules),*])
+    let atoms: Vec<&AtomSpec> = expansion
+        .rules
+        .iter()
+        .flat_map(|rule| {
+            let mut atoms = vec![&rule.head];
+            for conjunct in &rule.body {
+                match conjunct {
+                    ConjunctSpec::Pos(value) | ConjunctSpec::Neg(value) => atoms.push(value),
+                    ConjunctSpec::Count { body, .. } => atoms.extend(body),
+                    ConjunctSpec::Cmp(..) => {}
+                }
+            }
+            atoms
+        })
+        .collect();
+    let validators = atoms.iter().map(|atom| {
+        let validator = format_ident!("__frogmyr_relation_{}", atom.rel);
+        let arity = syn::LitInt::new(&atom.terms.len().to_string(), Span::call_site());
+        quote!(#validator!(#arity);)
+    });
+    quote!({
+        #(#validators)*
+        vec![#(#rules),*]
+    })
 }
 
 #[cfg(test)]
@@ -86,5 +111,6 @@ mod tests {
         let expansion = RulesExpansion::try_from(quote!(p(N) <- count N: q(X);)).unwrap();
         let tokens = into_tokens(&expansion).to_string();
         assert!(tokens.contains("Count"));
+        assert!(tokens.contains("__frogmyr_relation_q ! (1)"));
     }
 }
