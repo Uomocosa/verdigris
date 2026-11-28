@@ -86,11 +86,23 @@ mod tests {
 
     #[test]
     fn casting_an_instant_moves_it_to_the_stack() -> TestResult {
-        let (mut game, [p1, ..]) =
-            MockGame::new([P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]), P2]);
-        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
-        game.play([p1.cast(bolt)])?;
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([RULE_OF_LAW])
+                .hand([LIGHTNING_BOLT, LIGHTNING_BOLT])
+                .mana_pool(mana![R, R]),
+            P2,
+        ]);
+        let [bolt_1, bolt_2] = game.player(p1).cards_in(HAND).exactly::<2>(LIGHTNING_BOLT)?;
+        game.play([p1.cast(bolt_1).targeting(p2)])?;
         assert!(game.stack().has(LIGHTNING_BOLT));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.act(p1, actions::Action::Cast(bolt_2.into()));
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotCast {
+                spell: bolt_2.into()
+            })
+        );
         Ok(())
     }
 
