@@ -1,10 +1,13 @@
 # verdigris-datalog — experiment branch
 
-Status: Level 3 base rules as data (2026-11-28) — the Play/Cast/Attack/DeclareBlocker base
-restrictions are hand-written Datalog rules in `crates/rule-engine/__legality_rules__/`;
-`DatalogLegality::legality` answers through `build_program` + `project_facts` and
-`check_datalog_legality_agrees` compares it with `Rules::legality` after each `MockGame::act`
-(zero disagreements on the full suite).
+Status: Level 3 Ruleset cache (2026-11-28) — card text (`Restrict`/`Allow`/`AsThough`
+changes) is compiled once per game into a cached `Ruleset` of source-bound Datalog
+fragments instead of being translated on every legality query; the Play/Cast/Attack/
+DeclareBlocker base restrictions remain hand-written Datalog rules in
+`crates/rule-engine/__legality_rules__/`. `DatalogLegality::legality` answers through
+the cached program plus `project_facts`, and `check_datalog_legality_agrees` compares
+it with `Rules::legality` after each `MockGame::act` (zero disagreements on the full
+suite).
 
 ## What this branch is for
 

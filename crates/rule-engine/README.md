@@ -26,18 +26,27 @@ Ordering (the stack, replacement effects, triggers, layers) stays in the rule en
   each `pub fn <stem>() -> Vec<frogmyr::Rule>` is built with `frogmyr::rules![...]`. Today:
   Play (305.1/305.2/305.3, 8 restrictions), Cast (601.2a, 5), Attack (508.1a, 4),
   DeclareBlocker (509.1a, 3). Keywords stay translated from `__keywords__/`; card text
-  (Crucible, Leyline, must-attack/block grants) still translates.
+  (Crucible, Leyline, must-attack/block grants) is compiled once into the `Ruleset`.
 - `legality::relations`: the one schema (`relations!`): state relations plus the unified
-  `candidate(Sym, Value, Value)` / `waived` / `added` / `violates` carriers and `holds_0..63`.
+  `candidate(Sym, Value, Value)` / `waived` / `added` / `violates` carriers, `holds_0..63`,
+  and `source` / `controller` / `opponent`.
+- `legality::Ruleset`: one compiled program per game, held as a component singleton.
+  The base (candidate rule, hand-written registry rules, card-side veto) is built once;
+  a `Cleanup` system (`legality::bevy_systems::compile_rules`) compiles every
+  `Restrict`/`Allow`/`AsThough` change into source-bound fragments
+  (`legality::CompiledCardRules`, via `compile_card`) keyed by the carrying entity,
+  with `holds_*` indices remapped per assembly. Each fragment binds its source as a
+  constant, so one card's rule never fires for another card's pair.
 - `legality::Candidate`: one candidate tuple per event, built from `Event::args()`
   (`from_event` / `into_event` / `values`); the event symbol in facts is `E::ID.0`.
 - `legality::DatalogLegality`: the one entry point. `project_facts(answers, viewer)`
-  projects the visible ECS state once (objects, zones, owners, card types after layers,
-  players, priority, active player, step, empty stack, land plays, `has` facts, per-event
-  waivers and card-side additions); `build_program(answers, event)` joins the registry
-  rules for the event with the translated card text and the card-side veto;
-  `legality(answers, event, viewer)` reads the derived `violates` facts back as
-  `rules::Legality`.
+  projects the visible ECS state once (objects, zones, owners, controllers, card types
+  after layers, players, priority, active player, step, empty stack, land plays, `has`
+  facts, per-event waivers and card-side additions, `source` facts for compiled
+  entries, `opponent` pairs); `build_program(answers, event)` serves the cached
+  program once the compile system has run and translates per query only before the
+  first revision; `legality(answers, event, viewer)` reads the derived `violates`
+  facts back as `rules::Legality`.
 
 ```prolog
 violates("305.1/play", C, P, "305.1/land-card")
@@ -66,32 +75,25 @@ own oracle.
 
 What is still done in Rust instead of Datalog today:
 
-- Card `Restrict` conditions are translated per queried event: `build_program` takes
-  `answers` and the event, and `DatalogLegality::card_restriction_rules`
-  (`crates/rule-engine/__methods__/datalog_legality/card_restriction_rules.rs`) turns every
-  `Restrict` from `holder_changes` into a `violates` rule from the bound condition, the same
-  shape as the hand-written registry rules. Waivers for card ids are derived in Datalog too:
-  the registry calls `waiver_rules` for each base restriction that is `!unwaivable`.
 - Still Rust: a card condition the translator rejects (`Untranslatable`, `TooManyConditions`)
   falls back to an `added` fact from `pair_facts_for` (`translatable_restriction` gates it, so
   a translatable condition never double-reports). No current test card hits the fallback:
   every `Restrict` on the four Datalog events translates (flying `702.9b/blockers`, defender
   `702.3b/defender`, Timid Field, Sky Court); the other card `Restrict`s target events with no
   Datalog program (hexproof, indestructible, Silent Arbiter on `DeclareAttackers`, Frozen Relic
-  on `Untap`, Platinum Angel on win/lose). `Count`/`ArgAmount` are pre-folded by `bind(event)`
-  in Rust before translation.
-- `Allow` whens / `AsThough` are derived in Datalog per queried event:
-  `DatalogLegality::waiver_rules`
-  (`crates/rule-engine/__methods__/datalog_legality/waiver_rules.rs`) turns every `AsThough`
-  for a `Restriction(id)` into `waived(ev, C, P, id) :- candidate`, and every `Allow` whose
-  bound `when` translates into `waived(ev, C, P, id) :- candidate, root`. Still Rust: an
-  `Allow` whose `when` the translator rejects (`Untranslatable`, `TooManyConditions`) falls
-  back to a `waived` fact from `pair_facts_for` when `DatalogLegality::untranslated_waiver`
-  (same folder) finds the `when` holds; no current oracle card hits that fallback. The
-  card-side `added` veto rule carries `not waived(ev, C, P, I)`, so an untranslatable
-  restriction never double-reports when a waiver holds; `added` facts carry no unwaivable
-  flag because none is needed — waiver rules and `waived` facts are never produced for
-  `unwaivable` ids, so the guard is vacuous for them.
+  on `Untap`, Platinum Angel on win/lose). `Count`/`ArgAmount` are pre-folded by the
+  compile-time `bind_legality_shape` mirror of `bind(event)` before translation.
+- Still Rust: an `Allow` whose `when` the translator rejects (`Untranslatable`,
+  `TooManyConditions`) falls back to a `waived` fact from `pair_facts_for` when
+  `DatalogLegality::untranslated_waiver` (same folder) finds the `when` holds; no current
+  oracle card hits that fallback. The card-side `added` veto rule carries
+  `not waived(ev, C, P, I)`, so an untranslatable restriction never double-reports when a
+  waiver holds; `added` facts carry no unwaivable flag because none is needed — waiver
+  rules and `waived` facts are never produced for `unwaivable` ids, so the guard is vacuous
+  for them.
+- Before the compile system has run (revision 0, e.g. a world read with no update yet),
+  `build_program` translates per query exactly as before; once compiled, the cached
+  program takes over and per-query translation stops.
 - Legality is still reached through the rule engine's own `Rules::legality`, not through a
   `Legality` trait the rule engine defines: `DatalogLegality::legality`
   (`crates/rule-engine/__methods__/datalog_legality/legality.rs`) takes `&rules::Rules`
