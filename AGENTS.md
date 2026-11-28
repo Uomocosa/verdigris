@@ -53,6 +53,7 @@ If a git hook fails, stop and report the root cause; never use `--no-verify`.
 8. One behaviour, one test: search for a test of the same scenario (same card, action or rule) and extend it; keep only one, named for the behaviour it checks.
 9. Test cards use their real MTG names and real Oracle text (Grizzly Bears, Lightning Bolt, Murder).
 10. verdigris-lint logic waits for the user's explicit go.
+11. Behaviour follows the Comprehensive Rules. A change that knowingly differs from the CR (a simplification, a wrong chooser, a missing case) is not done: fix it, or record the difference in that rule file's `# Notes` quoting the CR words it misses, and list it in the report.
 
 ## Shared work directory
 

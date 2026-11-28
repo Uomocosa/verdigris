@@ -65,6 +65,9 @@ Implement one more CR rule (or finish a partly implemented one), red first
 
 - A proposal with a made-up card, or a rule already covered → DROPPED, not a failure.
 - New card syntax is allowed; list every addition in the report for review.
+- A known CR mismatch (AGENTS.md rule 11): DONE only once it is in that rule file's `# Notes`;
+  a mismatch that is cheap to fix is fixed in the same job chain. Known now: 510.1d's damage
+  split is chosen by the defending player, the CR says the blocker's controller — fix it.
 - "Nothing worth implementing today" is a normal end; say why in the report.
 
 ## Run length
