@@ -21,6 +21,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::DOOM_BLADE,
     testing::ENDLESS_ONE,
     testing::ESSENCE_SCATTER,
+    testing::EZURIS_ARCHERS,
     testing::FELIDAR_SOVEREIGN,
     testing::FENCING_ACE,
     testing::FOREST,

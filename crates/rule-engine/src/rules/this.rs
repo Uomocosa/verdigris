@@ -16,6 +16,13 @@ impl This {
     #[must_use]
     pub const fn blocks(self) -> abilities::TriggerEvent { abilities::TriggerEvent::Blocks }
     #[must_use]
+    pub fn blocks_a_creature_with(
+        self,
+        keyword: impl Into<keywords::KeywordId>,
+    ) -> abilities::TriggerEvent {
+        abilities::TriggerEvent::BlocksACreatureWith(effects::Filter::has_keyword(keyword.into()))
+    }
+    #[must_use]
     pub const fn becomes_blocked(self) -> abilities::TriggerEvent {
         abilities::TriggerEvent::BecomesBlocked
     }
@@ -31,6 +38,8 @@ impl This {
 mod tests {
     use crate::PLAYER;
     use crate::abilities;
+    use crate::effects;
+    use crate::keywords;
     use crate::rules;
 
     use super::This;
@@ -40,6 +49,12 @@ mod tests {
         assert_eq!(This.dies(), abilities::TriggerEvent::Dies);
         assert_eq!(This.attacks(), abilities::TriggerEvent::Attacks);
         assert_eq!(This.blocks(), abilities::TriggerEvent::Blocks);
+        assert_eq!(
+            This.blocks_a_creature_with(keywords::flying()),
+            abilities::TriggerEvent::BlocksACreatureWith(effects::Filter::has_keyword(
+                keywords::flying::ID
+            )),
+        );
         assert_eq!(
             This.becomes_blocked(),
             abilities::TriggerEvent::BecomesBlocked

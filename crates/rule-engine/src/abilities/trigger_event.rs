@@ -12,6 +12,7 @@ pub enum TriggerEvent {
     BeginningOfNextCleanup,
     Attacks,
     Blocks,
+    BlocksACreatureWith(effects::Filter),
     BecomesBlocked,
     DealsDamage { combat: bool, to: rules::Players },
     Dies,
