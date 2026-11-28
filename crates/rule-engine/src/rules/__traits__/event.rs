@@ -26,6 +26,7 @@ pub trait Event: EventArgs + Clone + Send + Sync + 'static {
     }
     fn register(app: &mut App) {
         app.add_message::<Attempt<Self>>()
+            .add_message::<rules::ReplacedAttempt<Self>>()
             .add_message::<Resolve<Self>>()
             .add_message::<May<Self>>()
             .add_message::<Did<Self>>();

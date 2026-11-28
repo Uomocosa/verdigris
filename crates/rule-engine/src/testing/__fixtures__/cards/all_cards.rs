@@ -105,6 +105,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TEST_WALL_OF_DREAD,
     testing::TEST_WAR_DRUMS,
     testing::TEST_WEIGHT_OF_COMMAND,
+    testing::THOUGHT_REFLECTION,
     testing::TOME_SCOUR,
     testing::TUNDRA,
     testing::TYPHOID_RATS,

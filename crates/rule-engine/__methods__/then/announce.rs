@@ -13,20 +13,14 @@ pub fn announce<E: Event>(
     asks: &mut MessageWriter<May<E>>,
     state_based_actions_performed: &mut StateBasedActionsPerformed,
 ) {
-    match then {
-        rules::Then::Events(then) => {
-            for template in then {
-                template.instantiate(event, answers).announce(commands);
-            }
-            **state_based_actions_performed = true;
-        }
-        rules::Then::May(then) => {
-            asks.write(May {
-                event: event.clone(),
-                then,
-            });
-        }
-    }
+    then.announce_with_applied(
+        event,
+        answers,
+        commands,
+        asks,
+        state_based_actions_performed,
+        &[],
+    );
 }
 
 #[cfg(test)]

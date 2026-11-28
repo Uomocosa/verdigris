@@ -8,6 +8,7 @@ pub use basic::condition_builders::{
     points_to, power, spell, stack_empty, step_is, subtype, supertype, toughness,
 };
 pub use basic::enums::{Amount, ArgKind, Change, Legality, Why, may};
+pub use basic::messages::ReplacedAttempt;
 pub use basic::newtypes::{An, EventId, ResultId, RuleId};
 pub use basic::structs::RuleChange;
 pub use basic::type_aliases::{Definition, Restriction};
@@ -36,6 +37,9 @@ pub mod bevy_systems;
 
 mod any_event;
 pub use any_event::AnyEvent;
+
+mod pending_replacement;
+pub use pending_replacement::PendingReplacement;
 
 mod event_template;
 pub use event_template::EventTemplate;

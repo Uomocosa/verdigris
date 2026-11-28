@@ -3,6 +3,8 @@ use bevy::prelude::Commands;
 
 use crate::Attempt;
 use crate::actions;
+use crate::rules;
+use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AnyEvent {
@@ -25,8 +27,13 @@ pub enum AnyEvent {
     BeginTheGameOnTheBattlefield(events::BeginTheGameOnTheBattlefield),
 }
 
+#[rustfmt::skip]
 impl AnyEvent {
-    pub fn announce(self, commands: &mut Commands) {
+    pub fn announce(self, commands: &mut Commands) { self.announce_with_applied(commands, &[]); }
+}
+
+impl AnyEvent {
+    pub fn announce_with_applied(self, commands: &mut Commands, applied: &[rules::RuleChange]) {
         match self {
             Self::WinGame(happened) => {
                 commands.write_message(Attempt(happened));
@@ -37,48 +44,49 @@ impl AnyEvent {
             Self::DrawFromEmptyLibrary(happened) => {
                 commands.write_message(Attempt(happened));
             }
-            Self::Draw(happened) => {
-                commands.write_message(Attempt(happened));
-            }
-            Self::LoseLife(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::Draw(happened) => Self::announce_event(commands, happened, applied),
+            Self::LoseLife(happened) => Self::announce_event(commands, happened, applied),
             Self::Discard(happened) => {
                 commands.write_message(Attempt(happened));
             }
             Self::RequestDiscard(requested) => {
                 commands.write_message(requested);
             }
-            Self::GainLife(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::GainLife(happened) => Self::announce_event(commands, happened, applied),
             Self::PutCounters(happened) => {
                 commands.write_message(Attempt(happened));
             }
-            Self::Mill(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::Mill(happened) => Self::announce_event(commands, happened, applied),
             Self::Exile(happened) => {
                 commands.write_message(Attempt(happened));
             }
-            Self::Create(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::Create(happened) => Self::announce_event(commands, happened, applied),
             Self::Destroy(happened) => {
                 commands.write_message(Attempt(happened));
             }
-            Self::Counter(happened) => {
-                commands.write_message(Attempt(happened));
-            }
-            Self::DealDamage(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::Counter(happened) => Self::announce_event(commands, happened, applied),
+            Self::DealDamage(happened) => Self::announce_event(commands, happened, applied),
             Self::EnterTheBattlefield(happened) => {
                 commands.write_message(Attempt(happened));
             }
             Self::BeginTheGameOnTheBattlefield(happened) => {
                 commands.write_message(Attempt(happened));
             }
+        }
+    }
+
+    pub(crate) fn announce_event<E: Event>(
+        commands: &mut Commands,
+        event: E,
+        applied: &[rules::RuleChange],
+    ) {
+        if applied.is_empty() {
+            commands.write_message(Attempt(event));
+        } else {
+            commands.write_message(rules::ReplacedAttempt {
+                event,
+                applied: applied.to_vec(),
+            });
         }
     }
 }
@@ -90,6 +98,7 @@ mod tests {
     use bevy::prelude::{Commands, MessageReader};
 
     use crate::Attempt;
+    use crate::rules;
     use crate::testing::*;
 
     use super::AnyEvent;
@@ -109,6 +118,39 @@ mod tests {
             .run_system_once(move |mut reader: MessageReader<Attempt<events::WinGame>>| {
                 assert!(reader.read().any(|attempt| **attempt == events::WinGame { player }));
             })
+            .unwrap();
+    }
+
+    #[test]
+    fn announce_with_applied_carries_the_applied_changes() {
+        let (mut game, [p1, _]) = MockGame::new([P1, P2]);
+        let player = p1.id;
+        let event = events::Draw {
+            player,
+            amount: 2,
+            cause: rules::EventId("121.1/draw"),
+        };
+        let applied = vec![crate::rules::RuleChange {
+            target: crate::rules::Target::event::<events::Draw>(),
+            change: crate::rules::Change::Must,
+        }];
+        let applied_for_announce = applied.clone();
+        game.app
+            .world_mut()
+            .run_system_once(move |mut commands: Commands| {
+                AnyEvent::Draw(event).announce_with_applied(&mut commands, &applied_for_announce);
+            })
+            .unwrap();
+        game.app
+            .world_mut()
+            .run_system_once(
+                move |mut reader: MessageReader<rules::ReplacedAttempt<events::Draw>>| {
+                    let attempts: Vec<_> = reader.read().collect();
+                    assert_eq!(attempts.len(), 1);
+                    assert_eq!(attempts[0].event, event);
+                    assert_eq!(attempts[0].applied, applied);
+                },
+            )
             .unwrap();
     }
 }

@@ -53,7 +53,11 @@ impl Rules<'_, '_> {
     pub fn performs<E: rules::traits::event::Event>(&self, event: &E) -> bool {}
 
     #[must_use]
-    pub fn replacements<E: rules::traits::event::Event>(&self, event: &E) -> Vec<rules::Then> {}
+    pub fn replacements<E: rules::traits::event::Event>(
+        &self,
+        event: &E,
+    ) -> Vec<(rules::RuleChange, rules::Then)> {
+    }
 
     #[must_use]
     pub fn replaced<E: rules::traits::event::Event>(
@@ -149,7 +153,7 @@ impl Rules<'_, '_> {
 #[rustfmt::skip]
 impl Rules<'_, '_> {
     #[must_use]
-    pub fn replacement<E: rules::traits::event::Event>(&self, event: &E) -> Option<rules::Then> { self.replacements(event).into_iter().next() }
+    pub fn replacement<E: rules::traits::event::Event>(&self, event: &E) -> Option<rules::Then> { self.replacements(event).into_iter().map(|(_, then)| then).next() }
 
     #[must_use]
     pub fn required<E: rules::traits::event::Event>(&self, entity: Entity) -> bool {
@@ -358,7 +362,7 @@ mod tests {
                 );
                 assert_eq!(
                     answers.replacement(&damage),
-                    answers.replacements(&damage).into_iter().next()
+                    answers.replacements(&damage).into_iter().map(|(_, then)| then).next()
                 );
             })
             .unwrap();

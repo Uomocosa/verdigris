@@ -35,6 +35,17 @@ impl Then {
         state_based_actions_performed: &mut StateBasedActionsPerformed,
     ) {
     }
+
+    pub fn announce_with_applied<E: Event>(
+        self,
+        event: &E,
+        answers: &rules::Rules,
+        commands: &mut Commands,
+        asks: &mut MessageWriter<May<E>>,
+        state_based_actions_performed: &mut StateBasedActionsPerformed,
+        applied: &[rules::RuleChange],
+    ) {
+    }
 }
 
 #[cfg(test)]
