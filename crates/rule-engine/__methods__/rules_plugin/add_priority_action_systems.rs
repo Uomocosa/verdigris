@@ -17,7 +17,7 @@ pub fn add_priority_action_systems(app: &mut App) {
             Attempt::<events::Attack>::resolved_by(
                 comprehensive_rules::r508_1k_becomes_attacking::r508_1k_becomes_attacking,
             ),
-            comprehensive_rules::r508_1m_r508_2a_r508_3a_attack_triggers::r508_1m_r508_2a_r508_3a_attack_triggers,
+            comprehensive_rules::r506_5_r508_1m_r508_2a_r508_3a_attack_triggers::r506_5_r508_1m_r508_2a_r508_3a_attack_triggers,
             comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects,
             comprehensive_rules::r508_1f_tap_attackers::r508_1f_tap_attackers,
             Attempt::<events::Tap>::resolved_by(

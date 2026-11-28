@@ -14,6 +14,10 @@ impl This {
     #[must_use]
     pub const fn attacks(self) -> abilities::TriggerEvent { abilities::TriggerEvent::Attacks }
     #[must_use]
+    pub const fn attacks_alone(self) -> abilities::TriggerEvent {
+        abilities::TriggerEvent::AttacksAlone
+    }
+    #[must_use]
     pub const fn blocks(self) -> abilities::TriggerEvent { abilities::TriggerEvent::Blocks }
     #[must_use]
     pub fn blocks_a_creature_with(
@@ -48,6 +52,7 @@ mod tests {
     fn test_usage() {
         assert_eq!(This.dies(), abilities::TriggerEvent::Dies);
         assert_eq!(This.attacks(), abilities::TriggerEvent::Attacks);
+        assert_eq!(This.attacks_alone(), abilities::TriggerEvent::AttacksAlone);
         assert_eq!(This.blocks(), abilities::TriggerEvent::Blocks);
         assert_eq!(
             This.blocks_a_creature_with(keywords::flying()),

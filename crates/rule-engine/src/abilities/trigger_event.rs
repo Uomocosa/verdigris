@@ -11,6 +11,7 @@ pub enum TriggerEvent {
     BeginningOfStep(turns::Step, rules::Players),
     BeginningOfNextCleanup,
     Attacks,
+    AttacksAlone,
     Blocks,
     BlocksACreatureWith(effects::Filter),
     BecomesBlocked,

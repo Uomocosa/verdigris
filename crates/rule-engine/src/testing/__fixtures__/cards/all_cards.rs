@@ -51,6 +51,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::PLATINUM_ANGEL,
     testing::RAGING_GOBLIN,
     testing::RAISE_THE_ALARM,
+    testing::ROGUE_KAVU,
     testing::SOLDIER_TOKEN,
     testing::RANGERS_GUILE,
     testing::RUSH_OF_ADRENALINE,
