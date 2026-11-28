@@ -24,6 +24,14 @@ relations! {
     source(Entity);
     controller(Entity, Entity);
     opponent(Entity, Entity);
+    happened(Int, Int, Sym, Sym, Value);
+    was(Int, Entity, Sym, Value);
+    turn_number(Int);
+    did_cast(Int, Int, Entity, Entity);
+    did_play(Int, Int, Entity, Entity);
+    did_attack(Int, Int, Entity);
+    did_declare_blocker(Int, Int, Entity, Entity);
+    did_put_into_graveyard(Int, Int, Entity, Sym);
     holds_0(Value, Value);
     holds_1(Value, Value);
     holds_2(Value, Value);

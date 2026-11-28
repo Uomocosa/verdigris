@@ -16,6 +16,7 @@ mod legality_rules;
 pub use vocabulary::events;
 mod game;
 mod game_mut;
+pub mod history;
 pub mod keywords;
 pub mod legality;
 pub mod players;

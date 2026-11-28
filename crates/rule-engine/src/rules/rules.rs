@@ -7,6 +7,7 @@ use crate::Game;
 use crate::actions;
 use crate::cards;
 use crate::effects;
+use crate::history;
 use crate::keywords;
 use crate::legality;
 use crate::players;
@@ -23,6 +24,7 @@ pub struct Rules<'w, 's> {
     pub state: Query<'w, 's, &'static turns::TurnState>,
     pub zones: zones::ZoneLookup<'w, 's>,
     pub in_zone: Query<'w, 's, &'static zones::InZone>,
+    pub history: Query<'w, 's, &'static history::GameHistory>,
     pub rulesets: Query<'w, 's, &'static legality::Ruleset>,
 }
 

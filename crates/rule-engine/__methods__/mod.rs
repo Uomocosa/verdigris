@@ -15,6 +15,7 @@ pub mod combat_damage_choice;
 pub mod datalog_legality;
 #[cfg(feature = "testing")]
 pub mod expected_targets;
+pub mod game_history;
 pub mod game_mut;
 pub mod hook_queue;
 pub mod mana_pool;

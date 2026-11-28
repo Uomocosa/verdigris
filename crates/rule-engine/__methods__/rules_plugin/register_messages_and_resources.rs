@@ -4,6 +4,7 @@ use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::effects;
 use crate::events;
+use crate::history;
 use crate::legality;
 use crate::rules::traits::event_registration_ext::EventRegistrationExt;
 use crate::rules::traits::hook_event_registration_ext::HookEventRegistrationExt;
@@ -54,6 +55,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.init_resource::<actions::LegalActions>();
     app.init_resource::<actions::AskQueue>();
     app.init_resource::<turns::CombatDamageParticipants>();
+    app.world_mut().spawn(history::GameHistory::default());
     app.init_resource::<StateBasedActionsPerformed>();
     app.init_resource::<effects::Timestamp>();
     app.init_resource::<stack::TriggerQueue>();
