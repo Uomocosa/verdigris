@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use crate::events;
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs, SystemCondition};
 use bevy::ecs::system::ScheduleSystem;
@@ -45,9 +47,10 @@ use crate::turns;
 /// and battle targets are deferred), single-blocker and single-blocked cases deal damage both ways,
 /// and creatures with power 0 or less assign nothing. An attacker blocked by two or more creatures
 /// assigns its damage divided as its controller chooses among them; each of its blockers still
-/// assigns damage to it. Trample: a single blocker is assigned lethal damage first (toughness minus
-/// damage already marked on it) and any excess goes to the defending player; a blocked attacker
-/// with no blockers left assigns all its damage to the defending player.
+/// assigns damage to it. A blocker of two or more attackers has its damage divided as its
+/// controller chooses (510.1d). Trample: a single blocker is assigned lethal damage first
+/// (toughness minus damage already marked on it) and any excess goes to the defending player;
+/// a blocked attacker with no blockers left assigns all its damage to the defending player.
 pub fn r510_1_r510_1a_r510_1b_r510_1c_r510_1d_r510_2_combat_damage()
 -> ScheduleConfigs<ScheduleSystem> {
     (
@@ -72,8 +75,8 @@ fn announce_combat_damage(
         Option<&damage::Damage>,
         Option<&cards::EffectivePT>,
     )>,
+    controllers: Query<&cards::Controller>,
     answers: rules::Rules,
-    players: players::Players,
     defenders: Query<Entity, With<players::DefendingPlayer>>,
     state: Res<turns::TurnState>,
     participants: Res<turns::CombatDamageParticipants>,
@@ -81,9 +84,6 @@ fn announce_combat_damage(
     let state = state.into_inner();
     let participants = participants.into_inner();
     let Some(defending) = defenders.iter().next() else {
-        return;
-    };
-    let Some(defending_player) = players.as_player(defending) else {
         return;
     };
     let mut needed: Vec<actions::RequiredCombatDamage> = Vec::new();
@@ -125,11 +125,21 @@ fn announce_combat_damage(
             },
         )));
     }
-    if !blocker_needed.is_empty() {
+    let mut blocker_needed_by_controller: BTreeMap<
+        players::PlayerId,
+        Vec<actions::RequiredCombatDamage>,
+    > = BTreeMap::new();
+    for needed in blocker_needed {
+        let Ok(controller) = controllers.get(needed.source) else {
+            continue;
+        };
+        blocker_needed_by_controller.entry(**controller).or_default().push(needed);
+    }
+    for (controller, needed) in blocker_needed_by_controller {
         asks.write(actions::Ask(actions::Choice::CombatDamage(
             actions::CombatDamageChoice {
-                player: defending_player,
-                needed: blocker_needed,
+                player: controller,
+                needed,
             },
         )));
     }
