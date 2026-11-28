@@ -2,6 +2,7 @@ mod attack_datalog;
 mod block_datalog;
 mod cast_datalog;
 mod play_datalog;
+pub(crate) mod relations;
 mod translation_error;
 
 pub use attack_datalog::AttackDatalog;
