@@ -12,6 +12,7 @@ pub enum TriggerEvent {
     BeginningOfNextCleanup,
     Attacks,
     AttacksAlone,
+    CreatureAttacks(effects::Filter),
     Blocks,
     BlocksACreatureWith(effects::Filter),
     BecomesBlocked,
@@ -38,6 +39,7 @@ mod tests {
     use crate::UPKEEP;
     use crate::YOU;
     use crate::abilities;
+    use crate::effects;
     use crate::rules;
 
     #[test]
@@ -61,6 +63,10 @@ mod tests {
                 combat: true,
                 to: rules::Players::All,
             }
+        );
+        assert_eq!(
+            effects::creature().attacks(),
+            abilities::TriggerEvent::CreatureAttacks(effects::creature())
         );
     }
 }

@@ -1,8 +1,9 @@
-use bevy::prelude::{MessageReader, Query, ResMut};
+use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
 use crate::Did;
 use crate::abilities;
 use crate::cards;
+use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::stack;
@@ -28,29 +29,57 @@ use crate::stack;
 ///
 /// Scope: only the attacks-alone half of 506.5 is performed. The “blocks alone” and “blocking
 /// alone” halves need a declared-blocker count and a card that cares about them.
+///
+/// 508.3d An ability that reads “Whenever [a player] attacks, . . .” triggers if one or more
+/// creatures that player controls are declared as attackers.
+///
+/// 508.3e An ability that reads “Whenever [a player] attacks [another player], . . .” triggers if
+/// one or more creatures the first player controls are declared as attackers attacking the second
+/// player. It won’t trigger if a creature is put onto the battlefield attacking or if a creature
+/// attacks a planeswalker or a battle.
+///
+/// The 508.3d and 508.3e texts are not implemented: no real card with “Whenever a player attacks”
+/// exists among the fixtures yet.
 pub fn r506_5_r508_1m_r508_2a_r508_3a_attack_triggers(
     mut declared: MessageReader<Did<events::Attack>>,
     mut queue: ResMut<stack::TriggerQueue>,
     attackers: Query<(&cards::CardDefinition, &cards::Controller)>,
+    creature_attack_sources: Query<(Entity, &cards::CardDefinition), With<cards::OnBattlefield>>,
     answers: rules::Rules,
 ) {
     let attacks: Vec<events::Attack> = declared.read().map(|attack| **attack).collect();
     let attacks_alone = attacks.len() == 1;
+    let mut creature_attack_triggers: Vec<(Entity, effects::Filter, abilities::TriggeredAbility)> =
+        Vec::new();
+    for (source, definition) in &creature_attack_sources {
+        for ability in definition.triggered_abilities() {
+            if let abilities::TriggerEvent::CreatureAttacks(filter) = &ability.event {
+                creature_attack_triggers.push((source, filter.clone(), ability.clone()));
+            }
+        }
+    }
     for attack in attacks {
         let attacker = attack.attacker;
-        let Ok((definition, _)) = attackers.get(attacker) else {
-            continue;
-        };
-        for ability in definition.triggered_abilities() {
-            let triggers = match ability.event {
-                abilities::TriggerEvent::Attacks => true,
-                abilities::TriggerEvent::AttacksAlone => attacks_alone,
-                _ => false,
-            };
-            if !triggers {
-                continue;
+        if let Ok((definition, _)) = attackers.get(attacker) {
+            for ability in definition.triggered_abilities() {
+                let triggers = match ability.event {
+                    abilities::TriggerEvent::Attacks => true,
+                    abilities::TriggerEvent::AttacksAlone => attacks_alone,
+                    _ => false,
+                };
+                if !triggers {
+                    continue;
+                }
+                queue.push_checked(attacker, ability.clone(), &answers);
             }
-            queue.push_checked(attacker, ability.clone(), &answers);
+        }
+        for (source, filter, ability) in &creature_attack_triggers {
+            let context = events::AbilityContext {
+                spell_or_ability: *source,
+            };
+            if answers.eval(filter, &context, Some(attacker)) {
+                queue.push_checked(*source, ability.clone(), &answers);
+            }
         }
     }
 }
@@ -60,9 +89,11 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::BATTLEFIELD;
+    use crate::ORDER_TRIGGERS;
     use crate::actions;
     use crate::pt;
     use crate::rules;
+    use crate::stack;
     use crate::testing::*;
     use crate::turns;
 
@@ -168,6 +199,61 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
 
         assert_eq!(game.pt(kavu), Some(pt!(3, 1)));
+        Ok(())
+    }
+
+    #[test]
+    fn righteous_cause_triggers_once_for_each_attacking_creature() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([RIGHTEOUS_CAUSE, GRIZZLY_BEARS, GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [bears_1, bears_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        let [cause] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RIGHTEOUS_CAUSE)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears_1, bears_2]),
+        ])?;
+
+        assert_eq!(game.life(p1), 20);
+        if let Some(actions::Choice::Pick(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        {
+            assert_eq!(choice.id, ORDER_TRIGGERS);
+            let instances: Vec<Entity> = choice.fixed().unwrap().iter().copied().collect();
+            assert_eq!(instances.len(), 2);
+            for instance in &instances {
+                let trigger = game.get::<stack::PendingTrigger>(*instance).unwrap();
+                assert_eq!(trigger.source, Entity::from(cause));
+            }
+            game.play([p1.order_triggers([instances[0], instances[1]])])?;
+        }
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.life(p1), 22);
+        Ok(())
+    }
+
+    #[test]
+    fn righteous_cause_triggers_for_an_opponents_attacking_creature() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([RIGHTEOUS_CAUSE]),
+                P2.active().battlefield([GRIZZLY_BEARS]),
+            ]);
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.declare_attackers([bears]),
+        ])?;
+
+        assert_eq!(game.life(p1), 20);
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        assert_eq!(game.life(p1), 21);
         Ok(())
     }
 }

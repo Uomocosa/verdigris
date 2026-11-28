@@ -143,10 +143,15 @@ impl Filter {
 
     #[must_use]
     pub const fn enters(self) -> abilities::TriggerEvent { abilities::TriggerEvent::Enters(self) }
+    #[must_use]
+    pub const fn attacks(self) -> abilities::TriggerEvent {
+        abilities::TriggerEvent::CreatureAttacks(self)
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::abilities;
     use crate::cards;
     use crate::effects;
     use crate::rules;
@@ -166,6 +171,10 @@ mod tests {
         assert_eq!(!effects::Filter::token(), !effects::Filter::token());
         assert_eq!(effects::Filter::card(), effects::Filter::card());
         assert_ne!(effects::Filter::card(), effects::Filter::token());
+        assert_eq!(
+            effects::Filter::permanent().attacks(),
+            abilities::TriggerEvent::CreatureAttacks(effects::Filter::permanent())
+        );
         assert_eq!(
             effects::Filter::owned_by(rules::Players::You),
             effects::Filter::owned_by(rules::Players::You)

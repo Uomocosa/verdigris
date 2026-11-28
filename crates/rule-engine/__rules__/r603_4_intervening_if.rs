@@ -55,6 +55,7 @@ pub fn r603_4_intervening_if(
                 | abilities::TriggerEvent::Dies
                 | abilities::TriggerEvent::Attacks
                 | abilities::TriggerEvent::AttacksAlone
+                | abilities::TriggerEvent::CreatureAttacks(_)
                 | abilities::TriggerEvent::Blocks
                 | abilities::TriggerEvent::BecomesBlocked
                 | abilities::TriggerEvent::BlocksACreatureWith(_)
