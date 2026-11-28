@@ -4,6 +4,7 @@ pub mod action;
 pub mod attack_datalog;
 pub mod attempt;
 pub mod block_datalog;
+pub mod candidate;
 #[cfg(feature = "testing")]
 pub mod card_check;
 #[cfg(feature = "testing")]
