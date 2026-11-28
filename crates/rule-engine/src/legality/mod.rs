@@ -10,6 +10,7 @@ pub mod bevy_systems;
 #[path = "__basic__/mod.rs"]
 mod basic;
 
+pub use basic::enums::SourceScope;
 pub use basic::structs::CompiledCardRules;
 pub use candidate::Candidate;
 pub use datalog_legality::DatalogLegality;

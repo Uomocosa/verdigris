@@ -75,7 +75,7 @@ mod tests {
         assert_eq!(empty.rules, Vec::<frogmyr::Rule>::new());
         let full = legality::CompiledCardRules {
             event: *events::Play::ID,
-            rules: Vec::new(),
+            rules: vec![legality::DatalogLegality::candidate_for::<events::Play>()],
             holds_used: legality::DatalogLegality::HOLDS_NAMES.len() + 1,
             inputs: Vec::new(),
         };

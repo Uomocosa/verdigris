@@ -90,7 +90,7 @@ mod tests {
         let mut stored = Ruleset::default();
         let compiled = legality::CompiledCardRules {
             event: *events::Play::ID,
-            rules: Vec::new(),
+            rules: vec![legality::DatalogLegality::candidate_for::<events::Play>()],
             holds_used: 0,
             inputs: Vec::new(),
         };

@@ -17,6 +17,15 @@ pub fn build_program<E: Event>(
     let Some((card, holder)) = legality::DatalogLegality::event_refs::<E>() else {
         return Ok(Program { rules: Vec::new() });
     };
+    let cached = answers
+        .rulesets
+        .iter()
+        .next()
+        .filter(|ruleset| ruleset.revision > 0)
+        .and_then(|ruleset| ruleset.program_for(*E::ID));
+    if let Some(program) = cached {
+        return Ok(program);
+    }
     let mut program_rules = legality::Ruleset::base_rules::<E>();
     let mut next_hold = 0;
     let _known = legality::DatalogLegality::registry_rules(

@@ -80,11 +80,17 @@ impl DatalogLegality {
     ) {
     }
     #[must_use]
-    pub(crate) fn source_tie(
+    pub(crate) fn source_scope(
         card: &rules::ArgRef,
         holder: &rules::ArgRef,
         change_holder: &rules::ArgRef,
-    ) -> Option<Vec<frogmyr::Literal>> {
+    ) -> Option<legality::SourceScope> {
+    }
+    pub(crate) fn scope_rule(
+        rule: &mut frogmyr::Rule,
+        scope: legality::SourceScope,
+        source: bevy::prelude::Entity,
+    ) {
     }
     pub(crate) fn turn_facts(answers: &rules::Rules, facts: &mut Facts) {}
     pub(crate) fn stack_facts(

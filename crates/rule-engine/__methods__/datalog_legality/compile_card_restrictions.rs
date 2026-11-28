@@ -28,7 +28,8 @@ pub fn compile_card_restrictions<E: Event>(
         else {
             continue;
         };
-        let Some(tie) = legality::DatalogLegality::source_tie(card, holder, &change_holder) else {
+        let Some(scope) = legality::DatalogLegality::source_scope(card, holder, &change_holder)
+        else {
             continue;
         };
         let mut scratch = Vec::new();
@@ -44,12 +45,16 @@ pub fn compile_card_restrictions<E: Event>(
         ) else {
             continue;
         };
+        for rule in &mut scratch {
+            legality::DatalogLegality::scope_rule(rule, scope, source);
+        }
         compiled.append(&mut scratch);
         *next_hold = scratch_next;
         inputs.push((rules::Target::event::<E>(), change));
-        restriction_ids.push(restriction.id);
+        if !restriction.unwaivable {
+            restriction_ids.push(restriction.id);
+        }
         let mut body = vec![Literal::Pos(candidate.clone()), Literal::Neg(root)];
-        body.extend(tie);
         if !restriction.unwaivable {
             body.push(Literal::Neg(Atom {
                 rel: legality::DatalogLegality::WAIVED,
@@ -61,17 +66,21 @@ pub fn compile_card_restrictions<E: Event>(
                 ],
             }));
         }
-        compiled.push(Rule {
-            head: Atom {
-                rel: legality::DatalogLegality::VIOLATES,
-                terms: vec![
-                    Term::Val(Value::Sym(*E::ID)),
-                    Term::Var(legality::DatalogLegality::CARD_VAR),
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                    Term::Val(Value::Sym(*restriction.id)),
-                ],
-            },
-            body,
+        compiled.push({
+            let mut rule = Rule {
+                head: Atom {
+                    rel: legality::DatalogLegality::VIOLATES,
+                    terms: vec![
+                        Term::Val(Value::Sym(*E::ID)),
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Val(Value::Sym(*restriction.id)),
+                    ],
+                },
+                body,
+            };
+            legality::DatalogLegality::scope_rule(&mut rule, scope, source);
+            rule
         });
     }
 }

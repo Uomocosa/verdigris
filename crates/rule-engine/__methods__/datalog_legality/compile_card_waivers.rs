@@ -19,39 +19,47 @@ pub fn compile_card_waivers<E: Event>(
     next_hold: &mut usize,
     inputs: &mut Vec<(rules::Target, rules::Change)>,
 ) {
-    for id in E::restrictions().iter().map(|restriction| restriction.id).chain(restriction_ids) {
+    for id in E::restrictions()
+        .iter()
+        .filter(|restriction| !restriction.unwaivable)
+        .map(|restriction| restriction.id)
+        .chain(restriction_ids)
+    {
         for change in answers.changes(source, rules::Target::Restriction(id)) {
             match change.clone() {
                 rules::Change::AsThough {
                     holder: change_holder,
                 } => {
-                    let Some(tie) =
-                        legality::DatalogLegality::source_tie(card, holder, &change_holder)
+                    let Some(scope) =
+                        legality::DatalogLegality::source_scope(card, holder, &change_holder)
                     else {
                         continue;
                     };
                     inputs.push((rules::Target::Restriction(id), change));
-                    let mut body = vec![Literal::Pos(candidate.clone())];
-                    body.extend(tie);
-                    compiled.push(Rule {
-                        head: Atom {
-                            rel: legality::DatalogLegality::WAIVED,
-                            terms: vec![
-                                Term::Val(Value::Sym(*E::ID)),
-                                Term::Var(legality::DatalogLegality::CARD_VAR),
-                                Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                                Term::Val(Value::Sym(*id)),
-                            ],
-                        },
-                        body,
+                    let body = vec![Literal::Pos(candidate.clone())];
+                    compiled.push({
+                        let mut rule = Rule {
+                            head: Atom {
+                                rel: legality::DatalogLegality::WAIVED,
+                                terms: vec![
+                                    Term::Val(Value::Sym(*E::ID)),
+                                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                                    Term::Val(Value::Sym(*id)),
+                                ],
+                            },
+                            body,
+                        };
+                        legality::DatalogLegality::scope_rule(&mut rule, scope, source);
+                        rule
                     });
                 }
                 rules::Change::Allow {
                     holder: change_holder,
                     when,
                 } => {
-                    let Some(tie) =
-                        legality::DatalogLegality::source_tie(card, holder, &change_holder)
+                    let Some(scope) =
+                        legality::DatalogLegality::source_scope(card, holder, &change_holder)
                     else {
                         continue;
                     };
@@ -68,22 +76,28 @@ pub fn compile_card_waivers<E: Event>(
                     ) else {
                         continue;
                     };
+                    for rule in &mut scratch {
+                        legality::DatalogLegality::scope_rule(rule, scope, source);
+                    }
                     compiled.append(&mut scratch);
                     *next_hold = scratch_next;
                     inputs.push((rules::Target::Restriction(id), change));
-                    let mut body = vec![Literal::Pos(candidate.clone()), Literal::Pos(root)];
-                    body.extend(tie);
-                    compiled.push(Rule {
-                        head: Atom {
-                            rel: legality::DatalogLegality::WAIVED,
-                            terms: vec![
-                                Term::Val(Value::Sym(*E::ID)),
-                                Term::Var(legality::DatalogLegality::CARD_VAR),
-                                Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                                Term::Val(Value::Sym(*id)),
-                            ],
-                        },
-                        body,
+                    let body = vec![Literal::Pos(candidate.clone()), Literal::Pos(root)];
+                    compiled.push({
+                        let mut rule = Rule {
+                            head: Atom {
+                                rel: legality::DatalogLegality::WAIVED,
+                                terms: vec![
+                                    Term::Val(Value::Sym(*E::ID)),
+                                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                                    Term::Val(Value::Sym(*id)),
+                                ],
+                            },
+                            body,
+                        };
+                        legality::DatalogLegality::scope_rule(&mut rule, scope, source);
+                        rule
                     });
                 }
                 _ => {}
