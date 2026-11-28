@@ -65,7 +65,7 @@ impl DatalogLegality {
         holder: &rules::ArgRef,
         program_rules: &mut Vec<frogmyr::Rule>,
         next_hold: &mut usize,
-    ) -> Result<(), legality::TranslationError> {
+    ) -> Result<bool, legality::TranslationError> {
     }
 }
 

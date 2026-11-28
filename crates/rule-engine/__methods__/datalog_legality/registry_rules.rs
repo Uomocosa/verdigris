@@ -14,63 +14,37 @@ pub fn registry_rules<E: Event>(
     holder: &rules::ArgRef,
     program_rules: &mut Vec<Rule>,
     next_hold: &mut usize,
-) -> Result<(), legality::TranslationError> {
+) -> Result<bool, legality::TranslationError> {
     if E::ID == events::Play::ID {
         program_rules.extend(legality_rules::r305_1_play::r305_1_play());
         program_rules.extend(legality_rules::r305_2_land_plays::r305_2_land_plays());
         program_rules.extend(legality_rules::r305_3_own_turn::r305_3_own_turn());
-        for restriction in E::restrictions() {
-            if !restriction.unwaivable {
-                legality::PlayDatalog::waiver_rules(
-                    answers,
-                    event,
-                    restriction.id,
-                    candidate,
-                    card,
-                    holder,
-                    *E::ID,
-                    program_rules,
-                    next_hold,
-                )?;
-            }
-        }
     } else if E::ID == events::Cast::ID {
         program_rules.extend(legality_rules::r601_2a_cast::r601_2a_cast());
-        for restriction in E::restrictions() {
-            if !restriction.unwaivable {
-                legality::PlayDatalog::waiver_rules(
-                    answers,
-                    event,
-                    restriction.id,
-                    candidate,
-                    card,
-                    holder,
-                    *E::ID,
-                    program_rules,
-                    next_hold,
-                )?;
-            }
-        }
     } else if E::ID == events::Attack::ID {
         program_rules
             .extend(legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers());
-        for restriction in E::restrictions() {
-            if !restriction.unwaivable {
-                legality::PlayDatalog::waiver_rules(
-                    answers,
-                    event,
-                    restriction.id,
-                    candidate,
-                    card,
-                    holder,
-                    *E::ID,
-                    program_rules,
-                    next_hold,
-                )?;
-            }
+    } else if E::ID == events::DeclareBlocker::ID {
+        program_rules.extend(legality_rules::r509_1a_declare_blockers::r509_1a_declare_blockers());
+    } else {
+        return Ok(false);
+    }
+    for restriction in E::restrictions() {
+        if !restriction.unwaivable {
+            legality::PlayDatalog::waiver_rules(
+                answers,
+                event,
+                restriction.id,
+                candidate,
+                card,
+                holder,
+                *E::ID,
+                program_rules,
+                next_hold,
+            )?;
         }
     }
-    Ok(())
+    Ok(true)
 }
 
 #[cfg(test)]
@@ -109,16 +83,18 @@ mod tests {
             };
             let mut added = Vec::new();
             let mut next_hold = 0;
-            registry_rules(
-                answers,
-                &event,
-                &candidate,
-                &rules::ArgRef::Arg(events::Play::CARD),
-                &rules::ArgRef::Arg(events::Play::PLAYER),
-                &mut added,
-                &mut next_hold,
-            )
-            .unwrap();
+            assert!(
+                registry_rules(
+                    answers,
+                    &event,
+                    &candidate,
+                    &rules::ArgRef::Arg(events::Play::CARD),
+                    &rules::ArgRef::Arg(events::Play::PLAYER),
+                    &mut added,
+                    &mut next_hold,
+                )
+                .unwrap()
+            );
             assert_eq!(
                 added.iter().filter(|rule| *rule.head.rel == "violates").count(),
                 events::Play::restrictions().len(),

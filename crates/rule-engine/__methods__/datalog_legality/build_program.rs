@@ -1,4 +1,3 @@
-use crate::events;
 use crate::rules;
 use frogmyr::Atom;
 use frogmyr::Literal;
@@ -46,17 +45,16 @@ pub fn build_program<E: Event>(
         [] => return Ok(Program { rules: Vec::new() }),
     };
     let mut next_hold = 0;
-    if E::ID == events::Play::ID || E::ID == events::Cast::ID || E::ID == events::Attack::ID {
-        legality::DatalogLegality::registry_rules(
-            answers,
-            event,
-            &candidate,
-            &card,
-            &holder,
-            &mut program_rules,
-            &mut next_hold,
-        )?;
-    } else {
+    let known = legality::DatalogLegality::registry_rules(
+        answers,
+        event,
+        &candidate,
+        &card,
+        &holder,
+        &mut program_rules,
+        &mut next_hold,
+    )?;
+    if !known {
         legality::PlayDatalog::base_restriction_rules(
             answers,
             event,
@@ -374,7 +372,7 @@ mod tests {
                 3,
                 "DeclareBlocker gained a restriction; the program must cover it"
             );
-            assert_eq!(program.rules.len(), 9);
+            assert_eq!(program.rules.len(), 5);
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
@@ -383,12 +381,51 @@ mod tests {
             );
             assert_eq!(
                 program.rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
-                4,
-                "one holds rule per single-atom restriction, two per negated one"
+                0,
+                "base restrictions are hand-written; holds rules come only from card text"
             );
         })
         .unwrap();
     }
+    #[test]
+    fn declare_blocker_restrictions_match_the_hand_written_rules() {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [blocker] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::DeclareBlocker {
+                blocker: *blocker,
+                attacker: *attacker,
+            };
+            let program = build_program(answers, &event).unwrap();
+            let mut written = BTreeSet::new();
+            for rule in &program.rules {
+                if *rule.head.rel != *legality::PlayDatalog::VIOLATES {
+                    continue;
+                }
+                if let [
+                    Term::Val(Value::Sym(block)),
+                    _,
+                    _,
+                    Term::Val(Value::Sym(id)),
+                ] = rule.head.terms.as_slice()
+                    && *block == *events::DeclareBlocker::ID
+                {
+                    written.insert(*id);
+                }
+            }
+            let expected: BTreeSet<&str> = events::DeclareBlocker::restrictions()
+                .iter()
+                .map(|restriction| *restriction.id)
+                .collect();
+            assert_eq!(written, expected);
+        })
+        .unwrap();
+    }
+
     #[test]
     fn building_the_program_twice_gives_equal_programs_declare_blocker() {
         let (mut game, [p1, p2]) = MockGame::new([
