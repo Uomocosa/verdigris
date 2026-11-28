@@ -1,6 +1,13 @@
 use bevy::prelude::App;
+use bevy::prelude::IntoScheduleConfigs;
+use bevy::prelude::Update;
 
-use crate::{Attempt, Did, May, Resolve};
+use crate::Attempt;
+use crate::Did;
+use crate::May;
+use crate::Resolve;
+use crate::RuleSet;
+use crate::history;
 use vocabulary::rules::traits::event::Event;
 
 pub trait EventRegistrationExt {
@@ -13,6 +20,10 @@ impl<E: Event> EventRegistrationExt for E {
             .add_message::<Resolve<E>>()
             .add_message::<May<E>>()
             .add_message::<Did<E>>();
+        app.add_systems(
+            Update,
+            history::bevy_systems::record_did::record_did::<E>.in_set(RuleSet::Cleanup),
+        );
     }
 }
 
