@@ -41,7 +41,12 @@ Implement one more CR rule (or finish a partly implemented one), red first
 3. A row that needs infrastructure (multi-target spells, a new player choice, a new event) is
    IMPLEMENT as a chain (loop-core), infrastructure job first, not DEFERRED. When reusing a
    ranking, re-judge its DEFERRED rows under this rule before picking.
-4. The next item is the best IMPLEMENT row. Re-rank between items.
+4. Holes: after each item, `rg -n -A8 '# Notes' crates/rule-engine/__rules__ crates/rule-engine/__keywords__`
+   and `rg -n '#\[ignore' crates/`. A note or ignored test that waits on something that now exists
+   (this run's work or an earlier one's) is a candidate, ranked like any other row. Filling it: red
+   first, the existing structure (a redesign goes in the report), and a note may only shrink by the
+   CR words the new test covers.
+5. The next item is the best IMPLEMENT row. Re-rank between items.
 
 ## ORACLE
 
