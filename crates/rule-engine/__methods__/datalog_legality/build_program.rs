@@ -1,0 +1,319 @@
+use crate::events;
+use crate::rules;
+use frogmyr::Atom;
+use frogmyr::Literal;
+use frogmyr::Program;
+use frogmyr::Rule;
+use frogmyr::Term;
+use frogmyr::Value;
+use vocabulary::rules::traits::event::Event;
+
+use crate::legality;
+
+pub fn build_program<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+) -> Result<Program, legality::TranslationError> {
+    let candidate_rel = if E::ID == events::Play::ID {
+        legality::PlayDatalog::PLAY_CANDIDATE
+    } else if E::ID == events::Cast::ID {
+        legality::CastDatalog::CAST_CANDIDATE
+    } else if E::ID == events::Attack::ID {
+        legality::AttackDatalog::ATTACK_CANDIDATE
+    } else {
+        legality::BlockDatalog::BLOCK_CANDIDATE
+    };
+    let holder_fact = |holder: Term| {
+        if E::ID == events::DeclareBlocker::ID {
+            Atom {
+                rel: legality::PlayDatalog::OBJECT,
+                terms: vec![holder],
+            }
+        } else {
+            Atom {
+                rel: legality::PlayDatalog::PLAYER_FACT,
+                terms: vec![holder],
+            }
+        }
+    };
+    let candidate = Atom {
+        rel: candidate_rel,
+        terms: vec![
+            Term::Var(legality::PlayDatalog::CARD_VAR),
+            Term::Var(legality::PlayDatalog::PLAYER_VAR),
+        ],
+    };
+    let mut program_rules = vec![Rule {
+        head: candidate.clone(),
+        body: vec![
+            Literal::Pos(Atom {
+                rel: legality::PlayDatalog::OBJECT,
+                terms: vec![Term::Var(legality::PlayDatalog::CARD_VAR)],
+            }),
+            Literal::Pos(holder_fact(Term::Var(legality::PlayDatalog::PLAYER_VAR))),
+        ],
+    }];
+    let (card, holder) = match E::args() {
+        [first, second, ..] => (rules::ArgRef::Arg(*first), rules::ArgRef::Arg(*second)),
+        [only] => (rules::ArgRef::Arg(*only), rules::ArgRef::Arg(*only)),
+        [] => return Ok(Program { rules: Vec::new() }),
+    };
+    let mut next_hold = 0;
+    legality::PlayDatalog::base_restriction_rules(
+        answers,
+        event,
+        &candidate,
+        &card,
+        &holder,
+        *E::ID,
+        &mut program_rules,
+        &mut next_hold,
+    )?;
+    legality::PlayDatalog::card_restriction_rules(
+        answers,
+        event,
+        &candidate,
+        &card,
+        &holder,
+        *E::ID,
+        &mut program_rules,
+        &mut next_hold,
+    )?;
+    program_rules.push(Rule {
+        head: Atom {
+            rel: legality::PlayDatalog::VIOLATES,
+            terms: vec![
+                Term::Val(Value::Sym(*E::ID)),
+                Term::Var(legality::PlayDatalog::CARD_VAR),
+                Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                Term::Var("I"),
+            ],
+        },
+        body: vec![
+            Literal::Pos(candidate),
+            Literal::Pos(Atom {
+                rel: legality::PlayDatalog::ADDED,
+                terms: vec![
+                    Term::Var(legality::PlayDatalog::CARD_VAR),
+                    Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                    Term::Var("I"),
+                ],
+            }),
+            Literal::Neg(Atom {
+                rel: legality::PlayDatalog::WAIVED,
+                terms: vec![
+                    Term::Val(Value::Sym(*E::ID)),
+                    Term::Var(legality::PlayDatalog::CARD_VAR),
+                    Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                    Term::Var("I"),
+                ],
+            }),
+        ],
+    });
+    Ok(Program {
+        rules: program_rules,
+    }
+    .canonical())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::build_program;
+    use crate::BATTLEFIELD;
+    use crate::HAND;
+    use crate::events;
+    use crate::players;
+    use crate::testing;
+    use crate::testing::FOREST;
+    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use vocabulary::rules::traits::event::Event;
+
+    #[test]
+    fn test_usage() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::Play {
+                card: *forest,
+                player: players::PlayerId(*p1),
+            };
+            let program = build_program(answers, &event).unwrap();
+            assert_eq!(program.rules.len(), 18);
+            assert!(program.rules.iter().any(|rule| *rule.head.rel == "play_candidate"));
+            assert_eq!(
+                program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
+                9,
+                "one violates rule per restriction plus the card-side veto"
+            );
+            assert_eq!(
+                program.rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
+                8,
+                "one holds rule per single-atom Play restriction"
+            );
+            assert_eq!(
+                events::Play::restrictions().len(),
+                8,
+                "Play gained a restriction; the program must cover it"
+            );
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn building_the_program_twice_gives_equal_programs() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::Play {
+                card: *forest,
+                player: players::PlayerId(*p1),
+            };
+            assert_eq!(
+                build_program(answers, &event).unwrap(),
+                build_program(answers, &event).unwrap()
+            );
+        })
+        .unwrap();
+    }
+    #[test]
+    fn test_usage_cast() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [spell] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::Cast {
+                spell: *spell,
+                caster: players::PlayerId(*p1),
+            };
+            let program = build_program(answers, &event).unwrap();
+            assert_eq!(
+                events::Cast::restrictions().len(),
+                5,
+                "Cast gained a restriction; the program must cover it"
+            );
+            assert!(program.rules.iter().any(|rule| *rule.head.rel == "cast_candidate"));
+            assert_eq!(
+                program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
+                6,
+                "one violates rule per restriction plus the card-side veto"
+            );
+        })
+        .unwrap();
+    }
+    #[test]
+    fn building_the_program_twice_gives_equal_programs_cast() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [spell] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::Cast {
+                spell: *spell,
+                caster: players::PlayerId(*p1),
+            };
+            assert_eq!(
+                build_program(answers, &event).unwrap(),
+                build_program(answers, &event).unwrap()
+            );
+        })
+        .unwrap();
+    }
+    #[test]
+    fn test_usage_attack() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::Attack {
+                attacker: *attacker,
+            };
+            let program = build_program(answers, &event).unwrap();
+            assert_eq!(
+                events::Attack::restrictions().len(),
+                4,
+                "Attack gained a restriction; the program must cover it"
+            );
+            assert_eq!(program.rules.len(), 12);
+            assert!(program.rules.iter().any(|rule| rule.head == testing::attack_candidate()));
+            assert_eq!(
+                program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
+                5,
+                "one violates rule per restriction plus the card-side veto"
+            );
+            assert_eq!(
+                program.rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
+                6,
+                "one holds rule per single-atom restriction, two per negated one"
+            );
+        })
+        .unwrap();
+    }
+    #[test]
+    fn building_the_program_twice_gives_equal_programs_attack() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::Attack {
+                attacker: *attacker,
+            };
+            assert_eq!(
+                build_program(answers, &event).unwrap(),
+                build_program(answers, &event).unwrap()
+            );
+        })
+        .unwrap();
+    }
+    #[test]
+    fn test_usage_declare_blocker() {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [blocker] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::DeclareBlocker {
+                blocker: *blocker,
+                attacker: *attacker,
+            };
+            let program = build_program(answers, &event).unwrap();
+            assert_eq!(
+                events::DeclareBlocker::restrictions().len(),
+                3,
+                "DeclareBlocker gained a restriction; the program must cover it"
+            );
+            assert_eq!(program.rules.len(), 9);
+            assert!(program.rules.iter().any(|rule| rule.head == testing::block_candidate()));
+            assert_eq!(
+                program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
+                4,
+                "one violates rule per restriction plus the card-side veto"
+            );
+            assert_eq!(
+                program.rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
+                4,
+                "one holds rule per single-atom restriction, two per negated one"
+            );
+        })
+        .unwrap();
+    }
+    #[test]
+    fn building_the_program_twice_gives_equal_programs_declare_blocker() {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [blocker] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::DeclareBlocker {
+                blocker: *blocker,
+                attacker: *attacker,
+            };
+            assert_eq!(
+                build_program(answers, &event).unwrap(),
+                build_program(answers, &event).unwrap()
+            );
+        })
+        .unwrap();
+    }
+}

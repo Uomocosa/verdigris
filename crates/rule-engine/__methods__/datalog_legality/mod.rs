@@ -1,12 +1,16 @@
+mod build_program;
 mod entity_facts;
 mod has_facts;
+mod legality;
 mod pair_facts;
 mod project_facts;
 mod stack_facts;
 mod turn_facts;
 mod visible_entities;
+pub use build_program::build_program;
 pub use entity_facts::entity_facts;
 pub use has_facts::has_facts;
+pub use legality::legality;
 pub use pair_facts::pair_facts;
 pub use project_facts::project_facts;
 pub use stack_facts::stack_facts;

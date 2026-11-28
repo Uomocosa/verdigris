@@ -1,7 +1,9 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
 use frogmyr::Facts;
+use frogmyr::Program;
 
+use crate::legality;
 use crate::players;
 use crate::rules;
 
@@ -12,6 +14,18 @@ pub struct DatalogLegality;
 impl DatalogLegality {
     #[must_use]
     pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts {}
+    #[must_use]
+    pub fn build_program<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        event: &E,
+    ) -> Result<Program, legality::TranslationError> {
+    }
+    pub fn legality<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        event: &E,
+        viewer: players::PlayerId,
+    ) -> Result<Option<rules::Legality>, legality::TranslationError> {
+    }
 }
 
 #[atomic_delegates]

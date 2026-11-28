@@ -19,50 +19,52 @@ pub fn check_datalog_legality_agrees(game: &mut testing::MockGame) -> testing::T
     let Some(result) = game
         .read_rules(|answers, legal| {
         let holder = legal.player?;
-        let visible = legality::PlayDatalog::visible_entities(answers, holder);
+        let visible = legality::DatalogLegality::visible_entities(answers, holder);
         let mut disagreements: Vec<String> = Vec::new();
         let mut compare = |label: &str,
                            candidate: Entity,
                            datalog: Result<Option<rules::Legality>, legality::TranslationError>,
                            expected: rules::Legality| {
             match datalog {
-                Ok(Some(actual)) if actual == expected => {}
-                Ok(Some(actual)) => disagreements.push(format!(
+                Ok(Some(actual)) if actual != expected => disagreements.push(format!(
                     "{label} {candidate:?} at {step:?}, holder {holder:?}: datalog={actual:?}, rules={expected:?}",
                 )),
-                Ok(None) => {}
+                Ok(_) => {}
                 Err(error) => disagreements.push(format!(
                     "{label} {candidate:?} at {step:?}, holder {holder:?}: datalog error={error:?}, rules={expected:?}",
                 )),
             }
         };
         for card in &visible {
+            let play = events::Play {
+                card: *card,
+                player: holder,
+            };
+            let cast = events::Cast {
+                spell: *card,
+                caster: holder,
+            };
             compare(
                 "Play",
                 *card,
-                legality::PlayDatalog::legality(answers, *card, holder),
-                answers.legality(&events::Play {
-                    card: *card,
-                    player: holder,
-                }),
+                legality::DatalogLegality::legality(answers, &play, holder),
+                answers.legality(&play),
             );
             compare(
                 "Cast",
                 *card,
-                legality::CastDatalog::legality(answers, *card, holder),
-                answers.legality(&events::Cast {
-                    spell: *card,
-                    caster: holder,
-                }),
+                legality::DatalogLegality::legality(answers, &cast, holder),
+                answers.legality(&cast),
             );
         }
         if holder == active && step == turns::Step::DeclareAttackers {
             for card in &visible {
+                let attack = events::Attack { attacker: *card };
                 compare(
                     "Attack",
                     *card,
-                    legality::AttackDatalog::legality(answers, *card, holder),
-                    answers.legality(&events::Attack { attacker: *card }),
+                    legality::DatalogLegality::legality(answers, &attack, holder),
+                    answers.legality(&attack),
                 );
             }
         }
@@ -82,18 +84,17 @@ pub fn check_datalog_legality_agrees(game: &mut testing::MockGame) -> testing::T
                     }
                 }
             }
-            blockers.sort();
-            attackers.sort();
-            for blocker in &blockers {
-                for attacker in &attackers {
+            blockers.sort(); attackers.sort();
+            for blocker in &blockers {                for attacker in &attackers {
+                    let declare = events::DeclareBlocker {
+                        blocker: *blocker,
+                        attacker: *attacker,
+                    };
                     compare(
                         "Block",
                         *blocker,
-                        legality::BlockDatalog::legality(answers, *blocker, *attacker, holder),
-                        answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        }),
+                        legality::DatalogLegality::legality(answers, &declare, holder),
+                        answers.legality(&declare),
                     );
                 }
             }
