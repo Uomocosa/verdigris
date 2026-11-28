@@ -3,9 +3,9 @@ mod basic;
 
 pub use basic::card_text::{
     additional_phase, counter, creates, destroy, discard, draw, exile, gain, gain_life, get,
-    lose_life, mill, sacrifice, set_life_total, target, win_the_game,
+    lose_life, mill, regenerate, sacrifice, set_life_total, target, win_the_game,
 };
-pub use basic::components::ContinuousEffect;
+pub use basic::components::{ContinuousEffect, RegenerationShield};
 pub use basic::enums::{Duration, EffectKind, Layered, Modification};
 pub use basic::filter_builders::{
     another_creature, any_target, attacking, card, controlled_by, creature, creature_spell,

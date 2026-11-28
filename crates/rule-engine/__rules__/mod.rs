@@ -80,6 +80,7 @@ pub mod r613_1_r613_4c_layers;
 pub mod r614_1a_r614_5_r616_1_replacement_effects;
 pub mod r701_13a_exile;
 pub mod r701_17a_mill;
+pub mod r701_19a_regenerate;
 pub mod r701_21a_sacrifice;
 pub mod r701_26a_tap;
 pub mod r701_26b_untap;

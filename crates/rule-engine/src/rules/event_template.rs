@@ -39,6 +39,9 @@ pub enum EventTemplate {
     Exile {
         what: rules::ArgRef,
     },
+    RegenerationApplied {
+        what: rules::ArgRef,
+    },
     BeginTheGameOnTheBattlefield,
 }
 
@@ -60,6 +63,7 @@ mod tests {
     use crate::events;
     use crate::players;
     use crate::rules;
+    use crate::rules::traits::event::Event;
 
     use super::EventTemplate;
 
@@ -95,6 +99,16 @@ mod tests {
                     .instantiate(&happened, &answers),
                     rules::AnyEvent::LoseGame(events::LoseGame {
                         player: players::PlayerId(player)
+                    })
+                );
+                assert_eq!(
+                    EventTemplate::RegenerationApplied {
+                        what: events::DrawFromEmptyLibrary::PLAYER.into(),
+                    }
+                    .instantiate(&happened, &answers),
+                    rules::AnyEvent::RegenerationApplied(events::RegenerationApplied {
+                        permanent: player,
+                        cause: events::DrawFromEmptyLibrary::ID,
                     })
                 );
             })

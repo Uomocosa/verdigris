@@ -21,6 +21,7 @@ pub enum AnyEvent {
     Exile(events::Exile),
     Create(events::Create),
     Destroy(events::Destroy),
+    RegenerationApplied(events::RegenerationApplied),
     Sacrifice(events::Sacrifice),
     Counter(events::Counter),
     DealDamage(events::DealDamage),
@@ -67,6 +68,9 @@ impl AnyEvent {
             }
             Self::Create(happened) => Self::announce_event(commands, happened, applied),
             Self::Destroy(happened) => {
+                commands.write_message(Attempt(happened));
+            }
+            Self::RegenerationApplied(happened) => {
                 commands.write_message(Attempt(happened));
             }
             Self::Sacrifice(happened) => {

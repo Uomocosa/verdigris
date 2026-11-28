@@ -104,10 +104,10 @@ pub fn instantiate<E: Event>(
                     .unwrap_or(Entity::PLACEHOLDER),
             })
         }
-        rules::EventTemplate::Exile { what } => rules::AnyEvent::Exile(events::Exile {
-            object: object(what),
-            cause: E::ID,
-        }),
+        #[rustfmt::skip]
+        rules::EventTemplate::Exile { what } => rules::AnyEvent::Exile(events::Exile { object: object(what), cause: E::ID }),
+        #[rustfmt::skip]
+        rules::EventTemplate::RegenerationApplied { what } => rules::AnyEvent::RegenerationApplied(events::RegenerationApplied { permanent: object(what), cause: E::ID }),
     }
 }
 
@@ -156,6 +156,19 @@ mod tests {
                     ),
                     rules::AnyEvent::Exile(events::Exile {
                         object: player,
+                        cause: events::DrawFromEmptyLibrary::ID,
+                    })
+                );
+                assert_eq!(
+                    instantiate(
+                        &rules::EventTemplate::RegenerationApplied {
+                            what: events::DrawFromEmptyLibrary::PLAYER.into(),
+                        },
+                        &happened,
+                        &answers,
+                    ),
+                    rules::AnyEvent::RegenerationApplied(events::RegenerationApplied {
+                        permanent: player,
                         cause: events::DrawFromEmptyLibrary::ID,
                     })
                 );

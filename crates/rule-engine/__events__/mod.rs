@@ -91,6 +91,12 @@ pub use play::Play;
 mod put_into_graveyard;
 pub use put_into_graveyard::PutIntoGraveyard;
 
+mod regenerate;
+pub use regenerate::Regenerate;
+
+mod regeneration_applied;
+pub use regeneration_applied::RegenerationApplied;
+
 pub mod sacrifice;
 pub use sacrifice::Sacrifice;
 

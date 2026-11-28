@@ -58,6 +58,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::ROGUE_KAVU,
     testing::SOLDIER_TOKEN,
     testing::RANGERS_GUILE,
+    testing::REGENERATE,
     testing::RUSH_OF_ADRENALINE,
     testing::RELIQUARY_TOWER,
     testing::SCROLL_THIEF,

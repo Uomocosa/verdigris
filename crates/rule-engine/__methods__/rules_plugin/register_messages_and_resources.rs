@@ -24,6 +24,8 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::LoseLife::register(app);
     events::Discard::register(app);
     app.add_message::<actions::DiscardRequest>();
+    events::Regenerate::register(app);
+    events::RegenerationApplied::register(app);
     events::Sacrifice::register(app);
     app.add_message::<events::sacrifice::SacrificeRequest>();
     events::GainLife::register(app);

@@ -14,6 +14,16 @@ pub fn destroy(target: impl Into<effects::Target>) -> effects::Effect {
 }
 
 #[must_use]
+pub fn regenerate(target: impl Into<effects::Target>) -> effects::Effect {
+    effects::Effect {
+        kind: effects::EffectKind::Regenerate,
+        follow_ups: [None, None, None, None],
+        target: Some(target.into()),
+        affected: None,
+    }
+}
+
+#[must_use]
 pub fn exile(target: impl Into<effects::Target>) -> effects::Effect {
     effects::Effect {
         kind: effects::EffectKind::Exile,

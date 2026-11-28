@@ -14,3 +14,6 @@ pub struct ContinuousEffect {
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct SourceTimestamp(pub u64);
+
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
+pub struct RegenerationShield(pub u32);

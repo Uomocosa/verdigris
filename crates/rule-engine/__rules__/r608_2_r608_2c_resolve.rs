@@ -16,12 +16,13 @@ use crate::stack;
 use crate::turns;
 use crate::zones;
 
-type EffectMessageWriters<'a, 'b, 'c, 'd, 'e> = (
+type EffectMessageWriters<'a, 'b, 'c, 'd, 'e, 'f> = (
     MessageWriter<'a, effects::PowerToughnessModified>,
     MessageWriter<'b, effects::KeywordGranted>,
     MessageWriter<'c, Attempt<events::Mill>>,
     MessageWriter<'d, Attempt<events::Create>>,
     MessageWriter<'e, effects::LifeTotalSet>,
+    MessageWriter<'f, Attempt<events::Regenerate>>,
 );
 
 type PlayerEffectWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g, 'h> = (
@@ -54,7 +55,7 @@ pub fn r608_2_r608_2c_resolve(
     mut exiles: MessageWriter<Attempt<events::Exile>>,
     mut commands: Commands,
     mut player_effects: ParamSet<PlayerEffectWriters<'_, '_, '_, '_, '_, '_, '_, '_>>,
-    mut effect_messages: ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_>>,
+    mut effect_messages: ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_>>,
     lookups: stack::ResolutionLookups<'_, '_>,
     answers: rules::Rules,
 ) {
@@ -91,9 +92,9 @@ pub fn r608_2_r608_2c_resolve(
                     request_destroy(&mut destructions, battlefield_target);
                 }
                 #[rustfmt::skip]
-                effects::EffectKind::Exile => {
-                    request_exile(&mut exiles, &lookups, spell, chosen_target);
-                }
+                effects::EffectKind::Regenerate => request_regenerate(&mut effect_messages.p5(), battlefield_target),
+                #[rustfmt::skip]
+                effects::EffectKind::Exile => request_exile(&mut exiles, &lookups, spell, chosen_target),
                 effects::EffectKind::Counter => {
                     request_counter(&mut countered, chosen_target, target_zone, &answers.zones);
                 }
@@ -218,6 +219,18 @@ fn request_destroy(
     }
 }
 
+fn request_regenerate(
+    regenerates: &mut MessageWriter<Attempt<events::Regenerate>>,
+    target: Option<Entity>,
+) {
+    if let Some(target) = target {
+        regenerates.write(Attempt(events::Regenerate {
+            permanent: target,
+            cause: RESOLUTION_CAUSE,
+        }));
+    }
+}
+
 fn request_counter(
     countered: &mut MessageWriter<Attempt<events::Counter>>,
     target: Option<Entity>,
@@ -252,7 +265,7 @@ fn request_exile(
 }
 
 fn request_modify_power_toughness(
-    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_>>,
+    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_>>,
     target: Option<Entity>,
     power: i32,
     toughness: i32,
@@ -267,7 +280,7 @@ fn request_modify_power_toughness(
 }
 
 fn request_gain_keyword(
-    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_>>,
+    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_>>,
     target: Option<Entity>,
     keyword: keywords::Keyword,
 ) {

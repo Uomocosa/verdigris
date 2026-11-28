@@ -8,6 +8,7 @@ use crate::turns;
 pub enum EffectKind {
     Damage(u32),
     Destroy,
+    Regenerate,
     Exile,
     Counter,
     CreateTokens {

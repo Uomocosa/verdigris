@@ -76,6 +76,9 @@ pub fn add_resolution_systems(app: &mut App) {
                 )
                     .chain(),
                 comprehensive_rules::r701_21a_sacrifice::r701_21a_sacrifice(),
+                Attempt::<events::Regenerate>::resolved_by(
+                    comprehensive_rules::r701_19a_regenerate::r701_19a_regenerate,
+                ),
                 comprehensive_rules::r701_6a_counter::r701_6a_counter,
                 comprehensive_rules::r510_3a_combat_damage_triggers::r510_3a_combat_damage_triggers,
                 comprehensive_rules::r608_2n_graveyard::r608_2n_graveyard,
@@ -117,7 +120,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(44)
+            Some(46)
         );
     }
 }
