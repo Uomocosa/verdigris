@@ -31,4 +31,5 @@ pub enum CandidateCheck {
     None,
     BecomeTarget,
     Discard { cause: rules::EventId },
+    Sacrifice { cause: rules::EventId },
 }

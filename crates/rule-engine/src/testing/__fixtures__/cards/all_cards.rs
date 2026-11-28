@@ -16,6 +16,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::DAUTHI_MARAUDER,
     testing::DARKSTEEL_MYR,
     testing::DEMYSTIFY,
+    testing::DIABOLIC_EDICT,
     testing::DISFIGURE,
     testing::DISPEL,
     testing::DIVINATION,

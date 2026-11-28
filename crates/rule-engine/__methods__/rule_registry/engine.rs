@@ -15,11 +15,10 @@ pub fn engine() -> rules::RuleRegistry {
     let mut events = HashSet::<rules::EventId>::new();
     let mut restrictions = HashSet::<rules::RestrictionId>::new();
     let mut duplicates = Vec::<rules::EventId>::new();
+    #[rustfmt::skip]
     let mut ids = vec![
-        events::AddPhase::ID,
-        events::AssignCombatDamage::ID,
-        events::Attack::ID,
-        events::BecomeTarget::ID,
+        events::AddPhase::ID, events::AssignCombatDamage::ID,
+        events::Attack::ID, events::BecomeTarget::ID,
         events::Cast::ID,
         events::Counter::ID,
         events::Create::ID,
@@ -41,6 +40,7 @@ pub fn engine() -> rules::RuleRegistry {
         events::Play::ID,
         events::PutIntoGraveyard::ID,
         events::RemoveCounters::ID,
+        events::Sacrifice::ID,
         events::Tap::ID,
         events::Untap::ID,
         events::WinGame::ID,
@@ -73,6 +73,7 @@ pub fn engine() -> rules::RuleRegistry {
         events::Play::restrictions(),
         events::PutIntoGraveyard::restrictions(),
         events::RemoveCounters::restrictions(),
+        events::Sacrifice::restrictions(),
         events::Tap::restrictions(),
         events::Untap::restrictions(),
         events::WinGame::restrictions(),

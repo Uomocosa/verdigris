@@ -52,6 +52,16 @@ pub fn candidates(
                                 reasons.extend(whys);
                             }
                         }
+                        actions::CandidateCheck::Sacrifice { cause } => {
+                            if let rules::Legality::Illegal(whys) =
+                                answers.legality(&events::Sacrifice {
+                                    permanent: candidate,
+                                    cause: *cause,
+                                })
+                            {
+                                reasons.extend(whys);
+                            }
+                        }
                     }
                     let legality = if reasons.is_empty() {
                         rules::Legality::Legal

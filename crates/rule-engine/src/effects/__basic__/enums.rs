@@ -21,6 +21,7 @@ pub enum EffectKind {
     GainLife(u32),
     SetLifeTotal(u32),
     Discard(u32),
+    Sacrifice(u32),
     ModifyPowerToughness {
         power: i32,
         toughness: i32,

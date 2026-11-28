@@ -114,6 +114,16 @@ pub const fn discard(count: u32) -> effects::Effect {
 }
 
 #[must_use]
+pub const fn sacrifice(count: u32) -> effects::Effect {
+    effects::Effect {
+        kind: effects::EffectKind::Sacrifice(count),
+        follow_ups: [None, None, None, None],
+        target: None,
+        affected: None,
+    }
+}
+
+#[must_use]
 pub const fn gain(keyword: keywords::Keyword) -> effects::Effect {
     effects::Effect {
         kind: effects::EffectKind::GainKeyword(keyword),

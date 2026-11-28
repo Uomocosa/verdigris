@@ -91,5 +91,8 @@ pub use play::Play;
 mod put_into_graveyard;
 pub use put_into_graveyard::PutIntoGraveyard;
 
+pub mod sacrifice;
+pub use sacrifice::Sacrifice;
+
 mod tap;
 pub use tap::Tap;

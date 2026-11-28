@@ -26,6 +26,8 @@ impl Target {
     #[must_use]
     pub fn discard(self, count: u32) -> effects::Effect { self.do_(effects::discard(count)) }
     #[must_use]
+    pub fn sacrifice(self, count: u32) -> effects::Effect { self.do_(effects::sacrifice(count)) }
+    #[must_use]
     pub fn gain_life(self, life: u32) -> effects::Effect { self.do_(effects::gain_life(life)) }
     #[must_use]
     pub fn lose_life(self, life: u32) -> effects::Effect { self.do_(effects::lose_life(life)) }
@@ -69,6 +71,9 @@ mod tests {
         let effect = target.clone().discard(2);
         assert_eq!(effect.kind, effects::EffectKind::Discard(2));
         assert_eq!(effect.target, Some(target));
+        let sacrificed = effects::target(1, PLAYER).sacrifice(1);
+        assert_eq!(sacrificed.kind, effects::EffectKind::Sacrifice(1));
+        assert_eq!(sacrificed.target, Some(effects::target(1, PLAYER)));
         assert_eq!(effect.affected, None);
         let drawn = effects::target(1, PLAYER).draw(3);
         assert_eq!(drawn.kind, effects::EffectKind::Draw(3));

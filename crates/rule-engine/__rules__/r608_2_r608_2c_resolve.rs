@@ -24,7 +24,7 @@ type EffectMessageWriters<'a, 'b, 'c, 'd, 'e> = (
     MessageWriter<'e, effects::LifeTotalSet>,
 );
 
-type PlayerEffectWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g> = (
+type PlayerEffectWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g, 'h> = (
     MessageWriter<'a, Attempt<events::LoseLife>>,
     MessageWriter<'b, actions::DiscardRequest>,
     MessageWriter<'c, Attempt<events::GainLife>>,
@@ -32,6 +32,7 @@ type PlayerEffectWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g> = (
     MessageWriter<'e, Attempt<events::WinGame>>,
     MessageWriter<'f, Attempt<events::AddPhase>>,
     MessageWriter<'g, Attempt<events::PutCounters>>,
+    MessageWriter<'h, events::sacrifice::SacrificeRequest>,
 );
 
 /// 608.2. If the object that’s resolving is an instant spell, a sorcery spell, or an ability, its
@@ -52,7 +53,7 @@ pub fn r608_2_r608_2c_resolve(
     mut countered: MessageWriter<Attempt<events::Counter>>,
     mut exiles: MessageWriter<Attempt<events::Exile>>,
     mut commands: Commands,
-    mut player_effects: ParamSet<PlayerEffectWriters<'_, '_, '_, '_, '_, '_, '_>>,
+    mut player_effects: ParamSet<PlayerEffectWriters<'_, '_, '_, '_, '_, '_, '_, '_>>,
     mut effect_messages: ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_>>,
     lookups: stack::ResolutionLookups<'_, '_>,
     answers: rules::Rules,
@@ -135,6 +136,7 @@ pub fn r608_2_r608_2c_resolve(
                 effects::EffectKind::Discard(count) => {
                     request_discard(&mut player_effects.p1(), &player_targets, count);
                 }
+                #[rustfmt::skip] effects::EffectKind::Sacrifice(count) => request_sacrifice(&mut player_effects.p7(), &player_targets, count),
                 effects::EffectKind::ModifyPowerToughness { power, toughness } => {
                     request_modify_power_toughness(
                         &mut effect_messages,
@@ -367,6 +369,20 @@ fn request_discard(
 ) {
     for player in players {
         discarded.write(actions::DiscardRequest {
+            player: *player,
+            count,
+            cause: RESOLUTION_CAUSE,
+        });
+    }
+}
+
+fn request_sacrifice(
+    sacrifices: &mut MessageWriter<events::sacrifice::SacrificeRequest>,
+    players: &[players::PlayerId],
+    count: u32,
+) {
+    for player in players {
+        sacrifices.write(events::sacrifice::SacrificeRequest {
             player: *player,
             count,
             cause: RESOLUTION_CAUSE,
