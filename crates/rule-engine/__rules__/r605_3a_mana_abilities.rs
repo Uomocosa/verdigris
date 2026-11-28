@@ -1,26 +1,41 @@
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, Res, With};
+use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, Res, With};
 
 use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::turns;
+
+type TappablePermanent<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static cards::CardDefinition,
+        &'static cards::Controller,
+        Option<&'static cards::Tapped>,
+        Has<cards::Creature>,
+        Has<cards::SummoningSick>,
+    ),
+    With<cards::OnBattlefield>,
+>;
+
 /// 605.3a A player may activate an activated mana ability whenever they have priority, whenever
 /// they are casting a spell or activating an ability that requires a mana payment, or whenever a
 /// rule or effect asks for a mana payment, even if it’s in the middle of casting or resolving a
 /// spell or activating or resolving an ability.
+///
+/// # See also
+///
+/// 107.5. The tap symbol is {T}. The tap symbol in an activation cost means “Tap this permanent.” A
+/// permanent that’s already tapped can’t be tapped again to pay the cost. A creature’s activated
+/// ability with the tap symbol in its activation cost can’t be activated unless the creature has
+/// been under its controller’s control continuously since their most recent turn began. See rule
+/// 302.6.
 pub fn r605_3a_mana_abilities(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     state: Res<turns::TurnState>,
-    permanents: Query<
-        (
-            &cards::CardDefinition,
-            &cards::Controller,
-            Option<&cards::Tapped>,
-        ),
-        With<cards::OnBattlefield>,
-    >,
+    permanents: TappablePermanent<'_, '_>,
     mut pools: Query<&mut cards::ManaPool>,
 ) {
     let state = state.into_inner();
@@ -30,7 +45,9 @@ pub fn r605_3a_mana_abilities(
         };
         let produces = *produces;
         let permanent = *source;
-        let Ok((definition, controller, tapped)) = permanents.get(permanent) else {
+        let Ok((definition, controller, tapped, is_creature, is_summoning_sick)) =
+            permanents.get(permanent)
+        else {
             continue;
         };
         let Some(ability) =
@@ -44,6 +61,7 @@ pub fn r605_3a_mana_abilities(
         if state.priority.holder != Some(action.player)
             || **controller != action.player
             || tapped.is_some()
+            || (is_creature && is_summoning_sick)
         {
             rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
             continue;
@@ -65,6 +83,7 @@ mod tests {
     use crate::cards;
     use crate::mana;
     use crate::testing::*;
+    use crate::turns;
 
     #[test]
     fn reliquary_tower_taps_for_one_colorless_mana() -> TestResult {
@@ -184,6 +203,61 @@ mod tests {
 
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         assert!(game.moved(myr).to(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn a_summoning_sick_llanowar_elves_cannot_tap_for_mana() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield([FOREST]).hand([LLANOWAR_ELVES]), P2]);
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [elf] = game.player(p1).cards_in(HAND).exactly::<1>(LLANOWAR_ELVES)?;
+
+        game.play([
+            p1.activate_ability(forest.ability()).cast(elf).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [elf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+        assert!(game.has::<cards::SummoningSick>(elf));
+
+        game.act(
+            p1,
+            actions::Action::ActivateManaAbility {
+                source: elf.into(),
+                produces: cards::ManaType::from(cards::Color::Green),
+            },
+        );
+
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateManaAbility {
+                permanent: elf.into()
+            })
+        );
+        assert!(!game.is_tapped(elf));
+
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        game.play([p2.end_turn(), p1.end_turn()])?;
+        game.play([
+            p1.pass_to(turns::Step::PrecombatMain),
+            p2.pass_to(turns::Step::PrecombatMain),
+        ])?;
+
+        assert!(!game.has::<cards::SummoningSick>(elf));
+        let [elf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+        assert_eq!(game.priority_player(), Some(p1.id));
+        let rejections = game.rejection_count();
+        game.act(
+            p1,
+            actions::Action::ActivateManaAbility {
+                source: elf.into(),
+                produces: cards::ManaType::from(cards::Color::Green),
+            },
+        );
+        assert_eq!(game.rejection_count(), rejections);
+        assert_eq!(game.mana_pool(p1), mana![G]);
+        assert!(game.is_tapped(elf));
         Ok(())
     }
 }
