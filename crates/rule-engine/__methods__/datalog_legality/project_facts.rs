@@ -16,6 +16,27 @@ pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts
             vec![Value::Entity(player.to_bits())],
         );
     }
+    for first in &players_in_game {
+        for second in &players_in_game {
+            if first != second {
+                let _ = facts.add(
+                    legality::DatalogLegality::OPPONENT,
+                    vec![
+                        Value::Entity(first.to_bits()),
+                        Value::Entity(second.to_bits()),
+                    ],
+                );
+            }
+        }
+    }
+    if let Some(ruleset) = answers.rulesets.iter().next() {
+        for source in ruleset.cards.keys() {
+            let _ = facts.add(
+                legality::DatalogLegality::SOURCE,
+                vec![Value::Entity(*source)],
+            );
+        }
+    }
     let visible = legality::DatalogLegality::visible_entities(answers, viewer);
     for entity in &visible {
         legality::DatalogLegality::entity_facts(answers, &mut facts, *entity);
@@ -71,7 +92,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let (mut game, [p1, _p2]) =
+        let (mut game, [p1, p2]) =
             MockGame::new([P1.hand([FOREST]).battlefield([GRIZZLY_BEARS]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
@@ -81,6 +102,13 @@ mod tests {
             assert!(facts.contains(
                 &legality::DatalogLegality::OBJECT,
                 &[Value::Entity(forest.to_bits())]
+            ));
+            assert!(facts.contains(
+                &legality::DatalogLegality::OPPONENT,
+                &[
+                    Value::Entity(players::PlayerId(*p1).to_bits()),
+                    Value::Entity(players::PlayerId(*p2).to_bits()),
+                ]
             ));
             assert!(facts.contains(
                 &legality::DatalogLegality::CARD_TYPE,

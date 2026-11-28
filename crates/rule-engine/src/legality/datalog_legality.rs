@@ -3,6 +3,7 @@ use bevy::prelude::Entity;
 use frogmyr::Facts;
 use frogmyr::Program;
 use frogmyr::Rel;
+use frogmyr::Value;
 
 use crate::cards;
 use crate::legality;
@@ -178,6 +179,9 @@ impl DatalogLegality {
     pub(crate) const WAIVED: Rel = Rel("waived");
     pub(crate) const VIOLATES: Rel = Rel("violates");
     pub(crate) const ADDED: Rel = Rel("added");
+    pub(crate) const SOURCE: Rel = Rel("source");
+    pub(crate) const CONTROLLER: Rel = Rel("controller");
+    pub(crate) const OPPONENT: Rel = Rel("opponent");
     pub(crate) const HAS_KEYWORD: Rel = Rel("has_keyword");
     pub(crate) const CHARACTERISTIC: Rel = Rel("characteristic");
     pub(crate) const POINTS_TO: Rel = Rel("points_to");
@@ -215,6 +219,26 @@ impl DatalogLegality {
     }
 }
 
+impl DatalogLegality {
+    pub(crate) fn controller_facts(
+        answers: &rules::Rules,
+        facts: &mut Facts,
+        entity: bevy::prelude::Entity,
+    ) {
+        if let Some(controller) =
+            answers.entities.get(entity).ok().and_then(|found| found.get::<cards::Controller>())
+        {
+            let _ = facts.add(
+                Self::CONTROLLER,
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Entity((***controller).to_bits()),
+                ],
+            );
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::HAND;
@@ -231,6 +255,9 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(*legality::DatalogLegality::VIOLATES, "violates");
+        assert_eq!(*legality::DatalogLegality::SOURCE, "source");
+        assert_eq!(*legality::DatalogLegality::CONTROLLER, "controller");
+        assert_eq!(*legality::DatalogLegality::OPPONENT, "opponent");
         assert_eq!(*legality::DatalogLegality::PLAY_CANDIDATE, "play_candidate");
         assert_eq!(*legality::DatalogLegality::PLAY_CANDIDATE, "play_candidate");
         assert_eq!(*legality::DatalogLegality::HAS, "has");

@@ -67,6 +67,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             ],
         );
     }
+    legality::DatalogLegality::controller_facts(answers, facts, entity);
     if let Ok(found) = answers.entities.get(entity) {
         if found.contains::<cards::OnBattlefield>() {
             for keyword in &answers.characteristics(entity).keywords {
@@ -174,6 +175,13 @@ mod tests {
                 &[
                     Value::Entity(drake.to_bits()),
                     Value::Sym(controller.name),
+                    Value::Entity((*p1).to_bits()),
+                ]
+            ));
+            assert!(drake_facts.contains(
+                &legality::DatalogLegality::CONTROLLER,
+                &[
+                    Value::Entity(drake.to_bits()),
                     Value::Entity((*p1).to_bits()),
                 ]
             ));
