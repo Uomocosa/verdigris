@@ -9,6 +9,7 @@ use crate::cards;
 use crate::events;
 use crate::rules;
 use crate::turns;
+use crate::turns::traits::step_begins_ext::StepBeginsExt;
 use crate::{ASSIGNS_AGAIN, FIRST_COMBAT_DAMAGE_STEP};
 
 /// 510.4. If at least one attacking or blocking creature has first strike (see rule 702.7) or

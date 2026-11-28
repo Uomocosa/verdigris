@@ -8,6 +8,7 @@ use crate::cards;
 use crate::events;
 use crate::rules;
 use crate::turns;
+use crate::turns::traits::step_begins_ext::StepBeginsExt;
 
 const CAUSE: rules::EventId = rules::EventId("502.3/untap-step");
 

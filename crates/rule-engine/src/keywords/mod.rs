@@ -6,7 +6,7 @@ pub use basic::card_text::{
     indestructible, infect, lifelink, reach, trample, vigilance,
 };
 pub use basic::enchant_filter::EnchantFilter;
-pub use basic::keyword_id::KeywordId;
+pub use vocabulary::keywords::KeywordId;
 
 #[path = "__traits__/mod.rs"]
 pub mod traits;

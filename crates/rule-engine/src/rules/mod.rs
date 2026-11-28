@@ -62,8 +62,7 @@ pub use vocabulary::rules::limit;
 pub use vocabulary::rules::MaximumHandSize;
 pub use vocabulary::rules::maximum_hand_size;
 
-mod component_ref;
-pub use component_ref::ComponentRef;
+pub use vocabulary::rules::ComponentRef;
 
 mod condition;
 pub use condition::Condition;

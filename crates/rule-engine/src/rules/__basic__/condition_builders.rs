@@ -6,6 +6,7 @@ use crate::keywords;
 use crate::rules;
 use crate::turns;
 use crate::zones;
+use vocabulary::rules::traits::entity_component::EntityComponent;
 
 #[must_use]
 pub fn has<C: Component>() -> rules::Condition {
@@ -78,9 +79,7 @@ pub const fn less_than(threshold: i32) -> rules::Comparison {
 }
 
 #[must_use]
-pub fn points_to<C: rules::traits::entity_component::EntityComponent>(
-    role: impl Into<rules::ArgRef>,
-) -> rules::Condition {
+pub fn points_to<C: EntityComponent>(role: impl Into<rules::ArgRef>) -> rules::Condition {
     rules::Condition::PointsTo(rules::ComponentRef::relation::<C>(), role.into())
 }
 

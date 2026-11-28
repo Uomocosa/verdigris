@@ -18,27 +18,32 @@ impl TurnOrder {
 
 #[cfg(test)]
 mod tests {
-    use crate::testing::*;
+    use bevy::prelude::Entity;
+
+    use crate::players;
 
     use super::TurnOrder;
 
     #[test]
     fn test_usage() {
-        let (_, [p1, p2, p3, p4, p5]) = MockGame::new([P1, P2, P3, P4, P5]);
-        let (first, second, third, fourth, outsider) = (p1.id, p2.id, p3.id, p4.id, p5.id);
-        let order = TurnOrder::from(vec![first, second, third, fourth]);
+        let player = players::PlayerId(Entity::from_raw_u32(1).unwrap());
+        let second = players::PlayerId(Entity::from_raw_u32(2).unwrap());
+        let third = players::PlayerId(Entity::from_raw_u32(3).unwrap());
+        let fourth = players::PlayerId(Entity::from_raw_u32(4).unwrap());
+        let outsider = players::PlayerId(Entity::from_raw_u32(5).unwrap());
+        let order = TurnOrder::from(vec![player, second, third, fourth]);
 
         assert_eq!(
-            order.starting_from(first).collect::<Vec<_>>(),
-            [first, second, third, fourth]
+            order.starting_from(player).collect::<Vec<_>>(),
+            [player, second, third, fourth]
         );
         assert_eq!(
             order.starting_from(fourth).collect::<Vec<_>>(),
-            [fourth, first, second, third]
+            [fourth, player, second, third]
         );
         assert_eq!(
             order.starting_from(outsider).collect::<Vec<_>>(),
-            [first, second, third, fourth]
+            [player, second, third, fourth]
         );
     }
 }

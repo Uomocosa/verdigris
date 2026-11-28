@@ -10,6 +10,9 @@ pub use arg_value::ArgValue;
 mod comparison;
 pub use comparison::Comparison;
 
+mod component_ref;
+pub use component_ref::ComponentRef;
+
 mod value;
 pub use value::Value;
 

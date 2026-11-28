@@ -2,9 +2,15 @@ use bevy::prelude::MessageReader;
 
 use crate::turns;
 
-pub fn begins(step: turns::Step) -> impl FnMut(MessageReader<turns::StepStarted>) -> bool + Clone {
-    move |mut started: MessageReader<turns::StepStarted>| {
-        started.read().filter(|started| ***started == step).count() > 0
+pub trait StepBeginsExt {
+    fn begins(self) -> impl FnMut(MessageReader<turns::StepStarted>) -> bool + Clone;
+}
+
+impl StepBeginsExt for turns::Step {
+    fn begins(self) -> impl FnMut(MessageReader<turns::StepStarted>) -> bool + Clone {
+        move |mut started: MessageReader<turns::StepStarted>| {
+            started.read().filter(|started| ***started == self).count() > 0
+        }
     }
 }
 
@@ -14,9 +20,8 @@ mod tests {
     use bevy::prelude::MessageReader;
 
     use crate::testing::*;
-    use crate::turns;
-
-    use super::begins;
+    use crate::turns::traits::step_begins_ext::StepBeginsExt;
+    use crate::turns::{self, Step};
 
     #[test]
     fn test_usage() -> TestResult {
@@ -27,7 +32,7 @@ mod tests {
             .app
             .world_mut()
             .run_system_once(|started: MessageReader<turns::StepStarted>| {
-                begins(turns::Step::Draw)(started)
+                Step::Draw.begins()(started)
             })
             .unwrap();
         assert!(draw_begins);
@@ -35,7 +40,7 @@ mod tests {
             .app
             .world_mut()
             .run_system_once(|started: MessageReader<turns::StepStarted>| {
-                begins(turns::Step::Upkeep)(started)
+                Step::Upkeep.begins()(started)
             })
             .unwrap();
         assert!(!upkeep_begins);

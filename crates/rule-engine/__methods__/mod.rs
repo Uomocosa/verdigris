@@ -56,7 +56,6 @@ pub mod rule_registry;
 pub mod rules;
 pub mod rules_plugin;
 pub mod statement;
-pub mod step;
 pub mod subject;
 pub mod targeting;
 #[cfg(feature = "testing")]

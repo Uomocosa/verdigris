@@ -10,6 +10,7 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::turns;
+use crate::turns::traits::step_begins_ext::StepBeginsExt;
 
 /// 507.1. First, if the game being played is a multiplayer game in which the active player’s
 /// opponents don’t all automatically become defending players, the active player chooses one of

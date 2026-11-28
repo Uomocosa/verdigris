@@ -10,6 +10,7 @@ use crate::damage;
 use crate::players;
 use crate::rules;
 use crate::turns;
+use crate::turns::traits::step_begins_ext::StepBeginsExt;
 
 /// 510.1. First, the active player announces how each attacking creature assigns its combat damage,
 /// then the defending player announces how each blocking creature assigns its combat damage. This

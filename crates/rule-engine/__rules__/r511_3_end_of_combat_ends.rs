@@ -4,6 +4,7 @@ use bevy::prelude::{Commands, Entity, Query};
 
 use crate::cards;
 use crate::turns;
+use crate::turns::traits::step_begins_ext::StepBeginsExt;
 
 /// 511.3. As soon as the end of combat step ends, all creatures, battles, and planeswalkers are
 /// removed from combat. After the end of combat step ends, the combat phase is over and the
