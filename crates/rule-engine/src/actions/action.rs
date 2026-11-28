@@ -14,6 +14,7 @@ pub enum Action {
     Cast(Entity),
     Play(Entity),
     Choose(Vec<Entity>),
+    ChooseReplacement(usize),
     AssignCombatDamage(Vec<actions::DamageAssignment>),
     DeclareAttackers(Vec<Entity>),
     DeclareBlockers(Vec<actions::BlockAssignment>),
@@ -31,7 +32,9 @@ impl Action {
     #[must_use]
     pub const fn rejection(&self, player: players::PlayerId) -> Option<actions::Rejected> {
         match self {
-            Self::Choose(_) => Some(actions::Rejected::NothingToChoose { player }),
+            Self::Choose(_) | Self::ChooseReplacement(_) => {
+                Some(actions::Rejected::NothingToChoose { player })
+            }
             Self::AssignCombatDamage(_) => Some(actions::Rejected::InvalidCombatDamage { player }),
             _ => None,
         }
@@ -67,7 +70,12 @@ mod tests {
         assert!(actions::Action::Choose(Vec::new()).answers_a_choice());
         assert!(actions::Action::Choose(Vec::new()).answers_a_choice());
         assert!(actions::Action::Choose(vec![legend]).answers_a_choice());
+        assert!(actions::Action::ChooseReplacement(0).answers_a_choice());
         assert!(!actions::Action::PassPriority.answers_a_choice());
+        assert_eq!(
+            actions::Action::ChooseReplacement(0).rejection(p1.id),
+            Some(actions::Rejected::NothingToChoose { player: p1.id })
+        );
         assert_eq!(
             actions::Action::Choose(vec![legend]).rejection(p1.id),
             Some(actions::Rejected::NothingToChoose { player: p1.id })

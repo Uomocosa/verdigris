@@ -55,6 +55,9 @@ impl TestPlayerActions {
     pub fn targeting(self, targets: impl Into<testing::Targets>) -> Self { self.act(actions::Action::Choose(targets.into().into_entities())) }
 
     #[must_use]
+    pub fn choose_replacement(self, index: usize) -> Self { self.act(actions::Action::ChooseReplacement(index)) }
+
+    #[must_use]
     pub fn pass_priority(self) -> Self { self.act(actions::Action::PassPriority) }
 
     #[must_use]
@@ -175,6 +178,25 @@ mod tests {
             vec![testing::PlayStep::Act(
                 caster,
                 actions::Action::Choose(vec![target])
+            )]
+        );
+    }
+
+    #[test]
+    fn choosing_a_replacement_answers_with_its_option_index() {
+        let mut world = World::new();
+        let chooser = world.spawn_empty().id();
+
+        assert_eq!(
+            testing::TestPlayerActions::of(testing::TestPlayer::from_entity_and_seat(
+                chooser,
+                testing::PlayerSeat(1)
+            ))
+            .choose_replacement(1)
+            .steps,
+            vec![testing::PlayStep::Act(
+                chooser,
+                actions::Action::ChooseReplacement(1)
             )]
         );
     }

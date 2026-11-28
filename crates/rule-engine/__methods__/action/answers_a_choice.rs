@@ -3,7 +3,9 @@ use crate::actions;
 pub const fn answers_a_choice(action: &actions::Action) -> bool {
     matches!(
         action,
-        actions::Action::Choose(_) | actions::Action::AssignCombatDamage(_)
+        actions::Action::Choose(_)
+            | actions::Action::ChooseReplacement(_)
+            | actions::Action::AssignCombatDamage(_)
     )
 }
 
@@ -20,6 +22,7 @@ mod tests {
         let (game, [p1, ..]) = MockGame::new([P1, P2]);
         let legend = game.zone_entity(p1, BATTLEFIELD).unwrap();
         assert!(answers_a_choice(&actions::Action::Choose(vec![legend])));
+        assert!(answers_a_choice(&actions::Action::ChooseReplacement(0)));
         assert!(!answers_a_choice(&actions::Action::PassPriority));
     }
 }

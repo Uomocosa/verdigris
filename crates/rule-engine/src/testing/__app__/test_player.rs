@@ -65,6 +65,9 @@ impl TestPlayer {
     pub fn order_triggers<const N: usize>(self, triggers: [impl Into<Entity>; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).order_triggers(triggers) }
 
     #[must_use]
+    pub fn choose_replacement(self, index: usize) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).choose_replacement(index) }
+
+    #[must_use]
     pub fn arrange_graveyard<const N: usize>(self, cards: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).arrange_graveyard(cards) }
 
     #[must_use]
@@ -90,6 +93,7 @@ impl TestPlayer {
 mod tests {
     use bevy::prelude::{Entity, World};
 
+    use crate::actions;
     use crate::players;
     use crate::testing;
     use crate::turns;
@@ -117,6 +121,13 @@ mod tests {
                 player: entity,
                 until: testing::AutoPassUntil::OwnNextTurn,
             }]
+        );
+        assert_eq!(
+            player.choose_replacement(0).steps,
+            vec![testing::PlayStep::Act(
+                entity,
+                actions::Action::ChooseReplacement(0)
+            )]
         );
     }
 }

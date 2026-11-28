@@ -10,6 +10,7 @@ use crate::rules;
 pub enum Choice {
     Pick(actions::PickChoice),
     CombatDamage(actions::CombatDamageChoice),
+    Replacement(actions::ReplacementChoice),
 }
 
 #[atomic_delegates]
@@ -29,7 +30,7 @@ impl Choice {
     pub fn is_found_by_a_state_based_check(&self) -> bool {
         match self {
             Self::Pick(choice) => choice.id == LEGEND,
-            Self::CombatDamage(_) => false,
+            Self::CombatDamage(_) | Self::Replacement(_) => false,
         }
     }
 
@@ -38,6 +39,7 @@ impl Choice {
         match self {
             Self::Pick(choice) => choice.player,
             Self::CombatDamage(choice) => choice.player,
+            Self::Replacement(choice) => choice.player,
         }
     }
 }
@@ -62,7 +64,7 @@ impl Choice {
     pub(crate) fn blocks_priority(&self) -> bool {
         match self {
             Self::Pick(choice) => choice.id != TARGET,
-            Self::CombatDamage(_) => true,
+            Self::CombatDamage(_) | Self::Replacement(_) => true,
         }
     }
 }
@@ -131,6 +133,10 @@ mod tests {
                 player: chooser,
                 needed: Vec::new(),
             }),
+            actions::Choice::Replacement(actions::ReplacementChoice {
+                player: chooser,
+                options: vec![rules::Then::Events(Vec::new())],
+            }),
             actions::Choice::Pick(actions::PickChoice {
                 id: ORDER_TRIGGERS,
                 player: chooser,
@@ -152,7 +158,9 @@ mod tests {
             choices.iter().map(actions::Choice::player).collect();
         assert_eq!(
             answered_by,
-            [chooser, chooser, chooser, chooser, chooser, chooser,]
+            [
+                chooser, chooser, chooser, chooser, chooser, chooser, chooser,
+            ]
         );
     }
 

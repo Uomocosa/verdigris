@@ -20,6 +20,12 @@ pub fn rejection(
             }
         }
         actions::Choice::CombatDamage(_) => Some(actions::Rejected::InvalidCombatDamage { player }),
+        actions::Choice::Replacement(choice) => match answer {
+            actions::Action::ChooseReplacement(index) if choice.options.get(*index).is_some() => {
+                None
+            }
+            _ => Some(actions::Rejected::InvalidReplacementChoice { player }),
+        },
     }
 }
 
@@ -76,5 +82,37 @@ mod tests {
             })
             .unwrap();
         assert!(game.player(p1).cards_in(HAND).has_no(GRIZZLY_BEARS));
+    }
+
+    #[test]
+    fn an_out_of_range_replacement_answer_is_rejected() {
+        let (mut game, [p1, ..]) = MockGame::new([P1, P2]);
+        let choice = actions::Choice::Replacement(actions::ReplacementChoice {
+            player: p1.id,
+            options: vec![rules::Then::Events(Vec::new())],
+        });
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert_eq!(
+                    rejection(
+                        &choice,
+                        &answers,
+                        p1.id,
+                        &actions::Action::ChooseReplacement(0)
+                    ),
+                    None
+                );
+                assert_eq!(
+                    rejection(
+                        &choice,
+                        &answers,
+                        p1.id,
+                        &actions::Action::ChooseReplacement(1)
+                    ),
+                    Some(actions::Rejected::InvalidReplacementChoice { player: p1.id })
+                );
+            })
+            .unwrap();
     }
 }

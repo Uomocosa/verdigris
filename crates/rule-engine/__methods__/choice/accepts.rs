@@ -15,6 +15,12 @@ pub fn accepts(choice: &actions::Choice, answers: &rules::Rules, answer: &action
             };
             choice.assigned_damage(assignments).is_some()
         }
+        actions::Choice::Replacement(choice) => {
+            let actions::Action::ChooseReplacement(index) = answer else {
+                return false;
+            };
+            choice.options.get(*index).is_some()
+        }
     }
 }
 
@@ -62,6 +68,39 @@ mod tests {
             })
             .unwrap();
         assert!(game.player(p1).cards_in(HAND).has_no(GRIZZLY_BEARS));
+    }
+
+    #[test]
+    fn replacement_choice_accepts_only_existing_option_indices() {
+        let (mut game, [p1, ..]) = MockGame::new([P1, P2]);
+        let choice = actions::Choice::Replacement(actions::ReplacementChoice {
+            player: p1.id,
+            options: vec![
+                rules::Then::Events(Vec::new()),
+                rules::Then::Events(Vec::new()),
+            ],
+        });
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(accepts(
+                    &choice,
+                    &answers,
+                    &actions::Action::ChooseReplacement(0)
+                ));
+                assert!(accepts(
+                    &choice,
+                    &answers,
+                    &actions::Action::ChooseReplacement(1)
+                ));
+                assert!(!accepts(
+                    &choice,
+                    &answers,
+                    &actions::Action::ChooseReplacement(2)
+                ));
+                assert!(!accepts(&choice, &answers, &actions::Action::PassPriority));
+            })
+            .unwrap();
     }
 
     #[test]

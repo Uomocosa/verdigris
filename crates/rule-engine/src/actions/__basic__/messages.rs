@@ -51,6 +51,9 @@ pub enum Rejected {
     InvalidCombatDamage {
         player: players::PlayerId,
     },
+    InvalidReplacementChoice {
+        player: players::PlayerId,
+    },
     CannotAttack {
         attackers: Vec<Entity>,
         why: Vec<actions::DeclarationWhy>,
