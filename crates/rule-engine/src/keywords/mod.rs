@@ -3,7 +3,7 @@ mod basic;
 
 pub use basic::card_text::{
     deathtouch, defender, double_strike, enchant, first_strike, flash, flying, haste, hexproof,
-    indestructible, infect, lifelink, reach, trample, vigilance,
+    indestructible, infect, lifelink, reach, trample, vigilance, wither,
 };
 pub use basic::enchant_filter::EnchantFilter;
 pub use basic::keyword_id::KeywordId;
@@ -27,6 +27,7 @@ pub(crate) use comprehensive_keywords::r702_15b_lifelink as lifelink;
 pub(crate) use comprehensive_keywords::r702_17b_reach as reach;
 pub(crate) use comprehensive_keywords::r702_19b_r702_19d_trample as trample;
 pub(crate) use comprehensive_keywords::r702_20a_vigilance as vigilance;
+pub(crate) use comprehensive_keywords::r702_80a_r702_80b_wither as wither;
 pub(crate) use comprehensive_keywords::r702_90b_infect as infect;
 
 pub(crate) mod hasher_proxy;

@@ -17,7 +17,7 @@ pub use crate::events::{
 };
 pub use crate::keywords::{
     deathtouch, defender, double_strike, enchant, first_strike, flash, flying, haste, hexproof,
-    indestructible, infect, lifelink, reach, trample, vigilance,
+    indestructible, infect, lifelink, reach, trample, vigilance, wither,
 };
 pub use crate::rules::{
     Amount, COMBAT_DAMAGE, Change, Condition, EventTemplate, Hooked, RestrictionId, RuleChange,

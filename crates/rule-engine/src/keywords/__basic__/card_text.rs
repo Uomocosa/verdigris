@@ -75,3 +75,8 @@ pub fn double_strike() -> keywords::Keyword {
 pub fn infect() -> keywords::Keyword {
     keywords::infect::r702_90b_infect()
 }
+
+#[must_use]
+pub fn wither() -> keywords::Keyword {
+    keywords::wither::r702_80a_r702_80b_wither()
+}

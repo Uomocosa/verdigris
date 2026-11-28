@@ -54,6 +54,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::RELIQUARY_TOWER,
     testing::SCROLL_THIEF,
     testing::SERRA_ASCENDANT,
+    testing::SICKLE_RIPPER,
     testing::SIGN_IN_BLOOD,
     testing::SOUL_WARDEN,
     testing::SPHINX_OF_THE_SECOND_SUN,
