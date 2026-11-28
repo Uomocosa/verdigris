@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
 
 use crate::cards;
+use crate::counters;
 use crate::effects;
 use crate::rules;
 
@@ -8,6 +9,8 @@ pub fn characteristics(answers: &rules::Rules, entity: Entity) -> cards::Charact
     let mut applicable: Vec<effects::ContinuousEffect> =
         answers.effects.iter().filter(|effect| effect.affected == entity).cloned().collect();
     applicable.sort_by_key(|effect| effect.timestamp);
+    let held =
+        answers.entities.get(entity).ok().and_then(|found| found.get::<counters::Counters>());
     answers
         .definitions
         .get(entity)
@@ -22,6 +25,7 @@ pub fn characteristics(answers: &rules::Rules, entity: Entity) -> cards::Charact
             |definition| cards::Characteristics::from_printed(definition, true),
         )
         .with_effects(&applicable)
+        .with_counters(held)
 }
 
 #[cfg(test)]

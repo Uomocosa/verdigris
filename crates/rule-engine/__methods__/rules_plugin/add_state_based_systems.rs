@@ -13,7 +13,7 @@ pub fn add_state_based_systems(app: &mut App) {
         (
             (
                 comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects,
-                comprehensive_rules::r613_1_layers::r613_1_layers,
+                comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers,
             )
                 .chain(),
             ApplyDeferred,

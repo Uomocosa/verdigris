@@ -3,6 +3,7 @@ use bevy::prelude::{Component, EntityCommands};
 
 use crate::abilities;
 use crate::cards;
+use crate::counters;
 use crate::effects;
 use crate::keywords;
 
@@ -25,6 +26,9 @@ impl Characteristics {
 impl Characteristics {
     #[must_use]
     pub fn with_effects(self, effects: &[effects::ContinuousEffect]) -> Self {}
+
+    #[must_use]
+    pub fn with_counters(self, held: Option<&counters::Counters>) -> Self {}
 
     pub fn write_markers(
         &self,

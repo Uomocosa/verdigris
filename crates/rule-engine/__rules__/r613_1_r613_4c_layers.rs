@@ -2,6 +2,7 @@ use bevy::prelude::{Commands, Entity, Query};
 
 use crate::BATTLEFIELD;
 use crate::cards;
+use crate::counters;
 use crate::effects;
 use crate::zones;
 
@@ -11,13 +12,13 @@ use crate::zones;
 /// effect that created it. Then all applicable continuous effects are applied in a series of layers
 /// in the following order:
 ///
+/// 613.4c Layer 7c: Effects and counters that modify power and/or toughness (but don’t set power
+/// and/or toughness to a specific number or value) are applied.
+///
 /// # See also
 ///
 /// 613.1f Layer 6: Ability-adding effects, keyword counters, ability-removing effects, and
 /// effects that say an object can’t have an ability are applied.
-///
-/// 613.4c Layer 7c: Effects and counters that modify power and/or toughness (but don’t set power
-/// and/or toughness to a specific number or value) are applied.
 ///
 /// 613.5. The application of continuous effects as described by the layer system is continually and
 /// automatically performed by the game. All resulting changes to an object’s characteristics are
@@ -26,24 +27,26 @@ use crate::zones;
 /// 613.7. Within a layer or sublayer, determining which order effects are applied in is usually
 /// done using a timestamp system. An effect with an earlier timestamp is applied before an effect
 /// with a later timestamp.
-pub fn r613_1_layers(
+pub fn r613_1_r613_4c_layers(
     mut commands: Commands,
     cards: Query<(
         Entity,
         &cards::CardDefinition,
         &zones::InZone,
         cards::CurrentMarkers<'_>,
+        Option<&counters::Counters>,
     )>,
     locked: Query<&effects::ContinuousEffect>,
     zones: zones::ZoneLookup,
 ) {
-    for (card, definition, in_zone, current) in cards.iter() {
+    for (card, definition, in_zone, current, held) in cards.iter() {
         let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
         let mut applicable: Vec<effects::ContinuousEffect> =
             locked.iter().filter(|effect| effect.affected == card).cloned().collect();
         applicable.sort_by_key(|effect| effect.timestamp);
         let characteristics = cards::Characteristics::from_printed(definition, on_battlefield)
-            .with_effects(&applicable);
+            .with_effects(&applicable)
+            .with_counters(held);
         characteristics.write_markers(&mut commands.entity(card), current);
     }
 }

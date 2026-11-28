@@ -115,6 +115,7 @@ mod tests {
         let mut expected = counters::Counters::default();
         expected.add(PLUS_ONE_PLUS_ONE, 1);
         assert_eq!(game.get::<counters::Counters>(spider), Some(expected));
+        assert_eq!(game.pt(spider), Some(crate::pt!(3, 5)));
         Ok(())
     }
 }

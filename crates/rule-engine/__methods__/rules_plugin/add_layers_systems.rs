@@ -10,7 +10,7 @@ pub fn add_layers_systems(app: &mut App) {
             comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects
                 .after(RuleSet::Turn)
                 .before(RuleSet::PriorityAction),
-            comprehensive_rules::r613_1_layers::r613_1_layers
+            comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers
                 .after(RuleSet::Turn)
                 .before(RuleSet::PriorityAction),
         ),
@@ -21,7 +21,7 @@ pub fn add_layers_systems(app: &mut App) {
             comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects
                 .after(RuleSet::PriorityAction)
                 .before(RuleSet::Resolution),
-            comprehensive_rules::r613_1_layers::r613_1_layers
+            comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers
                 .after(RuleSet::PriorityAction)
                 .before(RuleSet::Resolution),
         ),
@@ -32,7 +32,7 @@ pub fn add_layers_systems(app: &mut App) {
             comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects
                 .after(RuleSet::Resolution)
                 .before(RuleSet::StateBased),
-            comprehensive_rules::r613_1_layers::r613_1_layers
+            comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers
                 .after(RuleSet::Resolution)
                 .before(RuleSet::StateBased),
         ),
@@ -43,7 +43,7 @@ pub fn add_layers_systems(app: &mut App) {
             comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects
                 .after(RuleSet::StateBased)
                 .before(RuleSet::StepEnd),
-            comprehensive_rules::r613_1_layers::r613_1_layers
+            comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers
                 .after(RuleSet::StateBased)
                 .before(RuleSet::StepEnd),
         ),
@@ -54,7 +54,7 @@ pub fn add_layers_systems(app: &mut App) {
             comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects
                 .after(RuleSet::StepEnd)
                 .before(RuleSet::StepStarted),
-            comprehensive_rules::r613_1_layers::r613_1_layers
+            comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers
                 .after(RuleSet::StepEnd)
                 .before(RuleSet::StepStarted),
         ),
@@ -65,7 +65,7 @@ pub fn add_layers_systems(app: &mut App) {
             comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects
                 .after(RuleSet::StepStarted)
                 .before(RuleSet::Cleanup),
-            comprehensive_rules::r613_1_layers::r613_1_layers
+            comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers
                 .after(RuleSet::StepStarted)
                 .before(RuleSet::Cleanup),
         ),
@@ -76,7 +76,7 @@ pub fn add_layers_systems(app: &mut App) {
             comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects
                 .after(RuleSet::Cleanup)
                 .before(RuleSet::TurnEnd),
-            comprehensive_rules::r613_1_layers::r613_1_layers
+            comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers
                 .after(RuleSet::Cleanup)
                 .before(RuleSet::TurnEnd),
         ),
@@ -86,7 +86,8 @@ pub fn add_layers_systems(app: &mut App) {
         (
             comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects
                 .after(RuleSet::TurnEnd),
-            comprehensive_rules::r613_1_layers::r613_1_layers.after(RuleSet::TurnEnd),
+            comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers
+                .after(RuleSet::TurnEnd),
         ),
     );
 }
