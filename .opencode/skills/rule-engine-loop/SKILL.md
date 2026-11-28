@@ -38,7 +38,10 @@ Implement one more CR rule (or finish a partly implemented one), red first
    rank: the card exists and is real (drop made-up cards), the proposed test is red, no
    rule file or system already covers it. In `propose` mode "red" is checked by reading (say so);
    in a normal run the item's plan step proves it by running the extended test before any fix.
-3. The next item is the best IMPLEMENT row. Re-rank between items.
+3. A row that needs infrastructure (multi-target spells, a new player choice, a new event) is
+   IMPLEMENT as a chain (loop-core), infrastructure job first, not DEFERRED. When reusing a
+   ranking, re-judge its DEFERRED rows under this rule before picking.
+4. The next item is the best IMPLEMENT row. Re-rank between items.
 
 ## ORACLE
 
