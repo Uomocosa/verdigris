@@ -46,7 +46,7 @@ pub fn build_program<E: Event>(
         [] => return Ok(Program { rules: Vec::new() }),
     };
     let mut next_hold = 0;
-    if E::ID == events::Play::ID || E::ID == events::Cast::ID {
+    if E::ID == events::Play::ID || E::ID == events::Cast::ID || E::ID == events::Attack::ID {
         legality::DatalogLegality::registry_rules(
             answers,
             event,
@@ -293,7 +293,7 @@ mod tests {
                 4,
                 "Attack gained a restriction; the program must cover it"
             );
-            assert_eq!(program.rules.len(), 12);
+            assert_eq!(program.rules.len(), 6);
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
@@ -302,12 +302,44 @@ mod tests {
             );
             assert_eq!(
                 program.rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
-                6,
-                "one holds rule per single-atom restriction, two per negated one"
+                0,
+                "base restrictions are hand-written; holds rules come only from card text"
             );
         })
         .unwrap();
     }
+    #[test]
+    fn attack_restrictions_match_the_hand_written_rules() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::Attack {
+                attacker: *attacker,
+            };
+            let program = build_program(answers, &event).unwrap();
+            let mut written = BTreeSet::new();
+            for rule in &program.rules {
+                if *rule.head.rel != *legality::PlayDatalog::VIOLATES {
+                    continue;
+                }
+                if let [
+                    Term::Val(Value::Sym(attack)),
+                    _,
+                    _,
+                    Term::Val(Value::Sym(id)),
+                ] = rule.head.terms.as_slice()
+                    && *attack == *events::Attack::ID
+                {
+                    written.insert(*id);
+                }
+            }
+            let expected: BTreeSet<&str> =
+                events::Attack::restrictions().iter().map(|restriction| *restriction.id).collect();
+            assert_eq!(written, expected);
+        })
+        .unwrap();
+    }
+
     #[test]
     fn building_the_program_twice_gives_equal_programs_attack() {
         let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);

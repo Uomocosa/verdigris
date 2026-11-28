@@ -51,6 +51,24 @@ pub fn registry_rules<E: Event>(
                 )?;
             }
         }
+    } else if E::ID == events::Attack::ID {
+        program_rules
+            .extend(legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers());
+        for restriction in E::restrictions() {
+            if !restriction.unwaivable {
+                legality::PlayDatalog::waiver_rules(
+                    answers,
+                    event,
+                    restriction.id,
+                    candidate,
+                    card,
+                    holder,
+                    *E::ID,
+                    program_rules,
+                    next_hold,
+                )?;
+            }
+        }
     }
     Ok(())
 }
