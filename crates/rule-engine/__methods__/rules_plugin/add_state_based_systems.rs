@@ -93,7 +93,7 @@ mod tests {
         let mut app = App::new();
         add_state_based_systems(&mut app);
 
-        assert_eq!(app.get_schedule(Update).map(Schedule::systems_len), Some(8));
+        assert_eq!(app.get_schedule(Update).map(Schedule::systems_len), Some(9));
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
             Some(32)
