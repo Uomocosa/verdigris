@@ -117,8 +117,13 @@ pub fn history_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
+    use crate::HAND;
     use crate::events;
     use crate::legality;
+    use crate::mana;
+    use crate::testing::FOREST;
+    use crate::testing::LIGHTNING_BOLT;
     use crate::testing::*;
     use crate::turns;
     use frogmyr::Facts;
@@ -166,6 +171,139 @@ mod tests {
             assert_eq!(attacks.len(), 1);
         })
         .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn damage_before_graveyard_orders_history_and_keeps_last_known_power() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([p1.cast(bolt).targeting(bears).end_turn(), p2.end_turn()])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        game.read_rules(|answers, _legal| {
+            let mut facts = Facts::default();
+            history_facts(answers, p1.id, &mut facts);
+            let damage = facts.matching(
+                &legality::DatalogLegality::HAPPENED,
+                &[
+                    Term::Val(Value::Int(1)),
+                    Term::Var("S"),
+                    Term::Val(Value::Sym(*events::DealDamage::ID)),
+                    Term::Var("A"),
+                    Term::Var("V"),
+                ],
+            );
+            assert_eq!(damage.len(), 3);
+            assert!(damage.iter().any(|row| row[4] == Value::Int(3)));
+            let Value::Int(damage_seq) = damage[0][1] else {
+                panic!();
+            };
+            let burials = facts.matching(
+                &legality::DatalogLegality::DID_PUT_INTO_GRAVEYARD,
+                &[
+                    Term::Val(Value::Int(1)),
+                    Term::Var("S"),
+                    Term::Val(Value::Entity(bears.to_bits())),
+                    Term::Var("C"),
+                ],
+            );
+            assert_eq!(burials.len(), 1);
+            let Value::Int(burial_seq) = burials[0][1] else {
+                panic!();
+            };
+            assert!(damage_seq < burial_seq);
+            let power = facts.matching(
+                &legality::DatalogLegality::WAS,
+                &[
+                    Term::Val(Value::Int(burial_seq)),
+                    Term::Val(Value::Entity(bears.to_bits())),
+                    Term::Val(Value::Sym("Power")),
+                    Term::Val(Value::Int(2)),
+                ],
+            );
+            assert_eq!(power.len(), 1);
+            let toughness = facts.matching(
+                &legality::DatalogLegality::WAS,
+                &[
+                    Term::Val(Value::Int(burial_seq)),
+                    Term::Val(Value::Entity(bears.to_bits())),
+                    Term::Val(Value::Sym("Toughness")),
+                    Term::Val(Value::Int(2)),
+                ],
+            );
+            assert_eq!(toughness.len(), 1);
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn history_hides_cards_outside_the_viewers_view() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield([GRIZZLY_BEARS]).hand([FOREST]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+        ])?;
+        for viewer in [p1.id, p2.id] {
+            game.read_rules(|answers, _legal| {
+                let mut facts = Facts::default();
+                history_facts(answers, viewer, &mut facts);
+                let attacks = facts.matching(
+                    &legality::DatalogLegality::DID_ATTACK,
+                    &[
+                        Term::Val(Value::Int(1)),
+                        Term::Var("S"),
+                        Term::Val(Value::Entity(bears.to_bits())),
+                    ],
+                );
+                assert_eq!(attacks.len(), 1);
+                let Value::Int(attack_seq) = attacks[0][1] else {
+                    panic!();
+                };
+                for row in facts.matching(
+                    &legality::DatalogLegality::HAPPENED,
+                    &[
+                        Term::Var("T"),
+                        Term::Var("S"),
+                        Term::Var("E"),
+                        Term::Var("A"),
+                        Term::Var("V"),
+                    ],
+                ) {
+                    assert!(!row.contains(&Value::Entity(forest.to_bits())));
+                }
+                for row in facts.matching(
+                    &legality::DatalogLegality::WAS,
+                    &[
+                        Term::Var("S"),
+                        Term::Var("E"),
+                        Term::Var("C"),
+                        Term::Var("V"),
+                    ],
+                ) {
+                    assert!(!row.contains(&Value::Entity(forest.to_bits())));
+                }
+                let power = facts.matching(
+                    &legality::DatalogLegality::WAS,
+                    &[
+                        Term::Val(Value::Int(attack_seq)),
+                        Term::Val(Value::Entity(bears.to_bits())),
+                        Term::Val(Value::Sym("Power")),
+                        Term::Val(Value::Int(2)),
+                    ],
+                );
+                assert_eq!(power.len(), 1);
+            })
+            .unwrap();
+        }
         Ok(())
     }
 }
