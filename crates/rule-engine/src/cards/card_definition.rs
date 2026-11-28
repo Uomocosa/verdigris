@@ -6,6 +6,7 @@ use bevy::prelude::{Component, Entity, Query};
 use crate::abilities;
 use crate::actions;
 use crate::cards;
+use crate::counters;
 use crate::damage;
 use crate::effects;
 use crate::keywords;
@@ -90,6 +91,9 @@ impl CardDefinition {
 
     #[must_use]
     pub fn enters_tapped(&self) -> bool {}
+
+    #[must_use]
+    pub fn enters_with_counters(&self) -> impl Iterator<Item = counters::CounterAmount> + '_ {}
 
     #[must_use]
     pub fn enchant(&self) -> Option<effects::Filter> {}

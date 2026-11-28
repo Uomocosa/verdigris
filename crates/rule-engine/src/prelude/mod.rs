@@ -25,7 +25,8 @@ pub use crate::rules::{
     never, power, step_is,
 };
 pub use crate::statics::{
-    all, each_opponent, enchanted, if_a, if_a_player, if_an_opponent, if_you, this, you,
+    all, each_opponent, enchanted, enters_with, if_a, if_a_player, if_an_opponent, if_you, this,
+    you,
 };
 pub use crate::turns::{Phase, beginning_of};
 pub use crate::{

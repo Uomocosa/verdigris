@@ -25,10 +25,10 @@ pub fn r122_6_put_counters(
 
 #[cfg(test)]
 mod tests {
-    use crate::HAND;
     use crate::counters;
     use crate::mana;
     use crate::testing::*;
+    use crate::{BATTLEFIELD, HAND, PLUS_ONE_PLUS_ONE};
 
     #[test]
     fn caress_of_phyrexia_gives_three_poison_counters() -> TestResult {
@@ -43,6 +43,21 @@ mod tests {
         let mut expected = counters::Counters::default();
         expected.add(counters::POISON, 3);
         assert_eq!(game.get::<counters::Counters>(p2), Some(expected));
+        Ok(())
+    }
+
+    #[test]
+    fn spike_feeder_enters_with_two_plus_one_plus_one_counters() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([SPIKE_FEEDER]).mana_pool(mana![1, G, G]), P2]);
+        let [spike_feeder] = game.player(p1).cards_in(HAND).exactly::<1>(SPIKE_FEEDER)?;
+        game.play([p1.cast(spike_feeder).pass_priority(), p2.pass_priority()])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SPIKE_FEEDER)?;
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 2);
+        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
+        assert_eq!(game.pt(entered), Some(crate::pt!(2, 2)));
         Ok(())
     }
 }

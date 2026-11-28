@@ -1,4 +1,5 @@
 use crate::abilities;
+use crate::counters;
 use crate::creature;
 use crate::effects;
 use crate::rules;
@@ -34,6 +35,11 @@ pub fn enchanted() -> statics::All {
 #[must_use]
 pub const fn enters_tapped() -> abilities::Replacement {
     abilities::Replacement::EntersTapped
+}
+
+#[must_use]
+pub const fn enters_with(amount: counters::CounterAmount) -> abilities::Replacement {
+    abilities::Replacement::EntersWithCounters(amount)
 }
 
 #[must_use]

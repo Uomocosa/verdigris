@@ -60,6 +60,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::SIGN_IN_BLOOD,
     testing::SOUL_WARDEN,
     testing::SPHINX_OF_THE_SECOND_SUN,
+    testing::SPIKE_FEEDER,
     testing::SPORE_CRAWLER,
     testing::TEST_BATTLE_FERVOR,
     testing::TEST_BLOODSCENT_HOUND,
