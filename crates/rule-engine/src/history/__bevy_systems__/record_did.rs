@@ -2,9 +2,12 @@ use bevy::prelude::Entity;
 use bevy::prelude::MessageReader;
 use bevy::prelude::ParamSet;
 use bevy::prelude::Query;
+use bevy::prelude::RemovedComponents;
 use vocabulary::rules::traits::event::Event;
 
 use crate::Did;
+use crate::cards;
+use crate::events;
 use crate::history;
 use crate::rules;
 use crate::zones;
@@ -12,6 +15,7 @@ use crate::zones;
 pub fn record_did<E: Event>(
     mut did: MessageReader<Did<E>>,
     mut sets: ParamSet<(rules::Rules, Query<&mut history::GameHistory>)>,
+    mut left_battlefield: RemovedComponents<cards::OnBattlefield>,
 ) {
     let answers = sets.p0();
     let turn = answers.state.single().map_or(0, |state| state.turn.number);
@@ -35,6 +39,8 @@ pub fn record_did<E: Event>(
     };
     let mut argued_all: Vec<Vec<(rules::ArgId, rules::ArgValue)>> = Vec::new();
     let mut rows_all: Vec<Vec<history::WasRow>> = Vec::new();
+    let records_deaths = E::ID == events::PutIntoGraveyard::ID;
+    let left: Vec<Entity> = left_battlefield.read().collect();
     for message in did.read() {
         let mut argued: Vec<(rules::ArgId, rules::ArgValue)> = Vec::new();
         for id in E::args() {
@@ -67,11 +73,16 @@ pub fn record_did<E: Event>(
                     });
                 }
                 if let Some(zone) = zone_of(entity) {
+                    let name = if records_deaths && left.contains(&entity) {
+                        "Battlefield"
+                    } else {
+                        zone_name(zone)
+                    };
                     rows.push(history::WasRow {
                         seq: 0,
                         entity: entity.to_bits(),
                         characteristic: "Zone",
-                        value: frogmyr::Value::Sym(zone_name(zone)),
+                        value: frogmyr::Value::Sym(name),
                     });
                 }
             }

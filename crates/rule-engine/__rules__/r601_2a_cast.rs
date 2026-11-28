@@ -1,6 +1,7 @@
 use crate::STACK;
 use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query};
 
+use crate::Did;
 use crate::actions;
 use crate::cards;
 use crate::events;
@@ -35,6 +36,7 @@ use crate::zones;
 pub fn r601_2a_cast(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
+    mut casts: MessageWriter<Did<events::Cast>>,
     mut commands: Commands,
     answers: rules::Rules,
     spells: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
@@ -68,6 +70,10 @@ pub fn r601_2a_cast(
             stack,
         );
         commands.entity(moved).insert(cards::Controller(action.player));
+        casts.write(Did(events::Cast {
+            spell,
+            caster: action.player,
+        }));
     }
 }
 #[cfg(test)]

@@ -2,6 +2,7 @@ use bevy::prelude::{Commands, MessageReader, MessageWriter, Res};
 
 use crate::Attempt;
 use crate::BATTLEFIELD;
+use crate::Did;
 use crate::actions;
 use crate::cards;
 use crate::events;
@@ -31,6 +32,7 @@ pub fn r305_1_r305_2_r305_3_play_land(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
+    mut plays: MessageWriter<Did<events::Play>>,
     mut commands: Commands,
     state: Res<turns::TurnState>,
     answers: rules::Rules,
@@ -60,6 +62,10 @@ pub fn r305_1_r305_2_r305_3_play_land(
         record.record_play(state.turn.number);
         commands.entity(*action.player).insert(record);
         commands.entity(card).insert(cards::Controller(action.player));
+        plays.write(Did(events::Play {
+            card,
+            player: action.player,
+        }));
         if answers.zones.find(BATTLEFIELD, Some(action.player)).is_some() {
             entering.write(Attempt(events::EnterTheBattlefield { permanent: card }));
         }

@@ -11,7 +11,6 @@ pub mod deals_damage;
 pub mod declare_blocker;
 pub mod definition_id;
 pub mod effect;
-pub mod event_pattern;
 pub mod keyword;
 pub mod opening_hand_action;
 pub mod play;

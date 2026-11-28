@@ -271,6 +271,14 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
+    pub(crate) fn eval_happened<E: vocabulary::rules::traits::event_args::EventArgs>(
+        &self,
+        pattern: &rules::EventPattern,
+        window: rules::Window,
+        event: &E,
+    ) -> bool {
+    }
+
     pub(crate) fn mods(&self, entity: Entity) -> Vec<effects::Modification> {}
 
     pub(crate) fn remaining_toughness(&self, subject: Entity) -> u32 {}

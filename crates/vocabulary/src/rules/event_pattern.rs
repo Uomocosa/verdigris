@@ -1,5 +1,3 @@
-use atomic_delegate_macros::atomic_delegates;
-
 use crate::effects;
 use crate::rules;
 
@@ -17,13 +15,18 @@ pub enum EventPattern {
     },
 }
 
-#[atomic_delegates]
 impl EventPattern {
     #[must_use]
-    pub fn count(self) -> Self {}
-}
+    pub fn count(self) -> Self {
+        match self {
+            counted @ Self::Count { .. } => counted,
+            other => Self::Count {
+                of: Box::new(other),
+                comparison: rules::Comparison::OrMore(1),
+            },
+        }
+    }
 
-impl EventPattern {
     #[must_use]
     pub fn is(self, comparison: rules::Comparison) -> Self {
         match self {
@@ -63,5 +66,7 @@ mod tests {
             ***subject,
             rules::Condition::All(vec![rules::card_type(crate::cards::CardType::Creature)]),
         );
+        let counted = rules::cast_by(rules::PLAYER).count();
+        assert_eq!(counted.clone().count(), counted);
     }
 }

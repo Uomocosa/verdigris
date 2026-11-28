@@ -5,10 +5,10 @@ pub use vocabulary::rules::{
 };
 pub use vocabulary::rules::{Definition, Restriction};
 pub use vocabulary::rules::{
-    a, active_player, an, card_type, cards_in_hand, cards_in_library, color, controlled_by, count,
-    counters, damage, each, enchanted, exactly, greater_than, has, has_keyword, has_priority,
-    in_zone, is, land_play_available, less_than, life, main_phase, points_to, power, spell,
-    stack_empty, step_is, subtype, supertype, toughness,
+    a, active_player, an, card_type, cards_in_hand, cards_in_library, cast_by, color,
+    controlled_by, count, counters, damage, each, enchanted, exactly, greater_than, happened, has,
+    has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
+    points_to, power, spell, stack_empty, step_is, subtype, supertype, toughness,
 };
 
 pub use vocabulary::rules::Value;
@@ -89,3 +89,9 @@ pub use rule_registry::RuleRegistry;
 pub use vocabulary::rules::Target;
 
 pub use vocabulary::rules::Then;
+
+pub use vocabulary::rules::EventPattern;
+
+pub use vocabulary::rules::Happened;
+
+pub use vocabulary::rules::Window;

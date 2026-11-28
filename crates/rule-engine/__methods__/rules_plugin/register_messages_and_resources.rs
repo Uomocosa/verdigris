@@ -43,6 +43,8 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::DeclareBlocker::register(app);
     events::Tap::register(app);
     events::PutIntoGraveyard::register(app);
+    events::Cast::register(app);
+    events::Play::register(app);
     app.add_message::<effects::PowerToughnessModified>()
         .add_message::<effects::KeywordGranted>()
         .add_message::<turns::StepStarted>()
