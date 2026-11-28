@@ -33,7 +33,11 @@ impl AnyEvent {
 }
 
 impl AnyEvent {
-    pub fn announce_with_applied(self, commands: &mut Commands, applied: &[rules::RuleChange]) {
+    pub fn announce_with_applied(
+        self,
+        commands: &mut Commands,
+        applied: &[rules::ReplacementInstance],
+    ) {
         match self {
             Self::WinGame(happened) => {
                 commands.write_message(Attempt(happened));
@@ -78,7 +82,7 @@ impl AnyEvent {
     pub(crate) fn announce_event<E: Event>(
         commands: &mut Commands,
         event: E,
-        applied: &[rules::RuleChange],
+        applied: &[rules::ReplacementInstance],
     ) {
         if applied.is_empty() {
             commands.write_message(Attempt(event));
@@ -130,9 +134,12 @@ mod tests {
             amount: 2,
             cause: rules::EventId("121.1/draw"),
         };
-        let applied = vec![crate::rules::RuleChange {
-            target: crate::rules::Target::event::<events::Draw>(),
-            change: crate::rules::Change::Must,
+        let applied = vec![rules::ReplacementInstance {
+            source: bevy::prelude::Entity::PLACEHOLDER,
+            change: rules::RuleChange {
+                target: rules::Target::event::<events::Draw>(),
+                change: rules::Change::Must,
+            },
         }];
         let applied_for_announce = applied.clone();
         game.app

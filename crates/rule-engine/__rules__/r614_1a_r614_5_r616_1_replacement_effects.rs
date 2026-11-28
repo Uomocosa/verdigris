@@ -27,11 +27,10 @@ use crate::rules::traits::event::Event;
 /// replacement. Not implemented: 616.1’s “choices are made in APNAP order (see rule 101.4)” when
 /// several players choose at the same time — only the first affected object or player is asked.
 /// 614.5’s “gets only one opportunity to affect an event or any modified events that may replace
-/// that event” is partial: the applied set compares `RuleChange` values, not effect instances;
-/// `Then::May` drops the set; and only `Draw`, `Mill`, `Create`, `Counter`, `DealDamage`,
-/// `LoseLife` and `GainLife` carry it on `ReplacedAttempt`. One `Local<PendingReplacement<E>>`
-/// per registration holds a single pending choice, so a second simultaneous choice for the same
-/// event type overwrites the first.
+/// that event” compares effect instances; `Then::May` still drops the set; and only `Draw`, `Mill`,
+/// `Create`, `Counter`, `DealDamage`, `LoseLife` and `GainLife` carry it on `ReplacedAttempt`.
+/// One `Local<PendingReplacement<E>>` per registration holds a single pending choice, so a second
+/// simultaneous choice for the same event type overwrites the first.
 pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
     mut incoming: MessageReader<Attempt<E>>,
     mut replaced: MessageReader<rules::ReplacedAttempt<E>>,
@@ -58,14 +57,14 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
         let actions::Action::ChooseReplacement(index) = &answered.answer else {
             continue;
         };
-        let Some((change, then)) = pending.options.drain(..).nth(*index) else {
+        let Some((instance, then)) = pending.options.drain(..).nth(*index) else {
             continue;
         };
         let Some(event) = pending.event.take() else {
             continue;
         };
         let mut applied = pending.take_applied();
-        applied.push(change);
+        applied.push(instance);
         then.announce_with_applied(
             &event,
             &answers_rules,
@@ -87,7 +86,7 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
         let options: Vec<_> = answers_rules
             .replacements(&event)
             .into_iter()
-            .filter(|(change, _)| !applied.contains(change))
+            .filter(|(instance, _)| !applied.contains(instance))
             .collect();
         let chosen = match options.len() {
             0 => None,
@@ -109,9 +108,9 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
             },
         };
         match chosen {
-            Some((change, then)) => {
+            Some((instance, then)) => {
                 let mut applied = applied;
-                applied.push(change);
+                applied.push(instance);
                 then.announce_with_applied(
                     &event,
                     &answers_rules,
@@ -212,23 +211,32 @@ mod tests {
     }
 
     #[test]
-    fn thought_reflection_draws_two_cards_instead_of_one_draw_step_draw() -> TestResult {
+    fn two_thought_reflections_draw_four_cards_from_one_draw_step_draw() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::builder().turn(2, turns::Step::Upkeep).players([
-            P1.battlefield([THOUGHT_REFLECTION]).library([GRIZZLY_BEARS, LIGHTNING_BOLT]),
+            P1.battlefield([THOUGHT_REFLECTION, THOUGHT_REFLECTION]).library([
+                GRIZZLY_BEARS,
+                LIGHTNING_BOLT,
+                MURDER,
+                FOREST,
+            ]),
             P2,
         ]);
         let [bears] = game.player(p1).cards_in(LIBRARY).exactly::<1>(GRIZZLY_BEARS)?;
         let hand_before = game.player(p1).cards_in(HAND).count();
 
-        game.play([
-            p1.pass_priority(),
-            p2.pass_priority(),
-            p1.pass_priority(),
-            p2.pass_priority(),
-        ])?;
+        game.play([p1.pass_priority(), p2.pass_priority(), p1.pass_priority()])?;
+
+        let Some(actions::Choice::Replacement(_)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose which replacement applies");
+        };
+        game.play([p1.choose_replacement(0)])?;
+        game.pass_priority_all();
+        game.pass_priority_all();
 
         assert!(game.moved(bears).to(HAND).of(p1));
-        assert_eq!(game.player(p1).cards_in(HAND).count(), hand_before + 2);
+        assert_eq!(game.player(p1).cards_in(HAND).count(), hand_before + 4);
         Ok(())
     }
 }

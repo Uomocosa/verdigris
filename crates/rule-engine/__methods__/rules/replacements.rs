@@ -1,23 +1,73 @@
+use bevy::prelude::Entity;
+
+use crate::BATTLEFIELD;
+use crate::effects;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
 pub fn replacements<E: Event>(
     answers: &rules::Rules,
     event: &E,
-) -> Vec<(rules::RuleChange, rules::Then)> {
+) -> Vec<(rules::ReplacementInstance, rules::Then)> {
     let target = rules::Target::event::<E>();
+    let mut used: Vec<Entity> = Vec::new();
     answers
         .holder_changes(event, target)
         .into_iter()
         .filter_map(|change| {
-            let rules::Change::Instead { when, then, .. } = &change else {
+            let rules::Change::Instead { holder, when, then } = &change else {
                 return None;
             };
             if !answers.eval(&when.bind(event), event, None) {
                 return None;
             }
-            let then = then.clone();
-            Some((rules::RuleChange { target, change }, then))
+            let affected = answers.resolve(*holder, event).and_then(|value| match value {
+                rules::ArgValue::Entity(entity) => Some(entity),
+                rules::ArgValue::Player(player) => Some(*player),
+                rules::ArgValue::Entities(_)
+                | rules::ArgValue::Amount(_)
+                | rules::ArgValue::Event(_) => None,
+            })?;
+            let source = answers
+                .static_sources
+                .iter()
+                .find(|(source, definition, in_zone)| {
+                    !used.contains(source)
+                        && answers.zones.contains(BATTLEFIELD, ***in_zone)
+                        && definition.continuous_abilities().any(|ability| {
+                            matches!(&ability.modification,
+                                effects::Modification::Rule(candidate)
+                                    if candidate.change == change && candidate.target == target)
+                                && ability.applies(answers, *source, affected)
+                        })
+                })
+                .map(|(source, ..)| source)
+                .or_else(|| {
+                    answers
+                        .effects
+                        .iter()
+                        .find(|effect| {
+                            effect.affected == affected
+                                && effect.modification
+                                    == effects::Modification::Rule(rules::RuleChange {
+                                        target,
+                                        change: change.clone(),
+                                    })
+                        })
+                        .map(|effect| effect.source.unwrap_or(affected))
+                })
+                .unwrap_or(affected);
+            used.push(source);
+            Some((
+                rules::ReplacementInstance {
+                    source,
+                    change: rules::RuleChange {
+                        target,
+                        change: change.clone(),
+                    },
+                },
+                then.clone(),
+            ))
         })
         .collect()
 }
@@ -77,9 +127,9 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 let options = replacements(&answers, &buried);
                 assert_eq!(options.len(), 2);
-                let (first_change, first_then) = &options[0];
+                let (first_instance, first_then) = &options[0];
                 assert_eq!(
-                    first_change.target,
+                    first_instance.change.target,
                     rules::Target::event::<events::PutIntoGraveyard>()
                 );
                 assert_eq!(

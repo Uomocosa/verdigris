@@ -43,7 +43,7 @@ impl Then {
         commands: &mut Commands,
         asks: &mut MessageWriter<May<E>>,
         state_based_actions_performed: &mut StateBasedActionsPerformed,
-        applied: &[rules::RuleChange],
+        applied: &[rules::ReplacementInstance],
     ) {
     }
 }

@@ -6,5 +6,5 @@ use crate::rules::traits::event::Event;
 #[derive(Message, Clone, Debug)]
 pub struct ReplacedAttempt<E: Event> {
     pub event: E,
-    pub applied: Vec<rules::RuleChange>,
+    pub applied: Vec<rules::ReplacementInstance>,
 }

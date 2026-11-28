@@ -4,8 +4,8 @@ use crate::rules;
 pub struct PendingReplacement<E> {
     pub choice: Option<actions::Choice>,
     pub event: Option<E>,
-    pub options: Vec<(rules::RuleChange, rules::Then)>,
-    pub applied: Vec<rules::RuleChange>,
+    pub options: Vec<(rules::ReplacementInstance, rules::Then)>,
+    pub applied: Vec<rules::ReplacementInstance>,
 }
 
 impl<E> Default for PendingReplacement<E> {
@@ -21,7 +21,7 @@ impl<E> Default for PendingReplacement<E> {
 
 #[rustfmt::skip]
 impl<E> PendingReplacement<E> {
-    pub fn take_applied(&mut self) -> Vec<rules::RuleChange> { std::mem::take(&mut self.applied) }
+    pub fn take_applied(&mut self) -> Vec<rules::ReplacementInstance> { std::mem::take(&mut self.applied) }
 }
 
 #[cfg(test)]
@@ -38,9 +38,12 @@ mod tests {
         assert_eq!(pending.event, None);
         assert_eq!(pending.options, Vec::new());
         assert_eq!(pending.applied, Vec::new());
-        pending.applied.push(rules::RuleChange {
-            target: rules::Target::event::<events::Draw>(),
-            change: rules::Change::Must,
+        pending.applied.push(rules::ReplacementInstance {
+            source: bevy::prelude::Entity::PLACEHOLDER,
+            change: rules::RuleChange {
+                target: rules::Target::event::<events::Draw>(),
+                change: rules::Change::Must,
+            },
         });
         assert_eq!(pending.take_applied().len(), 1);
         assert_eq!(pending.applied, Vec::new());

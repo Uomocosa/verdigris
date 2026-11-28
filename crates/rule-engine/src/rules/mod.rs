@@ -10,7 +10,7 @@ pub use basic::condition_builders::{
 pub use basic::enums::{Amount, ArgKind, Change, Legality, Why, may};
 pub use basic::messages::ReplacedAttempt;
 pub use basic::newtypes::{An, EventId, ResultId, RuleId};
-pub use basic::structs::RuleChange;
+pub use basic::structs::{ReplacementInstance, RuleChange};
 pub use basic::type_aliases::{Definition, Restriction};
 
 mod value;

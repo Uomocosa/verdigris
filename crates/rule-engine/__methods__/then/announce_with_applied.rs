@@ -12,7 +12,7 @@ pub fn announce_with_applied<E: Event>(
     commands: &mut Commands,
     asks: &mut MessageWriter<May<E>>,
     state_based_actions_performed: &mut StateBasedActionsPerformed,
-    applied: &[rules::RuleChange],
+    applied: &[rules::ReplacementInstance],
 ) {
     match then {
         rules::Then::Events(then) => {
@@ -53,9 +53,12 @@ mod tests {
             amount: 1,
             cause: rules::EventId("121.1/draw"),
         };
-        let applied = vec![rules::RuleChange {
-            target: rules::Target::event::<events::Draw>(),
-            change: rules::Change::Must,
+        let applied = vec![rules::ReplacementInstance {
+            source: bevy::prelude::Entity::PLACEHOLDER,
+            change: rules::RuleChange {
+                target: rules::Target::event::<events::Draw>(),
+                change: rules::Change::Must,
+            },
         }];
         let applied_for_announce = applied.clone();
         game.app

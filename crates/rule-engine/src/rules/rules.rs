@@ -56,7 +56,7 @@ impl Rules<'_, '_> {
     pub fn replacements<E: rules::traits::event::Event>(
         &self,
         event: &E,
-    ) -> Vec<(rules::RuleChange, rules::Then)> {
+    ) -> Vec<(rules::ReplacementInstance, rules::Then)> {
     }
 
     #[must_use]
