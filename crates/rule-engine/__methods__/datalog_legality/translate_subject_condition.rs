@@ -20,7 +20,7 @@ pub fn translate_subject_condition(
     };
     match condition {
         rules::Condition::HasKeyword(id) => Ok(Some(positive(
-            legality::PlayDatalog::HAS_KEYWORD,
+            legality::DatalogLegality::HAS_KEYWORD,
             vec![Term::Var(subject), Term::Val(Value::Sym(**id))],
         ))),
         rules::Condition::Characteristic(characteristic, comparison) => {
@@ -36,7 +36,7 @@ pub fn translate_subject_condition(
                 rules::Comparison::LessThan(threshold) => (CmpOp::Lt, threshold),
             };
             let mut literals = positive(
-                legality::PlayDatalog::CHARACTERISTIC,
+                legality::DatalogLegality::CHARACTERISTIC,
                 vec![
                     Term::Var(subject),
                     Term::Val(Value::Sym(name)),
@@ -52,30 +52,30 @@ pub fn translate_subject_condition(
             Ok(Some(literals))
         }
         rules::Condition::CardType(card_type) => Ok(Some(positive(
-            legality::PlayDatalog::CARD_TYPE,
+            legality::DatalogLegality::CARD_TYPE,
             vec![
                 Term::Var(subject),
-                Term::Val(Value::Sym(legality::PlayDatalog::card_type_name(
+                Term::Val(Value::Sym(legality::DatalogLegality::card_type_name(
                     *card_type,
                 ))),
             ],
         ))),
         rules::Condition::Has(component) => {
             let component_name = if *component == rules::ComponentRef::of::<cards::Creature>() {
-                legality::AttackDatalog::CREATURE
+                legality::DatalogLegality::CREATURE
             } else if *component == rules::ComponentRef::of::<cards::OnBattlefield>() {
-                legality::AttackDatalog::ON_BATTLEFIELD
+                legality::DatalogLegality::ON_BATTLEFIELD
             } else if *component == rules::ComponentRef::of::<cards::Tapped>() {
-                legality::AttackDatalog::TAPPED
+                legality::DatalogLegality::TAPPED
             } else if *component == rules::ComponentRef::of::<cards::SummoningSick>() {
-                legality::AttackDatalog::SUMMONING_SICK
+                legality::DatalogLegality::SUMMONING_SICK
             } else {
                 return Err(legality::TranslationError::Untranslatable(
                     condition.clone(),
                 ));
             };
             Ok(Some(positive(
-                legality::AttackDatalog::HAS,
+                legality::DatalogLegality::HAS,
                 vec![Term::Var(subject), Term::Val(Value::Sym(component_name))],
             )))
         }
@@ -102,7 +102,7 @@ mod tests {
         let flying = rules::has_keyword(keywords::flying().id);
         let flying_atom = |subject: &'static str| {
             vec![Literal::Pos(Atom {
-                rel: legality::PlayDatalog::HAS_KEYWORD,
+                rel: legality::DatalogLegality::HAS_KEYWORD,
                 terms: vec![
                     Term::Var(subject),
                     Term::Val(Value::Sym(*keywords::flying().id)),
@@ -110,21 +110,21 @@ mod tests {
             })]
         };
         assert_eq!(
-            translate_subject_condition(&flying, legality::PlayDatalog::CARD_VAR),
-            Ok(Some(flying_atom(legality::PlayDatalog::CARD_VAR)))
+            translate_subject_condition(&flying, legality::DatalogLegality::CARD_VAR),
+            Ok(Some(flying_atom(legality::DatalogLegality::CARD_VAR)))
         );
         assert_eq!(
-            translate_subject_condition(&flying, legality::PlayDatalog::PLAYER_VAR),
-            Ok(Some(flying_atom(legality::PlayDatalog::PLAYER_VAR)))
+            translate_subject_condition(&flying, legality::DatalogLegality::PLAYER_VAR),
+            Ok(Some(flying_atom(legality::DatalogLegality::PLAYER_VAR)))
         );
         let power_check = rules::power().is(rules::Value(3).or_more());
         assert_eq!(
-            translate_subject_condition(&power_check, legality::PlayDatalog::CARD_VAR),
+            translate_subject_condition(&power_check, legality::DatalogLegality::CARD_VAR),
             Ok(Some(vec![
                 Literal::Pos(Atom {
-                    rel: legality::PlayDatalog::CHARACTERISTIC,
+                    rel: legality::DatalogLegality::CHARACTERISTIC,
                     terms: vec![
-                        Term::Var(legality::PlayDatalog::CARD_VAR),
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
                         Term::Val(Value::Sym("Power")),
                         Term::Var("N"),
                     ],
@@ -135,38 +135,41 @@ mod tests {
         assert_eq!(
             translate_subject_condition(
                 &rules::card_type(cards::CardType::Land),
-                legality::PlayDatalog::CARD_VAR
+                legality::DatalogLegality::CARD_VAR
             ),
             Ok(Some(vec![Literal::Pos(Atom {
-                rel: legality::PlayDatalog::CARD_TYPE,
+                rel: legality::DatalogLegality::CARD_TYPE,
                 terms: vec![
-                    Term::Var(legality::PlayDatalog::CARD_VAR),
-                    Term::Val(Value::Sym(legality::PlayDatalog::LAND)),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Val(Value::Sym(legality::DatalogLegality::LAND)),
                 ],
             })]))
         );
         assert_eq!(
             translate_subject_condition(
                 &rules::has::<cards::Creature>(),
-                legality::PlayDatalog::CARD_VAR
+                legality::DatalogLegality::CARD_VAR
             ),
             Ok(Some(vec![Literal::Pos(Atom {
-                rel: legality::AttackDatalog::HAS,
+                rel: legality::DatalogLegality::HAS,
                 terms: vec![
-                    Term::Var(legality::PlayDatalog::CARD_VAR),
-                    Term::Val(Value::Sym(legality::AttackDatalog::CREATURE)),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Val(Value::Sym(legality::DatalogLegality::CREATURE)),
                 ],
             })]))
         );
         assert_eq!(
             translate_subject_condition(
                 &rules::has_priority(rules::ArgId("other")),
-                legality::PlayDatalog::CARD_VAR
+                legality::DatalogLegality::CARD_VAR
             ),
             Ok(None)
         );
         assert_eq!(
-            translate_subject_condition(&rules::Condition::True, legality::PlayDatalog::CARD_VAR),
+            translate_subject_condition(
+                &rules::Condition::True,
+                legality::DatalogLegality::CARD_VAR
+            ),
             Ok(None)
         );
     }

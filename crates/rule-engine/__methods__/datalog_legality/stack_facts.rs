@@ -18,7 +18,7 @@ pub fn stack_facts(
     {
         for player in players_in_game {
             let _ = facts.add(
-                legality::PlayDatalog::STACK_EMPTY,
+                legality::DatalogLegality::STACK_EMPTY,
                 vec![Value::Entity(player.to_bits())],
             );
         }
@@ -48,7 +48,7 @@ mod tests {
             let mut facts = Facts::default();
             stack_facts(answers, &mut facts, &players_in_game);
             assert!(facts.contains(
-                &legality::PlayDatalog::STACK_EMPTY,
+                &legality::DatalogLegality::STACK_EMPTY,
                 &[Value::Entity(players::PlayerId(*p1).to_bits())]
             ));
         })

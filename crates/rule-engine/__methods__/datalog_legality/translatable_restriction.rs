@@ -13,11 +13,11 @@ pub fn translatable_restriction<E: Event>(
 ) -> bool {
     let mut scratch = Vec::new();
     let mut scratch_next = 0;
-    legality::PlayDatalog::translate_holds(
+    legality::DatalogLegality::translate_holds(
         &restriction.condition.bind(event),
         card,
         holder,
-        legality::PlayDatalog::CARD_VAR,
+        legality::DatalogLegality::CARD_VAR,
         candidate,
         &mut scratch,
         &mut scratch_next,

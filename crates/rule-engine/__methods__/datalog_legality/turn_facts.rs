@@ -24,25 +24,25 @@ pub fn turn_facts(answers: &rules::Rules, facts: &mut Facts) {
     if let Ok(state) = answers.state.single() {
         if let Some(holder) = state.priority.holder {
             let _ = facts.add(
-                legality::PlayDatalog::PRIORITY,
+                legality::DatalogLegality::PRIORITY,
                 vec![Value::Entity(holder.to_bits())],
             );
         }
         let _ = facts.add(
-            legality::PlayDatalog::ACTIVE,
+            legality::DatalogLegality::ACTIVE,
             vec![Value::Entity(state.turn.active.to_bits())],
         );
         let _ = facts.add(
-            legality::PlayDatalog::STEP,
+            legality::DatalogLegality::STEP,
             vec![Value::Sym(step_name(state.turn.step))],
         );
     }
     let _ = facts.add(
-        legality::PlayDatalog::MAIN_STEP,
+        legality::DatalogLegality::MAIN_STEP,
         vec![Value::Sym("PrecombatMain")],
     );
     let _ = facts.add(
-        legality::PlayDatalog::MAIN_STEP,
+        legality::DatalogLegality::MAIN_STEP,
         vec![Value::Sym("PostcombatMain")],
     );
 }
@@ -68,16 +68,19 @@ mod tests {
             let mut facts = Facts::default();
             turn_facts(answers, &mut facts);
             assert!(facts.contains(
-                &legality::PlayDatalog::MAIN_STEP,
+                &legality::DatalogLegality::MAIN_STEP,
                 &[Value::Sym("PrecombatMain")]
             ));
-            assert!(facts.contains(&legality::PlayDatalog::STEP, &[Value::Sym("PrecombatMain")]));
             assert!(facts.contains(
-                &legality::PlayDatalog::ACTIVE,
+                &legality::DatalogLegality::STEP,
+                &[Value::Sym("PrecombatMain")]
+            ));
+            assert!(facts.contains(
+                &legality::DatalogLegality::ACTIVE,
                 &[Value::Entity(players::PlayerId(*p1).to_bits())]
             ));
             assert!(facts.contains(
-                &legality::PlayDatalog::PRIORITY,
+                &legality::DatalogLegality::PRIORITY,
                 &[Value::Entity(players::PlayerId(*p2).to_bits())]
             ));
         })

@@ -6,10 +6,10 @@ use crate::legality;
 #[must_use]
 pub fn attack_candidate() -> Atom {
     Atom {
-        rel: legality::AttackDatalog::ATTACK_CANDIDATE,
+        rel: legality::DatalogLegality::ATTACK_CANDIDATE,
         terms: vec![
-            Term::Var(legality::PlayDatalog::CARD_VAR),
-            Term::Var(legality::PlayDatalog::PLAYER_VAR),
+            Term::Var(legality::DatalogLegality::CARD_VAR),
+            Term::Var(legality::DatalogLegality::PLAYER_VAR),
         ],
     }
 }
@@ -27,10 +27,10 @@ mod tests {
         assert_eq!(
             attack_candidate(),
             Atom {
-                rel: legality::AttackDatalog::ATTACK_CANDIDATE,
+                rel: legality::DatalogLegality::ATTACK_CANDIDATE,
                 terms: vec![
-                    Term::Var(legality::PlayDatalog::CARD_VAR),
-                    Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
                 ],
             }
         );

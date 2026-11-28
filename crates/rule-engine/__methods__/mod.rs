@@ -27,7 +27,6 @@ pub mod move_destination;
 #[cfg(feature = "testing")]
 pub mod pass_budget;
 pub mod pick_choice;
-pub mod play_datalog;
 pub mod player_view;
 pub mod players;
 pub mod priority;

@@ -18,16 +18,16 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
         zones::Zone::Stack => "Stack",
     };
     let _ = facts.add(
-        legality::PlayDatalog::OBJECT,
+        legality::DatalogLegality::OBJECT,
         vec![Value::Entity(entity.to_bits())],
     );
     if let Ok(definition) = answers.definitions.get(entity) {
         for card_type in &definition.type_line.types {
             let _ = facts.add(
-                legality::PlayDatalog::CARD_TYPE,
+                legality::DatalogLegality::CARD_TYPE,
                 vec![
                     Value::Entity(entity.to_bits()),
-                    Value::Sym(legality::PlayDatalog::card_type_name(*card_type)),
+                    Value::Sym(legality::DatalogLegality::card_type_name(*card_type)),
                 ],
             );
         }
@@ -41,13 +41,13 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     if let Some((_, zone, owner)) = zone_lookup {
         if *zone == zones::Zone::Stack {
             let _ = facts.add(
-                legality::PlayDatalog::ON_STACK,
+                legality::DatalogLegality::ON_STACK,
                 vec![Value::Entity(entity.to_bits())],
             );
         }
         if let Some(owner) = owner {
             let _ = facts.add(
-                legality::PlayDatalog::IN_ZONE,
+                legality::DatalogLegality::IN_ZONE,
                 vec![
                     Value::Entity(entity.to_bits()),
                     Value::Sym(zone_name(*zone)),
@@ -60,7 +60,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
         answers.entities.get(entity).ok().and_then(|found| found.get::<cards::Owner>())
     {
         let _ = facts.add(
-            legality::PlayDatalog::OWNER,
+            legality::DatalogLegality::OWNER,
             vec![
                 Value::Entity(entity.to_bits()),
                 Value::Entity((***owner).to_bits()),
@@ -71,14 +71,14 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
         if found.contains::<cards::OnBattlefield>() {
             for keyword in &answers.characteristics(entity).keywords {
                 let _ = facts.add(
-                    legality::PlayDatalog::HAS_KEYWORD,
+                    legality::DatalogLegality::HAS_KEYWORD,
                     vec![Value::Entity(entity.to_bits()), Value::Sym(*keyword.id)],
                 );
             }
         }
         if let Some(effective) = found.get::<cards::EffectivePT>() {
             let _ = facts.add(
-                legality::PlayDatalog::CHARACTERISTIC,
+                legality::DatalogLegality::CHARACTERISTIC,
                 vec![
                     Value::Entity(entity.to_bits()),
                     Value::Sym("Power"),
@@ -86,7 +86,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 ],
             );
             let _ = facts.add(
-                legality::PlayDatalog::CHARACTERISTIC,
+                legality::DatalogLegality::CHARACTERISTIC,
                 vec![
                     Value::Entity(entity.to_bits()),
                     Value::Sym("Toughness"),
@@ -97,7 +97,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
         let controller = rules::ComponentRef::relation::<cards::Controller>();
         if let Some(target) = controller.target.and_then(|read| read(&found)) {
             let _ = facts.add(
-                legality::PlayDatalog::POINTS_TO,
+                legality::DatalogLegality::POINTS_TO,
                 vec![
                     Value::Entity(entity.to_bits()),
                     Value::Sym(controller.name),
@@ -138,22 +138,22 @@ mod tests {
             let mut drake_facts = Facts::default();
             entity_facts(answers, &mut drake_facts, *drake);
             assert!(drake_facts.contains(
-                &legality::PlayDatalog::OBJECT,
+                &legality::DatalogLegality::OBJECT,
                 &[Value::Entity(drake.to_bits())]
             ));
             assert!(drake_facts.contains(
-                &legality::PlayDatalog::CARD_TYPE,
+                &legality::DatalogLegality::CARD_TYPE,
                 &[Value::Entity(drake.to_bits()), Value::Sym("Creature")]
             ));
             assert!(drake_facts.contains(
-                &legality::PlayDatalog::HAS_KEYWORD,
+                &legality::DatalogLegality::HAS_KEYWORD,
                 &[
                     Value::Entity(drake.to_bits()),
                     Value::Sym(*keywords::flying().id)
                 ]
             ));
             assert!(drake_facts.contains(
-                &legality::PlayDatalog::CHARACTERISTIC,
+                &legality::DatalogLegality::CHARACTERISTIC,
                 &[
                     Value::Entity(drake.to_bits()),
                     Value::Sym("Power"),
@@ -161,7 +161,7 @@ mod tests {
                 ]
             ));
             assert!(drake_facts.contains(
-                &legality::PlayDatalog::CHARACTERISTIC,
+                &legality::DatalogLegality::CHARACTERISTIC,
                 &[
                     Value::Entity(drake.to_bits()),
                     Value::Sym("Toughness"),
@@ -170,7 +170,7 @@ mod tests {
             ));
             let controller = rules::ComponentRef::relation::<cards::Controller>();
             assert!(drake_facts.contains(
-                &legality::PlayDatalog::POINTS_TO,
+                &legality::DatalogLegality::POINTS_TO,
                 &[
                     Value::Entity(drake.to_bits()),
                     Value::Sym(controller.name),
@@ -180,12 +180,12 @@ mod tests {
             let mut forest_facts = Facts::default();
             entity_facts(answers, &mut forest_facts, *forest);
             assert!(forest_facts.contains(
-                &legality::PlayDatalog::CARD_TYPE,
+                &legality::DatalogLegality::CARD_TYPE,
                 &[Value::Entity(forest.to_bits()), Value::Sym("Land")]
             ));
             assert_eq!(
                 forest_facts.matching(
-                    &legality::PlayDatalog::HAS_KEYWORD,
+                    &legality::DatalogLegality::HAS_KEYWORD,
                     &[Term::Val(Value::Entity(forest.to_bits())), Term::Var("K")]
                 ),
                 Vec::<&Vec<Value>>::new()

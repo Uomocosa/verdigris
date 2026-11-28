@@ -20,15 +20,15 @@ pub fn pair_facts_for<E: Event>(
     holder_ref: &rules::ArgRef,
 ) {
     let candidate = Atom {
-        rel: legality::PlayDatalog::PLAY_CANDIDATE,
+        rel: legality::DatalogLegality::PLAY_CANDIDATE,
         terms: vec![
-            Term::Var(legality::PlayDatalog::CARD_VAR),
-            Term::Var(legality::PlayDatalog::PLAYER_VAR),
+            Term::Var(legality::DatalogLegality::CARD_VAR),
+            Term::Var(legality::DatalogLegality::PLAYER_VAR),
         ],
     };
     for restriction in E::restrictions() {
         if !restriction.unwaivable
-            && legality::PlayDatalog::untranslated_waiver(
+            && legality::DatalogLegality::untranslated_waiver(
                 answers,
                 event,
                 restriction.id,
@@ -38,7 +38,7 @@ pub fn pair_facts_for<E: Event>(
             )
         {
             let _ = facts.add(
-                legality::PlayDatalog::WAIVED,
+                legality::DatalogLegality::WAIVED,
                 vec![
                     Value::Sym(event_name),
                     Value::Entity(card.to_bits()),
@@ -48,11 +48,12 @@ pub fn pair_facts_for<E: Event>(
             );
         }
     }
-    for change in legality::PlayDatalog::holder_changes(answers, event, rules::Target::event::<E>())
+    for change in
+        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
     {
         if let rules::Change::Restrict { restriction, .. } = change
             && !restriction.unwaivable
-            && legality::PlayDatalog::untranslated_waiver(
+            && legality::DatalogLegality::untranslated_waiver(
                 answers,
                 event,
                 restriction.id,
@@ -62,7 +63,7 @@ pub fn pair_facts_for<E: Event>(
             )
         {
             let _ = facts.add(
-                legality::PlayDatalog::WAIVED,
+                legality::DatalogLegality::WAIVED,
                 vec![
                     Value::Sym(event_name),
                     Value::Entity(card.to_bits()),
@@ -72,10 +73,11 @@ pub fn pair_facts_for<E: Event>(
             );
         }
     }
-    for change in legality::PlayDatalog::holder_changes(answers, event, rules::Target::event::<E>())
+    for change in
+        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
     {
         if let rules::Change::Restrict { restriction, .. } = change
-            && !legality::PlayDatalog::translatable_restriction(
+            && !legality::DatalogLegality::translatable_restriction(
                 event,
                 &restriction,
                 card_ref,
@@ -85,7 +87,7 @@ pub fn pair_facts_for<E: Event>(
             && !answers.eval(&restriction.condition.bind(event), event, None)
         {
             let _ = facts.add(
-                legality::PlayDatalog::ADDED,
+                legality::DatalogLegality::ADDED,
                 vec![
                     Value::Entity(card.to_bits()),
                     Value::Entity(holder.to_bits()),
@@ -155,7 +157,7 @@ mod tests {
                     &rules::ArgRef::Arg(events::Play::PLAYER),
                 );
                 let waived: Vec<&Vec<Value>> = facts.matching(
-                    &legality::PlayDatalog::WAIVED,
+                    &legality::DatalogLegality::WAIVED,
                     &[
                         Term::Val(Value::Sym(*events::Play::ID)),
                         Term::Val(Value::Entity(forest.to_bits())),

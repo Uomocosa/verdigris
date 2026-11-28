@@ -20,17 +20,17 @@ pub fn waiver_rules<E: Event>(
     next_hold: &mut usize,
 ) -> Result<(), legality::TranslationError> {
     for change in
-        legality::PlayDatalog::holder_changes(answers, event, rules::Target::Restriction(id))
+        legality::DatalogLegality::holder_changes(answers, event, rules::Target::Restriction(id))
     {
         match change {
             rules::Change::AsThough { .. } => {
                 rules.push(Rule {
                     head: Atom {
-                        rel: legality::PlayDatalog::WAIVED,
+                        rel: legality::DatalogLegality::WAIVED,
                         terms: vec![
                             Term::Val(Value::Sym(event_name)),
-                            Term::Var(legality::PlayDatalog::CARD_VAR),
-                            Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                            Term::Var(legality::DatalogLegality::CARD_VAR),
+                            Term::Var(legality::DatalogLegality::PLAYER_VAR),
                             Term::Val(Value::Sym(*id)),
                         ],
                     },
@@ -40,11 +40,11 @@ pub fn waiver_rules<E: Event>(
             rules::Change::Allow { when, .. } => {
                 let mut scratch = Vec::new();
                 let mut scratch_next = *next_hold;
-                let root = match legality::PlayDatalog::translate_holds(
+                let root = match legality::DatalogLegality::translate_holds(
                     &when.bind(event),
                     card,
                     holder,
-                    legality::PlayDatalog::CARD_VAR,
+                    legality::DatalogLegality::CARD_VAR,
                     candidate,
                     &mut scratch,
                     &mut scratch_next,
@@ -62,11 +62,11 @@ pub fn waiver_rules<E: Event>(
                 *next_hold = scratch_next;
                 rules.push(Rule {
                     head: Atom {
-                        rel: legality::PlayDatalog::WAIVED,
+                        rel: legality::DatalogLegality::WAIVED,
                         terms: vec![
                             Term::Val(Value::Sym(event_name)),
-                            Term::Var(legality::PlayDatalog::CARD_VAR),
-                            Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                            Term::Var(legality::DatalogLegality::CARD_VAR),
+                            Term::Var(legality::DatalogLegality::PLAYER_VAR),
                             Term::Val(Value::Sym(*id)),
                         ],
                     },

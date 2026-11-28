@@ -6,10 +6,10 @@ use crate::legality;
 #[must_use]
 pub fn block_candidate() -> Atom {
     Atom {
-        rel: legality::BlockDatalog::BLOCK_CANDIDATE,
+        rel: legality::DatalogLegality::BLOCK_CANDIDATE,
         terms: vec![
-            Term::Var(legality::PlayDatalog::CARD_VAR),
-            Term::Var(legality::PlayDatalog::PLAYER_VAR),
+            Term::Var(legality::DatalogLegality::CARD_VAR),
+            Term::Var(legality::DatalogLegality::PLAYER_VAR),
         ],
     }
 }
@@ -27,10 +27,10 @@ mod tests {
         assert_eq!(
             block_candidate(),
             Atom {
-                rel: legality::BlockDatalog::BLOCK_CANDIDATE,
+                rel: legality::DatalogLegality::BLOCK_CANDIDATE,
                 terms: vec![
-                    Term::Var(legality::PlayDatalog::CARD_VAR),
-                    Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
                 ],
             }
         );

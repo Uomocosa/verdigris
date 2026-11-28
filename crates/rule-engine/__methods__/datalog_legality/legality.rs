@@ -48,7 +48,7 @@ pub fn legality<E: Event>(
     let derived = program.evaluate(&facts)?;
     let violated = |id: rules::RestrictionId| {
         derived.contains(
-            &legality::PlayDatalog::VIOLATES,
+            &legality::DatalogLegality::VIOLATES,
             &[
                 Value::Sym(*E::ID),
                 card_value,
@@ -63,7 +63,8 @@ pub fn legality<E: Event>(
             reasons.push(rules::Why::Restriction(restriction.id));
         }
     }
-    for change in legality::PlayDatalog::holder_changes(answers, event, rules::Target::event::<E>())
+    for change in
+        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
     {
         let rules::Change::Restrict { restriction, .. } = change else {
             continue;

@@ -16,7 +16,7 @@ pub fn pair_facts(
     player: players::PlayerId,
 ) {
     let play = events::Play { card, player };
-    legality::PlayDatalog::pair_facts_for(
+    legality::DatalogLegality::pair_facts_for(
         answers,
         facts,
         &play,
@@ -30,7 +30,7 @@ pub fn pair_facts(
         spell: card,
         caster: player,
     };
-    legality::PlayDatalog::pair_facts_for(
+    legality::DatalogLegality::pair_facts_for(
         answers,
         facts,
         &cast,
@@ -41,7 +41,7 @@ pub fn pair_facts(
         &rules::ArgRef::Arg(events::Cast::CASTER),
     );
     let attack = events::Attack { attacker: card };
-    legality::PlayDatalog::pair_facts_for(
+    legality::DatalogLegality::pair_facts_for(
         answers,
         facts,
         &attack,
@@ -57,7 +57,7 @@ pub fn pair_facts(
         None,
     ) {
         let _ = facts.add(
-            legality::PlayDatalog::LAND_PLAY_AVAILABLE,
+            legality::DatalogLegality::LAND_PLAY_AVAILABLE,
             vec![Value::Entity(player.to_bits())],
         );
     }
@@ -89,11 +89,11 @@ mod tests {
             let mut facts = Facts::default();
             pair_facts(answers, &mut facts, *forest, players::PlayerId(*p1));
             assert!(facts.contains(
-                &legality::PlayDatalog::LAND_PLAY_AVAILABLE,
+                &legality::DatalogLegality::LAND_PLAY_AVAILABLE,
                 &[Value::Entity(players::PlayerId(*p1).to_bits())]
             ));
             let waived: Vec<&Vec<Value>> = facts.matching(
-                &legality::PlayDatalog::WAIVED,
+                &legality::DatalogLegality::WAIVED,
                 &[
                     Term::Val(Value::Sym(*events::Play::ID)),
                     Term::Val(Value::Entity(forest.to_bits())),
@@ -116,7 +116,7 @@ mod tests {
             let mut facts = Facts::default();
             pair_facts(answers, &mut facts, *forest, players::PlayerId(*p1));
             for row in facts.matching(
-                &legality::PlayDatalog::WAIVED,
+                &legality::DatalogLegality::WAIVED,
                 &[
                     Term::Var("E"),
                     Term::Var("C"),

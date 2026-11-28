@@ -13,9 +13,9 @@ const BLOCK: &str = events::DeclareBlocker::ID.0;
 const CREATURE: &str = events::declare_blocker::CREATURE.0;
 const CONTROLS: &str = events::declare_blocker::CONTROLS.0;
 const UNTAPPED: &str = events::declare_blocker::UNTAPPED.0;
-const IS_CREATURE: &str = legality::AttackDatalog::CREATURE;
-const IS_ON_BATTLEFIELD: &str = legality::AttackDatalog::ON_BATTLEFIELD;
-const IS_TAPPED: &str = legality::AttackDatalog::TAPPED;
+const IS_CREATURE: &str = legality::DatalogLegality::CREATURE;
+const IS_ON_BATTLEFIELD: &str = legality::DatalogLegality::ON_BATTLEFIELD;
+const IS_TAPPED: &str = legality::DatalogLegality::TAPPED;
 
 /// 509.1a The defending player chooses which creatures they control, if any, will block. The
 /// chosen creatures must be untapped and they can’t also be battles. For each of the chosen

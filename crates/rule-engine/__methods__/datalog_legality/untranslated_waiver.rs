@@ -12,18 +12,18 @@ pub fn untranslated_waiver<E: Event>(
     holder: &rules::ArgRef,
     candidate: &Atom,
 ) -> bool {
-    legality::PlayDatalog::holder_changes(answers, event, rules::Target::Restriction(id))
+    legality::DatalogLegality::holder_changes(answers, event, rules::Target::Restriction(id))
         .iter()
         .any(|change| match change {
             rules::Change::Allow { when, .. } => {
                 let bound = when.bind(event);
                 let mut scratch = Vec::new();
                 let mut scratch_next = 0;
-                legality::PlayDatalog::translate_holds(
+                legality::DatalogLegality::translate_holds(
                     &bound,
                     card,
                     holder,
-                    legality::PlayDatalog::CARD_VAR,
+                    legality::DatalogLegality::CARD_VAR,
                     candidate,
                     &mut scratch,
                     &mut scratch_next,

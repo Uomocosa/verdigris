@@ -25,7 +25,7 @@ pub fn translate_holds(
     ) -> Result<Atom, legality::TranslationError> {
         match condition {
             rules::Condition::All(children) => {
-                let head = legality::PlayDatalog::holds_head(*next_hold)?;
+                let head = legality::DatalogLegality::holds_head(*next_hold)?;
                 *next_hold = next_hold.saturating_add(1);
                 let mut body = vec![Literal::Pos(candidate.clone())];
                 for child in children {
@@ -40,7 +40,7 @@ pub fn translate_holds(
                 Ok(head)
             }
             rules::Condition::Any(children) if *condition != rules::main_phase() => {
-                let head = legality::PlayDatalog::holds_head(*next_hold)?;
+                let head = legality::DatalogLegality::holds_head(*next_hold)?;
                 *next_hold = next_hold.saturating_add(1);
                 for child in children {
                     let child_head =
@@ -53,7 +53,7 @@ pub fn translate_holds(
                 Ok(head)
             }
             rules::Condition::Not(inner) => {
-                let head = legality::PlayDatalog::holds_head(*next_hold)?;
+                let head = legality::DatalogLegality::holds_head(*next_hold)?;
                 *next_hold = next_hold.saturating_add(1);
                 let child_head =
                     recursion(inner, card, holder, subject, candidate, holds, next_hold)?;
@@ -67,7 +67,7 @@ pub fn translate_holds(
                 inner,
                 card,
                 holder,
-                legality::PlayDatalog::CARD_VAR,
+                legality::DatalogLegality::CARD_VAR,
                 candidate,
                 holds,
                 next_hold,
@@ -76,16 +76,16 @@ pub fn translate_holds(
                 inner,
                 card,
                 holder,
-                legality::PlayDatalog::PLAYER_VAR,
+                legality::DatalogLegality::PLAYER_VAR,
                 candidate,
                 holds,
                 next_hold,
             ),
             _ => {
-                let head = legality::PlayDatalog::holds_head(*next_hold)?;
+                let head = legality::DatalogLegality::holds_head(*next_hold)?;
                 *next_hold = next_hold.saturating_add(1);
                 let mut body = vec![Literal::Pos(candidate.clone())];
-                body.extend(legality::PlayDatalog::translate_condition(
+                body.extend(legality::DatalogLegality::translate_condition(
                     condition, card, holder, subject,
                 )?);
                 holds.push(Rule {
@@ -128,23 +128,23 @@ mod tests {
             &rules::has_priority(events::Play::PLAYER),
             &CARD,
             &HOLDER,
-            legality::PlayDatalog::CARD_VAR,
+            legality::DatalogLegality::CARD_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
         )
         .unwrap();
-        assert_eq!(root, legality::PlayDatalog::holds_head(0).unwrap());
+        assert_eq!(root, legality::DatalogLegality::holds_head(0).unwrap());
         assert_eq!(next_hold, 1);
         assert_eq!(
             holds,
             vec![frogmyr::Rule {
-                head: legality::PlayDatalog::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0).unwrap(),
                 body: vec![
                     Literal::Pos(candidate),
                     Literal::Pos(Atom {
-                        rel: legality::PlayDatalog::PRIORITY,
-                        terms: vec![Term::Var(legality::PlayDatalog::PLAYER_VAR)],
+                        rel: legality::DatalogLegality::PRIORITY,
+                        terms: vec![Term::Var(legality::DatalogLegality::PLAYER_VAR)],
                     }),
                 ],
             }]
@@ -161,18 +161,18 @@ mod tests {
             &sky_court,
             &blocker,
             &attacker,
-            legality::PlayDatalog::CARD_VAR,
+            legality::DatalogLegality::CARD_VAR,
             &candidate,
             &mut sky_holds,
             &mut sky_next,
         )
         .unwrap();
-        assert_eq!(sky_root, legality::PlayDatalog::holds_head(0).unwrap());
+        assert_eq!(sky_root, legality::DatalogLegality::holds_head(0).unwrap());
         assert!(
             sky_holds.iter().any(|rule| rule.body.contains(&Literal::Pos(Atom {
-                rel: legality::PlayDatalog::HAS_KEYWORD,
+                rel: legality::DatalogLegality::HAS_KEYWORD,
                 terms: vec![
-                    Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
                     Term::Val(Value::Sym(*keywords::flying().id)),
                 ],
             }))),
@@ -186,15 +186,15 @@ mod tests {
         let program = frogmyr::Program { rules: sky_rules };
         let mut facts = frogmyr::Facts::default();
         let _ = facts.add(
-            legality::PlayDatalog::PLAY_CANDIDATE,
+            legality::DatalogLegality::PLAY_CANDIDATE,
             vec![Value::Sym("ground"), Value::Sym("sky")],
         );
         let _ = facts.add(
-            legality::PlayDatalog::PLAY_CANDIDATE,
+            legality::DatalogLegality::PLAY_CANDIDATE,
             vec![Value::Sym("sky"), Value::Sym("ground")],
         );
         let _ = facts.add(
-            legality::PlayDatalog::HAS_KEYWORD,
+            legality::DatalogLegality::HAS_KEYWORD,
             vec![Value::Sym("sky"), Value::Sym(*keywords::flying().id)],
         );
         let derived = program.evaluate(&facts).unwrap();
@@ -213,23 +213,23 @@ mod tests {
             &condition,
             &CARD,
             &HOLDER,
-            legality::PlayDatalog::CARD_VAR,
+            legality::DatalogLegality::CARD_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
         )
         .unwrap();
-        assert_eq!(root, legality::PlayDatalog::holds_head(0).unwrap());
+        assert_eq!(root, legality::DatalogLegality::holds_head(0).unwrap());
         assert_eq!(next_hold, 3);
         assert_eq!(holds.len(), 3);
         assert_eq!(
             holds[2],
             frogmyr::Rule {
-                head: legality::PlayDatalog::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0).unwrap(),
                 body: vec![
                     Literal::Pos(candidate),
-                    Literal::Pos(legality::PlayDatalog::holds_head(1).unwrap()),
-                    Literal::Pos(legality::PlayDatalog::holds_head(2).unwrap()),
+                    Literal::Pos(legality::DatalogLegality::holds_head(1).unwrap()),
+                    Literal::Pos(legality::DatalogLegality::holds_head(2).unwrap()),
                 ],
             }
         );
@@ -246,32 +246,32 @@ mod tests {
             &condition,
             &CARD,
             &HOLDER,
-            legality::PlayDatalog::CARD_VAR,
+            legality::DatalogLegality::CARD_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
         )
         .unwrap();
-        assert_eq!(root, legality::PlayDatalog::holds_head(0).unwrap());
+        assert_eq!(root, legality::DatalogLegality::holds_head(0).unwrap());
         assert_eq!(next_hold, 3);
         assert_eq!(holds.len(), 4);
         assert_eq!(
             holds[1],
             frogmyr::Rule {
-                head: legality::PlayDatalog::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0).unwrap(),
                 body: vec![
                     Literal::Pos(candidate.clone()),
-                    Literal::Pos(legality::PlayDatalog::holds_head(1).unwrap()),
+                    Literal::Pos(legality::DatalogLegality::holds_head(1).unwrap()),
                 ],
             }
         );
         assert_eq!(
             holds[3],
             frogmyr::Rule {
-                head: legality::PlayDatalog::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0).unwrap(),
                 body: vec![
                     Literal::Pos(candidate),
-                    Literal::Pos(legality::PlayDatalog::holds_head(2).unwrap()),
+                    Literal::Pos(legality::DatalogLegality::holds_head(2).unwrap()),
                 ],
             }
         );
@@ -287,22 +287,22 @@ mod tests {
             &condition,
             &CARD,
             &HOLDER,
-            legality::PlayDatalog::CARD_VAR,
+            legality::DatalogLegality::CARD_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
         )
         .unwrap();
-        assert_eq!(root, legality::PlayDatalog::holds_head(0).unwrap());
+        assert_eq!(root, legality::DatalogLegality::holds_head(0).unwrap());
         assert_eq!(next_hold, 2);
         assert_eq!(holds.len(), 2);
         assert_eq!(
             holds[1],
             frogmyr::Rule {
-                head: legality::PlayDatalog::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0).unwrap(),
                 body: vec![
                     Literal::Pos(candidate),
-                    Literal::Neg(legality::PlayDatalog::holds_head(1).unwrap()),
+                    Literal::Neg(legality::DatalogLegality::holds_head(1).unwrap()),
                 ],
             }
         );
@@ -318,26 +318,26 @@ mod tests {
             &condition,
             &CARD,
             &HOLDER,
-            legality::PlayDatalog::CARD_VAR,
+            legality::DatalogLegality::CARD_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
         )
         .unwrap();
-        assert_eq!(root, legality::PlayDatalog::holds_head(0).unwrap());
+        assert_eq!(root, legality::DatalogLegality::holds_head(0).unwrap());
         assert_eq!(next_hold, 2);
         assert_eq!(holds.len(), 2);
         assert_eq!(
             holds[0],
             frogmyr::Rule {
-                head: legality::PlayDatalog::holds_head(1).unwrap(),
+                head: legality::DatalogLegality::holds_head(1).unwrap(),
                 body: vec![
                     Literal::Pos(candidate.clone()),
                     Literal::Pos(Atom {
-                        rel: legality::PlayDatalog::CARD_TYPE,
+                        rel: legality::DatalogLegality::CARD_TYPE,
                         terms: vec![
-                            Term::Var(legality::PlayDatalog::CARD_VAR),
-                            Term::Val(Value::Sym(legality::PlayDatalog::LAND)),
+                            Term::Var(legality::DatalogLegality::CARD_VAR),
+                            Term::Val(Value::Sym(legality::DatalogLegality::LAND)),
                         ],
                     }),
                 ],
@@ -346,10 +346,10 @@ mod tests {
         assert_eq!(
             holds[1],
             frogmyr::Rule {
-                head: legality::PlayDatalog::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0).unwrap(),
                 body: vec![
                     Literal::Pos(candidate),
-                    Literal::Neg(legality::PlayDatalog::holds_head(1).unwrap()),
+                    Literal::Neg(legality::DatalogLegality::holds_head(1).unwrap()),
                 ],
             }
         );

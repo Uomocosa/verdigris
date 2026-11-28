@@ -11,37 +11,37 @@ pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     if let Ok(found) = answers.entities.get(entity) {
         if found.get::<cards::Creature>().is_some() {
             let _ = facts.add(
-                legality::AttackDatalog::HAS,
+                legality::DatalogLegality::HAS,
                 vec![
                     Value::Entity(entity.to_bits()),
-                    Value::Sym(legality::AttackDatalog::CREATURE),
+                    Value::Sym(legality::DatalogLegality::CREATURE),
                 ],
             );
         }
         if found.get::<cards::OnBattlefield>().is_some() {
             let _ = facts.add(
-                legality::AttackDatalog::HAS,
+                legality::DatalogLegality::HAS,
                 vec![
                     Value::Entity(entity.to_bits()),
-                    Value::Sym(legality::AttackDatalog::ON_BATTLEFIELD),
+                    Value::Sym(legality::DatalogLegality::ON_BATTLEFIELD),
                 ],
             );
         }
         if found.get::<cards::Tapped>().is_some() {
             let _ = facts.add(
-                legality::AttackDatalog::HAS,
+                legality::DatalogLegality::HAS,
                 vec![
                     Value::Entity(entity.to_bits()),
-                    Value::Sym(legality::AttackDatalog::TAPPED),
+                    Value::Sym(legality::DatalogLegality::TAPPED),
                 ],
             );
         }
         if found.get::<cards::SummoningSick>().is_some() {
             let _ = facts.add(
-                legality::AttackDatalog::HAS,
+                legality::DatalogLegality::HAS,
                 vec![
                     Value::Entity(entity.to_bits()),
-                    Value::Sym(legality::AttackDatalog::SUMMONING_SICK),
+                    Value::Sym(legality::DatalogLegality::SUMMONING_SICK),
                 ],
             );
         }
@@ -73,19 +73,19 @@ mod tests {
             let mut facts = Facts::default();
             has_facts(answers, &mut facts, *bears);
             assert!(facts.contains(
-                &legality::AttackDatalog::HAS,
+                &legality::DatalogLegality::HAS,
                 &[Value::Entity(bears.to_bits()), Value::Sym("creature")]
             ));
             assert!(facts.contains(
-                &legality::AttackDatalog::HAS,
+                &legality::DatalogLegality::HAS,
                 &[Value::Entity(bears.to_bits()), Value::Sym("on_battlefield")]
             ));
             assert!(!facts.contains(
-                &legality::AttackDatalog::HAS,
+                &legality::DatalogLegality::HAS,
                 &[Value::Entity(bears.to_bits()), Value::Sym("tapped")]
             ));
             assert!(!facts.contains(
-                &legality::AttackDatalog::HAS,
+                &legality::DatalogLegality::HAS,
                 &[Value::Entity(bears.to_bits()), Value::Sym("summoning_sick")]
             ));
         })
@@ -104,7 +104,7 @@ mod tests {
             let mut facts = Facts::default();
             has_facts(answers, &mut facts, *corpse_on_battlefield);
             assert!(facts.contains(
-                &legality::AttackDatalog::HAS,
+                &legality::DatalogLegality::HAS,
                 &[
                     Value::Entity(corpse_on_battlefield.to_bits()),
                     Value::Sym("summoning_sick"),

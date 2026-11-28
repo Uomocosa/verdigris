@@ -12,7 +12,7 @@ pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts
     let players_in_game = answers.players_in_game(rules::Players::All, Some(viewer));
     for player in &players_in_game {
         let _ = facts.add(
-            legality::PlayDatalog::PLAYER_FACT,
+            legality::DatalogLegality::PLAYER_FACT,
             vec![Value::Entity(player.to_bits())],
         );
     }
@@ -34,7 +34,7 @@ pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts
                 blocker: *blocker,
                 attacker: *attacker,
             };
-            legality::PlayDatalog::pair_facts_for(
+            legality::DatalogLegality::pair_facts_for(
                 answers,
                 &mut facts,
                 &declare,
@@ -79,23 +79,23 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let facts = project_facts(answers, players::PlayerId(*p1));
             assert!(facts.contains(
-                &legality::PlayDatalog::OBJECT,
+                &legality::DatalogLegality::OBJECT,
                 &[Value::Entity(forest.to_bits())]
             ));
             assert!(facts.contains(
-                &legality::PlayDatalog::CARD_TYPE,
+                &legality::DatalogLegality::CARD_TYPE,
                 &[Value::Entity(forest.to_bits()), Value::Sym("Land")]
             ));
             assert!(facts.contains(
-                &legality::PlayDatalog::PLAYER_FACT,
+                &legality::DatalogLegality::PLAYER_FACT,
                 &[Value::Entity(players::PlayerId(*p1).to_bits())]
             ));
             assert!(facts.contains(
-                &legality::AttackDatalog::HAS,
+                &legality::DatalogLegality::HAS,
                 &[Value::Entity(bears.to_bits()), Value::Sym("creature")]
             ));
             assert!(!facts.contains(
-                &legality::AttackDatalog::HAS,
+                &legality::DatalogLegality::HAS,
                 &[Value::Entity(forest.to_bits()), Value::Sym("creature")]
             ));
         })
@@ -113,14 +113,14 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let facts = project_facts(answers, players::PlayerId(*p1));
             assert!(facts.contains(
-                &legality::AttackDatalog::HAS,
+                &legality::DatalogLegality::HAS,
                 &[
                     Value::Entity(corpse_on_battlefield.to_bits()),
                     Value::Sym("summoning_sick"),
                 ]
             ));
             for row in facts.matching(
-                &legality::PlayDatalog::WAIVED,
+                &legality::DatalogLegality::WAIVED,
                 &[
                     Term::Var("E"),
                     Term::Var("C"),

@@ -15,27 +15,27 @@ pub fn build_program<E: Event>(
     event: &E,
 ) -> Result<Program, legality::TranslationError> {
     let holder_rel = match E::kinds() {
-        [_, rules::ArgKind::Player] | [_] => legality::PlayDatalog::PLAYER_FACT,
-        _ => legality::PlayDatalog::OBJECT,
+        [_, rules::ArgKind::Player] | [_] => legality::DatalogLegality::PLAYER_FACT,
+        _ => legality::DatalogLegality::OBJECT,
     };
     let candidate = Atom {
         rel: Rel("candidate"),
         terms: vec![
             Term::Val(Value::Sym(*E::ID)),
-            Term::Var(legality::PlayDatalog::CARD_VAR),
-            Term::Var(legality::PlayDatalog::PLAYER_VAR),
+            Term::Var(legality::DatalogLegality::CARD_VAR),
+            Term::Var(legality::DatalogLegality::PLAYER_VAR),
         ],
     };
     let mut program_rules = vec![Rule {
         head: candidate.clone(),
         body: vec![
             Literal::Pos(Atom {
-                rel: legality::PlayDatalog::OBJECT,
-                terms: vec![Term::Var(legality::PlayDatalog::CARD_VAR)],
+                rel: legality::DatalogLegality::OBJECT,
+                terms: vec![Term::Var(legality::DatalogLegality::CARD_VAR)],
             }),
             Literal::Pos(Atom {
                 rel: holder_rel,
-                terms: vec![Term::Var(legality::PlayDatalog::PLAYER_VAR)],
+                terms: vec![Term::Var(legality::DatalogLegality::PLAYER_VAR)],
             }),
         ],
     }];
@@ -54,7 +54,7 @@ pub fn build_program<E: Event>(
         &mut program_rules,
         &mut next_hold,
     )?;
-    legality::PlayDatalog::card_restriction_rules(
+    legality::DatalogLegality::card_restriction_rules(
         answers,
         event,
         &candidate,
@@ -66,30 +66,30 @@ pub fn build_program<E: Event>(
     )?;
     program_rules.push(Rule {
         head: Atom {
-            rel: legality::PlayDatalog::VIOLATES,
+            rel: legality::DatalogLegality::VIOLATES,
             terms: vec![
                 Term::Val(Value::Sym(*E::ID)),
-                Term::Var(legality::PlayDatalog::CARD_VAR),
-                Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                Term::Var(legality::DatalogLegality::CARD_VAR),
+                Term::Var(legality::DatalogLegality::PLAYER_VAR),
                 Term::Var("I"),
             ],
         },
         body: vec![
             Literal::Pos(candidate),
             Literal::Pos(Atom {
-                rel: legality::PlayDatalog::ADDED,
+                rel: legality::DatalogLegality::ADDED,
                 terms: vec![
-                    Term::Var(legality::PlayDatalog::CARD_VAR),
-                    Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
                     Term::Var("I"),
                 ],
             }),
             Literal::Neg(Atom {
-                rel: legality::PlayDatalog::WAIVED,
+                rel: legality::DatalogLegality::WAIVED,
                 terms: vec![
                     Term::Val(Value::Sym(*E::ID)),
-                    Term::Var(legality::PlayDatalog::CARD_VAR),
-                    Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
                     Term::Var("I"),
                 ],
             }),
@@ -163,7 +163,7 @@ mod tests {
             let program = build_program(answers, &event).unwrap();
             let mut written = BTreeSet::new();
             for rule in &program.rules {
-                if *rule.head.rel != *legality::PlayDatalog::VIOLATES {
+                if *rule.head.rel != *legality::DatalogLegality::VIOLATES {
                     continue;
                 }
                 if let [Term::Val(Value::Sym(play)), _, _, Term::Val(Value::Sym(id))] =
@@ -233,7 +233,7 @@ mod tests {
             let program = build_program(answers, &event).unwrap();
             let mut written = BTreeSet::new();
             for rule in &program.rules {
-                if *rule.head.rel != *legality::PlayDatalog::VIOLATES {
+                if *rule.head.rel != *legality::DatalogLegality::VIOLATES {
                     continue;
                 }
                 if let [Term::Val(Value::Sym(cast)), _, _, Term::Val(Value::Sym(id))] =
@@ -305,7 +305,7 @@ mod tests {
             let program = build_program(answers, &event).unwrap();
             let mut written = BTreeSet::new();
             for rule in &program.rules {
-                if *rule.head.rel != *legality::PlayDatalog::VIOLATES {
+                if *rule.head.rel != *legality::DatalogLegality::VIOLATES {
                     continue;
                 }
                 if let [
@@ -391,7 +391,7 @@ mod tests {
             let program = build_program(answers, &event).unwrap();
             let mut written = BTreeSet::new();
             for rule in &program.rules {
-                if *rule.head.rel != *legality::PlayDatalog::VIOLATES {
+                if *rule.head.rel != *legality::DatalogLegality::VIOLATES {
                     continue;
                 }
                 if let [

@@ -15,10 +15,10 @@ const CREATURE: &str = events::attack::CREATURE.0;
 const CONTROLS: &str = events::attack::CONTROLS.0;
 const UNTAPPED: &str = events::attack::UNTAPPED.0;
 const SUMMONING_SICK: &str = events::attack::SUMMONING_SICK.0;
-const IS_CREATURE: &str = legality::AttackDatalog::CREATURE;
-const IS_ON_BATTLEFIELD: &str = legality::AttackDatalog::ON_BATTLEFIELD;
-const IS_TAPPED: &str = legality::AttackDatalog::TAPPED;
-const IS_SUMMONING_SICK: &str = legality::AttackDatalog::SUMMONING_SICK;
+const IS_CREATURE: &str = legality::DatalogLegality::CREATURE;
+const IS_ON_BATTLEFIELD: &str = legality::DatalogLegality::ON_BATTLEFIELD;
+const IS_TAPPED: &str = legality::DatalogLegality::TAPPED;
+const IS_SUMMONING_SICK: &str = legality::DatalogLegality::SUMMONING_SICK;
 
 /// 508.1a The active player chooses which creatures that they control, if any, will attack.
 /// The chosen creatures must be untapped, they can’t also be battles, and each one must either

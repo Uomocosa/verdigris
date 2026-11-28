@@ -18,18 +18,19 @@ pub fn card_restriction_rules<E: Event>(
     rules: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<(), legality::TranslationError> {
-    for change in legality::PlayDatalog::holder_changes(answers, event, rules::Target::event::<E>())
+    for change in
+        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
     {
         let rules::Change::Restrict { restriction, .. } = change else {
             continue;
         };
         let mut scratch = Vec::new();
         let mut scratch_next = *next_hold;
-        let root = match legality::PlayDatalog::translate_holds(
+        let root = match legality::DatalogLegality::translate_holds(
             &restriction.condition.bind(event),
             card,
             holder,
-            legality::PlayDatalog::CARD_VAR,
+            legality::DatalogLegality::CARD_VAR,
             candidate,
             &mut scratch,
             &mut scratch_next,
@@ -48,15 +49,15 @@ pub fn card_restriction_rules<E: Event>(
         let mut body = vec![Literal::Pos(candidate.clone()), Literal::Neg(root)];
         if !restriction.unwaivable {
             body.push(Literal::Neg(Atom {
-                rel: legality::PlayDatalog::WAIVED,
+                rel: legality::DatalogLegality::WAIVED,
                 terms: vec![
                     Term::Val(Value::Sym(event_name)),
-                    Term::Var(legality::PlayDatalog::CARD_VAR),
-                    Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
                     Term::Val(Value::Sym(*restriction.id)),
                 ],
             }));
-            legality::PlayDatalog::waiver_rules(
+            legality::DatalogLegality::waiver_rules(
                 answers,
                 event,
                 restriction.id,
@@ -70,11 +71,11 @@ pub fn card_restriction_rules<E: Event>(
         }
         rules.push(Rule {
             head: Atom {
-                rel: legality::PlayDatalog::VIOLATES,
+                rel: legality::DatalogLegality::VIOLATES,
                 terms: vec![
                     Term::Val(Value::Sym(event_name)),
-                    Term::Var(legality::PlayDatalog::CARD_VAR),
-                    Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
                     Term::Val(Value::Sym(*restriction.id)),
                 ],
             },

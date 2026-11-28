@@ -31,7 +31,7 @@ pub fn registry_rules<E: Event>(
     }
     for restriction in E::restrictions() {
         if !restriction.unwaivable {
-            legality::PlayDatalog::waiver_rules(
+            legality::DatalogLegality::waiver_rules(
                 answers,
                 event,
                 restriction.id,
@@ -77,8 +77,8 @@ mod tests {
             let candidate = Atom {
                 rel: Rel("candidate"),
                 terms: vec![
-                    Term::Var(legality::PlayDatalog::CARD_VAR),
-                    Term::Var(legality::PlayDatalog::PLAYER_VAR),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
                 ],
             };
             let mut added = Vec::new();
