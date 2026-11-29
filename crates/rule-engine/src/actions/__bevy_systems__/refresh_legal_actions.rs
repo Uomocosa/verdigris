@@ -1,15 +1,14 @@
-use bevy::prelude::{Entity, Res, ResMut};
+use bevy::prelude::{Res, ResMut};
 
 use crate::Game;
 use crate::ORDER_TRIGGERS;
 use crate::actions;
-use crate::cards;
-use crate::events;
+use crate::legality;
 use crate::rules;
-use crate::turns;
 
 pub fn refresh_legal_actions(
     mut legal: ResMut<actions::LegalActions>,
+    mut failure: ResMut<legality::LegalityFailure>,
     pending: Res<actions::PendingChoice>,
     game: Game,
     answers: rules::Rules,
@@ -26,17 +25,30 @@ pub fn refresh_legal_actions(
                 };
             }
             actions::Choice::Pick(pick) => {
-                let previews: Vec<(actions::Action, rules::Legality)> = pick
-                    .candidates(&answers)
-                    .into_iter()
-                    .map(|(entity, legality)| (actions::Action::Choose(vec![entity]), legality))
-                    .collect();
-                *legal = actions::LegalActions {
-                    player: Some(pick.player),
-                    actions: previews,
-                    attackers: Vec::new(),
-                    blocks: Vec::new(),
-                };
+                match legality::DatalogLegality::pick_candidates(&answers, pick, pick.player) {
+                    Ok(candidates) => {
+                        *legal = actions::LegalActions {
+                            player: Some(pick.player),
+                            actions: candidates
+                                .into_iter()
+                                .map(|(entity, legality)| {
+                                    (actions::Action::Choose(vec![entity]), legality)
+                                })
+                                .collect(),
+                            attackers: Vec::new(),
+                            blocks: Vec::new(),
+                        };
+                    }
+                    Err(error) => {
+                        failure.push(error);
+                        *legal = actions::LegalActions {
+                            player: Some(pick.player),
+                            actions: Vec::new(),
+                            attackers: Vec::new(),
+                            blocks: Vec::new(),
+                        };
+                    }
+                }
             }
             actions::Choice::CombatDamage(_) => {
                 *legal = actions::LegalActions {
@@ -56,56 +68,21 @@ pub fn refresh_legal_actions(
         legal.blocks.clear();
         return;
     };
-    let player = holder.id;
-    let mut refreshed: Vec<(actions::Action, rules::Legality)> = Vec::new();
-    refreshed.push((actions::Action::PassPriority, rules::Legality::Legal));
-    refreshed.push((actions::Action::Concede, rules::Legality::Legal));
-    for (event, legality) in answers.solve::<events::Play>(
-        &[(events::Play::PLAYER, rules::ArgValue::Player(player))],
-        player,
-    ) {
-        refreshed.push((actions::Action::Play(event.card), legality));
-    }
-    for (event, legality) in answers.solve::<events::Cast>(
-        &[(events::Cast::CASTER, rules::ArgValue::Player(player))],
-        player,
-    ) {
-        refreshed.push((actions::Action::Cast(event.spell), legality));
-    }
-    let mut attackers: Vec<(Entity, rules::Legality)> = Vec::new();
-    if game.active_player().is_some_and(|active_player| active_player.id == player)
-        && game.turn().step() == Some(turns::Step::DeclareAttackers)
-    {
-        for candidate in answers.entities.iter() {
-            if candidate.get::<cards::Creature>().is_some()
-                && candidate
-                    .get::<cards::Controller>()
-                    .is_some_and(|controller| **controller == player)
-            {
-                let creature = candidate.id();
-                let legality = match answers.validate_attackers(&game, player, &[creature]) {
-                    Ok(()) => rules::Legality::Legal,
-                    Err(whys) => {
-                        let reasons: Vec<rules::Why> = whys
-                            .into_iter()
-                            .filter(|why| why.creature == Some(creature))
-                            .map(|why| why.why)
-                            .collect();
-                        if reasons.is_empty() {
-                            rules::Legality::Legal
-                        } else {
-                            rules::Legality::Illegal(reasons)
-                        }
-                    }
-                };
-                attackers.push((creature, legality));
-            }
+    match legality::DatalogLegality::legal_actions(&answers, holder.id) {
+        Ok(refreshed) => {
+            *legal = refreshed;
+        }
+        Err(error) => {
+            failure.push(error);
+            *legal = actions::LegalActions {
+                player: Some(holder.id),
+                actions: vec![
+                    (actions::Action::PassPriority, rules::Legality::Legal),
+                    (actions::Action::Concede, rules::Legality::Legal),
+                ],
+                attackers: Vec::new(),
+                blocks: Vec::new(),
+            };
         }
     }
-    *legal = actions::LegalActions {
-        player: Some(player),
-        actions: refreshed,
-        attackers,
-        blocks: answers.legal_block_previews(&game, player),
-    };
 }

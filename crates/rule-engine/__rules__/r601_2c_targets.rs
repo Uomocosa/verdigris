@@ -209,7 +209,6 @@ mod tests {
             == actions::Action::Choose(vec![bears.into()])
             && *legality == rules::Legality::Legal));
         game.assert_legal_actions_agree()?;
-        game.check_datalog_legal_actions_agree()?;
         Ok(())
     }
 

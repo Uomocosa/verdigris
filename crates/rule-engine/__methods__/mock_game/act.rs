@@ -12,8 +12,7 @@ pub fn act(
     let player = players::PlayerId(player.into());
     let _ = game.app.world_mut().write_message(actions::PlayerAction { player, action });
     game.app.update();
-    game.check_datalog_legality_agrees()?;
-    game.check_datalog_legal_actions_agree()
+    game.check_datalog_legality_agrees()
 }
 
 #[cfg(test)]
