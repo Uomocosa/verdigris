@@ -164,6 +164,14 @@ mod tests {
                                 keywords::hexproof::CANT_BE_TARGETED
                             ))
                     )));
+                assert_eq!(
+                    legality::DatalogLegality::pick_candidates(
+                        &answers,
+                        &targeted,
+                        targeted.player
+                    ),
+                    Ok(checked)
+                );
             })
             .unwrap();
         Ok(())

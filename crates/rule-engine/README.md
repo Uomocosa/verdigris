@@ -31,7 +31,8 @@ Ordering (the stack, replacement effects, triggers, layers) stays in the rule en
   (Crucible, Leyline, must-attack/block grants) is compiled once into the `Ruleset`.
 - `legality::relations`: the one schema (`relations!`): state relations plus the unified
   `candidate(Sym, Value, Value)` / `waived` / `added` / `violates` carriers, `holds_0..63`,
-  and `source` / `controller` / `opponent`.
+  and `source` / `controller` / `opponent`; `color(Entity, Sym)` carries one fact per
+  color of an object (none for a colorless object, CR 105.2c).
 - `legality::Ruleset`: one compiled program per game, held as a component singleton.
   The base (candidate rule, hand-written registry rules, card-side veto) is built once;
   a `Cleanup` system (`legality::bevy_systems::compile_rules`) compiles every

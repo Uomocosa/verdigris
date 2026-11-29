@@ -471,11 +471,10 @@ mod tests {
                             keywords::hexproof::CANT_BE_TARGETED
                         ))
                     )));
-                assert!(
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
-                        .is_err(),
-                    "the doom blade color filter has no Datalog translation yet, so the \
-                    pick errors instead of answering silently"
+                assert_eq!(
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
+                    Ok(listed),
+                    "the doom blade color filter must answer in Datalog"
                 );
             })
             .unwrap();

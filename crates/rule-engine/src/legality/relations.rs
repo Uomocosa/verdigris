@@ -7,6 +7,7 @@ relations! {
     pick_candidate(Sym, Entity, Entity);
     pick_match(Sym, Entity, Entity);
     card_type(Entity, Sym);
+    color(Entity, Sym);
     in_zone(Entity, Sym, Entity);
     owner(Entity, Entity);
     priority(Entity);
@@ -182,6 +183,11 @@ mod tests {
         assert_eq!(
             card_type(7, "s"),
             (Rel("card_type"), vec![Value::Entity(7), Value::Sym("s")])
+        );
+        super::__frogmyr_relation_color!(2);
+        assert_eq!(
+            color(7, "Black"),
+            (Rel("color"), vec![Value::Entity(7), Value::Sym("Black")])
         );
         super::__frogmyr_relation_in_zone!(3);
         assert_eq!(
