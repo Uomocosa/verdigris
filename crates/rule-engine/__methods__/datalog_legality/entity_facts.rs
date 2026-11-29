@@ -21,10 +21,14 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 ],
             );
         }
-        for color in definition.colors() {
+    }
+    if let Ok(found) = answers.entities.get(entity)
+        && let Some(colors) = found.get::<cards::EffectiveColors>()
+    {
+        for color in colors.iter() {
             let (relation, terms) = legality::relations::color(
                 entity.to_bits(),
-                legality::DatalogLegality::color_name(color),
+                legality::DatalogLegality::color_name(*color),
             );
             let _ = facts.add(relation, terms);
         }
