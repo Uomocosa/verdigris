@@ -130,3 +130,42 @@ pub fn target(count: u32, filter: impl Into<effects::Filter>) -> effects::Target
         filter: filter.into(),
     }
 }
+
+#[must_use]
+pub const fn creates(count: u32, definition: effects::TokenDefinition) -> effects::Effect {
+    effects::Effect {
+        kind: effects::EffectKind::CreateTokens { count, definition },
+        follow_ups: [None, None, None, None],
+        target: None,
+        affected: None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cards;
+    use crate::effects;
+
+    #[test]
+    fn test_usage() {
+        let soldier: fn() -> cards::CardDefinition = || cards::CardDefinition {
+            name: cards::CardName::from("Soldier"),
+            cost: cards::Cost::default(),
+            type_line: cards::TypeLine::default(),
+            power_toughness: None,
+            text: Vec::new(),
+        };
+        let definition = effects::TokenDefinition::from(soldier);
+        let effect = effects::creates(2, definition);
+        assert_eq!(
+            effect.kind,
+            effects::EffectKind::CreateTokens {
+                count: 2,
+                definition
+            }
+        );
+        assert_eq!(effect.follow_ups, [None, None, None, None]);
+        assert_eq!(effect.target, None);
+        assert!(effect.affected.is_none());
+    }
+}
