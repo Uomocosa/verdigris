@@ -12,6 +12,7 @@ use crate::events;
 use crate::legality;
 use crate::players;
 use crate::rules;
+use crate::zones;
 
 #[derive(Debug, Clone, Copy)]
 pub struct DatalogLegality;
@@ -368,6 +369,27 @@ impl DatalogLegality {
             cards::CardType::Artifact => "Artifact",
             cards::CardType::Enchantment => "Enchantment",
             cards::CardType::Planeswalker => "Planeswalker",
+        }
+    }
+    #[must_use]
+    pub(crate) const fn color_name(color: cards::Color) -> &'static str {
+        match color {
+            cards::Color::White => "White",
+            cards::Color::Blue => "Blue",
+            cards::Color::Black => "Black",
+            cards::Color::Red => "Red",
+            cards::Color::Green => "Green",
+        }
+    }
+    #[must_use]
+    pub(crate) const fn zone_name(zone: zones::Zone) -> &'static str {
+        match zone {
+            zones::Zone::Library => "Library",
+            zones::Zone::Hand => "Hand",
+            zones::Zone::Battlefield => "Battlefield",
+            zones::Zone::Graveyard => "Graveyard",
+            zones::Zone::Exile => "Exile",
+            zones::Zone::Stack => "Stack",
         }
     }
 }

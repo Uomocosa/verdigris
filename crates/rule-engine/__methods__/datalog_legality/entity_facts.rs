@@ -10,21 +10,6 @@ use crate::legality;
 
 pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     let entity_value = Value::Entity(entity.to_bits());
-    let zone_name = |zone: zones::Zone| match zone {
-        zones::Zone::Library => "Library",
-        zones::Zone::Hand => "Hand",
-        zones::Zone::Battlefield => "Battlefield",
-        zones::Zone::Graveyard => "Graveyard",
-        zones::Zone::Exile => "Exile",
-        zones::Zone::Stack => "Stack",
-    };
-    let color_name = |color: cards::Color| match color {
-        cards::Color::White => "White",
-        cards::Color::Blue => "Blue",
-        cards::Color::Black => "Black",
-        cards::Color::Red => "Red",
-        cards::Color::Green => "Green",
-    };
     let _ = facts.add(legality::DatalogLegality::OBJECT, vec![entity_value]);
     if let Ok(definition) = answers.definitions.get(entity) {
         for card_type in &definition.type_line.types {
@@ -37,7 +22,10 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             );
         }
         for color in definition.colors() {
-            let (relation, terms) = legality::relations::color(entity.to_bits(), color_name(color));
+            let (relation, terms) = legality::relations::color(
+                entity.to_bits(),
+                legality::DatalogLegality::color_name(color),
+            );
             let _ = facts.add(relation, terms);
         }
     }
@@ -56,7 +44,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 legality::DatalogLegality::IN_ZONE,
                 vec![
                     entity_value,
-                    Value::Sym(zone_name(*zone)),
+                    Value::Sym(legality::DatalogLegality::zone_name(*zone)),
                     Value::Entity((***owner).to_bits()),
                 ],
             );

@@ -2,7 +2,6 @@ use crate::effects;
 use crate::events;
 use crate::legality;
 use crate::rules;
-use crate::zones;
 use frogmyr::Atom;
 use frogmyr::CmpOp;
 use frogmyr::Literal;
@@ -79,14 +78,7 @@ pub fn translate_pick_filter(
                         rel: legality::DatalogLegality::IN_ZONE,
                         terms: vec![
                             Term::Var("C"),
-                            Term::Val(Value::Sym(match zone {
-                                zones::Zone::Library => "Library",
-                                zones::Zone::Hand => "Hand",
-                                zones::Zone::Battlefield => "Battlefield",
-                                zones::Zone::Graveyard => "Graveyard",
-                                zones::Zone::Exile => "Exile",
-                                zones::Zone::Stack => "Stack",
-                            })),
+                            Term::Val(Value::Sym(legality::DatalogLegality::zone_name(*zone))),
                             Term::Val(Value::Entity(holder.to_bits())),
                         ],
                     })]])

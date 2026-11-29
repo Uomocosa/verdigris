@@ -1,6 +1,5 @@
 use crate::cards;
 use crate::rules;
-use crate::zones;
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Term;
@@ -66,24 +65,14 @@ pub fn translate_condition(
                 .map_err(|_| legality::TranslationError::Untranslatable(condition.clone()))
         }
         rules::Condition::True => Ok(Vec::new()),
-        rules::Condition::InZone(zone, zone_holder) if is_holder(zone_holder) => {
-            let name = match *zone {
-                zones::Zone::Library => "Library",
-                zones::Zone::Hand => "Hand",
-                zones::Zone::Battlefield => "Battlefield",
-                zones::Zone::Graveyard => "Graveyard",
-                zones::Zone::Exile => "Exile",
-                zones::Zone::Stack => "Stack",
-            };
-            Ok(positive(
-                legality::DatalogLegality::IN_ZONE,
-                vec![
-                    Term::Var(subject),
-                    Term::Val(Value::Sym(name)),
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                ],
-            ))
-        }
+        rules::Condition::InZone(zone, zone_holder) if is_holder(zone_holder) => Ok(positive(
+            legality::DatalogLegality::IN_ZONE,
+            vec![
+                Term::Var(subject),
+                Term::Val(Value::Sym(legality::DatalogLegality::zone_name(*zone))),
+                Term::Var(legality::DatalogLegality::PLAYER_VAR),
+            ],
+        )),
         rules::Condition::PointsTo(component, owner)
             if *component == rules::ComponentRef::relation::<cards::Owner>()
                 && is_holder(owner) =>

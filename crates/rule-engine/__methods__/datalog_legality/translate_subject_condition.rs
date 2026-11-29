@@ -56,13 +56,7 @@ pub fn translate_subject_condition(
         ))),
         rules::Condition::Color(color) => Ok(Some(positive(
             frogmyr::Rel("color"),
-            match color {
-                cards::Color::White => "White",
-                cards::Color::Blue => "Blue",
-                cards::Color::Black => "Black",
-                cards::Color::Red => "Red",
-                cards::Color::Green => "Green",
-            },
+            legality::DatalogLegality::color_name(*color),
         ))),
         rules::Condition::Has(component)
             if *component == rules::ComponentRef::of::<players::Player>() =>
