@@ -61,6 +61,10 @@ pub fn program_for(ruleset: &legality::Ruleset, event: &'static str) -> Option<P
 mod tests {
     use crate::events;
     use crate::legality;
+    use frogmyr::Literal;
+    use frogmyr::Rule;
+    use frogmyr::Term;
+    use frogmyr::Value;
     use vocabulary::rules::traits::event::Event;
 
     use super::program_for;
@@ -73,6 +77,54 @@ mod tests {
         assert!(program.rules.iter().any(|rule| *rule.head.rel == "violates"));
         let empty = program_for(&ruleset, "no/such-event").unwrap();
         assert_eq!(empty.rules, Vec::<frogmyr::Rule>::new());
+        let all = ruleset.program_for_all();
+        assert!(
+            all.is_some(),
+            "the combined program over four events must exist"
+        );
+        let all = all.unwrap();
+        let ids = [
+            *events::Play::ID,
+            *events::Cast::ID,
+            *events::Attack::ID,
+            *events::DeclareBlocker::ID,
+        ];
+        for event in ids {
+            assert!(
+                all.rules.iter().any(|rule| {
+                    *rule.head.rel == "candidate"
+                        && rule.head.terms.first() == Some(&Term::Val(Value::Sym(event)))
+                }),
+                "combined program has no candidate rule for {event}"
+            );
+        }
+        let fragment = legality::CompiledCardRules {
+            event: ids[0],
+            rules: vec![Rule {
+                head: legality::DatalogLegality::holds_head(0).unwrap(),
+                body: vec![Literal::Pos(
+                    legality::DatalogLegality::candidate_for::<events::Play>().head,
+                )],
+            }],
+            holds_used: 1,
+            inputs: Vec::new(),
+        };
+        let mut four = legality::Ruleset::default();
+        for (index, event) in ids.into_iter().enumerate() {
+            let mut copied = fragment.clone();
+            copied.event = event;
+            let bits = u64::try_from(index).unwrap_or_default() + 1;
+            four.compile_source(bevy::prelude::Entity::from_bits(bits), copied);
+        }
+        let combined = four.program_for_all().unwrap();
+        for index in 0..ids.len() {
+            let name = legality::DatalogLegality::HOLDS_NAMES[index];
+            assert_eq!(
+                combined.rules.iter().filter(|rule| *rule.head.rel == name).count(),
+                1,
+                "{name} must occur once, not once per event"
+            );
+        }
         let full = legality::CompiledCardRules {
             event: *events::Play::ID,
             rules: vec![legality::DatalogLegality::candidate_for::<events::Play>()],

@@ -29,6 +29,11 @@ impl DatalogLegality {
         viewer: players::PlayerId,
     ) -> Result<Option<rules::Legality>, legality::TranslationError> {
     }
+    #[must_use]
+    pub fn build_all_program(
+        answers: &rules::Rules,
+    ) -> Result<frogmyr::Program, legality::TranslationError> {
+    }
 }
 
 #[atomic_delegates]

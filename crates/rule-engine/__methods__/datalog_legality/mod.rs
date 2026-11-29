@@ -1,4 +1,5 @@
 mod bind_legality_shape;
+mod build_all_program;
 mod build_program;
 mod burial_facts;
 mod candidate_for;
@@ -30,6 +31,7 @@ mod untranslated_waiver;
 mod visible_entities;
 mod waiver_rules;
 pub use bind_legality_shape::bind_legality_shape;
+pub use build_all_program::build_all_program;
 pub use build_program::build_program;
 pub use burial_facts::burial_facts;
 pub use candidate_for::candidate_for;

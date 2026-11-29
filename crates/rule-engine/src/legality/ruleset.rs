@@ -48,6 +48,8 @@ impl Ruleset {
 impl Ruleset {
     #[must_use]
     pub(crate) fn base_rules<E: Event>() -> Vec<frogmyr::Rule> {}
+    #[must_use]
+    pub(crate) fn program_for_all(&self) -> Option<frogmyr::Program> {}
 }
 
 impl Ruleset {
