@@ -13,6 +13,8 @@ use crate::zones;
 ///
 /// # See also
 ///
+/// 613.1e Layer 5: Color-changing effects are applied.
+///
 /// 613.1f Layer 6: Ability-adding effects, keyword counters, ability-removing effects, and
 /// effects that say an object can’t have an ability are applied.
 ///

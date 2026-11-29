@@ -144,6 +144,7 @@ pub fn r608_2_r608_2c_resolve(
                 effects::EffectKind::GainKeyword(keyword) => {
                     request_gain_keyword(&mut effect_messages, battlefield_target, keyword);
                 }
+                effects::EffectKind::BecomeColor(..) | effects::EffectKind::Conditional { .. } => {}
                 effects::EffectKind::WinTheGame => {
                     let winner = controller;
                     player_effects.p4().write(Attempt(events::WinGame { player: winner }));
@@ -151,7 +152,6 @@ pub fn r608_2_r608_2c_resolve(
                 effects::EffectKind::AdditionalPhase(phase) => {
                     request_additional_phase(&mut player_effects.p5(), controller, phase);
                 }
-                effects::EffectKind::Conditional { .. } => {}
             }
         }
     }

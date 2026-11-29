@@ -32,6 +32,9 @@ pub use blocking::Blocking;
 mod card_definition;
 pub use card_definition::CardDefinition;
 
+mod effective_colors;
+pub use effective_colors::EffectiveColors;
+
 mod controller;
 pub use controller::Controller;
 

@@ -15,7 +15,7 @@ pub use vocabulary::cards::{
 pub use vocabulary::cards::{CardId, CardName};
 pub use vocabulary::cards::{CardType, Color, InCombat, ManaSymbol, Supertype};
 pub use vocabulary::cards::{CurrentMarkers, CurrentMarkersItem};
-pub use vocabulary::cards::{EffectivePT, TriggeredAtStep, TriggeredEnters};
+pub use vocabulary::cards::{EffectiveColors, EffectivePT, TriggeredAtStep, TriggeredEnters};
 pub use vocabulary::cards::{artifact_creature, creature, instant, land, sorcery};
 
 pub use vocabulary::cards::{Cost, PowerToughness};

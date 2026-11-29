@@ -1,3 +1,4 @@
+use crate::cards;
 use crate::counters;
 use crate::effects;
 use crate::keywords;
@@ -25,6 +26,7 @@ pub enum EffectKind {
         toughness: i32,
     },
     GainKeyword(keywords::Keyword),
+    BecomeColor(Vec<cards::Color>),
     AdditionalPhase(turns::Phase),
     WinTheGame,
     Conditional {
@@ -39,6 +41,7 @@ pub enum Layered {
     ModifyPT { power: i32, toughness: i32 },
     GainKeyword(keywords::Keyword),
     LoseKeyword(keywords::Keyword),
+    BecomeColor(Vec<cards::Color>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

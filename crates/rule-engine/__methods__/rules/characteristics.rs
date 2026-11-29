@@ -15,6 +15,7 @@ pub fn characteristics(answers: &rules::Rules, entity: Entity) -> cards::Charact
             cards::Characteristics {
                 on_battlefield: true,
                 types: Vec::new(),
+                colors: Vec::new(),
                 power_toughness: None,
                 keywords: Vec::new(),
                 triggered_abilities: Vec::new(),

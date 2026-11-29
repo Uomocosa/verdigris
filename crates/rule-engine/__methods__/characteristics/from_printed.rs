@@ -7,6 +7,7 @@ pub fn from_printed(
     cards::Characteristics {
         on_battlefield,
         types: definition.type_line.types.clone(),
+        colors: definition.colors(),
         power_toughness: definition.power_toughness,
         keywords: definition.keywords().collect(),
         triggered_abilities: definition.triggered_abilities().cloned().collect(),
@@ -27,6 +28,7 @@ mod tests {
         let characteristics = from_printed(&bears, true);
         assert!(characteristics.on_battlefield);
         assert_eq!(characteristics.types, vec![cards::CardType::Creature]);
+        assert_eq!(characteristics.colors, vec![cards::Color::Green]);
         assert_eq!(characteristics.power_toughness, Some(pt!(2, 2)));
     }
 }

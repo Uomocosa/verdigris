@@ -2,8 +2,8 @@
 mod basic;
 
 pub use basic::card_text::{
-    additional_phase, counter, destroy, discard, draw, exile, gain, gain_life, get, lose_life,
-    mill, target, win_the_game,
+    additional_phase, become_color, counter, destroy, discard, draw, exile, gain, gain_life, get,
+    lose_life, mill, target, win_the_game,
 };
 pub use basic::enums::{Duration, EffectKind, Layered, Modification};
 pub use basic::filter_builders::{

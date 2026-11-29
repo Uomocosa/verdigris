@@ -10,6 +10,7 @@ use crate::keywords;
 pub struct Characteristics {
     pub on_battlefield: bool,
     pub types: Vec<cards::CardType>,
+    pub colors: Vec<cards::Color>,
     pub power_toughness: Option<cards::PowerToughness>,
     pub keywords: Vec<keywords::Keyword>,
     pub triggered_abilities: Vec<abilities::TriggeredAbility>,
@@ -78,6 +79,7 @@ mod tests {
         let characteristics = Characteristics::from_printed(&bears, true);
         assert!(characteristics.on_battlefield);
         assert_eq!(characteristics.types, vec![cards::CardType::Creature]);
+        assert_eq!(characteristics.colors, vec![cards::Color::Green]);
         assert_eq!(characteristics.power_toughness, Some(pt!(2, 2)));
         assert_eq!(characteristics.keywords, Vec::new());
         assert_eq!(characteristics.triggered_abilities, Vec::new());

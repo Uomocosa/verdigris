@@ -1,3 +1,4 @@
+use crate::cards;
 use crate::creature;
 use crate::effects;
 use crate::effects::traits::gets::Gets;
@@ -37,6 +38,10 @@ impl Target {
     pub fn get(self, got: impl Gets) -> effects::Effect { self.do_(effects::get(got)) }
     #[must_use]
     pub fn gain(self, kw: keywords::Keyword) -> effects::Effect { self.do_(effects::gain(kw)) }
+    #[must_use]
+    pub fn become_color(self, color: cards::Color) -> effects::Effect {
+        self.do_(effects::become_color(color))
+    }
 }
 
 impl Target {
@@ -55,6 +60,7 @@ impl Target {
 
 #[cfg(test)]
 mod tests {
+    use crate::cards;
     use crate::counters;
     use crate::creature;
     use crate::effects;
@@ -92,6 +98,18 @@ mod tests {
         ));
         assert_eq!(
             granted.target,
+            Some(Target {
+                count: 1,
+                filter: creature(),
+            })
+        );
+        let recoloured = effects::target(1, creature()).become_color(cards::Color::Blue);
+        assert_eq!(
+            recoloured.kind,
+            effects::EffectKind::BecomeColor(vec![cards::Color::Blue])
+        );
+        assert_eq!(
+            recoloured.target,
             Some(Target {
                 count: 1,
                 filter: creature(),
