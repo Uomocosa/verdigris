@@ -2,6 +2,8 @@ use crate::effects;
 use crate::events;
 use crate::legality;
 use crate::rules;
+use crate::zones;
+use frogmyr::Atom;
 use frogmyr::CmpOp;
 use frogmyr::Literal;
 use frogmyr::Term;
@@ -22,6 +24,7 @@ pub fn translate_pick_filter(
             Some(rules::ArgValue::Player(player)) => Some(*player),
             _ => None,
         };
+        let untranslatable = || legality::TranslationError::Untranslatable(condition.clone());
         match condition {
             rules::Condition::All(children) => {
                 let mut bodies = vec![Vec::new()];
@@ -58,17 +61,11 @@ pub fn translate_pick_filter(
                         },
                     )
                 } else {
-                    let Some(single) =
+                    let single =
                         legality::DatalogLegality::translate_subject_condition(inner, None, "C")?
-                    else {
-                        return Err(legality::TranslationError::Untranslatable(
-                            condition.clone(),
-                        ));
-                    };
+                            .ok_or_else(&untranslatable)?;
                     let [Literal::Pos(atom)] = single.as_slice() else {
-                        return Err(legality::TranslationError::Untranslatable(
-                            condition.clone(),
-                        ));
+                        return Err(untranslatable());
                     };
                     Ok(vec![vec![Literal::Neg(atom.clone())]])
                 }
@@ -83,17 +80,30 @@ pub fn translate_pick_filter(
                     )]])
                 },
             ),
+            rules::Condition::InZone(zone, reference) => ground(reference).map_or_else(
+                || Err(untranslatable()),
+                |holder| {
+                    Ok(vec![vec![Literal::Pos(Atom {
+                        rel: legality::DatalogLegality::IN_ZONE,
+                        terms: vec![
+                            Term::Var("C"),
+                            Term::Val(Value::Sym(match zone {
+                                zones::Zone::Library => "Library",
+                                zones::Zone::Hand => "Hand",
+                                zones::Zone::Battlefield => "Battlefield",
+                                zones::Zone::Graveyard => "Graveyard",
+                                zones::Zone::Exile => "Exile",
+                                zones::Zone::Stack => "Stack",
+                            })),
+                            Term::Val(Value::Entity(holder.to_bits())),
+                        ],
+                    })]])
+                },
+            ),
             rules::Condition::True => Ok(vec![Vec::new()]),
             _ => Ok(vec![
                 legality::DatalogLegality::translate_subject_condition(condition, None, "C")?
-                    .map_or_else(
-                        || {
-                            Err(legality::TranslationError::Untranslatable(
-                                condition.clone(),
-                            ))
-                        },
-                        Ok,
-                    )?,
+                    .map_or_else(|| Err(untranslatable()), Ok)?,
             ]),
         }
     }
@@ -108,6 +118,7 @@ mod tests {
     use crate::legality;
     use crate::rules;
     use crate::testing::*;
+    use crate::zones;
     use bevy::prelude::Entity;
     use frogmyr::Atom;
     use frogmyr::Literal;
@@ -118,9 +129,12 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let (mut game, _) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
         let context = events::AbilityContext {
             spell_or_ability: Entity::PLACEHOLDER,
+        };
+        let player_context = events::AbilityContext {
+            spell_or_ability: *p1,
         };
         game.read_rules(|answers, _| {
             assert_eq!(
@@ -153,6 +167,21 @@ mod tests {
                 Err(legality::TranslationError::Untranslatable(
                     rules::controlled_by(rules::Players::Opponents)
                 ))
+            );
+            assert_eq!(
+                translate_pick_filter(
+                    answers,
+                    &effects::Filter::from_in_zone(zones::Zone::Hand, rules::YOU),
+                    player_context
+                ),
+                Ok(vec![vec![Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::IN_ZONE,
+                    terms: vec![
+                        Term::Var("C"),
+                        Term::Val(Value::Sym("Hand")),
+                        Term::Val(Value::Entity(p1.id.to_bits())),
+                    ],
+                })]])
             );
         })
         .unwrap();

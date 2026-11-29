@@ -26,7 +26,9 @@ Ordering (the stack, replacement effects, triggers, layers) stays in the rule en
   each `pub fn <stem>() -> Vec<frogmyr::Rule>` is built with `frogmyr::rules![...]`. Today:
   Play (305.1/305.2/305.3, 8 restrictions), Cast (601.2a, 5), Attack (508.1a, 4),
   DeclareBlocker (509.1a, 3), BecomeTarget (601.2c, no base restrictions: only the
-  player-target candidate rule, since targets can be players without object facts).
+  player-target candidate rule, since targets can be players without object facts),
+  Discard (701.9a, no base restrictions: only the player-source candidate rule, since
+  the discard source is the affected player without an object fact).
   Keywords stay translated from `__keywords__/`; card text
   (Crucible, Leyline, must-attack/block grants) is compiled once into the `Ruleset`.
 - `legality::relations`: the one schema (`relations!`): state relations plus the unified
@@ -77,12 +79,14 @@ fails the test on the first disagreement.
 Pending `Pick` answers: `DatalogLegality::pick_candidates` answers `Candidates::Matching`
 with `CandidateCheck::None` from one pick-program evaluation over `project_facts`
 (`pick_candidate` facts plus a `pick_match` filter rule and a `pick/not-matching`
-`violates` rule), and `CandidateCheck::BecomeTarget` from the same evaluation plus the
+`violates` rule), `CandidateCheck::BecomeTarget` from the same evaluation plus the
 BecomeTarget base rules and the translated card restrictions (hexproof) compiled per
-pick pair with one shared `holds_N` budget; any other filter shape, an untranslatable
-BecomeTarget veto, or a `Discard` check is still answered by the Rust
+pick pair with one shared `holds_N` budget, and `CandidateCheck::Discard` from the
+same evaluation plus the Discard base rules and the translated card restrictions
+(cant-discard) compiled per pick pair the same way; any other filter shape or an
+untranslatable veto is still answered by the Rust
 `PickChoice::candidates` path (filters) or an explicit `TranslationError` (vetoes),
-never a silent wrong answer. Still open: `Discard` checks in Datalog, plus an oracle
+never a silent wrong answer. Still open: an oracle
 check of `pick_candidates` after every action. A pending `Pick` in `legal_actions` still
 yields `LegalActions::default()` because priority is suspended and the module has no
 access to `actions::PendingChoice`.

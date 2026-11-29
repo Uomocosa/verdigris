@@ -18,6 +18,8 @@ pub fn registry_base<E: Event>() -> Vec<Rule> {
         rules.extend(legality_rules::r509_1a_declare_blockers::r509_1a_declare_blockers());
     } else if E::ID == events::BecomeTarget::ID {
         rules.extend(legality_rules::r601_2c_become_target::r601_2c_become_target());
+    } else if E::ID == events::Discard::ID {
+        rules.extend(legality_rules::r701_9a_discard::r701_9a_discard());
     }
     rules
 }
@@ -47,6 +49,16 @@ mod tests {
         assert!(
             become_target.iter().any(|rule| *rule.head.rel == "candidate"),
             "player targets have player facts, not object facts"
+        );
+        let discard = registry_base::<events::Discard>();
+        assert_eq!(
+            discard.iter().filter(|rule| *rule.head.rel == "violates").count(),
+            events::Discard::restrictions().len(),
+            "Discard has no base restrictions, only the player-source candidate rule"
+        );
+        assert!(
+            discard.iter().any(|rule| *rule.head.rel == "candidate"),
+            "the discard source is a player, who has no object fact"
         );
     }
 }

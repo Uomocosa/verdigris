@@ -284,6 +284,16 @@ impl DatalogLegality {
         context: events::AbilityContext,
     ) -> Result<Vec<Vec<frogmyr::Literal>>, legality::TranslationError> {
     }
+    pub(crate) fn pick_check_rules<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        pick: &actions::PickChoice,
+        build: impl Fn(bevy::prelude::Entity) -> E,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        program_rules: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+    ) -> Result<(), legality::TranslationError> {
+    }
 }
 
 impl DatalogLegality {

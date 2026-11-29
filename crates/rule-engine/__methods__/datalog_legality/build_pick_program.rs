@@ -1,11 +1,9 @@
-use bevy::prelude::Entity;
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Rel;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::rules::traits::event::Event;
 
 use crate::actions;
 use crate::events;
@@ -47,73 +45,39 @@ pub fn build_pick_program(
             Literal::Neg(triple("pick_match")),
         ],
     });
+    let mut next_hold = 0;
     if *check == actions::CandidateCheck::BecomeTarget {
         rules.extend(legality::Ruleset::base_rules::<events::BecomeTarget>());
         let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
         let holder = rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY);
-        let candidate = legality::DatalogLegality::candidate_for::<events::BecomeTarget>().head;
-        let players = answers.players_in_game(rules::Players::All, None);
-        let mut listed: Vec<Entity> = answers.visible_entities(pick.player);
-        listed.extend(players.iter().map(|player| **player));
-        let mut written: Vec<rules::RestrictionId> = Vec::new();
-        let mut next_hold = 0;
-        for target in &listed {
-            let event = events::BecomeTarget {
-                target: *target,
+        legality::DatalogLegality::pick_check_rules(
+            answers,
+            pick,
+            |target| events::BecomeTarget {
+                target,
                 spell_or_ability: context.spell_or_ability,
-            };
-            let changes = legality::DatalogLegality::holder_changes(
-                answers,
-                &event,
-                rules::Target::event::<events::BecomeTarget>(),
-            );
-            if changes.iter().all(|change| match change {
-                rules::Change::Restrict { restriction, .. } => written.contains(&restriction.id),
-                _ => true,
-            }) {
-                continue;
-            }
-            legality::DatalogLegality::card_restriction_rules(
-                answers,
-                &event,
-                &candidate,
-                &card,
-                &holder,
-                *events::BecomeTarget::ID,
-                &mut rules,
-                &mut next_hold,
-            )?;
-            for change in &changes {
-                let rules::Change::Restrict { restriction, .. } = change else {
-                    continue;
-                };
-                if written.contains(&restriction.id) {
-                    continue;
-                }
-                if !rules.iter().any(|rule| {
-                    *rule.head.rel == *legality::DatalogLegality::VIOLATES
-                        && rule.head.terms.first()
-                            == Some(&Term::Val(Value::Sym(*events::BecomeTarget::ID)))
-                        && rule.head.terms.last() == Some(&Term::Val(Value::Sym(*restriction.id)))
-                }) {
-                    if legality::DatalogLegality::translatable_restriction(
-                        &event,
-                        restriction,
-                        &card,
-                        &holder,
-                        &candidate,
-                    ) {
-                        return Err(legality::TranslationError::TooManyConditions(
-                            legality::DatalogLegality::HOLDS_NAMES.len(),
-                        ));
-                    }
-                    return Err(legality::TranslationError::Untranslatable(
-                        restriction.condition.clone(),
-                    ));
-                }
-                written.push(restriction.id);
-            }
-        }
+            },
+            &card,
+            &holder,
+            &mut rules,
+            &mut next_hold,
+        )?;
+    } else if let actions::CandidateCheck::Discard { cause } = check {
+        rules.extend(legality::Ruleset::base_rules::<events::Discard>());
+        let card = rules::ArgRef::Arg(events::Discard::CARDS);
+        let holder = rules::ArgRef::Arg(events::Discard::CAUSE);
+        legality::DatalogLegality::pick_check_rules(
+            answers,
+            pick,
+            |target| events::Discard {
+                cards: vec![target],
+                cause: *cause,
+            },
+            &card,
+            &holder,
+            &mut rules,
+            &mut next_hold,
+        )?;
     }
     Ok(frogmyr::Program { rules }.canonical())
 }

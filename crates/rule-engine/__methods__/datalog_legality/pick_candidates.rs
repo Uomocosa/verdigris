@@ -18,9 +18,6 @@ pub fn pick_candidates(
     let actions::Candidates::Matching { check, .. } = &pick.among else {
         return Ok(pick.candidates(answers));
     };
-    if matches!(*check, actions::CandidateCheck::Discard { .. }) {
-        return Ok(pick.candidates(answers));
-    }
     let mut facts = legality::DatalogLegality::project_facts(answers, viewer);
     legality::DatalogLegality::pick_candidate_facts(answers, &mut facts, pick);
     let derived = legality::DatalogLegality::build_pick_program(answers, pick)?.evaluate(&facts)?;
@@ -50,6 +47,17 @@ pub fn pick_candidates(
         ) {
             reasons.push(rules::Why::NotMatching);
         }
+        let violated = |event: &'static str, id: rules::RestrictionId| {
+            derived.contains(
+                &legality::DatalogLegality::VIOLATES,
+                &[
+                    Value::Sym(event),
+                    Value::Entity(*candidate),
+                    Value::Entity(*source),
+                    Value::Sym(*id),
+                ],
+            )
+        };
         if *check == actions::CandidateCheck::BecomeTarget {
             let event = events::BecomeTarget {
                 target: Entity::from_bits(*candidate),
@@ -61,15 +69,26 @@ pub fn pick_candidates(
                 rules::Target::event::<events::BecomeTarget>(),
             ) {
                 if let rules::Change::Restrict { restriction, .. } = change
-                    && derived.contains(
-                        &legality::DatalogLegality::VIOLATES,
-                        &[
-                            Value::Sym(*events::BecomeTarget::ID),
-                            Value::Entity(*candidate),
-                            Value::Entity(*source),
-                            Value::Sym(*restriction.id),
-                        ],
-                    )
+                    && violated(*events::BecomeTarget::ID, restriction.id)
+                {
+                    reasons.push(rules::Why::Restriction(restriction.id));
+                }
+            }
+            if !answers.performs(&event) {
+                reasons.push(rules::Why::NotPerformable);
+            }
+        } else if let actions::CandidateCheck::Discard { cause } = check {
+            let event = events::Discard {
+                cards: vec![Entity::from_bits(*candidate)],
+                cause: *cause,
+            };
+            for change in legality::DatalogLegality::holder_changes(
+                answers,
+                &event,
+                rules::Target::event::<events::Discard>(),
+            ) {
+                if let rules::Change::Restrict { restriction, .. } = change
+                    && violated(*events::Discard::ID, restriction.id)
                 {
                     reasons.push(rules::Why::Restriction(restriction.id));
                 }
