@@ -25,6 +25,11 @@ stage, commit or run anything that changes files outside `.local-run/`.
 5. Read `crates/rule-engine/__methods__/rules_plugin/plugin_build.rs` (messages, `RuleSet`
    chain, registration) and two existing rule files close to your lane, with their tests.
 
+## 0b. Out of scope: legality
+
+Legality rules ("may this player do this, and if not, why?": play, cast, attack and block
+restrictions) belong to the `verdigris-datalog` branch (`docs/WORKFLOW.md`). Do not propose them.
+
 ## 1. Lane
 
 `$ARGUMENTS` picks where to look. Empty = whole CR (sections 1–7; skip 8 Multiplayer and

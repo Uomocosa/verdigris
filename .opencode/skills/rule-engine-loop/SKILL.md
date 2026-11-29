@@ -1,6 +1,6 @@
 ---
 name: rule-engine-loop
-description: verdigris loop — FREE_MODEL proposers over /propose-next-mtg-rules, rank, implement the next CR rules red-first with workers, gate, commit, push on the current branch, report. Follows loop-core. User-invoked only (/rule-engine-loop [--hours H] [--mode propose] [tier overrides] [extra notes]).
+description: verdigris-rule-engine loop (non-legality CR rules in crates/rule-engine/__rules__) — FREE_MODEL proposers over /propose-next-mtg-rules, rank, implement the next CR rules red-first with workers, gate, commit, push on the current branch, report. Follows loop-core. User-invoked only (/rule-engine-loop [--hours H] [--mode propose] [tier overrides] [extra notes]).
 disable-model-invocation: true
 ---
 
@@ -11,10 +11,22 @@ disable-model-invocation: true
 
 Request: $ARGUMENTS
 
-**Working directory.** The repo is `/home/uomocosa/Syncthing/[R] Rust/verdigris`, wherever the
-session started. Every shell call starts with `cd "/home/uomocosa/Syncthing/[R] Rust/verdigris" &&`;
-every relative path in this skill and its briefs (`.opencode/...`, `.local-run/...`, `just ...`)
-is relative to that root, and workers are launched from it.
+**Working directory.** The repo is `/home/uomocosa/Syncthing/[R] Rust/verdigris-rule-engine`,
+wherever the session started (usually `[R] Rust`). Every shell call starts with
+`cd "/home/uomocosa/Syncthing/[R] Rust/verdigris-rule-engine" &&`; every relative path in this
+skill and its briefs (`.opencode/...`, `.local-run/...`, `just ...`) is relative to that root, and
+workers are launched from it.
+
+**Branch check.** Before anything else, `git branch --show-current` must print
+`verdigris-rule-engine`. If it does not, stop and tell the user; never switch branches yourself.
+
+**Scope.** Read `docs/WORKFLOW.md`. This loop owns `crates/rule-engine/` except the legality paths
+(`__legality_rules__/`, `src/legality/`, `__methods__/datalog_legality/`), which belong to
+`verdigris-datalog`. Legality rules ("may this player do this?": play, cast, attack and block
+restrictions) are not picked. A legality bug found on the way becomes an ignored test
+(`#[ignore = "legality bug: <CR rule>, owned by verdigris-datalog"]`) listed in the report.
+Shared paths (`game`, `event-derive`, `vocabulary`, root files) only when an item needs them;
+list every shared file touched in the report.
 
 Run on your own from start to report. You and the workers may commit and push as you see fit,
 always on the current branch.
@@ -31,7 +43,8 @@ Implement one more CR rule (or finish a partly implemented one), red first
    Say so in plan.md. Gaps a previous report lists ("engine gaps found") are candidates too.
 1. Research: 5 FREE_MODEL lanes in parallel, `--agent plan`, prompt
    `/propose-next-mtg-rules <lane> --out <work dir>`; lanes `1xx-3xx`, `4xx-5xx`, `6xx`, `7xx`,
-   `partial` (rules already partly implemented). Plan agents cannot write files: when a lane
+   `partial` (rules already partly implemented); every lane prompt adds "non-legality rules only
+   (docs/WORKFLOW.md)". Plan agents cannot write files: when a lane
    ends, save its final message as `<lane>.md` yourself (last text part of its jsonl).
 2. Rank yourself into one table in `report.md`: CR, title, worker score, lane, decision
    (IMPLEMENT / DEFERRED / CANNOT TODAY / DROPPED) and the reason. Check each claim before you
@@ -69,6 +82,7 @@ Implement one more CR rule (or finish a partly implemented one), red first
 ## STOPS (in addition to loop-core)
 
 - A proposal with a made-up card, or a rule already covered → DROPPED, not a failure.
+- A legality rule (owned by `verdigris-datalog`) → DROPPED, reason "legality".
 - New card syntax is allowed; list every addition in the report for review.
 - A known CR mismatch (AGENTS.md rule 11): DONE only once it is in that rule file's `# Notes`;
   a mismatch that is cheap to fix is fixed in the same job chain. Known now: 510.1d's damage
