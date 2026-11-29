@@ -18,6 +18,7 @@ fn remove_all_from_combat(mut commands: Commands, in_combat: Query<Entity, cards
             cards::Attacking,
             cards::Blocking,
             cards::Blocked,
+            cards::BlockedBy,
             cards::HadFirstStrikeAsDamageBegan,
         )>();
     }

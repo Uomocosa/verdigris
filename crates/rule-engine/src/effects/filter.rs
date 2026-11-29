@@ -111,6 +111,12 @@ impl Filter {
     }
 
     #[must_use]
+    pub fn blocking_or_blocked_by(who: impl Into<rules::ArgRef>) -> Self {
+        let who = who.into();
+        Self(rules::points_to::<cards::Blocking>(who) | rules::points_to::<cards::BlockedBy>(who))
+    }
+
+    #[must_use]
     pub const fn has_keyword(id: keywords::KeywordId) -> Self {
         Self(rules::has_keyword(id))
     }

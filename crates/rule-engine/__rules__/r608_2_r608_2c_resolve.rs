@@ -154,7 +154,7 @@ pub fn r608_2_r608_2c_resolve(
                 effects::EffectKind::AdditionalPhase(phase) => {
                     request_additional_phase(&mut player_effects.p5(), controller, phase);
                 }
-                #[rustfmt::skip] effects::EffectKind::DestroyAllBlockingOrBlockedBySource => {}
+                #[rustfmt::skip] effects::EffectKind::DestroyAll(_) => {}
             }
         }
     }

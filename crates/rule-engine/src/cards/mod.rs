@@ -15,6 +15,9 @@ pub use basic::newtypes::{CardId, CardName};
 pub use basic::subtype_id::SubtypeId;
 pub use basic::type_aliases::InCombat;
 
+mod blocked_by;
+pub use blocked_by::BlockedBy;
+
 mod blocking;
 pub use blocking::Blocking;
 

@@ -15,3 +15,8 @@ pub const YOU: rules::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controll
 impl From<rules::ArgId> for ArgRef {
     fn from(id: rules::ArgId) -> Self { Self::Arg(id) }
 }
+
+#[rustfmt::skip]
+impl From<rules::This> for ArgRef {
+    fn from(_: rules::This) -> Self { Self::SourceOf(events::AbilityContext::SPELL_OR_ABILITY) }
+}

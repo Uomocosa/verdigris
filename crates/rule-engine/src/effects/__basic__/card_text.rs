@@ -14,9 +14,9 @@ pub fn destroy(target: impl Into<effects::Target>) -> effects::Effect {
 }
 
 #[must_use]
-pub const fn destroy_all_blocking_or_blocked() -> effects::Effect {
+pub fn destroy_all(filter: impl Into<effects::Filter>) -> effects::Effect {
     effects::Effect {
-        kind: effects::EffectKind::DestroyAllBlockingOrBlockedBySource,
+        kind: effects::EffectKind::DestroyAll(filter.into()),
         follow_ups: [None, None, None, None],
         target: None,
         affected: None,

@@ -92,6 +92,11 @@ pub fn attacking() -> effects::Filter {
 }
 
 #[must_use]
+pub fn blocking_or_blocked_by(who: impl Into<rules::ArgRef>) -> effects::Filter {
+    effects::Filter::blocking_or_blocked_by(who)
+}
+
+#[must_use]
 pub fn player() -> effects::Filter {
     effects::Filter::player()
 }

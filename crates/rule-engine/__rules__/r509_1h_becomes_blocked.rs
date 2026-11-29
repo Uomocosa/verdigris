@@ -1,4 +1,6 @@
-use bevy::prelude::{Commands, MessageReader};
+use std::collections::{BTreeMap, BTreeSet};
+
+use bevy::prelude::{Commands, Entity, MessageReader, Query};
 
 use crate::Did;
 use crate::cards;
@@ -12,9 +14,20 @@ use crate::events;
 pub fn r509_1h_becomes_blocked(
     mut declared: MessageReader<Did<events::DeclareBlocker>>,
     mut commands: Commands,
+    blocked_by: Query<&cards::BlockedBy>,
 ) {
-    for declared in declared.read() {
-        commands.entity(declared.attacker).insert(cards::Blocked);
+    let mut by_attacker: BTreeMap<Entity, BTreeSet<Entity>> = BTreeMap::new();
+    for declaration in declared.read() {
+        by_attacker.entry(declaration.attacker).or_default().insert(declaration.blocker);
+        commands.entity(declaration.attacker).insert(cards::Blocked);
+    }
+    for (attacker, mut blockers) in by_attacker {
+        if let Ok(existing) = blocked_by.get(attacker) {
+            blockers.extend(existing.blockers());
+        }
+        if let Some(relation) = cards::BlockedBy::from_blockers(blockers) {
+            commands.entity(attacker).insert(relation);
+        }
     }
 }
 
