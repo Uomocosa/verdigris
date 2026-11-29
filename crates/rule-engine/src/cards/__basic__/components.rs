@@ -34,5 +34,8 @@ pub struct OnBattlefield;
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SummoningSick;
 
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
+pub struct WorldSince(pub u64);
+
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Tapped;

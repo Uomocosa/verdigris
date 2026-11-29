@@ -4,7 +4,7 @@ mod basic;
 pub use basic::card_text::{artifact_creature, creature, instant, land, sorcery};
 pub use basic::components::{
     Attacking, Blocked, Creature, EffectivePT, HadFirstStrikeAsDamageBegan, OnBattlefield,
-    SummoningSick, Tapped, Token, TriggeredAtStep, TriggeredEnters,
+    SummoningSick, Tapped, Token, TriggeredAtStep, TriggeredEnters, WorldSince,
 };
 pub use basic::constants::{
     ANGEL, AURA, FOREST, HUMAN, ISLAND, MONK, MOUNTAIN, PLAINS, SPIRIT, SWAMP, WIZARD,

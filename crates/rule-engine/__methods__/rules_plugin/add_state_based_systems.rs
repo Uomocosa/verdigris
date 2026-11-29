@@ -25,6 +25,7 @@ pub fn add_state_based_systems(app: &mut App) {
                     comprehensive_rules::r704_5h_deathtouch_damage::r704_5h_deathtouch_damage,
                     comprehensive_rules::r704_5q_counter_cancellation::r704_5q_counter_cancellation(),
                     comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule(),
+                    comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule,
                     Attempt::<events::Destroy>::resolved_by(
                         comprehensive_rules::r701_8a_destroy::r701_8a_destroy,
                     ),
@@ -100,7 +101,7 @@ mod tests {
         assert_eq!(app.get_schedule(Update).map(Schedule::systems_len), Some(9));
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
-            Some(34)
+            Some(35)
         );
     }
 }

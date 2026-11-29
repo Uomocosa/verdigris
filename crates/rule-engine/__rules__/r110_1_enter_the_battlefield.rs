@@ -1,10 +1,11 @@
 use crate::events;
-use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query};
+use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::BATTLEFIELD;
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
+use crate::effects;
 use crate::zones;
 
 type EnteringPermanent<'w, 's> = Query<
@@ -28,7 +29,9 @@ pub fn r110_1_enter_the_battlefield(
     mut commands: Commands,
     permanents: EnteringPermanent<'_, '_>,
     zones: zones::ZoneLookup,
+    mut timestamp: ResMut<effects::Timestamp>,
 ) {
+    let world_since = cards::WorldSince(timestamp.advance());
     for event in entering.read() {
         let Ok((definition, controller, owner, has_token, enchanting)) =
             permanents.get(event.permanent)
@@ -43,6 +46,7 @@ pub fn r110_1_enter_the_battlefield(
                 zones::InZone(battlefield),
                 *controller,
                 cards::SummoningSick,
+                world_since,
             ));
             entered.write(Did(events::EnterTheBattlefield {
                 permanent: event.permanent,
@@ -57,7 +61,7 @@ pub fn r110_1_enter_the_battlefield(
             None,
             battlefield,
         );
-        commands.entity(moved).insert((*controller, cards::SummoningSick));
+        commands.entity(moved).insert((*controller, cards::SummoningSick, world_since));
         if let Some(enchanting) = enchanting {
             commands.entity(moved).insert(*enchanting);
         }

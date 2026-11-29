@@ -12,6 +12,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::CARESS_OF_PHYREXIA,
     testing::CHILD_OF_NIGHT,
     testing::CHUB_TOAD,
+    testing::CONCORDANT_CROSSROADS,
     testing::CRUCIBLE_OF_WORLDS,
     testing::DAUTHI_MARAUDER,
     testing::DARKSTEEL_MYR,
