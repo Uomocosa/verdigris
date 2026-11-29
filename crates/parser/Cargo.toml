@@ -9,3 +9,12 @@ description = "Oracle text to CardDefinition parser"
 workspace = true
 
 [dependencies]
+atomic-delegate-macros.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+thiserror.workspace = true
+vocabulary = { path = "../vocabulary" }
+winnow.workspace = true
+
+[dev-dependencies]
+vocabulary = { path = "../vocabulary", features = ["testing"] }

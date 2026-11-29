@@ -1,0 +1,54 @@
+use verdigris_parser::OracleCard;
+use vocabulary::testing;
+
+const GREEN: &[testing::ReferenceCard; 7] = &[
+    testing::GRIZZLY_BEARS,
+    testing::WALKING_CORPSE,
+    testing::WATCHWOLF,
+    testing::ISAMARU_HOUND_OF_KONDA,
+    testing::FOREST,
+    testing::MOUNTAIN,
+    testing::TUNDRA,
+];
+
+fn reference_by_name(name: &str) -> Option<testing::ReferenceCard> {
+    testing::REFERENCE_CARDS.iter().find(|card| card.name == name).copied()
+}
+
+#[test]
+fn green_cards_parse_equal_to_their_references() {
+    let json = include_str!("data/oracle_fixture_cards.json");
+    let cards = OracleCard::load_oracle_cards(json).expect("the fixture file loads");
+    assert_eq!(cards.len(), 64);
+    for wanted in GREEN {
+        let card = cards
+            .iter()
+            .find(|card| card.name == wanted.name)
+            .unwrap_or_else(|| panic!("fixture has {}", wanted.name));
+        let definition =
+            card.parse_card().unwrap_or_else(|error| panic!("{} parses: {error}", wanted.name));
+        assert_eq!(definition, (wanted.definition)(), "{}", wanted.name);
+    }
+}
+
+#[test]
+fn oracle_coverage_report() {
+    let json = include_str!("data/oracle_fixture_cards.json");
+    let cards = OracleCard::load_oracle_cards(json).expect("the fixture file loads");
+    for card in &cards {
+        let green = GREEN.iter().any(|wanted| wanted.name == card.name);
+        match card.parse_card() {
+            Ok(definition) => {
+                let marker = if green { "GREEN" } else { "red" };
+                match reference_by_name(&card.name) {
+                    Some(reference) if definition == (reference.definition)() => {
+                        println!("{marker} equal: {}", card.name);
+                    }
+                    Some(_) => println!("{marker} DIFFERS: {}", card.name),
+                    None => println!("{marker} parsed (no reference): {}", card.name),
+                }
+            }
+            Err(error) => println!("red error: {}: {error}", card.name),
+        }
+    }
+}

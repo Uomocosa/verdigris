@@ -5,6 +5,7 @@
 # or exemption.
 
 [lele.project]
+e2e_test_dirs = ["crates/parser/tests"]
 
 [[lele.project.boundary]]
 name       = "rule-engine is headless"
