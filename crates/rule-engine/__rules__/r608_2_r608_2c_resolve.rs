@@ -16,11 +16,12 @@ use crate::stack;
 use crate::turns;
 use crate::zones;
 
-type EffectMessageWriters<'a, 'b, 'c, 'd> = (
+type EffectMessageWriters<'a, 'b, 'c, 'd, 'e> = (
     MessageWriter<'a, effects::PowerToughnessModified>,
     MessageWriter<'b, effects::KeywordGranted>,
-    MessageWriter<'c, Attempt<events::Mill>>,
-    MessageWriter<'d, Attempt<events::Create>>,
+    MessageWriter<'c, effects::ColorChanged>,
+    MessageWriter<'d, Attempt<events::Mill>>,
+    MessageWriter<'e, Attempt<events::Create>>,
 );
 
 type PlayerEffectWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g> = (
@@ -52,7 +53,7 @@ pub fn r608_2_r608_2c_resolve(
     mut exiles: MessageWriter<Attempt<events::Exile>>,
     mut commands: Commands,
     mut player_effects: ParamSet<PlayerEffectWriters<'_, '_, '_, '_, '_, '_, '_>>,
-    mut effect_messages: ParamSet<EffectMessageWriters<'_, '_, '_, '_>>,
+    mut effect_messages: ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_>>,
     lookups: stack::ResolutionLookups<'_, '_>,
     answers: rules::Rules,
 ) {
@@ -89,7 +90,6 @@ pub fn r608_2_r608_2c_resolve(
                 effects::EffectKind::Destroy => {
                     request_destroy(&mut destructions, battlefield_target);
                 }
-                #[rustfmt::skip]
                 effects::EffectKind::Exile => {
                     request_exile(&mut exiles, &lookups, spell, chosen_target);
                 }
@@ -99,7 +99,7 @@ pub fn r608_2_r608_2c_resolve(
                 effects::EffectKind::CreateTokens { count, definition } => {
                     request_tokens(
                         &mut commands,
-                        &mut effect_messages.p3(),
+                        &mut effect_messages.p4(),
                         controller,
                         count,
                         definition,
@@ -110,7 +110,7 @@ pub fn r608_2_r608_2c_resolve(
                 }
                 effects::EffectKind::Mill(count) => {
                     request_mills(
-                        &mut effect_messages.p2(),
+                        &mut effect_messages.p3(),
                         &player_targets,
                         controller,
                         count,
@@ -144,10 +144,12 @@ pub fn r608_2_r608_2c_resolve(
                 effects::EffectKind::GainKeyword(keyword) => {
                     request_gain_keyword(&mut effect_messages, battlefield_target, keyword);
                 }
-                effects::EffectKind::BecomeColor(..) | effects::EffectKind::Conditional { .. } => {}
+                effects::EffectKind::BecomeColor(colors) => {
+                    request_color_change(&mut effect_messages, battlefield_target, colors);
+                }
+                effects::EffectKind::Conditional { .. } => {}
                 effects::EffectKind::WinTheGame => {
-                    let winner = controller;
-                    player_effects.p4().write(Attempt(events::WinGame { player: winner }));
+                    player_effects.p4().write(Attempt(events::WinGame { player: controller }));
                 }
                 effects::EffectKind::AdditionalPhase(phase) => {
                     request_additional_phase(&mut player_effects.p5(), controller, phase);
@@ -273,7 +275,7 @@ fn request_exile(
 }
 
 fn request_modify_power_toughness(
-    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_>>,
+    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_>>,
     target: Option<Entity>,
     power: i32,
     toughness: i32,
@@ -288,12 +290,22 @@ fn request_modify_power_toughness(
 }
 
 fn request_gain_keyword(
-    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_>>,
+    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_>>,
     target: Option<Entity>,
     keyword: keywords::Keyword,
 ) {
     if let Some(target) = target {
         effect_messages.p1().write(effects::KeywordGranted { target, keyword });
+    }
+}
+
+fn request_color_change(
+    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_>>,
+    target: Option<Entity>,
+    colors: Vec<cards::Color>,
+) {
+    if let Some(target) = target {
+        effect_messages.p2().write(effects::ColorChanged { target, colors });
     }
 }
 

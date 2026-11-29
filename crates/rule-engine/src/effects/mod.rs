@@ -3,7 +3,7 @@ mod basic;
 
 pub use basic::card_text::creates;
 pub use basic::components::{ContinuousEffect, SourceTimestamp};
-pub use basic::messages::{KeywordGranted, PowerToughnessModified};
+pub use basic::messages::{ColorChanged, KeywordGranted, PowerToughnessModified};
 pub use vocabulary::effects::{DealsDamage, Duration, Effect, Layered, Target};
 pub use vocabulary::effects::{
     EffectKind, Filter, Modification, additional_phase, another_creature, any_target, counter,
