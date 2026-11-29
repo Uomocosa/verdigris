@@ -14,6 +14,7 @@ impl DealsDamage {
             follow_ups: [None, None, None, None],
             target: Some(target.into()),
             affected: None,
+            duration: effects::Duration::UntilEndOfTurn,
         }
     }
 }

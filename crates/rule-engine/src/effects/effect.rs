@@ -9,6 +9,7 @@ pub struct Effect {
     pub follow_ups: [Option<effects::EffectKind>; 4],
     pub target: Option<effects::Target>,
     pub affected: Option<rules::Subject>,
+    pub duration: effects::Duration,
 }
 
 impl std::ops::BitAnd for Effect {
@@ -20,6 +21,7 @@ impl std::ops::BitAnd for Effect {
             follow_ups,
             target,
             affected,
+            duration,
         } = self;
         match follow_ups {
             [None, second, third, fourth] => Self {
@@ -27,24 +29,28 @@ impl std::ops::BitAnd for Effect {
                 follow_ups: [Some(next.kind), second, third, fourth],
                 target,
                 affected,
+                duration,
             },
             [first, None, third, fourth] => Self {
                 kind,
                 follow_ups: [first, Some(next.kind), third, fourth],
                 target,
                 affected,
+                duration,
             },
             [first, second, None, fourth] => Self {
                 kind,
                 follow_ups: [first, second, Some(next.kind), fourth],
                 target,
                 affected,
+                duration,
             },
             [first, second, third, None] => Self {
                 kind,
                 follow_ups: [first, second, third, Some(next.kind)],
                 target,
                 affected,
+                duration,
             },
             _ => {
                 Self::assert_chain_has_room(&follow_ups);
@@ -53,6 +59,7 @@ impl std::ops::BitAnd for Effect {
                     follow_ups,
                     target,
                     affected,
+                    duration,
                 }
             }
         }
@@ -63,6 +70,9 @@ impl std::ops::BitAnd for Effect {
 impl Effect {
     #[must_use]
     pub fn to(self, target: impl Into<effects::Target>) -> Self {}
+
+    #[must_use]
+    pub fn until_end_of_combat(self) -> Self {}
 }
 
 impl Effect {

@@ -18,7 +18,7 @@ use crate::stack;
 /// and `r603_4_intervening_if` queues it when that step begins. This rule announces a generic
 /// `destroy all <filter>` effect for every object matching the filter; `r701_8a_destroy` performs
 /// each `Destroy` through the normal event pipeline. The second sentence (“until end of combat”
-/// expiry) is not implemented here.
+/// expiry) is implemented by `r500_5`.
 pub fn r511_2_at_end_of_combat_triggers(
     mut resolutions: MessageReader<stack::Resolution>,
     mut destructions: MessageWriter<Attempt<events::Destroy>>,

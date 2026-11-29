@@ -34,7 +34,7 @@ pub fn r611_2a_continuous_effects(
                 power: modification.power,
                 toughness: modification.toughness,
             }),
-            until: effects::Duration::UntilEndOfTurn,
+            until: modification.duration,
             timestamp: timestamp.advance(),
         });
     }

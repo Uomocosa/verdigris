@@ -21,18 +21,6 @@ use crate::turns;
 ///
 /// 508.3f An ability that reads “Whenever [a creature] attacks and isn’t blocked, . . .” triggers
 /// during the declare blockers step, not the declare attackers step. See rule 509.3g.
-///
-/// # Notes
-///
-/// 500.5. Effects that last “until end of combat” expire at the end of the combat phase, not at the
-/// beginning of the end of combat step.
-///
-/// Murk Dwellers' fixture uses the existing `THIS.get(pt!(+2, +0))` syntax, which creates a
-/// continuous effect with `Duration::UntilEndOfTurn` (`r611_2a`): it expires at end of turn for
-/// now. Expressing “until end of combat” would need a `Duration::UntilEndOfCombat` variant carried
-/// through the shared `PowerToughnessModified` message and every producer; expiry itself is CR
-/// 500.5 and belongs to job 4b. A creature that became blocked and lost all its blockers still
-/// keeps `cards::Blocked`, so it does not trigger here.
 pub fn r509_3g_attacks_and_isnt_blocked(
     mut actions: MessageReader<actions::PlayerAction>,
     mut queue: ResMut<stack::TriggerQueue>,

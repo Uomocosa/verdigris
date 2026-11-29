@@ -142,6 +142,7 @@ pub fn r608_2_r608_2c_resolve(
                         battlefield_target,
                         power,
                         toughness,
+                        effect.duration,
                     );
                 }
                 effects::EffectKind::GainKeyword(keyword) => {
@@ -268,12 +269,14 @@ fn request_modify_power_toughness(
     target: Option<Entity>,
     power: i32,
     toughness: i32,
+    duration: effects::Duration,
 ) {
     if let Some(target) = target {
         effect_messages.p0().write(effects::PowerToughnessModified {
             target,
             power,
             toughness,
+            duration,
         });
     }
 }

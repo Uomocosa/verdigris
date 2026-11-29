@@ -1,5 +1,6 @@
 use bevy::prelude::{Entity, Message};
 
+use crate::effects;
 use crate::keywords;
 use crate::players;
 
@@ -8,6 +9,7 @@ pub struct PowerToughnessModified {
     pub target: Entity,
     pub power: i32,
     pub toughness: i32,
+    pub duration: effects::Duration,
 }
 
 #[derive(Message, Debug, Clone, PartialEq, Eq)]

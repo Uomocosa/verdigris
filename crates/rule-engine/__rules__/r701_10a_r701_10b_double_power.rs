@@ -44,6 +44,7 @@ pub fn r701_10a_r701_10b_double_power(
             target: doubled,
             power: pt.power,
             toughness: 0,
+            duration: effects::Duration::UntilEndOfTurn,
         };
         modifications.write(doubled_power);
     }

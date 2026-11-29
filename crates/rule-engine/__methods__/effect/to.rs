@@ -23,6 +23,7 @@ mod tests {
             follow_ups: [None, None, None, None],
             target: None,
             affected: None,
+            duration: effects::Duration::UntilEndOfTurn,
         };
         let effect = to(untargeted, effects::target(1, any_target()));
         assert_eq!(effect.kind, effects::EffectKind::Damage(3));

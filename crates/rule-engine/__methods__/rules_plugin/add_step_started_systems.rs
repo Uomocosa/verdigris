@@ -43,6 +43,7 @@ pub fn add_step_started_systems(app: &mut App) {
                 .chain(),
             comprehensive_rules::r506_4_leaves_the_battlefield::r506_4_leaves_the_battlefield,
             comprehensive_rules::r511_3_end_of_combat_ends::r511_3_end_of_combat_ends(),
+            comprehensive_rules::r500_5_until_end_of_combat::r500_5_until_end_of_combat(),
         )
             .in_set(RuleSet::StepStarted),
     );
@@ -70,7 +71,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(17)
+            Some(18)
         );
     }
 }

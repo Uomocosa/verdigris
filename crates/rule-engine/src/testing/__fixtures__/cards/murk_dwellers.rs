@@ -5,7 +5,7 @@ pub const MURK_DWELLERS: Card = Card {
     definition: || {
         card! {
             cards::creature("Murk Dwellers", cost![3, B], pt!(2, 2));
-            whenever(THIS.attacks_and_isnt_blocked(), THIS.get(pt!(+2, +0))),
+            whenever(THIS.attacks_and_isnt_blocked(), THIS.get(pt!(+2, +0)).until_end_of_combat()),
         }
     },
 };
