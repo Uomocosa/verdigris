@@ -45,17 +45,17 @@ impl DatalogLegality {
         viewer: players::PlayerId,
     ) -> Result<Vec<(Entity, rules::Legality)>, legality::TranslationError> {
     }
-    pub fn legality_or_illegal<E: vocabulary::rules::traits::event::Event>(
+}
+
+#[atomic_delegates]
+impl DatalogLegality {
+    pub(crate) fn legality_or_illegal<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
         event: &E,
         viewer: players::PlayerId,
         failure: &mut legality::LegalityFailure,
     ) -> Option<rules::Legality> {
     }
-}
-
-#[atomic_delegates]
-impl DatalogLegality {
     #[must_use]
     pub(crate) fn build_all_program(
         answers: &rules::Rules,
