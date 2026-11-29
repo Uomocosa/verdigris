@@ -11,6 +11,7 @@ pub mod bevy_systems;
 mod basic;
 
 pub use basic::enums::SourceScope;
+pub use basic::resources::LegalityFailure;
 pub use basic::structs::CompiledCardRules;
 pub use candidate::Candidate;
 pub use datalog_legality::DatalogLegality;
