@@ -89,17 +89,18 @@ mod tests {
     use crate::testing::P1;
     use crate::testing::P2;
     use crate::testing::TEST_BATTLE_FERVOR;
+    use crate::testing::TestResult;
     use vocabulary::rules::traits::event::Event;
 
     use super::waiver_rules;
     use crate::testing;
 
     #[test]
-    fn test_usage() {
+    fn test_usage() -> TestResult {
         let (mut game, [p1, _p2]) =
             MockGame::new([P1.battlefield([TEST_BATTLE_FERVOR, GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
-        game.pass_priority();
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let event = events::Attack { attacker: *bears };
             let mut added = Vec::new();
@@ -129,5 +130,6 @@ mod tests {
             );
         })
         .unwrap();
+        Ok(())
     }
 }

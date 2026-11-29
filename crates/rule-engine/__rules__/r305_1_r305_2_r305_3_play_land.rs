@@ -131,7 +131,7 @@ mod tests {
 
         game.play([p1.play_land(forest_1)])?;
         game.assert_legal_actions_agree()?;
-        game.act(p1, actions::Action::Play(forest_2.into()));
+        game.act(p1, actions::Action::Play(forest_2.into()))?;
 
         assert!(game.moved(forest_1).to(BATTLEFIELD).of(p1));
         assert_eq!(
@@ -141,7 +141,7 @@ mod tests {
             })
         );
         assert!(game.card(forest_2).is_in(HAND).of(p1));
-        game.act(p1, actions::Action::Play(forest_1.into()));
+        game.act(p1, actions::Action::Play(forest_1.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -206,7 +206,7 @@ mod tests {
         game.play([p1.play_land(forest_1)])?;
         game.play([p1.play_land(forest_2)])?;
         game.play([p1.play_land(forest_3)])?;
-        game.act(p1, actions::Action::Play(forest_4.into()));
+        game.act(p1, actions::Action::Play(forest_4.into()))?;
 
         assert!(game.moved(forest_1).to(BATTLEFIELD).of(p1));
         assert!(game.moved(forest_2).to(BATTLEFIELD).of(p1));
@@ -229,7 +229,7 @@ mod tests {
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
         game.play([p2.pass_priority()])?;
 
-        game.act(p1, actions::Action::Play(forest.into()));
+        game.act(p1, actions::Action::Play(forest.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -278,7 +278,7 @@ mod tests {
         assert!(game.moved(forest).to(GRAVEYARD).of(p1));
 
         let [forest_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(FOREST)?;
-        game.act(p1, actions::Action::Play(forest_buried.into()));
+        game.act(p1, actions::Action::Play(forest_buried.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -307,7 +307,7 @@ mod tests {
         assert!(game.moved(forest).to(GRAVEYARD).of(p2));
 
         let [forest_buried] = game.player(p2).cards_in(GRAVEYARD).exactly::<1>(FOREST)?;
-        game.act(p1, actions::Action::Play(forest_buried.into()));
+        game.act(p1, actions::Action::Play(forest_buried.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -338,7 +338,7 @@ mod tests {
         game.play([p1.end_turn(), p2.end_turn()])?;
         assert!(game.moved(forest).to(GRAVEYARD).of(p1));
 
-        game.act(p1, actions::Action::Play(forest_buried.into()));
+        game.act(p1, actions::Action::Play(forest_buried.into()))?;
 
         assert_eq!(
             game.last_rejection(),

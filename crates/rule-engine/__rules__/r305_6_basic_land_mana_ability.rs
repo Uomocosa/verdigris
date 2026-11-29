@@ -135,7 +135,7 @@ mod tests {
                 source: forest.into(),
                 produces: cards::ManaType::from(cards::Color::Green),
             },
-        );
+        )?;
 
         game.act(
             p1,
@@ -143,7 +143,7 @@ mod tests {
                 source: forest.into(),
                 produces: cards::ManaType::from(cards::Color::Green),
             },
-        );
+        )?;
 
         assert_eq!(game.mana_pool(p1), mana![G]);
         assert_eq!(
@@ -166,7 +166,7 @@ mod tests {
                 source: forest.into(),
                 produces: cards::ManaType::from(cards::Color::White),
             },
-        );
+        )?;
 
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         assert!(!game.is_tapped(forest));
@@ -219,14 +219,14 @@ mod tests {
                 source: tundra.into(),
                 produces: cards::ManaType::from(cards::Color::White),
             },
-        );
+        )?;
         game.act(
             p1,
             actions::Action::ActivateManaAbility {
                 source: tundra.into(),
                 produces: cards::ManaType::from(cards::Color::Blue),
             },
-        );
+        )?;
 
         assert_eq!(game.mana_pool(p1), mana![W]);
         assert_eq!(

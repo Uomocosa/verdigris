@@ -121,6 +121,7 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TestResult;
     use crate::testing::WIND_DRAKE;
     use frogmyr::Facts;
     use frogmyr::Term;
@@ -129,12 +130,12 @@ mod tests {
     use super::entity_facts;
 
     #[test]
-    fn test_usage() {
+    fn test_usage() -> TestResult {
         let (mut game, [p1, _p2]) =
             MockGame::new([P1.hand([FOREST]).battlefield([WIND_DRAKE]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
         let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE).unwrap();
-        game.pass_priority();
+        game.pass_priority()?;
         let _ = game.read_rules(|answers, _legal| {
             let mut drake_facts = Facts::default();
             entity_facts(answers, &mut drake_facts, *drake);
@@ -199,5 +200,6 @@ mod tests {
                 Vec::<&Vec<Value>>::new()
             );
         });
+        Ok(())
     }
 }

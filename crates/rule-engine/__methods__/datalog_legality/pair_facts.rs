@@ -73,6 +73,7 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TestResult;
     use frogmyr::Facts;
     use frogmyr::Term;
     use frogmyr::Value;
@@ -81,10 +82,10 @@ mod tests {
     use super::pair_facts;
 
     #[test]
-    fn test_usage() {
+    fn test_usage() -> TestResult {
         let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
-        game.pass_priority();
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
             pair_facts(answers, &mut facts, *forest, players::PlayerId(*p1));
@@ -105,13 +106,14 @@ mod tests {
             assert_eq!(waived, expected);
         })
         .unwrap();
+        Ok(())
     }
 
     #[test]
-    fn waived_facts_carry_the_full_event_id() {
+    fn waived_facts_carry_the_full_event_id() -> TestResult {
         let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
-        game.pass_priority();
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
             pair_facts(answers, &mut facts, *forest, players::PlayerId(*p1));
@@ -132,5 +134,6 @@ mod tests {
             }
         })
         .unwrap();
+        Ok(())
     }
 }

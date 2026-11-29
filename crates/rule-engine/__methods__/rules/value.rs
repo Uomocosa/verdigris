@@ -47,12 +47,12 @@ mod tests {
     }
 
     #[test]
-    fn fold_applies_increase_and_no_maximum_over_defaults() {
+    fn fold_applies_increase_and_no_maximum_over_defaults() -> TestResult {
         let (mut game, [p1, _]) = MockGame::new([
             P1.battlefield([AZUSA_LOST_BUT_SEEKING, RELIQUARY_TOWER]),
             P2,
         ]);
-        game.pass_priority();
+        game.pass_priority()?;
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
@@ -66,5 +66,6 @@ mod tests {
                 );
             })
             .unwrap();
+        Ok(())
     }
 }

@@ -23,6 +23,18 @@ pub enum PlayError {
     Stalled,
 }
 
+impl From<testing::TestError> for PlayError {
+    fn from(error: testing::TestError) -> Self {
+        match error {
+            testing::TestError::OracleDisagreement(disagreement) => {
+                Self::OracleDisagreement(disagreement)
+            }
+            testing::TestError::Play(error) => error,
+            testing::TestError::Cards(error) => Self::OracleDisagreement(error.to_string()),
+        }
+    }
+}
+
 impl PlayError {
     #[must_use]
     pub const fn rejection(&self) -> Option<&actions::Rejected> {

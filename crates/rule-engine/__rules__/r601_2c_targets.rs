@@ -311,7 +311,7 @@ mod tests {
             })
             .unwrap();
 
-        game.act(p1, actions::Action::Choose(vec![bears.into()]));
+        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::InvalidChoice {

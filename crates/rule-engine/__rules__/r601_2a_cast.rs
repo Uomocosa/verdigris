@@ -96,7 +96,7 @@ mod tests {
         game.play([p1.cast(bolt_1).targeting(p2)])?;
         assert!(game.stack().has(LIGHTNING_BOLT));
         game.play([p1.pass_priority(), p2.pass_priority()])?;
-        game.act(p1, actions::Action::Cast(bolt_2.into()));
+        game.act(p1, actions::Action::Cast(bolt_2.into()))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotCast {
@@ -152,7 +152,7 @@ mod tests {
         let (mut game, [p1, ..]) = MockGame::new([P1.hand([FOREST]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
 
-        game.act(p1, actions::Action::Cast(forest.into()));
+        game.act(p1, actions::Action::Cast(forest.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -172,7 +172,7 @@ mod tests {
             .players([P1.hand([DIVINATION]).mana_pool(mana![2, U]), P2]);
         let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION)?;
 
-        game.act(p1, actions::Action::Cast(divination.into()));
+        game.act(p1, actions::Action::Cast(divination.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -248,7 +248,7 @@ mod tests {
         let [divination] = game.player(p2).cards_in(HAND).exactly::<1>(DIVINATION)?;
 
         game.play([p1.pass_priority()])?;
-        game.act(p2, actions::Action::Cast(divination.into()));
+        game.act(p2, actions::Action::Cast(divination.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -267,7 +267,7 @@ mod tests {
             MockGame::new([P1.battlefield([LEYLINE_OF_ANTICIPATION]).hand([FOREST]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
 
-        game.act(p1, actions::Action::Cast(forest.into()));
+        game.act(p1, actions::Action::Cast(forest.into()))?;
 
         assert_eq!(
             game.last_rejection(),

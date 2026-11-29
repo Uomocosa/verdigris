@@ -100,7 +100,7 @@ mod tests {
             p2.pass_to(turns::Step::DeclareAttackers),
         ])?;
 
-        game.act(p1, actions::Action::DeclareAttackers(vec![marauder.into()]));
+        game.act(p1, actions::Action::DeclareAttackers(vec![marauder.into()]))?;
 
         assert_eq!(
             game.last_rejection(),

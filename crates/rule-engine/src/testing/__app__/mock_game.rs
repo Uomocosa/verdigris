@@ -107,12 +107,12 @@ impl MockGame {
         }
     }
 
-    pub fn pass_priority(&mut self) {
+    pub fn pass_priority(&mut self) -> testing::TestResult {
         let player = self.priority().holder.unwrap_or_else(|| self.turn().active);
-        self.act(*player, actions::Action::PassPriority);
+        self.act(*player, actions::Action::PassPriority)
     }
 
-    pub fn pass_priority_all(&mut self) {
+    pub fn pass_priority_all(&mut self) -> testing::TestResult {
         let remaining = self
             .players
             .iter()
@@ -122,8 +122,9 @@ impl MockGame {
             })
             .count();
         for _ in 0..remaining {
-            self.pass_priority();
+            self.pass_priority()?;
         }
+        Ok(())
     }
 }
 
@@ -132,7 +133,12 @@ impl MockGame {
     #[must_use]
     pub fn p(&self, seat: usize) -> testing::TestPlayer {}
 
-    pub fn act(&mut self, player: impl Into<Entity>, action: actions::Action) {}
+    pub fn act(
+        &mut self,
+        player: impl Into<Entity>,
+        action: actions::Action,
+    ) -> testing::TestResult {
+    }
 
     #[must_use]
     pub fn stack(&self) -> testing::CardsInZone {}
@@ -192,8 +198,6 @@ impl MockGame {
     pub(crate) fn rejection_count(&self) -> usize {}
 
     pub(crate) fn check_pick_previews(&mut self, disagreements: &mut Vec<String>) {}
-
-    pub(crate) fn propagate_datalog_disagreement(&mut self) -> Result<(), testing::PlayError> {}
 }
 
 impl MockGame {

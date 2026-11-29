@@ -58,6 +58,7 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TestResult;
     use crate::testing::WALKING_CORPSE;
     use frogmyr::Facts;
     use frogmyr::Value;
@@ -65,10 +66,10 @@ mod tests {
     use super::has_facts;
 
     #[test]
-    fn test_usage() {
+    fn test_usage() -> TestResult {
         let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
-        game.pass_priority();
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
             has_facts(answers, &mut facts, *bears);
@@ -90,6 +91,7 @@ mod tests {
             ));
         })
         .unwrap();
+        Ok(())
     }
 
     #[test]

@@ -59,15 +59,16 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TestResult;
     use frogmyr::Facts;
     use frogmyr::Value;
 
     use super::turn_facts;
 
     #[test]
-    fn test_usage() {
+    fn test_usage() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([P1.hand([FOREST]), P2]);
-        game.pass_priority();
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
             turn_facts(answers, &mut facts);
@@ -90,5 +91,6 @@ mod tests {
             ));
         })
         .unwrap();
+        Ok(())
     }
 }

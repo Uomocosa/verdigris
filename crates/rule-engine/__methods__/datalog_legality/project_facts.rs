@@ -84,6 +84,7 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TestResult;
     use crate::testing::WALKING_CORPSE;
     use frogmyr::Term;
     use frogmyr::Value;
@@ -92,12 +93,12 @@ mod tests {
     use super::project_facts;
 
     #[test]
-    fn test_usage() {
+    fn test_usage() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.hand([FOREST]).battlefield([GRIZZLY_BEARS]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
-        game.pass_priority();
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let facts = project_facts(answers, players::PlayerId(*p1));
             assert!(facts.contains(
@@ -129,6 +130,7 @@ mod tests {
             ));
         })
         .unwrap();
+        Ok(())
     }
 
     #[test]

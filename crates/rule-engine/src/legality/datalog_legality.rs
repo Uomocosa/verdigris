@@ -335,10 +335,11 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TestResult;
     use frogmyr::Value;
 
     #[test]
-    fn test_usage() {
+    fn test_usage() -> TestResult {
         assert_eq!(*legality::DatalogLegality::VIOLATES, "violates");
         assert_eq!(*legality::DatalogLegality::SOURCE, "source");
         assert_eq!(*legality::DatalogLegality::CONTROLLER, "controller");
@@ -369,7 +370,7 @@ mod tests {
         );
         let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
-        game.pass_priority();
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let facts = DatalogLegality::project_facts(answers, players::PlayerId(*p1));
             assert!(facts.contains(
@@ -378,5 +379,6 @@ mod tests {
             ));
         })
         .unwrap();
+        Ok(())
     }
 }

@@ -92,7 +92,7 @@ mod tests {
             attacker: rats.into(),
         }];
 
-        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()));
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -158,7 +158,7 @@ mod tests {
             attacker: bears_1.into(),
         }];
 
-        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()));
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -207,7 +207,7 @@ mod tests {
         )));
         game.assert_legal_actions_agree()?;
 
-        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()));
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -242,7 +242,7 @@ mod tests {
             attacker: skimmer.into(),
         }];
 
-        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()));
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -291,7 +291,7 @@ mod tests {
             attacker: bears_1.into(),
         }];
 
-        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()));
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -326,7 +326,7 @@ mod tests {
         ])?;
         game.play([p1.pass_priority()])?;
 
-        game.act(p2, actions::Action::DeclareBlockers(vec![]));
+        game.act(p2, actions::Action::DeclareBlockers(vec![]))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotBlock {
@@ -363,7 +363,7 @@ mod tests {
         ])?;
         game.play([p1.pass_priority()])?;
 
-        game.act(p2, actions::Action::DeclareBlockers(vec![]));
+        game.act(p2, actions::Action::DeclareBlockers(vec![]))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotBlock {
@@ -404,7 +404,7 @@ mod tests {
         ])?;
         game.play([p1.pass_priority()])?;
 
-        game.act(p2, actions::Action::DeclareBlockers(vec![]));
+        game.act(p2, actions::Action::DeclareBlockers(vec![]))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotBlock {
@@ -475,7 +475,7 @@ mod tests {
             attacker: rats.into(),
         }];
 
-        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()));
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -518,7 +518,7 @@ mod tests {
             attacker: rats.into(),
         }];
 
-        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()));
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -584,7 +584,7 @@ mod tests {
             attacker: rats.into(),
         }];
 
-        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()));
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
 
         assert_eq!(
             game.last_rejection(),

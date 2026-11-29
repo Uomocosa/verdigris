@@ -34,15 +34,16 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TestResult;
     use frogmyr::Facts;
     use frogmyr::Value;
 
     use super::stack_facts;
 
     #[test]
-    fn test_usage() {
+    fn test_usage() -> TestResult {
         let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
-        game.pass_priority();
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let players_in_game = answers.players_in_game(rules::Players::All, None);
             let mut facts = Facts::default();
@@ -53,5 +54,6 @@ mod tests {
             ));
         })
         .unwrap();
+        Ok(())
     }
 }

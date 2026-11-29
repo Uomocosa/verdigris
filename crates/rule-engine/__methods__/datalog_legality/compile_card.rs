@@ -60,19 +60,20 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TestResult;
     use crate::testing::WIND_DRAKE;
     use vocabulary::rules::traits::event::Event;
 
     use super::compile_card;
 
     #[test]
-    fn test_usage() {
+    fn test_usage() -> TestResult {
         let (mut game, [p1, _p2]) = MockGame::new([
             P1.battlefield([WIND_DRAKE]),
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
         let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE).unwrap();
-        game.pass_priority();
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let blocking = compile_card::<events::DeclareBlocker>(answers, *drake);
             assert_eq!(blocking.event, *events::DeclareBlocker::ID);
@@ -86,5 +87,6 @@ mod tests {
             assert_eq!(play.holds_used, 0);
         })
         .unwrap();
+        Ok(())
     }
 }

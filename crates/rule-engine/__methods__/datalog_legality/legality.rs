@@ -129,6 +129,7 @@ mod tests {
     use crate::testing::TEST_WAR_DRUMS;
     use crate::testing::TUNDRA;
     use crate::testing::TYPHOID_RATS;
+    use crate::testing::TestResult;
     use crate::testing::WALKING_CORPSE;
     use crate::testing::WALL_OF_STONE;
     use crate::testing::WATCHWOLF;
@@ -1227,12 +1228,12 @@ mod tests {
     }
 
     #[test]
-    fn test_usage_attack() {
+    fn test_usage_attack() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.hand([FOREST]).battlefield([GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
-        game.pass_priority();
+        game.pass_priority()?;
         let viewer = players::PlayerId(*p1);
         let other = players::PlayerId(*p2);
         game.read_rules(|answers, _legal| {
@@ -1254,6 +1255,7 @@ mod tests {
             );
         })
         .unwrap();
+        Ok(())
     }
 
     #[test]
@@ -1799,7 +1801,7 @@ mod tests {
     }
 
     #[test]
-    fn test_usage_declare_blocker() {
+    fn test_usage_declare_blocker() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([FOREST]).battlefield([GRIZZLY_BEARS]),
             P2.battlefield([GRIZZLY_BEARS]),
@@ -1807,7 +1809,7 @@ mod tests {
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
         let [bears_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         let [bears_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
-        game.pass_priority();
+        game.pass_priority()?;
         let viewer = players::PlayerId(*p1);
         let other = players::PlayerId(*p2);
         game.read_rules(|answers, _legal| {
@@ -1895,6 +1897,7 @@ mod tests {
             );
         })
         .unwrap();
+        Ok(())
     }
 
     #[test]
