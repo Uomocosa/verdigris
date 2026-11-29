@@ -35,9 +35,10 @@ check-crate CRATE:
         verdigris-rule-engine) dir=crates/rule-engine ;;
         verdigris-parser) dir=crates/parser ;;
         verdigris-game) dir=crates/game ;;
+        verdigris-ui) dir=crates/ui ;;
         verdigris-lint) dir=crates/verdigris-lint ;;
         *)
-            echo "check-crate: unknown crate '{{ CRATE }}'; known: verdigris-event-derive verdigris-rule-engine verdigris-parser verdigris-game verdigris-lint" >&2
+            echo "check-crate: unknown crate '{{ CRATE }}'; known: verdigris-event-derive verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-lint" >&2
             exit 1
             ;;
     esac
@@ -63,6 +64,7 @@ lint:
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/event-derive
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/parser
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/game
+    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/ui
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/verdigris-lint
 
 # Regenerate the __methods__ indexes after adding or removing #[atomic_delegates] shells.

@@ -32,13 +32,10 @@ pub fn r121_1_r121_2_draw(
         let Some(library) = zones.find(LIBRARY, Some(player)) else {
             continue;
         };
-        let drawn_from_top: Vec<Entity> = zone_contents
-            .get(library)
-            .map(|contents| {
-                let requested = usize::try_from(count).unwrap_or(usize::MAX);
-                contents.iter().take(requested).copied().collect()
-            })
-            .unwrap_or_default();
+        let drawn_from_top: Vec<Entity> = zone_contents.get(library).map_or_default(|contents| {
+            let requested = usize::try_from(count).unwrap_or(usize::MAX);
+            contents.iter().take(requested).copied().collect()
+        });
         if let Some(hand) = zones.find(HAND, Some(player)) {
             for card in &drawn_from_top {
                 let Ok((definition, owner, has_token)) = cards.get(*card) else {

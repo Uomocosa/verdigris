@@ -26,13 +26,10 @@ pub fn r701_17a_mill(
         let Some(library) = zones.find(LIBRARY, Some(mill.player)) else {
             continue;
         };
-        let milled_from_top: Vec<Entity> = zone_contents
-            .get(library)
-            .map(|contents| {
-                let requested = usize::try_from(mill.amount).unwrap_or(usize::MAX);
-                contents.iter().take(requested).copied().collect()
-            })
-            .unwrap_or_default();
+        let milled_from_top: Vec<Entity> = zone_contents.get(library).map_or_default(|contents| {
+            let requested = usize::try_from(mill.amount).unwrap_or(usize::MAX);
+            contents.iter().take(requested).copied().collect()
+        });
         for card in milled_from_top {
             moves_to_graveyard.write(Attempt(events::PutIntoGraveyard {
                 object: card,
