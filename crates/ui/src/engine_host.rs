@@ -59,7 +59,7 @@ impl EngineHost {
 mod tests {
     use bevy::prelude::Entity;
     use verdigris_rule_engine::actions;
-    use verdigris_rule_engine::testing::{GRIZZLY_BEARS, P1, P2};
+    use verdigris_rule_engine::testing::{FOREST, GRIZZLY_BEARS, P1, P2};
     use verdigris_rule_engine::testing::{MockGame, TestPlayer};
     use verdigris_rule_engine::turns;
     use verdigris_rule_engine::{BATTLEFIELD, HAND};
@@ -194,9 +194,11 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "engine bug: ManaPool::pay charges generic costs only from colorless (crates/rule-engine/__methods__/mana_pool/pay.rs:9) but a Forest adds only {G} (crates/rule-engine/__rules__/r305_6_basic_land_mana_ability.rs:89), so two Forests cannot cast Grizzly Bears ({1}{G}) as in CR 601.2h"]
     fn forest_mana_casts_bears_which_attack_for_two() {
-        let mut host = EngineHost::new_two_player();
+        let (game, players) =
+            MockGame::new([P1.battlefield([FOREST]).hand([FOREST, GRIZZLY_BEARS]), P2]);
+        let mut host = EngineHost { game, players };
+        host.game.tick();
         let [player, _] = host.players;
         let hand_card = |host: &mut EngineHost, name: &str| -> CardSnapshot {
             host.snapshot()
@@ -214,13 +216,22 @@ mod tests {
                 .and_then(|seat| seat.battlefield.into_iter().find(|card| card.name == name))
                 .expect("a card on the battlefield")
         };
+        let forest = hand_card(&mut host, "Forest");
+        let (seat, action) =
+            host.action_for_click(Entity::from(player), &forest, HAND).expect("playing a Forest");
+        assert_eq!(host.submit(seat, action), None);
+
         for _ in 0..2 {
-            let forest = hand_card(&mut host, "Forest");
-            let (seat, action) = host
-                .action_for_click(Entity::from(player), &forest, HAND)
-                .expect("playing a Forest");
-            assert_eq!(host.submit(seat, action), None);
-            let on_battlefield = battlefield_card(&mut host, "Forest");
+            let on_battlefield = host
+                .snapshot()
+                .players
+                .first()
+                .expect("P1")
+                .battlefield
+                .iter()
+                .find(|card| card.name == "Forest" && !card.tapped)
+                .expect("an untapped Forest")
+                .clone();
             let (seat, action) = host
                 .action_for_click(Entity::from(player), &on_battlefield, BATTLEFIELD)
                 .expect("tapping a Forest");
