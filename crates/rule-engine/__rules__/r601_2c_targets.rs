@@ -527,20 +527,52 @@ mod tests {
     #[test]
     fn a_controller_can_target_their_own_creature_with_hexproof() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([DOOM_BLADE]).mana_pool(mana![1, B]).battlefield([GLADECOVER_SCOUT]),
-            P2,
+            P1.hand([DOOM_BLADE, DOOM_BLADE])
+                .mana_pool(mana![2, B, B])
+                .battlefield([GLADECOVER_SCOUT]),
+            P2.battlefield([TEST_HEXPROOF_WAIVER]),
         ]);
-        let [blade] = game.player(p1).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;
+        let [blade_for_scout, blade_for_waiver] =
+            game.player(p1).cards_in(HAND).exactly::<2>(DOOM_BLADE)?;
         let [scout] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
+        let [waiver] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_HEXPROOF_WAIVER)?;
+        game.play([p1.cast(blade_for_waiver)])?;
+        let actions::Choice::Pick(choice) = game
+            .app
+            .world()
+            .get_resource::<actions::PendingChoice>()
+            .and_then(|pending| (**pending).clone())
+            .expect("a pending target choice")
+        else {
+            panic!("expected a pick choice");
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed = choice.candidates(&answers);
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *waiver
+                        && *legality == rules::Legality::Legal),
+                    "CR 702.11e: the waiver lets an opponent target the creature"
+                );
+                assert_eq!(
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
+                    Ok(listed),
+                    "the BecomeTarget waiver must answer in Datalog too"
+                );
+            })
+            .unwrap();
+        game.play([TestPlayerActions::of(p1).targeting(waiver)])?;
+
         game.play([
-            p1.cast(blade).targeting(scout).pass_priority(),
+            p1.cast(blade_for_scout).targeting(scout).pass_priority(),
             p2.pass_priority(),
         ])?;
         let [scout_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(GLADECOVER_SCOUT)?;
         let [blade_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(DOOM_BLADE)?;
         game.play([p1.arrange_graveyard([scout_buried, blade_buried])])?;
         assert!(game.moved(scout).to(GRAVEYARD).of(p1));
-        assert!(game.moved(blade).to(GRAVEYARD).of(p1));
+        assert!(game.moved(blade_for_scout).to(GRAVEYARD).of(p1));
         Ok(())
     }
 
