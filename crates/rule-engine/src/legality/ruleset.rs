@@ -55,6 +55,12 @@ impl Ruleset {
     pub(crate) fn base_rules<E: Event>() -> Vec<frogmyr::Rule> {}
     #[must_use]
     pub(crate) fn program_for_all(&self) -> Option<frogmyr::Program> {}
+    #[must_use]
+    pub(crate) fn remap_fragment_rules(
+        rules: &[frogmyr::Rule],
+        offset: usize,
+    ) -> Vec<frogmyr::Rule> {
+    }
 }
 
 impl Ruleset {
