@@ -1,6 +1,7 @@
-use bevy::prelude::{Commands, Local, MessageReader, MessageWriter, ResMut};
+use bevy::prelude::{Commands, Local, MessageReader, MessageWriter, ParamSet, ResMut};
 
 use crate::Attempt;
+use crate::Game;
 use crate::May;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
@@ -24,13 +25,10 @@ use crate::rules::traits::event::Event;
 ///
 /// With several applicable `Instead` effects, the affected object’s controller or affected player
 /// chooses one; the chosen `Then` reaches the performer through the same pipeline as a single
-/// replacement. Not implemented: 616.1’s “choices are made in APNAP order (see rule 101.4)” when
-/// several players choose at the same time — only the first affected object or player is asked.
-/// 614.5’s “gets only one opportunity to affect an event or any modified events that may replace
-/// that event” compares effect instances; `Then::May` still drops the set; and only `Draw`, `Mill`,
-/// `Create`, `Counter`, `DealDamage`, `LoseLife` and `GainLife` carry it on `ReplacedAttempt`.
-/// One `Local<PendingReplacement<E>>` per registration holds a single pending choice, so a second
-/// simultaneous choice for the same event type overwrites the first.
+/// replacement. 614.5’s “gets only one opportunity to affect an event or any modified events that
+/// may replace that event” compares effect instances; `Then::May` still drops the set; and only
+/// `Draw`, `Mill`, `Create`, `Counter`, `DealDamage`, `LoseLife` and `GainLife` carry it on
+/// `ReplacedAttempt`.
 pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
     mut incoming: MessageReader<Attempt<E>>,
     mut replaced: MessageReader<rules::ReplacedAttempt<E>>,
@@ -40,30 +38,29 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
     mut answers: MessageReader<actions::Answered>,
     mut commands: Commands,
     mut state_based_actions_performed: ResMut<StateBasedActionsPerformed>,
-    mut pending: Local<rules::PendingReplacement<E>>,
-    answers_rules: rules::Rules,
+    mut pending: Local<Vec<rules::PendingReplacement<E>>>,
+    mut rules_and_game: ParamSet<(rules::Rules, Game)>,
 ) {
+    let apnap_order = rules_and_game.p1().players_in_apnap_order();
+    let answers_rules = rules_and_game.p0();
     let pending = &mut *pending;
     for answered in answers.read() {
-        let actions::Choice::Replacement(_) = &answered.choice else {
-            continue;
-        };
-        let Some(asked) = pending.choice.as_ref() else {
-            continue;
-        };
-        if *asked != answered.choice {
-            continue;
-        }
         let actions::Action::ChooseReplacement(index) = &answered.answer else {
             continue;
         };
-        let Some((instance, then)) = pending.options.drain(..).nth(*index) else {
+        let Some(pending_index) =
+            pending.iter().position(|entry| entry.choice.as_ref() == Some(&answered.choice))
+        else {
             continue;
         };
-        let Some(event) = pending.event.take() else {
+        let answered_entry = pending.remove(pending_index);
+        let Some((instance, then)) = answered_entry.options.into_iter().nth(*index) else {
             continue;
         };
-        let mut applied = pending.take_applied();
+        let Some(event) = answered_entry.event else {
+            continue;
+        };
+        let mut applied = answered_entry.applied;
         applied.push(instance);
         then.announce_with_applied(
             &event,
@@ -73,8 +70,8 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
             &mut state_based_actions_performed,
             &applied,
         );
-        pending.choice = None;
     }
+    let mut choices_to_ask: Vec<rules::PendingReplacement<E>> = Vec::new();
     let attempts = incoming
         .read()
         .map(|attempt| ((**attempt).clone(), Vec::new()))
@@ -97,11 +94,12 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
                         player,
                         options: options.iter().map(|(_, then)| then.clone()).collect(),
                     });
-                    choices.write(actions::Ask(choice.clone()));
-                    pending.choice = Some(choice);
-                    pending.event = Some(event.clone());
-                    pending.options = options;
-                    pending.applied = applied;
+                    choices_to_ask.push(rules::PendingReplacement {
+                        choice: Some(choice),
+                        event: Some(event.clone()),
+                        options,
+                        applied,
+                    });
                     continue;
                 }
                 None => options.into_iter().next(),
@@ -124,6 +122,22 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
                 proceeds.write(Resolve(event));
             }
         }
+    }
+    choices_to_ask.sort_by_key(|entry| {
+        let Some(actions::Choice::Replacement(replacement)) = entry.choice.as_ref() else {
+            return usize::MAX;
+        };
+        apnap_order
+            .iter()
+            .position(|player| *player == replacement.player)
+            .unwrap_or(apnap_order.len())
+    });
+    for entry in choices_to_ask {
+        let Some(choice) = entry.choice.clone() else {
+            continue;
+        };
+        choices.write(actions::Ask(choice));
+        pending.push(entry);
     }
 }
 
@@ -237,6 +251,48 @@ mod tests {
 
         assert!(game.moved(bears).to(HAND).of(p1));
         assert_eq!(game.player(p1).cards_in(HAND).count(), hand_before + 4);
+        Ok(())
+    }
+
+    #[test]
+    fn simultaneous_replacement_choices_are_asked_in_apnap_order() -> TestResult {
+        let (mut game, [p1, p2, p3]) = MockGame::builder().turn(1, turns::Step::Untap).players([
+            P1.battlefield([MASTER_OF_THE_FEAST]),
+            P2.battlefield([THOUGHT_REFLECTION, THOUGHT_REFLECTION]),
+            P3.battlefield([THOUGHT_REFLECTION, THOUGHT_REFLECTION]),
+        ]);
+        let p2_hand_before = game.player(p2).cards_in(HAND).count();
+        let p3_hand_before = game.player(p3).cards_in(HAND).count();
+
+        game.play([
+            p1.pass_priority(),
+            p1.pass_priority(),
+            p2.pass_priority(),
+            p3.pass_priority(),
+        ])?;
+
+        let Some(actions::Choice::Replacement(first)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P2 to choose first in APNAP order");
+        };
+        assert_eq!(first.player, p2.id);
+
+        game.play([p2.choose_replacement(0)])?;
+
+        let Some(actions::Choice::Replacement(second)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P3 to choose next");
+        };
+        assert_eq!(second.player, p3.id);
+
+        game.play([p3.choose_replacement(0)])?;
+        game.pass_priority_all();
+        game.pass_priority_all();
+
+        assert_eq!(game.player(p2).cards_in(HAND).count(), p2_hand_before + 4);
+        assert_eq!(game.player(p3).cards_in(HAND).count(), p3_hand_before + 4);
         Ok(())
     }
 }
