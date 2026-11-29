@@ -99,9 +99,7 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
     if disagreements.is_empty() {
         Ok(())
     } else {
-        Err(testing::TestError::OracleDisagreement(
-            disagreements.join("\n"),
-        ))
+        Err(testing::TestError::ActionNotSent(disagreements.join("\n")))
     }
 }
 
