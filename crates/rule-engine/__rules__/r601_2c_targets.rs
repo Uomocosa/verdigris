@@ -152,10 +152,14 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::actions;
+    use crate::effects;
+    use crate::events;
+    use crate::keywords;
+    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+    use crate::{BATTLEFIELD, GRAVEYARD, HAND, TARGET};
 
     #[test]
     fn bolt_lists_every_legal_target() -> TestResult {
@@ -191,6 +195,10 @@ mod tests {
                         rules::Legality::Illegal(reasons)
                         if reasons.contains(&rules::Why::NotMatching)
                     )));
+                assert_eq!(
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
+                    Ok(listed)
+                );
             })
             .unwrap();
         let legal = game.app.world().resource::<actions::LegalActions>().clone();
@@ -437,6 +445,40 @@ mod tests {
             })
         );
         assert!(game.moved(blade).to(HAND).of(p1));
+        let choice = actions::PickChoice {
+            id: TARGET,
+            player: p1.id,
+            source: Some(blade_back.into()),
+            among: actions::Candidates::Matching {
+                filter: effects::nonblack_creature() & !effects::Filter::source(),
+                context: events::AbilityContext {
+                    spell_or_ability: blade_back.into(),
+                },
+                check: actions::CandidateCheck::BecomeTarget,
+            },
+            count: actions::Count::exactly(1),
+            ordered: false,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed = choice.candidates(&answers);
+                assert!(listed.iter().any(|(entity, legality)| *entity == *bears
+                    && matches!(
+                        legality,
+                        rules::Legality::Illegal(reasons)
+                        if reasons.contains(&rules::Why::Restriction(
+                            keywords::hexproof::CANT_BE_TARGETED
+                        ))
+                    )));
+                assert!(
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .is_err(),
+                    "the doom blade color filter has no Datalog translation yet, so the \
+                    pick errors instead of answering silently"
+                );
+            })
+            .unwrap();
         Ok(())
     }
 
@@ -470,6 +512,36 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         game.play([p1.cast(bolt)])?;
         assert_eq!(game.target_choice(), Some(pick(1).from([*p1])));
+        let actions::Choice::Pick(choice) = game
+            .app
+            .world()
+            .get_resource::<actions::PendingChoice>()
+            .and_then(|pending| (**pending).clone())
+            .expect("a pending target choice")
+        else {
+            panic!("expected a pick choice");
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed = choice.candidates(&answers);
+                assert!(listed.iter().any(
+                    |(entity, legality)| *entity == *p1 && *legality == rules::Legality::Legal
+                ));
+                assert!(listed.iter().any(|(entity, legality)| *entity == *p2
+                    && matches!(
+                        legality,
+                        rules::Legality::Illegal(reasons)
+                        if reasons.contains(&rules::Why::Restriction(
+                            keywords::hexproof::CANT_BE_TARGETED
+                        ))
+                    )));
+                assert_eq!(
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
+                    Ok(listed)
+                );
+            })
+            .unwrap();
         Ok(())
     }
 

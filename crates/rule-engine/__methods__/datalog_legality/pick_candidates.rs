@@ -2,8 +2,10 @@ use bevy::prelude::Entity;
 use frogmyr::Rel;
 use frogmyr::Term;
 use frogmyr::Value;
+use vocabulary::rules::traits::event::Event;
 
 use crate::actions;
+use crate::events;
 use crate::legality;
 use crate::players;
 use crate::rules;
@@ -13,15 +15,15 @@ pub fn pick_candidates(
     pick: &actions::PickChoice,
     viewer: players::PlayerId,
 ) -> Result<Vec<(Entity, rules::Legality)>, legality::TranslationError> {
-    let actions::Candidates::Matching { filter, check, .. } = &pick.among else {
+    let actions::Candidates::Matching { check, .. } = &pick.among else {
         return Ok(pick.candidates(answers));
     };
-    if *check != actions::CandidateCheck::None {
+    if matches!(*check, actions::CandidateCheck::Discard { .. }) {
         return Ok(pick.candidates(answers));
     }
     let mut facts = legality::DatalogLegality::project_facts(answers, viewer);
     legality::DatalogLegality::pick_candidate_facts(answers, &mut facts, pick);
-    let derived = legality::DatalogLegality::build_pick_program(filter)?.evaluate(&facts)?;
+    let derived = legality::DatalogLegality::build_pick_program(answers, pick)?.evaluate(&facts)?;
     let mut listed = Vec::new();
     for row in derived.matching(
         &Rel("pick_candidate"),
@@ -36,7 +38,8 @@ pub fn pick_candidates(
         else {
             continue;
         };
-        let legality = if derived.contains(
+        let mut reasons: Vec<rules::Why> = Vec::new();
+        if derived.contains(
             &legality::DatalogLegality::VIOLATES,
             &[
                 Value::Sym(*pick.id),
@@ -45,9 +48,40 @@ pub fn pick_candidates(
                 Value::Sym("pick/not-matching"),
             ],
         ) {
-            rules::Legality::Illegal(vec![rules::Why::NotMatching])
-        } else {
+            reasons.push(rules::Why::NotMatching);
+        }
+        if *check == actions::CandidateCheck::BecomeTarget {
+            let event = events::BecomeTarget {
+                target: Entity::from_bits(*candidate),
+                spell_or_ability: Entity::from_bits(*source),
+            };
+            for change in legality::DatalogLegality::holder_changes(
+                answers,
+                &event,
+                rules::Target::event::<events::BecomeTarget>(),
+            ) {
+                if let rules::Change::Restrict { restriction, .. } = change
+                    && derived.contains(
+                        &legality::DatalogLegality::VIOLATES,
+                        &[
+                            Value::Sym(*events::BecomeTarget::ID),
+                            Value::Entity(*candidate),
+                            Value::Entity(*source),
+                            Value::Sym(*restriction.id),
+                        ],
+                    )
+                {
+                    reasons.push(rules::Why::Restriction(restriction.id));
+                }
+            }
+            if !answers.performs(&event) {
+                reasons.push(rules::Why::NotPerformable);
+            }
+        }
+        let legality = if reasons.is_empty() {
             rules::Legality::Legal
+        } else {
+            rules::Legality::Illegal(reasons)
         };
         listed.push((Entity::from_bits(*candidate), legality));
     }

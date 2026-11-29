@@ -24,6 +24,10 @@ impl Default for Ruleset {
             *events::DeclareBlocker::ID,
             Self::base_rules::<events::DeclareBlocker>(),
         );
+        base.insert(
+            *events::BecomeTarget::ID,
+            Self::base_rules::<events::BecomeTarget>(),
+        );
         Self {
             base,
             cards: BTreeMap::new(),
@@ -80,6 +84,7 @@ mod tests {
             *events::Cast::ID,
             *events::Attack::ID,
             *events::DeclareBlocker::ID,
+            *events::BecomeTarget::ID,
         ] {
             assert!(ruleset.base.contains_key(event));
             assert!(ruleset.program_for(event).is_some());

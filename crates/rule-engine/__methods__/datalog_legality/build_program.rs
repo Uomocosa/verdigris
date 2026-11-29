@@ -417,4 +417,43 @@ mod tests {
         })
         .unwrap();
     }
+
+    #[test]
+    fn become_target_restrictions_match_the_hand_written_rules() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        game.read_rules(|answers, _legal| {
+            let event = events::BecomeTarget {
+                target: *forest,
+                spell_or_ability: *forest,
+            };
+            let program = build_program(answers, &event).unwrap();
+            assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
+            let mut written = BTreeSet::new();
+            for rule in &program.rules {
+                if *rule.head.rel != *legality::DatalogLegality::VIOLATES {
+                    continue;
+                }
+                if let [
+                    Term::Val(Value::Sym(targeting)),
+                    _,
+                    _,
+                    Term::Val(Value::Sym(id)),
+                ] = rule.head.terms.as_slice()
+                    && *targeting == *events::BecomeTarget::ID
+                {
+                    written.insert(*id);
+                }
+            }
+            let expected: BTreeSet<&str> = events::BecomeTarget::restrictions()
+                .iter()
+                .map(|restriction| *restriction.id)
+                .collect();
+            assert_eq!(
+                written, expected,
+                "BecomeTarget has no base restrictions, only card-side vetoes"
+            );
+        })
+        .unwrap();
+    }
 }

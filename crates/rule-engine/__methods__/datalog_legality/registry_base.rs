@@ -16,6 +16,8 @@ pub fn registry_base<E: Event>() -> Vec<Rule> {
         rules.extend(legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers());
     } else if E::ID == events::DeclareBlocker::ID {
         rules.extend(legality_rules::r509_1a_declare_blockers::r509_1a_declare_blockers());
+    } else if E::ID == events::BecomeTarget::ID {
+        rules.extend(legality_rules::r601_2c_become_target::r601_2c_become_target());
     }
     rules
 }
@@ -36,5 +38,15 @@ mod tests {
             "one hand-written violates rule per Play restriction"
         );
         assert!(registry_base::<events::Attack>().iter().any(|rule| *rule.head.rel == "candidate"));
+        let become_target = registry_base::<events::BecomeTarget>();
+        assert_eq!(
+            become_target.iter().filter(|rule| *rule.head.rel == "violates").count(),
+            events::BecomeTarget::restrictions().len(),
+            "BecomeTarget has no base restrictions, only the player-target candidate rule"
+        );
+        assert!(
+            become_target.iter().any(|rule| *rule.head.rel == "candidate"),
+            "player targets have player facts, not object facts"
+        );
     }
 }

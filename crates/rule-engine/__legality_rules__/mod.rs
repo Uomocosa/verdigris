@@ -4,3 +4,4 @@ pub mod r305_3_own_turn;
 pub mod r508_1a_declare_attackers;
 pub mod r509_1a_declare_blockers;
 pub mod r601_2a_cast;
+pub mod r601_2c_become_target;

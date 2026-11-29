@@ -89,7 +89,7 @@ pub fn happened_holds(
             };
             for check in &checks {
                 let Some(literals) =
-                    legality::DatalogLegality::translate_subject_condition(check, "O")?
+                    legality::DatalogLegality::translate_subject_condition(check, None, "O")?
                 else {
                     return Err(legality::TranslationError::Untranslatable(
                         condition.clone(),

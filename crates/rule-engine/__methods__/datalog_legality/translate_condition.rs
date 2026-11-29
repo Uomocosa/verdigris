@@ -15,7 +15,7 @@ pub fn translate_condition(
     subject: &'static str,
 ) -> Result<Vec<Literal>, legality::TranslationError> {
     if let Some(literals) =
-        legality::DatalogLegality::translate_subject_condition(condition, subject)?
+        legality::DatalogLegality::translate_subject_condition(condition, Some(*holder), subject)?
     {
         return Ok(literals);
     }
@@ -93,6 +93,17 @@ pub fn translate_condition(
                 vec![
                     Term::Var(subject),
                     Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                ],
+            ))
+        }
+        rules::Condition::Is(rules::ArgRef::ControllerOf(id))
+            if rules::ArgRef::Arg(*id) == *holder =>
+        {
+            Ok(positive(
+                legality::DatalogLegality::CONTROLLER,
+                vec![
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    Term::Var(subject),
                 ],
             ))
         }
@@ -297,6 +308,87 @@ mod tests {
             Err(legality::TranslationError::Untranslatable(
                 condition.clone()
             ))
+        );
+    }
+
+    #[test]
+    fn is_against_the_holder_controller_translates() {
+        let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
+        let holder = rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY);
+        let controller = events::BecomeTarget::SPELL_OR_ABILITY.controller();
+        assert_eq!(
+            translate_condition(
+                &rules::is(controller),
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Ok(vec![Literal::Pos(Atom {
+                rel: legality::DatalogLegality::CONTROLLER,
+                terms: vec![
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                ],
+            })])
+        );
+        let pointing_holder = rules::is(holder);
+        assert_eq!(
+            translate_condition(
+                &pointing_holder,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Err(legality::TranslationError::Untranslatable(
+                pointing_holder.clone()
+            ))
+        );
+        let pointing = rules::points_to::<cards::Controller>(controller);
+        assert_eq!(
+            translate_condition(
+                &pointing,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Ok(vec![
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::CONTROLLER,
+                    terms: vec![
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Var("W"),
+                    ],
+                }),
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::CONTROLLER,
+                    terms: vec![
+                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Var("W"),
+                    ],
+                }),
+            ])
+        );
+        let pointing_holder = rules::points_to::<cards::Controller>(holder);
+        assert_eq!(
+            translate_condition(
+                &pointing_holder,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Err(legality::TranslationError::Untranslatable(
+                pointing_holder.clone()
+            ))
+        );
+        let foreign = rules::is(rules::ArgRef::Arg(rules::ArgId("other")));
+        assert_eq!(
+            translate_condition(
+                &foreign,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Err(legality::TranslationError::Untranslatable(foreign.clone()))
         );
     }
 }
