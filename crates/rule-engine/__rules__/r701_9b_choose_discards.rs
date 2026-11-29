@@ -131,7 +131,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 let legal: BTreeSet<Entity> = listed
                     .iter()
                     .filter(|(_, legality)| *legality == rules::Legality::Legal)
@@ -144,10 +146,6 @@ mod tests {
                         rules::Legality::Illegal(reasons)
                         if reasons.contains(&rules::Why::NotMatching)
                     )));
-                assert_eq!(
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
-                    Ok(listed)
-                );
             })
             .unwrap();
 
@@ -193,7 +191,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 for card in [*bears, *bolt, *murder] {
                     assert!(
                         listed.iter().any(|(entity, legality)| *entity == card
@@ -201,10 +201,6 @@ mod tests {
                         "the cant-discard veto makes every card illegal"
                     );
                 }
-                assert_eq!(
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
-                    Ok(listed)
-                );
             })
             .unwrap();
 

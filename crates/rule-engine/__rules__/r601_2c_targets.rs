@@ -1,11 +1,12 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query};
+use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::actions;
 use crate::cards;
 use crate::effects;
 use crate::events;
+use crate::legality;
 use crate::rules;
 use crate::stack;
 use crate::zones;
@@ -56,6 +57,7 @@ fn ask_for_targets(
     mut rejected: MessageWriter<actions::Rejected>,
     mut asks: MessageWriter<actions::Ask>,
     mut commands: Commands,
+    mut failure: ResMut<legality::LegalityFailure>,
     cards: AskedSpell<'_, '_>,
     moved: Query<&zones::LeftZone>,
     zones: zones::ZoneLookup,
@@ -98,10 +100,16 @@ fn ask_for_targets(
             count: actions::Count::exactly(target.count),
             ordered: false,
         };
-        let has_legal = choice
-            .candidates(&targeting)
-            .iter()
-            .any(|(_, legality)| *legality == rules::Legality::Legal);
+        let has_legal =
+            match legality::DatalogLegality::pick_candidates(&targeting, &choice, choice.player) {
+                Ok(listed) => {
+                    listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal)
+                }
+                Err(error) => {
+                    failure.push(error);
+                    false
+                }
+            };
         if !has_legal {
             if let Some(hand) = zones.find(HAND, Some(**owner)) {
                 let moved = zones::move_object(
@@ -187,7 +195,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 let spell = choice.source.unwrap();
                 assert!(listed.iter().any(|(entity, legality)| *entity == spell
                     && matches!(
@@ -195,10 +205,6 @@ mod tests {
                         rules::Legality::Illegal(reasons)
                         if reasons.contains(&rules::Why::NotMatching)
                     )));
-                assert_eq!(
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
-                    Ok(listed)
-                );
             })
             .unwrap();
         let legal = game.app.world().resource::<actions::LegalActions>().clone();
@@ -260,7 +266,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *corpse_recoloured
                         && *legality == rules::Legality::Legal)
@@ -272,11 +280,6 @@ mod tests {
                             rules::Legality::Illegal(reasons)
                             if reasons.contains(&rules::Why::NotMatching)
                         ))
-                );
-                assert_eq!(
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
-                    Ok(listed),
-                    "CR 105.3: the blue corpse and the still-black corpse must agree in Datalog"
                 );
             })
             .unwrap();
@@ -350,7 +353,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 let spell = choice.source.unwrap();
                 assert!(listed.iter().any(|(entity, legality)| *entity == spell
                     && matches!(
@@ -504,7 +509,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 assert!(listed.iter().any(|(entity, legality)| *entity == *bears
                     && matches!(
                         legality,
@@ -513,11 +520,6 @@ mod tests {
                             keywords::hexproof::CANT_BE_TARGETED
                         ))
                     )));
-                assert_eq!(
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
-                    Ok(listed),
-                    "the doom blade color filter must answer in Datalog"
-                );
             })
             .unwrap();
         Ok(())
@@ -550,7 +552,12 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = first_choice.candidates(&answers);
+                let listed = legality::DatalogLegality::pick_candidates(
+                    &answers,
+                    &first_choice,
+                    first_choice.player,
+                )
+                .unwrap();
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *waiver_first
                         && *legality == rules::Legality::Legal)
@@ -563,15 +570,6 @@ mod tests {
                             keywords::hexproof::CANT_BE_TARGETED
                         ))
                     )));
-                assert_eq!(
-                    legality::DatalogLegality::pick_candidates(
-                        &answers,
-                        &first_choice,
-                        first_choice.player
-                    ),
-                    Ok(listed),
-                    "the BecomeTarget waiver must answer in Datalog too"
-                );
             })
             .unwrap();
         game.play([TestPlayerActions::of(p1).targeting(waiver_first)])?;
@@ -595,7 +593,12 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = second_choice.candidates(&answers);
+                let listed = legality::DatalogLegality::pick_candidates(
+                    &answers,
+                    &second_choice,
+                    second_choice.player,
+                )
+                .unwrap();
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *waiver_second
                         && *legality == rules::Legality::Legal)
@@ -608,15 +611,6 @@ mod tests {
                             keywords::hexproof::CANT_BE_TARGETED
                         ))
                     )));
-                assert_eq!(
-                    legality::DatalogLegality::pick_candidates(
-                        &answers,
-                        &second_choice,
-                        second_choice.player
-                    ),
-                    Ok(listed),
-                    "the BecomeTarget waiver must answer in Datalog too"
-                );
             })
             .unwrap();
         game.play([TestPlayerActions::of(p1).targeting(waiver_second)])?;
@@ -652,7 +646,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *waiver
                         && *legality == rules::Legality::Legal)
@@ -665,11 +661,6 @@ mod tests {
                             keywords::hexproof::CANT_BE_TARGETED
                         ))
                     )));
-                assert_eq!(
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
-                    Ok(listed),
-                    "the untranslatable waiver must answer in Datalog too"
-                );
             })
             .unwrap();
         game.play([TestPlayerActions::of(p1).targeting(waiver)])?;
@@ -702,7 +693,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 assert!(listed.iter().any(
                     |(entity, legality)| *entity == *p1 && *legality == rules::Legality::Legal
                 ));
@@ -714,10 +707,6 @@ mod tests {
                             keywords::hexproof::CANT_BE_TARGETED
                         ))
                     )));
-                assert_eq!(
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
-                    Ok(listed)
-                );
             })
             .unwrap();
         Ok(())
