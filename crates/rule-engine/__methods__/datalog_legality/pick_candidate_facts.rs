@@ -1,19 +1,22 @@
 use frogmyr::Facts;
 use frogmyr::Rel;
 use frogmyr::Value;
+use vocabulary::rules::traits::event::Event;
 
 use crate::actions;
+use crate::events;
+use crate::legality;
 use crate::rules;
 
 pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &actions::PickChoice) {
-    let actions::Candidates::Matching { context, .. } = &pick.among else {
+    let actions::Candidates::Matching { context, check, .. } = &pick.among else {
         return;
     };
     let mut listed: Vec<bevy::prelude::Entity> = answers.visible_entities(pick.player);
     listed.extend(answers.players_in_game(rules::Players::All, None).iter().map(|player| **player));
     listed.sort();
     listed.dedup();
-    for candidate in listed {
+    for candidate in &listed {
         let _ = facts.add(
             Rel("pick_candidate"),
             vec![
@@ -22,6 +25,67 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
                 Value::Entity(context.spell_or_ability.to_bits()),
             ],
         );
+    }
+    if *check != actions::CandidateCheck::BecomeTarget {
+        return;
+    }
+    let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
+    let holder = rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY);
+    let candidate = legality::DatalogLegality::candidate_for::<events::BecomeTarget>().head;
+    for target in &listed {
+        let event = events::BecomeTarget {
+            target: *target,
+            spell_or_ability: context.spell_or_ability,
+        };
+        for restriction in events::BecomeTarget::restrictions() {
+            if !restriction.unwaivable
+                && legality::DatalogLegality::untranslated_waiver(
+                    answers,
+                    &event,
+                    restriction.id,
+                    &card,
+                    &holder,
+                    &candidate,
+                )
+            {
+                let _ = facts.add(
+                    legality::DatalogLegality::WAIVED,
+                    vec![
+                        Value::Sym(*events::BecomeTarget::ID),
+                        Value::Entity(target.to_bits()),
+                        Value::Entity(context.spell_or_ability.to_bits()),
+                        Value::Sym(*restriction.id),
+                    ],
+                );
+            }
+        }
+        for change in legality::DatalogLegality::holder_changes(
+            answers,
+            &event,
+            rules::Target::event::<events::BecomeTarget>(),
+        ) {
+            if let rules::Change::Restrict { restriction, .. } = change
+                && !restriction.unwaivable
+                && legality::DatalogLegality::untranslated_waiver(
+                    answers,
+                    &event,
+                    restriction.id,
+                    &card,
+                    &holder,
+                    &candidate,
+                )
+            {
+                let _ = facts.add(
+                    legality::DatalogLegality::WAIVED,
+                    vec![
+                        Value::Sym(*events::BecomeTarget::ID),
+                        Value::Entity(target.to_bits()),
+                        Value::Entity(context.spell_or_ability.to_bits()),
+                        Value::Sym(*restriction.id),
+                    ],
+                );
+            }
+        }
     }
 }
 

@@ -629,6 +629,59 @@ mod tests {
     }
 
     #[test]
+    fn an_untranslatable_waiver_answers_in_datalog_for_its_own_pair() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([DOOM_BLADE]).mana_pool(mana![1, B]).battlefield([FOREST]),
+            P2.battlefield([TEST_HEXPROOF_COMPOUND_WAIVER, GLADECOVER_SCOUT]),
+        ]);
+        let [blade] = game.player(p1).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;
+        let [waiver] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_HEXPROOF_COMPOUND_WAIVER)?;
+        let [plain] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([p1.activate_ability(forest.ability())])?;
+        game.play([p1.cast(blade)])?;
+        let actions::Choice::Pick(choice) = game
+            .app
+            .world()
+            .get_resource::<actions::PendingChoice>()
+            .and_then(|pending| (**pending).clone())
+            .expect("a pending target choice")
+        else {
+            panic!("expected a pick choice")
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed = choice.candidates(&answers);
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *waiver
+                        && *legality == rules::Legality::Legal)
+                );
+                assert!(listed.iter().any(|(entity, legality)| *entity == *plain
+                    && matches!(
+                        legality,
+                        rules::Legality::Illegal(reasons)
+                        if reasons.contains(&rules::Why::Restriction(
+                            keywords::hexproof::CANT_BE_TARGETED
+                        ))
+                    )));
+                assert_eq!(
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
+                    Ok(listed),
+                    "the untranslatable waiver must answer in Datalog too"
+                );
+            })
+            .unwrap();
+        game.play([TestPlayerActions::of(p1).targeting(waiver)])?;
+        let [_blade_on_stack] = game.stack().exactly::<1>(DOOM_BLADE)?;
+        let [_waiver] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_HEXPROOF_COMPOUND_WAIVER)?;
+        let [_plain] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
+        Ok(())
+    }
+
+    #[test]
     fn an_opponent_cannot_target_a_player_with_hexproof() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),

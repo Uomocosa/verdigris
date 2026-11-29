@@ -71,6 +71,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TEST_FROZEN_RELIC,
     testing::TEST_GROUNDING_MIST,
     testing::TEST_HASTY_BANNER,
+    testing::TEST_HEXPROOF_COMPOUND_WAIVER,
     testing::TEST_HEXPROOF_WAIVER,
     testing::TEST_LAST_STAND,
     testing::TEST_LOW_SKIMMER,
