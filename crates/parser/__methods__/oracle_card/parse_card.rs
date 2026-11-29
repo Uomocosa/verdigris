@@ -1,5 +1,6 @@
 use vocabulary::cards;
 
+use crate::grammar;
 use crate::parse_error::ParseError;
 use crate::scryfall;
 
@@ -7,17 +8,30 @@ pub fn parse_card(card: &scryfall::OracleCard) -> Result<cards::CardDefinition, 
     let cost = card.parsed_cost()?;
     let shell = card.card_shell(cost)?;
     let lines = card.text_lines();
-    lines.first().map_or_else(
-        || Ok(shell),
-        |first| {
+    match lines.as_slice() {
+        [] => Ok(shell),
+        [line] if card.type_line.contains("Instant") || card.type_line.contains("Sorcery") => {
+            match grammar::spell_line::SpellLine::from_card_line(&card.name, line).effect() {
+                Ok(effect) => Ok(shell.spell(effect)),
+                Err(stopped) => {
+                    let text = card.oracle_text.as_deref().unwrap_or("");
+                    Err(ParseError::Unparsed {
+                        card: card.name.clone(),
+                        line: line.clone(),
+                        offset: text.find(line.as_str()).unwrap_or(0).saturating_add(stopped),
+                    })
+                }
+            }
+        }
+        [first, ..] => {
             let text = card.oracle_text.as_deref().unwrap_or("");
             Err(ParseError::Unparsed {
                 card: card.name.clone(),
                 line: first.clone(),
                 offset: text.find(first.as_str()).unwrap_or(0),
             })
-        },
-    )
+        }
+    }
 }
 
 #[cfg(test)]

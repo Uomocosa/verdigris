@@ -10,6 +10,7 @@ workspace = true
 
 [dependencies]
 atomic-delegate-macros.workspace = true
+derive_more = { workspace = true, features = ["deref"] }
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
 thiserror.workspace = true

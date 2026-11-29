@@ -1,3 +1,4 @@
+pub mod grammar;
 pub mod parse_error;
 pub mod scryfall;
 

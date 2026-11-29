@@ -1583,6 +1583,7 @@ name = "verdigris-parser"
 version = "0.0.2"
 dependencies = [
  "atomic-delegate-macros",
+ "derive_more",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
