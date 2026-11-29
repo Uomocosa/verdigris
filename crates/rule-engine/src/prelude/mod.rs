@@ -7,9 +7,9 @@ pub use crate::counters::POISON;
 pub use crate::effects::{
     Filter, Modification, additional_phase, another_creature, any_target, attacking,
     blocking_or_blocked_by, card, controlled_by, counter, creates, creature, creature_spell,
-    destroy, destroy_all, draw, enchantment, enchantment_spell, exile, gain, get, instant_spell,
-    lose_life, nonblack_creature, noncreature_spell, owned_by, player, regenerate, set_life_total,
-    spell, target, token, win_the_game,
+    destroy, destroy_all, double_power, draw, enchantment, enchantment_spell, exile, gain, get,
+    instant_spell, lose_life, nonblack_creature, noncreature_spell, owned_by, player, regenerate,
+    set_life_total, spell, target, token, win_the_game,
 };
 pub use crate::events::{
     Attack, Counter, Create, DealDamage, DeclareAttackers, DeclareBlocker, DeclareBlockers,

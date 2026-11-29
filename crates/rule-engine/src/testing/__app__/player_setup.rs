@@ -159,6 +159,7 @@ mod tests {
             NEGATE,
             SIGN_IN_BLOOD,
             TYPHOID_RATS,
+            UNLEASH_FURY,
             WALKING_CORPSE,
         ];
 

@@ -27,6 +27,7 @@ pub enum EffectKind {
         power: i32,
         toughness: i32,
     },
+    DoublePower,
     GainKeyword(keywords::Keyword),
     AdditionalPhase(turns::Phase),
     WinTheGame,

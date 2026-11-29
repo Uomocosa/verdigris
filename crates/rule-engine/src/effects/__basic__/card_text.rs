@@ -104,6 +104,16 @@ pub fn get(got: impl Gets) -> effects::Effect {
 }
 
 #[must_use]
+pub fn double_power(target: impl Into<effects::Target>) -> effects::Effect {
+    effects::Effect {
+        kind: effects::EffectKind::DoublePower,
+        follow_ups: [None, None, None, None],
+        target: Some(target.into()),
+        affected: None,
+    }
+}
+
+#[must_use]
 pub const fn gain_life(amount: u32) -> effects::Effect {
     effects::Effect {
         kind: effects::EffectKind::GainLife(amount),
