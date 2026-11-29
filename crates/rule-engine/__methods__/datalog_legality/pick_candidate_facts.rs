@@ -9,6 +9,19 @@ use crate::legality;
 use crate::rules;
 
 pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &actions::PickChoice) {
+    if let actions::Candidates::Fixed(set) = &pick.among {
+        for candidate in set {
+            let _ = facts.add(
+                Rel("pick_candidate"),
+                vec![
+                    Value::Sym(*pick.id),
+                    Value::Entity(candidate.to_bits()),
+                    Value::Entity(candidate.to_bits()),
+                ],
+            );
+        }
+        return;
+    }
     let actions::Candidates::Matching { context, check, .. } = &pick.among else {
         return;
     };

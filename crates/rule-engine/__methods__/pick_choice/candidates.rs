@@ -136,6 +136,10 @@ mod tests {
                 assert!(listed.iter().all(|(_, legality)| *legality == rules::Legality::Legal));
                 assert!(listed.iter().any(|(entity, _)| *entity == *bears));
                 assert!(listed.iter().any(|(entity, _)| *entity == *forest));
+                assert_eq!(
+                    legality::DatalogLegality::pick_candidates(&answers, &fixed, fixed.player),
+                    Ok(candidates(&fixed, &answers))
+                );
                 let listed = candidates(&matching, &answers);
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *bears

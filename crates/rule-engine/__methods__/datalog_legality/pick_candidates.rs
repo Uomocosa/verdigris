@@ -15,8 +15,9 @@ pub fn pick_candidates(
     pick: &actions::PickChoice,
     viewer: players::PlayerId,
 ) -> Result<Vec<(Entity, rules::Legality)>, legality::TranslationError> {
-    let actions::Candidates::Matching { check, .. } = &pick.among else {
-        return Ok(pick.candidates(answers));
+    let check = match &pick.among {
+        actions::Candidates::Fixed(_) => None,
+        actions::Candidates::Matching { check, .. } => Some(check),
     };
     let mut facts = legality::DatalogLegality::project_facts(answers, viewer);
     legality::DatalogLegality::pick_candidate_facts(answers, &mut facts, pick);
@@ -58,7 +59,7 @@ pub fn pick_candidates(
                 ],
             )
         };
-        if *check == actions::CandidateCheck::BecomeTarget {
+        if matches!(check, Some(actions::CandidateCheck::BecomeTarget)) {
             let event = events::BecomeTarget {
                 target: Entity::from_bits(*candidate),
                 spell_or_ability: Entity::from_bits(*source),
@@ -77,7 +78,7 @@ pub fn pick_candidates(
             if !answers.performs(&event) {
                 reasons.push(rules::Why::NotPerformable);
             }
-        } else if let actions::CandidateCheck::Discard { cause } = check {
+        } else if let Some(actions::CandidateCheck::Discard { cause }) = check {
             let event = events::Discard {
                 cards: vec![Entity::from_bits(*candidate)],
                 cause: *cause,
