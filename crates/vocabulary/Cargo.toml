@@ -8,6 +8,9 @@ description = "Bottom data layer: MTG vocabulary types with no game orchestratio
 [lints]
 workspace = true
 
+[features]
+testing = []
+
 [dependencies]
 atomic-delegate-macros.workspace = true
 bevy.workspace = true
