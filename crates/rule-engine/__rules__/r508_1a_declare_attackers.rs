@@ -291,6 +291,11 @@ mod tests {
             p2.pass_to(turns::Step::DeclareAttackers),
         ])?;
 
+        game.read_rules(|_answers, legal| {
+            assert!(legal.attackers.contains(&(bears.into(), rules::Legality::Legal)));
+        })
+        .unwrap();
+
         game.act(p1, actions::Action::DeclareAttackers(vec![]))?;
         assert_eq!(
             game.last_rejection(),
