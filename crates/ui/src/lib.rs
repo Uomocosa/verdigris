@@ -7,6 +7,7 @@ mod engine_host;
 #[path = "../__methods__/mod.rs"]
 mod methods;
 mod snapshot;
+mod views;
 
 pub use board_view::BoardView;
 pub use constants::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};

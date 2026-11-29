@@ -1,4 +1,4 @@
-use verdigris_rule_engine::{BATTLEFIELD, HAND, LIBRARY};
+use verdigris_rule_engine::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
 
 use crate::{BoardSnapshot, CardSnapshot, EngineHost, PlayerSnapshot};
 
@@ -11,6 +11,7 @@ pub fn snapshot(host: &mut EngineHost) -> BoardSnapshot {
         life: host.game.life(player),
         hand: CardSnapshot::from_zone(&mut host.game, player, HAND),
         library: CardSnapshot::from_zone(&mut host.game, player, LIBRARY),
+        graveyard: CardSnapshot::from_zone(&mut host.game, player, GRAVEYARD),
         battlefield: CardSnapshot::from_zone(&mut host.game, player, BATTLEFIELD),
     });
     BoardSnapshot {

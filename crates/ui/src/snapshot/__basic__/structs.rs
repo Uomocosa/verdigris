@@ -18,5 +18,6 @@ pub struct PlayerSnapshot {
     pub life: i32,
     pub hand: Vec<CardSnapshot>,
     pub library: Vec<CardSnapshot>,
+    pub graveyard: Vec<CardSnapshot>,
     pub battlefield: Vec<CardSnapshot>,
 }

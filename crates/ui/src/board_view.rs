@@ -1,10 +1,11 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
-use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, px, rgb};
+use gpui::{Context, IntoElement, Render, Window};
 use verdigris_rule_engine::actions;
 use verdigris_rule_engine::testing;
 
-use crate::{BoardSnapshot, EngineHost};
+use crate::views;
+use crate::{BoardSnapshot, EngineHost, PlayerSnapshot};
 
 pub struct BoardView {
     pub engine: EngineHost,
@@ -18,46 +19,9 @@ impl From<EngineHost> for BoardView {
     }
 }
 
+#[atomic_delegates]
 impl Render for BoardView {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        let board = &self.snapshot;
-        div()
-            .flex()
-            .flex_col()
-            .size_full()
-            .gap(px(12.0))
-            .p(px(24.0))
-            .bg(rgb(0x001e_1e1e))
-            .text_color(rgb(0x00e0_e0e0))
-            .child(div().text_2xl().child(format!("Turn {} — {:?}", board.turn_number, board.step)))
-            .child(format!(
-                "Active player: {}",
-                Self::label_for(board, board.active_player)
-            ))
-            .child(format!(
-                "Priority: {}",
-                board.priority_player.map_or_else(
-                    || "none".to_owned(),
-                    |entity| Self::label_for(board, entity)
-                )
-            ))
-            .child(div().flex().flex_row().gap(px(24.0)).children(
-                board.players.iter().enumerate().map(|(index, player)| {
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap(px(6.0))
-                        .child(format!(
-                            "Player {} — life {}",
-                            index.saturating_add(1),
-                            player.life
-                        ))
-                        .child(format!("Hand: {}", player.hand.len()))
-                        .child(format!("Library: {}", player.library.len()))
-                        .child(format!("Battlefield: {}", player.battlefield.len()))
-                }),
-            ))
-    }
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {}
 }
 
 impl BoardView {
@@ -76,6 +40,8 @@ impl BoardView {
 #[atomic_delegates]
 impl BoardView {
     pub(crate) fn label_for(board: &BoardSnapshot, entity: Entity) -> String {}
+    pub(crate) fn player_area(board: &BoardSnapshot, player: &PlayerSnapshot) -> views::PlayerArea {
+    }
 }
 
 #[cfg(test)]

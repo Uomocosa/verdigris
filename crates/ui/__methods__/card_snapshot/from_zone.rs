@@ -11,7 +11,7 @@ pub fn from_zone(
     zone: zones::Zone,
 ) -> Vec<CardSnapshot> {
     let zone_entity = game.zone_entity(player, zone);
-    game.with_query::<(
+    let mut snapshots: Vec<CardSnapshot> = game.with_query::<(
         Entity,
         &cards::CardDefinition,
         &zones::InZone,
@@ -24,10 +24,15 @@ pub fn from_zone(
                 entity,
                 name: definition.name.as_str().to_owned(),
                 tapped,
+                is_land: definition.type_line.types.contains(&cards::CardType::Land),
                 power_toughness: definition.power_toughness,
             })
             .collect()
-    })
+    });
+    for snapshot in &mut snapshots {
+        snapshot.power_toughness = game.pt(snapshot.entity).or(snapshot.power_toughness);
+    }
+    snapshots
 }
 
 #[cfg(test)]

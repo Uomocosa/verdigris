@@ -9,6 +9,7 @@ pub struct CardSnapshot {
     pub entity: Entity,
     pub name: String,
     pub tapped: bool,
+    pub is_land: bool,
     pub power_toughness: Option<cards::PowerToughness>,
 }
 
@@ -40,5 +41,6 @@ mod tests {
         assert_eq!(cards.len(), 7);
         assert!(cards.iter().all(|card| !card.tapped));
         assert!(cards.iter().all(|card| card.name == "Forest" || card.name == "Grizzly Bears"));
+        assert_eq!(cards.iter().filter(|card| card.is_land).count(), 4);
     }
 }
