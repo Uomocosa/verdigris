@@ -42,6 +42,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::IRON_GOLEM,
     testing::ISAMARU_HOUND_OF_KONDA,
     testing::JUMP,
+    testing::KJELDORAN_FROSTBEAST,
     testing::LABORATORY_MANIAC,
     testing::LEYLINE_OF_ANTICIPATION,
     testing::LEYLINE_OF_SANCTITY,

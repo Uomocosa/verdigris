@@ -8,7 +8,7 @@ mod turn_order;
 mod turn_state;
 mod turn_view;
 
-pub use basic::card_text::beginning_of;
+pub use basic::card_text::{at_end_of_combat, beginning_of};
 pub use basic::messages::{
     AllPlayersPassed, MulligansComplete, NextStep, StepStarted, TurnStarted,
 };

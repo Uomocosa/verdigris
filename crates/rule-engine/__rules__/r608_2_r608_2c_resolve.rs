@@ -88,9 +88,7 @@ pub fn r608_2_r608_2c_resolve(
                 effects::EffectKind::Damage(amount) => {
                     request_damage(&mut damage_dealt, &lookups, spell, chosen_target, amount);
                 }
-                effects::EffectKind::Destroy => {
-                    request_destroy(&mut destructions, battlefield_target);
-                }
+                #[rustfmt::skip] effects::EffectKind::Destroy => request_destroy(&mut destructions, battlefield_target),
                 #[rustfmt::skip]
                 effects::EffectKind::Regenerate => request_regenerate(&mut effect_messages.p5(), battlefield_target),
                 #[rustfmt::skip]
@@ -156,6 +154,7 @@ pub fn r608_2_r608_2c_resolve(
                 effects::EffectKind::AdditionalPhase(phase) => {
                     request_additional_phase(&mut player_effects.p5(), controller, phase);
                 }
+                #[rustfmt::skip] effects::EffectKind::DestroyAllBlockingOrBlockedBySource => {}
             }
         }
     }

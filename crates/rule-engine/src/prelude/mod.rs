@@ -6,10 +6,10 @@ pub use crate::cards;
 pub use crate::counters::POISON;
 pub use crate::effects::{
     Filter, Modification, additional_phase, another_creature, any_target, attacking, card,
-    controlled_by, counter, creates, creature, creature_spell, destroy, draw, enchantment,
-    enchantment_spell, exile, gain, get, instant_spell, lose_life, nonblack_creature,
-    noncreature_spell, owned_by, player, regenerate, set_life_total, spell, target, token,
-    win_the_game,
+    controlled_by, counter, creates, creature, creature_spell, destroy,
+    destroy_all_blocking_or_blocked, draw, enchantment, enchantment_spell, exile, gain, get,
+    instant_spell, lose_life, nonblack_creature, noncreature_spell, owned_by, player, regenerate,
+    set_life_total, spell, target, token, win_the_game,
 };
 pub use crate::events::{
     Attack, Counter, Create, DealDamage, DeclareAttackers, DeclareBlocker, DeclareBlockers,
@@ -29,7 +29,7 @@ pub use crate::statics::{
     all, each_opponent, enchanted, enters_with, if_a, if_a_player, if_an_opponent, if_you, this,
     you,
 };
-pub use crate::turns::{Phase, beginning_of};
+pub use crate::turns::{Phase, at_end_of_combat, beginning_of};
 pub use crate::{
     GRAVEYARD, MAIN_2, OPPONENT, PLAYER, PLUS_ONE_PLUS_ONE, THIS, UNTAP, UPKEEP, YOU, card, cost,
     pt,

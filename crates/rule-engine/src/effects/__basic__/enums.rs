@@ -30,6 +30,7 @@ pub enum EffectKind {
     GainKeyword(keywords::Keyword),
     AdditionalPhase(turns::Phase),
     WinTheGame,
+    DestroyAllBlockingOrBlockedBySource,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

@@ -55,6 +55,7 @@ pub mod r509_3b_r509_3f_blocks_a_creature;
 pub mod r510_1_r510_1a_r510_1b_r510_1c_r510_1d_r510_2_combat_damage;
 pub mod r510_3a_combat_damage_triggers;
 pub mod r510_4_combat_damage_steps;
+pub mod r511_2_at_end_of_combat_triggers;
 pub mod r511_3_end_of_combat_ends;
 pub mod r514_1_cleanup_discard;
 pub mod r514_2_cleanup_step;

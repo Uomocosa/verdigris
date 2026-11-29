@@ -14,6 +14,16 @@ pub fn destroy(target: impl Into<effects::Target>) -> effects::Effect {
 }
 
 #[must_use]
+pub const fn destroy_all_blocking_or_blocked() -> effects::Effect {
+    effects::Effect {
+        kind: effects::EffectKind::DestroyAllBlockingOrBlockedBySource,
+        follow_ups: [None, None, None, None],
+        target: None,
+        affected: None,
+    }
+}
+
+#[must_use]
 pub fn regenerate(target: impl Into<effects::Target>) -> effects::Effect {
     effects::Effect {
         kind: effects::EffectKind::Regenerate,
