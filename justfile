@@ -5,7 +5,7 @@ set shell := ["bash", "-eu", "-o", "pipefail", "-c"]
 set shell := ["powershell.exe", "-NoLogo", "-Command"]
 
 # Build outside `[R] Rust` (the path has spaces); persistent, portable.
-export CARGO_TARGET_DIR := env("HOME") / ".cache/cargo-target/verdigris"
+export CARGO_TARGET_DIR := env("HOME") / ".cache/cargo-target" / file_name(justfile_directory())
 
 # Toolchain: rust-toolchain.toml (nightly).
 # Extra tools: cargo-nextest, just, lele-lint / lele-bevy-lint, prek.
