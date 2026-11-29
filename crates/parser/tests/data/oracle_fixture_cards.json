@@ -296,12 +296,10 @@
     "toughness": "1"
   },
   {
-    "name": "Soldier",
-    "mana_cost": "",
-    "type_line": "Token Creature — Soldier",
-    "oracle_text": "Vigilance",
-    "power": "2",
-    "toughness": "2"
+    "name": "Raise the Alarm",
+    "mana_cost": "{1}{W}",
+    "type_line": "Instant",
+    "oracle_text": "Create two 1/1 white Soldier creature tokens."
   },
   {
     "name": "Ranger's Guile",
@@ -430,12 +428,10 @@
     "toughness": "3"
   },
   {
-    "name": "Knight",
-    "mana_cost": "",
-    "type_line": "Token Creature — Knight",
-    "oracle_text": "Protection from white, haste\nFlanking (Whenever a creature without flanking blocks this creature, the blocking creature gets -1/-1 until end of turn.)",
-    "power": "2",
-    "toughness": "2"
+    "name": "Waylay",
+    "mana_cost": "{2}{W}",
+    "type_line": "Instant",
+    "oracle_text": "Create three 2/2 white Knight creature tokens. Exile them at the beginning of the next cleanup step."
   },
   {
     "name": "Wind Drake",

@@ -41,7 +41,7 @@ Negate
 Plague Stinger
 Platinum Angel
 Raging Goblin
-Soldier
+Raise the Alarm
 Ranger's Guile
 Reliquary Tower
 Rule of Law
@@ -60,5 +60,5 @@ Upwelling
 Walking Corpse
 Wall of Stone
 Watchwolf
-Knight
+Waylay
 Wind Drake

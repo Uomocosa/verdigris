@@ -1,7 +1,7 @@
 use verdigris_parser::OracleCard;
 use vocabulary::testing;
 
-const GREEN: &[testing::ReferenceCard; 24] = &[
+const GREEN: &[testing::ReferenceCard; 28] = &[
     testing::GRIZZLY_BEARS,
     testing::WALKING_CORPSE,
     testing::WATCHWOLF,
@@ -26,6 +26,10 @@ const GREEN: &[testing::ReferenceCard; 24] = &[
     testing::SPORE_CRAWLER,
     testing::SCROLL_THIEF,
     testing::GUT_SHOT,
+    testing::RAISE_THE_ALARM,
+    testing::BORDERLAND_MARAUDER,
+    testing::SOUL_WARDEN,
+    testing::CHUB_TOAD,
 ];
 
 fn reference_by_name(name: &str) -> Option<testing::ReferenceCard> {
