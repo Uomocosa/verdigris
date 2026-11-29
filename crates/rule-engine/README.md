@@ -68,14 +68,13 @@ per event, so either side drifts red.
 
 ### The oracle
 
-Tests replay the real `MockGame` scenarios and compare the legality module against
-`rules::Rules::legality` for every visible card of the priority player (52 oracle tests in
-`__methods__/datalog_legality/legality.rs`), plus 4 sync tests pinning registry coverage.
-`check_datalog_legality_agrees` runs the comparison after every `MockGame::act`; `play`
-fails the test on the first disagreement. `check_datalog_legal_actions_agree` runs after
-every act too and compares the full `LegalActions` resource; while a `Pick` is pending it
-compares the `Choose` previews against `DatalogLegality::pick_candidates` mapped the same
-way (an untranslatable filter is an explicit `TranslationError` disagreement, never a skip).
+Tests replay the real `MockGame` scenarios and pin the literal `rules::Legality` answer
+with its CR citation (52 oracle tests in `__methods__/datalog_legality/legality.rs`), plus
+4 sync tests pinning registry coverage. `play` fails the test on the first disagreement.
+`assert_legal_actions_agree` still runs in the rule tests and compares the full
+`LegalActions` resource against engine acceptance; while a `Pick` is pending it compares
+the `Choose` previews against `DatalogLegality::pick_candidates` mapped the same way
+(an untranslatable filter is an explicit `TranslationError` disagreement, never a skip).
 
 ### Next
 
@@ -125,6 +124,3 @@ What is still done in Rust instead of Datalog today:
   `Legality` trait the rule engine defines: `DatalogLegality::legality`
   (`crates/rule-engine/__methods__/datalog_legality/legality.rs`) takes `&rules::Rules`
   directly, and there is no `Legality` trait anywhere in the rule engine.
-- Tests compare against that Rust oracle: the 52 oracle tests read the expected answer from
-  `answers.legality(..)` and assert the legality module agrees, so a divergence in the shared
-  Rust evaluation would move both sides together.

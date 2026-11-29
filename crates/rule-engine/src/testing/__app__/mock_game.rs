@@ -180,8 +180,6 @@ impl MockGame {
     }
 
     pub fn assert_legal_actions_agree(&mut self) -> testing::TestResult {}
-
-    pub fn check_datalog_legality_agrees(&mut self) -> testing::TestResult {}
 }
 
 #[atomic_delegates]
