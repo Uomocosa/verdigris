@@ -4,6 +4,7 @@ use crate::Game;
 use crate::actions;
 use crate::cards;
 use crate::events;
+use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -14,6 +15,7 @@ pub fn validate_blockers(
     player: players::PlayerId,
     assignments: &[actions::BlockAssignment],
 ) -> Result<(), Vec<actions::DeclarationWhy>> {
+    let mut failure = legality::LegalityFailure::default();
     let mut whys: Vec<actions::DeclarationWhy> = Vec::new();
     if game.turn().step() != Some(turns::Step::DeclareBlockers)
         || game.priority_holder().is_none_or(|holder| holder.id != player)
@@ -54,10 +56,17 @@ pub fn validate_blockers(
                 whys.push(why);
             }
         }
-        if let rules::Legality::Illegal(reasons) = answers.legality(&events::DeclareBlocker {
-            blocker: assignment.blocker,
-            attacker: assignment.attacker,
-        }) {
+        if let Some(rules::Legality::Illegal(reasons)) =
+            legality::DatalogLegality::legality_or_illegal(
+                answers,
+                &events::DeclareBlocker {
+                    blocker: assignment.blocker,
+                    attacker: assignment.attacker,
+                },
+                player,
+                &mut failure,
+            )
+        {
             for why in reasons {
                 let why = actions::DeclarationWhy {
                     creature: Some(assignment.blocker),
@@ -87,10 +96,15 @@ pub fn validate_blockers(
             && !assignments.iter().any(|assignment| assignment.blocker == candidate.id())
             && answers.entities.iter().any(|attacker| {
                 is_attacking(attacker.id())
-                    && answers.legal::<events::DeclareBlocker>(&events::DeclareBlocker {
-                        blocker: candidate.id(),
-                        attacker: attacker.id(),
-                    })
+                    && legality::DatalogLegality::legality_or_illegal(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: candidate.id(),
+                            attacker: attacker.id(),
+                        },
+                        player,
+                        &mut failure,
+                    ) == Some(rules::Legality::Legal)
             })
         {
             whys.push(actions::DeclarationWhy {

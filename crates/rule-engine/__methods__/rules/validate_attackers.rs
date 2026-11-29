@@ -4,6 +4,7 @@ use crate::Game;
 use crate::actions;
 use crate::cards;
 use crate::events;
+use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -14,6 +15,7 @@ pub fn validate_attackers(
     player: players::PlayerId,
     attackers: &[Entity],
 ) -> Result<(), Vec<actions::DeclarationWhy>> {
+    let mut failure = legality::LegalityFailure::default();
     let mut whys: Vec<actions::DeclarationWhy> = Vec::new();
     if game.turn().step() != Some(turns::Step::DeclareAttackers)
         || game.priority_holder().is_none_or(|holder| holder.id != player)
@@ -41,13 +43,27 @@ pub fn validate_attackers(
         }
     }
     for attacker in attackers {
-        if let rules::Legality::Illegal(reasons) = answers.legality(&events::Attack {
-            attacker: *attacker,
-        }) {
-            for why in reasons {
+        match legality::DatalogLegality::legality_or_illegal(
+            answers,
+            &events::Attack {
+                attacker: *attacker,
+            },
+            player,
+            &mut failure,
+        ) {
+            Some(rules::Legality::Illegal(reasons)) => {
+                for why in reasons {
+                    whys.push(actions::DeclarationWhy {
+                        creature: Some(*attacker),
+                        why,
+                    });
+                }
+            }
+            Some(rules::Legality::Legal) => {}
+            None => {
                 whys.push(actions::DeclarationWhy {
                     creature: Some(*attacker),
-                    why,
+                    why: rules::Why::NotPerformable,
                 });
             }
         }
@@ -56,9 +72,14 @@ pub fn validate_attackers(
         if candidate.get::<cards::Creature>().is_some()
             && candidate.get::<cards::Controller>().is_some_and(|controller| **controller == player)
             && answers.required::<events::Attack>(candidate.id())
-            && answers.legal(&events::Attack {
-                attacker: candidate.id(),
-            })
+            && legality::DatalogLegality::legality_or_illegal(
+                answers,
+                &events::Attack {
+                    attacker: candidate.id(),
+                },
+                player,
+                &mut failure,
+            ) == Some(rules::Legality::Legal)
             && !attackers.contains(&candidate.id())
         {
             whys.push(actions::DeclarationWhy {
