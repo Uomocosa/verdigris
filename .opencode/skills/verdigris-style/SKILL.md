@@ -8,8 +8,10 @@ description: Use before writing, editing or reviewing any Rust code or test in v
 ## 0. Load first
 
 1. Load `lele-rs` (binds `lele-syntax-rs`) and `bevy-rs`.
-2. Read `lele-syntax-rs/references/RATIONALE.md` and `references/SMELLS.md` **in full** —
-   actually open the files, do not rely on the skill summary.
+2. Read `lele-syntax-rs/references/RATIONALE.md` and `lele-syntax-rs/references/SMELLS.md`
+   **in full** — actually open the files, do not rely on the skill summary. Before card
+   definitions or domain items, also read this skill's own `references/RATIONALE.md` and
+   `references/SMELLS.md` (verdigris-specific; they extend the fleet ones).
 3. Read `AGENTS.md` "Verdigris rules" 1–10.
 4. For rule systems, game actions, card effects and rule-changing cards: `verdigris-rules-style`.
 

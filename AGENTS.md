@@ -5,6 +5,13 @@
 verdigris enforces the MTG Comprehensive Rules in Bevy, headlessly and with multiplayer.
 The rules text lives in `docs/MagicCompRules-20250919.txt`.
 
+## Parallel branches
+
+Several branches work on verdigris at once, one per domain, each in its own clone. Read
+`docs/WORKFLOW.md` before changing anything: it says which paths your branch
+(`git branch --show-current`) may write, and how legality bugs and merges to `main` work.
+Crate folders may have their own `AGENTS.md` with extra rules for that crate.
+
 ## Build, lint, and test
 
 Every shell call starts with the tool path:
@@ -64,7 +71,7 @@ Never create task files in `~/.claude/`, `~/.opencode/`, `~/.config/`, `/tmp`, o
 ## Card definitions and domains
 
 Before writing or reviewing card definitions or adding domain items, read
-`docs/RATIONALE.md` and `docs/SMELLS.md` (verdigris-specific; they extend the fleet
+`.opencode/skills/verdigris-style/references/RATIONALE.md` and `.opencode/skills/verdigris-style/references/SMELLS.md` (verdigris-specific; they extend the fleet
 lele-syntax-rs RATIONALE/SMELLS).
 Card modelling follows the printed card and the Comprehensive Rules; see RATIONALE "CardDefinition mirrors the printed card" and SMELLS "Field or ability variant with no CR counterpart".
 
