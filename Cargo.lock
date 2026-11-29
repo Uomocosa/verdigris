@@ -5937,8 +5937,11 @@ dependencies = [
 name = "verdigris-ui"
 version = "0.0.2"
 dependencies = [
+ "atomic-delegate-macros",
+ "bevy",
  "gpui",
  "gpui_platform",
+ "verdigris-rule-engine",
 ]
 
 [[package]]

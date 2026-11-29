@@ -9,5 +9,8 @@ description = "gpui UI for verdigris"
 workspace = true
 
 [dependencies]
+atomic-delegate-macros.workspace = true
+bevy.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
+verdigris-rule-engine = { path = "../rule-engine", features = ["testing"] }
