@@ -38,6 +38,11 @@ pub fn parsed_cost(card: &scryfall::OracleCard) -> Result<cards::Cost, ParseErro
             "G" => cost.plus(cards::ManaSymbol::Green),
             "C" => cost.plus(cards::ManaSymbol::Colorless),
             "X" => cost.with_variable(),
+            "W/P" => cost.with_phyrexian(cards::Color::White),
+            "U/P" => cost.with_phyrexian(cards::Color::Blue),
+            "B/P" => cost.with_phyrexian(cards::Color::Black),
+            "R/P" => cost.with_phyrexian(cards::Color::Red),
+            "G/P" => cost.with_phyrexian(cards::Color::Green),
             digits => match digits.parse::<u32>() {
                 Ok(amount) => cost.plus(cards::ManaSymbol::Generic(amount)),
                 Err(_) => {
@@ -120,5 +125,23 @@ mod tests {
             toughness: Some(String::from("1")),
         };
         assert!(parsed_cost(&card).is_err());
+    }
+
+    #[test]
+    fn phyrexian_mana_matches_its_reference_builder() {
+        let card = scryfall::OracleCard {
+            name: String::from("Gut Shot"),
+            mana_cost: Some(String::from("{R/P}")),
+            type_line: String::from("Instant"),
+            oracle_text: Some(String::from(
+                "({R/P} can be paid with either {R} or 2 life.)\nGut Shot deals 1 damage to any target.",
+            )),
+            power: None,
+            toughness: None,
+        };
+        assert_eq!(
+            parsed_cost(&card).expect("phyrexian cost parses"),
+            cards::Cost::default().with_phyrexian(cards::Color::Red)
+        );
     }
 }

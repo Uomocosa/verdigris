@@ -47,6 +47,11 @@ impl SpellLine {
         cut_err(Self::targeted_rest).parse_next(input)
     }
 
+    pub(crate) fn create(input: &mut &str) -> ModalResult<effects::Effect> {
+        literal("Create").parse_next(input)?;
+        cut_err(Self::create_rest).parse_next(input)
+    }
+
     pub(crate) fn signed(input: &mut &str) -> ModalResult<i32> {
         let sign = one_of(['+', '-']).parse_next(input)?;
         let magnitude = digit1.try_map(|digits: &str| digits.parse::<i32>()).parse_next(input)?;
@@ -73,6 +78,10 @@ impl SpellLine {
     pub(crate) fn targeted_rest(input: &mut &str) -> ModalResult<effects::Effect> {}
 
     pub(crate) fn spell_filter(input: &mut &str) -> ModalResult<effects::Filter> {}
+
+    pub(crate) fn create_rest(input: &mut &str) -> ModalResult<effects::Effect> {}
+
+    pub(crate) fn token_kind(input: &mut &str) -> ModalResult<effects::TokenDefinition> {}
 
     pub(crate) fn number(input: &mut &str) -> ModalResult<u32> {}
 

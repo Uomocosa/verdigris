@@ -23,6 +23,21 @@ pub fn parse_card(card: &scryfall::OracleCard) -> Result<cards::CardDefinition, 
                 }
             }
         }
+        [line] if card.type_line.contains("Creature") => {
+            match grammar::ability_line::AbilityLine::from_card_line(&card.name, line).abilities() {
+                Ok(triggered) => {
+                    Ok(triggered.into_iter().fold(shell, cards::CardDefinition::triggered))
+                }
+                Err(stopped) => {
+                    let text = card.oracle_text.as_deref().unwrap_or("");
+                    Err(ParseError::Unparsed {
+                        card: card.name.clone(),
+                        line: line.clone(),
+                        offset: text.find(line.as_str()).unwrap_or(0).saturating_add(stopped),
+                    })
+                }
+            }
+        }
         [first, ..] => {
             let text = card.oracle_text.as_deref().unwrap_or("");
             Err(ParseError::Unparsed {

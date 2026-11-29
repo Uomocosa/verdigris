@@ -12,6 +12,7 @@ pub fn spell_effect(input: &mut &str) -> ModalResult<effects::Effect> {
         grammar::spell_line::SpellLine::counter,
         grammar::spell_line::SpellLine::draw,
         grammar::spell_line::SpellLine::targeted,
+        grammar::spell_line::SpellLine::create,
     ))
     .parse_next(input)
 }
