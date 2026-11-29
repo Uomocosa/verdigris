@@ -527,43 +527,55 @@ mod tests {
     #[test]
     fn a_controller_can_target_their_own_creature_with_hexproof() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([DOOM_BLADE, DOOM_BLADE])
-                .mana_pool(mana![2, B, B])
+            P1.hand([DOOM_BLADE, DOOM_BLADE, DOOM_BLADE])
+                .mana_pool(mana![3, B, B, B])
                 .battlefield([GLADECOVER_SCOUT]),
-            P2.battlefield([TEST_HEXPROOF_WAIVER]),
+            P2.battlefield([TEST_HEXPROOF_WAIVER, TEST_HEXPROOF_WAIVER, GLADECOVER_SCOUT]),
         ]);
-        let [blade_for_scout, blade_for_waiver] =
-            game.player(p1).cards_in(HAND).exactly::<2>(DOOM_BLADE)?;
+        let [blade_first, blade_for_scout, blade_second] =
+            game.player(p1).cards_in(HAND).exactly::<3>(DOOM_BLADE)?;
         let [scout] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
-        let [waiver] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_HEXPROOF_WAIVER)?;
-        game.play([p1.cast(blade_for_waiver)])?;
-        let actions::Choice::Pick(choice) = game
+        let [waiver_first, waiver_second] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(TEST_HEXPROOF_WAIVER)?;
+        let [plain] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
+        game.play([p1.cast(blade_first)])?;
+        let actions::Choice::Pick(first_choice) = game
             .app
             .world()
             .get_resource::<actions::PendingChoice>()
             .and_then(|pending| (**pending).clone())
             .expect("a pending target choice")
         else {
-            panic!("expected a pick choice");
+            panic!("expected a pick choice")
         };
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed = first_choice.candidates(&answers);
                 assert!(
-                    listed.iter().any(|(entity, legality)| *entity == *waiver
-                        && *legality == rules::Legality::Legal),
-                    "CR 702.11e: the waiver lets an opponent target the creature"
+                    listed.iter().any(|(entity, legality)| *entity == *waiver_first
+                        && *legality == rules::Legality::Legal)
                 );
+                assert!(listed.iter().any(|(entity, legality)| *entity == *plain
+                    && matches!(
+                        legality,
+                        rules::Legality::Illegal(reasons)
+                        if reasons.contains(&rules::Why::Restriction(
+                            keywords::hexproof::CANT_BE_TARGETED
+                        ))
+                    )));
                 assert_eq!(
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
+                    legality::DatalogLegality::pick_candidates(
+                        &answers,
+                        &first_choice,
+                        first_choice.player
+                    ),
                     Ok(listed),
                     "the BecomeTarget waiver must answer in Datalog too"
                 );
             })
             .unwrap();
-        game.play([TestPlayerActions::of(p1).targeting(waiver)])?;
-
+        game.play([TestPlayerActions::of(p1).targeting(waiver_first)])?;
         game.play([
             p1.cast(blade_for_scout).targeting(scout).pass_priority(),
             p2.pass_priority(),
@@ -571,8 +583,48 @@ mod tests {
         let [scout_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(GLADECOVER_SCOUT)?;
         let [blade_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(DOOM_BLADE)?;
         game.play([p1.arrange_graveyard([scout_buried, blade_buried])])?;
+        game.play([p1.cast(blade_second)])?;
+        let actions::Choice::Pick(second_choice) = game
+            .app
+            .world()
+            .get_resource::<actions::PendingChoice>()
+            .and_then(|pending| (**pending).clone())
+            .expect("a pending target choice")
+        else {
+            panic!("expected a pick choice")
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed = second_choice.candidates(&answers);
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *waiver_second
+                        && *legality == rules::Legality::Legal)
+                );
+                assert!(listed.iter().any(|(entity, legality)| *entity == *plain
+                    && matches!(
+                        legality,
+                        rules::Legality::Illegal(reasons)
+                        if reasons.contains(&rules::Why::Restriction(
+                            keywords::hexproof::CANT_BE_TARGETED
+                        ))
+                    )));
+                assert_eq!(
+                    legality::DatalogLegality::pick_candidates(
+                        &answers,
+                        &second_choice,
+                        second_choice.player
+                    ),
+                    Ok(listed),
+                    "the BecomeTarget waiver must answer in Datalog too"
+                );
+            })
+            .unwrap();
+        game.play([TestPlayerActions::of(p1).targeting(waiver_second)])?;
         assert!(game.moved(scout).to(GRAVEYARD).of(p1));
         assert!(game.moved(blade_for_scout).to(GRAVEYARD).of(p1));
+        let [_waiver_first, _waiver_second] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(TEST_HEXPROOF_WAIVER)?;
         Ok(())
     }
 

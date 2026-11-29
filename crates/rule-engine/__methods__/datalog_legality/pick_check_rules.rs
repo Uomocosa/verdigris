@@ -27,6 +27,22 @@ pub fn pick_check_rules<E: Event>(
         let event = build(*target);
         let changes =
             legality::DatalogLegality::holder_changes(answers, &event, rules::Target::event::<E>());
+        for change in &changes {
+            let rules::Change::Restrict { restriction, .. } = change else {
+                continue;
+            };
+            legality::DatalogLegality::waiver_rules(
+                answers,
+                &event,
+                restriction.id,
+                &candidate,
+                card,
+                holder,
+                *E::ID,
+                program_rules,
+                next_hold,
+            )?;
+        }
         if changes.iter().all(|change| match change {
             rules::Change::Restrict { restriction, .. } => written.contains(&restriction.id),
             _ => true,
