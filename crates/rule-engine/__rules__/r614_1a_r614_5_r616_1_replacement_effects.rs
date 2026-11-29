@@ -256,43 +256,43 @@ mod tests {
 
     #[test]
     fn simultaneous_replacement_choices_are_asked_in_apnap_order() -> TestResult {
-        let (mut game, [p1, p2, p3]) = MockGame::builder().turn(1, turns::Step::Untap).players([
-            P1.battlefield([MASTER_OF_THE_FEAST]),
-            P2.battlefield([THOUGHT_REFLECTION, THOUGHT_REFLECTION]),
+        let (mut game, [p1, p2, p3]) = MockGame::builder().turn(2, turns::Step::Untap).players([
+            P1.battlefield([THOUGHT_REFLECTION, THOUGHT_REFLECTION]),
+            P2.active().battlefield([MASTER_OF_THE_FEAST]),
             P3.battlefield([THOUGHT_REFLECTION, THOUGHT_REFLECTION]),
         ]);
-        let p2_hand_before = game.player(p2).cards_in(HAND).count();
+        let p1_hand_before = game.player(p1).cards_in(HAND).count();
         let p3_hand_before = game.player(p3).cards_in(HAND).count();
 
         game.play([
-            p1.pass_priority(),
-            p1.pass_priority(),
+            p2.pass_priority(),
             p2.pass_priority(),
             p3.pass_priority(),
+            p1.pass_priority(),
         ])?;
 
         let Some(actions::Choice::Replacement(first)) =
             game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
         else {
-            panic!("expected P2 to choose first in APNAP order");
+            panic!("expected P3 to choose first in APNAP order from P2");
         };
-        assert_eq!(first.player, p2.id);
+        assert_eq!(first.player, p3.id);
 
-        game.play([p2.choose_replacement(0)])?;
+        game.play([p3.choose_replacement(0)])?;
 
         let Some(actions::Choice::Replacement(second)) =
             game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
         else {
-            panic!("expected P3 to choose next");
+            panic!("expected P1 to choose next");
         };
-        assert_eq!(second.player, p3.id);
+        assert_eq!(second.player, p1.id);
 
-        game.play([p3.choose_replacement(0)])?;
+        game.play([p1.choose_replacement(0)])?;
         game.pass_priority_all();
         game.pass_priority_all();
 
-        assert_eq!(game.player(p2).cards_in(HAND).count(), p2_hand_before + 4);
         assert_eq!(game.player(p3).cards_in(HAND).count(), p3_hand_before + 4);
+        assert_eq!(game.player(p1).cards_in(HAND).count(), p1_hand_before + 4);
         Ok(())
     }
 }
