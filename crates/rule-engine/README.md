@@ -46,7 +46,10 @@ Ordering (the stack, replacement effects, triggers, layers) stays in the rule en
   entries, `opponent` pairs); `build_program(answers, event)` serves the cached
   program once the compile system has run and translates per query only before the
   first revision; `legality(answers, event, viewer)` reads the derived `violates`
-  facts back as `rules::Legality`.
+  facts back as `rules::Legality`. `build_all_program(answers)` assembles all four event
+  programs with one shared `holds_N` offset; `legal_actions(answers, viewer)` evaluates it
+  once over one `project_facts` and reads every `candidate` row back as the existing
+  `actions::LegalActions` (actions plus attacker/block previews).
 
 ```prolog
 violates("305.1/play", C, P, "305.1/land-card")
@@ -68,8 +71,11 @@ fails the test on the first disagreement.
 
 ### Next
 
-Legal actions and target candidates (`legal_actions`, `Candidates::Matching`), each with its
-own oracle.
+Target candidates (`Candidates::Matching`) and pending `Pick` answers, each with its own
+oracle, plus an oracle check of `legal_actions` after every action. `legal_actions` itself
+is done: it returns the whole `actions::LegalActions` from one evaluation; a pending `Pick`
+currently yields `LegalActions::default()` because priority is suspended and the module has
+no access to `actions::PendingChoice`.
 
 ### Temporary — must be resolved before merging to main
 

@@ -89,8 +89,10 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
     use crate::HAND;
+    use crate::actions;
     use crate::cards;
     use crate::events;
+    use crate::legality::DatalogLegality;
     use crate::mana;
     use crate::players;
     use crate::rules;
@@ -202,6 +204,40 @@ mod tests {
                 );
             })
             .unwrap();
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([FOREST, GRIZZLY_BEARS, LIGHTNING_BOLT]).mana_pool(mana![R]),
+            P2,
+        ]);
+        let [forest_in_hand] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        let [bears_in_hand] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT).unwrap();
+        game.play([
+            p1.cast(bolt).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])
+        .unwrap();
+        game.read_rules(|answers, legal| {
+            let first = players::PlayerId(*p1);
+            let actual = DatalogLegality::legal_actions(answers, first).unwrap();
+            let sorted = |value: &actions::LegalActions| {
+                let mut sorted = value.clone();
+                sorted.actions.sort_by_key(|entry| format!("{entry:?}"));
+                sorted.attackers.sort_by_key(|entry| format!("{entry:?}"));
+                sorted.blocks.sort_by_key(|entry| format!("{entry:?}"));
+                sorted
+            };
+            assert_eq!(sorted(&actual), sorted(legal));
+            assert!(actual.actions.contains(&(
+                actions::Action::Play(*forest_in_hand),
+                rules::Legality::Legal
+            )));
+            assert!(actual.actions.contains(&(
+                actions::Action::Play(*bears_in_hand),
+                rules::Legality::Illegal(vec![rules::Why::Restriction(events::play::LAND_CARD)])
+            )));
+        })
+        .unwrap();
     }
 
     #[test]

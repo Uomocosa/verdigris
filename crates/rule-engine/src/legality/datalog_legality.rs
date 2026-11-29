@@ -5,6 +5,7 @@ use frogmyr::Program;
 use frogmyr::Rel;
 use frogmyr::Value;
 
+use crate::actions;
 use crate::cards;
 use crate::legality;
 use crate::players;
@@ -30,14 +31,43 @@ impl DatalogLegality {
     ) -> Result<Option<rules::Legality>, legality::TranslationError> {
     }
     #[must_use]
-    pub fn build_all_program(
+    pub fn legal_actions(
         answers: &rules::Rules,
-    ) -> Result<frogmyr::Program, legality::TranslationError> {
+        viewer: players::PlayerId,
+    ) -> Result<actions::LegalActions, legality::TranslationError> {
     }
 }
 
 #[atomic_delegates]
 impl DatalogLegality {
+    #[must_use]
+    pub(crate) fn build_all_program(
+        answers: &rules::Rules,
+    ) -> Result<frogmyr::Program, legality::TranslationError> {
+    }
+    #[must_use]
+    pub(crate) fn candidate_legality(
+        derived: &Facts,
+        symbol: &'static str,
+        card: Value,
+        holder: Value,
+        restriction_ids: Vec<rules::RestrictionId>,
+        performs: bool,
+    ) -> rules::Legality {
+    }
+    #[must_use]
+    pub(crate) fn candidate_restriction_ids<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        event: &E,
+    ) -> (Vec<rules::RestrictionId>, bool) {
+    }
+    #[must_use]
+    pub(crate) fn controls_creature(
+        answers: &rules::Rules,
+        entity: Entity,
+        viewer: players::PlayerId,
+    ) -> bool {
+    }
     #[must_use]
     pub(crate) fn visible_entities(
         answers: &rules::Rules,
