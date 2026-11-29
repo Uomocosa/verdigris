@@ -10,6 +10,17 @@ use crate::turns;
 /// step expire. Effects that last “until end of combat” expire at the end of the combat phase,
 /// not at the beginning of the end of combat step. Effects that last “until end of turn” are
 /// subject to special rules; see rule 514.2.
+///
+/// # Notes
+///
+/// Implemented: effects that last “until end of combat” expire at the end of the combat phase
+/// (`PostcombatMain.begins()`), not at the beginning of the end of combat step.
+///
+/// Not implemented: “When a phase or step ends, any effects scheduled to last “until end of”
+/// that phase or step expire. When a phase or step begins, any effects scheduled to last “until”
+/// that phase or step expire.” Only `PowerToughnessModified` carries a duration;
+/// `KeywordGranted` does not, so an “until end of combat” keyword grant is not representable
+/// (report-4b.md, Open questions).
 pub fn r500_5_until_end_of_combat() -> ScheduleConfigs<ScheduleSystem> {
     expire_until_end_of_combat_effects.run_if(turns::Step::PostcombatMain.begins())
 }

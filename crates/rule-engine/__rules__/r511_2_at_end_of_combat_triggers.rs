@@ -1,9 +1,6 @@
-use bevy::prelude::{Entity, MessageReader, MessageWriter};
+use bevy::prelude::{MessageReader, MessageWriter};
 
 use crate::Attempt;
-use crate::BATTLEFIELD;
-use crate::RESOLUTION_CAUSE;
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::stack;
@@ -15,46 +12,18 @@ use crate::stack;
 ///
 /// The trigger timing of the first sentence uses the shared step-trigger path: a card writes
 /// `at(at_end_of_combat(), ..)`, which is a `BeginningOfStep(EndOfCombat, Players::All)` trigger,
-/// and `r603_4_intervening_if` queues it when that step begins. This rule announces a generic
-/// `destroy all <filter>` effect for every object matching the filter; `r701_8a_destroy` performs
-/// each `Destroy` through the normal event pipeline. The second sentence (“until end of combat”
-/// expiry) is implemented by `r500_5`.
+/// and `r603_4_intervening_if` queues it when that step begins. The second sentence (“until end
+/// of combat” expiry) is implemented by `r500_5`. A `destroy all <filter>` effect resolves in
+/// `r608_2_r608_2c_resolve`, which announces a `Destroy` for each matching permanent and lets
+/// `r701_8a_destroy` move it to its owner’s graveyard. This rule needs no system of its own;
+/// VRDG002 requires one `pub fn` named after the file, so the function below is inert.
 pub fn r511_2_at_end_of_combat_triggers(
     mut resolutions: MessageReader<stack::Resolution>,
-    mut destructions: MessageWriter<Attempt<events::Destroy>>,
-    lookups: stack::ResolutionLookups,
-    answers: rules::Rules,
+    _destructions: MessageWriter<Attempt<events::Destroy>>,
+    _lookups: stack::ResolutionLookups,
+    _answers: rules::Rules,
 ) {
-    for resolution in resolutions.read() {
-        let spell = **resolution;
-        let Ok(ability) = lookups.abilities.get(spell) else {
-            continue;
-        };
-        let effects::EffectKind::DestroyAll(filter) = &ability.effect.kind else {
-            continue;
-        };
-        let context = events::AbilityContext {
-            spell_or_ability: spell,
-        };
-        let all: Vec<Entity> = answers
-            .entities
-            .iter()
-            .filter(|entity| {
-                answers
-                    .in_zone
-                    .get(entity.id())
-                    .is_ok_and(|zone| answers.zones.contains(BATTLEFIELD, **zone))
-                    && answers.eval(filter, &context, Some(entity.id()))
-            })
-            .map(|entity| entity.id())
-            .collect();
-        for permanent in all {
-            destructions.write(Attempt(events::Destroy {
-                permanent,
-                cause: RESOLUTION_CAUSE,
-            }));
-        }
-    }
+    for _ in resolutions.read() {}
 }
 
 #[cfg(test)]

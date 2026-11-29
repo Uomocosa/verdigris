@@ -152,11 +152,10 @@ pub fn r608_2_r608_2c_resolve(
                 effects::EffectKind::WinTheGame => {
                     player_effects.p4().write(Attempt(events::WinGame { player: controller }));
                 }
-                effects::EffectKind::AdditionalPhase(phase) => {
-                    request_additional_phase(&mut player_effects.p5(), controller, phase);
-                }
+                #[rustfmt::skip] effects::EffectKind::AdditionalPhase(phase) => request_additional_phase(&mut player_effects.p5(), controller, phase),
                 #[rustfmt::skip] effects::EffectKind::ExtraTurn => request_extra_turns(&mut effect_messages.p6(), &player_targets, controller),
-                effects::EffectKind::DestroyAll(_) | effects::EffectKind::DoublePower => {}
+                #[rustfmt::skip] effects::EffectKind::DestroyAll(filter) => request_destroy_all(&mut destructions, spell, &filter, &answers),
+                #[rustfmt::skip] effects::EffectKind::DoublePower => {}
             }
         }
     }
@@ -215,6 +214,35 @@ fn request_destroy(
     if let Some(target) = target {
         destructions.write(Attempt(events::Destroy {
             permanent: target,
+            cause: RESOLUTION_CAUSE,
+        }));
+    }
+}
+
+fn request_destroy_all(
+    destructions: &mut MessageWriter<Attempt<events::Destroy>>,
+    spell: Entity,
+    filter: &effects::Filter,
+    answers: &rules::Rules,
+) {
+    let context = events::AbilityContext {
+        spell_or_ability: spell,
+    };
+    let all: Vec<Entity> = answers
+        .entities
+        .iter()
+        .filter(|entity| {
+            answers
+                .in_zone
+                .get(entity.id())
+                .is_ok_and(|zone| answers.zones.contains(BATTLEFIELD, **zone))
+                && answers.eval(filter, &context, Some(entity.id()))
+        })
+        .map(|entity| entity.id())
+        .collect();
+    for permanent in all {
+        destructions.write(Attempt(events::Destroy {
+            permanent,
             cause: RESOLUTION_CAUSE,
         }));
     }
