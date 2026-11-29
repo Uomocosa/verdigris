@@ -1,2 +1,4 @@
 target/
 .local-run/
+.env
+ui_preview/
