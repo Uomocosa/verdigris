@@ -65,6 +65,11 @@ mod tests {
         assert!(game.has_lost(p2));
         assert!(!game.has_won(p1));
         assert!(!game.has_won(p3));
+        game.read_rules(|_answers, legal| {
+            assert!(legal.player.is_some());
+            assert_ne!(legal.actions, []);
+        })
+        .unwrap();
         Ok(())
     }
 
@@ -74,6 +79,14 @@ mod tests {
             .turn(2, turns::Step::Upkeep)
             .players([P1.battlefield([LABORATORY_MANIAC]).empty_library(), P2]);
         game.play([p1.pass_priority(), p2.pass_priority(), p1.pass_priority()])?;
+        assert!(game.has_won(p1));
+        game.read_rules(|_answers, legal| {
+            assert_eq!(legal.player, None);
+            assert_eq!(legal.actions, []);
+            assert_eq!(legal.attackers, []);
+            assert_eq!(legal.blocks, []);
+        })
+        .unwrap();
         game.play([p1.concede()])?;
         assert!(game.has_won(p1));
         assert!(!game.has_won(p2));

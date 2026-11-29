@@ -14,9 +14,8 @@ pub fn refresh_legal_actions(
     game: Game,
     answers: rules::Rules,
 ) {
-    let pending = pending.into_inner();
-    let actions::PendingChoice(choice) = pending;
-    if let Some(choice) = choice {
+    let actions::PendingChoice(choice) = pending.into_inner();
+    if let Some(choice) = choice.as_ref().filter(|_| !game.is_over()) {
         match choice {
             actions::Choice::Pick(pick) if pick.id == ORDER_TRIGGERS => {
                 *legal = actions::LegalActions {
@@ -50,13 +49,11 @@ pub fn refresh_legal_actions(
         }
         return;
     }
-    let Some(holder) = game.priority_holder() else {
-        *legal = actions::LegalActions {
-            player: None,
-            actions: Vec::new(),
-            attackers: Vec::new(),
-            blocks: Vec::new(),
-        };
+    let Some(holder) = game.priority_holder().filter(|_| !game.is_over()) else {
+        legal.player = None;
+        legal.actions.clear();
+        legal.attackers.clear();
+        legal.blocks.clear();
         return;
     };
     let player = holder.id;
