@@ -17,6 +17,7 @@ fn clear_damage_and_end_effects(
     mut commands: Commands,
     damaged: Query<(Entity, &damage::Damage)>,
     expiring: Query<(Entity, &effects::ContinuousEffect)>,
+    shields: Query<(Entity, &effects::RegenerationShield)>,
 ) {
     for (entity, _) in damaged.iter() {
         commands.entity(entity).insert(damage::Damage(0));
@@ -26,11 +27,15 @@ fn clear_damage_and_end_effects(
             commands.entity(entity).despawn();
         }
     }
+    for (entity, _) in shields.iter() {
+        commands.entity(entity).remove::<effects::RegenerationShield>();
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::damage;
+    use crate::effects;
     use crate::mana;
     use crate::testing;
     use crate::testing::*;
@@ -39,12 +44,22 @@ mod tests {
     #[test]
     fn cleanup_removes_damage_and_until_end_of_turn_effects() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+            P1.hand([LIGHTNING_BOLT, REGENERATE]).mana_pool(mana![1, G, R]),
             P2.hand([GIANT_GROWTH]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![G]),
         ]);
         let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [regenerate] = game.player(p1).cards_in(HAND).exactly::<1>(REGENERATE)?;
         let [growth] = game.player(p2).cards_in(HAND).exactly::<1>(GIANT_GROWTH)?;
         let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([
+            p1.cast(regenerate).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.get::<effects::RegenerationShield>(bears),
+            Some(effects::RegenerationShield(1))
+        );
 
         game.play([
             p1.cast(bolt).targeting(bears).pass_priority(),
@@ -58,6 +73,7 @@ mod tests {
         assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
         assert_eq!(game.get::<damage::Damage>(bears), Some(damage::Damage(0)));
         assert_eq!(game.pt(bears), Some(crate::pt!(2, 2)));
+        assert_eq!(game.get::<effects::RegenerationShield>(bears), None);
         Ok(())
     }
 

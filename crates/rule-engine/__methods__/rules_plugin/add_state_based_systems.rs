@@ -6,6 +6,7 @@ use crate::Attempt;
 use crate::RuleSet;
 use crate::StateBasedActions;
 use crate::comprehensive_rules;
+use crate::effects;
 
 pub fn add_state_based_systems(app: &mut App) {
     app.add_systems(
@@ -26,6 +27,9 @@ pub fn add_state_based_systems(app: &mut App) {
                     comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule(),
                     Attempt::<events::Destroy>::resolved_by(
                         comprehensive_rules::r701_8a_destroy::r701_8a_destroy,
+                    ),
+                    Attempt::<events::RegenerationApplied>::resolved_by(
+                        effects::RegenerationShield::applied,
                     ),
                     comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal,
                     Attempt::<events::PutIntoGraveyard>::resolved_by(
@@ -96,7 +100,7 @@ mod tests {
         assert_eq!(app.get_schedule(Update).map(Schedule::systems_len), Some(9));
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
-            Some(32)
+            Some(34)
         );
     }
 }

@@ -1,6 +1,8 @@
-use bevy::prelude::{Commands, MessageReader, Query, ResMut};
+use bevy::prelude::{Commands, Entity, MessageReader, Query, ResMut};
 
 use crate::Resolve;
+use crate::cards;
+use crate::damage;
 use crate::effects;
 use crate::events;
 use crate::rules;
@@ -22,13 +24,6 @@ use crate::rules;
 /// that creates a regeneration shield is the same as regenerating a permanent. Effects that say
 /// that a permanent can’t be regenerated don’t preclude such abilities from being activated or
 /// such spells from being cast; rather, they cause regeneration shields to not be applied.
-///
-/// # Notes
-///
-/// The replacement's result is not performed yet: “instead remove all damage marked on it and its
-/// controller taps it. If it’s an attacking or blocking creature, remove it from combat.” The
-/// `RegenerationApplied` event has no performer, so no shield is consumed and none of those
-/// results happen when a shielded permanent would be destroyed.
 pub fn r701_19a_regenerate(
     mut regenerates: MessageReader<Resolve<events::Regenerate>>,
     mut commands: Commands,
@@ -41,19 +36,7 @@ pub fn r701_19a_regenerate(
             commands.spawn(effects::ContinuousEffect {
                 affected: regenerate.permanent,
                 source: None,
-                modification: effects::Modification::Rule(rules::RuleChange {
-                    target: rules::Target::event::<events::Destroy>(),
-                    change: rules::Change::Instead {
-                        holder: events::Destroy::PERMANENT.into(),
-                        when: rules::has::<effects::RegenerationShield>()
-                            .of(events::Destroy::PERMANENT),
-                        then: rules::Then::Events(vec![
-                            rules::EventTemplate::RegenerationApplied {
-                                what: events::Destroy::PERMANENT.into(),
-                            },
-                        ]),
-                    },
-                }),
+                modification: effects::Modification::Rule(regeneration_replacement()),
                 until: effects::Duration::UntilEndOfTurn,
                 timestamp: timestamp.advance(),
             });
@@ -65,6 +48,55 @@ pub fn r701_19a_regenerate(
     }
 }
 
+fn regeneration_replacement() -> rules::RuleChange {
+    rules::RuleChange {
+        target: rules::Target::event::<events::Destroy>(),
+        change: rules::Change::Instead {
+            holder: events::Destroy::PERMANENT.into(),
+            when: rules::has::<effects::RegenerationShield>().of(events::Destroy::PERMANENT),
+            then: rules::Then::Events(vec![rules::EventTemplate::RegenerationApplied {
+                what: events::Destroy::PERMANENT.into(),
+            }]),
+        },
+    }
+}
+
+impl effects::RegenerationShield {
+    pub fn applied(
+        mut applied: MessageReader<Resolve<events::RegenerationApplied>>,
+        mut commands: Commands,
+        shields: Query<&Self>,
+        effects: Query<(Entity, &effects::ContinuousEffect)>,
+    ) {
+        for regeneration in applied.read() {
+            let permanent = regeneration.permanent;
+            commands.entity(permanent).insert(damage::Damage(0));
+            commands.entity(permanent).insert(cards::Tapped);
+            commands.entity(permanent).remove::<(
+                cards::Attacking,
+                cards::Blocking,
+                cards::Blocked,
+                cards::HadFirstStrikeAsDamageBegan,
+            )>();
+            let Ok(shield) = shields.get(permanent) else {
+                continue;
+            };
+            let remaining = (**shield).saturating_sub(1);
+            if remaining == 0 {
+                commands.entity(permanent).remove::<Self>();
+                let replacement = effects::Modification::Rule(regeneration_replacement());
+                for (effect_entity, effect) in effects.iter() {
+                    if effect.affected == permanent && effect.modification == replacement {
+                        commands.entity(effect_entity).despawn();
+                    }
+                }
+            } else {
+                commands.entity(permanent).insert(Self(remaining));
+            }
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::effects;
@@ -72,15 +104,18 @@ mod tests {
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, HAND};
+    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
 
     #[test]
-    fn casting_regenerate_creates_a_shield_and_one_replacement() -> TestResult {
+    fn regeneration_replaces_lethal_damage_and_consumes_the_shield() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([REGENERATE]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![1, G]),
+            P1.hand([REGENERATE, LIGHTNING_BOLT, LIGHTNING_BOLT])
+                .battlefield([GRIZZLY_BEARS])
+                .mana_pool(mana![1, G, R, R]),
             P2,
         ]);
         let [regenerate] = game.player(p1).cards_in(HAND).exactly::<1>(REGENERATE)?;
+        let [bolt_1, bolt_2] = game.player(p1).cards_in(HAND).exactly::<2>(LIGHTNING_BOLT)?;
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
 
         game.play([
@@ -111,19 +146,40 @@ mod tests {
                 },
             })
         );
+
+        game.play([
+            p1.cast(bolt_1).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        assert!(game.card(bears).is_in(BATTLEFIELD).of(p1));
+        assert!(game.is_tapped(bears));
+        assert_eq!(game.damage(bears), 0);
+        assert_eq!(game.get::<effects::RegenerationShield>(bears), None);
+        let continuous = game.with_query::<&effects::ContinuousEffect, usize>(|found| {
+            found.iter().filter(|effect| effect.affected == *bears).count()
+        });
+        assert_eq!(continuous, 0);
+
+        game.play([
+            p1.cast(bolt_2).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
         Ok(())
     }
 
     #[test]
     fn two_regenerates_raise_one_shield_to_two_without_a_second_effect() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([REGENERATE, REGENERATE])
+            P1.hand([REGENERATE, REGENERATE, DISFIGURE])
                 .battlefield([GRIZZLY_BEARS])
-                .mana_pool(mana![2, G, G]),
+                .mana_pool(mana![2, G, G, B]),
             P2,
         ]);
         let [regenerate_1, regenerate_2] =
             game.player(p1).cards_in(HAND).exactly::<2>(REGENERATE)?;
+        let [disfigure] = game.player(p1).cards_in(HAND).exactly::<1>(DISFIGURE)?;
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
 
         game.play([
@@ -142,6 +198,12 @@ mod tests {
             found.iter().filter(|effect| effect.affected == *bears).count()
         });
         assert_eq!(continuous, 1);
+
+        game.play([
+            p1.cast(disfigure).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
         Ok(())
     }
 }
