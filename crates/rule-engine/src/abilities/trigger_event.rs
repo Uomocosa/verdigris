@@ -13,6 +13,7 @@ pub enum TriggerEvent {
     BeginningOfNextCleanup,
     Attacks,
     AttacksAlone,
+    AttacksAndIsntBlocked,
     CreatureAttacks(effects::Filter),
     Blocks,
     BlocksACreatureWith(effects::Filter),
@@ -73,6 +74,10 @@ mod tests {
         assert_eq!(
             effects::creature().attacks(),
             abilities::TriggerEvent::CreatureAttacks(effects::creature())
+        );
+        assert_eq!(
+            crate::THIS.attacks_and_isnt_blocked(),
+            abilities::TriggerEvent::AttacksAndIsntBlocked
         );
         assert_eq!(
             effects::creature_spell().cast(),

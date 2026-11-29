@@ -34,6 +34,7 @@ pub fn add_priority_action_systems(app: &mut App) {
             (
                 comprehensive_rules::r509_1i_r509_2a_r509_3a_r509_3c_blocker_triggers::r509_1i_r509_2a_r509_3a_r509_3c_blocker_triggers,
                 comprehensive_rules::r509_3b_r509_3f_blocks_a_creature::r509_3b_r509_3f_blocks_a_creature,
+                comprehensive_rules::r509_3g_attacks_and_isnt_blocked::r509_3g_attacks_and_isnt_blocked,
             )
                 .chain(),
             comprehensive_rules::r305_1_r305_2_r305_3_play_land::r305_1_r305_2_r305_3_play_land,
@@ -67,7 +68,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(30)
+            Some(31)
         );
     }
 }

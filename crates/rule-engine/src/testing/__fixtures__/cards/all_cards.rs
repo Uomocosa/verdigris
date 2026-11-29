@@ -54,6 +54,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::MOGG_FLUNKIES,
     testing::MOUNTAIN,
     testing::MURDER,
+    testing::MURK_DWELLERS,
     testing::NEGATE,
     testing::PLAGUE_STINGER,
     testing::PLATINUM_ANGEL,
