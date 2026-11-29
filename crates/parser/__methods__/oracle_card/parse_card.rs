@@ -1,3 +1,4 @@
+use vocabulary::abilities;
 use vocabulary::cards;
 
 use crate::grammar;
@@ -28,6 +29,29 @@ pub fn parse_card(card: &scryfall::OracleCard) -> Result<cards::CardDefinition, 
                 Ok(triggered) => {
                     Ok(triggered.into_iter().fold(shell, cards::CardDefinition::triggered))
                 }
+                Err(_) => {
+                    match grammar::static_line::StaticLine::from_card_line(&card.name, line)
+                        .ability()
+                    {
+                        Ok(ability) => Ok(shell.abilities([ability])),
+                        Err(stopped) => {
+                            let text = card.oracle_text.as_deref().unwrap_or("");
+                            Err(ParseError::Unparsed {
+                                card: card.name.clone(),
+                                line: line.clone(),
+                                offset: text
+                                    .find(line.as_str())
+                                    .unwrap_or(0)
+                                    .saturating_add(stopped),
+                            })
+                        }
+                    }
+                }
+            }
+        }
+        [line] => {
+            match grammar::static_line::StaticLine::from_card_line(&card.name, line).ability() {
+                Ok(ability) => Ok(shell.abilities([ability])),
                 Err(stopped) => {
                     let text = card.oracle_text.as_deref().unwrap_or("");
                     Err(ParseError::Unparsed {
@@ -38,13 +62,27 @@ pub fn parse_card(card: &scryfall::OracleCard) -> Result<cards::CardDefinition, 
                 }
             }
         }
-        [first, ..] => {
+        [_, _, ..] => {
             let text = card.oracle_text.as_deref().unwrap_or("");
-            Err(ParseError::Unparsed {
-                card: card.name.clone(),
-                line: first.clone(),
-                offset: text.find(first.as_str()).unwrap_or(0),
-            })
+            let mut parsed = Vec::new();
+            for line in &lines {
+                match grammar::static_line::StaticLine::from_card_line(&card.name, line).ability() {
+                    Ok(ability) => parsed.push(ability),
+                    Err(stopped) => {
+                        return Err(ParseError::Unparsed {
+                            card: card.name.clone(),
+                            line: line.clone(),
+                            offset: text.find(line.as_str()).unwrap_or(0).saturating_add(stopped),
+                        });
+                    }
+                }
+            }
+            parsed.sort_by_key(|ability| !matches!(ability, abilities::Ability::Activated(_)));
+            let mut definition = shell;
+            for ability in parsed {
+                definition.text.push(ability);
+            }
+            Ok(definition)
         }
     }
 }
@@ -75,14 +113,14 @@ mod tests {
     #[test]
     fn leftover_rules_text_is_an_unparsed_error() {
         let card = scryfall::OracleCard {
-            name: String::from("Llanowar Elves"),
-            mana_cost: Some(String::from("{G}")),
-            type_line: String::from("Creature — Elf Druid"),
-            oracle_text: Some(String::from("{T}: Add {G}.")),
-            power: Some(String::from("1")),
+            name: String::from("Child of Night"),
+            mana_cost: Some(String::from("{1}{B}")),
+            type_line: String::from("Creature — Vampire"),
+            oracle_text: Some(String::from("Lifelink")),
+            power: Some(String::from("2")),
             toughness: Some(String::from("1")),
         };
-        let error = parse_card(&card).expect_err("rules text is not parsed yet");
+        let error = parse_card(&card).expect_err("keyword text is not parsed yet");
         assert!(matches!(error, ParseError::Unparsed { .. }));
     }
 }

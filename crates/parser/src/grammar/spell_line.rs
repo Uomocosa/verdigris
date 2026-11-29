@@ -86,11 +86,16 @@ impl SpellLine {
     pub(crate) fn number(input: &mut &str) -> ModalResult<u32> {}
 
     pub(crate) fn word_number(input: &mut &str) -> ModalResult<u32> {}
+
+    pub(crate) fn loses_life_phrase(input: &mut &str) -> ModalResult<effects::Effect> {}
+
+    pub(crate) fn gets_counters_phrase(input: &mut &str) -> ModalResult<effects::Effect> {}
 }
 
 #[cfg(test)]
 mod tests {
     use vocabulary::cards;
+    use vocabulary::counters;
     use vocabulary::effects;
     use vocabulary::rules;
 
@@ -169,6 +174,20 @@ mod tests {
                 "Target player draws two cards and loses 2 life."
             ),
             effects::target(1, rules::PLAYER).do_(effects::draw(2) & effects::lose_life(2))
+        );
+        assert_eq!(
+            parsed(
+                "Caress of Phyrexia",
+                "Target player draws three cards, loses 3 life, and gets three poison counters."
+            ),
+            effects::target(1, rules::PLAYER).do_(
+                effects::draw(3)
+                    & effects::lose_life(3)
+                    & effects::get(counters::CounterAmount {
+                        count: 3,
+                        kind: counters::POISON,
+                    })
+            )
         );
         assert_eq!(
             parsed("Disfigure", "Target creature gets -2/-2 until end of turn."),

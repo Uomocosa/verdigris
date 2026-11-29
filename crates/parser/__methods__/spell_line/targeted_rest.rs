@@ -2,7 +2,7 @@ use vocabulary::cards;
 use vocabulary::effects;
 use winnow::ModalResult;
 use winnow::Parser;
-use winnow::combinator::alt;
+use winnow::combinator::{alt, cut_err, opt};
 use winnow::token::literal;
 
 use crate::grammar;
@@ -24,10 +24,21 @@ pub fn targeted_rest(input: &mut &str) -> ModalResult<effects::Effect> {
         }
         " draws " => {
             let drawn = grammar::spell_line::SpellLine::number.parse_next(input)?;
-            literal(" cards and loses ").parse_next(input)?;
-            let life = grammar::spell_line::SpellLine::number.parse_next(input)?;
-            literal(" life.").parse_next(input)?;
-            Ok(effects::target(1, filter).do_(effects::draw(drawn) & effects::lose_life(life)))
+            literal(" cards").parse_next(input)?;
+            let mut combined = effects::draw(drawn);
+            loop {
+                if opt(literal(".")).parse_next(input)?.is_some() {
+                    break;
+                }
+                alt((literal(", and "), literal(", "), literal(" and "))).parse_next(input)?;
+                let item = cut_err(alt((
+                    grammar::spell_line::SpellLine::loses_life_phrase,
+                    grammar::spell_line::SpellLine::gets_counters_phrase,
+                )))
+                .parse_next(input)?;
+                combined = combined & item;
+            }
+            Ok(effects::target(1, filter).do_(combined))
         }
         _ => {
             let power = grammar::spell_line::SpellLine::signed.parse_next(input)?;
@@ -67,6 +78,23 @@ mod tests {
                 power: 3,
                 toughness: 3
             })
+        );
+    }
+
+    #[test]
+    fn comma_list_chains_draw_lose_life_and_poison_counters() {
+        let mut input = " player draws three cards, loses 3 life, and gets three poison counters.";
+        let parsed = targeted_rest(&mut input).expect("caress tail parses");
+        assert_eq!(
+            parsed,
+            effects::target(1, rules::PLAYER).do_(
+                effects::draw(3)
+                    & effects::lose_life(3)
+                    & effects::get(vocabulary::counters::CounterAmount {
+                        count: 3,
+                        kind: vocabulary::counters::POISON,
+                    })
+            )
         );
     }
 }
