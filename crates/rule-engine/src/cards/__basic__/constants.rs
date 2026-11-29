@@ -8,5 +8,6 @@ pub const ISLAND: cards::SubtypeId = cards::SubtypeId("205.3i/island");
 pub const MONK: cards::SubtypeId = cards::SubtypeId("205.3m/monk");
 pub const MOUNTAIN: cards::SubtypeId = cards::SubtypeId("205.3i/mountain");
 pub const PLAINS: cards::SubtypeId = cards::SubtypeId("205.3i/plains");
+pub const SPIRIT: cards::SubtypeId = cards::SubtypeId("205.3m/spirit");
 pub const SWAMP: cards::SubtypeId = cards::SubtypeId("205.3i/swamp");
 pub const WIZARD: cards::SubtypeId = cards::SubtypeId("205.3m/wizard");

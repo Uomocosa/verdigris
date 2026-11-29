@@ -14,6 +14,14 @@ impl Limit {
     }
 
     #[must_use]
+    pub const fn remaining(self, count: u32) -> u32 {
+        match self {
+            Self::At(maximum) => maximum.saturating_sub(count),
+            Self::NoMaximum => u32::MAX,
+        }
+    }
+
+    #[must_use]
     pub fn excess(self, count: usize) -> usize {
         match self {
             Self::At(maximum) => {
@@ -33,6 +41,9 @@ mod tests {
         assert!(rules::Limit::At(7).allows(6));
         assert!(!rules::Limit::At(7).allows(7));
         assert_eq!(rules::Limit::At(7).excess(9), 2);
+        assert_eq!(rules::Limit::At(7).remaining(5), 2);
+        assert_eq!(rules::Limit::At(7).remaining(7), 0);
+        assert_eq!(rules::Limit::NoMaximum.remaining(100), u32::MAX);
     }
 
     #[test]

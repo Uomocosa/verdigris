@@ -88,6 +88,7 @@ pub fn engine() -> rules::RuleRegistry {
         rules::LandPlays::ID,
         rules::MaximumHandSize::ID,
         rules::BlocksPerCreature::ID,
+        rules::DrawsPerTurn::ID,
     ]);
     rules::RuleRegistry {
         events,

@@ -9,6 +9,9 @@ pub use basic::newtypes::PlayerId;
 pub use basic::status::{Status, StatusItem};
 pub use basic::type_aliases::{LostOrGameIsADraw, StillInTheGame};
 
+mod cards_drawn_this_turn;
+pub use cards_drawn_this_turn::CardsDrawnThisTurn;
+
 mod lands_played_this_turn;
 pub use lands_played_this_turn::LandsPlayedThisTurn;
 

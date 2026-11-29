@@ -19,5 +19,10 @@ mod tests {
         assert_eq!(rules::MaximumHandSize::default(), rules::Limit::At(7));
         assert_eq!(rules::LandPlays::ID, rules::RuleId("305.2/land-plays"));
         assert_eq!(rules::LandPlays::default(), rules::Limit::At(1));
+        assert_eq!(
+            rules::DrawsPerTurn::ID,
+            rules::RuleId("121.2b/draws-per-turn")
+        );
+        assert_eq!(rules::DrawsPerTurn::default(), rules::Limit::NoMaximum);
     }
 }

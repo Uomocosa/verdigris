@@ -12,6 +12,7 @@ pub fn spawn_players(app: &mut App, setups: &[testing::PlayerSetup]) -> Vec<play
                     .spawn((
                         players::Player,
                         players::Life(setup.life),
+                        players::CardsDrawnThisTurn::NONE,
                         players::LandsPlayedThisTurn::NONE,
                         setup.mana_pool,
                     ))

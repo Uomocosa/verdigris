@@ -100,6 +100,9 @@ impl All {
 
     #[must_use]
     pub fn can_block_an_additional_creature(&self) -> abilities::Continuous {}
+
+    #[must_use]
+    pub fn limit_draws_per_turn(&self, count: u32) -> abilities::Continuous {}
 }
 
 #[cfg(test)]
