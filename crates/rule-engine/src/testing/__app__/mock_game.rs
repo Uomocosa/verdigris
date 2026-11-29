@@ -90,6 +90,8 @@ impl MockGame {
 
     #[must_use]
     pub fn priority_player(&self) -> Option<players::PlayerId> { self.priority().holder }
+
+    pub fn tick(&mut self) { self.app.update(); }
 }
 
 impl MockGame {

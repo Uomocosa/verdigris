@@ -7,10 +7,11 @@ pub fn new_two_player() -> EngineHost {
     let library =
         || [FOREST; FORESTS_IN_LIBRARY].into_iter().chain([GRIZZLY_BEARS; BEARS_IN_LIBRARY]);
     let hand = || [FOREST; FORESTS_IN_HAND].into_iter().chain([GRIZZLY_BEARS; BEARS_IN_HAND]);
-    let (game, players) = testing::MockGame::new([
+    let (mut game, players) = testing::MockGame::new([
         P1.library(library()).hand(hand()),
         P2.library(library()).hand(hand()),
     ]);
+    game.tick();
     EngineHost { game, players }
 }
 

@@ -1,4 +1,5 @@
 use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px, rgb};
+use verdigris_rule_engine::{BATTLEFIELD, HAND};
 
 use crate::views::{CountStack, LIFE_BADGE_BACKGROUND, PlayerArea, ZoneRow};
 
@@ -38,10 +39,16 @@ pub fn render_once_render(
         .child(ZoneRow {
             label: "Battlefield".to_owned(),
             cards: view.battlefield,
+            player: view.player,
+            zone: BATTLEFIELD,
+            on_card_click: view.on_card_click.clone(),
         })
         .child(ZoneRow {
             label: "Hand".to_owned(),
             cards: view.hand,
+            player: view.player,
+            zone: HAND,
+            on_card_click: view.on_card_click,
         })
 }
 

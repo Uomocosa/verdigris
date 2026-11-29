@@ -1,14 +1,13 @@
 use atomic_delegate_macros::atomic_delegates;
-use gpui::{App, ClickEvent, IntoElement, RenderOnce, Window};
+use gpui::{App, IntoElement, RenderOnce, Window};
 
 use crate::CardSnapshot;
-
-type CardClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
+use crate::views;
 
 #[derive(IntoElement)]
 pub struct CardView {
     pub card: CardSnapshot,
-    pub(crate) on_click: Option<CardClickHandler>,
+    pub(crate) on_click: Option<views::ClickHandler>,
 }
 
 #[atomic_delegates]

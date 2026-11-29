@@ -1,5 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
+use verdigris_rule_engine::actions;
 use verdigris_rule_engine::cards;
 use verdigris_rule_engine::testing;
 use verdigris_rule_engine::zones;
@@ -21,6 +22,17 @@ impl CardSnapshot {
         player: testing::TestPlayer,
         zone: zones::Zone,
     ) -> Vec<Self> {
+    }
+}
+
+#[atomic_delegates]
+impl CardSnapshot {
+    #[must_use]
+    pub fn click_action(
+        &self,
+        zone: zones::Zone,
+        is_acting_player: bool,
+    ) -> Option<actions::Action> {
     }
 }
 

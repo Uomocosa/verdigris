@@ -1,6 +1,10 @@
+mod attack_action;
 mod label_for;
 mod player_area;
+mod refresh;
 mod render;
+pub use attack_action::attack_action;
 pub use label_for::label_for;
 pub use player_area::player_area;
+pub use refresh::refresh;
 pub use render::render;

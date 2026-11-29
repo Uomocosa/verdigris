@@ -1,6 +1,8 @@
-use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px};
+use std::rc::Rc;
 
-use crate::views;
+use gpui::{App, ClickEvent, IntoElement, ParentElement, Styled, Window, div, px};
+
+use crate::views::{self, CardClickTarget, ClickHandler};
 
 pub fn render_once_render(
     view: views::ZoneRow,
@@ -12,10 +14,21 @@ pub fn render_once_render(
         div().text_xs().child("empty")
     } else {
         div().flex().flex_row().flex_wrap().gap_2().children(cards.into_iter().map(|card| {
-            views::CardView {
-                card,
-                on_click: None,
-            }
+            let on_click = view.on_card_click.as_ref().map(|resolver| {
+                let resolver = Rc::clone(resolver);
+                let target = CardClickTarget {
+                    card: card.clone(),
+                    player: view.player,
+                    zone: view.zone,
+                };
+                let handler: ClickHandler = Box::new(
+                    move |_event: &ClickEvent, window: &mut Window, app: &mut App| {
+                        resolver(&target, window, app);
+                    },
+                );
+                handler
+            });
+            views::CardView { card, on_click }
         }))
     };
     div().flex().flex_col().gap(px(4.0)).child(div().text_sm().child(view.label)).child(tiles)
