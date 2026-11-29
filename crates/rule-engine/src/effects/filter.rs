@@ -147,6 +147,8 @@ impl Filter {
     pub const fn attacks(self) -> abilities::TriggerEvent {
         abilities::TriggerEvent::CreatureAttacks(self)
     }
+    #[must_use]
+    pub const fn cast(self) -> abilities::TriggerEvent { abilities::TriggerEvent::CastSpell(self) }
 }
 
 #[cfg(test)]
@@ -174,6 +176,10 @@ mod tests {
         assert_eq!(
             effects::Filter::permanent().attacks(),
             abilities::TriggerEvent::CreatureAttacks(effects::Filter::permanent())
+        );
+        assert_eq!(
+            effects::Filter::spell().cast(),
+            abilities::TriggerEvent::CastSpell(effects::Filter::spell())
         );
         assert_eq!(
             effects::Filter::owned_by(rules::Players::You),

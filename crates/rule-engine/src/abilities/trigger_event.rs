@@ -7,6 +7,7 @@ use crate::turns;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TriggerEvent {
+    CastSpell(effects::Filter),
     Enters(effects::Filter),
     BeginningOfStep(turns::Step, rules::Players),
     BeginningOfNextCleanup,
@@ -67,6 +68,10 @@ mod tests {
         assert_eq!(
             effects::creature().attacks(),
             abilities::TriggerEvent::CreatureAttacks(effects::creature())
+        );
+        assert_eq!(
+            effects::creature_spell().cast(),
+            abilities::TriggerEvent::CastSpell(effects::creature_spell())
         );
     }
 }

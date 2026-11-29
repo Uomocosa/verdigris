@@ -24,7 +24,8 @@ pub fn write_triggered_markers(
                         desired_at_step = Some(cards::TriggeredAtStep(ability.clone()));
                     }
                 }
-                abilities::TriggerEvent::Dies
+                abilities::TriggerEvent::CastSpell(_)
+                | abilities::TriggerEvent::Dies
                 | abilities::TriggerEvent::Attacks
                 | abilities::TriggerEvent::AttacksAlone
                 | abilities::TriggerEvent::CreatureAttacks(_)

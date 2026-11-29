@@ -17,6 +17,11 @@ pub fn enchantment() -> effects::Filter {
     effects::Filter::permanent() & effects::Filter::card_type(cards::CardType::Enchantment)
 }
 
+#[must_use]
+pub fn enchantment_spell() -> effects::Filter {
+    effects::Filter::spell() & effects::Filter::card_type(cards::CardType::Enchantment)
+}
+
 /// 105.1 There are five colors in the Magic game: white, blue, black, red, and green.
 /// 202.2 An object is the color or colors of the mana symbols in its mana cost.
 #[must_use]
