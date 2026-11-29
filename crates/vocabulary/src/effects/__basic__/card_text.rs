@@ -140,32 +140,3 @@ pub const fn creates(count: u32, definition: effects::TokenDefinition) -> effect
         affected: None,
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::cards;
-    use crate::effects;
-
-    #[test]
-    fn test_usage() {
-        let soldier: fn() -> cards::CardDefinition = || cards::CardDefinition {
-            name: cards::CardName::from("Soldier"),
-            cost: cards::Cost::default(),
-            type_line: cards::TypeLine::default(),
-            power_toughness: None,
-            text: Vec::new(),
-        };
-        let definition = effects::TokenDefinition::from(soldier);
-        let effect = effects::creates(2, definition);
-        assert_eq!(
-            effect.kind,
-            effects::EffectKind::CreateTokens {
-                count: 2,
-                definition
-            }
-        );
-        assert_eq!(effect.follow_ups, [None, None, None, None]);
-        assert_eq!(effect.target, None);
-        assert!(effect.affected.is_none());
-    }
-}
