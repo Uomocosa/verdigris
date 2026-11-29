@@ -1,3 +1,4 @@
+mod ajanis_pridemate;
 mod always_watching;
 mod ambush_viper;
 mod azusa_lost_but_seeking;
@@ -110,6 +111,7 @@ mod test_timid_field;
 mod test_wall_of_dread;
 mod test_war_drums;
 mod test_weight_of_command;
+mod test_zero_life_gain;
 mod thought_reflection;
 mod tome_scour;
 mod tundra;
@@ -121,6 +123,7 @@ mod watchwolf;
 mod waylay;
 mod wind_drake;
 
+pub use ajanis_pridemate::AJANIS_PRIDEMATE;
 pub use always_watching::ALWAYS_WATCHING;
 pub use ambush_viper::AMBUSH_VIPER;
 pub use azusa_lost_but_seeking::AZUSA_LOST_BUT_SEEKING;
@@ -233,6 +236,7 @@ pub use test_timid_field::TEST_TIMID_FIELD;
 pub use test_wall_of_dread::TEST_WALL_OF_DREAD;
 pub use test_war_drums::TEST_WAR_DRUMS;
 pub use test_weight_of_command::TEST_WEIGHT_OF_COMMAND;
+pub use test_zero_life_gain::TEST_ZERO_LIFE_GAIN;
 pub use thought_reflection::THOUGHT_REFLECTION;
 pub use tome_scour::TOME_SCOUR;
 pub use tundra::TUNDRA;

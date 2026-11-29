@@ -1,6 +1,7 @@
 use crate::testing;
 
 pub const ALL_CARDS: &[testing::Card] = &[
+    testing::AJANIS_PRIDEMATE,
     testing::ALWAYS_WATCHING,
     testing::AMBUSH_VIPER,
     testing::AZUSA_LOST_BUT_SEEKING,
@@ -114,6 +115,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TEST_WALL_OF_DREAD,
     testing::TEST_WAR_DRUMS,
     testing::TEST_WEIGHT_OF_COMMAND,
+    testing::TEST_ZERO_LIFE_GAIN,
     testing::THOUGHT_REFLECTION,
     testing::TOME_SCOUR,
     testing::TUNDRA,

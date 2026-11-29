@@ -54,7 +54,9 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::ORDER_TRIGGERS;
+    use crate::PLUS_ONE_PLUS_ONE;
     use crate::actions;
+    use crate::counters;
     use crate::mana;
     use crate::stack;
     use crate::testing::*;
@@ -64,14 +66,22 @@ mod tests {
     #[test]
     fn soul_warden_gains_life_when_another_creature_enters() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([SOUL_WARDEN]).hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]),
+            P1.battlefield([SOUL_WARDEN, AJANIS_PRIDEMATE])
+                .hand([GRIZZLY_BEARS])
+                .mana_pool(mana![1, G]),
             P2,
         ]);
         let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [pridemate] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(AJANIS_PRIDEMATE)?;
         game.play([p1.cast(bears).pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.life(p1), 20);
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.life(p1), 21);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.get::<counters::Counters>(pridemate).map(|held| held.get(PLUS_ONE_PLUS_ONE)),
+            Some(1)
+        );
         Ok(())
     }
 
@@ -104,15 +114,23 @@ mod tests {
         let (mut game, [p1, p2]) =
             MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
                 P1.battlefield([SOUL_WARDEN]),
-                P2.active().hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]),
+                P2.active()
+                    .battlefield([AJANIS_PRIDEMATE])
+                    .hand([GRIZZLY_BEARS])
+                    .mana_pool(mana![1, G]),
             ]);
         let [bears] = game.player(p2).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [pridemate] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(AJANIS_PRIDEMATE)?;
         game.play([p2.cast(bears).pass_priority(), p1.pass_priority()])?;
         assert_eq!(game.life(p1), 20);
         assert_eq!(game.life(p2), 20);
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert_eq!(game.life(p1), 21);
         assert_eq!(game.life(p2), 20);
+        assert!(
+            game.get::<counters::Counters>(pridemate)
+                .is_none_or(|held| held.get(PLUS_ONE_PLUS_ONE) == 0)
+        );
         Ok(())
     }
 

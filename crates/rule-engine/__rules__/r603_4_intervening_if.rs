@@ -60,6 +60,7 @@ pub fn r603_4_intervening_if(
                 | abilities::TriggerEvent::Blocks
                 | abilities::TriggerEvent::BecomesBlocked
                 | abilities::TriggerEvent::BlocksACreatureWith(_)
+                | abilities::TriggerEvent::GainLife(_)
                 | abilities::TriggerEvent::DealsDamage { .. } => false,
             };
             if !triggered {

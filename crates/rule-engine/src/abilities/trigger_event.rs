@@ -17,6 +17,7 @@ pub enum TriggerEvent {
     Blocks,
     BlocksACreatureWith(effects::Filter),
     BecomesBlocked,
+    GainLife(rules::Players),
     DealsDamage { combat: bool, to: rules::Players },
     Dies,
 }
@@ -57,6 +58,10 @@ mod tests {
         assert_eq!(
             abilities::TriggerEvent::beginning_of_next_cleanup(),
             abilities::TriggerEvent::BeginningOfNextCleanup
+        );
+        assert_eq!(
+            YOU.gains_life(),
+            abilities::TriggerEvent::GainLife(rules::Players::You)
         );
         assert_eq!(
             abilities::DealsDamage(true).to(rules::a(PLAYER)),

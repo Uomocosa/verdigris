@@ -1,3 +1,4 @@
+use crate::abilities;
 use crate::effects;
 use crate::effects::traits::gets::Gets;
 use crate::rules;
@@ -20,6 +21,10 @@ impl You {
     #[must_use]
     pub const fn win_the_game(self) -> rules::EventTemplate {
         rules::EventTemplate::WinGame { who: rules::YOU }
+    }
+    #[must_use]
+    pub const fn gains_life(self) -> abilities::TriggerEvent {
+        abilities::TriggerEvent::GainLife(rules::Players::You)
     }
     #[must_use]
     pub fn get(self, got: impl Gets) -> effects::Effect { self.do_(effects::get(got)) }
@@ -58,6 +63,10 @@ mod tests {
         assert_eq!(You.gain_life(1).kind, effects::EffectKind::GainLife(1));
         assert_eq!(You.lose_life(2).kind, effects::EffectKind::LoseLife(2));
         assert_eq!(You.mill(5).kind, effects::EffectKind::Mill(5));
+        assert_eq!(
+            You.gains_life(),
+            crate::abilities::TriggerEvent::GainLife(rules::Players::You)
+        );
         assert_eq!(
             You.win_the_game(),
             rules::EventTemplate::WinGame { who: rules::YOU }

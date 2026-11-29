@@ -73,6 +73,7 @@ pub fn add_state_based_systems(app: &mut App) {
         Update,
         (
             comprehensive_rules::r603_2_r603_6a_triggered_abilities::r603_2_r603_6a_triggered_abilities,
+            comprehensive_rules::r119_9_life_gain_triggers::r119_9_life_gain_triggers,
             comprehensive_rules::r603_6c_r700_4_leaves_the_battlefield::r603_6c_r700_4_leaves_the_battlefield,
             comprehensive_rules::r603_4_intervening_if::r603_4_intervening_if,
             comprehensive_rules::r603_3b_apnap_trigger_order::r603_3b_apnap_trigger_order,
@@ -98,7 +99,10 @@ mod tests {
         let mut app = App::new();
         add_state_based_systems(&mut app);
 
-        assert_eq!(app.get_schedule(Update).map(Schedule::systems_len), Some(9));
+        assert_eq!(
+            app.get_schedule(Update).map(Schedule::systems_len),
+            Some(10)
+        );
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
             Some(35)

@@ -32,6 +32,7 @@ pub fn write_triggered_markers(
                 | abilities::TriggerEvent::Blocks
                 | abilities::TriggerEvent::BecomesBlocked
                 | abilities::TriggerEvent::BlocksACreatureWith(_)
+                | abilities::TriggerEvent::GainLife(_)
                 | abilities::TriggerEvent::DealsDamage { .. } => {}
             }
         }

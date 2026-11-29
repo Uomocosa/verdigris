@@ -7,7 +7,7 @@ pub use basic::components::{
     SummoningSick, Tapped, Token, TriggeredAtStep, TriggeredEnters, WorldSince,
 };
 pub use basic::constants::{
-    ANGEL, AURA, FOREST, HUMAN, ISLAND, MONK, MOUNTAIN, PLAINS, SPIRIT, SWAMP, WIZARD,
+    ANGEL, AURA, CAT, FOREST, HUMAN, ISLAND, MONK, MOUNTAIN, PLAINS, SOLDIER, SPIRIT, SWAMP, WIZARD,
 };
 pub use basic::current_markers::{CurrentMarkers, CurrentMarkersItem};
 pub use basic::enums::{CardType, Color, ManaSymbol, Supertype};
