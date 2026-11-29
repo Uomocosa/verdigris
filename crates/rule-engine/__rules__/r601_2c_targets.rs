@@ -233,20 +233,21 @@ mod tests {
     fn doom_blade_lists_only_nonblack_creatures() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([DOOM_BLADE, SEA_KINGS_BLESSING]).mana_pool(mana![1, B, U]),
-            P2.battlefield([GRIZZLY_BEARS, WALKING_CORPSE]),
+            P2.battlefield([GRIZZLY_BEARS, WALKING_CORPSE, WALKING_CORPSE]),
         ]);
         let [blade] = game.player(p1).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;
         let [blessing] = game.player(p1).cards_in(HAND).exactly::<1>(SEA_KINGS_BLESSING)?;
         let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        let [corpse] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE)?;
+        let [corpse_recoloured, corpse_black] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(WALKING_CORPSE)?;
         game.play([
-            p1.cast(blessing).targeting(corpse).pass_priority(),
+            p1.cast(blessing).targeting(corpse_recoloured).pass_priority(),
             p2.pass_priority(),
         ])?;
         game.play([p1.cast(blade)])?;
         assert_eq!(
             game.target_choice(),
-            Some(pick(1).from([bears.into(), corpse.into()]))
+            Some(pick(1).from([bears.into(), corpse_recoloured.into()]))
         );
         let actions::Choice::Pick(choice) = game
             .app
@@ -262,13 +263,21 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 let listed = choice.candidates(&answers);
                 assert!(
-                    listed.iter().any(|(entity, legality)| *entity == *corpse
+                    listed.iter().any(|(entity, legality)| *entity == *corpse_recoloured
                         && *legality == rules::Legality::Legal)
+                );
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *corpse_black
+                        && matches!(
+                            legality,
+                            rules::Legality::Illegal(reasons)
+                            if reasons.contains(&rules::Why::NotMatching)
+                        ))
                 );
                 assert_eq!(
                     legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player),
                     Ok(listed),
-                    "CR 105.3/613.1e: the recoloured corpse must answer in Datalog too"
+                    "CR 105.3: the blue corpse and the still-black corpse must agree in Datalog"
                 );
             })
             .unwrap();
