@@ -278,4 +278,4 @@ Only a rule that uses the varying data reads the message. One flat loop with one
 One section per decision the user makes about how rules look: a one-line rule, a Good/Bad example
 and, if it is not obvious, a **Why**. What can be changed by cards goes in
 `references/CHANGEABLE_RULES.md`; general code style goes in `verdigris-style`; card definitions go
-in `docs/RATIONALE.md` and `docs/SMELLS.md`.
+in `verdigris-style/references/RATIONALE.md` and `references/SMELLS.md`.
