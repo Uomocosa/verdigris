@@ -43,13 +43,6 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn legality<E: vocabulary::rules::traits::event::Event>(
-        &self,
-        event: &E,
-    ) -> rules::Legality {
-    }
-
-    #[must_use]
     pub fn performs<E: vocabulary::rules::traits::event::Event>(&self, event: &E) -> bool {}
 
     #[must_use]
@@ -120,16 +113,11 @@ impl Rules<'_, '_> {
     }
 }
 
-impl Rules<'_, '_> {
-    #[must_use]
-    pub fn legal<E: vocabulary::rules::traits::event::Event>(&self, event: &E) -> bool {
-        let outcome = self.legality::<E>(event);
-        outcome == rules::Legality::Legal
-    }
-}
-
 #[rustfmt::skip]
 impl Rules<'_, '_> {
+    #[must_use]
+    pub fn legal<E: vocabulary::rules::traits::event::Event>(&self, event: &E) -> bool { self.illegal_reasons(event).is_empty() }
+
     #[must_use]
     pub fn required<E: vocabulary::rules::traits::event::Event>(&self, entity: Entity) -> bool {
         self.changes(entity, rules::Target::event::<E>()).contains(&rules::Change::Must)
@@ -147,6 +135,13 @@ impl Rules<'_, '_> {
         event: &E,
         target: rules::Target,
     ) -> Vec<rules::Change> {
+    }
+
+    #[must_use]
+    pub(crate) fn illegal_reasons<E: vocabulary::rules::traits::event::Event>(
+        &self,
+        event: &E,
+    ) -> Vec<rules::Why> {
     }
 
     pub(crate) fn eval_has(

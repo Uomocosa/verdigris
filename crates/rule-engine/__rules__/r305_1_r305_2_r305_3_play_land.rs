@@ -166,15 +166,6 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert_eq!(
-                    answers.legality(&events::Play {
-                        card: forest_2.into(),
-                        player: p1.id,
-                    }),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::play::LAND_PLAYS
-                    )])
-                );
                 let mut failure = legality::LegalityFailure::default();
                 assert_eq!(
                     legality::DatalogLegality::legality_or_illegal(

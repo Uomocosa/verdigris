@@ -7,7 +7,9 @@ The engine reads world state and writes messages, choices and components.
 
 ## Legality (Datalog)
 
-Translates verdigris game legality into Datalog and checks the answers against the real rule engine.
+Translates verdigris game legality into Datalog; the Datalog answers are pinned
+against literal CR-cited expectations, and `assert_legal_actions_agree` compares
+the produced `LegalActions` against engine acceptance.
 
 ### Goal
 
@@ -69,8 +71,8 @@ per event, so either side drifts red.
 ### The oracle
 
 Tests replay the real `MockGame` scenarios and pin the literal `rules::Legality` answer
-with its CR citation (52 oracle tests in `__methods__/datalog_legality/legality.rs`), plus
-4 sync tests pinning registry coverage. `play` fails the test on the first disagreement.
+with its CR citation (52 tests in `__methods__/datalog_legality/legality.rs` across
+Play/Cast/Attack/DeclareBlocker), plus sync tests pinning registry coverage.
 `assert_legal_actions_agree` still runs in the rule tests and compares the full
 `LegalActions` resource against engine acceptance; while a `Pick` is pending it compares
 the `Choose` previews against `DatalogLegality::pick_candidates` mapped the same way
@@ -97,30 +99,51 @@ a silent wrong answer. `Candidates::Fixed` is pinned through the same `Choose` m
 pending `Pick` in `legal_actions` still yields `LegalActions::default()` because
 priority is suspended and the module has no access to `actions::PendingChoice`.
 
-### Temporary — must be resolved before merging to main
+### Remaining Rust inputs (final)
 
-What is still done in Rust instead of Datalog today:
+What is still answered in Rust instead of Datalog:
 
-- Still Rust: a card condition the translator rejects (`Untranslatable`, `TooManyConditions`)
-  falls back to an `added` fact from `pair_facts_for` (`translatable_restriction` gates it, so
-  a translatable condition never double-reports). No current test card hits the fallback:
-  every `Restrict` on the four Datalog events translates (flying `702.9b/blockers`, defender
-  `702.3b/defender`, Timid Field, Sky Court); the other card `Restrict`s target events with no
-  Datalog program (hexproof, indestructible, Silent Arbiter on `DeclareAttackers`, Frozen Relic
-  on `Untap`, Platinum Angel on win/lose). `Count`/`ArgAmount` are pre-folded by the
-  compile-time `bind_legality_shape` mirror of `bind(event)` before translation.
-- Still Rust: an `Allow` whose `when` the translator rejects (`Untranslatable`,
-  `TooManyConditions`) falls back to a `waived` fact from `pair_facts_for` when
-  `DatalogLegality::untranslated_waiver` (same folder) finds the `when` holds; no current
-  oracle card hits that fallback. The card-side `added` veto rule carries
-  `not waived(ev, C, P, I)`, so an untranslatable restriction never double-reports when a
-  waiver holds; `added` facts carry no unwaivable flag because none is needed — waiver
-  rules and `waived` facts are never produced for `unwaivable` ids, so the guard is vacuous
-  for them.
-- Before the compile system has run (revision 0, e.g. a world read with no update yet),
-  `build_program` translates per query exactly as before; once compiled, the cached
-  program takes over and per-query translation stops.
-- Legality is still reached through the rule engine's own `Rules::legality`, not through a
-  `Legality` trait the rule engine defines: `DatalogLegality::legality`
-  (`crates/rule-engine/__methods__/datalog_legality/legality.rs`) takes `&rules::Rules`
-  directly, and there is no `Legality` trait anywhere in the rule engine.
+- `Rules::performs` stays Rust: both the Datalog `legality` entry point and the
+  internal `Rules::legal` probe read it for the `NotPerformable` reason. There
+  is no trigger-ordering or performability model in Datalog.
+- `Rules::legal` stays for effect and resolution probes Datalog cannot see:
+  per-card hooks (damage assignment, replacement effects, `may` choices) and
+  608.2b last-known-information targets via `targeting::is_legal_target`. CR
+  608.2b: "If the spell or ability specifies targets, it checks whether the
+  targets are still legal. ... If the source of an ability has left the zone it
+  was in, its last known information is used during this process." Datalog has
+  no LKI facts, so resolution stays on the Rust probe. Card `Restrict`s on
+  events with no Datalog program (hexproof, indestructible, Silent Arbiter's
+  aggregate `DeclareAttackers` cap, Frozen Relic on `Untap`) stay Rust by the
+  same construction. The shared reason-list behind the probe is the
+  `pub(crate)` `Rules::illegal_reasons`: `legal` is `illegal_reasons(..)
+  .is_empty()`, and `validate_attackers` reads the aggregate
+  `DeclareAttackers` reasons from it directly — Datalog returns no program for
+  that event because its argument is an `Entities` list, not one candidate
+  pair.
+- `ORDER_TRIGGERS` keeps the Rust answer (no Datalog model of trigger
+  ordering); a pending `Pick` in `legal_actions` still yields
+  `LegalActions::default()` because priority is suspended and the module has no
+  access to `actions::PendingChoice`.
+- A card condition the translator rejects (`Untranslatable`,
+  `TooManyConditions`) falls back to an `added` fact from `pair_facts_for`
+  (`translatable_restriction` gates it, so a translatable condition never
+  double-reports), and an untranslatable `Allow` falls back to a `waived` fact
+  via `untranslated_waiver`. Both fallbacks evaluate the Rust condition on the
+  pair, so a translation gap fails closed instead of silently permitting (CR
+  101.2: the "can't" takes precedence). `Count`/`ArgAmount` are pre-folded by
+  the compile-time `bind_legality_shape` mirror of `bind(event)` before
+  translation. No current fixture on the four Datalog events hits either
+  fallback.
+- `pick_candidates` errors where no `LegalityFailure` resource is reachable
+  (`pick_choice::check`, `MockGame::target_choice`) map to an empty legal set:
+  unrecorded, but never Legal, for the same CR 101.2 reason.
+- `Candidates::Fixed` is pinned through the `Choose` mapping, not modelled.
+- Before the compile system has run (revision 0, e.g. a world read with no
+  update yet), `build_program` translates per query exactly as before; once
+  compiled, the cached program takes over and per-query translation stops.
+- Player-facing permission (play/cast permission, attack/block declarations,
+  picks) is answered from Datalog. The rule engine defines no `Legality`
+  trait: `DatalogLegality` is called directly, and the deleted public
+  `Rules::legality` is folded into the internal `Rules::legal` boolean probe
+  above.
