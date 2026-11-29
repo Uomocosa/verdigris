@@ -32,9 +32,7 @@ pub fn translate_pick_filter(
                     let mut grown = Vec::new();
                     for prefix in &bodies {
                         for suffix in recursion(answers, child, context)? {
-                            let mut joined = prefix.clone();
-                            joined.extend(suffix);
-                            grown.push(joined);
+                            grown.push(prefix.iter().chain(&suffix).cloned().collect());
                         }
                     }
                     bodies = grown;
@@ -50,36 +48,30 @@ pub fn translate_pick_filter(
             }
             rules::Condition::Not(inner) => {
                 if let rules::Condition::Is(reference) = inner.as_ref() {
-                    ground(reference).map_or_else(
-                        || Ok(vec![Vec::new()]),
-                        |entity| {
-                            Ok(vec![vec![Literal::Cmp(
-                                Term::Var("C"),
-                                CmpOp::Ne,
-                                Term::Val(Value::Entity(entity.to_bits())),
-                            )]])
-                        },
-                    )
-                } else {
-                    let single =
-                        legality::DatalogLegality::translate_subject_condition(inner, None, "C")?
-                            .ok_or_else(&untranslatable)?;
-                    let [Literal::Pos(atom)] = single.as_slice() else {
-                        return Err(untranslatable());
+                    let Some(entity) = ground(reference) else {
+                        return Ok(vec![Vec::new()]);
                     };
-                    Ok(vec![vec![Literal::Neg(atom.clone())]])
-                }
-            }
-            rules::Condition::Is(reference) => ground(reference).map_or_else(
-                || Ok(Vec::new()),
-                |entity| {
                     Ok(vec![vec![Literal::Cmp(
                         Term::Var("C"),
-                        CmpOp::Eq,
+                        CmpOp::Ne,
                         Term::Val(Value::Entity(entity.to_bits())),
                     )]])
-                },
-            ),
+                } else {
+                    match legality::DatalogLegality::translate_subject_condition(inner, None, "C")?
+                        .as_deref()
+                    {
+                        Some([Literal::Pos(atom)]) => Ok(vec![vec![Literal::Neg(atom.clone())]]),
+                        _ => Err(untranslatable()),
+                    }
+                }
+            }
+            rules::Condition::Is(reference) => Ok(ground(reference).map_or_default(|entity| {
+                vec![vec![Literal::Cmp(
+                    Term::Var("C"),
+                    CmpOp::Eq,
+                    Term::Val(Value::Entity(entity.to_bits())),
+                )]]
+            })),
             rules::Condition::InZone(zone, reference) => ground(reference).map_or_else(
                 || Err(untranslatable()),
                 |holder| {
@@ -101,6 +93,19 @@ pub fn translate_pick_filter(
                 },
             ),
             rules::Condition::True => Ok(vec![Vec::new()]),
+            rules::Condition::Spell => Ok(vec![vec![
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::ON_STACK,
+                    terms: vec![Term::Var("C")],
+                }),
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::CARD_TYPE,
+                    terms: vec![Term::Var("C"), Term::Var("T")],
+                }),
+            ]]),
+            rules::Condition::ControlledBy(set) => {
+                legality::DatalogLegality::translate_pick_controlled_by(answers, *set, context)
+            }
             _ => Ok(vec![
                 legality::DatalogLegality::translate_subject_condition(condition, None, "C")?
                     .map_or_else(|| Err(untranslatable()), Ok)?,
@@ -162,11 +167,43 @@ mod tests {
                 translate_pick_filter(
                     answers,
                     &effects::Filter::controlled_by(rules::Players::Opponents),
-                    context
+                    player_context
                 ),
-                Err(legality::TranslationError::Untranslatable(
-                    rules::controlled_by(rules::Players::Opponents)
-                ))
+                Ok(vec![
+                    vec![
+                        Literal::Pos(Atom {
+                            rel: legality::DatalogLegality::PLAYER_FACT,
+                            terms: vec![Term::Var("C")],
+                        }),
+                        Literal::Pos(Atom {
+                            rel: legality::DatalogLegality::OPPONENT,
+                            terms: vec![Term::Val(Value::Entity(p1.id.to_bits())), Term::Var("C"),],
+                        }),
+                    ],
+                    vec![
+                        Literal::Pos(Atom {
+                            rel: legality::DatalogLegality::CONTROLLER,
+                            terms: vec![Term::Var("C"), Term::Var("W")],
+                        }),
+                        Literal::Pos(Atom {
+                            rel: legality::DatalogLegality::OPPONENT,
+                            terms: vec![Term::Val(Value::Entity(p1.id.to_bits())), Term::Var("W"),],
+                        }),
+                    ],
+                ])
+            );
+            assert_eq!(
+                translate_pick_filter(answers, &effects::spell(), context),
+                Ok(vec![vec![
+                    Literal::Pos(Atom {
+                        rel: legality::DatalogLegality::ON_STACK,
+                        terms: vec![Term::Var("C")],
+                    }),
+                    Literal::Pos(Atom {
+                        rel: legality::DatalogLegality::CARD_TYPE,
+                        terms: vec![Term::Var("C"), Term::Var("T")],
+                    }),
+                ]])
             );
             assert_eq!(
                 translate_pick_filter(

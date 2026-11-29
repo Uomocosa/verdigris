@@ -72,7 +72,10 @@ Tests replay the real `MockGame` scenarios and compare the legality module again
 `rules::Rules::legality` for every visible card of the priority player (52 oracle tests in
 `__methods__/datalog_legality/legality.rs`), plus 4 sync tests pinning registry coverage.
 `check_datalog_legality_agrees` runs the comparison after every `MockGame::act`; `play`
-fails the test on the first disagreement.
+fails the test on the first disagreement. `check_datalog_legal_actions_agree` runs after
+every act too and compares the full `LegalActions` resource; while a `Pick` is pending it
+compares the `Choose` previews against `DatalogLegality::pick_candidates` mapped the same
+way (an untranslatable filter is an explicit `TranslationError` disagreement, never a skip).
 
 ### Next
 
@@ -83,13 +86,17 @@ with `CandidateCheck::None` from one pick-program evaluation over `project_facts
 BecomeTarget base rules and the translated card restrictions (hexproof) compiled per
 pick pair with one shared `holds_N` budget, and `CandidateCheck::Discard` from the
 same evaluation plus the Discard base rules and the translated card restrictions
-(cant-discard) compiled per pick pair the same way; any other filter shape or an
-untranslatable veto is still answered by the Rust
-`PickChoice::candidates` path (filters) or an explicit `TranslationError` (vetoes),
-never a silent wrong answer. Still open: an oracle
-check of `pick_candidates` after every action. A pending `Pick` in `legal_actions` still
-yields `LegalActions::default()` because priority is suspended and the module has no
-access to `actions::PendingChoice`.
+(cant-discard) compiled per pick pair the same way. The pick filter translator covers
+`True`, the four `Has` components (`Creature`/`OnBattlefield`/`Tapped`/`SummoningSick`),
+`HasKeyword`, `Characteristic`, `CardType`, `Color`, `Has(Player)`, `Is`/`Not(Is)` of a
+groundable source, `InZone` of a groundable holder, `Spell`, and `ControlledBy`
+(`You`/`Opponents`/`All`, players via `player`+`opponent` facts, objects via
+`controller`+`opponent` facts); anything else is an explicit `TranslationError`, never
+a silent wrong answer. `Candidates::Fixed` is pinned through the same `Choose` mapping
+(the Datalog side returns the Rust answer, so the check pins the mapping, not a model);
+`ORDER_TRIGGERS` keeps the Rust answer (no Datalog model of trigger ordering). A
+pending `Pick` in `legal_actions` still yields `LegalActions::default()` because
+priority is suspended and the module has no access to `actions::PendingChoice`.
 
 ### Temporary — must be resolved before merging to main
 

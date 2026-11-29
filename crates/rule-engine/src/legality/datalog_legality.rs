@@ -278,6 +278,13 @@ impl DatalogLegality {
     ) {
     }
     #[must_use]
+    pub(crate) fn translate_pick_controlled_by(
+        answers: &rules::Rules,
+        set: rules::Players,
+        context: events::AbilityContext,
+    ) -> Result<Vec<Vec<frogmyr::Literal>>, legality::TranslationError> {
+    }
+    #[must_use]
     pub(crate) fn translate_pick_filter(
         answers: &rules::Rules,
         filter: &effects::Filter,

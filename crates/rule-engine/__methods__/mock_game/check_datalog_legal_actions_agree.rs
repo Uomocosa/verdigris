@@ -1,11 +1,12 @@
+use crate::ORDER_TRIGGERS;
 use crate::actions;
 use crate::legality;
 use crate::players;
 use crate::testing;
 
 pub fn check_datalog_legal_actions_agree(game: &mut testing::MockGame) -> testing::TestResult {
-    let pending = game.app.world().resource::<actions::PendingChoice>();
-    if matches!(&**pending, Some(actions::Choice::Pick(_))) {
+    let cloned = (**game.app.world().resource::<actions::PendingChoice>()).clone();
+    if matches!(&cloned, Some(actions::Choice::Pick(pick)) if pick.id == ORDER_TRIGGERS) {
         return Ok(());
     }
     let Some(result) = game
@@ -23,14 +24,38 @@ pub fn check_datalog_legal_actions_agree(game: &mut testing::MockGame) -> testin
             );
             let mut disagreements: Vec<String> = Vec::new();
             for viewer in viewers {
-                let datalog = match legality::DatalogLegality::legal_actions(answers, viewer) {
-                    Ok(datalog) => datalog,
-                    Err(error) => {
-                        disagreements.push(format!(
-                            "{viewer:?}: Datalog legal_actions error={error:?}"
-                        ));
-                        continue;
+                let datalog = match &cloned {
+                    Some(actions::Choice::Pick(pick)) => {
+                        let candidates = match legality::DatalogLegality::pick_candidates(
+                            answers, pick, pick.player,
+                        ) {
+                            Ok(candidates) => candidates,
+                            Err(error) => {
+                                disagreements.push(format!("pick {:?}: {error:?}", pick.id));
+                                continue;
+                            }
+                        };
+                        actions::LegalActions {
+                            player: Some(pick.player),
+                            actions: candidates
+                                .into_iter()
+                                .map(|(entity, legality)| {
+                                    (actions::Action::Choose(vec![entity]), legality)
+                                })
+                                .collect(),
+                            attackers: Vec::new(),
+                            blocks: Vec::new(),
+                        }
                     }
+                    _ => match legality::DatalogLegality::legal_actions(answers, viewer) {
+                        Ok(datalog) => datalog,
+                        Err(error) => {
+                            disagreements.push(format!(
+                                "{viewer:?}: Datalog legal_actions error={error:?}"
+                            ));
+                            continue;
+                        }
+                    },
                 };
                 if legal.player.is_none() {
                     if datalog != actions::LegalActions::default() {
@@ -68,13 +93,9 @@ pub fn check_datalog_legal_actions_agree(game: &mut testing::MockGame) -> testin
                     ));
                 }
             }
-            Some(if disagreements.is_empty() {
-                Ok(())
-            } else {
-                Err(testing::TestError::OracleDisagreement(
-                    disagreements.join("\n"),
-                ))
-            })
+            Some(disagreements.is_empty().then_some(()).ok_or_else(|| {
+                testing::TestError::OracleDisagreement(disagreements.join("\n"))
+            }))
         })
         .flatten()
     else {

@@ -91,7 +91,6 @@ mod tests {
     use crate::effects;
     use crate::events;
     use crate::legality;
-    use crate::rules;
     use crate::testing::*;
 
     use super::build_pick_program;
@@ -181,7 +180,7 @@ mod tests {
             player: p1.id,
             source: None,
             among: actions::Candidates::Matching {
-                filter: effects::Filter::controlled_by(rules::Players::Opponents),
+                filter: effects::Filter::token(),
                 context: events::AbilityContext {
                     spell_or_ability: *bears,
                 },
