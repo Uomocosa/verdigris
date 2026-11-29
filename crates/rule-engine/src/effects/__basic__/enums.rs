@@ -30,6 +30,7 @@ pub enum EffectKind {
     DoublePower,
     GainKeyword(keywords::Keyword),
     AdditionalPhase(turns::Phase),
+    ExtraTurn,
     WinTheGame,
     DestroyAll(effects::Filter),
 }

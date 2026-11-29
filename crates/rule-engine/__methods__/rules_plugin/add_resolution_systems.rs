@@ -47,9 +47,7 @@ pub fn add_resolution_systems(app: &mut App) {
                         comprehensive_rules::r120_3e_damage_to_a_creature::r120_3e_damage_to_a_creature,
                     )
                         .chain(),
-                    rules::bevy_systems::resolution_hooks::resolution_hooks::<
-                        events::DealDamage,
-                    >,
+                    rules::bevy_systems::resolution_hooks::resolution_hooks::<events::DealDamage>,
                     (
                         comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
                             events::LoseLife,
@@ -66,6 +64,9 @@ pub fn add_resolution_systems(app: &mut App) {
             (
                 Attempt::<events::AddPhase>::resolved_by(
                     comprehensive_rules::r500_8_add_phases::r500_8_add_phases,
+                ),
+                Attempt::<events::AddTurn>::resolved_by(
+                    comprehensive_rules::r500_7_extra_turns::r500_7_extra_turns,
                 ),
                 comprehensive_rules::r121_1_r121_2_draw::r121_1_r121_2_draw,
                 comprehensive_rules::r701_17a_mill::r701_17a_mill,
@@ -97,10 +98,7 @@ pub fn add_resolution_systems(app: &mut App) {
                     comprehensive_rules::r122_6_put_counters::r122_6_put_counters,
                 ),
                 comprehensive_rules::r110_5b_enters_untapped::r110_5b_enters_untapped,
-                (
-                    comprehensive_rules::r608_3e_cannot_enter::r608_3e_cannot_enter,
-                )
-                    .chain(),
+                (comprehensive_rules::r608_3e_cannot_enter::r608_3e_cannot_enter,).chain(),
             )
                 .chain(),
         )
@@ -122,7 +120,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(48)
+            Some(49)
         );
     }
 }

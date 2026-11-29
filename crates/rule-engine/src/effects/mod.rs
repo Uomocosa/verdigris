@@ -3,8 +3,8 @@ mod basic;
 
 pub use basic::card_text::{
     additional_phase, counter, creates, destroy, destroy_all, discard, double_power, draw, exile,
-    gain, gain_life, get, lose_life, mill, regenerate, sacrifice, set_life_total, target,
-    win_the_game,
+    gain, gain_life, get, lose_life, mill, regenerate, sacrifice, set_life_total,
+    takes_an_extra_turn, target, win_the_game,
 };
 pub use basic::components::{ContinuousEffect, RegenerationShield};
 pub use basic::enums::{Duration, EffectKind, Layered, Modification};

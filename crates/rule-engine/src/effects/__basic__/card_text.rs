@@ -191,6 +191,17 @@ pub const fn additional_phase(phase: turns::Phase) -> effects::Effect {
 }
 
 #[must_use]
+pub const fn takes_an_extra_turn() -> effects::Effect {
+    effects::Effect {
+        kind: effects::EffectKind::ExtraTurn,
+        follow_ups: [None, None, None, None],
+        duration: effects::Duration::UntilEndOfTurn,
+        target: None,
+        affected: None,
+    }
+}
+
+#[must_use]
 pub const fn win_the_game() -> effects::Effect {
     effects::Effect {
         kind: effects::EffectKind::WinTheGame,

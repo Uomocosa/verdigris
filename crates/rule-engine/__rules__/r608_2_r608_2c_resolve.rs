@@ -16,13 +16,14 @@ use crate::stack;
 use crate::turns;
 use crate::zones;
 
-type EffectMessageWriters<'a, 'b, 'c, 'd, 'e, 'f> = (
+type EffectMessageWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g> = (
     MessageWriter<'a, effects::PowerToughnessModified>,
     MessageWriter<'b, effects::KeywordGranted>,
     MessageWriter<'c, Attempt<events::Mill>>,
     MessageWriter<'d, Attempt<events::Create>>,
     MessageWriter<'e, effects::LifeTotalSet>,
     MessageWriter<'f, Attempt<events::Regenerate>>,
+    MessageWriter<'g, Attempt<events::AddTurn>>,
 );
 
 type PlayerEffectWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g, 'h> = (
@@ -55,7 +56,7 @@ pub fn r608_2_r608_2c_resolve(
     mut exiles: MessageWriter<Attempt<events::Exile>>,
     mut commands: Commands,
     mut player_effects: ParamSet<PlayerEffectWriters<'_, '_, '_, '_, '_, '_, '_, '_>>,
-    mut effect_messages: ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_>>,
+    mut effect_messages: ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_>>,
     lookups: stack::ResolutionLookups<'_, '_>,
     answers: rules::Rules,
 ) {
@@ -149,12 +150,12 @@ pub fn r608_2_r608_2c_resolve(
                     request_gain_keyword(&mut effect_messages, battlefield_target, keyword);
                 }
                 effects::EffectKind::WinTheGame => {
-                    let winner = controller;
-                    player_effects.p4().write(Attempt(events::WinGame { player: winner }));
+                    player_effects.p4().write(Attempt(events::WinGame { player: controller }));
                 }
                 effects::EffectKind::AdditionalPhase(phase) => {
                     request_additional_phase(&mut player_effects.p5(), controller, phase);
                 }
+                #[rustfmt::skip] effects::EffectKind::ExtraTurn => request_extra_turns(&mut effect_messages.p6(), &player_targets, controller),
                 effects::EffectKind::DestroyAll(_) | effects::EffectKind::DoublePower => {}
             }
         }
@@ -265,7 +266,7 @@ fn request_exile(
 }
 
 fn request_modify_power_toughness(
-    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_>>,
+    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_>>,
     target: Option<Entity>,
     power: i32,
     toughness: i32,
@@ -282,7 +283,7 @@ fn request_modify_power_toughness(
 }
 
 fn request_gain_keyword(
-    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_>>,
+    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_>>,
     target: Option<Entity>,
     keyword: keywords::Keyword,
 ) {
@@ -440,6 +441,19 @@ fn request_additional_phase(
         player: controller,
         phase,
     }));
+}
+
+fn request_extra_turns(
+    extra_turns: &mut MessageWriter<Attempt<events::AddTurn>>,
+    players: &[players::PlayerId],
+    fallback: players::PlayerId,
+) {
+    for player in players_or_fallback(players, fallback) {
+        extra_turns.write(Attempt(events::AddTurn {
+            player,
+            cause: RESOLUTION_CAUSE,
+        }));
+    }
 }
 
 fn request_tokens(

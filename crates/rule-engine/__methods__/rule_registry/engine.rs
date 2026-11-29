@@ -17,7 +17,7 @@ pub fn engine() -> rules::RuleRegistry {
     let mut duplicates = Vec::<rules::EventId>::new();
     #[rustfmt::skip]
     let mut ids = vec![
-        events::AddPhase::ID, events::AssignCombatDamage::ID, events::Attack::ID,
+        events::AddPhase::ID, events::AddTurn::ID, events::AssignCombatDamage::ID, events::Attack::ID,
         events::BecomeTarget::ID, events::Cast::ID, events::Counter::ID,
         events::Create::ID, events::DealDamage::ID, events::DeclareAttackers::ID,
         events::DeclareBlocker::ID, events::DeclareBlockers::ID, events::Destroy::ID,
@@ -33,6 +33,7 @@ pub fn engine() -> rules::RuleRegistry {
     ];
     let mut lists = vec![
         events::AddPhase::restrictions(),
+        events::AddTurn::restrictions(),
         events::AssignCombatDamage::restrictions(),
         events::Attack::restrictions(),
         events::BecomeTarget::restrictions(),

@@ -29,6 +29,8 @@ impl<'w, 's> GameMut<'w, 's> {
 
     pub fn add_phase_after_this_one(&mut self, phase: turns::Phase) { self.turn_state.add_phase_after_this_one(phase); }
 
+    pub fn add_extra_turn(&mut self, player: players::PlayerId) { self.turn_state.add_extra_turn(player); }
+
     pub fn begin_step(&mut self, step: turns::Step) { self.turn_state.begin_step(step); }
 }
 

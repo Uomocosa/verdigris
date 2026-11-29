@@ -36,6 +36,8 @@ impl Target {
     #[must_use]
     pub fn win_the_game(self) -> effects::Effect { self.do_(effects::win_the_game()) }
     #[must_use]
+    pub fn takes_an_extra_turn(self) -> effects::Effect { self.do_(effects::takes_an_extra_turn()) }
+    #[must_use]
     pub fn get(self, got: impl Gets) -> effects::Effect { self.do_(effects::get(got)) }
     #[must_use]
     pub fn gain(self, kw: keywords::Keyword) -> effects::Effect { self.do_(effects::gain(kw)) }
@@ -86,6 +88,9 @@ mod tests {
         assert_eq!(milled.kind, effects::EffectKind::Mill(5));
         let won = effects::target(1, PLAYER).win_the_game();
         assert_eq!(won.kind, effects::EffectKind::WinTheGame);
+        let extra = effects::target(1, PLAYER).takes_an_extra_turn();
+        assert_eq!(extra.kind, effects::EffectKind::ExtraTurn);
+        assert_eq!(extra.target, Some(effects::target(1, PLAYER)));
         let grown = effects::target(1, creature()).get(pt!(3, 3));
         assert_eq!(
             grown.kind,

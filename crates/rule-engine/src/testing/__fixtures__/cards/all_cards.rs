@@ -119,6 +119,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TEST_WEIGHT_OF_COMMAND,
     testing::TEST_ZERO_LIFE_GAIN,
     testing::THOUGHT_REFLECTION,
+    testing::TIME_WARP,
     testing::TOME_SCOUR,
     testing::TUNDRA,
     testing::TYPHOID_RATS,
