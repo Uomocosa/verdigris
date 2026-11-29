@@ -4,6 +4,8 @@ relations! {
     object(Entity);
     player(Entity);
     candidate(Sym, Value, Value);
+    pick_candidate(Sym, Entity, Entity);
+    pick_match(Sym, Entity, Entity);
     card_type(Entity, Sym);
     in_zone(Entity, Sym, Entity);
     owner(Entity, Entity);

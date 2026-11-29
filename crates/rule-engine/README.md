@@ -71,11 +71,14 @@ fails the test on the first disagreement.
 
 ### Next
 
-Target candidates (`Candidates::Matching`) and pending `Pick` answers, each with its own
-oracle, plus an oracle check of `legal_actions` after every action. `legal_actions` itself
-is done: it returns the whole `actions::LegalActions` from one evaluation; a pending `Pick`
-currently yields `LegalActions::default()` because priority is suspended and the module has
-no access to `actions::PendingChoice`.
+Pending `Pick` answers: `DatalogLegality::pick_candidates` answers `Candidates::Matching`
+with `CandidateCheck::None` from one pick-program evaluation over `project_facts`
+(`pick_candidate` facts plus a `pick_match` filter rule and a `pick/not-matching`
+`violates` rule; any other filter shape or check is still answered by the Rust
+`PickChoice::candidates` path, never a silent wrong answer). Still open: `BecomeTarget`
+/ `Discard` checks in Datalog, plus an oracle check of `pick_candidates` after every
+action. A pending `Pick` in `legal_actions` still yields `LegalActions::default()`
+because priority is suspended and the module has no access to `actions::PendingChoice`.
 
 ### Temporary — must be resolved before merging to main
 

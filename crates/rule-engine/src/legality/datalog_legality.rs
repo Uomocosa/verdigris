@@ -7,6 +7,7 @@ use frogmyr::Value;
 
 use crate::actions;
 use crate::cards;
+use crate::effects;
 use crate::legality;
 use crate::players;
 use crate::rules;
@@ -35,6 +36,12 @@ impl DatalogLegality {
         answers: &rules::Rules,
         viewer: players::PlayerId,
     ) -> Result<actions::LegalActions, legality::TranslationError> {
+    }
+    pub fn pick_candidates(
+        answers: &rules::Rules,
+        pick: &actions::PickChoice,
+        viewer: players::PlayerId,
+    ) -> Result<Vec<(Entity, rules::Legality)>, legality::TranslationError> {
     }
 }
 
@@ -256,6 +263,22 @@ impl DatalogLegality {
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
     pub(crate) fn holds_head(index: usize) -> Result<frogmyr::Atom, legality::TranslationError> {}
+    #[must_use]
+    pub(crate) fn build_pick_program(
+        filter: &effects::Filter,
+    ) -> Result<frogmyr::Program, legality::TranslationError> {
+    }
+    pub(crate) fn pick_candidate_facts(
+        answers: &rules::Rules,
+        facts: &mut Facts,
+        pick: &actions::PickChoice,
+    ) {
+    }
+    #[must_use]
+    pub(crate) fn translate_pick_filter(
+        filter: &effects::Filter,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
 }
 
 impl DatalogLegality {

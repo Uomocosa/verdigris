@@ -76,6 +76,7 @@ mod tests {
     use crate::effects;
     use crate::events;
     use crate::keywords;
+    use crate::legality;
     use crate::rules;
     use crate::testing::*;
 
@@ -142,6 +143,14 @@ mod tests {
                 );
                 assert!(listed.iter().any(|(entity, legality)| *entity == *forest
                     && *legality == rules::Legality::Illegal(vec![rules::Why::NotMatching])));
+                assert_eq!(
+                    legality::DatalogLegality::pick_candidates(
+                        &answers,
+                        &matching,
+                        matching.player
+                    ),
+                    Ok(listed)
+                );
                 let checked = candidates(&targeted, &answers);
                 assert!(
                     checked.iter().any(|(entity, legality)| *entity == *bears
