@@ -459,11 +459,12 @@ mod tests {
     fn creatures_with_power_two_or_less_cannot_block_under_timid_field() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([TYPHOID_RATS]),
-            P2.battlefield([GRIZZLY_BEARS, WATCHWOLF, TEST_TIMID_FIELD]),
+            P2.battlefield([GRIZZLY_BEARS, WATCHWOLF, MOGG_FLUNKIES, TEST_TIMID_FIELD]),
         ]);
         let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS)?;
         let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [wolf] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+        let [flunkies] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(MOGG_FLUNKIES)?;
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -495,7 +496,27 @@ mod tests {
         );
         assert!(!game.is_blocking(bears));
 
-        game.play([p2.declare_blockers([(wolf, rats)])])?;
+        let assignments = vec![actions::BlockAssignment {
+            blocker: flunkies.into(),
+            attacker: rats.into(),
+        }];
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()));
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotBlock {
+                assignments,
+                why: vec![actions::DeclarationWhy {
+                    creature: None,
+                    why: rules::Why::Restriction(
+                        MOGG_FLUNKIES.restriction::<events::DeclareBlockers>().unwrap(),
+                    ),
+                }],
+            })
+        );
+        assert!(!game.is_blocking(flunkies));
+
+        game.play([p2.declare_blockers([(flunkies, rats), (wolf, rats)])])?;
+        assert!(game.is_blocking(flunkies));
         assert!(game.is_blocking(wolf));
         Ok(())
     }

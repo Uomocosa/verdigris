@@ -12,9 +12,9 @@ pub use crate::effects::{
     win_the_game,
 };
 pub use crate::events::{
-    Attack, Counter, Create, DealDamage, DeclareAttackers, DeclareBlocker, Destroy, Discard, Draw,
-    DrawFromEmptyLibrary, EnterTheBattlefield, GainLife, LoseLife, Mill, OpeningHandAction,
-    PutIntoGraveyard, Untap, attack, declare_blocker,
+    Attack, Counter, Create, DealDamage, DeclareAttackers, DeclareBlocker, DeclareBlockers,
+    Destroy, Discard, Draw, DrawFromEmptyLibrary, EnterTheBattlefield, GainLife, LoseLife, Mill,
+    OpeningHandAction, PutIntoGraveyard, Untap, attack, declare_blocker,
 };
 pub use crate::keywords::{
     deathtouch, defender, double_strike, enchant, first_strike, flash, flying, haste, hexproof,

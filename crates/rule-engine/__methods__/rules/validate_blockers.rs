@@ -69,6 +69,17 @@ pub fn validate_blockers(
             }
         }
     }
+    let blockers: Vec<Entity> = assignments.iter().map(|a| a.blocker).collect();
+    if let rules::Legality::Illegal(reasons) =
+        answers.legality(&events::DeclareBlockers { blockers })
+    {
+        for why in reasons {
+            whys.push(actions::DeclarationWhy {
+                creature: None,
+                why,
+            });
+        }
+    }
     for assignment in assignments {
         let count = assignments.iter().filter(|other| other.blocker == assignment.blocker).count();
         if answers.value::<rules::BlocksPerCreature>(assignment.blocker).excess(count) > 0 {

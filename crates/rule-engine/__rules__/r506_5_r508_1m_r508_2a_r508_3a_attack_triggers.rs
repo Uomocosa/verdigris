@@ -27,8 +27,8 @@ use crate::stack;
 ///
 /// # Notes
 ///
-/// Scope: only the attacks-alone half of 506.5 is performed. The “blocks alone” and “blocking
-/// alone” halves need a declared-blocker count and a card that cares about them.
+/// Scope: the attacks-alone and blocks-alone declarations of 506.5 are enforced as restrictions.
+/// The “blocking alone” half needs a declared-blocker count and a card that cares about it.
 ///
 /// 508.3d An ability that reads “Whenever [a player] attacks, . . .” triggers if one or more
 /// creatures that player controls are declared as attackers.

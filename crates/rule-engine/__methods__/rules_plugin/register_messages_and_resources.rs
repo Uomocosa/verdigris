@@ -45,6 +45,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::Cast::register(app);
     events::DeclareAttackers::register(app);
     events::DeclareBlocker::register(app);
+    events::DeclareBlockers::register(app);
     events::Tap::register(app);
     events::PutIntoGraveyard::register(app);
     app.add_message::<effects::PowerToughnessModified>()

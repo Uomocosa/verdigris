@@ -76,6 +76,9 @@ pub use untap::Untap;
 pub mod declare_blocker;
 pub use declare_blocker::DeclareBlocker;
 
+pub mod declare_blockers;
+pub use declare_blockers::DeclareBlockers;
+
 mod draw_from_empty_library;
 pub use draw_from_empty_library::DrawFromEmptyLibrary;
 
