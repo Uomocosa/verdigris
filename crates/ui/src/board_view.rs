@@ -81,12 +81,18 @@ impl BoardView {
         };
         self.apply(player, action, cx);
     }
+
+    pub fn new_game(&mut self, cx: &mut Context<Self>) {
+        self.engine = EngineHost::new_two_player();
+        self.refresh(None, cx);
+    }
 }
 
 #[atomic_delegates]
 impl BoardView {
     pub(crate) fn refresh(&mut self, rejected: Option<actions::Rejected>, cx: &mut Context<Self>) {}
     pub(crate) fn attack_action(board: &BoardSnapshot) -> Option<actions::Action> {}
+    pub(crate) fn choice_label(board: &BoardSnapshot) -> Option<String> {}
     pub(crate) fn label_for(board: &BoardSnapshot, entity: Entity) -> String {}
     pub(crate) fn player_area(
         board: &BoardSnapshot,
@@ -94,6 +100,7 @@ impl BoardView {
         on_card_click: CardClickResolver,
     ) -> views::PlayerArea {
     }
+    pub(crate) fn win_overlay(board: &BoardSnapshot) -> Option<gpui::AnyElement> {}
 }
 
 #[cfg(test)]

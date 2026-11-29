@@ -11,6 +11,9 @@ pub fn action_for_click(
     card: &CardSnapshot,
     zone: zones::Zone,
 ) -> Option<(testing::TestPlayer, actions::Action)> {
+    if let Some(answer) = host.action_for_choice(player, card, zone) {
+        return Some(answer);
+    }
     let holder = host.game.priority_player()?;
     if *holder != player {
         return None;

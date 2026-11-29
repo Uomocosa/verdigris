@@ -9,6 +9,7 @@ pub struct ActionBar {
     pub on_pass: Option<views::ClickHandler>,
     pub on_next: Option<views::ClickHandler>,
     pub on_attack: Option<views::ClickHandler>,
+    pub on_new_game: Option<views::ClickHandler>,
 }
 
 #[atomic_delegates]
@@ -27,10 +28,12 @@ mod tests {
             on_pass: None,
             on_next: None,
             on_attack: None,
+            on_new_game: None,
         };
         assert!(!bar.can_attack);
         assert!(bar.on_pass.is_none());
         assert!(bar.on_next.is_none());
         assert!(bar.on_attack.is_none());
+        assert!(bar.on_new_game.is_none());
     }
 }

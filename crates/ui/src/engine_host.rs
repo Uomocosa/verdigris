@@ -30,6 +30,15 @@ impl EngineHost {
         zone: zones::Zone,
     ) -> Option<(testing::TestPlayer, actions::Action)> {
     }
+
+    #[must_use]
+    pub fn action_for_choice(
+        &self,
+        player: Entity,
+        card: &CardSnapshot,
+        zone: zones::Zone,
+    ) -> Option<(testing::TestPlayer, actions::Action)> {
+    }
 }
 
 impl EngineHost {
@@ -276,5 +285,79 @@ mod tests {
             host.pass_all();
         }
         assert_eq!(host.snapshot().players.last().expect("P2").life, 18);
+    }
+
+    #[test]
+    fn bears_win_a_full_hot_seat_game() {
+        let (game, players) = MockGame::builder().turn(4, turns::Step::PrecombatMain).players([
+            P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS, GRIZZLY_BEARS]).hand([GRIZZLY_BEARS; 8]),
+            P2.life(4),
+        ]);
+        let mut host = EngineHost { game, players };
+        host.game.tick();
+        let [attacker, defender] = host.players;
+        let mut discards_answered = 0;
+        let mut steps = 0;
+
+        loop {
+            assert!(
+                steps < 120,
+                "game never reached attackers: {:?}",
+                host.snapshot()
+            );
+            steps += 1;
+            let board = host.snapshot();
+            if board.is_game_over {
+                break;
+            }
+            if let Some(choice) = &board.pending_choice {
+                let chooser: Entity = *choice.player();
+                let card = board
+                    .players
+                    .iter()
+                    .find(|seat| seat.id == chooser)
+                    .and_then(|seat| seat.hand.last())
+                    .expect("a card in the chooser's hand")
+                    .clone();
+                let (player, action) = host
+                    .action_for_choice(chooser, &card, HAND)
+                    .expect("answering the pending discard");
+                let _rejection = host.submit(player, action);
+                assert!(
+                    host.game.pending_choice().is_none(),
+                    "the discard answer cleared the choice"
+                );
+                discards_answered += 1;
+                continue;
+            }
+            if board.turn_number >= 5
+                && board.step == turns::Step::DeclareAttackers
+                && board.active_player == Entity::from(attacker)
+                && board.priority_player == Some(Entity::from(attacker))
+            {
+                break;
+            }
+            host.pass_all();
+        }
+
+        assert!(
+            discards_answered >= 1,
+            "at least one cleanup discard was answered"
+        );
+        let board = host.snapshot();
+        let action = BoardView::attack_action(&board).expect("attack with the Bears");
+        assert_eq!(host.submit(attacker, action), None);
+        for _ in 0..60 {
+            if host.snapshot().is_game_over {
+                break;
+            }
+            host.pass_all();
+        }
+        let final_board = host.snapshot();
+        assert!(final_board.is_game_over);
+        assert_eq!(final_board.winner, Some(Entity::from(attacker)));
+        assert!(host.game.has_won(attacker));
+        assert!(host.game.has_lost(defender));
+        assert!(host.game.life(defender) <= 0);
     }
 }

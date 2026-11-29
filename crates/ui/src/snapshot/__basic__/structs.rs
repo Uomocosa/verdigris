@@ -1,4 +1,5 @@
 use bevy::prelude::Entity;
+use verdigris_rule_engine::actions;
 use verdigris_rule_engine::turns;
 
 use crate::CardSnapshot;
@@ -10,6 +11,9 @@ pub struct BoardSnapshot {
     pub active_player: Entity,
     pub priority_player: Option<Entity>,
     pub players: [PlayerSnapshot; 2],
+    pub pending_choice: Option<actions::Choice>,
+    pub winner: Option<Entity>,
+    pub is_game_over: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -154,6 +154,9 @@ impl MockGame {
     #[must_use]
     pub fn last_rejection(&self) -> Option<&actions::Rejected> {}
 
+    #[must_use]
+    pub fn pending_choice(&self) -> Option<actions::Choice> {}
+
     pub fn play(
         &mut self,
         actions: impl IntoIterator<Item = testing::TestPlayerActions>,

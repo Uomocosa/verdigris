@@ -42,6 +42,7 @@ pub fn render_once_render(
                 None
             },
         ))
+        .child(button("New game", view.on_new_game))
 }
 
 // no test_usage necessary
