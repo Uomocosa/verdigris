@@ -372,6 +372,16 @@ impl DatalogLegality {
         }
     }
     #[must_use]
+    pub(crate) const fn supertype_name(supertype: cards::Supertype) -> &'static str {
+        match supertype {
+            cards::Supertype::Basic => "Basic",
+            cards::Supertype::Legendary => "Legendary",
+            cards::Supertype::Ongoing => "Ongoing",
+            cards::Supertype::Snow => "Snow",
+            cards::Supertype::World => "World",
+        }
+    }
+    #[must_use]
     pub(crate) const fn color_name(color: cards::Color) -> &'static str {
         match color {
             cards::Color::White => "White",
@@ -469,6 +479,10 @@ mod tests {
         assert_eq!(
             legality::DatalogLegality::card_type_name(cards::CardType::Land),
             "Land"
+        );
+        assert_eq!(
+            DatalogLegality::supertype_name(cards::Supertype::Legendary),
+            "Legendary"
         );
         let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();

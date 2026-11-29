@@ -212,6 +212,18 @@ mod tests {
                     ],
                 })]])
             );
+            for (filter, name) in [
+                (effects::Filter::token(), "token"),
+                (effects::Filter::attacking(), "attacking"),
+            ] {
+                assert_eq!(
+                    translate_pick_filter(answers, &filter, context),
+                    Ok(vec![vec![Literal::Pos(Atom {
+                        rel: legality::DatalogLegality::HAS,
+                        terms: vec![Term::Var("C"), Term::Val(Value::Sym(name))],
+                    })]])
+                );
+            }
         })
         .unwrap();
     }

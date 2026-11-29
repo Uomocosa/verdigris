@@ -39,16 +39,13 @@ pub fn translate_subject_condition(
                 rules::Comparison::GreaterThan(threshold) => (CmpOp::Gt, threshold),
                 rules::Comparison::LessThan(threshold) => (CmpOp::Lt, threshold),
             };
-            let mut literals = vec![Literal::Pos(Atom {
-                rel: legality::DatalogLegality::CHARACTERISTIC,
-                terms: vec![term, Term::Val(Value::Sym(name)), n],
-            })];
-            literals.push(Literal::Cmp(
-                n,
-                operator,
-                Term::Val(Value::Int(i64::from(threshold))),
-            ));
-            Ok(Some(literals))
+            Ok(Some(vec![
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::CHARACTERISTIC,
+                    terms: vec![term, Term::Val(Value::Sym(name)), n],
+                }),
+                Literal::Cmp(n, operator, Term::Val(Value::Int(i64::from(threshold)))),
+            ]))
         }
         rules::Condition::CardType(card_type) => Ok(Some(positive(
             legality::DatalogLegality::CARD_TYPE,
@@ -61,10 +58,11 @@ pub fn translate_subject_condition(
         rules::Condition::Has(component)
             if *component == rules::ComponentRef::of::<players::Player>() =>
         {
-            Ok(Some(vec![Literal::Pos(Atom {
+            let atom = Atom {
                 rel: legality::DatalogLegality::PLAYER_FACT,
                 terms: vec![term],
-            })]))
+            };
+            Ok(Some(vec![Literal::Pos(atom)]))
         }
         rules::Condition::Has(component) => {
             let component_name = if *component == rules::ComponentRef::of::<cards::Creature>() {
@@ -75,6 +73,10 @@ pub fn translate_subject_condition(
                 legality::DatalogLegality::TAPPED
             } else if *component == rules::ComponentRef::of::<cards::SummoningSick>() {
                 legality::DatalogLegality::SUMMONING_SICK
+            } else if *component == rules::ComponentRef::of::<cards::Token>() {
+                "token"
+            } else if *component == rules::ComponentRef::of::<cards::Attacking>() {
+                "attacking"
             } else {
                 return Err(legality::TranslationError::Untranslatable(
                     condition.clone(),
@@ -85,6 +87,13 @@ pub fn translate_subject_condition(
                 component_name,
             )))
         }
+        rules::Condition::Subtype(subtype) => {
+            Ok(Some(positive(frogmyr::Rel("subtype"), **subtype)))
+        }
+        rules::Condition::Supertype(supertype) => Ok(Some(positive(
+            frogmyr::Rel("supertype"),
+            legality::DatalogLegality::supertype_name(*supertype),
+        ))),
         rules::Condition::PointsTo(component, reference)
             if *component == rules::ComponentRef::relation::<cards::Controller>()
                 && let Some(held) = holder

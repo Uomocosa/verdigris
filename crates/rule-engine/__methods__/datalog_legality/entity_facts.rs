@@ -21,6 +21,17 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 ],
             );
         }
+        for subtype in &definition.type_line.subtypes {
+            let (relation, terms) = legality::relations::subtype(entity.to_bits(), **subtype);
+            let _ = facts.add(relation, terms);
+        }
+        for supertype in &definition.type_line.supertypes {
+            let (relation, terms) = legality::relations::supertype(
+                entity.to_bits(),
+                legality::DatalogLegality::supertype_name(*supertype),
+            );
+            let _ = facts.add(relation, terms);
+        }
     }
     if let Ok(found) = answers.entities.get(entity)
         && let Some(colors) = found.get::<cards::EffectiveColors>()
@@ -184,6 +195,12 @@ mod tests {
                 &legality::DatalogLegality::CARD_TYPE,
                 &[Value::Entity(forest.to_bits()), Value::Sym("Land")]
             ));
+            let (forest_subtype, terms) =
+                legality::relations::subtype(forest.to_bits(), *cards::FOREST);
+            assert!(forest_facts.contains(&forest_subtype, &terms));
+            let (forest_supertype, terms) =
+                legality::relations::supertype(forest.to_bits(), "Basic");
+            assert!(forest_facts.contains(&forest_supertype, &terms));
             assert_eq!(
                 forest_facts.matching(
                     &legality::DatalogLegality::HAS_KEYWORD,

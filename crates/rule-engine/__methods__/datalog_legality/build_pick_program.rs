@@ -189,14 +189,33 @@ mod tests {
             count: actions::Count::up_to(2),
             ordered: false,
         };
+        let enchanted = actions::PickChoice {
+            id: actions::ChoiceId("may"),
+            player: p1.id,
+            source: None,
+            among: actions::Candidates::Matching {
+                filter: effects::Filter::enchanted(),
+                context: events::AbilityContext {
+                    spell_or_ability: *bears,
+                },
+                check: actions::CandidateCheck::None,
+            },
+            count: actions::Count::up_to(2),
+            ordered: false,
+        };
         game.app.update();
         game.read_rules(|answers, _| {
             assert_eq!(
                 build_pick_program(answers, &fixed).unwrap().rules,
                 Vec::new()
             );
+            let token_program = build_pick_program(answers, &matching).unwrap();
             assert!(
-                build_pick_program(answers, &matching).is_err(),
+                token_program.rules.iter().any(|rule| *rule.head.rel == "pick_match"),
+                "a token filter now answers through pick_match"
+            );
+            assert!(
+                build_pick_program(answers, &enchanted).is_err(),
                 "an untranslatable filter never answers silently"
             );
         })

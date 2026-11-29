@@ -206,6 +206,30 @@ mod tests {
                 ],
             })])
         );
+        for (condition, relation, name) in [
+            (rules::subtype(cards::FOREST), "subtype", *cards::FOREST),
+            (
+                rules::supertype(cards::Supertype::Legendary),
+                "supertype",
+                "Legendary",
+            ),
+        ] {
+            assert_eq!(
+                translate_condition(
+                    &condition.of(events::Play::CARD),
+                    &card,
+                    &holder,
+                    legality::DatalogLegality::CARD_VAR
+                ),
+                Ok(vec![Literal::Pos(Atom {
+                    rel: frogmyr::Rel(relation),
+                    terms: vec![
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Val(Value::Sym(name)),
+                    ],
+                })])
+            );
+        }
     }
 
     #[test]
@@ -220,9 +244,14 @@ mod tests {
                 &holder,
                 legality::DatalogLegality::CARD_VAR
             ),
-            Err(legality::TranslationError::Untranslatable(
-                attacking.clone()
-            ))
+            Ok(vec![Literal::Pos(Atom {
+                rel: legality::DatalogLegality::HAS,
+                terms: vec![
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Val(Value::Sym("attacking")),
+                ],
+            })]),
+            "CR 506.5: an attacking creature is a projected has(attacking) fact"
         );
         assert_eq!(
             translate_condition(
@@ -234,6 +263,16 @@ mod tests {
             Err(legality::TranslationError::Untranslatable(rules::step_is(
                 turns::Step::Upkeep
             )))
+        );
+        let blocked = rules::has::<cards::Blocked>().of(events::Play::CARD);
+        assert_eq!(
+            translate_condition(
+                &blocked,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Err(legality::TranslationError::Untranslatable(blocked.clone()))
         );
     }
 
