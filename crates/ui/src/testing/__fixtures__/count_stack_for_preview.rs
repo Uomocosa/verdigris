@@ -5,6 +5,7 @@ pub fn count_stack_for_preview(label: &str, count: usize) -> views::CountStack {
     views::CountStack {
         label: label.to_owned(),
         count,
+        top: None,
     }
 }
 

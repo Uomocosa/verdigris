@@ -98,6 +98,7 @@ impl BoardView {
         board: &BoardSnapshot,
         player: &PlayerSnapshot,
         on_card_click: CardClickResolver,
+        is_opponent: bool,
     ) -> views::PlayerArea {
     }
     pub(crate) fn win_overlay(board: &BoardSnapshot) -> Option<gpui::AnyElement> {}

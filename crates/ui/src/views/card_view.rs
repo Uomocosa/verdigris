@@ -84,7 +84,7 @@ mod tests {
                             face,
                             on_click: Option::<ClickHandler>::None,
                         },
-                        CardFace::Full | CardFace::Field => CardView {
+                        CardFace::Full | CardFace::Field | CardFace::Pile => CardView {
                             card,
                             face,
                             on_click: Some(Box::new(

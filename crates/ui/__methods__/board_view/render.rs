@@ -33,11 +33,11 @@ pub fn render(view: &BoardView, _window: &mut Window, cx: &Context<BoardView>) -
     let opponent = board
         .players
         .last()
-        .map(|player| BoardView::player_area(board, player, Rc::clone(&resolver)));
+        .map(|player| BoardView::player_area(board, player, Rc::clone(&resolver), true));
     let active = board
         .players
         .first()
-        .map(|player| BoardView::player_area(board, player, Rc::clone(&resolver)));
+        .map(|player| BoardView::player_area(board, player, Rc::clone(&resolver), false));
     let game_over = board.is_game_over;
     let can_attack = !game_over && BoardView::attack_action(board).is_some();
     let action_bar = views::ActionBar {
@@ -52,8 +52,8 @@ pub fn render(view: &BoardView, _window: &mut Window, cx: &Context<BoardView>) -
         .flex()
         .flex_col()
         .size_full()
-        .gap(px(10.0))
-        .p(px(20.0))
+        .gap(px(6.0))
+        .p(px(12.0))
         .bg(rgb(BACKGROUND))
         .text_color(rgb(TEXT))
         .font_family("Inter");
@@ -70,7 +70,8 @@ pub fn render(view: &BoardView, _window: &mut Window, cx: &Context<BoardView>) -
                 .rounded(px(6.0))
                 .bg(rgb(HEADER_BACKGROUND))
                 .px_3()
-                .py_2()
+                .py_1()
+                .text_sm()
                 .child(format!("Turn {} — {:?}", board.turn_number, board.step))
                 .child(format!(
                     "Active: {}",

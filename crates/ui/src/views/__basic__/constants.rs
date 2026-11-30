@@ -9,14 +9,24 @@ pub const CARD_CORNER_RATIO: f32 = 3.0 / 63.0;
 /// Height of a full card in a hand.
 pub const HAND_CARD_HEIGHT: f32 = 168.0;
 
-/// Height of a card back in a pile.
-pub const PILE_CARD_HEIGHT: f32 = 112.0;
+/// Height of a pile card (library backs, graveyard top): a real 63:88 card
+/// scaled down so a seat header stays thin.
+pub const PILE_CARD_HEIGHT: f32 = 88.0;
+
+/// Width of a pile card, derived from the 63:88 ratio.
+pub const PILE_CARD_WIDTH: f32 = PILE_CARD_HEIGHT * 63.0 / 88.0;
+
+/// Height of one face-down card in the opponent's hidden hand strip.
+pub const HIDDEN_HAND_CARD_HEIGHT: f32 = 56.0;
+
+/// Horizontal stride between face-down cards in the hidden hand strip.
+pub const HIDDEN_HAND_STRIDE: f32 = 14.0;
 
 /// Width of the artwork on a battlefield card.
-pub const FIELD_ART_WIDTH: f32 = 84.0;
+pub const FIELD_ART_WIDTH: f32 = 100.0;
 
 /// Height of the artwork on a battlefield card.
-pub const FIELD_ART_HEIGHT: f32 = 62.0;
+pub const FIELD_ART_HEIGHT: f32 = 74.0;
 
 /// Corner radius of a battlefield field tile, which is not card-shaped.
 pub const FIELD_TILE_RADIUS: f32 = 4.0;

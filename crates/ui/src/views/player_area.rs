@@ -12,14 +12,21 @@ pub struct PlayerArea {
     pub life: i32,
     pub library_count: usize,
     pub graveyard_count: usize,
+    pub graveyard_top: Option<CardSnapshot>,
     pub battlefield: Vec<CardSnapshot>,
     pub hand: Vec<CardSnapshot>,
+    pub is_opponent: bool,
     pub on_card_click: Option<views::CardClickResolver>,
 }
 
 #[atomic_delegates]
 impl RenderOnce for PlayerArea {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {}
+}
+
+#[atomic_delegates]
+impl PlayerArea {
+    pub(crate) fn hidden_hand_strip(&self) -> gpui::AnyElement {}
 }
 
 #[cfg(test)]
@@ -36,12 +43,12 @@ mod tests {
 
     #[test]
     fn player_area_ui_png_preview() {
-        let config = testing::preview_config(960, 540);
+        let config = testing::preview_config(1280, 400);
         let elements = [
             (PlayerAreaPreviewState::OpeningSeat, "opening seat"),
             (
                 PlayerAreaPreviewState::DamagedSeatWithTappedCreature,
-                "damaged seat with tapped creature",
+                "opponent seat with tapped creature",
             ),
         ]
         .into_iter()
@@ -49,7 +56,33 @@ mod tests {
             label: label.to_owned(),
             build: Box::new(move |_cx: &mut App| {
                 let snapshot = testing::player_snapshot_for_preview(state);
-                testing::player_area_for_preview(&snapshot).into_any_element()
+                let area = match state {
+                    PlayerAreaPreviewState::OpeningSeat => PlayerArea {
+                        player: snapshot.id,
+                        label: "Player 1".to_owned(),
+                        life: snapshot.life,
+                        library_count: snapshot.library.len(),
+                        graveyard_count: snapshot.graveyard.len(),
+                        graveyard_top: snapshot.graveyard.last().cloned(),
+                        battlefield: snapshot.battlefield.clone(),
+                        hand: snapshot.hand.clone(),
+                        is_opponent: false,
+                        on_card_click: None,
+                    },
+                    PlayerAreaPreviewState::DamagedSeatWithTappedCreature => PlayerArea {
+                        player: snapshot.id,
+                        label: "Player 2".to_owned(),
+                        life: snapshot.life,
+                        library_count: snapshot.library.len(),
+                        graveyard_count: snapshot.graveyard.len(),
+                        graveyard_top: snapshot.graveyard.last().cloned(),
+                        battlefield: snapshot.battlefield.clone(),
+                        hand: snapshot.hand.clone(),
+                        is_opponent: true,
+                        on_card_click: None,
+                    },
+                };
+                area.into_any_element()
             }),
         })
         .collect();
@@ -68,12 +101,16 @@ mod tests {
             life: snapshot.life,
             library_count: snapshot.library.len(),
             graveyard_count: snapshot.graveyard.len(),
+            graveyard_top: snapshot.graveyard.last().cloned(),
             battlefield: snapshot.battlefield,
             hand: snapshot.hand,
+            is_opponent: false,
             on_card_click: None,
         };
         assert_eq!(view.label, "Player 1");
         assert_eq!(view.life, 20);
         assert_eq!(view.hand.len(), 7);
+        assert!(!view.is_opponent);
+        assert!(view.graveyard_top.is_none());
     }
 }
