@@ -1,6 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const GRIZZLY_BEARS: Card = Card {
-    name: TestCardName("Grizzly Bears"),
-    definition: || cards::creature("Grizzly Bears", cost![1, G], pt!(2, 2)),
-};
+pub const GRIZZLY_BEARS: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::GRIZZLY_BEARS);

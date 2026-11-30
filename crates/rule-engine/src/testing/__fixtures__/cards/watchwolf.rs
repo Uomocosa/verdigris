@@ -1,6 +1,3 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const WATCHWOLF: Card = Card {
-    name: TestCardName("Watchwolf"),
-    definition: || cards::creature("Watchwolf", cost![G, W], pt!(3, 3)),
-};
+pub const WATCHWOLF: testing::Card = testing::Card::from_reference(vocabulary::testing::WATCHWOLF);

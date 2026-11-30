@@ -1,12 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const RELIQUARY_TOWER: Card = Card {
-    name: TestCardName("Reliquary Tower"),
-    definition: || {
-        card! {
-            cards::land("Reliquary Tower", []);
-            tap_add(cards::ManaType::Colorless),
-            you().no_maximum_hand_size(),
-        }
-    },
-};
+pub const RELIQUARY_TOWER: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::RELIQUARY_TOWER);

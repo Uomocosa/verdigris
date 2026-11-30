@@ -1,6 +1,3 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const DEMYSTIFY: Card = Card {
-    name: TestCardName("Demystify"),
-    definition: || cards::instant("Demystify", cost![W]).spell(destroy(target(1, enchantment()))),
-};
+pub const DEMYSTIFY: testing::Card = testing::Card::from_reference(vocabulary::testing::DEMYSTIFY);

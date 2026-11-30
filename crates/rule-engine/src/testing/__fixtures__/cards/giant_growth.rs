@@ -1,8 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const GIANT_GROWTH: Card = Card {
-    name: TestCardName("Giant Growth"),
-    definition: || {
-        cards::instant("Giant Growth", cost![G]).spell(target(1, creature()).get(pt!(3, 3)))
-    },
-};
+pub const GIANT_GROWTH: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::GIANT_GROWTH);

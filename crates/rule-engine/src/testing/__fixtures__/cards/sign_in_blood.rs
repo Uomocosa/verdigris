@@ -1,9 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const SIGN_IN_BLOOD: Card = Card {
-    name: TestCardName("Sign in Blood"),
-    definition: || {
-        cards::sorcery("Sign in Blood", cost![B, B])
-            .spell(target(1, PLAYER).do_(draw(2) & lose_life(2)))
-    },
-};
+pub const SIGN_IN_BLOOD: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::SIGN_IN_BLOOD);

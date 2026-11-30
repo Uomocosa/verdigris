@@ -1,6 +1,3 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const MIND_ROT: Card = Card {
-    name: TestCardName("Mind Rot"),
-    definition: || cards::sorcery("Mind Rot", cost![2, B]).spell(target(1, PLAYER).discard(2)),
-};
+pub const MIND_ROT: testing::Card = testing::Card::from_reference(vocabulary::testing::MIND_ROT);

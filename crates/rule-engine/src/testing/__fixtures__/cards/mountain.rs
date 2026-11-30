@@ -1,8 +1,3 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const MOUNTAIN: Card = Card {
-    name: TestCardName("Mountain"),
-    definition: || {
-        cards::land("Mountain", [cards::LandType::Mountain]).supertype(cards::Supertype::Basic)
-    },
-};
+pub const MOUNTAIN: testing::Card = testing::Card::from_reference(vocabulary::testing::MOUNTAIN);

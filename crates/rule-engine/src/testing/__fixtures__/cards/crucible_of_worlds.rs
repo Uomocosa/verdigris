@@ -1,11 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const CRUCIBLE_OF_WORLDS: Card = Card {
-    name: TestCardName("Crucible of Worlds"),
-    definition: || {
-        card! {
-            cards::CardDefinition::from_artifact("Crucible of Worlds", cost![3]);
-            you().play_lands_from(GRAVEYARD),
-        }
-    },
-};
+pub const CRUCIBLE_OF_WORLDS: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::CRUCIBLE_OF_WORLDS);

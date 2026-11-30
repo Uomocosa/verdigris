@@ -1,8 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const DOOM_BLADE: Card = Card {
-    name: TestCardName("Doom Blade"),
-    definition: || {
-        cards::instant("Doom Blade", cost![1, B]).spell(destroy(target(1, nonblack_creature())))
-    },
-};
+pub const DOOM_BLADE: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::DOOM_BLADE);

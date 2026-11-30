@@ -10,6 +10,16 @@ pub struct Card {
     pub definition: fn() -> cards::CardDefinition,
 }
 
+impl Card {
+    #[must_use]
+    pub const fn from_reference(reference: vocabulary::testing::ReferenceCard) -> Self {
+        Self {
+            name: testing::TestCardName(reference.name),
+            definition: reference.definition,
+        }
+    }
+}
+
 #[atomic_delegates]
 impl Card {
     #[must_use]

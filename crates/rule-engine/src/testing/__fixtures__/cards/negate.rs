@@ -1,8 +1,3 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const NEGATE: Card = Card {
-    name: TestCardName("Negate"),
-    definition: || {
-        cards::instant("Negate", cost![1, U]).spell(counter(target(1, noncreature_spell())))
-    },
-};
+pub const NEGATE: testing::Card = testing::Card::from_reference(vocabulary::testing::NEGATE);

@@ -1,8 +1,3 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const DISFIGURE: Card = Card {
-    name: TestCardName("Disfigure"),
-    definition: || {
-        cards::instant("Disfigure", cost![B]).spell(target(1, creature()).get(pt!(-2, -2)))
-    },
-};
+pub const DISFIGURE: testing::Card = testing::Card::from_reference(vocabulary::testing::DISFIGURE);

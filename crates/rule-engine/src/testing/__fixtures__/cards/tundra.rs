@@ -1,6 +1,3 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const TUNDRA: Card = Card {
-    name: TestCardName("Tundra"),
-    definition: || cards::land("Tundra", [cards::LandType::Plains, cards::LandType::Island]),
-};
+pub const TUNDRA: testing::Card = testing::Card::from_reference(vocabulary::testing::TUNDRA);

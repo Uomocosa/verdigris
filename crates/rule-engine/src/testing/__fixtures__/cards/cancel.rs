@@ -1,6 +1,3 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const CANCEL: Card = Card {
-    name: TestCardName("Cancel"),
-    definition: || cards::instant("Cancel", cost![1, U, U]).spell(counter(target(1, spell()))),
-};
+pub const CANCEL: testing::Card = testing::Card::from_reference(vocabulary::testing::CANCEL);

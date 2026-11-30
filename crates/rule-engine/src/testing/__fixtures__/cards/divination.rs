@@ -1,6 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const DIVINATION: Card = Card {
-    name: TestCardName("Divination"),
-    definition: || cards::sorcery("Divination", cost![2, U]).spell(draw(2)),
-};
+pub const DIVINATION: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::DIVINATION);

@@ -1,6 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const TOME_SCOUR: Card = Card {
-    name: TestCardName("Tome Scour"),
-    definition: || cards::sorcery("Tome Scour", cost![U]).spell(target(1, PLAYER).mill(5)),
-};
+pub const TOME_SCOUR: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::TOME_SCOUR);

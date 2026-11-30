@@ -1,6 +1,3 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const DISPEL: Card = Card {
-    name: TestCardName("Dispel"),
-    definition: || cards::instant("Dispel", cost![U]).spell(counter(target(1, instant_spell()))),
-};
+pub const DISPEL: testing::Card = testing::Card::from_reference(vocabulary::testing::DISPEL);

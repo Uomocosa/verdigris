@@ -18,7 +18,7 @@ verdigris-event-derive.workspace = true
 vocabulary = { path = "../vocabulary" }
 
 [features]
-testing = []
+testing = ["vocabulary/testing"]
 
 [dev-dependencies]
 verdigris-rule-engine = { path = ".", features = ["testing"] }

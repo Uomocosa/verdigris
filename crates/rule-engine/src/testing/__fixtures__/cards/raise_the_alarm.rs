@@ -1,14 +1,6 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const SOLDIER_TOKEN: Card = Card {
-    name: TestCardName("Soldier"),
-    definition: || cards::creature("Soldier", cost![W], pt!(1, 1)),
-};
-
-pub const RAISE_THE_ALARM: Card = Card {
-    name: TestCardName("Raise the Alarm"),
-    definition: || {
-        cards::instant("Raise the Alarm", cost![1, W])
-            .spell(creates(2, SOLDIER_TOKEN.definition.into()))
-    },
-};
+pub const SOLDIER_TOKEN: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::SOLDIER_TOKEN);
+pub const RAISE_THE_ALARM: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::RAISE_THE_ALARM);

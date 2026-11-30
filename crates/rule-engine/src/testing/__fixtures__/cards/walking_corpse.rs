@@ -1,6 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const WALKING_CORPSE: Card = Card {
-    name: TestCardName("Walking Corpse"),
-    definition: || cards::creature("Walking Corpse", cost![1, B], pt!(2, 2)),
-};
+pub const WALKING_CORPSE: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::WALKING_CORPSE);

@@ -1,9 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const CARESS_OF_PHYREXIA: Card = Card {
-    name: TestCardName("Caress of Phyrexia"),
-    definition: || {
-        cards::sorcery("Caress of Phyrexia", cost![3, B, B])
-            .spell(target(1, PLAYER).do_(draw(3) & lose_life(3) & get(3 * POISON)))
-    },
-};
+pub const CARESS_OF_PHYREXIA: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::CARESS_OF_PHYREXIA);
