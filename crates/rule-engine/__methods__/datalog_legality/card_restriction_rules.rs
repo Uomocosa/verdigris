@@ -26,7 +26,7 @@ pub fn card_restriction_rules<E: Event>(
         };
         let mut scratch = Vec::new();
         let mut scratch_next = *next_hold;
-        let root = match legality::DatalogLegality::translate_holds(
+        let root = legality::DatalogLegality::translate_holds(
             &restriction.condition.bind(event),
             card,
             holder,
@@ -34,16 +34,7 @@ pub fn card_restriction_rules<E: Event>(
             candidate,
             &mut scratch,
             &mut scratch_next,
-        ) {
-            Ok(root) => root,
-            Err(
-                legality::TranslationError::Untranslatable(_)
-                | legality::TranslationError::TooManyConditions(_),
-            ) => {
-                continue;
-            }
-            Err(engine) => return Err(engine),
-        };
+        )?;
         rules.append(&mut scratch);
         *next_hold = scratch_next;
         let mut body = vec![Literal::Pos(candidate.clone()), Literal::Neg(root)];

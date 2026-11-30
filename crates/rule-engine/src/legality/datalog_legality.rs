@@ -113,7 +113,7 @@ impl DatalogLegality {
     pub(crate) fn compile_card<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
         source: bevy::prelude::Entity,
-    ) -> legality::CompiledCardRules {
+    ) -> Result<legality::CompiledCardRules, legality::TranslationError> {
     }
     pub(crate) fn compile_card_restrictions<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
@@ -125,7 +125,7 @@ impl DatalogLegality {
         next_hold: &mut usize,
         inputs: &mut Vec<(rules::Target, rules::Change)>,
         restriction_ids: &mut Vec<rules::RestrictionId>,
-    ) {
+    ) -> Result<(), legality::TranslationError> {
     }
     pub(crate) fn compile_card_waivers<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
@@ -137,7 +137,7 @@ impl DatalogLegality {
         compiled: &mut Vec<frogmyr::Rule>,
         next_hold: &mut usize,
         inputs: &mut Vec<(rules::Target, rules::Change)>,
-    ) {
+    ) -> Result<(), legality::TranslationError> {
     }
     #[must_use]
     pub(crate) fn source_scope(
@@ -242,6 +242,14 @@ impl DatalogLegality {
         subject: &'static str,
     ) -> Result<Option<Vec<frogmyr::Literal>>, legality::TranslationError> {
     }
+    pub(crate) fn translate_controller_subject(
+        condition: &rules::Condition,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        id: &rules::ArgId,
+        inner: &rules::Condition,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
     #[must_use]
     pub(crate) fn untranslated_waiver<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
@@ -323,6 +331,7 @@ impl DatalogLegality {
 impl DatalogLegality {
     pub(crate) const CARD_VAR: &'static str = "C";
     pub(crate) const PLAYER_VAR: &'static str = "P";
+    pub(crate) const CONTROLLER_VAR: &'static str = "H";
     pub(crate) const OBJECT: Rel = Rel("object");
     pub(crate) const PLAYER_FACT: Rel = Rel("player");
     pub(crate) const PLAY_CANDIDATE: Rel = Rel("play_candidate");

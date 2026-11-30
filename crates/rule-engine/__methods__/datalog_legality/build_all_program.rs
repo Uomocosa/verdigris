@@ -31,19 +31,19 @@ pub fn build_all_program(
         }
         staged.compile_source(
             id,
-            legality::DatalogLegality::compile_card::<events::Play>(answers, id),
+            legality::DatalogLegality::compile_card::<events::Play>(answers, id)?,
         );
         staged.compile_source(
             id,
-            legality::DatalogLegality::compile_card::<events::Cast>(answers, id),
+            legality::DatalogLegality::compile_card::<events::Cast>(answers, id)?,
         );
         staged.compile_source(
             id,
-            legality::DatalogLegality::compile_card::<events::Attack>(answers, id),
+            legality::DatalogLegality::compile_card::<events::Attack>(answers, id)?,
         );
         staged.compile_source(
             id,
-            legality::DatalogLegality::compile_card::<events::DeclareBlocker>(answers, id),
+            legality::DatalogLegality::compile_card::<events::DeclareBlocker>(answers, id)?,
         );
     }
     legality::Ruleset::program_for_all(&staged).ok_or(

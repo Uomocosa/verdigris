@@ -7,7 +7,7 @@ use crate::rules;
 pub fn compile_card<E: Event>(
     answers: &rules::Rules,
     source: Entity,
-) -> legality::CompiledCardRules {
+) -> Result<legality::CompiledCardRules, legality::TranslationError> {
     let empty = || legality::CompiledCardRules {
         event: *E::ID,
         rules: Vec::new(),
@@ -15,7 +15,7 @@ pub fn compile_card<E: Event>(
         inputs: Vec::new(),
     };
     let Some((card, holder)) = legality::DatalogLegality::event_refs::<E>() else {
-        return empty();
+        return Ok(empty());
     };
     let candidate = legality::DatalogLegality::candidate_for::<E>();
     let mut compiled_rules = Vec::new();
@@ -32,7 +32,7 @@ pub fn compile_card<E: Event>(
         &mut next_hold,
         &mut inputs,
         &mut restriction_ids,
-    );
+    )?;
     legality::DatalogLegality::compile_card_waivers::<E>(
         answers,
         source,
@@ -43,20 +43,20 @@ pub fn compile_card<E: Event>(
         &mut compiled_rules,
         &mut next_hold,
         &mut inputs,
-    );
-    legality::CompiledCardRules {
+    )?;
+    Ok(legality::CompiledCardRules {
         event: *E::ID,
         rules: compiled_rules,
         holds_used: next_hold,
         inputs,
-    }
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
     use crate::events;
-    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::ALL_CARDS;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
@@ -68,23 +68,27 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, _p2]) = MockGame::new([
-            P1.battlefield([WIND_DRAKE]),
-            P2.battlefield([GRIZZLY_BEARS]),
-        ]);
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield(ALL_CARDS.iter().copied()), P2]);
         let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE).unwrap();
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let blocking = compile_card::<events::DeclareBlocker>(answers, *drake);
+            let blocking = compile_card::<events::DeclareBlocker>(answers, *drake).unwrap();
             assert_eq!(blocking.event, *events::DeclareBlocker::ID);
             assert!(
                 blocking.rules.iter().any(|rule| *rule.head.rel == "violates"),
                 "the drake's flying is the only card restriction on this pair"
             );
             assert!(blocking.holds_used > 0);
-            let play = compile_card::<events::Play>(answers, *drake);
+            let play = compile_card::<events::Play>(answers, *drake).unwrap();
             assert_eq!(play.rules, Vec::<frogmyr::Rule>::new());
             assert_eq!(play.holds_used, 0);
+            let sources: Vec<_> = answers.entities.iter().map(|entity| entity.id()).collect();
+            for source in sources {
+                compile_card::<events::Play>(answers, source).unwrap();
+                compile_card::<events::Cast>(answers, source).unwrap();
+                compile_card::<events::Attack>(answers, source).unwrap();
+                compile_card::<events::DeclareBlocker>(answers, source).unwrap();
+            }
         })
         .unwrap();
         Ok(())

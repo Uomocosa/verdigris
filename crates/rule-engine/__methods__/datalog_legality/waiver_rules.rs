@@ -68,7 +68,7 @@ pub fn waiver_rules<E: Event>(
                     Some(condition) => {
                         let mut scratch = Vec::new();
                         let mut scratch_next = *next_hold;
-                        let root = match legality::DatalogLegality::translate_holds(
+                        let root = legality::DatalogLegality::translate_holds(
                             &condition.bind(event),
                             card,
                             holder,
@@ -76,16 +76,7 @@ pub fn waiver_rules<E: Event>(
                             candidate,
                             &mut scratch,
                             &mut scratch_next,
-                        ) {
-                            Ok(root) => root,
-                            Err(
-                                legality::TranslationError::Untranslatable(_)
-                                | legality::TranslationError::TooManyConditions(_),
-                            ) => {
-                                continue;
-                            }
-                            Err(engine) => return Err(engine),
-                        };
+                        )?;
                         for held in &mut scratch {
                             legality::DatalogLegality::scope_rule(held, scope, source);
                         }

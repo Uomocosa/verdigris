@@ -27,13 +27,18 @@ pub fn translatable_restriction<E: Event>(
 
 #[cfg(test)]
 mod tests {
+    use crate::cards;
     use crate::events;
+    use crate::legality;
+    use crate::players;
     use crate::rules;
     use crate::turns;
     use bevy::prelude::Entity;
 
     use super::translatable_restriction;
     use crate::testing;
+    use vocabulary::rules::traits::event::Event;
+    use vocabulary::rules::traits::hook_event::HookEvent;
 
     #[test]
     fn test_usage() {
@@ -53,5 +58,175 @@ mod tests {
         assert!(!translatable_restriction(
             &event, &step, &card, &holder, &candidate
         ));
+        let play = events::Play {
+            card: Entity::PLACEHOLDER,
+            player: players::PlayerId(Entity::PLACEHOLDER),
+        };
+        let play_card = rules::ArgRef::Arg(events::Play::CARD);
+        let play_holder = rules::ArgRef::Arg(events::Play::PLAYER);
+        let play_candidate = legality::DatalogLegality::candidate_for::<events::Play>().head;
+        for restriction in events::Play::restrictions() {
+            assert!(
+                translatable_restriction(
+                    &play,
+                    &restriction,
+                    &play_card,
+                    &play_holder,
+                    &play_candidate,
+                ),
+                "Play restriction {:?} must translate",
+                restriction.id
+            );
+        }
+    }
+
+    #[test]
+    fn cast_restrictions_translate() {
+        let cast = events::Cast {
+            spell: Entity::PLACEHOLDER,
+            caster: players::PlayerId(Entity::PLACEHOLDER),
+        };
+        let cast_card = rules::ArgRef::Arg(events::Cast::SPELL);
+        let cast_holder = rules::ArgRef::Arg(events::Cast::CASTER);
+        let cast_candidate = legality::DatalogLegality::candidate_for::<events::Cast>().head;
+        for restriction in events::Cast::restrictions() {
+            assert!(
+                translatable_restriction(
+                    &cast,
+                    &restriction,
+                    &cast_card,
+                    &cast_holder,
+                    &cast_candidate,
+                ),
+                "Cast restriction {:?} must translate",
+                restriction.id
+            );
+        }
+    }
+
+    #[test]
+    fn attack_restrictions_translate() {
+        let attack = events::Attack {
+            attacker: Entity::PLACEHOLDER,
+        };
+        let attack_card = rules::ArgRef::Arg(events::Attack::ATTACKER);
+        let attack_candidate = legality::DatalogLegality::candidate_for::<events::Attack>().head;
+        for restriction in events::Attack::restrictions() {
+            assert!(
+                translatable_restriction(
+                    &attack,
+                    &restriction,
+                    &attack_card,
+                    &attack_card,
+                    &attack_candidate,
+                ),
+                "Attack restriction {:?} must translate",
+                restriction.id
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "needs translator: PointsTo<Blocking> for 510.1c/only-blockers"]
+    fn assign_combat_damage_restrictions_translate() {
+        let assign = events::AssignCombatDamage {
+            target: Entity::PLACEHOLDER,
+            source: Entity::PLACEHOLDER,
+            amount: 3,
+        };
+        let assign_card = rules::ArgRef::Arg(events::AssignCombatDamage::TARGET);
+        let assign_holder = rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE);
+        let assign_candidate =
+            legality::DatalogLegality::candidate_for::<events::AssignCombatDamage>().head;
+        for restriction in events::AssignCombatDamage::restrictions() {
+            assert!(
+                translatable_restriction(
+                    &assign,
+                    &restriction,
+                    &assign_card,
+                    &assign_holder,
+                    &assign_candidate,
+                ),
+                "AssignCombatDamage restriction {:?} must translate",
+                restriction.id
+            );
+        }
+    }
+
+    #[test]
+    fn deal_damage_restrictions_translate() {
+        let deal = events::DealDamage {
+            source: Entity::PLACEHOLDER,
+            recipient: Entity::PLACEHOLDER,
+            amount: 3,
+        };
+        let deal_card = rules::ArgRef::Arg(events::DealDamage::SOURCE);
+        let deal_holder = rules::ArgRef::Arg(events::DealDamage::RECIPIENT);
+        let deal_candidate = legality::DatalogLegality::candidate_for::<events::DealDamage>().head;
+        for restriction in events::DealDamage::restrictions() {
+            assert!(
+                translatable_restriction(
+                    &deal,
+                    &restriction,
+                    &deal_card,
+                    &deal_holder,
+                    &deal_candidate,
+                ),
+                "DealDamage restriction {:?} must translate",
+                restriction.id
+            );
+        }
+    }
+
+    #[test]
+    fn sacrifice_restrictions_translate() {
+        let sacrifice = events::Sacrifice {
+            permanent: Entity::PLACEHOLDER,
+            cause: rules::EventId("608.2/resolve"),
+        };
+        let sacrifice_card = rules::ArgRef::Arg(events::Sacrifice::PERMANENT);
+        let sacrifice_candidate =
+            legality::DatalogLegality::candidate_for::<events::Sacrifice>().head;
+        for restriction in events::Sacrifice::restrictions() {
+            assert!(
+                translatable_restriction(
+                    &sacrifice,
+                    &restriction,
+                    &sacrifice_card,
+                    &sacrifice_card,
+                    &sacrifice_candidate,
+                ),
+                "Sacrifice restriction {:?} must translate",
+                restriction.id
+            );
+        }
+    }
+
+    #[test]
+    fn opening_hand_action_restrictions_translate() {
+        let opening = rules::Hooked {
+            hook: events::OpeningHandAction {
+                card: cards::CardId(Entity::PLACEHOLDER),
+            },
+            player: players::PlayerId(Entity::PLACEHOLDER),
+        };
+        let opening_card = rules::ArgRef::Arg(rules::Hooked::<events::OpeningHandAction>::CARD);
+        let opening_holder = rules::ArgRef::Arg(rules::Hooked::<events::OpeningHandAction>::PLAYER);
+        let opening_candidate =
+            legality::DatalogLegality::candidate_for::<rules::Hooked<events::OpeningHandAction>>()
+                .head;
+        for restriction in events::OpeningHandAction::restrictions() {
+            assert!(
+                translatable_restriction(
+                    &opening,
+                    &restriction,
+                    &opening_card,
+                    &opening_holder,
+                    &opening_candidate,
+                ),
+                "OpeningHandAction restriction {:?} must translate",
+                restriction.id
+            );
+        }
     }
 }
