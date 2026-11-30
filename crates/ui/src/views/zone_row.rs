@@ -10,6 +10,7 @@ use crate::views;
 pub struct ZoneRow {
     pub label: String,
     pub cards: Vec<CardSnapshot>,
+    pub face: views::CardFace,
     pub player: Entity,
     pub zone: zones::Zone,
     pub on_card_click: Option<views::CardClickResolver>,
@@ -30,6 +31,7 @@ mod tests {
     use crate::EngineHost;
     use crate::testing;
     use crate::testing::{PreviewElement, ZoneRowPreviewState};
+    use crate::views::CardFace;
 
     use super::ZoneRow;
 
@@ -54,6 +56,7 @@ mod tests {
                     ZoneRowPreviewState::EmptyBattlefield => ZoneRow {
                         label: "Battlefield".to_owned(),
                         cards: Vec::new(),
+                        face: CardFace::Field,
                         player: Entity::PLACEHOLDER,
                         zone: zones::Zone::Battlefield,
                         on_card_click: None,
@@ -61,6 +64,7 @@ mod tests {
                     ZoneRowPreviewState::PopulatedHand => ZoneRow {
                         label: "Hand".to_owned(),
                         cards: snapshot.hand,
+                        face: CardFace::Full,
                         player: Entity::PLACEHOLDER,
                         zone: zones::Zone::Hand,
                         on_card_click: None,
@@ -82,6 +86,7 @@ mod tests {
         let row = ZoneRow {
             label: "Hand".to_owned(),
             cards,
+            face: CardFace::Full,
             player: Entity::from(player),
             zone: zones::Zone::Hand,
             on_card_click: None,

@@ -55,7 +55,8 @@ pub fn render(view: &BoardView, _window: &mut Window, cx: &Context<BoardView>) -
         .gap(px(10.0))
         .p(px(20.0))
         .bg(rgb(BACKGROUND))
-        .text_color(rgb(TEXT));
+        .text_color(rgb(TEXT))
+        .font_family("Inter");
     if let Some(opponent) = opponent {
         root = root.child(opponent);
     }

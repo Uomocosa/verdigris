@@ -15,6 +15,7 @@ pub enum ActionBarPreviewState {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CardPreviewState {
     UntappedForest,
+    UntappedGrizzlyBears,
     TappedGrizzlyBears,
 }
 

@@ -1,17 +1,36 @@
+/// Aspect ratio of a printed Magic card: 63:88.
+pub const CARD_ASPECT: f32 = 63.0 / 88.0;
+
+/// Height of a full card in a hand.
+pub const HAND_CARD_HEIGHT: f32 = 168.0;
+
+/// Height of a card back in a pile.
+pub const PILE_CARD_HEIGHT: f32 = 112.0;
+
+/// Width of the artwork on a battlefield card.
+pub const FIELD_ART_WIDTH: f32 = 84.0;
+
+/// Height of the artwork on a battlefield card.
+pub const FIELD_ART_HEIGHT: f32 = 62.0;
+
+/// Height of the title strip on a battlefield card.
+pub const FIELD_TITLE_HEIGHT: f32 = 18.0;
+
+/// Width of the border around a battlefield card.
+pub const FIELD_BORDER: f32 = 2.0;
+
+/// Width of a battlefield card, border included.
+pub const FIELD_TILE_WIDTH: f32 = 2.0_f32.mul_add(FIELD_BORDER, FIELD_ART_WIDTH);
+
+/// Height of a battlefield card, border included.
+pub const FIELD_TILE_HEIGHT: f32 =
+    2.0_f32.mul_add(FIELD_BORDER, FIELD_TITLE_HEIGHT + FIELD_ART_HEIGHT);
+
 /// Border of a card tile or count stack.
 pub const CARD_BORDER: u32 = 0x0088_8888;
 
-/// Width of an untapped card tile.
-pub const CARD_TILE_WIDTH: f32 = 100.0;
-
-/// Height of an untapped card tile.
-pub const CARD_TILE_HEIGHT: f32 = 140.0;
-
-/// Width of a tapped card tile.
-pub const TAPPED_CARD_TILE_WIDTH: f32 = 140.0;
-
-/// Height of a tapped card tile.
-pub const TAPPED_CARD_TILE_HEIGHT: f32 = 100.0;
+/// Background of a face-down card back.
+pub const CARD_BACK_TINT: u32 = 0x001b_2a44;
 
 /// Horizontal offset applied to a tapped card tile.
 pub const TAPPED_CARD_TILE_OFFSET: f32 = 8.0;

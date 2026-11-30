@@ -7,6 +7,7 @@ use gpui::{
 
 use crate::constants;
 use crate::testing;
+use crate::views;
 
 thread_local! {
     static SCENE: RefCell<Option<testing::PreviewScene>> = const { RefCell::new(None) };
@@ -27,7 +28,11 @@ impl Render for PreviewHost {
             })
         });
         let Some((element, is_centered)) = rendered else {
-            return div().size_full().bg(rgb(constants::BACKGROUND)).into_any_element();
+            return div()
+                .size_full()
+                .bg(rgb(constants::BACKGROUND))
+                .font_family("Inter")
+                .into_any_element();
         };
         if is_centered {
             let centered = lele_gpui_preview::scene::GpuiScene::centered(element, window);
@@ -35,6 +40,7 @@ impl Render for PreviewHost {
                 .size_full()
                 .bg(rgb(BACKDROP))
                 .text_color(rgb(constants::TEXT))
+                .font_family("Inter")
                 .child(centered)
                 .into_any_element()
         } else {
@@ -43,9 +49,11 @@ impl Render for PreviewHost {
     }
 }
 
-#[rustfmt::skip]
 impl PreviewHost {
-    pub fn build(_window: &mut Window, cx: &mut App) -> gpui::AnyView { cx.new(|_| Self).into() }
+    pub fn build(_window: &mut Window, cx: &mut App) -> gpui::AnyView {
+        views::Fonts::register(cx);
+        cx.new(|_| Self).into()
+    }
 }
 
 impl PreviewHost {

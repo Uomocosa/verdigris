@@ -1,5 +1,7 @@
+use std::path::Path;
+
 use atomic_delegate_macros::atomic_delegates;
-use gpui::{App, IntoElement, RenderOnce, Window};
+use gpui::{AnyElement, App, IntoElement, RenderOnce, Window};
 
 use crate::CardSnapshot;
 use crate::views;
@@ -7,12 +9,19 @@ use crate::views;
 #[derive(IntoElement)]
 pub struct CardView {
     pub card: CardSnapshot,
+    pub face: views::CardFace,
     pub(crate) on_click: Option<views::ClickHandler>,
 }
 
 #[atomic_delegates]
 impl RenderOnce for CardView {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {}
+}
+
+#[atomic_delegates]
+impl CardView {
+    pub(crate) fn full_tile(&self, image: Option<&Path>) -> AnyElement {}
+    pub(crate) fn field_tile(&self, image: Option<&Path>) -> AnyElement {}
 }
 
 #[cfg(test)]
@@ -24,43 +33,69 @@ mod tests {
     use crate::EngineHost;
     use crate::testing;
     use crate::testing::{CardPreviewState, PreviewElement};
-    use crate::views::ClickHandler;
+    use crate::views::{CardFace, ClickHandler};
 
     use super::CardView;
 
     #[test]
     fn card_view_ui_png_preview() {
         let config = testing::preview_config(960, 540);
-        let elements = [
-            (CardPreviewState::UntappedForest, "untapped Forest land"),
+        let cases = [
+            (
+                CardPreviewState::UntappedForest,
+                CardFace::Full,
+                "Forest full",
+            ),
+            (
+                CardPreviewState::UntappedGrizzlyBears,
+                CardFace::Full,
+                "Grizzly Bears full",
+            ),
+            (
+                CardPreviewState::UntappedForest,
+                CardFace::Field,
+                "Forest field",
+            ),
+            (
+                CardPreviewState::UntappedGrizzlyBears,
+                CardFace::Field,
+                "Grizzly Bears field",
+            ),
             (
                 CardPreviewState::TappedGrizzlyBears,
-                "tapped Grizzly Bears creature",
+                CardFace::Field,
+                "Grizzly Bears field tapped",
             ),
-        ]
-        .into_iter()
-        .map(|(state, label)| PreviewElement {
-            label: label.to_owned(),
-            build: Box::new(move |_cx: &mut App| {
-                let click_handler = || -> Option<ClickHandler> {
-                    Some(Box::new(|_: &ClickEvent, _: &mut Window, _: &mut App| {}))
-                };
-                let view = match state {
-                    CardPreviewState::UntappedForest => CardView {
-                        card: testing::card_snapshot_for_preview(CardPreviewState::UntappedForest),
-                        on_click: click_handler(),
-                    },
-                    CardPreviewState::TappedGrizzlyBears => CardView {
-                        card: testing::card_snapshot_for_preview(
-                            CardPreviewState::TappedGrizzlyBears,
-                        ),
-                        on_click: click_handler(),
-                    },
-                };
-                view.into_any_element()
-            }),
-        })
-        .collect();
+            (
+                CardPreviewState::UntappedForest,
+                CardFace::Back,
+                "card back",
+            ),
+        ];
+        let elements = cases
+            .into_iter()
+            .map(|(state, face, label)| PreviewElement {
+                label: label.to_owned(),
+                build: Box::new(move |_cx: &mut App| {
+                    let card = testing::card_snapshot_for_preview(state);
+                    let view = match face {
+                        CardFace::Back => CardView {
+                            card,
+                            face,
+                            on_click: Option::<ClickHandler>::None,
+                        },
+                        CardFace::Full | CardFace::Field => CardView {
+                            card,
+                            face,
+                            on_click: Some(Box::new(
+                                |_: &ClickEvent, _: &mut Window, _: &mut App| {},
+                            )),
+                        },
+                    };
+                    view.into_any_element()
+                }),
+            })
+            .collect();
         let scene = testing::preview_scene("card_view", Kind::Component, elements);
         scene.run(&config).expect("card view PNG previews");
     }
@@ -104,6 +139,7 @@ mod tests {
             .clone();
         let view = CardView {
             card,
+            face: CardFace::Full,
             on_click: None,
         };
         assert_eq!(view.card.name, "Forest");

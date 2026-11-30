@@ -10,6 +10,7 @@ pub fn render_once_render(
     _cx: &mut App,
 ) -> impl IntoElement {
     let cards = view.cards;
+    let face = view.face;
     let tiles = if cards.is_empty() {
         div().text_xs().child("empty")
     } else {
@@ -28,7 +29,11 @@ pub fn render_once_render(
                 );
                 handler
             });
-            views::CardView { card, on_click }
+            views::CardView {
+                card,
+                face,
+                on_click,
+            }
         }))
     };
     div().flex().flex_col().gap(px(4.0)).child(div().text_sm().child(view.label)).child(tiles)
