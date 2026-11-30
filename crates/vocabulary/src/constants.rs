@@ -30,6 +30,7 @@ pub const CLEANUP: turns::Step = turns::Step::Cleanup;
 pub const THIS: rules::This = rules::This;
 
 pub const LOSES_LIFE: rules::ResultId = rules::ResultId("120.3a/loses-life");
+pub const DAMAGE_MARKED: rules::ResultId = rules::ResultId("120.3e/damage-marked");
 
 pub const PLUS_ONE_PLUS_ONE: counters::CounterId = counters::CounterId("122.1a/plus-one-plus-one");
 pub const MINUS_ONE_MINUS_ONE: counters::CounterId =

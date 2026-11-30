@@ -18,6 +18,7 @@ use crate::rules;
 /// there are no creatures blocking it when damage is assigned, its damage is assigned to the
 /// defending player and/or planeswalker as though all blocking creatures have been assigned lethal
 /// damage.
+#[doc(hidden)]
 #[must_use]
 pub fn r702_19b_r702_19d_trample() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)

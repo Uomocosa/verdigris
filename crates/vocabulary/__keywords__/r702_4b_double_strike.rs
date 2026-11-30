@@ -12,6 +12,7 @@ use crate::{ASSIGNS_AGAIN, FIRST_COMBAT_DAMAGE_STEP};
 /// first strike nor double strike as the first combat damage step began, as well as the remaining
 /// attackers and blockers that currently have double strike. After that step, the phase proceeds to
 /// the end of combat step.
+#[doc(hidden)]
 #[must_use]
 pub fn r702_4b_double_strike() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)

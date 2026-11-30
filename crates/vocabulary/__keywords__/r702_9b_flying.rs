@@ -6,6 +6,7 @@ use crate::rules;
 /// 702.9b A creature with flying can’t be blocked except by creatures with flying and/or reach. A
 /// creature with flying can block a creature with or without flying. (See rule 509, “Declare
 /// Blockers Step,” and rule 702.17, “Reach.”)
+#[doc(hidden)]
 #[must_use]
 pub fn r702_9b_flying() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)
