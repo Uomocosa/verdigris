@@ -127,6 +127,31 @@ mod tests {
     }
 
     #[test]
+    fn declare_blocker_restrictions_translate() {
+        let blocker = events::DeclareBlocker {
+            blocker: Entity::PLACEHOLDER,
+            attacker: Entity::PLACEHOLDER,
+        };
+        let blocker_card = rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER);
+        let blocker_holder = rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER);
+        let blocker_candidate =
+            legality::DatalogLegality::candidate_for::<events::DeclareBlocker>().head;
+        for restriction in legality::DatalogLegality::restrictions_for::<events::DeclareBlocker>() {
+            assert!(
+                translatable_restriction(
+                    &blocker,
+                    &restriction,
+                    &blocker_card,
+                    &blocker_holder,
+                    &blocker_candidate,
+                ),
+                "DeclareBlocker restriction {:?} must translate",
+                restriction.id
+            );
+        }
+    }
+
+    #[test]
     #[ignore = "needs translator: PointsTo<Blocking> for 510.1c/only-blockers"]
     fn assign_combat_damage_restrictions_translate() {
         let assign = events::AssignCombatDamage {

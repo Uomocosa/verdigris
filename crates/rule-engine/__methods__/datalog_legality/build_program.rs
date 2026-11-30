@@ -100,6 +100,7 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TYPHOID_RATS;
     use crate::testing::TestCard;
     use crate::testing::TestResult;
     use frogmyr::Term;
@@ -413,13 +414,16 @@ mod tests {
         .unwrap();
     }
     #[test]
-    fn test_usage_declare_blocker() {
+    fn test_usage_declare_blocker() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([GRIZZLY_BEARS]),
-            P2.battlefield([GRIZZLY_BEARS]),
+            P1.battlefield([TYPHOID_RATS]),
+            P2.battlefield([GRIZZLY_BEARS, FOREST]).battlefield_tapped([TYPHOID_RATS]),
         ]);
-        let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
-        let [blocker] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS)?;
+        let [blocker] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [land] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [tapped] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS)?;
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let event = events::DeclareBlocker {
                 blocker: *blocker,
@@ -427,24 +431,68 @@ mod tests {
             };
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
-                events::DeclareBlocker::restrictions().len(),
+                legality::DatalogLegality::restrictions_for::<events::DeclareBlocker>().len(),
                 3,
                 "DeclareBlocker gained a restriction; the program must cover it"
             );
-            assert_eq!(program.rules.len(), 5);
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
                 4,
                 "one violates rule per restriction plus the card-side veto"
             );
-            assert_eq!(
-                program.rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
-                0,
-                "base restrictions are hand-written; holds rules come only from card text"
+            let viewer = players::PlayerId(*p2);
+            let facts = legality::DatalogLegality::project_facts(answers, viewer);
+            let derived = program.evaluate(&facts).unwrap();
+            let creature = vec![
+                Value::Sym(*events::DeclareBlocker::ID),
+                Value::Entity(land.to_bits()),
+                Value::Entity(attacker.to_bits()),
+                Value::Sym(events::declare_blocker::CREATURE.card),
+            ];
+            assert!(
+                derived.contains(&legality::DatalogLegality::VIOLATES, &creature),
+                "a non-creature permanent cannot block"
+            );
+            let bears_creature = vec![
+                Value::Sym(*events::DeclareBlocker::ID),
+                Value::Entity(blocker.to_bits()),
+                Value::Entity(attacker.to_bits()),
+                Value::Sym(events::declare_blocker::CREATURE.card),
+            ];
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &bears_creature),
+                "a creature passes the CREATURE restriction"
+            );
+            let bears_untapped = vec![
+                Value::Sym(*events::DeclareBlocker::ID),
+                Value::Entity(blocker.to_bits()),
+                Value::Entity(attacker.to_bits()),
+                Value::Sym(events::declare_blocker::UNTAPPED.card),
+            ];
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &bears_untapped),
+                "an untapped creature passes the UNTAPPED restriction"
+            );
+            let event = events::DeclareBlocker {
+                blocker: *tapped,
+                attacker: *attacker,
+            };
+            let program = build_program(answers, &event).unwrap();
+            let derived = program.evaluate(&facts).unwrap();
+            let tapped_untapped = vec![
+                Value::Sym(*events::DeclareBlocker::ID),
+                Value::Entity(tapped.to_bits()),
+                Value::Entity(attacker.to_bits()),
+                Value::Sym(events::declare_blocker::UNTAPPED.card),
+            ];
+            assert!(
+                derived.contains(&legality::DatalogLegality::VIOLATES, &tapped_untapped),
+                "a tapped creature cannot block"
             );
         })
         .unwrap();
+        Ok(())
     }
     #[test]
     fn declare_blocker_restrictions_match_the_hand_written_rules() {

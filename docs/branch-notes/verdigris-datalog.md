@@ -35,6 +35,13 @@
   file had three violates rules), `registry_base`/`registry_rules` translate them instead of
   extending the hand-written file, and the old `rules![...]` body stays as the `expected()` test
   oracle proved equivalent by 11 tests in the file's own test module.
+- 509.1a block restrictions are `Restriction`s translated to Datalog:
+  `restrictions_for::<DeclareBlocker>()` returns the 3 vocabulary restrictions,
+  `registry_base`/`registry_rules` translate them instead of extending the hand-written file,
+  and the old `rules![...]` body stays as the `expected()` test oracle proved equivalent by 5
+  tests in the file's own test module (tapped, non-creature, off-battlefield, UNTAPPED waiver,
+  flying BLOCKERS combining). `BecomeTarget`/`Discard` stay hand-written `rules!` (candidate-only,
+  documented in each file).
 
 ### Touched outside the home area
 

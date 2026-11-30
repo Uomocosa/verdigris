@@ -11,6 +11,9 @@ pub fn restrictions_for<E: Event>() -> Vec<rules::Restriction> {
     if E::ID == events::Cast::ID {
         return legality_rules::r601_2a_cast::r601_2a_cast();
     }
+    if E::ID == events::DeclareBlocker::ID {
+        return legality_rules::r509_1a_declare_blockers::r509_1a_declare_blockers();
+    }
     if E::ID == events::Play::ID {
         let mut restrictions = legality_rules::r305_1_play::r305_1_play();
         restrictions.extend(legality_rules::r305_3_own_turn::r305_3_own_turn());
@@ -55,9 +58,14 @@ mod tests {
         assert_eq!(cast[3].id, events::cast::NOT_A_LAND);
         assert!(cast[3].unwaivable);
         assert_eq!(cast[4].id, events::cast::TIMING);
+        let blocker = restrictions_for::<events::DeclareBlocker>();
+        assert_eq!(blocker.len(), 3);
+        assert_eq!(blocker[0].id, events::declare_blocker::CREATURE);
+        assert_eq!(blocker[1].id, events::declare_blocker::CONTROLS);
+        assert_eq!(blocker[2].id, events::declare_blocker::UNTAPPED);
         assert_eq!(
-            restrictions_for::<events::DeclareBlocker>(),
-            events::DeclareBlocker::restrictions(),
+            restrictions_for::<events::BecomeTarget>(),
+            events::BecomeTarget::restrictions(),
             "events without a migrated rule fall back to the vocabulary body"
         );
     }

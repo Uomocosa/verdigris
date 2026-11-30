@@ -11,7 +11,11 @@ use crate::legality_rules;
 
 pub fn registry_base<E: Event>() -> Vec<Rule> {
     let mut rules = Vec::new();
-    if E::ID == events::Attack::ID || E::ID == events::Play::ID || E::ID == events::Cast::ID {
+    if E::ID == events::Attack::ID
+        || E::ID == events::Play::ID
+        || E::ID == events::Cast::ID
+        || E::ID == events::DeclareBlocker::ID
+    {
         let candidate = legality::DatalogLegality::candidate_for::<E>();
         let Some((card, holder)) = legality::DatalogLegality::event_refs::<E>() else {
             return rules;
@@ -58,8 +62,6 @@ pub fn registry_base<E: Event>() -> Vec<Rule> {
                 body,
             });
         }
-    } else if E::ID == events::DeclareBlocker::ID {
-        rules.extend(legality_rules::r509_1a_declare_blockers::r509_1a_declare_blockers());
     } else if E::ID == events::BecomeTarget::ID {
         rules.extend(legality_rules::r601_2c_become_target::r601_2c_become_target());
     } else if E::ID == events::Discard::ID {
@@ -100,6 +102,14 @@ mod tests {
                 .count(),
             5,
             "one translated violates rule per Cast restriction"
+        );
+        assert_eq!(
+            registry_base::<events::DeclareBlocker>()
+                .iter()
+                .filter(|rule| *rule.head.rel == "violates")
+                .count(),
+            3,
+            "one translated violates rule per DeclareBlocker restriction"
         );
         let become_target = registry_base::<events::BecomeTarget>();
         assert_eq!(

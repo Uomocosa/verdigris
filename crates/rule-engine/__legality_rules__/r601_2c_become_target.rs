@@ -31,6 +31,10 @@ const BECOME_TARGET: &str = events::BecomeTarget::ID.0;
 ///
 /// 702.11b “Hexproof” on a permanent means “This permanent can’t be the target of spells or
 /// abilities your opponents control.”
+///
+/// This file stays hand-written `rules!` instead of `Restriction`s by design: `BecomeTarget`
+/// has no restrictions, only this special `candidate` rule pairing a player target with an
+/// object source, a shape the generic `candidate_for` (and therefore no `Condition`) can express.
 pub fn r601_2c_become_target() -> Vec<frogmyr::Rule> {
     rules![
         candidate(BECOME_TARGET, C, S) <- player(C), object(S)
