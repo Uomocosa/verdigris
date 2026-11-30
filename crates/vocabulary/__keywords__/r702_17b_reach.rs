@@ -3,8 +3,10 @@ use crate::events;
 use crate::keywords;
 use crate::rules;
 
-/// 702.17b A creature with flying can’t be blocked except by creatures with flying and/or reach.
-/// (See rule 509, “Declare Blockers Step,” and rule 702.9, “Flying.”)
+/// 702.17b
+///
+/// A creature with flying can’t be blocked except by creatures with flying and/or reach. (See rule
+/// 509, “Declare Blockers Step,” and rule 702.9, “Flying.”)
 ///
 /// # Reminder text
 ///

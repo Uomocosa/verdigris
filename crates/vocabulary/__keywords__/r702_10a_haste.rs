@@ -3,7 +3,9 @@ use crate::events;
 use crate::keywords;
 use crate::rules;
 
-/// 702.10a Haste is a static ability.
+/// 702.10a
+///
+/// Haste is a static ability.
 #[must_use]
 pub fn r702_10a_haste() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)

@@ -3,10 +3,14 @@ use crate::events;
 use crate::keywords;
 use crate::rules;
 
-/// 702.18a Shroud is a static ability. “Shroud” means “This permanent or player can’t be the
-/// target of spells or abilities.”
+/// 702.18a
 ///
-/// 702.18b Multiple instances of shroud on the same permanent or player are redundant.
+/// Shroud is a static ability. “Shroud” means “This permanent or player can’t be the target of
+/// spells or abilities.”
+///
+/// 702.18b
+///
+/// Multiple instances of shroud on the same permanent or player are redundant.
 #[must_use]
 pub fn r702_18a_r702_18b_shroud() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)

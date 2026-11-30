@@ -4,7 +4,9 @@ use crate::keywords;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
-/// 702.20a Vigilance is a static ability that modifies the rules for the declare attackers step.
+/// 702.20a
+///
+/// Vigilance is a static ability that modifies the rules for the declare attackers step.
 #[must_use]
 pub fn r702_20a_vigilance() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)

@@ -3,7 +3,9 @@ use crate::events;
 use crate::keywords;
 use crate::rules;
 
-/// 702.3a Defender is a static ability.
+/// 702.3a
+///
+/// Defender is a static ability.
 #[must_use]
 pub fn r702_3a_defender() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)

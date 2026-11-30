@@ -4,8 +4,10 @@ use crate::events;
 use crate::keywords;
 use crate::rules;
 
-/// 702.11b “Hexproof” on a permanent means “This permanent can’t be the target of spells or
-/// abilities your opponents control.”
+/// 702.11b
+///
+/// “Hexproof” on a permanent means “This permanent can’t be the target of spells or abilities your
+/// opponents control.”
 #[must_use]
 pub fn r702_11b_hexproof() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)

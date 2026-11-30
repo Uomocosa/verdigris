@@ -3,13 +3,18 @@ use crate::events;
 use crate::keywords;
 use crate::rules;
 
-/// 702.28a Shadow is an evasion ability.
+/// 702.28a
 ///
-/// 702.28b A creature with shadow can’t be blocked by creatures without shadow, and a creature
-/// without shadow can’t be blocked by creatures with shadow. (See rule 509, “Declare Blockers
-/// Step.”)
+/// Shadow is an evasion ability.
 ///
-/// 702.28c Multiple instances of shadow on the same creature are redundant.
+/// 702.28b
+///
+/// A creature with shadow can’t be blocked by creatures without shadow, and a creature without
+/// shadow can’t be blocked by creatures with shadow. (See rule 509, “Declare Blockers Step.”)
+///
+/// 702.28c
+///
+/// Multiple instances of shadow on the same creature are redundant.
 #[must_use]
 pub fn r702_28a_r702_28b_r702_28c_shadow() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)

@@ -1,8 +1,10 @@
 use crate::effects;
 use crate::keywords;
 
-/// 702.5a Enchant is a static ability, written “Enchant [object or player].” The enchant ability
-/// restricts what an Aura spell can target and what an Aura can enchant.
+/// 702.5a
+///
+/// Enchant is a static ability, written “Enchant [object or player].” The enchant ability restricts
+/// what an Aura spell can target and what an Aura can enchant.
 #[must_use]
 pub fn r702_5a_enchant(filter: effects::Filter) -> keywords::Keyword {
     keywords::Keyword::from_params(ID, keywords::EnchantFilter(filter), |_| Vec::new())
