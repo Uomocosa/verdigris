@@ -59,7 +59,7 @@ impl PreviewHost {
 impl PreviewHost {
     pub fn prepare(scene: testing::PreviewScene) {
         SCENE.with(|stored| *stored.borrow_mut() = Some(scene));
-        CURRENT.with(|stored| stored.set(None));
+        CURRENT.with(|stored| stored.set(Some(0)));
         NEXT.with(|stored| stored.set(0));
     }
 

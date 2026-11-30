@@ -3,13 +3,8 @@ use bevy::prelude::Entity;
 use crate::testing;
 use crate::views;
 
-const CARD_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/");
-
 #[must_use]
 pub fn hand_fan_for_preview(count: usize) -> views::HandFan {
-    for file in ["forest__normal.jpg", "grizzly_bears__normal.jpg"] {
-        let _ = std::fs::read(format!("{CARD_ASSET_DIR}{file}"));
-    }
     let forest = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
     let bears = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
     let templates = [forest, bears];

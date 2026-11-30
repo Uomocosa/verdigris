@@ -130,14 +130,6 @@ mod tests {
     #[case::count_60_preview(60)]
     fn hand_fan_card_counts_preview(#[case] count: usize) {
         let config = testing::preview_config(1280, 400);
-        let warming = PreviewElement {
-            label: "warming up".to_owned(),
-            build: Box::new(move |cx: &mut App| {
-                let fan = cx.new(|_| testing::hand_fan_for_preview(count));
-                let view: gpui::AnyView = fan.into();
-                view.into_any_element()
-            }),
-        };
         let labelled = PreviewElement {
             label: format!("{count} cards in hand"),
             build: Box::new(move |cx: &mut App| {
@@ -149,7 +141,7 @@ mod tests {
         let scene = testing::preview_scene(
             &format!("hand_fan_{count}"),
             Kind::Component,
-            vec![warming, labelled],
+            vec![labelled],
         );
         scene.run(&config).expect("hand fan count PNG preview");
     }
