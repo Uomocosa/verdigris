@@ -5,7 +5,7 @@ mod fixtures;
 
 pub use app::{
     ActionBarPreviewState, CardPreviewState, PlayerAreaPreviewState, PreviewBoardState,
-    PreviewCardTap, PreviewElement, PreviewHost, PreviewScene, ZoneRowPreviewState,
+    PreviewCardTap, PreviewElement, PreviewHandFan, PreviewHost, PreviewScene, ZoneRowPreviewState,
     engine_for_preview, preview_config, preview_scene, preview_scene_with_timeline,
 };
 pub use fixtures::{

@@ -12,6 +12,8 @@ pub struct HandFan {
     pub offset: usize,
     pub player: Entity,
     pub on_card_click: Option<views::CardClickResolver>,
+    pub hovered: Option<Entity>,
+    pub entering: Vec<Entity>,
 }
 
 #[atomic_delegates]
@@ -23,15 +25,15 @@ impl Render for HandFan {
 impl HandFan {
     pub fn stride(visible: usize) -> f32 {}
 
-    pub fn rise(index: usize, visible: usize) -> f32 {}
-
     pub fn thumb_geometry(track_width: f32, offset: usize, total: usize) -> (f32, f32) {}
 
     pub fn scroll_step(delta: &ScrollDelta) -> isize {}
 
-    pub fn fan_strip(&self) -> AnyElement {}
+    pub fn fan_strip(&self, cx: &Context<Self>) -> AnyElement {}
 
     pub fn page_slider(&self, cx: &Context<Self>) -> AnyElement {}
+
+    pub fn slider_track(&self, cx: &Context<Self>) -> AnyElement {}
 }
 
 #[rustfmt::skip]
@@ -50,6 +52,11 @@ impl HandFan {
     }
 
     pub fn retarget(&mut self, cards: Vec<CardSnapshot>) {
+        self.entering = cards
+            .iter()
+            .filter(|card| !self.cards.iter().any(|old| old.entity == card.entity))
+            .map(|card| card.entity)
+            .collect();
         self.offset = Self::clamped_offset(self.offset, cards.len());
         self.cards = cards;
     }
@@ -58,6 +65,11 @@ impl HandFan {
         let total = self.cards.len();
         self.offset = Self::clamped_offset(self.offset.saturating_add_signed(step), total);
     }
+}
+
+#[atomic_delegates]
+impl HandFan {
+    pub(crate) fn rise_at(slot: f32, visible: usize) -> f32 {}
 }
 
 #[rustfmt::skip]
@@ -73,6 +85,7 @@ mod tests {
 
     use bevy::prelude::Entity;
     use gpui::{App, AppContext as _, IntoElement as _};
+    use lele_gpui_preview::scene::{GpuiScene, GpuiState, GpuiTimeline};
     use lele_preview_core::scene::Kind;
     use rstest::rstest;
 
@@ -95,6 +108,8 @@ mod tests {
                     offset: 0,
                     player: Entity::PLACEHOLDER,
                     on_card_click: None,
+                    hovered: None,
+                    entering: Vec::new(),
                 });
                 let view: gpui::AnyView = fan.into();
                 view.into_any_element()
@@ -108,6 +123,8 @@ mod tests {
                     offset: 5,
                     player: Entity::PLACEHOLDER,
                     on_card_click: None,
+                    hovered: None,
+                    entering: Vec::new(),
                 });
                 let view: gpui::AnyView = fan.into();
                 view.into_any_element()
@@ -156,11 +173,69 @@ mod tests {
             offset: 0,
             player: Entity::from(player),
             on_card_click: None,
+            hovered: None,
+            entering: Vec::new(),
         };
         assert_eq!(fan.cards.len(), 7);
         assert_eq!(fan.offset, 0);
         assert_eq!(HandFan::visible_count(fan.cards.len()), 7);
         assert_eq!(HandFan::scalar_count(7), 7.0);
+    }
+
+    #[test]
+    fn hand_fan_ui_mp4_preview() {
+        let config = testing::preview_config(1280, 400);
+        testing::PreviewHandFan::reset_scroll();
+        let scroll = GpuiScene {
+            name: "hand_fan_scroll".to_owned(),
+            kind: Kind::Component,
+            build: testing::PreviewHandFan::root_build,
+            states: vec![GpuiState {
+                label: "scroll 30 cards".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "scroll 30 cards".to_owned(),
+                frames: 24,
+                fps: 30,
+                apply: testing::PreviewHandFan::apply_scroll,
+            }),
+        };
+        scroll.run(&config).expect("hand fan scroll MP4 preview");
+        testing::PreviewHandFan::reset_draw();
+        let draw = GpuiScene {
+            name: "hand_fan_draw".to_owned(),
+            kind: Kind::Component,
+            build: testing::PreviewHandFan::root_build,
+            states: vec![GpuiState {
+                label: "draw a card".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "draw a card".to_owned(),
+                frames: 30,
+                fps: 30,
+                apply: testing::PreviewHandFan::apply_draw,
+            }),
+        };
+        draw.run(&config).expect("hand fan draw MP4 preview");
+    }
+
+    #[test]
+    fn retarget_marks_only_new_cards_as_entering() {
+        let mut fan = testing::hand_fan_for_preview(6);
+        assert_eq!(fan.entering.len(), 0);
+        let drawn = testing::hand_fan_for_preview(7).cards;
+        fan.retarget(drawn);
+        assert_eq!(fan.cards.len(), 7);
+        assert_eq!(fan.entering.len(), 1);
+        assert_eq!(
+            fan.entering.first(),
+            fan.cards.last().map(|card| card.entity).as_ref()
+        );
+        let same = fan.cards.clone();
+        fan.retarget(same);
+        assert_eq!(fan.entering.len(), 0);
     }
 
     #[rstest]
@@ -238,6 +313,8 @@ mod tests {
             offset: 0,
             player: Entity::from(player),
             on_card_click: None,
+            hovered: None,
+            entering: Vec::new(),
         };
         fan.offset = HandFan::clamped_offset(start, total);
         fan.scroll_by(step);

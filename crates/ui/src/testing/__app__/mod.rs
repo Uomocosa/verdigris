@@ -3,6 +3,7 @@ mod basic;
 mod engine_for_preview;
 mod preview_card_tap;
 mod preview_config;
+mod preview_hand_fan;
 mod preview_host;
 mod preview_scene;
 mod preview_scene_with_timeline;
@@ -14,6 +15,7 @@ pub use basic::{
 pub use engine_for_preview::engine_for_preview;
 pub use preview_card_tap::PreviewCardTap;
 pub use preview_config::preview_config;
+pub use preview_hand_fan::PreviewHandFan;
 pub use preview_host::PreviewHost;
 pub use preview_scene::preview_scene;
 pub use preview_scene_with_timeline::preview_scene_with_timeline;

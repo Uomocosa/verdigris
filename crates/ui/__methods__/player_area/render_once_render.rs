@@ -68,6 +68,8 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
                 offset: 0,
                 player,
                 on_card_click: resolver,
+                hovered: None,
+                entering: Vec::new(),
             });
         hand_fan.update(cx, |fan, cx| {
             fan.player = player;

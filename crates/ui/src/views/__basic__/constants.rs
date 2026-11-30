@@ -65,6 +65,9 @@ pub const HAND_FAN_WIDTH: f32 = 900.0;
 /// Extra vertical room below the fan in px; edge cards drop by this much.
 pub const HAND_FAN_EDGE_DROP: f32 = 14.0;
 
+/// How far a hovered hand card lifts in px; un-hover eases back down.
+pub const HAND_FAN_HOVER_LIFT: f32 = 20.0;
+
 /// Width of the fan slider track in px.
 pub const HAND_FAN_TRACK_WIDTH: f32 = 400.0;
 
