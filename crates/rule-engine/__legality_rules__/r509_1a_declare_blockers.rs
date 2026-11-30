@@ -404,6 +404,16 @@ mod tests {
                 3,
                 "one translated violates rule per DeclareBlocker restriction"
             );
+            assert_eq!(
+                legality::DatalogLegality::compare_rule_sets(
+                    answers,
+                    &event,
+                    viewer,
+                    expected(),
+                    translated
+                ),
+                Ok(())
+            );
             let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
             let derived = program
                 .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))

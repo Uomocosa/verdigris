@@ -42,6 +42,12 @@
   tests in the file's own test module (tapped, non-creature, off-battlefield, UNTAPPED waiver,
   flying BLOCKERS combining). `BecomeTarget`/`Discard` stay hand-written `rules!` (candidate-only,
   documented in each file).
+- `compare_rule_sets` keeps caller holds apart from its own: the shared waiver + card-restriction
+  rules and each caller rule set are combined with the caller side remapped by
+  `Ruleset::remap_fragment_rules` at the shared `next_hold` offset, so a caller `holds_0` can no
+  longer merge with the shared `holds_0` and suppress card verdicts on one side only. The
+  509.1a flying-BLOCKERS test asserts `compare_rule_sets(expected(), translated)` again, and the
+  oracle's tests gain a both-sides-start-at-`holds_0` DeclareBlocker case.
 
 ### Touched outside the home area
 

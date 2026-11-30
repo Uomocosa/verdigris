@@ -52,7 +52,7 @@ pub fn compare_rule_sets<E: Event>(
     let derive =
         |given: Vec<Rule>| -> Result<BTreeSet<(Rel, Vec<Value>)>, legality::VerdictDifference> {
             let mut rules = shared.clone();
-            rules.extend(given);
+            rules.extend(legality::Ruleset::remap_fragment_rules(&given, next_hold));
             let derived = Program { rules }.canonical().evaluate(&facts)?;
             Ok(derived
                 .iter()
@@ -96,6 +96,7 @@ mod tests {
     use crate::legality_rules::r305_2_land_plays::expected as expected_305_2;
     use crate::legality_rules::r305_3_own_turn::expected as expected_305_3;
     use crate::legality_rules::r508_1a_declare_attackers::expected;
+    use crate::legality_rules::r509_1a_declare_blockers::expected as expected_blocker;
     use crate::mana;
     use crate::players;
     use crate::testing::AZUSA_LOST_BUT_SEEKING;
@@ -108,6 +109,7 @@ mod tests {
     use crate::testing::TEST_BATTLE_FERVOR;
     use crate::testing::TestResult;
     use crate::testing::WALKING_CORPSE;
+    use crate::testing::WIND_DRAKE;
     use crate::turns;
 
     use super::compare_rule_sets;
@@ -177,6 +179,98 @@ mod tests {
             assert!(actual_only.contains(&(legality::DatalogLegality::WAIVED, untapped_tuple)));
         })
         .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn caller_rules_starting_at_holds_0_stay_apart_from_shared_holds() -> TestResult {
+        let (mut blocker_game, [q1, q2]) = MockGame::new([
+            P1.battlefield([WIND_DRAKE]),
+            P2.battlefield_tapped([GRIZZLY_BEARS]),
+        ]);
+        let [drake] = blocker_game.player(q1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE)?;
+        let [bears] = blocker_game.player(q2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        blocker_game.pass_priority()?;
+        blocker_game
+            .read_rules(|answers, _legal| {
+                let viewer = players::PlayerId(*q2);
+                let event = events::DeclareBlocker {
+                    blocker: *bears,
+                    attacker: *drake,
+                };
+                let candidate =
+                    legality::DatalogLegality::candidate_for::<events::DeclareBlocker>();
+                let (card, holder) =
+                    legality::DatalogLegality::event_refs::<events::DeclareBlocker>().unwrap();
+                let mut first = Vec::new();
+                let mut first_hold = 0;
+                assert!(
+                    legality::DatalogLegality::registry_rules(
+                        answers,
+                        &event,
+                        &candidate.head,
+                        &card,
+                        &holder,
+                        &mut first,
+                        &mut first_hold,
+                    )
+                    .unwrap()
+                );
+                let mut second = Vec::new();
+                let mut second_hold = 0;
+                assert!(
+                    legality::DatalogLegality::registry_rules(
+                        answers,
+                        &event,
+                        &candidate.head,
+                        &card,
+                        &holder,
+                        &mut second,
+                        &mut second_hold,
+                    )
+                    .unwrap()
+                );
+                let uses_base_hold = |rules: &[frogmyr::Rule]| {
+                    rules.iter().any(|rule| {
+                        rule.body.iter().any(|literal| match literal {
+                            Literal::Pos(atom) | Literal::Neg(atom) => {
+                                atom.rel == legality::DatalogLegality::holds_name(0)
+                            }
+                            Literal::Count { body, .. } => body
+                                .iter()
+                                .any(|atom| atom.rel == legality::DatalogLegality::holds_name(0)),
+                            Literal::Cmp(..) => false,
+                        })
+                    })
+                };
+                assert!(
+                    uses_base_hold(&first) && uses_base_hold(&second),
+                    "both caller rule sets start at holds_0, colliding with the shared rules pre-fix"
+                );
+                assert_eq!(
+                    compare_rule_sets(answers, &event, viewer, expected_blocker(), first.clone()),
+                    Ok(())
+                );
+                assert_eq!(
+                    compare_rule_sets(answers, &event, viewer, first.clone(), second),
+                    Ok(())
+                );
+                let without_untapped: Vec<_> = first
+                    .iter()
+                    .filter(|rule| {
+                        !rule.head.terms.contains(&Term::Val(Value::Sym(
+                            events::declare_blocker::UNTAPPED.card,
+                        )))
+                    })
+                    .cloned()
+                    .collect();
+                assert_eq!(without_untapped.len(), first.len() - 1);
+                assert!(
+                    compare_rule_sets(answers, &event, viewer, first, without_untapped).is_err(),
+                    "dropping a caller violates rule must still change the derived verdicts"
+                );
+            })
+            .unwrap();
         Ok(())
     }
 
