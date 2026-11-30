@@ -100,6 +100,7 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TestResult;
     use frogmyr::Term;
     use frogmyr::Value;
     use vocabulary::rules::traits::event::Event;
@@ -254,9 +255,11 @@ mod tests {
         .unwrap();
     }
     #[test]
-    fn test_usage_attack() {
-        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+    fn test_usage_attack() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS, FOREST]), P2]);
         let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [land] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST).unwrap();
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let event = events::Attack {
                 attacker: *attacker,
@@ -267,20 +270,48 @@ mod tests {
                 4,
                 "Attack gained a restriction; the program must cover it"
             );
-            assert_eq!(program.rules.len(), 6);
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
                 5,
                 "one violates rule per restriction plus the card-side veto"
             );
-            assert_eq!(
-                program.rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
-                0,
-                "base restrictions are hand-written; holds rules come only from card text"
+            let viewer = players::PlayerId(*p1);
+            let facts = legality::DatalogLegality::project_facts(answers, viewer);
+            let derived = program.evaluate(&facts).unwrap();
+            let creature = vec![
+                Value::Sym(*events::Attack::ID),
+                Value::Entity(land.to_bits()),
+                Value::Entity(p1.to_bits()),
+                Value::Sym(events::attack::CREATURE.card),
+            ];
+            assert!(
+                derived.contains(&legality::DatalogLegality::VIOLATES, &creature),
+                "a non-creature permanent cannot attack"
+            );
+            let bears_creature = vec![
+                Value::Sym(*events::Attack::ID),
+                Value::Entity(attacker.to_bits()),
+                Value::Entity(p1.to_bits()),
+                Value::Sym(events::attack::CREATURE.card),
+            ];
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &bears_creature),
+                "a creature passes the CREATURE restriction"
+            );
+            let bears_untapped = vec![
+                Value::Sym(*events::Attack::ID),
+                Value::Entity(attacker.to_bits()),
+                Value::Entity(p1.to_bits()),
+                Value::Sym(events::attack::UNTAPPED.card),
+            ];
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &bears_untapped),
+                "an untapped creature passes the UNTAPPED restriction"
             );
         })
         .unwrap();
+        Ok(())
     }
     #[test]
     fn attack_restrictions_match_the_hand_written_rules() {

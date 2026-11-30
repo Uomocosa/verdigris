@@ -111,7 +111,7 @@ mod tests {
         };
         let attack_card = rules::ArgRef::Arg(events::Attack::ATTACKER);
         let attack_candidate = legality::DatalogLegality::candidate_for::<events::Attack>().head;
-        for restriction in events::Attack::restrictions() {
+        for restriction in legality::DatalogLegality::restrictions_for::<events::Attack>() {
             assert!(
                 translatable_restriction(
                     &attack,

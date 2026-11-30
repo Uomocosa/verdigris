@@ -1,7 +1,12 @@
+use frogmyr::Atom;
+use frogmyr::Literal;
 use frogmyr::Rule;
+use frogmyr::Term;
+use frogmyr::Value;
 use vocabulary::rules::traits::event::Event;
 
 use crate::events;
+use crate::legality;
 use crate::legality_rules;
 
 pub fn registry_base<E: Event>() -> Vec<Rule> {
@@ -13,7 +18,52 @@ pub fn registry_base<E: Event>() -> Vec<Rule> {
     } else if E::ID == events::Cast::ID {
         rules.extend(legality_rules::r601_2a_cast::r601_2a_cast());
     } else if E::ID == events::Attack::ID {
-        rules.extend(legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers());
+        let candidate = legality::DatalogLegality::candidate_for::<E>();
+        let Some((card, holder)) = legality::DatalogLegality::event_refs::<E>() else {
+            return rules;
+        };
+        let mut next_hold = 0;
+        for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+            let mut scratch = Vec::new();
+            let mut scratch_next = next_hold;
+            let Ok(root) = legality::DatalogLegality::translate_holds(
+                &legality::DatalogLegality::bind_legality_shape(&restriction.condition),
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR,
+                &candidate.head,
+                &mut scratch,
+                &mut scratch_next,
+            ) else {
+                continue;
+            };
+            rules.append(&mut scratch);
+            next_hold = scratch_next;
+            let mut body = vec![Literal::Pos(candidate.head.clone()), Literal::Neg(root)];
+            if !restriction.unwaivable {
+                body.push(Literal::Neg(Atom {
+                    rel: legality::DatalogLegality::WAIVED,
+                    terms: vec![
+                        Term::Val(Value::Sym(*E::ID)),
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Val(Value::Sym(restriction.id.card)),
+                    ],
+                }));
+            }
+            rules.push(Rule {
+                head: Atom {
+                    rel: legality::DatalogLegality::VIOLATES,
+                    terms: vec![
+                        Term::Val(Value::Sym(*E::ID)),
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Val(Value::Sym(restriction.id.card)),
+                    ],
+                },
+                body,
+            });
+        }
     } else if E::ID == events::DeclareBlocker::ID {
         rules.extend(legality_rules::r509_1a_declare_blockers::r509_1a_declare_blockers());
     } else if E::ID == events::BecomeTarget::ID {
@@ -39,7 +89,14 @@ mod tests {
             events::Play::restrictions().len(),
             "one hand-written violates rule per Play restriction"
         );
-        assert!(registry_base::<events::Attack>().iter().any(|rule| *rule.head.rel == "candidate"));
+        assert_eq!(
+            registry_base::<events::Attack>()
+                .iter()
+                .filter(|rule| *rule.head.rel == "violates")
+                .count(),
+            4,
+            "one translated violates rule per Attack restriction"
+        );
         let become_target = registry_base::<events::BecomeTarget>();
         assert_eq!(
             become_target.iter().filter(|rule| *rule.head.rel == "violates").count(),

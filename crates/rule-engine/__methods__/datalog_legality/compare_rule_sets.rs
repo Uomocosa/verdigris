@@ -88,15 +88,21 @@ mod tests {
     use vocabulary::rules::traits::event::Event;
 
     use crate::BATTLEFIELD;
+    use crate::HAND;
+    use crate::cards;
     use crate::events;
     use crate::legality;
-    use crate::legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers;
+    use crate::legality_rules::r508_1a_declare_attackers::expected;
+    use crate::mana;
     use crate::players;
+    use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TEST_BATTLE_FERVOR;
     use crate::testing::TestResult;
+    use crate::testing::WALKING_CORPSE;
 
     use super::compare_rule_sets;
 
@@ -107,7 +113,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let viewer = players::PlayerId(*p1);
             let event = events::Attack { attacker: *bears };
-            let expected = r508_1a_declare_attackers();
+            let expected = expected();
             assert_eq!(
                 compare_rule_sets(answers, &event, viewer, expected.clone(), expected.clone()),
                 Ok(())
@@ -163,6 +169,63 @@ mod tests {
                 untapped_tuple.clone()
             )));
             assert!(actual_only.contains(&(legality::DatalogLegality::WAIVED, untapped_tuple)));
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_attack_rules_match_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS, FOREST, TEST_BATTLE_FERVOR])
+                .battlefield_tapped([GRIZZLY_BEARS])
+                .hand([GRIZZLY_BEARS, WALKING_CORPSE])
+                .mana_pool(mana![1, B]),
+            P2,
+        ]);
+        let [corpse] = game.player(p1).cards_in(HAND).exactly::<1>(WALKING_CORPSE)?;
+        game.play([p1.cast(corpse).pass_priority(), p2.pass_priority()])?;
+        let [first, second] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        let tapped = if game.has::<cards::Tapped>(*first) {
+            *first
+        } else {
+            *second
+        };
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Attack { attacker: tapped };
+            let expected_rules = expected();
+            assert_eq!(
+                expected_rules.len(),
+                5,
+                "candidate plus one hand-written violates rule per Attack restriction"
+            );
+            let candidate = legality::DatalogLegality::candidate_for::<events::Attack>();
+            let (card, holder) = legality::DatalogLegality::event_refs::<events::Attack>().unwrap();
+            let mut translated = Vec::new();
+            let mut next_hold = 0;
+            assert!(
+                legality::DatalogLegality::registry_rules(
+                    answers,
+                    &event,
+                    &candidate.head,
+                    &card,
+                    &holder,
+                    &mut translated,
+                    &mut next_hold,
+                )
+                .unwrap(),
+                "Attack produces its violates rules by translating Restrictions"
+            );
+            assert_eq!(
+                translated.iter().filter(|rule| *rule.head.rel == "violates").count(),
+                4,
+                "one translated violates rule per Attack restriction"
+            );
+            assert_eq!(
+                compare_rule_sets(answers, &event, viewer, expected_rules, translated),
+                Ok(())
+            );
         })
         .unwrap();
         Ok(())

@@ -65,8 +65,8 @@ mod tests {
         );
         assert_eq!(
             base_rules::<events::Attack>().len(),
-            6,
-            "candidate plus four hand-written violates rules plus the card-side veto"
+            12,
+            "candidate plus six translated holds plus four translated violates plus the card-side veto"
         );
     }
 }

@@ -14,7 +14,11 @@ pub fn program_for_all(ruleset: &legality::Ruleset) -> Option<Program> {
     ] {
         rules.extend(ruleset.base.get(event).cloned().unwrap_or_default());
     }
-    let mut next_hold: usize = 0;
+    let mut next_hold: usize = rules
+        .iter()
+        .filter_map(|rule| rule.head.rel.strip_prefix("holds_")?.parse::<usize>().ok())
+        .max()
+        .map_or(0, |used| used.saturating_add(1));
     for fragments in ruleset.cards.values() {
         for fragment in fragments {
             let end = next_hold.checked_add(fragment.holds_used)?;
