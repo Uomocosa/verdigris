@@ -10,6 +10,9 @@ export CARGO_TARGET_DIR := env("HOME") / ".cache/cargo-target" / file_name(justf
 # Toolchain: rust-toolchain.toml (nightly).
 # Extra tools: cargo-nextest, just, lele-lint / lele-bevy-lint, prek.
 
+# Headless GPUI previews use the software Vulkan driver for deterministic teardown.
+_lavapipe := if os() == "linux" { `ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -n1` } else { "" }
+
 [doc('Show this recipe list.')]
 default:
     @just --list --unsorted
@@ -23,7 +26,7 @@ build:
 [group('dev')]
 [doc('Run workspace tests matching PATTERN (nextest; empty matches all).')]
 t PATTERN="" *FLAGS:
-    cargo nextest run --workspace --all-targets --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
+    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
 
 [group('dev')]
 [doc('Clippy plus verdigris-lint for one package (e.g. just check-crate verdigris-game).')]
@@ -35,9 +38,10 @@ check-crate CRATE:
         verdigris-rule-engine) dir=crates/rule-engine ;;
         verdigris-parser) dir=crates/parser ;;
         verdigris-game) dir=crates/game ;;
+        verdigris-ui) dir=crates/ui ;;
         verdigris-lint) dir=crates/verdigris-lint ;;
         *)
-            echo "check-crate: unknown crate '{{ CRATE }}'; known: verdigris-event-derive verdigris-rule-engine verdigris-parser verdigris-game verdigris-lint" >&2
+            echo "check-crate: unknown crate '{{ CRATE }}'; known: verdigris-event-derive verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-lint" >&2
             exit 1
             ;;
     esac
@@ -63,6 +67,7 @@ lint:
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/event-derive
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/parser
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/game
+    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/ui
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/verdigris-lint
 
 # Regenerate the __methods__ indexes after adding or removing #[atomic_delegates] shells.
@@ -80,7 +85,15 @@ sync-methods:
 [group('gate')]
 [doc('Run the full workspace test suite (nextest).')]
 test:
-    cargo nextest run --workspace --all-targets --all-features --no-tests=pass
+    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass
+
+[group('previews')]
+[doc('Render UI previews; PATTERN narrows the test name; --resend re-sends every preview to Telegram.')]
+previews PATTERN="" *FLAGS:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ " {{ FLAGS }} " == *" --resend "* ]]; then export LELE_PREVIEW_RESEND_ALL=1; fi
+    VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass --ignore-default-filter -E 'test(/{{ PATTERN }}.*_preview$/)'
 
 [group('gate')]
 [doc('Run the full prek gate on all files (same as CI).')]

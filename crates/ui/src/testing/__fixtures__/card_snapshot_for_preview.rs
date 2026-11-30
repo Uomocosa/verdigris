@@ -1,0 +1,51 @@
+use verdigris_rule_engine::testing::{GRIZZLY_BEARS, MockGame, P1, P2};
+
+use crate::CardSnapshot;
+use crate::EngineHost;
+use crate::testing;
+
+#[must_use]
+pub fn card_snapshot_for_preview(state: testing::CardPreviewState) -> CardSnapshot {
+    match state {
+        testing::CardPreviewState::UntappedForest => {
+            let mut host = EngineHost::new_two_player();
+            host.snapshot()
+                .players
+                .first()
+                .expect("two players")
+                .hand
+                .iter()
+                .find(|card| card.name == "Forest")
+                .expect("a Forest in the opening hand")
+                .clone()
+        }
+        testing::CardPreviewState::TappedGrizzlyBears => {
+            let (game, players) = MockGame::new([P1.battlefield_tapped([GRIZZLY_BEARS]), P2]);
+            let mut host = EngineHost { game, players };
+            host.snapshot()
+                .players
+                .first()
+                .expect("two players")
+                .battlefield
+                .first()
+                .expect("a tapped Grizzly Bears")
+                .clone()
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::testing::CardPreviewState;
+    use crate::testing::card_snapshot_for_preview;
+
+    #[test]
+    fn test_usage() {
+        let forest = card_snapshot_for_preview(CardPreviewState::UntappedForest);
+        assert_eq!(forest.name, "Forest");
+        assert!(!forest.tapped);
+        let bears = card_snapshot_for_preview(CardPreviewState::TappedGrizzlyBears);
+        assert_eq!(bears.name, "Grizzly Bears");
+        assert!(bears.tapped);
+    }
+}

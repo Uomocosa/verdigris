@@ -1,0 +1,363 @@
+use atomic_delegate_macros::atomic_delegates;
+use bevy::prelude::Entity;
+use verdigris_rule_engine::actions;
+use verdigris_rule_engine::testing;
+use verdigris_rule_engine::zones;
+
+use crate::{BoardSnapshot, CardSnapshot};
+
+pub struct EngineHost {
+    pub(crate) game: testing::MockGame,
+    pub(crate) players: [testing::TestPlayer; 2],
+}
+
+#[atomic_delegates]
+impl EngineHost {
+    #[must_use]
+    pub fn new_two_player() -> Self {}
+}
+
+#[atomic_delegates]
+impl EngineHost {
+    #[must_use]
+    pub fn snapshot(&mut self) -> BoardSnapshot {}
+
+    #[must_use]
+    pub fn action_for_click(
+        &self,
+        player: Entity,
+        card: &CardSnapshot,
+        zone: zones::Zone,
+    ) -> Option<(testing::TestPlayer, actions::Action)> {
+    }
+
+    #[must_use]
+    pub fn action_for_choice(
+        &self,
+        player: Entity,
+        card: &CardSnapshot,
+        zone: zones::Zone,
+    ) -> Option<(testing::TestPlayer, actions::Action)> {
+    }
+}
+
+impl EngineHost {
+    #[must_use]
+    pub fn acting_player(&self) -> Option<testing::TestPlayer> {
+        let holder = self.game.priority_player()?;
+        self.players.into_iter().find(|player| *holder == Entity::from(*player))
+    }
+
+    pub fn pass_all(&mut self) -> Option<actions::Rejected> {
+        let result = self.game.pass_priority_all();
+        result.err().and_then(|_| self.game.last_rejection().cloned())
+    }
+
+    #[must_use]
+    pub fn submit(
+        &mut self,
+        player: testing::TestPlayer,
+        action: actions::Action,
+    ) -> Option<actions::Rejected> {
+        let _ = self.game.act(player, action);
+        self.game.last_rejection().cloned()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::prelude::Entity;
+    use verdigris_rule_engine::actions;
+    use verdigris_rule_engine::testing::{FOREST, GRIZZLY_BEARS, P1, P2};
+    use verdigris_rule_engine::testing::{MockGame, TestPlayer};
+    use verdigris_rule_engine::turns;
+    use verdigris_rule_engine::{BATTLEFIELD, HAND};
+
+    use crate::{BoardView, CardSnapshot, EngineHost};
+
+    #[test]
+    fn test_usage() {
+        let mut host = EngineHost::new_two_player();
+        let before = host.snapshot();
+        assert_eq!(before.players.len(), 2);
+        assert!(before.players.iter().all(|player| player.life == 20));
+        assert!(before.players.iter().all(|player| player.hand.len() == 7));
+
+        let [active, _] = host.players;
+        let rejected = host.submit(active, actions::Action::PassPriority);
+        assert!(rejected.is_none());
+        let after = host.snapshot();
+        assert!(
+            after.priority_player != before.priority_player || after.step != before.step,
+            "PassPriority changed neither priority nor step: {before:?} -> {after:?}"
+        );
+    }
+
+    #[test]
+    fn a_click_plays_a_forest_and_taps_it_for_green() {
+        let mut host = EngineHost::new_two_player();
+        let [player, _] = host.players;
+        let hand_card = |host: &mut EngineHost, name: &str| -> CardSnapshot {
+            host.snapshot()
+                .players
+                .into_iter()
+                .find(|seat| seat.id == Entity::from(player))
+                .and_then(|seat| seat.hand.into_iter().find(|card| card.name == name))
+                .expect("a card in hand")
+        };
+        let battlefield_card = |host: &mut EngineHost, name: &str| -> CardSnapshot {
+            host.snapshot()
+                .players
+                .into_iter()
+                .find(|seat| seat.id == Entity::from(player))
+                .and_then(|seat| seat.battlefield.into_iter().find(|card| card.name == name))
+                .expect("a card on the battlefield")
+        };
+        assert_eq!(host.snapshot().priority_player, Some(Entity::from(player)));
+        let forest = hand_card(&mut host, "Forest");
+
+        let (seat, action) = host
+            .action_for_click(Entity::from(player), &forest, HAND)
+            .expect("playing a Forest from hand");
+        assert_eq!(action, actions::Action::Play(forest.entity));
+        assert_eq!(host.submit(seat, action), None);
+
+        let on_battlefield = battlefield_card(&mut host, "Forest");
+        let (seat, action) = host
+            .action_for_click(Entity::from(player), &on_battlefield, BATTLEFIELD)
+            .expect("tapping the Forest");
+        assert_eq!(
+            action,
+            actions::Action::ActivateManaAbility {
+                source: on_battlefield.entity,
+                produces: verdigris_rule_engine::cards::ManaType::from(
+                    verdigris_rule_engine::cards::Color::Green
+                ),
+            }
+        );
+        assert_eq!(host.submit(seat, action), None);
+        assert!(battlefield_card(&mut host, "Forest").tapped);
+        assert_eq!(host.game.mana_pool(player).green, 1);
+
+        let bears = hand_card(&mut host, "Grizzly Bears");
+        let (seat, action) = host
+            .action_for_click(Entity::from(player), &bears, HAND)
+            .expect("clicking Grizzly Bears casts it");
+        assert_eq!(action, actions::Action::Cast(bears.entity));
+        assert!(
+            matches!(
+                host.submit(seat, action),
+                Some(actions::Rejected::CannotPay { .. })
+            ),
+            "one Forest pays the green cost but not the generic one of Grizzly Bears"
+        );
+    }
+
+    #[test]
+    fn a_bear_attacks_on_a_later_turn() {
+        let (game, players) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let mut host = EngineHost { game, players };
+        host.game.tick();
+        let [player, opponent] = host.players;
+        let advance_to_attackers = |host: &mut EngineHost, player: TestPlayer| {
+            for _ in 0..100 {
+                let board = host.snapshot();
+                if board.turn_number >= 3
+                    && board.active_player == Entity::from(player)
+                    && board.step == turns::Step::DeclareAttackers
+                {
+                    return;
+                }
+                host.pass_all();
+            }
+            panic!("did not reach turn 3, DeclareAttackers");
+        };
+        advance_to_attackers(&mut host, player);
+
+        let bears = host
+            .snapshot()
+            .players
+            .first()
+            .and_then(|seat| seat.battlefield.iter().find(|card| card.name == "Grizzly Bears"))
+            .expect("Grizzly Bears")
+            .clone();
+        let action = BoardView::attack_action(&host.snapshot()).expect("attack with Bears");
+        assert_eq!(
+            action,
+            actions::Action::DeclareAttackers(vec![bears.entity])
+        );
+        let seat = host.acting_player().expect("P1 holds priority");
+        assert_eq!(seat, player);
+        assert_eq!(host.submit(seat, action), None);
+        assert!(host.game.is_attacking(bears.entity));
+
+        for _ in 0..100 {
+            if host.snapshot().players.last().expect("P2").life == 18 {
+                break;
+            }
+            host.pass_all();
+        }
+        assert_eq!(host.snapshot().players.last().expect("P2").life, 18);
+        assert_eq!(host.snapshot().players.first().expect("P1").life, 20);
+        assert_eq!(Entity::from(opponent), host.snapshot().players[1].id);
+    }
+
+    #[test]
+    fn forest_mana_casts_bears_which_attack_for_two() {
+        let (game, players) =
+            MockGame::new([P1.battlefield([FOREST]).hand([FOREST, GRIZZLY_BEARS]), P2]);
+        let mut host = EngineHost { game, players };
+        host.game.tick();
+        let [player, _] = host.players;
+        let hand_card = |host: &mut EngineHost, name: &str| -> CardSnapshot {
+            host.snapshot()
+                .players
+                .into_iter()
+                .find(|seat| seat.id == Entity::from(player))
+                .and_then(|seat| seat.hand.into_iter().find(|card| card.name == name))
+                .expect("a card in hand")
+        };
+        let battlefield_card = |host: &mut EngineHost, name: &str| -> CardSnapshot {
+            host.snapshot()
+                .players
+                .into_iter()
+                .find(|seat| seat.id == Entity::from(player))
+                .and_then(|seat| seat.battlefield.into_iter().find(|card| card.name == name))
+                .expect("a card on the battlefield")
+        };
+        let forest = hand_card(&mut host, "Forest");
+        let (seat, action) =
+            host.action_for_click(Entity::from(player), &forest, HAND).expect("playing a Forest");
+        assert_eq!(host.submit(seat, action), None);
+
+        for _ in 0..2 {
+            let on_battlefield = host
+                .snapshot()
+                .players
+                .first()
+                .expect("P1")
+                .battlefield
+                .iter()
+                .find(|card| card.name == "Forest" && !card.tapped)
+                .expect("an untapped Forest")
+                .clone();
+            let (seat, action) = host
+                .action_for_click(Entity::from(player), &on_battlefield, BATTLEFIELD)
+                .expect("tapping a Forest");
+            assert_eq!(host.submit(seat, action), None);
+        }
+        assert_eq!(host.game.mana_pool(player).green, 2);
+
+        let bears = hand_card(&mut host, "Grizzly Bears");
+        let (seat, action) = host
+            .action_for_click(Entity::from(player), &bears, HAND)
+            .expect("casting Grizzly Bears");
+        assert_eq!(host.submit(seat, action), None);
+        host.pass_all();
+        let bears_on_battlefield = battlefield_card(&mut host, "Grizzly Bears");
+
+        let advance_to_attackers = |host: &mut EngineHost, player: TestPlayer| {
+            for _ in 0..100 {
+                let board = host.snapshot();
+                if board.turn_number >= 3
+                    && board.active_player == Entity::from(player)
+                    && board.step == turns::Step::DeclareAttackers
+                {
+                    return;
+                }
+                host.pass_all();
+            }
+            panic!("did not reach turn 3, DeclareAttackers");
+        };
+        advance_to_attackers(&mut host, player);
+        let action = BoardView::attack_action(&host.snapshot()).expect("attack with Bears");
+        assert_eq!(
+            action,
+            actions::Action::DeclareAttackers(vec![bears_on_battlefield.entity])
+        );
+        let seat = host.acting_player().expect("P1 holds priority");
+        assert_eq!(host.submit(seat, action), None);
+
+        for _ in 0..100 {
+            if host.snapshot().players.last().expect("P2").life == 18 {
+                break;
+            }
+            host.pass_all();
+        }
+        assert_eq!(host.snapshot().players.last().expect("P2").life, 18);
+    }
+
+    #[test]
+    fn bears_win_a_full_hot_seat_game() {
+        let (game, players) = MockGame::builder().turn(4, turns::Step::PrecombatMain).players([
+            P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS, GRIZZLY_BEARS]).hand([GRIZZLY_BEARS; 8]),
+            P2.life(4),
+        ]);
+        let mut host = EngineHost { game, players };
+        host.game.tick();
+        let [attacker, defender] = host.players;
+        let mut discards_answered = 0;
+        let mut steps = 0;
+
+        loop {
+            assert!(
+                steps < 120,
+                "game never reached attackers: {:?}",
+                host.snapshot()
+            );
+            steps += 1;
+            let board = host.snapshot();
+            if board.is_game_over {
+                break;
+            }
+            if let Some(choice) = &board.pending_choice {
+                let chooser: Entity = *choice.player();
+                let card = board
+                    .players
+                    .iter()
+                    .find(|seat| seat.id == chooser)
+                    .and_then(|seat| seat.hand.last())
+                    .expect("a card in the chooser's hand")
+                    .clone();
+                let (player, action) = host
+                    .action_for_choice(chooser, &card, HAND)
+                    .expect("answering the pending discard");
+                let _rejection = host.submit(player, action);
+                assert!(
+                    host.game.pending_choice().is_none(),
+                    "the discard answer cleared the choice"
+                );
+                discards_answered += 1;
+                continue;
+            }
+            if board.turn_number >= 5
+                && board.step == turns::Step::DeclareAttackers
+                && board.active_player == Entity::from(attacker)
+                && board.priority_player == Some(Entity::from(attacker))
+            {
+                break;
+            }
+            host.pass_all();
+        }
+
+        assert!(
+            discards_answered >= 1,
+            "at least one cleanup discard was answered"
+        );
+        let board = host.snapshot();
+        let action = BoardView::attack_action(&board).expect("attack with the Bears");
+        assert_eq!(host.submit(attacker, action), None);
+        for _ in 0..60 {
+            if host.snapshot().is_game_over {
+                break;
+            }
+            host.pass_all();
+        }
+        let final_board = host.snapshot();
+        assert!(final_board.is_game_over);
+        assert_eq!(final_board.winner, Some(Entity::from(attacker)));
+        assert!(host.game.has_won(attacker));
+        assert!(host.game.has_lost(defender));
+        assert!(host.game.life(defender) <= 0);
+    }
+}

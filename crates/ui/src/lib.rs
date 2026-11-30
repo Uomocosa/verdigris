@@ -1,0 +1,33 @@
+use gpui::{App, AppContext, Bounds, WindowBounds, WindowOptions, px, size};
+use gpui_platform::application;
+
+mod board_view;
+mod constants;
+mod engine_host;
+#[path = "../__methods__/mod.rs"]
+mod methods;
+mod snapshot;
+#[cfg(test)]
+mod testing;
+mod views;
+
+pub use board_view::BoardView;
+pub use constants::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};
+pub use engine_host::EngineHost;
+pub use snapshot::{BoardSnapshot, CardSnapshot, PlayerSnapshot};
+
+pub fn run() {
+    application().run(|cx: &mut App| {
+        let bounds = Bounds::centered(None, size(px(1280.0), px(800.0)), cx);
+        let engine = EngineHost::new_two_player();
+        let _window = cx.open_window(
+            WindowOptions {
+                window_bounds: Some(WindowBounds::Windowed(bounds)),
+                ..Default::default()
+            },
+            |_, cx| cx.new(|_| BoardView::from(engine)),
+        );
+        cx.activate(true);
+    });
+}
+// no test_usage necessary

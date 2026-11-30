@@ -9,3 +9,4 @@ description = "Multiplayer Bevy game for verdigris"
 workspace = true
 
 [dependencies]
+verdigris-ui = { path = "../ui" }

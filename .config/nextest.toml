@@ -1,0 +1,3 @@
+[profile.default]
+slow-timeout = "60s"
+default-filter = "not test(/_preview$/)"

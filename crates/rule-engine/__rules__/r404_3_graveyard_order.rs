@@ -153,7 +153,7 @@ mod tests {
 
         let graveyard = game.zone_entity(p2, GRAVEYARD).expect("p2 graveyard");
         let top_first = game.with_query::<&zones::ZoneContents, Vec<Entity>>(|contents| {
-            contents.get(graveyard).map(|cards| cards.iter().copied().collect()).unwrap_or_default()
+            contents.get(graveyard).map_or_default(|cards| cards.iter().copied().collect())
         });
         assert_eq!(
             top_first,

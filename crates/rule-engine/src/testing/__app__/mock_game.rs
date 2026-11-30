@@ -90,6 +90,8 @@ impl MockGame {
 
     #[must_use]
     pub fn priority_player(&self) -> Option<players::PlayerId> { self.priority().holder }
+
+    pub fn tick(&mut self) { self.app.update(); }
 }
 
 impl MockGame {
@@ -151,6 +153,9 @@ impl MockGame {
 
     #[must_use]
     pub fn last_rejection(&self) -> Option<&actions::Rejected> {}
+
+    #[must_use]
+    pub fn pending_choice(&self) -> Option<actions::Choice> {}
 
     pub fn play(
         &mut self,

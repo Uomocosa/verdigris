@@ -39,6 +39,7 @@ mod tests {
         let linter = VerdigrisLinter::from(ErrorFormat::Clippy);
         assert!(linter.rules.iter().any(|rule| rule.code().starts_with("LELE0")));
         assert!(linter.rules.iter().any(|rule| rule.code().starts_with("LELEBEVY")));
+        assert!(linter.rules.iter().any(|rule| rule.code().starts_with("LELEGPUI")));
         assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG001"));
         assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG002"));
         assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG003"));

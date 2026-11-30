@@ -6,19 +6,14 @@ use crate::zones;
 
 pub fn trigger_sources(game: &testing::MockGame) -> Vec<Entity> {
     let world = game.app.world();
-    world
-        .get::<zones::ZoneContents>(game.stack)
-        .map(|contents| {
-            contents
-                .iter()
-                .filter_map(|entity| {
-                    world
-                        .get::<stack::TriggeredAbilityOnStack>(*entity)
-                        .map(|ability| ability.source)
-                })
-                .collect()
-        })
-        .unwrap_or_default()
+    world.get::<zones::ZoneContents>(game.stack).map_or_default(|contents| {
+        contents
+            .iter()
+            .filter_map(|entity| {
+                world.get::<stack::TriggeredAbilityOnStack>(*entity).map(|ability| ability.source)
+            })
+            .collect()
+    })
 }
 
 #[cfg(test)]
