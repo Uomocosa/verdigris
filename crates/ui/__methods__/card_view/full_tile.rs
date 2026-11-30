@@ -25,7 +25,7 @@ pub fn full_tile(view: &views::CardView, image: Option<&Path>) -> AnyElement {
                 )
                 .into_any_element()
         },
-        |path| img(path).object_fit(ObjectFit::Fill).size_full().into_any_element(),
+        |path| img(path).object_fit(ObjectFit::Cover).size_full().into_any_element(),
     )
 }
 

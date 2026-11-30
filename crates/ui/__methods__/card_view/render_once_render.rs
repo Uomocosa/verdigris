@@ -1,18 +1,18 @@
 use std::path::PathBuf;
-use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt, App, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window, div, ease_in_out, px, rgb,
+    AnimationExt, App, InteractiveElement, IntoElement, ParentElement, SpringAnimation,
+    SpringConfig, StatefulInteractiveElement, Styled, Window, div, hsla, px, rgb,
 };
 
 use crate::views::{
     CARD_ASPECT, CARD_BACK_TINT, CARD_BORDER, CREATURE_TINT, CardFace, CardView, FIELD_BORDER,
     FIELD_TILE_HEIGHT, FIELD_TILE_WIDTH, HAND_CARD_HEIGHT, LAND_TINT, PILE_CARD_HEIGHT,
-    TAP_ANIMATION_MS, TAPPED_CARD_OPACITY, TAPPED_CARD_TILE_OFFSET,
+    TAPPED_ART_DARKEN, TAPPED_CARD_OPACITY, TAPPED_CARD_TILE_OFFSET,
 };
 
 const CARD_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/");
+const TAP_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
 
 pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
     let tint = if view.card.is_land {
@@ -44,6 +44,7 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         .flex_col()
         .rounded(px(8.0))
         .overflow_hidden()
+        .relative()
         .bg(tint)
         .child(content);
     if view.face == CardFace::Field {
@@ -56,19 +57,21 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         tile
     };
     let is_tapped = view.card.tapped;
-    let animation_id = format!("card-tap-{}-{is_tapped}", view.card.entity.to_bits());
-    tile.with_animation(
-        animation_id,
-        Animation::new(Duration::from_millis(TAP_ANIMATION_MS)).with_easing(ease_in_out),
-        move |tile, progress| {
-            if is_tapped {
-                tile.w(px((height - width).mul_add(progress, width)))
-                    .h(px((width - height).mul_add(progress, height)))
-                    .ml(px(TAPPED_CARD_TILE_OFFSET * progress))
-                    .opacity((1.0 - TAPPED_CARD_OPACITY).mul_add(-progress, 1.0))
-            } else {
-                tile.w(px(width)).h(px(height)).opacity(1.0)
-            }
+    let tap_target = if is_tapped { 1.0 } else { 0.0 };
+    tile.with_spring(
+        format!("card-tap-{}", view.card.entity.to_bits()),
+        SpringAnimation::new(TAP_SPRING).to(tap_target).from(tap_target),
+        move |tile, tap_progress| {
+            tile.w(px((height - width).mul_add(tap_progress, width)))
+                .h(px((width - height).mul_add(tap_progress, height)))
+                .ml(px(TAPPED_CARD_TILE_OFFSET * tap_progress))
+                .opacity((1.0 - TAPPED_CARD_OPACITY).mul_add(-tap_progress, 1.0))
+                .child(div().absolute().inset_0().bg(hsla(
+                    0.0,
+                    0.0,
+                    0.0,
+                    TAPPED_ART_DARKEN * tap_progress,
+                )))
         },
     )
 }

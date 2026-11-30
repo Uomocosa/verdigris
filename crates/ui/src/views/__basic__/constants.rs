@@ -35,11 +35,11 @@ pub const CARD_BACK_TINT: u32 = 0x001b_2a44;
 /// Horizontal offset applied to a tapped card tile.
 pub const TAPPED_CARD_TILE_OFFSET: f32 = 8.0;
 
-/// Opacity of a tapped card tile.
-pub const TAPPED_CARD_OPACITY: f32 = 0.5;
+/// Strength of the black overlay that darkens a tapped card's art.
+pub const TAPPED_ART_DARKEN: f32 = 0.45;
 
-/// Duration of the card tap animation in milliseconds.
-pub const TAP_ANIMATION_MS: u64 = 250;
+/// Opacity of a tapped card tile.
+pub const TAPPED_CARD_OPACITY: f32 = 0.75;
 
 /// Tint of a land card tile.
 pub const LAND_TINT: u32 = 0x002f_5a3c;
