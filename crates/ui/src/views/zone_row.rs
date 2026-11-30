@@ -23,11 +23,44 @@ impl RenderOnce for ZoneRow {
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
+    use gpui::{App, IntoElement as _};
+    use lele_preview_core::scene::Kind;
     use verdigris_rule_engine::zones;
 
     use crate::EngineHost;
+    use crate::testing;
+    use crate::testing::{PreviewElement, ZoneRowPreviewState};
 
     use super::ZoneRow;
+
+    #[test]
+    fn zone_row_ui_png_preview() {
+        let config = testing::preview_config(960, 540);
+        let elements = [
+            (
+                ZoneRowPreviewState::EmptyBattlefield,
+                "empty battlefield row",
+            ),
+            (ZoneRowPreviewState::PopulatedHand, "populated hand row"),
+        ]
+        .into_iter()
+        .map(|(state, label)| PreviewElement {
+            label: label.to_owned(),
+            build: Box::new(move |_cx: &mut App| {
+                let snapshot = testing::player_snapshot_for_preview(
+                    testing::PlayerAreaPreviewState::OpeningSeat,
+                );
+                let (label, cards) = match state {
+                    ZoneRowPreviewState::EmptyBattlefield => ("Battlefield", Vec::new()),
+                    ZoneRowPreviewState::PopulatedHand => ("Hand", snapshot.hand),
+                };
+                testing::zone_row_for_preview(label, cards).into_any_element()
+            }),
+        })
+        .collect();
+        let scene = testing::preview_scene("zone_row", Kind::Component, elements);
+        scene.run(&config).expect("zone row PNG previews");
+    }
 
     #[test]
     fn test_usage() {

@@ -19,7 +19,32 @@ impl RenderOnce for ActionBar {
 
 #[cfg(test)]
 mod tests {
+    use gpui::{App, IntoElement as _};
+    use lele_preview_core::scene::Kind;
+
+    use crate::testing;
+    use crate::testing::{ActionBarPreviewState, PreviewElement};
+
     use super::ActionBar;
+
+    #[test]
+    fn action_bar_ui_png_preview() {
+        let config = testing::preview_config(960, 540);
+        let elements = [
+            (ActionBarPreviewState::Enabled, "all enabled"),
+            (ActionBarPreviewState::Disabled, "all disabled"),
+        ]
+        .into_iter()
+        .map(|(state, label)| PreviewElement {
+            label: label.to_owned(),
+            build: Box::new(move |_cx: &mut App| {
+                testing::action_bar_for_preview(state).into_any_element()
+            }),
+        })
+        .collect();
+        let scene = testing::preview_scene("action_bar", Kind::Component, elements);
+        scene.run(&config).expect("action bar PNG previews");
+    }
 
     #[test]
     fn test_usage() {

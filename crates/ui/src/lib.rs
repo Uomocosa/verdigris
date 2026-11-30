@@ -7,6 +7,8 @@ mod engine_host;
 #[path = "../__methods__/mod.rs"]
 mod methods;
 mod snapshot;
+#[cfg(test)]
+mod testing;
 mod views;
 
 pub use board_view::BoardView;

@@ -14,3 +14,7 @@ bevy.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
 verdigris-rule-engine = { path = "../rule-engine", features = ["testing"] }
+
+[dev-dependencies]
+lele-gpui-preview.workspace = true
+lele-preview-core.workspace = true

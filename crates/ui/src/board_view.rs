@@ -105,7 +105,34 @@ impl BoardView {
 
 #[cfg(test)]
 mod tests {
+    use gpui::{App, AppContext as _, IntoElement as _};
+    use lele_preview_core::scene::Kind;
+
+    use crate::testing;
+    use crate::testing::{PreviewBoardState, PreviewElement};
     use crate::{BoardView, EngineHost};
+
+    #[test]
+    fn board_view_ui_png_preview() {
+        let config = testing::preview_config(1280, 800);
+        let elements = [
+            (PreviewBoardState::Opening, "opening board"),
+            (PreviewBoardState::CanAttack, "attack available"),
+            (PreviewBoardState::PendingDiscard, "pending discard"),
+            (PreviewBoardState::GameOver, "game over"),
+        ]
+        .into_iter()
+        .map(|(state, label)| PreviewElement {
+            label: label.to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let view: gpui::AnyView = cx.new(|_| testing::board_view_for_preview(state)).into();
+                view.into_any_element()
+            }),
+        })
+        .collect();
+        let scene = testing::preview_scene("board_view", Kind::App, elements);
+        scene.run(&config).expect("board view PNG previews");
+    }
 
     #[test]
     fn test_usage() {

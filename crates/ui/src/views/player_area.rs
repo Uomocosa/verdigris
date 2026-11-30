@@ -25,10 +25,37 @@ impl RenderOnce for PlayerArea {
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
+    use gpui::{App, IntoElement as _};
+    use lele_preview_core::scene::Kind;
 
     use crate::EngineHost;
+    use crate::testing;
+    use crate::testing::{PlayerAreaPreviewState, PreviewElement};
 
     use super::PlayerArea;
+
+    #[test]
+    fn player_area_ui_png_preview() {
+        let config = testing::preview_config(960, 540);
+        let elements = [
+            (PlayerAreaPreviewState::OpeningSeat, "opening seat"),
+            (
+                PlayerAreaPreviewState::DamagedSeatWithTappedCreature,
+                "damaged seat with tapped creature",
+            ),
+        ]
+        .into_iter()
+        .map(|(state, label)| PreviewElement {
+            label: label.to_owned(),
+            build: Box::new(move |_cx: &mut App| {
+                let snapshot = testing::player_snapshot_for_preview(state);
+                testing::player_area_for_preview(&snapshot).into_any_element()
+            }),
+        })
+        .collect();
+        let scene = testing::preview_scene("player_area", Kind::Component, elements);
+        scene.run(&config).expect("player area PNG previews");
+    }
 
     #[test]
     fn test_usage() {

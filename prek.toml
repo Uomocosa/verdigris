@@ -52,6 +52,16 @@ priority = "tests"
 stages = ["pre-push"]
 
 [[repos.hooks]]
+id = "previews"
+name = "just previews"
+language = "system"
+entry = "just previews"
+pass_filenames = false
+always_run = true
+priority = "tests"
+stages = ["pre-push"]
+
+[[repos.hooks]]
 id = "lele-config-guard"
 name = "lele.toml changes name the user request"
 language = "system"
