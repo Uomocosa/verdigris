@@ -44,7 +44,6 @@ mod tests {
         );
         assert_eq!(Exile::ID, rules::EventId("701.13a/exile"));
         assert_eq!(Exile::HOLDER, rules::ArgRef::Arg(Exile::OBJECT));
-        assert_eq!(Exile::restrictions(), Vec::new());
         assert_eq!(Exile::args(), &[Exile::OBJECT, Exile::CAUSE,]);
     }
 }

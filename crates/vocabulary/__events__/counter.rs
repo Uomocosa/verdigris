@@ -44,7 +44,6 @@ mod tests {
         );
         assert_eq!(Counter::ID, rules::EventId("701.6a/counter"));
         assert_eq!(Counter::HOLDER, rules::ArgRef::Arg(Counter::SPELL));
-        assert_eq!(Counter::restrictions(), Vec::new());
         assert_eq!(Counter::args(), &[Counter::SPELL, Counter::CAUSE,]);
     }
 }

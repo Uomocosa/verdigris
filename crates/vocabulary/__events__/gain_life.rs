@@ -42,7 +42,6 @@ mod tests {
         );
         assert_eq!(GainLife::ID, rules::EventId("119.3/gain-life"));
         assert_eq!(GainLife::HOLDER, rules::ArgRef::Arg(GainLife::PLAYER));
-        assert_eq!(GainLife::restrictions(), Vec::new());
         assert_eq!(GainLife::args(), &[GainLife::PLAYER, GainLife::AMOUNT,]);
     }
 }

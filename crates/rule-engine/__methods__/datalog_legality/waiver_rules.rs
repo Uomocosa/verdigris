@@ -118,6 +118,7 @@ mod tests {
     use vocabulary::rules::traits::event::Event;
 
     use super::waiver_rules;
+    use crate::legality;
     use crate::testing;
 
     #[test]
@@ -149,7 +150,7 @@ mod tests {
             );
             assert_eq!(next_hold, 0, "an unconditional waiver adds no holds rules");
             assert_eq!(
-                events::Attack::restrictions().len(),
+                legality::DatalogLegality::restrictions_for::<events::Attack>().len(),
                 4,
                 "Attack gained a restriction; this waiver may need another id"
             );

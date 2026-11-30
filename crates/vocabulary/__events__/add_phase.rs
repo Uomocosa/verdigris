@@ -46,7 +46,6 @@ mod tests {
         );
         assert_eq!(AddPhase::ID, rules::EventId("500.8/add-phase"));
         assert_eq!(AddPhase::HOLDER, rules::ArgRef::Arg(AddPhase::PLAYER));
-        assert_eq!(AddPhase::restrictions(), Vec::new());
         assert_eq!(event.phase, turns::Phase::Beginning);
         assert_eq!(AddPhase::args(), &[AddPhase::PLAYER]);
     }

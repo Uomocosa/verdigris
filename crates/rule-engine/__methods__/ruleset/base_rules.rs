@@ -50,7 +50,6 @@ pub fn base_rules<E: Event>() -> Vec<Rule> {
 #[cfg(test)]
 mod tests {
     use crate::events;
-    use vocabulary::rules::traits::event::Event;
 
     use super::base_rules;
 
@@ -60,8 +59,8 @@ mod tests {
         assert!(rules.iter().any(|rule| *rule.head.rel == "candidate"));
         assert_eq!(
             rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
-            events::Play::restrictions().len() + 1,
-            "one translated violates rule per restriction plus the card-side veto"
+            9,
+            "one translated violates rule per Play restriction plus the card-side veto"
         );
         assert_eq!(
             rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),

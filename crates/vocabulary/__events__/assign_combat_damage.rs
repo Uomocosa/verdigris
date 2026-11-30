@@ -1,4 +1,3 @@
-use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
@@ -20,16 +19,12 @@ pub struct AssignCombatDamage {
 impl Event for AssignCombatDamage {
     const ID: rules::EventId = rules::EventId("510.1c/assign-combat-damage");
     const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::SOURCE);
-
-    #[atomic_delegate(AssignCombatDamage, Event)]
-    fn restrictions() -> Vec<rules::Restriction> {}
 }
 
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
 
-    use crate::cards;
     use crate::rules;
     use crate::rules::traits::event::Event;
     use crate::rules::traits::event_args::EventArgs;
@@ -61,14 +56,6 @@ mod tests {
             AssignCombatDamage::HOLDER,
             rules::ArgRef::Arg(AssignCombatDamage::SOURCE)
         );
-        let restrictions = AssignCombatDamage::restrictions();
-        assert_eq!(restrictions.len(), 1);
-        assert_eq!(restrictions[0].id, super::ONLY_BLOCKERS);
-        assert_eq!(
-            restrictions[0].condition,
-            rules::points_to::<cards::Blocking>(AssignCombatDamage::SOURCE)
-                .of(AssignCombatDamage::TARGET)
-        );
         assert_eq!(
             AssignCombatDamage::args(),
             &[
@@ -82,8 +69,8 @@ mod tests {
     #[test]
     fn restriction_rule_numbers_occur_in_comprehensive_rules() {
         const RULES_TEXT: &str = include_str!("../../../docs/MagicCompRules-20250919.txt");
-        for restriction in AssignCombatDamage::restrictions() {
-            let id = restriction.id.to_string();
+        for id in [super::ONLY_BLOCKERS] {
+            let id = id.to_string();
             if id.starts_with("test/") || id.starts_with("statics/") || id.starts_with("glossary/")
             {
                 continue;
@@ -92,8 +79,7 @@ mod tests {
             assert!(
                 RULES_TEXT.lines().any(|line| line.starts_with(&format!("{rule_number} "))
                     || line.starts_with(&format!("{rule_number}."))),
-                "restriction {:?} rule number not found in Comprehensive Rules",
-                restriction.id,
+                "restriction {id:?} rule number not found in Comprehensive Rules",
             );
         }
     }

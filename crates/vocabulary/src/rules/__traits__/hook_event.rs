@@ -4,10 +4,6 @@ use crate::rules;
 pub trait HookEvent: Clone + Send + Sync + 'static {
     const ID: rules::EventId;
     fn card(&self) -> cards::CardId;
-    #[must_use]
-    fn restrictions() -> Vec<rules::Restriction> {
-        Vec::new()
-    }
 }
 
 #[cfg(test)]
@@ -28,6 +24,5 @@ mod tests {
             rules::EventId("103.6/opening-hand-action")
         );
         assert_eq!(hook.card(), card);
-        assert_eq!(events::OpeningHandAction::restrictions().len(), 1);
     }
 }

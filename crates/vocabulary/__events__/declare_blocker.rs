@@ -1,4 +1,3 @@
-use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
@@ -20,9 +19,6 @@ pub struct DeclareBlocker {
 impl Event for DeclareBlocker {
     const ID: rules::EventId = rules::EventId("509.1a/declare-blocker");
     const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::BLOCKER);
-
-    #[atomic_delegate(DeclareBlocker, Event)]
-    fn restrictions() -> Vec<rules::Restriction> {}
 }
 
 #[cfg(test)]
@@ -31,16 +27,12 @@ mod tests {
 
     use bevy::prelude::Entity;
 
-    use crate::cards;
     use crate::events;
     use crate::rules;
     use crate::rules::traits::event::Event;
     use crate::rules::traits::event_args::EventArgs;
 
-    use super::CONTROLS;
-    use super::CREATURE;
     use super::DeclareBlocker;
-    use super::UNTAPPED;
 
     #[test]
     fn test_usage() {
@@ -48,23 +40,6 @@ mod tests {
         assert_eq!(
             DeclareBlocker::HOLDER,
             rules::ArgRef::Arg(DeclareBlocker::BLOCKER)
-        );
-        let restrictions = DeclareBlocker::restrictions();
-        assert_eq!(restrictions.len(), 3);
-        assert_eq!(restrictions[0].id, CREATURE);
-        assert_eq!(
-            restrictions[0].condition,
-            rules::has::<cards::Creature>().of(DeclareBlocker::BLOCKER)
-        );
-        assert_eq!(restrictions[1].id, CONTROLS);
-        assert_eq!(
-            restrictions[1].condition,
-            rules::has::<cards::OnBattlefield>().of(DeclareBlocker::BLOCKER)
-        );
-        assert_eq!(restrictions[2].id, UNTAPPED);
-        assert_eq!(
-            restrictions[2].condition,
-            (!rules::has::<cards::Tapped>()).of(DeclareBlocker::BLOCKER)
         );
         let event = DeclareBlocker {
             blocker: Entity::PLACEHOLDER,
@@ -83,16 +58,16 @@ mod tests {
     #[test]
     fn restriction_ids_are_unique_across_declare_rules() {
         let mut seen = HashSet::new();
-        for restriction in DeclareBlocker::restrictions()
-            .into_iter()
-            .chain(events::DeclareAttackers::restrictions())
-            .chain(events::Attack::restrictions())
-        {
-            assert!(
-                seen.insert(restriction.id),
-                "duplicate restriction id: {:?}",
-                restriction.id
-            );
+        for id in [
+            super::CREATURE,
+            super::CONTROLS,
+            super::UNTAPPED,
+            events::attack::CREATURE,
+            events::attack::CONTROLS,
+            events::attack::UNTAPPED,
+            events::attack::SUMMONING_SICK,
+        ] {
+            assert!(seen.insert(id), "duplicate restriction id: {id:?}");
         }
     }
 }

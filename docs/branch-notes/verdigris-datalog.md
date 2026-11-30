@@ -58,15 +58,43 @@
   Sacrifice and `Hooked<OpeningHandAction>` arms, new `hook_restrictions_for::<E: HookEvent>()`
   serves `OpeningHandAction` (also repointed in `rule_registry::engine`), and the three
   `translatable_restriction` tests read through the lookups asserting lookup == vocabulary copy.
+- `Event::restrictions()` / `HookEvent::restrictions()` are gone, with every vocabulary body,
+  shell and forwarder: the default methods in `__traits__/event.rs` and `__traits__/hook_event.rs`,
+  the `Hooked<E>` forwarder, the `#[atomic_delegate]` shells in the 8 `__events__` files, the
+  inline `Sacrifice` body, and the 7 `__methods__/` body dirs (attack, play, cast,
+  declare_blocker, deal_damage, assign_combat_damage, opening_hand_action). `restrictions_for`
+  falls back to an empty vec for events without CR restrictions (verified: Attack, Play, Cast,
+  DeclareBlocker, DealDamage, Sacrifice, AssignCombatDamage and Hooked OpeningHandAction all had
+  arms before deletion). Fake restrictions moved into `restrictions_for` as
+  `#[cfg(any(test, feature = "testing"))]` arms for the TestRule/AbsoluteRule/RestrictedRule IDs
+  (TestStep is empty by default); `__methods__/{test_rule,absolute_rule}` deleted. Vocabulary tests
+  that asserted bodies now assert IDs/args only; the rule-number tests iterate the literal
+  `RestrictionId` consts; the declare-rules uniqueness test lists the literal Attack/DeclareBlocker
+  ids. Rule-engine tests that compared lookup == vocabulary copy now pin literal expected values.
 
 ### Touched outside the home area
 
 - `75550ce3` changed `crates/rule-engine/__methods__/ruleset/{base_rules,program_for,program_for_all}.rs`
   to source base rules from `restrictions_for::<E>()`; the attack migration needed it.
+- This change deletes vocabulary bodies/shells/traits in `crates/vocabulary/{__events__/**,
+  __methods__/{attack,play,cast,declare_blocker,deal_damage,assign_combat_damage,opening_hand_action}/**,
+  __methods__/mod.rs, src/rules/{__traits__/{event,hook_event}.rs,hooked.rs}}` and rewrites the
+  `test_usage`/rule-number tests in the 8 `__events__` files plus every other event test that
+  asserted `restrictions()`: `ability_context, add_phase, add_turn, become_target,
+  begin_the_game_on_the_battlefield, counter, create, declare_attackers, declare_blockers,
+  destroy, discard, draw, draw_from_empty_library, enter_the_battlefield, exile, gain_life,
+  join_combat_damage_step, lose_game, lose_life, lose_unspent_mana, mill, put_counters,
+  put_into_graveyard, regenerate, regeneration_applied, remove_counters, tap, untap, win_game`.
+  `RestrictionId` consts and all syntax types are untouched.
 
 ### Heads-up for other branches
 
-- `Event::restrictions()` will be removed — use `legality::DatalogLegality::restrictions_for::<E>()`.
+- `Event::restrictions()` / `HookEvent::restrictions()` are gone — use
+  `legality::DatalogLegality::restrictions_for` / `hook_restrictions_for`.
+- `lele.toml` `methods_layout` exemptions at `lele.toml:143-173` now name deleted dirs
+  (`crates/vocabulary/__methods__/{assign_combat_damage,attack,cast,deal_damage,
+  declare_blocker,opening_hand_action,play}`); the file was NOT edited (locked config) —
+  user decision needed on whether to drop them. `just lint` is still green.
 - 510.1c only-blockers translates to Datalog: new `r510_1c_assign_combat_damage` served by
   `restrictions_for::<AssignCombatDamage>()`; `blocking(Blocker, Attacker)` fact projected from
   `cards::Blocking` via new `blocking_facts`; new `translate_points_to_subject` handles

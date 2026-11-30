@@ -19,7 +19,6 @@ impl Event for DeclareBlockers {
 mod tests {
     use bevy::prelude::Entity;
 
-    use crate::events;
     use crate::rules;
     use crate::rules::traits::event::Event;
     use crate::rules::traits::event_args::EventArgs;
@@ -36,10 +35,6 @@ mod tests {
             DeclareBlockers::HOLDER,
             rules::ArgRef::Arg(DeclareBlockers::BLOCKERS)
         );
-        assert_eq!(
-            DeclareBlockers::restrictions(),
-            Vec::<rules::Restriction>::new(),
-        );
         assert_eq!(DeclareBlockers::args(), &[DeclareBlockers::BLOCKERS]);
         let blockers = vec![Entity::PLACEHOLDER];
         let event = DeclareBlockers {
@@ -48,11 +43,6 @@ mod tests {
         assert_eq!(
             event.arg(DeclareBlockers::BLOCKERS),
             Some(rules::ArgValue::Entities(blockers))
-        );
-        assert_eq!(
-            events::DeclareAttackers::restrictions().len(),
-            0,
-            "both declaration events have no built-in restrictions",
         );
     }
 }

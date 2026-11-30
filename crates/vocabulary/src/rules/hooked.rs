@@ -24,7 +24,6 @@ impl<E: HookEvent> Hooked<E> {
 impl<E: HookEvent> rules::traits::event::Event for Hooked<E> {
     const ID: rules::EventId = E::ID;
     const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::CARD);
-    fn restrictions() -> Vec<rules::Restriction> { E::restrictions() }
 }
 
 impl<E: HookEvent> Hooked<E> {
@@ -49,7 +48,6 @@ mod tests {
     use crate::rules;
     use crate::rules::traits::event::Event;
     use crate::rules::traits::event_args::EventArgs;
-    use crate::rules::traits::hook_event::HookEvent;
 
     use super::Hooked;
 
@@ -91,10 +89,6 @@ mod tests {
         assert_eq!(
             Hooked::<events::OpeningHandAction>::HOLDER,
             rules::ArgRef::Arg(Hooked::<events::OpeningHandAction>::CARD)
-        );
-        assert_eq!(
-            Hooked::<events::OpeningHandAction>::restrictions(),
-            events::OpeningHandAction::restrictions()
         );
     }
 }

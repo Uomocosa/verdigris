@@ -28,6 +28,7 @@ pub fn translatable_restriction<E: Event>(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
+    use crate::HAND;
     use crate::cards;
     use crate::events;
     use crate::legality;
@@ -43,7 +44,6 @@ mod tests {
     use super::translatable_restriction;
     use crate::testing;
     use vocabulary::rules::traits::event::Event;
-    use vocabulary::rules::traits::hook_event::HookEvent;
 
     #[test]
     fn test_usage() {
@@ -169,9 +169,12 @@ mod tests {
             legality::DatalogLegality::candidate_for::<events::AssignCombatDamage>().head;
         let through_lookup =
             legality::DatalogLegality::restrictions_for::<events::AssignCombatDamage>();
-        let vocabulary_copy = events::AssignCombatDamage::restrictions();
-        assert_eq!(through_lookup.len(), vocabulary_copy.len());
-        for (left, right) in through_lookup.iter().zip(vocabulary_copy.iter()) {
+        let expected = [events::assign_combat_damage::ONLY_BLOCKERS.restriction(
+            rules::points_to::<cards::Blocking>(events::AssignCombatDamage::SOURCE)
+                .of(events::AssignCombatDamage::TARGET),
+        )];
+        assert_eq!(through_lookup.len(), expected.len());
+        for (left, right) in through_lookup.iter().zip(expected.iter()) {
             assert_eq!(left.id, right.id);
             assert_eq!(left.condition, right.condition);
             assert_eq!(left.unwaivable, right.unwaivable);
@@ -267,9 +270,10 @@ mod tests {
         let deal_holder = rules::ArgRef::Arg(events::DealDamage::RECIPIENT);
         let deal_candidate = legality::DatalogLegality::candidate_for::<events::DealDamage>().head;
         let through_lookup = legality::DatalogLegality::restrictions_for::<events::DealDamage>();
-        let vocabulary_copy = events::DealDamage::restrictions();
-        assert_eq!(through_lookup.len(), vocabulary_copy.len());
-        for (left, right) in through_lookup.iter().zip(vocabulary_copy.iter()) {
+        let expected = [events::deal_damage::NONZERO_DAMAGE
+            .restriction(events::DealDamage::AMOUNT.is(rules::Value(1).or_more()))];
+        assert_eq!(through_lookup.len(), expected.len());
+        for (left, right) in through_lookup.iter().zip(expected.iter()) {
             assert_eq!(left.id, right.id);
             assert_eq!(left.condition, right.condition);
             assert_eq!(left.unwaivable, right.unwaivable);
@@ -299,9 +303,10 @@ mod tests {
         let sacrifice_candidate =
             legality::DatalogLegality::candidate_for::<events::Sacrifice>().head;
         let through_lookup = legality::DatalogLegality::restrictions_for::<events::Sacrifice>();
-        let vocabulary_copy = events::Sacrifice::restrictions();
-        assert_eq!(through_lookup.len(), vocabulary_copy.len());
-        for (left, right) in through_lookup.iter().zip(vocabulary_copy.iter()) {
+        let expected = [events::sacrifice::NOT_A_PERMANENT
+            .restriction(rules::has::<cards::OnBattlefield>().of(events::Sacrifice::PERMANENT))];
+        assert_eq!(through_lookup.len(), expected.len());
+        for (left, right) in through_lookup.iter().zip(expected.iter()) {
             assert_eq!(left.id, right.id);
             assert_eq!(left.condition, right.condition);
             assert_eq!(left.unwaivable, right.unwaivable);
@@ -336,9 +341,12 @@ mod tests {
                 .head;
         let through_lookup =
             legality::DatalogLegality::hook_restrictions_for::<events::OpeningHandAction>();
-        let vocabulary_copy = events::OpeningHandAction::restrictions();
-        assert_eq!(through_lookup.len(), vocabulary_copy.len());
-        for (left, right) in through_lookup.iter().zip(vocabulary_copy.iter()) {
+        let expected = [events::opening_hand_action::FROM_OPENING_HAND.restriction(
+            rules::in_zone(HAND, rules::Hooked::<events::OpeningHandAction>::PLAYER)
+                .of(rules::Hooked::<events::OpeningHandAction>::CARD),
+        )];
+        assert_eq!(through_lookup.len(), expected.len());
+        for (left, right) in through_lookup.iter().zip(expected.iter()) {
             assert_eq!(left.id, right.id);
             assert_eq!(left.condition, right.condition);
             assert_eq!(left.unwaivable, right.unwaivable);

@@ -41,7 +41,6 @@ mod tests {
         );
         assert_eq!(LoseGame::ID, rules::EventId("104.3/lose-game"));
         assert_eq!(LoseGame::HOLDER, rules::ArgRef::Arg(LoseGame::PLAYER));
-        assert_eq!(LoseGame::restrictions(), Vec::new());
         assert_eq!(LoseGame::args(), &[LoseGame::PLAYER]);
     }
 }

@@ -41,7 +41,6 @@ mod tests {
             AbilityContext::HOLDER,
             rules::ArgRef::Arg(AbilityContext::SPELL_OR_ABILITY)
         );
-        assert_eq!(AbilityContext::restrictions(), Vec::new());
         assert_eq!(AbilityContext::args(), &[AbilityContext::SPELL_OR_ABILITY]);
     }
 }

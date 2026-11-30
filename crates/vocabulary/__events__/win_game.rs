@@ -41,7 +41,6 @@ mod tests {
         );
         assert_eq!(WinGame::ID, rules::EventId("104.2/win-game"));
         assert_eq!(WinGame::HOLDER, rules::ArgRef::Arg(WinGame::PLAYER));
-        assert_eq!(WinGame::restrictions(), Vec::new());
         assert_eq!(WinGame::args(), &[WinGame::PLAYER]);
     }
 }

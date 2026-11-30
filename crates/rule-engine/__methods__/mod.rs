@@ -1,5 +1,3 @@
-#[cfg(feature = "testing")]
-pub mod absolute_rule;
 pub mod action;
 pub mod attempt;
 pub mod candidate;
@@ -42,7 +40,5 @@ pub mod targeting;
 pub mod test_card;
 #[cfg(feature = "testing")]
 pub mod test_player_actions;
-#[cfg(feature = "testing")]
-pub mod test_rule;
 pub mod turn_state;
 pub mod zone_lookup;

@@ -45,7 +45,6 @@ mod tests {
         );
         assert_eq!(AddTurn::ID, rules::EventId("500.7/add-turn"));
         assert_eq!(AddTurn::HOLDER, rules::ArgRef::Arg(AddTurn::PLAYER));
-        assert_eq!(AddTurn::restrictions(), Vec::new());
         assert_eq!(event.cause, rules::EventId("608.2/resolve"));
         assert_eq!(AddTurn::args(), &[AddTurn::PLAYER, AddTurn::CAUSE]);
     }

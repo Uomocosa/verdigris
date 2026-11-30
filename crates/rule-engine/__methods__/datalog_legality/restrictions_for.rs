@@ -1,9 +1,13 @@
 use vocabulary::rules::traits::event::Event;
 use vocabulary::rules::traits::hook_event::HookEvent;
 
+#[cfg(any(test, feature = "testing"))]
+use crate::cards;
 use crate::events;
 use crate::legality_rules;
 use crate::rules;
+#[cfg(any(test, feature = "testing"))]
+use crate::testing;
 
 pub fn restrictions_for<E: Event>() -> Vec<rules::Restriction> {
     if E::ID == events::Attack::ID {
@@ -33,13 +37,30 @@ pub fn restrictions_for<E: Event>() -> Vec<rules::Restriction> {
     if E::ID == events::OpeningHandAction::ID {
         return legality_rules::r103_6_opening_hand_action::r103_6_opening_hand_action();
     }
-    E::restrictions()
+    #[cfg(any(test, feature = "testing"))]
+    if E::ID == testing::TestRule::ID {
+        return vec![
+            testing::UNTAPPED
+                .restriction((!rules::has::<cards::Tapped>()).of(testing::TestRule::ATTACKER)),
+        ];
+    }
+    #[cfg(any(test, feature = "testing"))]
+    if E::ID == testing::AbsoluteRule::ID {
+        return vec![
+            testing::UNTAPPED
+                .restriction((!rules::has::<cards::Tapped>()).of(testing::AbsoluteRule::ATTACKER))
+                .unwaivable(),
+        ];
+    }
+    #[cfg(any(test, feature = "testing"))]
+    if E::ID == testing::RestrictedRule::ID {
+        return vec![testing::UNTAPPED.restriction(rules::always())];
+    }
+    Vec::new()
 }
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::rules::traits::event::Event;
-
     use crate::events;
 
     use super::restrictions_for;
@@ -78,8 +99,8 @@ mod tests {
         assert_eq!(blocker[2].id, events::declare_blocker::UNTAPPED);
         assert_eq!(
             restrictions_for::<events::BecomeTarget>(),
-            events::BecomeTarget::restrictions(),
-            "events without a migrated rule fall back to the vocabulary body"
+            Vec::new(),
+            "events without a CR restriction return no restrictions"
         );
     }
 }

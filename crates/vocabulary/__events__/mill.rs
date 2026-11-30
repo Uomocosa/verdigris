@@ -52,7 +52,6 @@ mod tests {
         );
         assert_eq!(Mill::ID, rules::EventId("701.17a/mill"));
         assert_eq!(Mill::HOLDER, rules::ArgRef::Arg(Mill::PLAYER));
-        assert_eq!(Mill::restrictions(), Vec::new());
         assert_eq!(Mill::args(), &[Mill::PLAYER, Mill::AMOUNT, Mill::CAUSE,]);
     }
 }

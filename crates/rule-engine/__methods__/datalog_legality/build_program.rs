@@ -126,7 +126,7 @@ mod tests {
                 "one violates rule per restriction plus the card-side veto"
             );
             assert_eq!(
-                events::Play::restrictions().len(),
+                legality::DatalogLegality::restrictions_for::<events::Play>().len(),
                 8,
                 "Play gained a restriction; the program must cover it"
             );
@@ -185,10 +185,16 @@ mod tests {
                     written.insert(*id);
                 }
             }
-            let expected: BTreeSet<&str> = events::Play::restrictions()
-                .iter()
-                .map(|restriction| restriction.id.card)
-                .collect();
+            let expected: BTreeSet<&str> = BTreeSet::from([
+                events::play::PRIORITY.card,
+                events::play::LAND_CARD.card,
+                events::play::FROM_HAND.card,
+                events::play::MAIN_PHASE.card,
+                events::play::EMPTY_STACK.card,
+                events::play::OWNS.card,
+                events::play::OWN_TURN.card,
+                events::play::LAND_PLAYS.card,
+            ]);
             assert_eq!(written, expected);
         })
         .unwrap();
@@ -281,10 +287,13 @@ mod tests {
                     written.insert(*id);
                 }
             }
-            let expected: BTreeSet<&str> = events::Cast::restrictions()
-                .iter()
-                .map(|restriction| restriction.id.card)
-                .collect();
+            let expected: BTreeSet<&str> = BTreeSet::from([
+                events::cast::PRIORITY.card,
+                events::cast::FROM_HAND.card,
+                events::cast::OWNS.card,
+                events::cast::NOT_A_LAND.card,
+                events::cast::TIMING.card,
+            ]);
             assert_eq!(written, expected);
         })
         .unwrap();
@@ -317,7 +326,7 @@ mod tests {
             };
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
-                events::Attack::restrictions().len(),
+                legality::DatalogLegality::restrictions_for::<events::Attack>().len(),
                 4,
                 "Attack gained a restriction; the program must cover it"
             );
@@ -389,10 +398,12 @@ mod tests {
                     written.insert(*id);
                 }
             }
-            let expected: BTreeSet<&str> = events::Attack::restrictions()
-                .iter()
-                .map(|restriction| restriction.id.card)
-                .collect();
+            let expected: BTreeSet<&str> = BTreeSet::from([
+                events::attack::CREATURE.card,
+                events::attack::CONTROLS.card,
+                events::attack::UNTAPPED.card,
+                events::attack::SUMMONING_SICK.card,
+            ]);
             assert_eq!(written, expected);
         })
         .unwrap();
@@ -524,10 +535,11 @@ mod tests {
                     written.insert(*id);
                 }
             }
-            let expected: BTreeSet<&str> = events::DeclareBlocker::restrictions()
-                .iter()
-                .map(|restriction| restriction.id.card)
-                .collect();
+            let expected: BTreeSet<&str> = BTreeSet::from([
+                events::declare_blocker::CREATURE.card,
+                events::declare_blocker::CONTROLS.card,
+                events::declare_blocker::UNTAPPED.card,
+            ]);
             assert_eq!(written, expected);
         })
         .unwrap();
@@ -581,10 +593,7 @@ mod tests {
                     written.insert(*id);
                 }
             }
-            let expected: BTreeSet<&str> = events::Discard::restrictions()
-                .iter()
-                .map(|restriction| restriction.id.card)
-                .collect();
+            let expected: BTreeSet<&str> = BTreeSet::new();
             assert_eq!(
                 written, expected,
                 "Discard has no base restrictions, only card-side vetoes"
@@ -620,10 +629,7 @@ mod tests {
                     written.insert(*id);
                 }
             }
-            let expected: BTreeSet<&str> = events::BecomeTarget::restrictions()
-                .iter()
-                .map(|restriction| restriction.id.card)
-                .collect();
+            let expected: BTreeSet<&str> = BTreeSet::new();
             assert_eq!(
                 written, expected,
                 "BecomeTarget has no base restrictions, only card-side vetoes"

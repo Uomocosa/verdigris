@@ -7,10 +7,6 @@ pub trait Event: EventArgs + Clone + Send + Sync + 'static {
     const ID: rules::EventId;
     const HOLDER: rules::ArgRef;
     #[must_use]
-    fn restrictions() -> Vec<rules::Restriction> {
-        Vec::new()
-    }
-    #[must_use]
     fn affected(&self) -> Vec<Entity> {
         Self::args()
             .iter()

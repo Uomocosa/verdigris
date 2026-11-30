@@ -59,7 +59,6 @@ mod tests {
             RemoveCounters::HOLDER,
             rules::ArgRef::Arg(RemoveCounters::RECIPIENT)
         );
-        assert_eq!(RemoveCounters::restrictions(), Vec::new());
         assert_eq!(
             RemoveCounters::args(),
             &[

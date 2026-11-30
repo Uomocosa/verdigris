@@ -74,7 +74,6 @@ pub fn registry_base<E: Event>() -> Vec<Rule> {
 #[cfg(test)]
 mod tests {
     use crate::events;
-    use vocabulary::rules::traits::event::Event;
 
     use super::registry_base;
 
@@ -115,7 +114,7 @@ mod tests {
         let become_target = registry_base::<events::BecomeTarget>();
         assert_eq!(
             become_target.iter().filter(|rule| *rule.head.rel == "violates").count(),
-            events::BecomeTarget::restrictions().len(),
+            0,
             "BecomeTarget has no base restrictions, only the player-target candidate rule"
         );
         assert!(
@@ -125,7 +124,7 @@ mod tests {
         let discard = registry_base::<events::Discard>();
         assert_eq!(
             discard.iter().filter(|rule| *rule.head.rel == "violates").count(),
-            events::Discard::restrictions().len(),
+            0,
             "Discard has no base restrictions, only the player-source candidate rule"
         );
         assert!(
