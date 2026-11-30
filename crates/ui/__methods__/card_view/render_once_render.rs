@@ -1,8 +1,9 @@
 use std::path::PathBuf;
 
 use gpui::{
-    AnimationExt, App, InteractiveElement, IntoElement, ParentElement, SpringAnimation,
-    SpringConfig, StatefulInteractiveElement, Styled, Window, div, hsla, px, rgb,
+    AnimationExt, App, InteractiveElement, IntoElement, ObjectFit, ParentElement, SpringAnimation,
+    SpringConfig, StatefulInteractiveElement, Styled, StyledImage as _, Window, div, hsla, img, px,
+    rgb,
 };
 
 use crate::views::{
@@ -13,6 +14,7 @@ use crate::views::{
 };
 
 const CARD_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/");
+const CARD_BACK_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/card_back.jpg");
 const TAP_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
 
 pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
@@ -37,12 +39,27 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         .image_suffix()
         .map(|suffix| PathBuf::from(format!("{CARD_ASSET_DIR}{snake_name}{suffix}")));
     let image = image_path.as_ref().filter(|path| path.exists()).map(PathBuf::as_path);
+    let back_image = std::path::Path::new(CARD_BACK_PATH);
+    let back_image = back_image.exists().then_some(back_image);
     let content = match view.face {
         CardFace::Full | CardFace::Pile => view.full_tile(image, corner_radius),
         CardFace::Field => view.field_tile(image, corner_radius),
-        CardFace::Back => {
-            div().size_full().rounded(px(corner_radius)).bg(rgb(CARD_BACK_TINT)).into_any_element()
-        }
+        CardFace::Back => back_image.map_or_else(
+            || {
+                div()
+                    .size_full()
+                    .rounded(px(corner_radius))
+                    .bg(rgb(CARD_BACK_TINT))
+                    .into_any_element()
+            },
+            |path| {
+                img(path)
+                    .object_fit(ObjectFit::Cover)
+                    .size_full()
+                    .rounded(px(corner_radius))
+                    .into_any_element()
+            },
+        ),
     };
 
     let mut tile = div()

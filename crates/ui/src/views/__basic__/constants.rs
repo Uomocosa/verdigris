@@ -9,9 +9,9 @@ pub const CARD_CORNER_RATIO: f32 = 3.0 / 63.0;
 /// Height of a full card in a hand.
 pub const HAND_CARD_HEIGHT: f32 = 168.0;
 
-/// Height of a pile card (library backs, graveyard top): a real 63:88 card
-/// scaled down so a seat header stays thin.
-pub const PILE_CARD_HEIGHT: f32 = 88.0;
+/// Height of a pile card (library backs, graveyard top): the same real 63:88
+/// size as a hand card so a pile reads as a deck.
+pub const PILE_CARD_HEIGHT: f32 = HAND_CARD_HEIGHT;
 
 /// Width of a pile card, derived from the 63:88 ratio.
 pub const PILE_CARD_WIDTH: f32 = PILE_CARD_HEIGHT * 63.0 / 88.0;
@@ -21,6 +21,18 @@ pub const HIDDEN_HAND_CARD_HEIGHT: f32 = 56.0;
 
 /// Horizontal stride between face-down cards in the hidden hand strip.
 pub const HIDDEN_HAND_STRIDE: f32 = 14.0;
+
+/// Down-right offset in px between stacked pile layers.
+pub const PILE_STACK_OFFSET: f32 = 5.0;
+
+/// Underlayer count for a small pile (2-5 cards).
+pub const PILE_STACK_SMALL: usize = 2;
+
+/// Underlayer count for a medium pile (6-15 cards).
+pub const PILE_STACK_MEDIUM: usize = 3;
+
+/// Underlayer count for a large pile (16+ cards, capped).
+pub const PILE_STACK_LARGE: usize = 4;
 
 /// Width of the artwork on a battlefield card.
 pub const FIELD_ART_WIDTH: f32 = 100.0;

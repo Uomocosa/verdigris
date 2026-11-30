@@ -9,6 +9,7 @@ pub fn preview_config(width: u32, height: u32) -> Config {
         width,
         height,
         warmup_frames: 8,
+        lead_in_frames: 4,
         ..Config::default()
     }
 }

@@ -77,17 +77,29 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
                 cx.notify();
             }
         });
-        div().flex().flex_col().gap(px(4.0)).child(battlefield_row).child(
-            div()
-                .flex()
-                .flex_row()
-                .items_center()
-                .gap_2()
-                .child(life_badge)
-                .child(library)
-                .child(graveyard)
-                .child(hand_fan),
-        )
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(4.0))
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_2()
+                    .child(life_badge)
+                    .child(battlefield_row),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_2()
+                    .child(library)
+                    .child(graveyard)
+                    .child(hand_fan),
+            )
     }
 }
 

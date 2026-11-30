@@ -1,7 +1,13 @@
 use atomic_delegate_macros::atomic_delegates;
-use gpui::{AnyElement, App, IntoElement, RenderOnce, Window};
+use gpui::{
+    AnyElement, App, IntoElement, ObjectFit, RenderOnce, Styled, StyledImage as _, Window, div,
+    img, px, rgb,
+};
 
 use crate::CardSnapshot;
+use crate::views;
+
+const CARD_BACK_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/card_back.jpg");
 
 #[derive(IntoElement)]
 pub struct CountStack {
@@ -18,6 +24,24 @@ impl RenderOnce for CountStack {
 #[atomic_delegates]
 impl CountStack {
     pub(crate) fn count_badge(&self) -> AnyElement {}
+}
+
+impl CountStack {
+    pub(crate) fn back_layer(corner_radius: f32) -> AnyElement {
+        if std::path::Path::new(CARD_BACK_PATH).exists() {
+            img(std::path::Path::new(CARD_BACK_PATH))
+                .object_fit(ObjectFit::Cover)
+                .size_full()
+                .rounded(px(corner_radius))
+                .into_any_element()
+        } else {
+            div()
+                .size_full()
+                .rounded(px(corner_radius))
+                .bg(rgb(views::CARD_BACK_TINT))
+                .into_any_element()
+        }
+    }
 }
 
 #[cfg(test)]
