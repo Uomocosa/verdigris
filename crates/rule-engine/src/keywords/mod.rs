@@ -1,7 +1,7 @@
 pub use vocabulary::keywords::{
-    EnchantFilter, KeywordId, deathtouch, defender, double_strike, enchant, first_strike, flash,
-    flying, haste, hexproof, indestructible, infect, lifelink, reach, shadow, shroud, trample,
-    vigilance, wither,
+    ALL, EnchantFilter, KeywordId, deathtouch, defender, double_strike, enchant, first_strike,
+    flash, flying, haste, hexproof, indestructible, infect, lifelink, reach, shadow, shroud,
+    trample, vigilance, wither,
 };
 
 mod keyword;

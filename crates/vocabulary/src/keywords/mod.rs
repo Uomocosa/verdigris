@@ -1,6 +1,7 @@
 #[path = "__basic__/mod.rs"]
 mod basic;
 
+pub use basic::all::ALL;
 pub use basic::card_text::{
     deathtouch, defender, double_strike, enchant, first_strike, flash, flying, haste, hexproof,
     indestructible, infect, lifelink, reach, shadow, shroud, trample, vigilance, wither,
