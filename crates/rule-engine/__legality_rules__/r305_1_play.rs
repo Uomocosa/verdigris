@@ -1,29 +1,56 @@
+use crate::HAND as HAND_ZONE;
+use crate::cards;
+use crate::events;
+use crate::rules;
+
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_candidate;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_card_type;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_in_zone;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_object;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_owner;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_player;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_priority;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_stack_empty;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_step;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_violates;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_waived;
+#[cfg(test)]
 use frogmyr::rules;
+#[cfg(test)]
 use vocabulary::rules::traits::event::Event;
 
-use crate::events;
-use crate::legality::relations::__frogmyr_relation_candidate;
-use crate::legality::relations::__frogmyr_relation_card_type;
-use crate::legality::relations::__frogmyr_relation_in_zone;
-use crate::legality::relations::__frogmyr_relation_object;
-use crate::legality::relations::__frogmyr_relation_owner;
-use crate::legality::relations::__frogmyr_relation_player;
-use crate::legality::relations::__frogmyr_relation_priority;
-use crate::legality::relations::__frogmyr_relation_stack_empty;
-use crate::legality::relations::__frogmyr_relation_step;
-use crate::legality::relations::__frogmyr_relation_violates;
-use crate::legality::relations::__frogmyr_relation_waived;
-
+#[cfg(test)]
 const PLAY: &str = events::Play::ID.0;
+#[cfg(test)]
 const PRIORITY: &str = events::play::PRIORITY.card;
+#[cfg(test)]
 const LAND_CARD: &str = events::play::LAND_CARD.card;
+#[cfg(test)]
 const FROM_HAND: &str = events::play::FROM_HAND.card;
+#[cfg(test)]
 const MAIN_PHASE: &str = events::play::MAIN_PHASE.card;
+#[cfg(test)]
 const EMPTY_STACK: &str = events::play::EMPTY_STACK.card;
+#[cfg(test)]
 const OWNS: &str = events::play::OWNS.card;
+#[cfg(test)]
 const LAND: &str = "Land";
+#[cfg(test)]
 const HAND: &str = "Hand";
+#[cfg(test)]
 const PRECOMBAT_MAIN: &str = "PrecombatMain";
+#[cfg(test)]
 const POSTCOMBAT_MAIN: &str = "PostcombatMain";
 
 /// 305.1. A player who has priority may play a land card from their hand during a main
@@ -31,7 +58,30 @@ const POSTCOMBAT_MAIN: &str = "PostcombatMain";
 /// use the stack (see rule 116). Rather, the player simply puts the land onto the battlefield.
 /// Since the land doesn’t go on the stack, it is never a spell, and players can’t respond to it
 /// with instants or activated abilities.
-pub fn r305_1_play() -> Vec<frogmyr::Rule> {
+///
+/// # Notes
+///
+/// The `OWNS` restriction (`owner(C, P)`) is not in the 305.1 text quoted above, which says
+/// only “a player … may play a land card from their hand”: a card in a player’s hand is not
+/// necessarily owned by that player. The restriction is kept for parity with the vocabulary
+/// copy and recorded here for a later decision.
+pub fn r305_1_play() -> Vec<rules::Restriction> {
+    vec![
+        events::play::PRIORITY.restriction(rules::has_priority(events::Play::PLAYER)),
+        events::play::LAND_CARD
+            .restriction(rules::card_type(cards::CardType::Land).of(events::Play::CARD)),
+        events::play::FROM_HAND
+            .restriction(rules::in_zone(HAND_ZONE, events::Play::PLAYER).of(events::Play::CARD)),
+        events::play::MAIN_PHASE.restriction(rules::main_phase()),
+        events::play::EMPTY_STACK.restriction(rules::stack_empty()),
+        events::play::OWNS.restriction(
+            rules::points_to::<cards::Owner>(events::Play::PLAYER).of(events::Play::CARD),
+        ),
+    ]
+}
+
+#[cfg(test)]
+pub fn expected() -> Vec<frogmyr::Rule> {
     rules![
         candidate(PLAY, C, P) <- object(C), player(P);
         violates(PLAY, C, P, PRIORITY) <- candidate(PLAY, C, P), !priority(P), !waived(PLAY, C, P, PRIORITY);

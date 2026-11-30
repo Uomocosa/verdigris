@@ -1,13 +1,22 @@
+use crate::events;
+use crate::rules;
+
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_candidate;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_land_play_available;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_violates;
+#[cfg(test)]
+use crate::legality::relations::__frogmyr_relation_waived;
+#[cfg(test)]
 use frogmyr::rules;
+#[cfg(test)]
 use vocabulary::rules::traits::event::Event;
 
-use crate::events;
-use crate::legality::relations::__frogmyr_relation_candidate;
-use crate::legality::relations::__frogmyr_relation_land_play_available;
-use crate::legality::relations::__frogmyr_relation_violates;
-use crate::legality::relations::__frogmyr_relation_waived;
-
+#[cfg(test)]
 const PLAY: &str = events::Play::ID.0;
+#[cfg(test)]
 const LAND_PLAYS: &str = events::play::LAND_PLAYS.card;
 
 /// 305.2. A player can normally play one land during their turn; however, continuous effects
@@ -23,7 +32,12 @@ const LAND_PLAYS: &str = events::play::LAND_PLAYS.card;
 /// 305.2b A player can’t play a land, for any reason, if the number of lands the player can
 /// play this turn is equal to or less than the number of lands they have already played this
 /// turn. Ignore any part of an effect that instructs a player to do so.
-pub fn r305_2_land_plays() -> Vec<frogmyr::Rule> {
+pub fn r305_2_land_plays() -> Vec<rules::Restriction> {
+    vec![events::play::LAND_PLAYS.restriction(rules::land_play_available(events::Play::PLAYER))]
+}
+
+#[cfg(test)]
+pub fn expected() -> Vec<frogmyr::Rule> {
     rules![
         violates(PLAY, C, P, LAND_PLAYS) <- candidate(PLAY, C, P), !land_play_available(P), !waived(PLAY, C, P, LAND_PLAYS)
     ]

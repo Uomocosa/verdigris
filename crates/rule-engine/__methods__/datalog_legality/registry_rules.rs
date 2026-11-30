@@ -17,7 +17,7 @@ pub fn registry_rules<E: Event>(
     program_rules: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<bool, legality::TranslationError> {
-    if E::ID == events::Attack::ID {
+    if E::ID == events::Attack::ID || E::ID == events::Play::ID {
         for restriction in legality::DatalogLegality::restrictions_for::<E>() {
             let mut scratch = Vec::new();
             let mut scratch_next = *next_hold;
@@ -107,7 +107,6 @@ mod tests {
     use frogmyr::Atom;
     use frogmyr::Rel;
     use frogmyr::Term;
-    use vocabulary::rules::traits::event::Event;
 
     use super::registry_rules;
 
@@ -143,10 +142,13 @@ mod tests {
             );
             assert_eq!(
                 added.iter().filter(|rule| *rule.head.rel == "violates").count(),
-                events::Play::restrictions().len(),
-                "one hand-written violates rule per Play restriction"
+                8,
+                "one translated violates rule per Play restriction"
             );
-            assert!(added.iter().any(|rule| *rule.head.rel == "candidate"));
+            assert!(
+                added.iter().any(|rule| rule.head.rel.starts_with("holds_")),
+                "translated base restrictions produce holds rules"
+            );
         })
         .unwrap();
     }

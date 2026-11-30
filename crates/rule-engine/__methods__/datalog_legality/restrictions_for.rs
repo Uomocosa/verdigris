@@ -8,6 +8,12 @@ pub fn restrictions_for<E: Event>() -> Vec<rules::Restriction> {
     if E::ID == events::Attack::ID {
         return legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers();
     }
+    if E::ID == events::Play::ID {
+        let mut restrictions = legality_rules::r305_1_play::r305_1_play();
+        restrictions.extend(legality_rules::r305_3_own_turn::r305_3_own_turn());
+        restrictions.extend(legality_rules::r305_2_land_plays::r305_2_land_plays());
+        return restrictions;
+    }
     E::restrictions()
 }
 
@@ -27,9 +33,20 @@ mod tests {
         assert_eq!(attack[1].id, events::attack::CONTROLS);
         assert_eq!(attack[2].id, events::attack::UNTAPPED);
         assert_eq!(attack[3].id, events::attack::SUMMONING_SICK);
+        let play = restrictions_for::<events::Play>();
+        assert_eq!(play.len(), 8);
+        assert_eq!(play[0].id, events::play::PRIORITY);
+        assert_eq!(play[1].id, events::play::LAND_CARD);
+        assert_eq!(play[2].id, events::play::FROM_HAND);
+        assert_eq!(play[3].id, events::play::MAIN_PHASE);
+        assert_eq!(play[4].id, events::play::EMPTY_STACK);
+        assert_eq!(play[5].id, events::play::OWNS);
+        assert_eq!(play[6].id, events::play::OWN_TURN);
+        assert!(play[6].unwaivable);
+        assert_eq!(play[7].id, events::play::LAND_PLAYS);
         assert_eq!(
-            restrictions_for::<events::Play>(),
-            events::Play::restrictions(),
+            restrictions_for::<events::Cast>(),
+            events::Cast::restrictions(),
             "events without a migrated rule fall back to the vocabulary body"
         );
     }

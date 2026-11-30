@@ -26,6 +26,10 @@
 - (pending) — `holds_N` relation names are interned on demand (`holds_name`/`holds_index`, cache in
   `holds_cache.rs`), so the 64-name table and `TooManyConditions` are gone; `program_for`/`program_for_all`
   return `Program` directly and `pick_check_rules` reports a missing rule as `Untranslatable`.
+- 305.1–305.3 play restrictions are `Restriction`s translated to Datalog: `restrictions_for::<Play>()`
+  returns 305.1 + 305.3 + 305.2 in vocabulary order, `registry_base`/`registry_rules` translate them
+  instead of extending the hand-written files, and each file keeps its old `rules![...]` body as an
+  `expected()` test oracle compared with `compare_rule_sets`.
 
 ### Touched outside the home area
 

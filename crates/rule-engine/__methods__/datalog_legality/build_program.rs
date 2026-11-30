@@ -100,6 +100,7 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TestCard;
     use crate::testing::TestResult;
     use frogmyr::Term;
     use frogmyr::Value;
@@ -107,15 +108,16 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST, GRIZZLY_BEARS]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        game.tick();
         game.read_rules(|answers, _legal| {
             let event = events::Play {
                 card: *forest,
                 player: players::PlayerId(*p1),
             };
             let program = build_program(answers, &event).unwrap();
-            assert_eq!(program.rules.len(), 10);
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
@@ -123,14 +125,38 @@ mod tests {
                 "one violates rule per restriction plus the card-side veto"
             );
             assert_eq!(
-                program.rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
-                0,
-                "base restrictions are hand-written; holds rules come only from card text"
-            );
-            assert_eq!(
                 events::Play::restrictions().len(),
                 8,
                 "Play gained a restriction; the program must cover it"
+            );
+            let viewer = players::PlayerId(*p1);
+            let facts = legality::DatalogLegality::project_facts(answers, viewer);
+            let derived = program.evaluate(&facts).unwrap();
+            let land_card = |card: &TestCard| {
+                vec![
+                    Value::Sym(*events::Play::ID),
+                    Value::Entity(card.to_bits()),
+                    Value::Entity(p1.to_bits()),
+                    Value::Sym(events::play::LAND_CARD.card),
+                ]
+            };
+            assert!(
+                derived.contains(&legality::DatalogLegality::VIOLATES, &land_card(&bears)),
+                "a non-land card cannot be played as a land"
+            );
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &land_card(&forest)),
+                "a land passes the LAND_CARD restriction"
+            );
+            let priority = vec![
+                Value::Sym(*events::Play::ID),
+                Value::Entity(forest.to_bits()),
+                Value::Entity(p1.to_bits()),
+                Value::Sym(events::play::PRIORITY.card),
+            ];
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &priority),
+                "the player with priority passes the PRIORITY restriction"
             );
         })
         .unwrap();

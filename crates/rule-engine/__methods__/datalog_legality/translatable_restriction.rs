@@ -65,7 +65,7 @@ mod tests {
         let play_card = rules::ArgRef::Arg(events::Play::CARD);
         let play_holder = rules::ArgRef::Arg(events::Play::PLAYER);
         let play_candidate = legality::DatalogLegality::candidate_for::<events::Play>().head;
-        for restriction in events::Play::restrictions() {
+        for restriction in legality::DatalogLegality::restrictions_for::<events::Play>() {
             assert!(
                 translatable_restriction(
                     &play,

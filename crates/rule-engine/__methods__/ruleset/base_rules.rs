@@ -61,7 +61,12 @@ mod tests {
         assert_eq!(
             rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
             events::Play::restrictions().len() + 1,
-            "one hand-written violates rule per restriction plus the card-side veto"
+            "one translated violates rule per restriction plus the card-side veto"
+        );
+        assert_eq!(
+            rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
+            8,
+            "one translated holds rule per Play restriction"
         );
         assert_eq!(
             base_rules::<events::Attack>().len(),

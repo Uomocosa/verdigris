@@ -11,13 +11,9 @@ use crate::legality_rules;
 
 pub fn registry_base<E: Event>() -> Vec<Rule> {
     let mut rules = Vec::new();
-    if E::ID == events::Play::ID {
-        rules.extend(legality_rules::r305_1_play::r305_1_play());
-        rules.extend(legality_rules::r305_2_land_plays::r305_2_land_plays());
-        rules.extend(legality_rules::r305_3_own_turn::r305_3_own_turn());
-    } else if E::ID == events::Cast::ID {
+    if E::ID == events::Cast::ID {
         rules.extend(legality_rules::r601_2a_cast::r601_2a_cast());
-    } else if E::ID == events::Attack::ID {
+    } else if E::ID == events::Attack::ID || E::ID == events::Play::ID {
         let candidate = legality::DatalogLegality::candidate_for::<E>();
         let Some((card, holder)) = legality::DatalogLegality::event_refs::<E>() else {
             return rules;
@@ -83,11 +79,13 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let rules = registry_base::<events::Play>();
         assert_eq!(
-            rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
-            events::Play::restrictions().len(),
-            "one hand-written violates rule per Play restriction"
+            registry_base::<events::Play>()
+                .iter()
+                .filter(|rule| *rule.head.rel == "violates")
+                .count(),
+            8,
+            "one translated violates rule per Play restriction"
         );
         assert_eq!(
             registry_base::<events::Attack>()

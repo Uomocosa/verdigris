@@ -137,12 +137,18 @@ mod tests {
         };
         let mut crowded = legality::Ruleset::default();
         crowded.compile_source(bevy::prelude::Entity::PLACEHOLDER, big);
+        let shift = crowded.base.get(*events::Play::ID).map_or(0, |base| {
+            base.iter()
+                .filter_map(|rule| legality::DatalogLegality::holds_index(rule.head.rel))
+                .max()
+                .map_or(0, |used| used.saturating_add(1))
+        });
         let program = program_for(&crowded, *events::Play::ID);
-        let root = legality::DatalogLegality::holds_head(69);
+        let root = legality::DatalogLegality::holds_head(69 + shift);
         assert_eq!(
             program.rules.iter().filter(|rule| rule.head.rel == root.rel).count(),
             1,
-            "holds_69 survives a 70-hold program"
+            "the fragment holds rule survives remapping past the translated Play base"
         );
         let mut facts = frogmyr::Facts::default();
         let _ = facts.add(legality::DatalogLegality::OBJECT, vec![Value::Sym("probe")]);
@@ -153,7 +159,7 @@ mod tests {
         let derived = program.evaluate(&facts).unwrap();
         assert!(
             derived.contains(&root.rel, &[Value::Sym("probe"), Value::Sym("probe")]),
-            "the holds_69 rule fires past the old 64-name table"
+            "the fragment holds rule fires past the old 64-name table"
         );
     }
 

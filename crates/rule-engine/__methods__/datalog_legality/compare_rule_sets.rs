@@ -92,17 +92,23 @@ mod tests {
     use crate::cards;
     use crate::events;
     use crate::legality;
+    use crate::legality_rules::r305_1_play::expected as expected_305_1;
+    use crate::legality_rules::r305_2_land_plays::expected as expected_305_2;
+    use crate::legality_rules::r305_3_own_turn::expected as expected_305_3;
     use crate::legality_rules::r508_1a_declare_attackers::expected;
     use crate::mana;
     use crate::players;
+    use crate::testing::AZUSA_LOST_BUT_SEEKING;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::LIGHTNING_BOLT;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
     use crate::testing::TEST_BATTLE_FERVOR;
     use crate::testing::TestResult;
     use crate::testing::WALKING_CORPSE;
+    use crate::turns;
 
     use super::compare_rule_sets;
 
@@ -169,6 +175,569 @@ mod tests {
                 untapped_tuple.clone()
             )));
             assert!(actual_only.contains(&(legality::DatalogLegality::WAIVED, untapped_tuple)));
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_play_legal_land_matches_the_hand_written_rules() -> TestResult {
+        assert_eq!(
+            {
+                let mut expected = expected_305_1();
+                expected.extend(expected_305_2());
+                expected.extend(expected_305_3());
+                expected.len()
+            },
+            9,
+            "candidate plus one hand-written violates rule per Play restriction"
+        );
+
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Play {
+                card: *forest,
+                player: viewer,
+            };
+            let candidate = legality::DatalogLegality::candidate_for::<events::Play>();
+            let (card, holder) = legality::DatalogLegality::event_refs::<events::Play>().unwrap();
+            let mut translated = Vec::new();
+            let mut next_hold = 0;
+            assert!(
+                legality::DatalogLegality::registry_rules(
+                    answers,
+                    &event,
+                    &candidate.head,
+                    &card,
+                    &holder,
+                    &mut translated,
+                    &mut next_hold,
+                )
+                .unwrap()
+            );
+            assert_eq!(
+                translated.iter().filter(|rule| *rule.head.rel == "violates").count(),
+                8,
+                "one translated violates rule per Play restriction"
+            );
+            assert_eq!(
+                compare_rule_sets(
+                    answers,
+                    &event,
+                    viewer,
+                    {
+                        let mut expected = expected_305_1();
+                        expected.extend(expected_305_2());
+                        expected.extend(expected_305_3());
+                        expected
+                    },
+                    translated
+                ),
+                Ok(())
+            );
+            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
+            let derived = program
+                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
+                .unwrap();
+            let verdicts: Vec<_> = derived
+                .iter()
+                .filter(|(rel, _)| {
+                    *rel == legality::DatalogLegality::VIOLATES
+                        || *rel == legality::DatalogLegality::WAIVED
+                })
+                .map(|(rel, tuple)| (rel, tuple.to_vec()))
+                .collect();
+            assert!(
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Play::ID),
+                        Value::Entity(forest.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::play::PRIORITY.card),
+                    ]
+                )),
+                "the player with priority passes PRIORITY"
+            );
+            assert!(
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Play::ID),
+                        Value::Entity(forest.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::play::LAND_PLAYS.card),
+                    ]
+                )),
+                "the first land of the turn passes LAND_PLAYS"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_play_combat_and_stack_match_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .turn(1, turns::Step::DeclareAttackers)
+            .players([P1.hand([LIGHTNING_BOLT, FOREST]).mana_pool(mana![R]), P2]);
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
+        game.play([p1.cast(bolt).targeting(p2)])?;
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Play {
+                card: *forest,
+                player: viewer,
+            };
+            let candidate = legality::DatalogLegality::candidate_for::<events::Play>();
+            let (card, holder) = legality::DatalogLegality::event_refs::<events::Play>().unwrap();
+            let mut translated = Vec::new();
+            let mut next_hold = 0;
+            assert!(
+                legality::DatalogLegality::registry_rules(
+                    answers,
+                    &event,
+                    &candidate.head,
+                    &card,
+                    &holder,
+                    &mut translated,
+                    &mut next_hold,
+                )
+                .unwrap()
+            );
+            assert_eq!(
+                compare_rule_sets(
+                    answers,
+                    &event,
+                    viewer,
+                    {
+                        let mut expected = expected_305_1();
+                        expected.extend(expected_305_2());
+                        expected.extend(expected_305_3());
+                        expected
+                    },
+                    translated
+                ),
+                Ok(())
+            );
+            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
+            let derived = program
+                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
+                .unwrap();
+            let verdicts: Vec<_> = derived
+                .iter()
+                .filter(|(rel, _)| {
+                    *rel == legality::DatalogLegality::VIOLATES
+                        || *rel == legality::DatalogLegality::WAIVED
+                })
+                .map(|(rel, tuple)| (rel, tuple.to_vec()))
+                .collect();
+            assert!(
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Play::ID),
+                        Value::Entity(forest.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::play::MAIN_PHASE.card),
+                    ]
+                )),
+                "combat is not a main phase"
+            );
+            assert!(
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Play::ID),
+                        Value::Entity(forest.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::play::EMPTY_STACK.card),
+                    ]
+                )),
+                "a spell on the stack empties nothing"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_play_opponents_turn_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .turn(2, turns::Step::PrecombatMain)
+            .players([P1.hand([GRIZZLY_BEARS]), P2.hand([FOREST]).active()]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Play {
+                card: *bears,
+                player: viewer,
+            };
+            let candidate = legality::DatalogLegality::candidate_for::<events::Play>();
+            let (card, holder) = legality::DatalogLegality::event_refs::<events::Play>().unwrap();
+            let mut translated = Vec::new();
+            let mut next_hold = 0;
+            assert!(
+                legality::DatalogLegality::registry_rules(
+                    answers,
+                    &event,
+                    &candidate.head,
+                    &card,
+                    &holder,
+                    &mut translated,
+                    &mut next_hold,
+                )
+                .unwrap()
+            );
+            assert_eq!(
+                compare_rule_sets(
+                    answers,
+                    &event,
+                    viewer,
+                    {
+                        let mut expected = expected_305_1();
+                        expected.extend(expected_305_2());
+                        expected.extend(expected_305_3());
+                        expected
+                    },
+                    translated
+                ),
+                Ok(())
+            );
+            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
+            let derived = program
+                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
+                .unwrap();
+            let verdicts: Vec<_> = derived
+                .iter()
+                .filter(|(rel, _)| {
+                    *rel == legality::DatalogLegality::VIOLATES
+                        || *rel == legality::DatalogLegality::WAIVED
+                })
+                .map(|(rel, tuple)| (rel, tuple.to_vec()))
+                .collect();
+            for id in [
+                events::play::OWN_TURN.card,
+                events::play::PRIORITY.card,
+                events::play::LAND_CARD.card,
+            ] {
+                assert!(
+                    verdicts.contains(&(
+                        legality::DatalogLegality::VIOLATES,
+                        vec![
+                            Value::Sym(*events::Play::ID),
+                            Value::Entity(bears.to_bits()),
+                            Value::Entity(p1.to_bits()),
+                            Value::Sym(id),
+                        ]
+                    )),
+                    "a non-land played without priority on the opponent's turn violates {id}"
+                );
+            }
+        })
+        .unwrap();
+        let _ = p2;
+        Ok(())
+    }
+
+    #[test]
+    fn translated_play_opponents_land_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([P1, P2.battlefield([FOREST])]);
+        let [theirs] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Play {
+                card: *theirs,
+                player: viewer,
+            };
+            let candidate = legality::DatalogLegality::candidate_for::<events::Play>();
+            let (card, holder) = legality::DatalogLegality::event_refs::<events::Play>().unwrap();
+            let mut translated = Vec::new();
+            let mut next_hold = 0;
+            assert!(
+                legality::DatalogLegality::registry_rules(
+                    answers,
+                    &event,
+                    &candidate.head,
+                    &card,
+                    &holder,
+                    &mut translated,
+                    &mut next_hold,
+                )
+                .unwrap()
+            );
+            assert_eq!(
+                compare_rule_sets(
+                    answers,
+                    &event,
+                    viewer,
+                    {
+                        let mut expected = expected_305_1();
+                        expected.extend(expected_305_2());
+                        expected.extend(expected_305_3());
+                        expected
+                    },
+                    translated
+                ),
+                Ok(())
+            );
+            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
+            let derived = program
+                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
+                .unwrap();
+            let verdicts: Vec<_> = derived
+                .iter()
+                .filter(|(rel, _)| {
+                    *rel == legality::DatalogLegality::VIOLATES
+                        || *rel == legality::DatalogLegality::WAIVED
+                })
+                .map(|(rel, tuple)| (rel, tuple.to_vec()))
+                .collect();
+            for id in [events::play::FROM_HAND.card, events::play::OWNS.card] {
+                assert!(
+                    verdicts.contains(&(
+                        legality::DatalogLegality::VIOLATES,
+                        vec![
+                            Value::Sym(*events::Play::ID),
+                            Value::Entity(theirs.to_bits()),
+                            Value::Entity(p1.to_bits()),
+                            Value::Sym(id),
+                        ]
+                    )),
+                    "an opponent's land is neither in hand nor owned ({id})"
+                );
+            }
+            assert!(
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Play::ID),
+                        Value::Entity(theirs.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::play::LAND_CARD.card),
+                    ]
+                )),
+                "an opponent's land is still a land"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_play_battlefield_land_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([FOREST]), P2]);
+        let [land] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Play {
+                card: *land,
+                player: viewer,
+            };
+            let candidate = legality::DatalogLegality::candidate_for::<events::Play>();
+            let (card, holder) = legality::DatalogLegality::event_refs::<events::Play>().unwrap();
+            let mut translated = Vec::new();
+            let mut next_hold = 0;
+            assert!(
+                legality::DatalogLegality::registry_rules(
+                    answers,
+                    &event,
+                    &candidate.head,
+                    &card,
+                    &holder,
+                    &mut translated,
+                    &mut next_hold,
+                )
+                .unwrap()
+            );
+            assert_eq!(
+                compare_rule_sets(
+                    answers,
+                    &event,
+                    viewer,
+                    {
+                        let mut expected = expected_305_1();
+                        expected.extend(expected_305_2());
+                        expected.extend(expected_305_3());
+                        expected
+                    },
+                    translated
+                ),
+                Ok(())
+            );
+            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
+            let derived = program
+                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
+                .unwrap();
+            assert!(
+                derived
+                    .iter()
+                    .filter(|(rel, _)| *rel == legality::DatalogLegality::VIOLATES)
+                    .map(|(_, tuple)| tuple.to_vec())
+                    .any(|tuple| tuple
+                        == vec![
+                            Value::Sym(*events::Play::ID),
+                            Value::Entity(land.to_bits()),
+                            Value::Entity(p1.to_bits()),
+                            Value::Sym(events::play::FROM_HAND.card),
+                        ]),
+                "a land on the battlefield is not in hand"
+            );
+            assert!(
+                !derived
+                    .iter()
+                    .filter(|(rel, _)| *rel == legality::DatalogLegality::VIOLATES)
+                    .map(|(_, tuple)| tuple.to_vec())
+                    .any(|tuple| tuple
+                        == vec![
+                            Value::Sym(*events::Play::ID),
+                            Value::Entity(land.to_bits()),
+                            Value::Entity(p1.to_bits()),
+                            Value::Sym(events::play::OWNS.card),
+                        ]),
+                "a land its player owns passes OWNS"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_play_second_land_uses_up_the_land_play() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([P1.hand([FOREST, FOREST]), P2]);
+        let [first, second] = game.player(p1).cards_in(HAND).exactly::<2>(FOREST)?;
+        game.play([p1.play_land(first)])?;
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Play {
+                card: *second,
+                player: viewer,
+            };
+            let candidate = legality::DatalogLegality::candidate_for::<events::Play>();
+            let (card, holder) = legality::DatalogLegality::event_refs::<events::Play>().unwrap();
+            let mut translated = Vec::new();
+            let mut next_hold = 0;
+            assert!(
+                legality::DatalogLegality::registry_rules(
+                    answers,
+                    &event,
+                    &candidate.head,
+                    &card,
+                    &holder,
+                    &mut translated,
+                    &mut next_hold,
+                )
+                .unwrap()
+            );
+            assert_eq!(
+                compare_rule_sets(
+                    answers,
+                    &event,
+                    viewer,
+                    {
+                        let mut expected = expected_305_1();
+                        expected.extend(expected_305_2());
+                        expected.extend(expected_305_3());
+                        expected
+                    },
+                    translated
+                ),
+                Ok(())
+            );
+            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
+            let derived = program
+                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
+                .unwrap();
+            assert!(
+                derived
+                    .iter()
+                    .filter(|(rel, _)| *rel == legality::DatalogLegality::VIOLATES)
+                    .map(|(_, tuple)| tuple.to_vec())
+                    .any(|tuple| tuple
+                        == vec![
+                            Value::Sym(*events::Play::ID),
+                            Value::Entity(second.to_bits()),
+                            Value::Entity(p1.to_bits()),
+                            Value::Sym(events::play::LAND_PLAYS.card),
+                        ]),
+                "the second land of the turn uses up the one land play"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_play_azusa_waives_the_third_land_play() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([
+            P1.battlefield([AZUSA_LOST_BUT_SEEKING]).hand([FOREST, FOREST, FOREST]),
+            P2,
+        ]);
+        let [first, second, third] = game.player(p1).cards_in(HAND).exactly::<3>(FOREST)?;
+        game.play([p1.play_land(first)])?;
+        game.play([p1.play_land(second)])?;
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Play {
+                card: *third,
+                player: viewer,
+            };
+            let candidate = legality::DatalogLegality::candidate_for::<events::Play>();
+            let (card, holder) = legality::DatalogLegality::event_refs::<events::Play>().unwrap();
+            let mut translated = Vec::new();
+            let mut next_hold = 0;
+            assert!(
+                legality::DatalogLegality::registry_rules(
+                    answers,
+                    &event,
+                    &candidate.head,
+                    &card,
+                    &holder,
+                    &mut translated,
+                    &mut next_hold,
+                )
+                .unwrap()
+            );
+            assert_eq!(
+                compare_rule_sets(
+                    answers,
+                    &event,
+                    viewer,
+                    {
+                        let mut expected = expected_305_1();
+                        expected.extend(expected_305_2());
+                        expected.extend(expected_305_3());
+                        expected
+                    },
+                    translated
+                ),
+                Ok(())
+            );
+            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
+            let derived = program
+                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
+                .unwrap();
+            assert!(
+                !derived
+                    .iter()
+                    .filter(|(rel, _)| *rel == legality::DatalogLegality::VIOLATES)
+                    .map(|(_, tuple)| tuple.to_vec())
+                    .any(|tuple| tuple
+                        == vec![
+                            Value::Sym(*events::Play::ID),
+                            Value::Entity(third.to_bits()),
+                            Value::Entity(p1.to_bits()),
+                            Value::Sym(events::play::LAND_PLAYS.card),
+                        ]),
+                "Azusa's two additional land plays cover the third land"
+            );
         })
         .unwrap();
         Ok(())
