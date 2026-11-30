@@ -25,7 +25,7 @@ pub fn translate_holds(
     ) -> Result<Atom, legality::TranslationError> {
         match condition {
             rules::Condition::All(children) => {
-                let head = legality::DatalogLegality::holds_head(*next_hold)?;
+                let head = legality::DatalogLegality::holds_head(*next_hold);
                 *next_hold = next_hold.saturating_add(1);
                 let mut body = vec![Literal::Pos(candidate.clone())];
                 for child in children {
@@ -40,7 +40,7 @@ pub fn translate_holds(
                 Ok(head)
             }
             rules::Condition::Any(children) if *condition != rules::main_phase() => {
-                let head = legality::DatalogLegality::holds_head(*next_hold)?;
+                let head = legality::DatalogLegality::holds_head(*next_hold);
                 *next_hold = next_hold.saturating_add(1);
                 for child in children {
                     let child_head =
@@ -53,7 +53,7 @@ pub fn translate_holds(
                 Ok(head)
             }
             rules::Condition::Not(inner) => {
-                let head = legality::DatalogLegality::holds_head(*next_hold)?;
+                let head = legality::DatalogLegality::holds_head(*next_hold);
                 *next_hold = next_hold.saturating_add(1);
                 let child_head =
                     recursion(inner, card, holder, subject, candidate, holds, next_hold)?;
@@ -85,7 +85,7 @@ pub fn translate_holds(
                 legality::DatalogLegality::happened_holds(condition, candidate, holds, next_hold)
             }
             _ => {
-                let head = legality::DatalogLegality::holds_head(*next_hold)?;
+                let head = legality::DatalogLegality::holds_head(*next_hold);
                 *next_hold = next_hold.saturating_add(1);
                 let mut body = vec![Literal::Pos(candidate.clone())];
                 body.extend(legality::DatalogLegality::translate_condition(
@@ -137,12 +137,12 @@ mod tests {
             &mut next_hold,
         )
         .unwrap();
-        assert_eq!(root, legality::DatalogLegality::holds_head(0).unwrap());
+        assert_eq!(root, legality::DatalogLegality::holds_head(0));
         assert_eq!(next_hold, 1);
         assert_eq!(
             holds,
             vec![frogmyr::Rule {
-                head: legality::DatalogLegality::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0),
                 body: vec![
                     Literal::Pos(candidate),
                     Literal::Pos(Atom {
@@ -170,7 +170,7 @@ mod tests {
             &mut sky_next,
         )
         .unwrap();
-        assert_eq!(sky_root, legality::DatalogLegality::holds_head(0).unwrap());
+        assert_eq!(sky_root, legality::DatalogLegality::holds_head(0));
         assert!(
             sky_holds.iter().any(|rule| rule.body.contains(&Literal::Pos(Atom {
                 rel: legality::DatalogLegality::HAS_KEYWORD,
@@ -222,17 +222,17 @@ mod tests {
             &mut next_hold,
         )
         .unwrap();
-        assert_eq!(root, legality::DatalogLegality::holds_head(0).unwrap());
+        assert_eq!(root, legality::DatalogLegality::holds_head(0));
         assert_eq!(next_hold, 3);
         assert_eq!(holds.len(), 3);
         assert_eq!(
             holds[2],
             frogmyr::Rule {
-                head: legality::DatalogLegality::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0),
                 body: vec![
                     Literal::Pos(candidate),
-                    Literal::Pos(legality::DatalogLegality::holds_head(1).unwrap()),
-                    Literal::Pos(legality::DatalogLegality::holds_head(2).unwrap()),
+                    Literal::Pos(legality::DatalogLegality::holds_head(1)),
+                    Literal::Pos(legality::DatalogLegality::holds_head(2)),
                 ],
             }
         );
@@ -255,26 +255,26 @@ mod tests {
             &mut next_hold,
         )
         .unwrap();
-        assert_eq!(root, legality::DatalogLegality::holds_head(0).unwrap());
+        assert_eq!(root, legality::DatalogLegality::holds_head(0));
         assert_eq!(next_hold, 3);
         assert_eq!(holds.len(), 4);
         assert_eq!(
             holds[1],
             frogmyr::Rule {
-                head: legality::DatalogLegality::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0),
                 body: vec![
                     Literal::Pos(candidate.clone()),
-                    Literal::Pos(legality::DatalogLegality::holds_head(1).unwrap()),
+                    Literal::Pos(legality::DatalogLegality::holds_head(1)),
                 ],
             }
         );
         assert_eq!(
             holds[3],
             frogmyr::Rule {
-                head: legality::DatalogLegality::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0),
                 body: vec![
                     Literal::Pos(candidate),
-                    Literal::Pos(legality::DatalogLegality::holds_head(2).unwrap()),
+                    Literal::Pos(legality::DatalogLegality::holds_head(2)),
                 ],
             }
         );
@@ -296,16 +296,16 @@ mod tests {
             &mut next_hold,
         )
         .unwrap();
-        assert_eq!(root, legality::DatalogLegality::holds_head(0).unwrap());
+        assert_eq!(root, legality::DatalogLegality::holds_head(0));
         assert_eq!(next_hold, 2);
         assert_eq!(holds.len(), 2);
         assert_eq!(
             holds[1],
             frogmyr::Rule {
-                head: legality::DatalogLegality::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0),
                 body: vec![
                     Literal::Pos(candidate),
-                    Literal::Neg(legality::DatalogLegality::holds_head(1).unwrap()),
+                    Literal::Neg(legality::DatalogLegality::holds_head(1)),
                 ],
             }
         );
@@ -327,13 +327,13 @@ mod tests {
             &mut next_hold,
         )
         .unwrap();
-        assert_eq!(root, legality::DatalogLegality::holds_head(0).unwrap());
+        assert_eq!(root, legality::DatalogLegality::holds_head(0));
         assert_eq!(next_hold, 2);
         assert_eq!(holds.len(), 2);
         assert_eq!(
             holds[0],
             frogmyr::Rule {
-                head: legality::DatalogLegality::holds_head(1).unwrap(),
+                head: legality::DatalogLegality::holds_head(1),
                 body: vec![
                     Literal::Pos(candidate.clone()),
                     Literal::Pos(Atom {
@@ -349,10 +349,10 @@ mod tests {
         assert_eq!(
             holds[1],
             frogmyr::Rule {
-                head: legality::DatalogLegality::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0),
                 body: vec![
                     Literal::Pos(candidate),
-                    Literal::Neg(legality::DatalogLegality::holds_head(1).unwrap()),
+                    Literal::Neg(legality::DatalogLegality::holds_head(1)),
                 ],
             }
         );

@@ -40,7 +40,7 @@ impl Default for Ruleset {
 #[atomic_delegates]
 impl Ruleset {
     #[must_use]
-    pub fn program_for(&self, event: &'static str) -> Option<frogmyr::Program> {}
+    pub fn program_for(&self, event: &'static str) -> frogmyr::Program {}
     pub fn compile_source(
         &mut self,
         source: bevy::prelude::Entity,
@@ -54,7 +54,7 @@ impl Ruleset {
     #[must_use]
     pub(crate) fn base_rules<E: Event>() -> Vec<frogmyr::Rule> {}
     #[must_use]
-    pub(crate) fn program_for_all(&self) -> Option<frogmyr::Program> {}
+    pub(crate) fn program_for_all(&self) -> frogmyr::Program {}
     #[must_use]
     pub(crate) fn remap_fragment_rules(
         rules: &[frogmyr::Rule],
@@ -95,11 +95,16 @@ mod tests {
             *events::Discard::ID,
         ] {
             assert!(ruleset.base.contains_key(event));
-            assert!(ruleset.program_for(event).is_some());
+            assert_ne!(
+                ruleset.program_for(event).rules,
+                Vec::<frogmyr::Rule>::new()
+            );
         }
-        assert!(ruleset.program_for("no/such-event").is_some());
-        assert_eq!(ruleset.program_for("no/such-event").unwrap().rules.len(), 0);
-        let play = ruleset.program_for(*events::Play::ID).unwrap();
+        assert_eq!(
+            ruleset.program_for("no/such-event").rules,
+            Vec::<frogmyr::Rule>::new()
+        );
+        let play = ruleset.program_for(*events::Play::ID);
         assert!(play.rules.iter().any(|rule| *rule.head.rel == "candidate"));
         assert!(play.rules.iter().any(|rule| *rule.head.rel == "violates"));
         let mut stored = Ruleset::default();

@@ -22,7 +22,7 @@ pub fn build_program<E: Event>(
         .iter()
         .next()
         .filter(|ruleset| ruleset.revision > 0)
-        .and_then(|ruleset| ruleset.program_for(*E::ID));
+        .map(|ruleset| ruleset.program_for(*E::ID));
     if let Some(program) = cached {
         return Ok(program);
     }

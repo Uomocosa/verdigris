@@ -2,11 +2,11 @@ use frogmyr::Program;
 
 use crate::legality;
 
-pub fn program_for(ruleset: &legality::Ruleset, event: &'static str) -> Option<Program> {
+pub fn program_for(ruleset: &legality::Ruleset, event: &'static str) -> Program {
     let mut rules = ruleset.base.get(event).cloned().unwrap_or_default();
     let mut next_hold: usize = rules
         .iter()
-        .filter_map(|rule| rule.head.rel.strip_prefix("holds_")?.parse::<usize>().ok())
+        .filter_map(|rule| legality::DatalogLegality::holds_index(rule.head.rel))
         .max()
         .map_or(0, |used| used.saturating_add(1));
     for fragments in ruleset.cards.values() {
@@ -14,18 +14,14 @@ pub fn program_for(ruleset: &legality::Ruleset, event: &'static str) -> Option<P
             if fragment.event != event {
                 continue;
             }
-            let end = next_hold.checked_add(fragment.holds_used)?;
-            if end > legality::DatalogLegality::HOLDS_NAMES.len() {
-                return None;
-            }
             rules.extend(legality::Ruleset::remap_fragment_rules(
                 &fragment.rules,
                 next_hold,
             ));
-            next_hold = end;
+            next_hold = next_hold.saturating_add(fragment.holds_used);
         }
     }
-    Some(Program { rules }.canonical())
+    Program { rules }.canonical()
 }
 
 #[cfg(test)]
@@ -46,17 +42,12 @@ mod tests {
     #[test]
     fn test_usage() {
         let ruleset = legality::Ruleset::default();
-        let program = program_for(&ruleset, *events::Play::ID).unwrap();
+        let program = program_for(&ruleset, *events::Play::ID);
         assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
         assert!(program.rules.iter().any(|rule| *rule.head.rel == "violates"));
-        let empty = program_for(&ruleset, "no/such-event").unwrap();
+        let empty = program_for(&ruleset, "no/such-event");
         assert_eq!(empty.rules, Vec::<frogmyr::Rule>::new());
         let all = ruleset.program_for_all();
-        assert!(
-            all.is_some(),
-            "the combined program over four events must exist"
-        );
-        let all = all.unwrap();
         let ids = [
             *events::Play::ID,
             *events::Cast::ID,
@@ -75,7 +66,7 @@ mod tests {
         let fragment = legality::CompiledCardRules {
             event: ids[0],
             rules: vec![Rule {
-                head: legality::DatalogLegality::holds_head(0).unwrap(),
+                head: legality::DatalogLegality::holds_head(0),
                 body: vec![Literal::Pos(
                     legality::DatalogLegality::candidate_for::<events::Play>().head,
                 )],
@@ -90,24 +81,15 @@ mod tests {
             let bits = u64::try_from(index).unwrap_or_default() + 1;
             four.compile_source(bevy::prelude::Entity::from_bits(bits), copied);
         }
-        let combined = four.program_for_all().unwrap();
+        let combined = four.program_for_all();
         for index in 0..ids.len() {
-            let name = legality::DatalogLegality::HOLDS_NAMES[index];
+            let name = legality::DatalogLegality::holds_name(index);
             assert_eq!(
-                combined.rules.iter().filter(|rule| *rule.head.rel == name).count(),
+                combined.rules.iter().filter(|rule| rule.head.rel == name).count(),
                 1,
-                "{name} must occur once, not once per event"
+                "{name:?} must occur once, not once per event"
             );
         }
-        let full = legality::CompiledCardRules {
-            event: *events::Play::ID,
-            rules: vec![legality::DatalogLegality::candidate_for::<events::Play>()],
-            holds_used: legality::DatalogLegality::HOLDS_NAMES.len() + 1,
-            inputs: Vec::new(),
-        };
-        let mut crowded = legality::Ruleset::default();
-        crowded.compile_source(bevy::prelude::Entity::PLACEHOLDER, full);
-        assert_eq!(program_for(&crowded, *events::Play::ID), None);
         let mut pair = legality::Ruleset::default();
         for bits in [1_u64, 2] {
             pair.compile_source(
@@ -115,7 +97,7 @@ mod tests {
                 legality::CompiledCardRules {
                     event: *events::Play::ID,
                     rules: vec![Rule {
-                        head: legality::DatalogLegality::holds_head(0).unwrap(),
+                        head: legality::DatalogLegality::holds_head(0),
                         body: vec![Literal::Pos(
                             legality::DatalogLegality::candidate_for::<events::Play>().head,
                         )],
@@ -126,18 +108,53 @@ mod tests {
             );
         }
         for program in [
-            program_for(&pair, *events::Play::ID).unwrap(),
-            pair.program_for_all().unwrap(),
+            program_for(&pair, *events::Play::ID),
+            pair.program_for_all(),
         ] {
             for index in 0..2 {
-                let name = legality::DatalogLegality::HOLDS_NAMES[index];
+                let name = legality::DatalogLegality::holds_name(index);
                 assert_eq!(
-                    program.rules.iter().filter(|rule| *rule.head.rel == name).count(),
+                    program.rules.iter().filter(|rule| rule.head.rel == name).count(),
                     1,
-                    "{name} must occur once in both programs"
+                    "{name:?} must occur once in both programs"
                 );
             }
         }
+    }
+
+    #[test]
+    fn program_with_more_than_64_holds_evaluates() {
+        let big = legality::CompiledCardRules {
+            event: *events::Play::ID,
+            rules: vec![Rule {
+                head: legality::DatalogLegality::holds_head(69),
+                body: vec![Literal::Pos(
+                    legality::DatalogLegality::candidate_for::<events::Play>().head,
+                )],
+            }],
+            holds_used: 70,
+            inputs: Vec::new(),
+        };
+        let mut crowded = legality::Ruleset::default();
+        crowded.compile_source(bevy::prelude::Entity::PLACEHOLDER, big);
+        let program = program_for(&crowded, *events::Play::ID);
+        let root = legality::DatalogLegality::holds_head(69);
+        assert_eq!(
+            program.rules.iter().filter(|rule| rule.head.rel == root.rel).count(),
+            1,
+            "holds_69 survives a 70-hold program"
+        );
+        let mut facts = frogmyr::Facts::default();
+        let _ = facts.add(legality::DatalogLegality::OBJECT, vec![Value::Sym("probe")]);
+        let _ = facts.add(
+            legality::DatalogLegality::PLAYER_FACT,
+            vec![Value::Sym("probe")],
+        );
+        let derived = program.evaluate(&facts).unwrap();
+        assert!(
+            derived.contains(&root.rel, &[Value::Sym("probe"), Value::Sym("probe")]),
+            "the holds_69 rule fires past the old 64-name table"
+        );
     }
 
     #[test]
@@ -214,7 +231,7 @@ mod tests {
         staged.base.insert(*events::DeclareBlocker::ID, Vec::new());
         staged.base.insert(*events::BecomeTarget::ID, Vec::new());
         staged.base.insert(*events::Discard::ID, Vec::new());
-        let combined = staged.program_for_all().unwrap();
+        let combined = staged.program_for_all();
         for name in ["holds_0", "holds_1"] {
             assert_eq!(
                 combined.rules.iter().filter(|rule| *rule.head.rel == name).count(),

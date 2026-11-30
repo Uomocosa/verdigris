@@ -1,5 +1,6 @@
 mod candidate;
 mod datalog_legality;
+pub(crate) mod holds_cache;
 pub(crate) mod relations;
 mod ruleset;
 mod translation_error;
@@ -16,6 +17,7 @@ pub use basic::resources::LegalityFailure;
 pub use basic::structs::CompiledCardRules;
 pub use candidate::Candidate;
 pub use datalog_legality::DatalogLegality;
+pub(crate) use holds_cache::HOLDS_CACHE;
 pub use ruleset::Ruleset;
 pub use translation_error::TranslationError;
 pub use verdict_difference::VerdictDifference;

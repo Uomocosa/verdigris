@@ -4,7 +4,7 @@ use crate::events;
 use crate::legality;
 use vocabulary::rules::traits::event::Event;
 
-pub fn program_for_all(ruleset: &legality::Ruleset) -> Option<Program> {
+pub fn program_for_all(ruleset: &legality::Ruleset) -> Program {
     let mut rules = Vec::new();
     let mut next_hold: usize = 0;
     for event in [
@@ -16,30 +16,22 @@ pub fn program_for_all(ruleset: &legality::Ruleset) -> Option<Program> {
         let base = ruleset.base.get(event).cloned().unwrap_or_default();
         let used: usize = base
             .iter()
-            .filter_map(|rule| rule.head.rel.strip_prefix("holds_")?.parse::<usize>().ok())
+            .filter_map(|rule| legality::DatalogLegality::holds_index(rule.head.rel))
             .max()
             .map_or(0, |used| used.saturating_add(1));
-        let end = next_hold.checked_add(used)?;
-        if end > legality::DatalogLegality::HOLDS_NAMES.len() {
-            return None;
-        }
         rules.extend(legality::Ruleset::remap_fragment_rules(&base, next_hold));
-        next_hold = end;
+        next_hold = next_hold.saturating_add(used);
     }
     for fragments in ruleset.cards.values() {
         for fragment in fragments {
-            let end = next_hold.checked_add(fragment.holds_used)?;
-            if end > legality::DatalogLegality::HOLDS_NAMES.len() {
-                return None;
-            }
             rules.extend(legality::Ruleset::remap_fragment_rules(
                 &fragment.rules,
                 next_hold,
             ));
-            next_hold = end;
+            next_hold = next_hold.saturating_add(fragment.holds_used);
         }
     }
-    Some(Program { rules }.canonical())
+    Program { rules }.canonical()
 }
 
 // no test_usage necessary
