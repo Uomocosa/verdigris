@@ -1,0 +1,32 @@
+## 2026-11-30
+
+### Agreed with the user
+
+- `Restriction`/`Condition` is the only legality syntax.
+- `__legality_rules__` files return `Vec<Restriction>`.
+- `rules!` stays as the translator target and the test oracle (`compare_rule_sets`).
+- Translation failures are errors, never silently skipped.
+- `vocabulary` is syntax only; CR restriction bodies move to rule-engine (`restrictions_for::<E>()`).
+- The CR mismatches — 508.1a/509.1a control, 508.1a haste, and OWNS — are fixed after the migration,
+  one red-first job each.
+- Path ownership is lifted; any branch may edit any path.
+
+### Changed
+
+- `25e1befd` — translation failures in card restrictions and waivers now return errors instead of
+  being skipped; the controller subject translates through a join (`translatable_restriction.rs`,
+  `translate_controller_subject.rs`).
+- `de54d41f` — added the `compare_rule_sets` helper and `verdict_difference` to compare verdicts
+  derived from two rule sets.
+- `d12f8d9e` — fixed the comparison to keep relation and tuple, not just the tuple.
+- `75550ce3` — first migrated rule: 508.1a attack restrictions are `Restriction`s translated to
+  Datalog via `restrictions_for::<E>()`; the old `rules!` body stays as the `expected()` test oracle.
+
+### Touched outside the home area
+
+- `75550ce3` changed `crates/rule-engine/__methods__/ruleset/{base_rules,program_for,program_for_all}.rs`
+  to source base rules from `restrictions_for::<E>()`; the attack migration needed it.
+
+### Heads-up for other branches
+
+- `Event::restrictions()` will be removed — use `legality::DatalogLegality::restrictions_for::<E>()`.
