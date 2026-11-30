@@ -6,6 +6,7 @@ use crate::Game;
 use crate::actions;
 use crate::rules;
 use crate::turns;
+use crate::turns::traits::step_begins_ext::StepBeginsExt;
 
 const CAUSE: rules::EventId = rules::EventId("514.1/cleanup-discard");
 

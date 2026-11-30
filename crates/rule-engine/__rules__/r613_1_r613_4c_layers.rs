@@ -69,7 +69,7 @@ mod tests {
             MockGame::new([P1.battlefield([GRIZZLY_BEARS]).hand([GIANT_GROWTH]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [growth] = game.player(p1).cards_in(HAND).exactly::<1>(GIANT_GROWTH)?;
-        game.pass_priority();
+        game.pass_priority()?;
         assert!(game.has::<cards::OnBattlefield>(bears));
         assert_eq!(game.pt(bears), Some(crate::pt!(2, 2)));
         assert!(!game.has::<cards::OnBattlefield>(growth));

@@ -1,5 +1,5 @@
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 pub fn hooks<E: Event>(answers: &rules::Rules, event: &E) -> Vec<rules::Then> {
     answers
@@ -31,7 +31,7 @@ mod tests {
         let (mut game, [p1, _]) = MockGame::new([P1.battlefield([LABORATORY_MANIAC]), P2]);
         let [maniac] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LABORATORY_MANIAC)?;
         let player = p1.id;
-        game.pass_priority();
+        game.pass_priority()?;
         assert!(game.card(maniac).is_in(BATTLEFIELD).of(p1));
         game.app
             .world_mut()

@@ -1,8 +1,8 @@
 use crate::cards;
 use crate::players;
 use crate::rules;
-use crate::rules::traits::event_args::EventArgs;
 use crate::stack;
+use vocabulary::rules::traits::event_args::EventArgs;
 
 pub fn resolve<E: EventArgs>(
     answers: &rules::Rules,

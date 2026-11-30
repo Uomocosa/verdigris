@@ -2,6 +2,7 @@ use bevy::prelude::{Commands, Entity, Query, Res, ResMut};
 
 use crate::BATTLEFIELD;
 use crate::abilities;
+use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
 use crate::cards;
 use crate::effects;
 use crate::players;
@@ -224,9 +225,9 @@ mod tests {
     use crate::keywords;
     use crate::mana;
     use crate::rules;
-    use crate::rules::traits::event::Event;
     use crate::testing::*;
     use crate::turns;
+    use vocabulary::rules::traits::event::Event;
 
     #[test]
     fn always_watching_gives_nontoken_creatures_you_control_vigilance_and_plus_one() -> TestResult {
@@ -294,7 +295,7 @@ mod tests {
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
         let [foe] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.pass_priority();
+        game.pass_priority()?;
         assert_eq!(game.pt(foe), Some(crate::pt!(2, 2)));
         game.app
             .world_mut()
@@ -324,7 +325,7 @@ mod tests {
         let (mut game, [p1, _]) = MockGame::new([P1.battlefield([IRON_GOLEM, GRIZZLY_BEARS]), P2]);
         let [golem] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(IRON_GOLEM)?;
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.pass_priority();
+        game.pass_priority()?;
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
@@ -407,7 +408,7 @@ mod tests {
             P2.battlefield([TEST_NIGHT_OF_THE_HUNT]),
         ]);
         let [sovereign] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FELIDAR_SOVEREIGN)?;
-        game.pass_priority();
+        game.pass_priority()?;
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
@@ -610,7 +611,7 @@ mod tests {
         ]);
         let [serra] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SERRA_ASCENDANT)?;
         let [gut_shot] = game.player(p2).cards_in(HAND).exactly::<1>(GUT_SHOT)?;
-        game.pass_priority();
+        game.pass_priority()?;
         assert_eq!(game.pt(serra), Some(crate::pt!(6, 6)));
         game.app
             .world_mut()
@@ -702,7 +703,7 @@ mod tests {
         fresh.act(
             q1,
             actions::Action::DeclareAttackers(vec![resting_on_battlefield.into()]),
-        );
+        )?;
         assert_eq!(
             fresh.last_rejection(),
             Some(&actions::Rejected::CannotAttack {

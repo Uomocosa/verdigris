@@ -1,8 +1,8 @@
 use bevy::prelude::Entity;
 
 use crate::rules;
-use crate::rules::traits::event_args::EventArgs;
 use crate::zones;
+use vocabulary::rules::traits::event_args::EventArgs;
 
 pub fn eval<E: EventArgs>(
     answers: &rules::Rules,
@@ -95,6 +95,9 @@ pub fn eval<E: EventArgs>(
         }),
         rules::Condition::CausedBy(cause) => {
             E::args().iter().any(|id| event.arg(*id) == Some(rules::ArgValue::Event(*cause)))
+        }
+        rules::Condition::Happened(pattern, window) => {
+            answers.eval_happened(pattern, *window, event)
         }
         rules::Condition::LandPlayAvailable(who) => answers.eval_land_play_available(*who, event),
     }

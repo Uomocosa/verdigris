@@ -13,13 +13,21 @@ pub struct Card {
 #[atomic_delegates]
 impl Card {
     #[must_use]
-    pub fn restriction<E: rules::traits::event::Event>(&self) -> Option<rules::RestrictionId> {}
+    pub fn restriction<E: vocabulary::rules::traits::event::Event>(
+        &self,
+    ) -> Option<rules::RestrictionId> {
+    }
 }
 
 #[rustfmt::skip]
 impl Card {
     #[must_use]
     pub fn trigger(self) -> testing::TriggerQuery { self.into() }
+}
+
+#[rustfmt::skip]
+impl From<Card> for cards::CardDefinition {
+    fn from(card: Card) -> Self { (card.definition)() }
 }
 
 #[cfg(test)]

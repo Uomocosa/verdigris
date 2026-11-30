@@ -6,7 +6,7 @@ use crate::May;
 use crate::actions;
 use crate::players;
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 #[derive(Resource, Debug, Deref, DerefMut)]
 pub struct PendingMayAsks<E: Event>(pub Vec<May<E>>);

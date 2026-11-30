@@ -107,22 +107,12 @@ impl MockGame {
         }
     }
 
-    pub fn act(&mut self, player: impl Into<Entity>, action: actions::Action) {
-        let player = players::PlayerId(player.into());
-        let _ = self.app.world_mut().write_message(actions::PlayerAction { player, action });
-        self.app.update();
-    }
-
-    pub fn pass_priority(&mut self) {
+    pub fn pass_priority(&mut self) -> testing::TestResult {
         let player = self.priority().holder.unwrap_or_else(|| self.turn().active);
-        let _ = self.app.world_mut().write_message(actions::PlayerAction {
-            player,
-            action: actions::Action::PassPriority,
-        });
-        self.app.update();
+        self.act(*player, actions::Action::PassPriority)
     }
 
-    pub fn pass_priority_all(&mut self) {
+    pub fn pass_priority_all(&mut self) -> testing::TestResult {
         let remaining = self
             .players
             .iter()
@@ -132,8 +122,9 @@ impl MockGame {
             })
             .count();
         for _ in 0..remaining {
-            self.pass_priority();
+            self.pass_priority()?;
         }
+        Ok(())
     }
 }
 
@@ -141,6 +132,13 @@ impl MockGame {
 impl MockGame {
     #[must_use]
     pub fn p(&self, seat: usize) -> testing::TestPlayer {}
+
+    pub fn act(
+        &mut self,
+        player: impl Into<Entity>,
+        action: actions::Action,
+    ) -> testing::TestResult {
+    }
 
     #[must_use]
     pub fn stack(&self) -> testing::CardsInZone {}
@@ -174,7 +172,16 @@ impl MockGame {
     ) -> R {
     }
 
+    #[must_use]
+    pub fn read_rules<R>(
+        &mut self,
+        with: impl FnOnce(&rules::Rules, &actions::LegalActions) -> R,
+    ) -> Option<R> {
+    }
+
     pub fn assert_legal_actions_agree(&mut self) -> testing::TestResult {}
+
+    pub fn check_datalog_legality_agrees(&mut self) -> testing::TestResult {}
 }
 
 #[atomic_delegates]
@@ -411,14 +418,6 @@ mod tests {
         let (mut game, [p1, ..]) = MockGame::new([P1, P2]);
         assert!(game.player(p1).cards_in(HAND).has_no(LIGHTNING_BOLT));
         assert!(game.target_choice().is_none());
-        assert!(game.last_rejection().is_none());
-    }
-
-    #[test]
-    fn act_and_pass_priority_advance_the_app() {
-        let (mut game, [p1, ..]) = MockGame::new([P1, P2]);
-        game.act(p1, actions::Action::PassPriority);
-        game.pass_priority_all();
         assert!(game.last_rejection().is_none());
     }
 }

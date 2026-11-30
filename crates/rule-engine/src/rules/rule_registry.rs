@@ -46,8 +46,10 @@ mod tests {
     use crate::abilities;
     use crate::effects;
     use crate::events;
+    use crate::keywords;
     use crate::rules;
     use crate::testing;
+    use vocabulary::rules::traits::event::Event;
 
     #[test]
     fn test_usage() {
@@ -178,6 +180,55 @@ mod tests {
                     target
                 );
             }
+        }
+    }
+
+    #[test]
+    fn restriction_rule_numbers_occur_in_comprehensive_rules() {
+        use crate::events::attack::Attack;
+
+        const RULES_TEXT: &str = include_str!("../../../../docs/MagicCompRules-20250919.txt");
+        let keyword_restrictions = [
+            keywords::deathtouch().abilities(),
+            keywords::defender().abilities(),
+            keywords::double_strike().abilities(),
+            keywords::first_strike().abilities(),
+            keywords::flying().abilities(),
+            keywords::haste().abilities(),
+            keywords::hexproof().abilities(),
+            keywords::indestructible().abilities(),
+            keywords::infect().abilities(),
+            keywords::lifelink().abilities(),
+            keywords::reach().abilities(),
+            keywords::trample().abilities(),
+            keywords::vigilance().abilities(),
+        ]
+        .into_iter()
+        .flatten()
+        .filter_map(|modification| match modification {
+            effects::Modification::Rule(change) => match change.change {
+                rules::Change::Restrict { restriction, .. } => Some(restriction),
+                _ => None,
+            },
+            effects::Modification::Characteristic(_) => None,
+        });
+        for restriction in events::DeclareBlocker::restrictions()
+            .into_iter()
+            .chain(Attack::restrictions())
+            .chain(keyword_restrictions)
+        {
+            let id = restriction.id.to_string();
+            if id.starts_with("test/") || id.starts_with("statics/") || id.starts_with("glossary/")
+            {
+                continue;
+            }
+            let (rule_number, _) = id.split_once('/').expect("restriction id cites its rule");
+            assert!(
+                RULES_TEXT.lines().any(|line| line.starts_with(&format!("{rule_number} "))
+                    || line.starts_with(&format!("{rule_number}."))),
+                "restriction {:?} rule number not found in Comprehensive Rules",
+                restriction.id,
+            );
         }
     }
 }

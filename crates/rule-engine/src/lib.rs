@@ -1,4 +1,5 @@
 #![cfg_attr(test, allow(clippy::panic_in_result_fn))]
+pub use vocabulary::{cost, mana_symbol};
 pub mod abilities;
 pub mod actions;
 mod attempt;
@@ -10,11 +11,14 @@ mod comprehensive_rules;
 pub mod counters;
 pub mod damage;
 pub mod effects;
-#[path = "../__events__/mod.rs"]
-pub mod events;
+#[path = "../__legality_rules__/mod.rs"]
+mod legality_rules;
+pub use vocabulary::events;
 mod game;
 mod game_mut;
+pub mod history;
 pub mod keywords;
+pub mod legality;
 pub mod players;
 pub mod prelude;
 pub mod rules;
@@ -38,15 +42,19 @@ pub use rules_plugin::RulesPlugin;
 
 mod constants;
 pub use constants::{
-    ASSIGNS_AGAIN, BATTLEFIELD, BEGINNING_OF_COMBAT, CLEANUP, COMBAT_DAMAGE, DAMAGE_MARKED,
-    DECLARE_ATTACKERS, DECLARE_BLOCKERS, DEFENDING_PLAYER, DRAW, END, END_OF_COMBAT, EXILE,
-    FIRST_COMBAT_DAMAGE_STEP, GRAVEYARD, GRAVEYARD_ORDER, HAND, LEGEND, LIBRARY, LOSES_LIFE,
-    MAIN_1, MAIN_2, MAX_STATE_BASED_PASSES, MINUS_ONE_MINUS_ONE, OPPONENT, ORDER_TRIGGERS, PLAYER,
-    PLUS_ONE_PLUS_ONE, RESOLUTION_CAUSE, STACK, TARGET, THIS, UNTAP, UPKEEP, YOU,
+    DAMAGE_MARKED, DEFENDING_PLAYER, GRAVEYARD_ORDER, LEGEND, MAX_STATE_BASED_PASSES,
+    ORDER_TRIGGERS, TARGET,
 };
 pub use effects::{
     another_creature, any_target, attacking, controlled_by, creature, creature_spell, enchantment,
     instant_spell, nonblack_creature, noncreature_spell, player, spell, token,
+};
+pub use vocabulary::rules::PLAYER;
+pub use vocabulary::{
+    ASSIGNS_AGAIN, BATTLEFIELD, BEGINNING_OF_COMBAT, CLEANUP, COMBAT_DAMAGE, DECLARE_ATTACKERS,
+    DECLARE_BLOCKERS, DRAW, END, END_OF_COMBAT, EXILE, FIRST_COMBAT_DAMAGE_STEP, GRAVEYARD, HAND,
+    LIBRARY, LOSES_LIFE, MAIN_1, MAIN_2, MINUS_ONE_MINUS_ONE, OPPONENT, PLUS_ONE_PLUS_ONE,
+    RESOLUTION_CAUSE, STACK, THIS, UNTAP, UPKEEP, YOU,
 };
 
 #[path = "../__methods__/mod.rs"]

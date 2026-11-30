@@ -108,7 +108,7 @@ mod tests {
                 source: tower.into(),
                 produces: cards::ManaType::Colorless,
             },
-        );
+        )?;
 
         game.act(
             p1,
@@ -116,7 +116,7 @@ mod tests {
                 source: tower.into(),
                 produces: cards::ManaType::Colorless,
             },
-        );
+        )?;
 
         assert_eq!(game.mana_pool(p1), mana![C]);
         assert_eq!(
@@ -140,7 +140,7 @@ mod tests {
                 source: tower.into(),
                 produces: cards::ManaType::Colorless,
             },
-        );
+        )?;
 
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         assert!(!game.is_tapped(tower));
@@ -164,7 +164,7 @@ mod tests {
                 source: tower.into(),
                 produces: cards::ManaType::from(cards::Color::Green),
             },
-        );
+        )?;
 
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         assert!(!game.is_tapped(tower));
@@ -226,7 +226,7 @@ mod tests {
                 source: elf.into(),
                 produces: cards::ManaType::from(cards::Color::Green),
             },
-        );
+        )?;
 
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         assert_eq!(
@@ -254,7 +254,7 @@ mod tests {
                 source: elf.into(),
                 produces: cards::ManaType::from(cards::Color::Green),
             },
-        );
+        )?;
         assert_eq!(game.rejection_count(), rejections);
         assert_eq!(game.mana_pool(p1), mana![G]);
         assert!(game.is_tapped(elf));

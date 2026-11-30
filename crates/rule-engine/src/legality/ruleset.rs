@@ -1,0 +1,110 @@
+use atomic_delegate_macros::atomic_delegates;
+use bevy::prelude::Component;
+use bevy::prelude::Entity;
+use std::collections::BTreeMap;
+
+use crate::events;
+use crate::legality;
+use vocabulary::rules::traits::event::Event;
+
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct Ruleset {
+    pub(crate) base: BTreeMap<&'static str, Vec<frogmyr::Rule>>,
+    pub(crate) cards: BTreeMap<u64, Vec<legality::CompiledCardRules>>,
+    pub(crate) revision: u64,
+}
+
+impl Default for Ruleset {
+    fn default() -> Self {
+        let mut base = BTreeMap::new();
+        base.insert(*events::Play::ID, Self::base_rules::<events::Play>());
+        base.insert(*events::Cast::ID, Self::base_rules::<events::Cast>());
+        base.insert(*events::Attack::ID, Self::base_rules::<events::Attack>());
+        base.insert(
+            *events::DeclareBlocker::ID,
+            Self::base_rules::<events::DeclareBlocker>(),
+        );
+        Self {
+            base,
+            cards: BTreeMap::new(),
+            revision: 0,
+        }
+    }
+}
+
+#[atomic_delegates]
+impl Ruleset {
+    #[must_use]
+    pub fn program_for(&self, event: &'static str) -> Option<frogmyr::Program> {}
+    pub fn compile_source(
+        &mut self,
+        source: bevy::prelude::Entity,
+        compiled: legality::CompiledCardRules,
+    ) {
+    }
+}
+
+#[atomic_delegates]
+impl Ruleset {
+    #[must_use]
+    pub(crate) fn base_rules<E: Event>() -> Vec<frogmyr::Rule> {}
+    #[must_use]
+    pub(crate) fn program_for_all(&self) -> Option<frogmyr::Program> {}
+}
+
+impl Ruleset {
+    pub(crate) fn remove_source(&mut self, source: Entity) {
+        if self.cards.remove(&source.to_bits()).is_some() {
+            self.revision = self.revision.wrapping_add(1);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::events;
+    use crate::legality;
+    use crate::legality::Ruleset;
+    use vocabulary::rules::traits::event::Event;
+
+    #[test]
+    fn test_usage() {
+        let ruleset = Ruleset::default();
+        assert_eq!(ruleset.revision, 0);
+        assert_eq!(
+            ruleset.cards,
+            std::collections::BTreeMap::<u64, Vec<legality::CompiledCardRules>>::new()
+        );
+        for event in [
+            *events::Play::ID,
+            *events::Cast::ID,
+            *events::Attack::ID,
+            *events::DeclareBlocker::ID,
+        ] {
+            assert!(ruleset.base.contains_key(event));
+            assert!(ruleset.program_for(event).is_some());
+        }
+        assert!(ruleset.program_for("no/such-event").is_some());
+        assert_eq!(ruleset.program_for("no/such-event").unwrap().rules.len(), 0);
+        let play = ruleset.program_for(*events::Play::ID).unwrap();
+        assert!(play.rules.iter().any(|rule| *rule.head.rel == "candidate"));
+        assert!(play.rules.iter().any(|rule| *rule.head.rel == "violates"));
+        let mut stored = Ruleset::default();
+        let compiled = legality::CompiledCardRules {
+            event: *events::Play::ID,
+            rules: vec![legality::DatalogLegality::candidate_for::<events::Play>()],
+            holds_used: 0,
+            inputs: Vec::new(),
+        };
+        stored.compile_source(bevy::prelude::Entity::PLACEHOLDER, compiled);
+        assert_eq!(stored.revision, 1);
+        stored.remove_source(bevy::prelude::Entity::PLACEHOLDER);
+        assert_eq!(stored.revision, 2);
+        assert_eq!(
+            stored.cards,
+            std::collections::BTreeMap::<u64, Vec<legality::CompiledCardRules>>::new()
+        );
+        stored.remove_source(bevy::prelude::Entity::PLACEHOLDER);
+        assert_eq!(stored.revision, 2);
+    }
+}

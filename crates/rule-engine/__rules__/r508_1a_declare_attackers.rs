@@ -83,7 +83,7 @@ mod tests {
             p2.pass_to(turns::Step::DeclareAttackers),
         ])?;
 
-        game.act(p1, actions::Action::DeclareAttackers(vec![bears.into()]));
+        game.act(p1, actions::Action::DeclareAttackers(vec![bears.into()]))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -108,7 +108,7 @@ mod tests {
             p2.pass_to(turns::Step::DeclareAttackers),
         ])?;
 
-        game.act(p1, actions::Action::DeclareAttackers(vec![tundra.into()]));
+        game.act(p1, actions::Action::DeclareAttackers(vec![tundra.into()]))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -143,7 +143,7 @@ mod tests {
         ])?;
         game.assert_legal_actions_agree()?;
 
-        game.act(p1, actions::Action::DeclareAttackers(vec![bears.into()]));
+        game.act(p1, actions::Action::DeclareAttackers(vec![bears.into()]))?;
 
         game.app.update();
         let legal = game.app.world().resource::<actions::LegalActions>().clone();
@@ -184,7 +184,7 @@ mod tests {
         game.act(
             p1,
             actions::Action::DeclareAttackers(vec![corpse_on_battlefield.into()]),
-        );
+        )?;
 
         assert_eq!(
             game.last_rejection(),
@@ -214,7 +214,7 @@ mod tests {
             p2.pass_to(turns::Step::DeclareAttackers),
         ])?;
 
-        game.act(p1, actions::Action::DeclareAttackers(vec![wall.into()]));
+        game.act(p1, actions::Action::DeclareAttackers(vec![wall.into()]))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -228,7 +228,7 @@ mod tests {
         );
         assert!(!game.is_attacking(wall));
 
-        game.act(p1, actions::Action::DeclareAttackers(vec![flunkies.into()]));
+        game.act(p1, actions::Action::DeclareAttackers(vec![flunkies.into()]))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotAttack {
@@ -277,7 +277,7 @@ mod tests {
                 goblin_on_battlefield.into(),
                 corpse_on_battlefield.into(),
             ]),
-        );
+        )?;
 
         assert_eq!(
             game.last_rejection(),
@@ -295,7 +295,7 @@ mod tests {
         game.act(
             p1,
             actions::Action::DeclareAttackers(vec![goblin_on_battlefield.into()]),
-        );
+        )?;
 
         assert!(game.moved(goblin).to(BATTLEFIELD).of(p1));
         assert!(game.is_attacking(goblin_on_battlefield));
@@ -315,7 +315,12 @@ mod tests {
             p2.pass_to(turns::Step::DeclareAttackers),
         ])?;
 
-        game.act(p1, actions::Action::DeclareAttackers(vec![]));
+        game.read_rules(|_answers, legal| {
+            assert!(legal.attackers.contains(&(bears.into(), rules::Legality::Legal)));
+        })
+        .unwrap();
+
+        game.act(p1, actions::Action::DeclareAttackers(vec![]))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotAttack {
@@ -328,7 +333,7 @@ mod tests {
         );
         assert!(!game.is_attacking(feast));
 
-        game.act(p1, actions::Action::DeclareAttackers(vec![bears.into()]));
+        game.act(p1, actions::Action::DeclareAttackers(vec![bears.into()]))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotAttack {
@@ -368,7 +373,7 @@ mod tests {
         game.act(
             p1,
             actions::Action::DeclareAttackers(vec![corpse_on_battlefield.into()]),
-        );
+        )?;
 
         assert!(game.moved(corpse).to(BATTLEFIELD).of(p1));
         assert!(game.is_attacking(corpse_on_battlefield));
@@ -418,7 +423,7 @@ mod tests {
         game.act(
             p1,
             actions::Action::DeclareAttackers(vec![corpse_on_battlefield.into()]),
-        );
+        )?;
 
         assert!(game.moved(corpse).to(BATTLEFIELD).of(p1));
         assert!(game.is_attacking(corpse_on_battlefield));
@@ -447,7 +452,7 @@ mod tests {
             p2.pass_to(turns::Step::DeclareAttackers),
         ])?;
 
-        game.act(p1, actions::Action::DeclareAttackers(vec![]));
+        game.act(p1, actions::Action::DeclareAttackers(vec![]))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotAttack {
@@ -481,7 +486,7 @@ mod tests {
             p2.pass_to(turns::Step::DeclareAttackers),
         ])?;
 
-        game.act(p1, actions::Action::DeclareAttackers(vec![]));
+        game.act(p1, actions::Action::DeclareAttackers(vec![]))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotAttack {
@@ -551,7 +556,7 @@ mod tests {
         game.act(
             p1,
             actions::Action::DeclareAttackers(vec![bears_1.into(), bears_2.into()]),
-        );
+        )?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotAttack {

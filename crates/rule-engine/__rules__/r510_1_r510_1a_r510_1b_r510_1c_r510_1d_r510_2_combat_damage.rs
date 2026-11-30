@@ -8,10 +8,12 @@ use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, Res, With};
 use crate::Attempt;
 use crate::actions;
 use crate::cards;
+use crate::cards::traits::blocked_damage_ext::BlockedDamageExt;
 use crate::damage;
 use crate::players;
 use crate::rules;
 use crate::turns;
+use crate::turns::traits::step_begins_ext::StepBeginsExt;
 
 /// 510.1. First, the active player announces how each attacking creature assigns its combat damage,
 /// then the defending player announces how each blocking creature assigns its combat damage. This

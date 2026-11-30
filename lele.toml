@@ -13,6 +13,13 @@ folders    = ["crates/rule-engine/src"]
 cannot_use = ["bevy::render", "bevy::ui", "bevy::window", "std::time", "rand", "std::fs"]
 require    = "honest"
 
+[[lele.project.boundary]]
+name       = "vocabulary is headless"
+why        = "Rules read world state and write messages/choices/components; time, randomness and input arrive as resources, never as hidden I/O."
+folders    = ["crates/vocabulary/src"]
+cannot_use = ["bevy::render", "bevy::ui", "bevy::window", "std::time", "rand", "std::fs"]
+require    = "honest"
+
 [[lele.project.flat_dir]]
 path   = "crates/rule-engine/__rules__"
 reason = "Holds only Comprehensive Rules Bevy systems, one file per rule; shared items live at the crate root."
@@ -35,6 +42,16 @@ file = "crates/event-derive/src/lib.rs"
 fn = "derive_event_args"
 reason = "proc-macro entry point"
 
+[[lele.project.entry_points]]
+file = "crates/frogmyr-macros/src/lib.rs"
+fn = "rules"
+reason = "proc-macro entry point"
+
+[[lele.project.entry_points]]
+file = "crates/frogmyr-macros/src/lib.rs"
+fn = "relations"
+reason = "proc-macro entry point"
+
 [honesty]
 declared_honest = []
 declared_dishonest = ["std::time::SystemTime::now", "std::time::Instant::now", "rand::thread_rng", "rand::random", "getrandom::getrandom", "std::fs::read", "std::fs::write", "std::env::var"]
@@ -46,11 +63,11 @@ comprehensive_rules = "docs/MagicCompRules-20250919.txt"
 [lele.rules.lint.atomic_file]
 
 [[lele.rules.lint.atomic_file.exempt]]
-path = "crates/rule-engine/src/keywords/__traits__/keyword_params.rs"
+path = "crates/vocabulary/src/keywords/__traits__/keyword_params.rs"
 reason = "Trait file named after the trait (KeywordParams), not a method file of Keyword."
 
 [[lele.rules.lint.atomic_file.exempt]]
-path = "crates/rule-engine/src/rules/__traits__/value_rule.rs"
+path = "crates/vocabulary/src/rules/__traits__/value_rule.rs"
 reason = "Trait file named after the trait (ValueRule), not a method file of Value; Value carries comparison thresholds for Condition (C1: Comparison carries its value)."
 
 # LELECORE002 · locked · File and folder names are snake_case.
@@ -60,11 +77,11 @@ reason = "Trait file named after the trait (ValueRule), not a method file of Val
 [lele.rules.lint.method_file_co_location]
 
 [[lele.rules.lint.method_file_co_location.exempt]]
-path = "crates/rule-engine/src/keywords/__traits__/keyword_params.rs"
+path = "crates/vocabulary/src/keywords/__traits__/keyword_params.rs"
 reason = "Trait file named after the trait (KeywordParams), not a method file of Keyword."
 
 [[lele.rules.lint.method_file_co_location.exempt]]
-path = "crates/rule-engine/src/rules/__traits__/value_rule.rs"
+path = "crates/vocabulary/src/rules/__traits__/value_rule.rs"
 reason = "Trait file named after the trait (ValueRule), not a method file of Value; it lives with the other rules traits."
 
 # LELECORE004 · locked · Unit tests live in the same file as the code (no `tests/` folders under `src/`, no…
@@ -119,35 +136,35 @@ reason = "test-only: #[test] fns return Result<(), testing::TestError> so lookup
 [lele.rules.lint.methods_layout]
 
 [[lele.rules.lint.methods_layout.exempt]]
-path = "crates/rule-engine/__methods__/assign_combat_damage"
+path = "crates/vocabulary/__methods__/assign_combat_damage"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 
 [[lele.rules.lint.methods_layout.exempt]]
-path = "crates/rule-engine/__methods__/attack"
+path = "crates/vocabulary/__methods__/attack"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 
 [[lele.rules.lint.methods_layout.exempt]]
-path = "crates/rule-engine/__methods__/cast"
+path = "crates/vocabulary/__methods__/cast"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 
 [[lele.rules.lint.methods_layout.exempt]]
-path = "crates/rule-engine/__methods__/deal_damage"
+path = "crates/vocabulary/__methods__/deal_damage"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 
 [[lele.rules.lint.methods_layout.exempt]]
-path = "crates/rule-engine/__methods__/declare_blocker"
+path = "crates/vocabulary/__methods__/declare_blocker"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 
 [[lele.rules.lint.methods_layout.exempt]]
-path = "crates/rule-engine/__methods__/opening_hand_action"
+path = "crates/vocabulary/__methods__/opening_hand_action"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 
 [[lele.rules.lint.methods_layout.exempt]]
-path = "crates/rule-engine/__methods__/play"
+path = "crates/vocabulary/__methods__/play"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 
 [[lele.rules.lint.methods_layout.exempt]]
-path = "crates/rule-engine/__methods__/mod.rs"
+path = "crates/vocabulary/__methods__/mod.rs"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/. The index keeps the eight event body dirs above so the event shells resolve; --sync-methods would drop them."
 
 # LELECORE015 · locked · No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and a…
@@ -159,7 +176,7 @@ reason = "Every rule file starts with a doc comment quoting the Comprehensive Ru
 replaced_by = "rule_comments"
 
 [[lele.rules.lint.no_comments.exempt]]
-path = "crates/rule-engine/src/effects/__basic__/filter_builders.rs"
+path = "crates/vocabulary/src/effects/__basic__/filter_builders.rs"
 reason = "F2 user decision: each vocabulary fn keeps the CR citation its constants.rs const had (109.2, 115.5/115.2, 105.1/202.2); the citations moved with the vocabulary from constants.rs, where doc comments are allowed, to the builders file."
 
 # LELECORE016 · locked · A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the…
@@ -212,10 +229,6 @@ reason = "A rule file holds exactly one pub fn Bevy system named after the CR ru
 # LELE019 · A constant lives in the nearest `constants.rs` (or `__basic__/constants.rs`) shared by all its…
 [lele.rules.lint.constants_placement]
 
-[[lele.rules.lint.constants_placement.exempt]]
-path = "crates/rule-engine/src/counters/__basic__/poison.rs"
-reason = "User-decided public name counters::POISON (brief N1 models counters on keywords::KeywordId); the const lives with its CounterId domain like each keyword ID lives in its __keywords__ file, re-exported flat from counters."
-
 # LELE020 · Behavior-free types (plain structs, enums, newtypes, aliases, ECS markers) go in the domain's…
 [lele.rules.lint.container_placement]
 
@@ -233,7 +246,7 @@ reason = "User-decided public name counters::POISON (brief N1 models counters on
 
 [[lele.rules.lint.no_collection_newtype.exempt]]
 type = "Counters"
-file = "crates/rule-engine/src/counters/counters.rs"
+file = "crates/vocabulary/src/counters/counters.rs"
 reason = "Counters holds exactly one count per CounterId for any bearer (players now, permanents later); CR 122.1 makes same-named counters interchangeable, so one map keyed by kind is the set itself — splitting it by kind would be parallel collections (SMELLS S3)."
 
 # LELE027 · A type's impls in `src/` follow one order: `impl Default`, constructors (receiver-less fns…
@@ -271,10 +284,6 @@ reason = "Counters holds exactly one count per CounterId for any bearer (players
 
 # LELETEST004 · No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`).
 [lele.rules.lint.no_tests_in_plain_data]
-
-[[lele.rules.lint.no_tests_in_plain_data.exempt]]
-path = "crates/rule-engine/src/testing/__fakes__/test_step.rs"
-reason = "The TestStep fake's inline test pins its registry entry (ID, named #[arg]s) the same way event files do; the EventArgs derive generates the mapping, so the file holds no hand-written method body."
 
 # LELETEST005 · A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and…
 [lele.rules.lint.test_module_items]

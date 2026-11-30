@@ -1,9 +1,10 @@
 use bevy::prelude::Entity;
 
 use crate::BATTLEFIELD;
+use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
 use crate::effects;
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 pub fn replacements<E: Event>(
     answers: &rules::Rules,
@@ -84,10 +85,10 @@ mod tests {
     use super::replacements;
 
     #[test]
-    fn test_usage() {
+    fn test_usage() -> TestResult {
         let (mut game, [p1, _]) = MockGame::new([P1.battlefield([LABORATORY_MANIAC]), P2]);
         let player = p1.id;
-        game.pass_priority();
+        game.pass_priority()?;
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
@@ -108,6 +109,7 @@ mod tests {
                 );
             })
             .unwrap();
+        Ok(())
     }
 
     #[test]
@@ -117,7 +119,7 @@ mod tests {
             P2.battlefield([TEST_KALITAS]),
         ]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.pass_priority();
+        game.pass_priority()?;
         let buried = events::PutIntoGraveyard {
             object: *bears,
             cause: rules::EventId("701.8a/destroy"),

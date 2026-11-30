@@ -5,11 +5,7 @@ pub use basic::card_text::{
     deathtouch, defender, double_strike, enchant, first_strike, flash, flying, haste, hexproof,
     indestructible, infect, lifelink, reach, shadow, shroud, trample, vigilance, wither,
 };
-pub use basic::enchant_filter::EnchantFilter;
-pub use basic::keyword_id::KeywordId;
-
-#[path = "__traits__/mod.rs"]
-pub mod traits;
+pub use vocabulary::keywords::{EnchantFilter, KeywordId};
 
 #[path = "../../__keywords__/mod.rs"]
 mod comprehensive_keywords;
@@ -31,9 +27,6 @@ pub(crate) use comprehensive_keywords::r702_20a_vigilance as vigilance;
 pub(crate) use comprehensive_keywords::r702_28a_r702_28b_r702_28c_shadow as shadow;
 pub(crate) use comprehensive_keywords::r702_80a_r702_80b_wither as wither;
 pub(crate) use comprehensive_keywords::r702_90b_infect as infect;
-
-pub(crate) mod hasher_proxy;
-pub(crate) use hasher_proxy::HasherProxy;
 
 mod keyword;
 pub use keyword::Keyword;

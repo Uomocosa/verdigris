@@ -70,7 +70,7 @@ mod tests {
             },
         ];
 
-        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()));
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
 
         assert_eq!(
             game.last_rejection(),

@@ -59,7 +59,7 @@ mod tests {
             p1.pass_to(turns::Step::EndOfCombat),
             p2.pass_to(turns::Step::EndOfCombat),
         ])?;
-        game.pass_priority();
+        game.pass_priority()?;
         assert!(game.trigger_sources().contains(&frostbeast.into()));
         game.play([p2.pass_priority(), p1.pass_priority()])?;
 

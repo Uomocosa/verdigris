@@ -94,7 +94,7 @@ mod tests {
         assert!(game.trigger_sources().contains(&dwellers.into()));
         assert_eq!(game.pt(dwellers), Some(pt!(2, 2)));
 
-        game.pass_priority_all();
+        game.pass_priority_all()?;
         assert_eq!(game.pt(dwellers), Some(pt!(4, 2)));
         Ok(())
     }
@@ -119,7 +119,7 @@ mod tests {
             p2.declare_blockers([(bears, dwellers)]),
         ])?;
 
-        game.pass_priority_all();
+        game.pass_priority_all()?;
         let no_triggers: [Entity; 0] = [];
         assert_eq!(game.trigger_sources(), no_triggers);
         assert_eq!(game.pt(dwellers), Some(pt!(2, 2)));

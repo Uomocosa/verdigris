@@ -5,6 +5,7 @@ use bevy::prelude::{Commands, Entity, Query, With};
 use crate::Game;
 use crate::players;
 use crate::turns;
+use crate::turns::traits::step_begins_ext::StepBeginsExt;
 
 /// 506.2. During the combat phase, the active player is the attacking player; creatures that
 /// player controls may attack. During the combat phase of a two-player game, the nonactive player

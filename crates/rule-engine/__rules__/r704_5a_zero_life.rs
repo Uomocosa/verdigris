@@ -46,7 +46,7 @@ mod tests {
         ]);
         let [angel] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(PLATINUM_ANGEL)?;
         let [doom_blade] = game.player(p2).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;
-        game.pass_priority();
+        game.pass_priority()?;
         assert!(!game.has_lost(p1));
         game.play([
             p2.cast(doom_blade).targeting(angel).pass_priority(),

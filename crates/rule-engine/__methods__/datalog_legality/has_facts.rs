@@ -1,0 +1,118 @@
+use bevy::prelude::Entity;
+
+use crate::cards;
+use crate::rules;
+use frogmyr::Facts;
+use frogmyr::Value;
+
+use crate::legality;
+
+pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
+    if let Ok(found) = answers.entities.get(entity) {
+        if found.get::<cards::Creature>().is_some() {
+            let _ = facts.add(
+                legality::DatalogLegality::HAS,
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Sym(legality::DatalogLegality::CREATURE),
+                ],
+            );
+        }
+        if found.get::<cards::OnBattlefield>().is_some() {
+            let _ = facts.add(
+                legality::DatalogLegality::HAS,
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Sym(legality::DatalogLegality::ON_BATTLEFIELD),
+                ],
+            );
+        }
+        if found.get::<cards::Tapped>().is_some() {
+            let _ = facts.add(
+                legality::DatalogLegality::HAS,
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Sym(legality::DatalogLegality::TAPPED),
+                ],
+            );
+        }
+        if found.get::<cards::SummoningSick>().is_some() {
+            let _ = facts.add(
+                legality::DatalogLegality::HAS,
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Sym(legality::DatalogLegality::SUMMONING_SICK),
+                ],
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::BATTLEFIELD;
+    use crate::HAND;
+    use crate::legality;
+    use crate::mana;
+    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use crate::testing::TestResult;
+    use crate::testing::WALKING_CORPSE;
+    use frogmyr::Facts;
+    use frogmyr::Value;
+
+    use super::has_facts;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        game.pass_priority()?;
+        game.read_rules(|answers, _legal| {
+            let mut facts = Facts::default();
+            has_facts(answers, &mut facts, *bears);
+            assert!(facts.contains(
+                &legality::DatalogLegality::HAS,
+                &[Value::Entity(bears.to_bits()), Value::Sym("creature")]
+            ));
+            assert!(facts.contains(
+                &legality::DatalogLegality::HAS,
+                &[Value::Entity(bears.to_bits()), Value::Sym("on_battlefield")]
+            ));
+            assert!(!facts.contains(
+                &legality::DatalogLegality::HAS,
+                &[Value::Entity(bears.to_bits()), Value::Sym("tapped")]
+            ));
+            assert!(!facts.contains(
+                &legality::DatalogLegality::HAS,
+                &[Value::Entity(bears.to_bits()), Value::Sym("summoning_sick")]
+            ));
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn summoning_sickness_is_visible_without_an_attack_snapshot() {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([WALKING_CORPSE]).mana_pool(mana![1, B]), P2]);
+        let [corpse] = game.player(p1).cards_in(HAND).exactly::<1>(WALKING_CORPSE).unwrap();
+        game.play([p1.cast(corpse).pass_priority(), p2.pass_priority()]).unwrap();
+        let [corpse_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE).unwrap();
+        game.read_rules(|answers, _legal| {
+            let mut facts = Facts::default();
+            has_facts(answers, &mut facts, *corpse_on_battlefield);
+            assert!(facts.contains(
+                &legality::DatalogLegality::HAS,
+                &[
+                    Value::Entity(corpse_on_battlefield.to_bits()),
+                    Value::Sym("summoning_sick"),
+                ]
+            ));
+        })
+        .unwrap();
+    }
+}

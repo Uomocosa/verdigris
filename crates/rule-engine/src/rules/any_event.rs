@@ -4,7 +4,7 @@ use bevy::prelude::Commands;
 use crate::Attempt;
 use crate::actions;
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AnyEvent {

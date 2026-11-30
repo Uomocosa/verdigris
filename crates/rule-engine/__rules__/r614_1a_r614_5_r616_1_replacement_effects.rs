@@ -7,7 +7,8 @@ use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::rules;
-use crate::rules::traits::event::Event;
+use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
+use vocabulary::rules::traits::event::Event;
 
 /// 614.1a Effects that use the word “instead” are replacement effects. Most replacement effects use
 /// the word “instead” to indicate what events will be replaced with other events.
@@ -246,8 +247,8 @@ mod tests {
             panic!("expected P1 to choose which replacement applies");
         };
         game.play([p1.choose_replacement(0)])?;
-        game.pass_priority_all();
-        game.pass_priority_all();
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
 
         assert!(game.moved(bears).to(HAND).of(p1));
         assert_eq!(game.player(p1).cards_in(HAND).count(), hand_before + 4);
@@ -288,8 +289,8 @@ mod tests {
         assert_eq!(second.player, p1.id);
 
         game.play([p1.choose_replacement(0)])?;
-        game.pass_priority_all();
-        game.pass_priority_all();
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
 
         assert_eq!(game.player(p3).cards_in(HAND).count(), p3_hand_before + 4);
         assert_eq!(game.player(p1).cards_in(HAND).count(), p1_hand_before + 4);

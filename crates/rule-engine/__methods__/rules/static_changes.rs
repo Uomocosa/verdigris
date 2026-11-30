@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
 
 use crate::BATTLEFIELD;
+use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
 use crate::effects;
 use crate::rules;
 
@@ -47,7 +48,7 @@ mod tests {
             P2.battlefield([LEYLINE_OF_THE_VOID]),
         ]);
         let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
-        game.pass_priority();
+        game.pass_priority()?;
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {

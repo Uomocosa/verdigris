@@ -85,7 +85,7 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
         };
         let before = snapshot_of(game);
         let rejections_before = game.rejection_count();
-        game.act(*holder, action.clone());
+        game.act(*holder, action.clone())?;
         if game.rejection_count() == rejections_before {
             disagreements.push(format!(
                 "{action:?} is listed Illegal but the engine accepts it"

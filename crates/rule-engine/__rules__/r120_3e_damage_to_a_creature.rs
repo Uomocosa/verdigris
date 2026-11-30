@@ -9,6 +9,7 @@ use crate::damage;
 use crate::keywords;
 use crate::players;
 use crate::rules;
+use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
 
 /// 120.3e Damage dealt to a creature by a source with neither wither nor infect causes that much
 /// damage to be marked on that creature.

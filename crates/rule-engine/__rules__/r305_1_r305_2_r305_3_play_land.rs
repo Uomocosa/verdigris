@@ -2,6 +2,7 @@ use bevy::prelude::{Commands, MessageReader, MessageWriter, Res};
 
 use crate::Attempt;
 use crate::BATTLEFIELD;
+use crate::Did;
 use crate::actions;
 use crate::cards;
 use crate::events;
@@ -31,6 +32,7 @@ pub fn r305_1_r305_2_r305_3_play_land(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
+    mut plays: MessageWriter<Did<events::Play>>,
     mut commands: Commands,
     state: Res<turns::TurnState>,
     answers: rules::Rules,
@@ -60,6 +62,10 @@ pub fn r305_1_r305_2_r305_3_play_land(
         record.record_play(state.turn.number);
         commands.entity(*action.player).insert(record);
         commands.entity(card).insert(cards::Controller(action.player));
+        plays.write(Did(events::Play {
+            card,
+            player: action.player,
+        }));
         if answers.zones.find(BATTLEFIELD, Some(action.player)).is_some() {
             entering.write(Attempt(events::EnterTheBattlefield { permanent: card }));
         }
@@ -125,7 +131,7 @@ mod tests {
 
         game.play([p1.play_land(forest_1)])?;
         game.assert_legal_actions_agree()?;
-        game.act(p1, actions::Action::Play(forest_2.into()));
+        game.act(p1, actions::Action::Play(forest_2.into()))?;
 
         assert!(game.moved(forest_1).to(BATTLEFIELD).of(p1));
         assert_eq!(
@@ -135,7 +141,7 @@ mod tests {
             })
         );
         assert!(game.card(forest_2).is_in(HAND).of(p1));
-        game.act(p1, actions::Action::Play(forest_1.into()));
+        game.act(p1, actions::Action::Play(forest_1.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -200,7 +206,7 @@ mod tests {
         game.play([p1.play_land(forest_1)])?;
         game.play([p1.play_land(forest_2)])?;
         game.play([p1.play_land(forest_3)])?;
-        game.act(p1, actions::Action::Play(forest_4.into()));
+        game.act(p1, actions::Action::Play(forest_4.into()))?;
 
         assert!(game.moved(forest_1).to(BATTLEFIELD).of(p1));
         assert!(game.moved(forest_2).to(BATTLEFIELD).of(p1));
@@ -223,7 +229,7 @@ mod tests {
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
         game.play([p2.pass_priority()])?;
 
-        game.act(p1, actions::Action::Play(forest.into()));
+        game.act(p1, actions::Action::Play(forest.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -272,7 +278,7 @@ mod tests {
         assert!(game.moved(forest).to(GRAVEYARD).of(p1));
 
         let [forest_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(FOREST)?;
-        game.act(p1, actions::Action::Play(forest_buried.into()));
+        game.act(p1, actions::Action::Play(forest_buried.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -301,7 +307,7 @@ mod tests {
         assert!(game.moved(forest).to(GRAVEYARD).of(p2));
 
         let [forest_buried] = game.player(p2).cards_in(GRAVEYARD).exactly::<1>(FOREST)?;
-        game.act(p1, actions::Action::Play(forest_buried.into()));
+        game.act(p1, actions::Action::Play(forest_buried.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -332,7 +338,7 @@ mod tests {
         game.play([p1.end_turn(), p2.end_turn()])?;
         assert!(game.moved(forest).to(GRAVEYARD).of(p1));
 
-        game.act(p1, actions::Action::Play(forest_buried.into()));
+        game.act(p1, actions::Action::Play(forest_buried.into()))?;
 
         assert_eq!(
             game.last_rejection(),

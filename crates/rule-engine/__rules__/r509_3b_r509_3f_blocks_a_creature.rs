@@ -129,8 +129,8 @@ mod tests {
 
         game.play([p1.order_triggers([instances[0], instances[1]])])?;
         assert_eq!(game.pt(archers), Some(pt!(1, 2)));
-        game.pass_priority_all();
-        game.pass_priority_all();
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
         assert_eq!(game.pt(archers), Some(pt!(7, 2)));
         Ok(())
     }

@@ -1,33 +1,27 @@
-#[path = "__basic__/mod.rs"]
-mod basic;
-
-pub use basic::condition_builders::{
-    a, active_player, always, an, card_type, cards_in_hand, cards_in_library, color, controlled_by,
-    count, counters, damage, each, enchanted, exactly, greater_than, has, has_keyword,
-    has_priority, in_zone, is, land_play_available, less_than, life, main_phase, never, owned_by,
-    points_to, power, spell, stack_empty, step_is, subtype, supertype, toughness,
+pub use vocabulary::rules::An;
+pub use vocabulary::rules::ReplacedAttempt;
+pub use vocabulary::rules::ReplacementInstance;
+pub use vocabulary::rules::RuleChange;
+pub use vocabulary::rules::{
+    Amount, ArgKind, Change, EventId, Legality, ResultId, RuleId, Why, may,
 };
-pub use basic::enums::{Amount, ArgKind, Change, Legality, Why, may};
-pub use basic::messages::ReplacedAttempt;
-pub use basic::newtypes::{An, EventId, ResultId, RuleId};
-pub use basic::structs::{ReplacementInstance, RuleChange};
-pub use basic::type_aliases::{Definition, Restriction};
+pub use vocabulary::rules::{Definition, Restriction};
+pub use vocabulary::rules::{
+    a, active_player, always, an, card_type, cards_in_hand, cards_in_library, cast_by, color,
+    controlled_by, count, counters, damage, each, enchanted, exactly, greater_than, happened, has,
+    has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
+    never, owned_by, points_to, power, spell, stack_empty, step_is, subtype, supertype, toughness,
+};
 
-mod value;
-pub use value::Value;
+pub use vocabulary::rules::Value;
 
-mod arg_id;
-pub use arg_id::ArgId;
+pub use vocabulary::rules::ArgId;
 
-mod comparison;
-pub use comparison::Comparison;
+pub use vocabulary::rules::Comparison;
 
-mod arg_ref;
-pub use arg_ref::ArgRef;
-pub(crate) use arg_ref::YOU;
+pub use vocabulary::rules::{ArgRef, YOU};
 
-mod arg_value;
-pub use arg_value::ArgValue;
+pub use vocabulary::rules::ArgValue;
 
 #[path = "__traits__/mod.rs"]
 pub mod traits;
@@ -41,89 +35,69 @@ pub use any_event::AnyEvent;
 mod pending_replacement;
 pub use pending_replacement::PendingReplacement;
 
-mod event_template;
-pub use event_template::EventTemplate;
+pub use vocabulary::rules::EventTemplate;
 
 mod hook_queue;
 pub use hook_queue::HookQueue;
 
-mod hooked;
-pub use hooked::Hooked;
+pub use vocabulary::rules::Hooked;
 
-mod statement;
-pub use statement::Statement;
+pub use vocabulary::rules::Statement;
 
-mod definition_id;
-pub use definition_id::{DefinitionId, LETHAL_DAMAGE};
+pub use vocabulary::rules::{DefinitionId, LETHAL_DAMAGE};
 
-mod restriction_id;
-pub use restriction_id::RestrictionId;
+pub use vocabulary::rules::RestrictionId;
 
-pub mod blocks_per_creature;
-pub use blocks_per_creature::BlocksPerCreature;
+pub use vocabulary::rules::LandPlays;
+pub use vocabulary::rules::land_plays;
+pub use vocabulary::rules::{BlocksPerCreature, DrawsPerTurn};
 
-pub mod draws_per_turn;
-pub use draws_per_turn::DrawsPerTurn;
+pub use vocabulary::rules::Limit;
+pub use vocabulary::rules::limit;
 
-pub mod land_plays;
-pub use land_plays::LandPlays;
+pub use vocabulary::rules::MaximumHandSize;
+pub use vocabulary::rules::maximum_hand_size;
 
-pub mod limit;
-pub use limit::Limit;
+pub use vocabulary::rules::ComponentRef;
 
-pub mod maximum_hand_size;
-pub use maximum_hand_size::MaximumHandSize;
+pub use vocabulary::rules::Condition;
 
-mod component_ref;
-pub use component_ref::ComponentRef;
+pub use vocabulary::rules::Count;
 
-mod condition;
-pub use condition::Condition;
+pub use vocabulary::rules::Damage;
 
-mod count;
-pub use count::Count;
+pub use vocabulary::rules::{COMBAT_DAMAGE, DAMAGE, DamageFilter};
 
-mod damage;
-pub use damage::Damage;
+pub use vocabulary::rules::Characteristic;
 
-mod damage_filter;
-pub use damage_filter::{COMBAT_DAMAGE, DAMAGE, DamageFilter};
-
-mod characteristic;
-pub use characteristic::Characteristic;
-
-mod characteristic_of;
-pub use characteristic_of::CharacteristicOf;
+pub use vocabulary::rules::CharacteristicOf;
 
 mod rules;
 pub use rules::Rules;
 
-mod each;
-pub use each::Each;
+pub use vocabulary::rules::Each;
 
-mod you;
-pub use you::You;
+pub use vocabulary::rules::You;
 
-mod player_quantity;
-pub use player_quantity::PlayerQuantity;
+pub use vocabulary::rules::PlayerQuantity;
 
-mod players;
-pub use players::Players;
+pub use vocabulary::rules::Players;
 
-mod player_quantity_of;
-pub use player_quantity_of::PlayerQuantityOf;
+pub use vocabulary::rules::PlayerQuantityOf;
 
-mod subject;
-pub use subject::Subject;
+pub use vocabulary::rules::Subject;
 
-mod this;
-pub use this::This;
+pub use vocabulary::rules::This;
 
 mod rule_registry;
 pub use rule_registry::RuleRegistry;
 
-mod target;
-pub use target::Target;
+pub use vocabulary::rules::Target;
 
-mod then;
-pub use then::Then;
+pub use vocabulary::rules::Then;
+
+pub use vocabulary::rules::EventPattern;
+
+pub use vocabulary::rules::Happened;
+
+pub use vocabulary::rules::Window;

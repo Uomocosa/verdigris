@@ -15,7 +15,7 @@ pub fn play(
         match &step {
             testing::PlayStep::Act(player, action) => {
                 let before = game.rejection_count();
-                game.act(*player, action.clone());
+                game.act(*player, action.clone())?;
                 if game.rejection_count() > before
                     && let Some(rejection) = game.last_rejection().cloned()
                 {
@@ -61,7 +61,7 @@ pub fn play(
                 game.act(
                     *player,
                     actions::Action::ActivateManaAbility { source, produces },
-                );
+                )?;
                 if game.rejection_count() > before
                     && let Some(rejection) = game.last_rejection().cloned()
                 {
@@ -94,7 +94,7 @@ pub fn play(
                 break;
             }
             let before = game.rejection_count();
-            game.act(*holder, actions::Action::PassPriority);
+            game.act(*holder, actions::Action::PassPriority)?;
             if game.rejection_count() > before
                 && let Some(rejection) = game.last_rejection().cloned()
             {

@@ -10,10 +10,13 @@ pub fn add_turn_end_systems(app: &mut App) {
         (
             actions::bevy_systems::show_asks::show_asks,
             comprehensive_rules::r500_3_r503_1_step_without_priority_ends::r500_3_r503_1_step_without_priority_ends(),
-            actions::bevy_systems::refresh_legal_actions::refresh_legal_actions,
         )
             .chain()
             .in_set(RuleSet::TurnEnd),
+    );
+    app.add_systems(
+        Update,
+        actions::bevy_systems::refresh_legal_actions::refresh_legal_actions.after(RuleSet::TurnEnd),
     );
 }
 

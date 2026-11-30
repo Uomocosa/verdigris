@@ -8,6 +8,7 @@ use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::players;
 use crate::rules;
+use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
 
 /// 120.3a Damage dealt to a player by a source without infect causes that player to lose that much
 /// life.

@@ -14,9 +14,8 @@ pub fn refresh_legal_actions(
     game: Game,
     answers: rules::Rules,
 ) {
-    let pending = pending.into_inner();
-    let actions::PendingChoice(choice) = pending;
-    if let Some(choice) = choice {
+    let actions::PendingChoice(choice) = pending.into_inner();
+    if let Some(choice) = choice.as_ref().filter(|_| !game.is_over()) {
         match choice {
             actions::Choice::Pick(pick) if pick.id == ORDER_TRIGGERS => {
                 *legal = actions::LegalActions {
@@ -50,13 +49,11 @@ pub fn refresh_legal_actions(
         }
         return;
     }
-    let Some(holder) = game.priority_holder() else {
-        *legal = actions::LegalActions {
-            player: None,
-            actions: Vec::new(),
-            attackers: Vec::new(),
-            blocks: Vec::new(),
-        };
+    let Some(holder) = game.priority_holder().filter(|_| !game.is_over()) else {
+        legal.player = None;
+        legal.actions.clear();
+        legal.attackers.clear();
+        legal.blocks.clear();
         return;
     };
     let player = holder.id;
@@ -88,22 +85,27 @@ pub fn refresh_legal_actions(
                 let creature = candidate.id();
                 let legality = match answers.validate_attackers(&game, player, &[creature]) {
                     Ok(()) => rules::Legality::Legal,
-                    Err(whys) => rules::Legality::Illegal(
-                        whys.into_iter()
+                    Err(whys) => {
+                        let reasons: Vec<rules::Why> = whys
+                            .into_iter()
                             .filter(|why| why.creature == Some(creature))
                             .map(|why| why.why)
-                            .collect(),
-                    ),
+                            .collect();
+                        if reasons.is_empty() {
+                            rules::Legality::Legal
+                        } else {
+                            rules::Legality::Illegal(reasons)
+                        }
+                    }
                 };
                 attackers.push((creature, legality));
             }
         }
     }
-    let blocks = answers.legal_block_previews(&game, player);
     *legal = actions::LegalActions {
         player: Some(player),
         actions: refreshed,
         attackers,
-        blocks,
+        blocks: answers.legal_block_previews(&game, player),
     };
 }

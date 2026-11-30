@@ -1,4 +1,4 @@
-use crate::constants;
+use crate::PLAYER;
 use crate::{abilities, turns};
 
 #[must_use]
@@ -8,5 +8,5 @@ pub const fn beginning_of(step: turns::Step) -> turns::BeginningOf {
 
 #[must_use]
 pub fn at_end_of_combat() -> abilities::TriggerEvent {
-    beginning_of(turns::Step::EndOfCombat).of(constants::PLAYER)
+    beginning_of(turns::Step::EndOfCombat).of(PLAYER)
 }

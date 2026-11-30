@@ -1,0 +1,139 @@
+use bevy::prelude::Entity;
+
+use crate::events;
+use crate::players;
+use crate::rules;
+use frogmyr::Facts;
+use frogmyr::Value;
+use vocabulary::rules::traits::event::Event;
+
+use crate::legality;
+
+pub fn pair_facts(
+    answers: &rules::Rules,
+    facts: &mut Facts,
+    card: Entity,
+    player: players::PlayerId,
+) {
+    let play = events::Play { card, player };
+    legality::DatalogLegality::pair_facts_for(
+        answers,
+        facts,
+        &play,
+        card,
+        *player,
+        *events::Play::ID,
+        &rules::ArgRef::Arg(events::Play::CARD),
+        &rules::ArgRef::Arg(events::Play::PLAYER),
+    );
+    let cast = events::Cast {
+        spell: card,
+        caster: player,
+    };
+    legality::DatalogLegality::pair_facts_for(
+        answers,
+        facts,
+        &cast,
+        card,
+        *player,
+        *events::Cast::ID,
+        &rules::ArgRef::Arg(events::Cast::SPELL),
+        &rules::ArgRef::Arg(events::Cast::CASTER),
+    );
+    let attack = events::Attack { attacker: card };
+    legality::DatalogLegality::pair_facts_for(
+        answers,
+        facts,
+        &attack,
+        card,
+        *player,
+        *events::Attack::ID,
+        &rules::ArgRef::Arg(events::Attack::ATTACKER),
+        &rules::ArgRef::Arg(events::Attack::ATTACKER),
+    );
+    if answers.eval(
+        &rules::land_play_available(rules::ArgRef::Arg(events::Play::PLAYER)),
+        &play,
+        None,
+    ) {
+        let _ = facts.add(
+            legality::DatalogLegality::LAND_PLAY_AVAILABLE,
+            vec![Value::Entity(player.to_bits())],
+        );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::HAND;
+    use crate::events;
+    use crate::legality;
+    use crate::players;
+    use crate::testing::FOREST;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use crate::testing::TestResult;
+    use frogmyr::Facts;
+    use frogmyr::Term;
+    use frogmyr::Value;
+    use vocabulary::rules::traits::event::Event;
+
+    use super::pair_facts;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        game.pass_priority()?;
+        game.read_rules(|answers, _legal| {
+            let mut facts = Facts::default();
+            pair_facts(answers, &mut facts, *forest, players::PlayerId(*p1));
+            assert!(facts.contains(
+                &legality::DatalogLegality::LAND_PLAY_AVAILABLE,
+                &[Value::Entity(players::PlayerId(*p1).to_bits())]
+            ));
+            let waived: Vec<&Vec<Value>> = facts.matching(
+                &legality::DatalogLegality::WAIVED,
+                &[
+                    Term::Val(Value::Sym(*events::Play::ID)),
+                    Term::Val(Value::Entity(forest.to_bits())),
+                    Term::Val(Value::Entity(players::PlayerId(*p1).to_bits())),
+                    Term::Var("I"),
+                ],
+            );
+            let expected: Vec<&Vec<Value>> = Vec::new();
+            assert_eq!(waived, expected);
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn waived_facts_carry_the_full_event_id() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        game.pass_priority()?;
+        game.read_rules(|answers, _legal| {
+            let mut facts = Facts::default();
+            pair_facts(answers, &mut facts, *forest, players::PlayerId(*p1));
+            for row in facts.matching(
+                &legality::DatalogLegality::WAIVED,
+                &[
+                    Term::Var("E"),
+                    Term::Var("C"),
+                    Term::Var("P"),
+                    Term::Var("I"),
+                ],
+            ) {
+                assert!(
+                    row[0] == Value::Sym(*events::Play::ID)
+                        || row[0] == Value::Sym(*events::Cast::ID)
+                        || row[0] == Value::Sym(*events::Attack::ID)
+                );
+            }
+        })
+        .unwrap();
+        Ok(())
+    }
+}

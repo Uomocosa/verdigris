@@ -11,7 +11,6 @@ pub use action::Action;
 pub use ask_queue::AskQueue;
 pub use basic::enums::{CandidateCheck, Candidates, ChoiceWhy};
 pub use basic::messages::{Answered, Ask, DiscardRequest, PlayerAction, Rejected};
-pub use basic::newtypes::ChoiceId;
 pub use basic::resources::{AcceptedMays, LegalActions, PendingMayAsks};
 pub use basic::structs::{
     BlockAssignment, DamageAssignment, DeclarationWhy, ReplacementChoice, RequiredCombatDamage,
@@ -20,6 +19,7 @@ pub use choice::Choice;
 pub use count::Count;
 pub use pending_choice::PendingChoice;
 pub use pick_choice::PickChoice;
+pub use vocabulary::actions::ChoiceId;
 
 #[path = "__bevy_systems__/mod.rs"]
 pub mod bevy_systems;

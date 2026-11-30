@@ -9,7 +9,7 @@ use crate::effects;
 use crate::events;
 use crate::players;
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
 /// 701.9b By default, effects that cause a player to discard a card allow the affected player to
 /// choose which card to discard. Some effects, however, require a random discard or allow another

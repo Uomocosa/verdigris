@@ -8,6 +8,7 @@ use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::stack;
 use crate::turns;
+use crate::turns::traits::step_begins_ext::StepBeginsExt;
 use crate::zones;
 
 /// 514.3a At this point, the game checks to see if any state-based actions would be performed

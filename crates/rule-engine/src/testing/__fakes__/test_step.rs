@@ -1,29 +1,58 @@
-use bevy::prelude::Entity;
-use verdigris_event_derive::EventArgs;
-
 use crate::players;
+use bevy::prelude::Entity;
 
 use crate::rules;
-use crate::rules::traits::event::Event;
+use vocabulary::rules::traits::event::Event;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct TestStep {
-    #[arg]
     pub permanent: Entity,
-    #[arg]
     pub controller: players::PlayerId,
 }
 
+impl TestStep {
+    pub const PERMANENT: rules::ArgId = rules::ArgId("permanent");
+    pub const CONTROLLER: rules::ArgId = rules::ArgId("controller");
+    pub(crate) fn build_from(values: &[rules::ArgValue]) -> Option<Self> {
+        let [permanent, controller] = values else {
+            return None;
+        };
+        Some(Self {
+            permanent: permanent.entity()?,
+            controller: controller.player()?,
+        })
+    }
+}
+
+#[rustfmt::skip]
+impl vocabulary::rules::traits::event_args::EventArgs for TestStep {
+    fn arg(&self, id: rules::ArgId) -> Option<rules::ArgValue> { self.lookup_arg(id) }
+    fn args() -> &'static [rules::ArgId] { &[Self::PERMANENT, Self::CONTROLLER] }
+    fn kinds() -> &'static [rules::ArgKind] { &[rules::ArgKind::Entity, rules::ArgKind::Player] }
+    fn from_args(values: &[rules::ArgValue]) -> Option<Self> { Self::build_from(values) }
+}
+
+#[rustfmt::skip]
 impl Event for TestStep {
     const ID: rules::EventId = rules::EventId("test/step");
     const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::CONTROLLER);
 }
 
+impl TestStep {
+    pub(crate) fn lookup_arg(&self, id: rules::ArgId) -> Option<rules::ArgValue> {
+        match *id {
+            "permanent" => Some(rules::ArgValue::from(self.permanent)),
+            "controller" => Some(rules::ArgValue::from(self.controller)),
+            _ => None,
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::rules;
-    use crate::rules::traits::event::Event;
-    use crate::rules::traits::event_args::EventArgs;
+    use vocabulary::rules::traits::event::Event;
+    use vocabulary::rules::traits::event_args::EventArgs;
 
     use super::TestStep;
     use crate::players;

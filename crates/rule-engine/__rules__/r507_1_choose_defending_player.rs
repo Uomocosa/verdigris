@@ -10,6 +10,7 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::turns;
+use crate::turns::traits::step_begins_ext::StepBeginsExt;
 
 /// 507.1. First, if the game being played is a multiplayer game in which the active player’s
 /// opponents don’t all automatically become defending players, the active player chooses one of
@@ -177,7 +178,7 @@ mod tests {
     #[test]
     fn a_player_who_has_lost_cannot_be_chosen_as_the_defending_player() -> TestResult {
         let (mut game, [p1, p2, p3, p4]) = MockGame::new([P1, P2, P3, P4.life(0)]);
-        game.act(p1, actions::Action::Choose(vec![p4.into()]));
+        game.act(p1, actions::Action::Choose(vec![p4.into()]))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::NothingToChoose { player: p1.id })
@@ -222,7 +223,7 @@ mod tests {
             })
             .unwrap();
 
-        game.act(p1, actions::Action::Choose(vec![p4.into()]));
+        game.act(p1, actions::Action::Choose(vec![p4.into()]))?;
 
         assert_eq!(
             game.last_rejection(),

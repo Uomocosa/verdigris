@@ -600,6 +600,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
+name = "datafrog"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a0afaad2b26fa326569eb264b1363e8ae3357618c43982b3f285f0774ce76b69"
+
+[[package]]
 name = "derive_more"
 version = "2.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -684,6 +690,28 @@ name = "foldhash"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb"
+
+[[package]]
+name = "frogmyr"
+version = "0.0.2"
+dependencies = [
+ "atomic-delegate-macros",
+ "datafrog",
+ "derive_more",
+ "frogmyr-macros",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "frogmyr-macros"
+version = "0.0.2"
+dependencies = [
+ "atomic-delegate-macros",
+ "derive_more",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
 
 [[package]]
 name = "futures-channel"
@@ -1542,9 +1570,11 @@ dependencies = [
  "atomic-delegate-macros",
  "bevy",
  "derive_more",
+ "frogmyr",
  "thiserror 2.0.21",
  "verdigris-event-derive",
  "verdigris-rule-engine",
+ "vocabulary",
 ]
 
 [[package]]
@@ -1552,6 +1582,16 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
+
+[[package]]
+name = "vocabulary"
+version = "0.0.2"
+dependencies = [
+ "atomic-delegate-macros",
+ "bevy",
+ "derive_more",
+ "verdigris-event-derive",
+]
 
 [[package]]
 name = "walkdir"

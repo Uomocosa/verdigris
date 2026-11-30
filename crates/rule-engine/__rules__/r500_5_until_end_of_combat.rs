@@ -4,6 +4,7 @@ use bevy::prelude::{Commands, Entity, Query};
 
 use crate::effects;
 use crate::turns;
+use crate::turns::traits::step_begins_ext::StepBeginsExt;
 
 /// 500.5. When a phase or step ends, any effects scheduled to last “until end of” that phase or
 /// step expire. When a phase or step begins, any effects scheduled to last “until” that phase or
@@ -58,7 +59,7 @@ mod tests {
             p1.pass_priority(),
             p2.pass_priority(),
         ])?;
-        game.pass_priority_all();
+        game.pass_priority_all()?;
         assert_eq!(game.pt(dwellers), Some(pt!(4, 2)));
 
         game.play([
