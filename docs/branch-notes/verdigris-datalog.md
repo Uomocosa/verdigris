@@ -53,6 +53,11 @@
   `pair_facts_for`, `compile_card_waivers`, `pick_candidate_facts`, `compare_rule_sets`,
   `registry_rules` (non-migrated arm), `illegal_reasons`, `rule_registry::engine` (34 concrete +
   4 fakes), and the `rule_registry` CR-number test (repoint only).
+- 120.8/701.21a/103.6 restrictions live in rule-engine (`r120_8_deal_damage`,
+  `r701_21a_sacrifice`, `r103_6_opening_hand_action`): `restrictions_for` gains DealDamage,
+  Sacrifice and `Hooked<OpeningHandAction>` arms, new `hook_restrictions_for::<E: HookEvent>()`
+  serves `OpeningHandAction` (also repointed in `rule_registry::engine`), and the three
+  `translatable_restriction` tests read through the lookups asserting lookup == vocabulary copy.
 
 ### Touched outside the home area
 

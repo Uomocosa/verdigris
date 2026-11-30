@@ -192,6 +192,9 @@ impl DatalogLegality {
     pub(crate) fn restrictions_for<E: vocabulary::rules::traits::event::Event>()
     -> Vec<rules::Restriction> {
     }
+    pub(crate) fn hook_restrictions_for<E: vocabulary::rules::traits::hook_event::HookEvent>()
+    -> Vec<rules::Restriction> {
+    }
     pub(crate) fn registry_rules<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
         event: &E,

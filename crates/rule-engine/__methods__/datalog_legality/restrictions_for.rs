@@ -1,4 +1,5 @@
 use vocabulary::rules::traits::event::Event;
+use vocabulary::rules::traits::hook_event::HookEvent;
 
 use crate::events;
 use crate::legality_rules;
@@ -19,6 +20,15 @@ pub fn restrictions_for<E: Event>() -> Vec<rules::Restriction> {
         restrictions.extend(legality_rules::r305_3_own_turn::r305_3_own_turn());
         restrictions.extend(legality_rules::r305_2_land_plays::r305_2_land_plays());
         return restrictions;
+    }
+    if E::ID == events::DealDamage::ID {
+        return legality_rules::r120_8_deal_damage::r120_8_deal_damage();
+    }
+    if E::ID == events::Sacrifice::ID {
+        return legality_rules::r701_21a_sacrifice::r701_21a_sacrifice();
+    }
+    if E::ID == events::OpeningHandAction::ID {
+        return legality_rules::r103_6_opening_hand_action::r103_6_opening_hand_action();
     }
     E::restrictions()
 }

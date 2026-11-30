@@ -66,7 +66,7 @@ pub fn engine() -> rules::RuleRegistry {
         legality::DatalogLegality::restrictions_for::<events::Tap>(),
         legality::DatalogLegality::restrictions_for::<events::Untap>(),
         legality::DatalogLegality::restrictions_for::<events::WinGame>(),
-        events::OpeningHandAction::restrictions(),
+        legality::DatalogLegality::hook_restrictions_for::<events::OpeningHandAction>(),
         legality::DatalogLegality::restrictions_for::<events::BeginTheGameOnTheBattlefield>(),
     ];
     #[cfg(any(test, feature = "testing"))]

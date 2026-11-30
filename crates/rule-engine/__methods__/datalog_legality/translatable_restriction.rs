@@ -188,7 +188,15 @@ mod tests {
         let deal_card = rules::ArgRef::Arg(events::DealDamage::SOURCE);
         let deal_holder = rules::ArgRef::Arg(events::DealDamage::RECIPIENT);
         let deal_candidate = legality::DatalogLegality::candidate_for::<events::DealDamage>().head;
-        for restriction in events::DealDamage::restrictions() {
+        let through_lookup = legality::DatalogLegality::restrictions_for::<events::DealDamage>();
+        let vocabulary_copy = events::DealDamage::restrictions();
+        assert_eq!(through_lookup.len(), vocabulary_copy.len());
+        for (left, right) in through_lookup.iter().zip(vocabulary_copy.iter()) {
+            assert_eq!(left.id, right.id);
+            assert_eq!(left.condition, right.condition);
+            assert_eq!(left.unwaivable, right.unwaivable);
+        }
+        for restriction in through_lookup {
             assert!(
                 translatable_restriction(
                     &deal,
@@ -212,7 +220,15 @@ mod tests {
         let sacrifice_card = rules::ArgRef::Arg(events::Sacrifice::PERMANENT);
         let sacrifice_candidate =
             legality::DatalogLegality::candidate_for::<events::Sacrifice>().head;
-        for restriction in events::Sacrifice::restrictions() {
+        let through_lookup = legality::DatalogLegality::restrictions_for::<events::Sacrifice>();
+        let vocabulary_copy = events::Sacrifice::restrictions();
+        assert_eq!(through_lookup.len(), vocabulary_copy.len());
+        for (left, right) in through_lookup.iter().zip(vocabulary_copy.iter()) {
+            assert_eq!(left.id, right.id);
+            assert_eq!(left.condition, right.condition);
+            assert_eq!(left.unwaivable, right.unwaivable);
+        }
+        for restriction in through_lookup {
             assert!(
                 translatable_restriction(
                     &sacrifice,
@@ -240,7 +256,16 @@ mod tests {
         let opening_candidate =
             legality::DatalogLegality::candidate_for::<rules::Hooked<events::OpeningHandAction>>()
                 .head;
-        for restriction in events::OpeningHandAction::restrictions() {
+        let through_lookup =
+            legality::DatalogLegality::hook_restrictions_for::<events::OpeningHandAction>();
+        let vocabulary_copy = events::OpeningHandAction::restrictions();
+        assert_eq!(through_lookup.len(), vocabulary_copy.len());
+        for (left, right) in through_lookup.iter().zip(vocabulary_copy.iter()) {
+            assert_eq!(left.id, right.id);
+            assert_eq!(left.condition, right.condition);
+            assert_eq!(left.unwaivable, right.unwaivable);
+        }
+        for restriction in through_lookup {
             assert!(
                 translatable_restriction(
                     &opening,
