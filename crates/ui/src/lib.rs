@@ -4,6 +4,7 @@ use gpui_platform::application;
 mod board_view;
 mod constants;
 mod engine_host;
+mod layout;
 #[path = "../__methods__/mod.rs"]
 mod methods;
 mod snapshot;
@@ -14,6 +15,7 @@ mod views;
 pub use board_view::BoardView;
 pub use constants::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};
 pub use engine_host::EngineHost;
+pub use layout::{BoardLayout, Corner, FieldRow, FieldSlot, Orientation};
 pub use snapshot::{BoardSnapshot, CardSnapshot, PlayerSnapshot};
 pub use views::CardFace;
 

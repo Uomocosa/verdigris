@@ -1,4 +1,5 @@
 pub mod action_bar;
+pub mod board_layout;
 pub mod board_view;
 pub mod card_snapshot;
 pub mod card_view;
