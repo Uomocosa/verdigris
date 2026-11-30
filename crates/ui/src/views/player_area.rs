@@ -29,6 +29,10 @@ impl RenderOnce for PlayerArea {
 impl PlayerArea {
     pub(crate) fn hidden_hand_strip(&self) -> gpui::AnyElement {}
 
+    pub(crate) fn life_badge(&self) -> gpui::AnyElement {}
+
+    pub(crate) fn piles(&self, pile_height: f32) -> gpui::AnyElement {}
+
     pub(crate) fn battlefield_rows(
         &self,
         layout: &layout::BoardLayout,

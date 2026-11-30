@@ -14,6 +14,8 @@ pub struct HandFan {
     pub on_card_click: Option<views::CardClickResolver>,
     pub hovered: Option<Entity>,
     pub entering: Vec<Entity>,
+    pub visible_max: usize,
+    pub fan_width: f32,
 }
 
 #[atomic_delegates]
@@ -23,9 +25,15 @@ impl Render for HandFan {
 
 #[atomic_delegates]
 impl HandFan {
-    pub fn stride(visible: usize) -> f32 {}
+    pub fn stride(visible: usize, width: f32) -> f32 {}
 
-    pub fn thumb_geometry(track_width: f32, offset: usize, total: usize) -> (f32, f32) {}
+    pub fn thumb_geometry(
+        track_width: f32,
+        offset: usize,
+        total: usize,
+        visible: usize,
+    ) -> (f32, f32) {
+    }
 
     pub fn scroll_step(delta: &ScrollDelta) -> isize {}
 
@@ -38,17 +46,17 @@ impl HandFan {
 
 #[rustfmt::skip]
 impl HandFan {
-    pub fn visible_count(total: usize) -> usize { total.min(views::HAND_FAN_VISIBLE_MAX) }
+    pub fn page_visible_count(&self, total: usize) -> usize { total.min(self.visible_max) }
 
-    pub fn clamped_offset(offset: usize, total: usize) -> usize {
-        offset.min(total.saturating_sub(Self::visible_count(total)))
+    pub fn clamped_page_offset(&self, offset: usize, total: usize) -> usize {
+        offset.min(total.saturating_sub(self.page_visible_count(total)))
     }
 }
 
 impl HandFan {
-    pub fn visible_range(offset: usize, total: usize) -> Range<usize> {
-        let start = Self::clamped_offset(offset, total);
-        start..start.saturating_add(Self::visible_count(total))
+    pub fn page_range(&self, offset: usize, total: usize) -> Range<usize> {
+        let start = self.clamped_page_offset(offset, total);
+        start..start.saturating_add(self.page_visible_count(total))
     }
 
     pub fn retarget(&mut self, cards: Vec<CardSnapshot>) {
@@ -57,13 +65,13 @@ impl HandFan {
             .filter(|card| !self.cards.iter().any(|old| old.entity == card.entity))
             .map(|card| card.entity)
             .collect();
-        self.offset = Self::clamped_offset(self.offset, cards.len());
+        self.offset = self.clamped_page_offset(self.offset, cards.len());
         self.cards = cards;
     }
 
     pub fn scroll_by(&mut self, step: isize) {
         let total = self.cards.len();
-        self.offset = Self::clamped_offset(self.offset.saturating_add_signed(step), total);
+        self.offset = self.clamped_page_offset(self.offset.saturating_add_signed(step), total);
     }
 }
 
@@ -90,6 +98,7 @@ mod tests {
     use rstest::rstest;
 
     use crate::EngineHost;
+    use crate::layout;
     use crate::testing;
     use crate::testing::PreviewElement;
 
@@ -110,6 +119,8 @@ mod tests {
                     on_card_click: None,
                     hovered: None,
                     entering: Vec::new(),
+                    visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,
+                    fan_width: layout::HAND_FAN_WIDTH,
                 });
                 let view: gpui::AnyView = fan.into();
                 view.into_any_element()
@@ -125,6 +136,8 @@ mod tests {
                     on_card_click: None,
                     hovered: None,
                     entering: Vec::new(),
+                    visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,
+                    fan_width: layout::HAND_FAN_WIDTH,
                 });
                 let view: gpui::AnyView = fan.into();
                 view.into_any_element()
@@ -175,10 +188,12 @@ mod tests {
             on_card_click: None,
             hovered: None,
             entering: Vec::new(),
+            visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,
+            fan_width: layout::HAND_FAN_WIDTH,
         };
         assert_eq!(fan.cards.len(), 7);
         assert_eq!(fan.offset, 0);
-        assert_eq!(HandFan::visible_count(fan.cards.len()), 7);
+        assert_eq!(fan.page_visible_count(fan.cards.len()), 7);
         assert_eq!(HandFan::scalar_count(7), 7.0);
     }
 
@@ -244,8 +259,23 @@ mod tests {
     #[case(10, 10)]
     #[case(11, 10)]
     #[case(60, 10)]
-    fn visible_count_caps_at_the_fan_limit(#[case] total: usize, #[case] expected: usize) {
-        assert_eq!(HandFan::visible_count(total), expected);
+    fn page_visible_count_caps_at_the_layout_limit(#[case] total: usize, #[case] expected: usize) {
+        let fan = testing::hand_fan_for_preview(total);
+        assert_eq!(fan.page_visible_count(total), expected);
+    }
+
+    #[rstest]
+    #[case(7, 6)]
+    #[case(6, 6)]
+    #[case(3, 3)]
+    #[case(0, 0)]
+    fn page_visible_count_honours_the_layout_limit(#[case] total: usize, #[case] expected: usize) {
+        let fan = testing::hand_fan_for_preview(0);
+        let fan = HandFan {
+            visible_max: layout::PORTRAIT_HAND_VISIBLE_MAX,
+            ..fan
+        };
+        assert_eq!(fan.page_visible_count(total), expected);
     }
 
     #[rstest]
@@ -258,12 +288,13 @@ mod tests {
     #[case(0, 60, 0)]
     #[case(50, 60, 50)]
     #[case(99, 60, 50)]
-    fn clamped_offset_stays_inside_the_page_window(
+    fn clamped_page_offset_stays_inside_the_page_window(
         #[case] offset: usize,
         #[case] total: usize,
         #[case] expected: usize,
     ) {
-        assert_eq!(HandFan::clamped_offset(offset, total), expected);
+        let fan = testing::hand_fan_for_preview(total);
+        assert_eq!(fan.clamped_page_offset(offset, total), expected);
     }
 
     #[rstest]
@@ -275,12 +306,13 @@ mod tests {
     #[case(0, 60, 0..10)]
     #[case(45, 60, 45..55)]
     #[case(99, 60, 50..60)]
-    fn visible_range_covers_one_page(
+    fn page_range_covers_one_page(
         #[case] offset: usize,
         #[case] total: usize,
         #[case] expected: Range<usize>,
     ) {
-        assert_eq!(HandFan::visible_range(offset, total), expected);
+        let fan = testing::hand_fan_for_preview(total);
+        assert_eq!(fan.page_range(offset, total), expected);
     }
 
     #[rstest]
@@ -315,8 +347,10 @@ mod tests {
             on_card_click: None,
             hovered: None,
             entering: Vec::new(),
+            visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,
+            fan_width: layout::HAND_FAN_WIDTH,
         };
-        fan.offset = HandFan::clamped_offset(start, total);
+        fan.offset = fan.clamped_page_offset(start, total);
         fan.scroll_by(step);
         assert_eq!(fan.offset, expected);
     }

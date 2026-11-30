@@ -5,6 +5,7 @@ pub enum PreviewBoardState {
     PendingDiscard,
     GameOver,
     GroupedLands,
+    OpponentPermanents,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

@@ -9,8 +9,7 @@ use gpui::{
 use crate::views::{
     CARD_ASPECT, CARD_BACK_TINT, CARD_BORDER, CARD_CORNER_RATIO, CREATURE_TINT, CardFace, CardView,
     FIELD_BORDER, FIELD_TILE_HEIGHT, FIELD_TILE_RADIUS, FIELD_TILE_WIDTH, HAND_CARD_HEIGHT,
-    LAND_TINT, PILE_CARD_HEIGHT, PILE_CARD_WIDTH, TAPPED_ART_DARKEN, TAPPED_CARD_OPACITY,
-    TAPPED_CARD_TILE_OFFSET,
+    LAND_TINT, PILE_CARD_HEIGHT, TAPPED_ART_DARKEN, TAPPED_CARD_OPACITY, TAPPED_CARD_TILE_OFFSET,
 };
 
 const CARD_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/");
@@ -27,10 +26,10 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         CardFace::Full => (HAND_CARD_HEIGHT * CARD_ASPECT, HAND_CARD_HEIGHT),
         CardFace::Field => (FIELD_TILE_WIDTH, FIELD_TILE_HEIGHT),
         CardFace::Back => (PILE_CARD_HEIGHT * CARD_ASPECT, PILE_CARD_HEIGHT),
-        CardFace::Pile => (PILE_CARD_WIDTH, PILE_CARD_HEIGHT),
+        CardFace::Pile(pile_height) => (pile_height * CARD_ASPECT, pile_height),
     };
     let corner_radius = match view.face {
-        CardFace::Full | CardFace::Back | CardFace::Pile => width * CARD_CORNER_RATIO,
+        CardFace::Full | CardFace::Back | CardFace::Pile(_) => width * CARD_CORNER_RATIO,
         CardFace::Field => FIELD_TILE_RADIUS,
     };
     let snake_name = view.card.name.to_lowercase().replace(' ', "_");
@@ -42,7 +41,7 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
     let back_image = std::path::Path::new(CARD_BACK_PATH);
     let back_image = back_image.exists().then_some(back_image);
     let content = match view.face {
-        CardFace::Full | CardFace::Pile => view.full_tile(image, corner_radius),
+        CardFace::Full | CardFace::Pile(_) => view.full_tile(image, corner_radius),
         CardFace::Field => view.field_tile(image, corner_radius),
         CardFace::Back => back_image.map_or_else(
             || {

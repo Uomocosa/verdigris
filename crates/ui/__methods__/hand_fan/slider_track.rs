@@ -10,10 +10,10 @@ const FAN_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
 
 pub fn slider_track(view: &views::HandFan, cx: &Context<views::HandFan>) -> AnyElement {
     let total = view.cards.len();
-    let visible = views::HandFan::visible_count(total);
+    let visible = view.page_visible_count(total);
     let page = isize::try_from(visible).unwrap_or(isize::MAX);
     let (thumb_width, thumb_left) =
-        views::HandFan::thumb_geometry(HAND_FAN_TRACK_WIDTH, view.offset, total);
+        views::HandFan::thumb_geometry(HAND_FAN_TRACK_WIDTH, view.offset, total, visible);
     let fan_id = view.player.to_bits();
     div()
         .relative()

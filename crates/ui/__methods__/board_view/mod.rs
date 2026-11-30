@@ -1,6 +1,7 @@
 mod attack_action;
 mod choice_label;
 mod label_for;
+mod phase_bar;
 mod player_area;
 mod refresh;
 mod render;
@@ -8,6 +9,7 @@ mod win_overlay;
 pub use attack_action::attack_action;
 pub use choice_label::choice_label;
 pub use label_for::label_for;
+pub use phase_bar::phase_bar;
 pub use player_area::player_area;
 pub use refresh::refresh;
 pub use render::render;

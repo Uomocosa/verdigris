@@ -11,6 +11,8 @@ pub struct BoardLayout {
     pub hand_visible_max: usize,
     pub piles_corner: layout::Corner,
     pub group_identical_lands: bool,
+    pub pile_height: f32,
+    pub fan_width: f32,
 }
 
 #[atomic_delegates]
@@ -50,8 +52,12 @@ mod tests {
             hand_visible_max: 10,
             piles_corner: layout::Corner::BottomLeft,
             group_identical_lands: true,
+            pile_height: layout::LANDSCAPE_PILE_HEIGHT,
+            fan_width: layout::HAND_FAN_WIDTH,
         };
         assert_eq!(layout.orientation, layout::Orientation::Landscape);
         assert_eq!(layout.row_order_mine.len(), 3);
+        assert_eq!(layout.pile_height, layout::LANDSCAPE_PILE_HEIGHT);
+        assert_eq!(layout.fan_width, layout::HAND_FAN_WIDTH);
     }
 }

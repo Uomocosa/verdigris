@@ -6,6 +6,7 @@ use gpui::{
 };
 
 use crate::constants;
+use crate::layout;
 use crate::testing;
 use crate::views;
 
@@ -28,7 +29,8 @@ impl Render for PreviewHandFan {
             if fan.cards.len() != count {
                 fan.retarget(testing::hand_fan_for_preview(count).cards);
             }
-            fan.offset = views::HandFan::clamped_offset(Self::offset(), count);
+            let page = count.min(layout::LANDSCAPE_HAND_VISIBLE_MAX);
+            fan.offset = Self::offset().min(count.saturating_sub(page));
         });
         div()
             .size_full()

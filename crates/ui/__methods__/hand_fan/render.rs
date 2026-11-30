@@ -10,7 +10,7 @@ pub fn render(
     cx: &Context<views::HandFan>,
 ) -> impl IntoElement {
     let total = view.cards.len();
-    let visible = views::HandFan::visible_count(total);
+    let visible = view.page_visible_count(total);
     let mut root = div()
         .flex()
         .flex_col()

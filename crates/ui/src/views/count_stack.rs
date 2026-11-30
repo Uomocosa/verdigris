@@ -14,6 +14,7 @@ pub struct CountStack {
     pub label: String,
     pub count: usize,
     pub top: Option<CardSnapshot>,
+    pub card_height: f32,
 }
 
 #[atomic_delegates]
@@ -51,6 +52,7 @@ mod tests {
 
     use crate::testing;
     use crate::testing::PreviewElement;
+    use crate::views::PILE_CARD_HEIGHT;
 
     use super::CountStack;
 
@@ -64,6 +66,7 @@ mod tests {
                     label: "Library".to_owned(),
                     count: 20,
                     top: None,
+                    card_height: PILE_CARD_HEIGHT,
                 }
                 .into_any_element()
             }),
@@ -78,6 +81,7 @@ mod tests {
                     label: "Graveyard".to_owned(),
                     count: 3,
                     top: Some(top),
+                    card_height: PILE_CARD_HEIGHT,
                 }
                 .into_any_element()
             }),
@@ -102,6 +106,7 @@ mod tests {
             label: "Library".to_owned(),
             count: 20,
             top: None,
+            card_height: PILE_CARD_HEIGHT,
         };
         assert_eq!(stack.label, "Library");
         assert_eq!(stack.count, 20);

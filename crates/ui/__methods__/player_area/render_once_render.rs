@@ -1,7 +1,8 @@
-use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px, rgb};
+use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px};
 
 use crate::BoardLayout;
-use crate::views::{CountStack, HandFan, LIFE_BADGE_BACKGROUND, PlayerArea};
+use crate::layout;
+use crate::views::{HandFan, PlayerArea};
 
 pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let viewport = window.viewport_size();
@@ -13,38 +14,19 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
     } else {
         div().into_any_element()
     };
+    let life_badge = view.life_badge();
+    let piles = view.piles(layout.pile_height);
     let PlayerArea {
         player,
-        label,
-        life,
-        library_count,
-        graveyard_count,
-        graveyard_top,
         hand,
         is_opponent,
         on_card_click,
         ..
     } = view;
-    let life_badge = div()
-        .rounded(px(12.0))
-        .bg(rgb(LIFE_BADGE_BACKGROUND))
-        .px_3()
-        .py_1()
-        .text_sm()
-        .child(format!("{label} · {life} life"));
-    let library = CountStack {
-        label: "Library".to_owned(),
-        count: library_count,
-        top: None,
-    };
-    let graveyard = CountStack {
-        label: "Graveyard".to_owned(),
-        count: graveyard_count,
-        top: graveyard_top,
-    };
     if is_opponent {
         div()
             .flex()
+            .flex_1()
             .flex_col()
             .gap(px(4.0))
             .child(
@@ -56,10 +38,11 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
                     .child(life_badge)
                     .child(hidden_hand)
                     .child(div().flex_1())
-                    .child(library)
-                    .child(graveyard),
+                    .child(piles),
             )
+            .child(div().flex_1())
             .children(rows)
+            .into_any_element()
     } else {
         let resolver = on_card_click.clone();
         let hand_fan =
@@ -70,26 +53,50 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
                 on_card_click: resolver,
                 hovered: None,
                 entering: Vec::new(),
+                visible_max: layout.hand_visible_max,
+                fan_width: layout.fan_width,
             });
         hand_fan.update(cx, |fan, cx| {
             fan.player = player;
             fan.on_card_click = on_card_click;
+            fan.visible_max = layout.hand_visible_max;
             if fan.cards != hand {
                 fan.retarget(hand);
                 cx.notify();
             }
         });
-        div().flex().flex_col().gap(px(4.0)).children(rows).child(
-            div()
+        let fan_spot = div().flex().flex_1().flex_row().justify_center().child(hand_fan);
+        match layout.orientation {
+            layout::Orientation::Landscape => div()
                 .flex()
-                .flex_row()
-                .items_start()
-                .gap_2()
-                .child(div().flex().flex_col().gap_2().child(life_badge).child(
-                    div().flex().flex_row().items_center().gap_2().child(library).child(graveyard),
-                ))
-                .child(div().flex().flex_1().flex_row().justify_center().child(hand_fan)),
-        )
+                .flex_1()
+                .flex_col()
+                .gap(px(4.0))
+                .children(rows)
+                .child(div().flex_1())
+                .child(
+                    div()
+                        .flex()
+                        .flex_row()
+                        .items_start()
+                        .gap_2()
+                        .child(div().flex().flex_col().gap_2().child(life_badge).child(piles))
+                        .child(fan_spot),
+                )
+                .into_any_element(),
+            layout::Orientation::Portrait => div()
+                .flex()
+                .flex_1()
+                .flex_col()
+                .gap(px(4.0))
+                .children(rows)
+                .child(div().flex_1())
+                .child(
+                    div().flex().flex_row().items_center().gap_2().child(life_badge).child(piles),
+                )
+                .child(fan_spot)
+                .into_any_element(),
+        }
     }
 }
 

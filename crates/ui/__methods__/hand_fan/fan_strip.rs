@@ -10,7 +10,7 @@ use verdigris_rule_engine::HAND;
 use crate::CardVisibility;
 use crate::views::{
     self, CARD_ASPECT, CardClickTarget, CardFace, CardView, ClickHandler, HAND_CARD_HEIGHT,
-    HAND_FAN_EDGE_DROP, HAND_FAN_HOVER_LIFT, HAND_FAN_WIDTH,
+    HAND_FAN_EDGE_DROP, HAND_FAN_HOVER_LIFT,
 };
 
 const FAN_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
@@ -19,16 +19,16 @@ pub fn fan_strip(view: &views::HandFan, cx: &Context<views::HandFan>) -> AnyElem
     let shown: Vec<_> =
         view.cards.iter().filter(|card| card.visibility != CardVisibility::Hidden).collect();
     let total = shown.len();
-    let visible = views::HandFan::visible_count(total);
-    let range = views::HandFan::visible_range(view.offset, total);
-    let stride = views::HandFan::stride(visible);
+    let visible = view.page_visible_count(total);
+    let range = view.page_range(view.offset, total);
+    let stride = views::HandFan::stride(visible, view.fan_width);
     let card_width = HAND_CARD_HEIGHT * CARD_ASPECT;
     let gaps = views::HandFan::scalar_count(visible.saturating_sub(1));
-    let fan_origin = (HAND_FAN_WIDTH - stride.mul_add(gaps, card_width)) * 0.5;
+    let fan_origin = (view.fan_width - stride.mul_add(gaps, card_width)) * 0.5;
     let spawn = views::HandFan::scalar_count(visible);
-    let strip = div().relative().w(px(HAND_FAN_WIDTH)).h(px(HAND_CARD_HEIGHT + HAND_FAN_EDGE_DROP));
+    let strip = div().relative().w(px(view.fan_width)).h(px(HAND_CARD_HEIGHT + HAND_FAN_EDGE_DROP));
     if total == 0 {
-        return strip.child(div().text_xs().child("empty")).into_any_element();
+        return strip.into_any_element();
     }
     let mut positioned: Vec<_> = shown.iter().skip(range.start).take(visible).enumerate().collect();
     positioned.sort_by_key(|(_, card)| view.hovered == Some(card.entity));

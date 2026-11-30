@@ -7,7 +7,9 @@ use crate::{BoardView, EngineHost, testing};
 
 #[must_use]
 pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
-    use testing::PreviewBoardState::{CanAttack, GameOver, GroupedLands, Opening, PendingDiscard};
+    use testing::PreviewBoardState::{
+        CanAttack, GameOver, GroupedLands, Opening, OpponentPermanents, PendingDiscard,
+    };
 
     match state {
         Opening => EngineHost::new_two_player(),
@@ -93,6 +95,15 @@ pub fn engine_for_preview(state: testing::PreviewBoardState) -> EngineHost {
             ]);
             EngineHost { game, players }
         }
+        OpponentPermanents => {
+            let (game, players) = MockGame::new([
+                P1.battlefield([FOREST, FOREST, FOREST])
+                    .battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+                P2.battlefield([FOREST, FOREST, FOREST])
+                    .battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+            ]);
+            EngineHost { game, players }
+        }
     }
 }
 
@@ -124,5 +135,9 @@ mod tests {
         let mut host = engine_for_preview(PreviewBoardState::GroupedLands);
         let mine = host.snapshot().players.into_iter().next().expect("two players");
         assert_eq!(mine.battlefield.len(), 8);
+
+        let mut host = engine_for_preview(PreviewBoardState::OpponentPermanents);
+        let board = host.snapshot();
+        assert!(board.players.iter().all(|player| player.battlefield.len() == 5));
     }
 }

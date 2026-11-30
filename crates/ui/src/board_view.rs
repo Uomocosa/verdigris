@@ -101,6 +101,12 @@ impl BoardView {
         is_opponent: bool,
     ) -> views::PlayerArea {
     }
+    pub(crate) fn phase_bar(
+        board: &BoardSnapshot,
+        toast: Option<String>,
+        action_bar: views::ActionBar,
+    ) -> gpui::AnyElement {
+    }
     pub(crate) fn win_overlay(board: &BoardSnapshot) -> Option<gpui::AnyElement> {}
 }
 
@@ -122,6 +128,7 @@ mod tests {
             (PreviewBoardState::PendingDiscard, "pending discard"),
             (PreviewBoardState::GameOver, "game over"),
             (PreviewBoardState::GroupedLands, "grouped lands"),
+            (PreviewBoardState::OpponentPermanents, "opponent permanents"),
         ]
         .into_iter()
         .map(|(state, label)| PreviewElement {
@@ -133,6 +140,30 @@ mod tests {
         })
         .collect();
         let scene = testing::preview_scene("board_view", Kind::App, elements);
+        scene.run(&config).expect("board view PNG previews");
+    }
+
+    #[test]
+    fn board_view_portrait_png_preview() {
+        let config = testing::preview_config(800, 1280);
+        let elements = [
+            (PreviewBoardState::Opening, "opening board"),
+            (PreviewBoardState::CanAttack, "attack available"),
+            (PreviewBoardState::PendingDiscard, "pending discard"),
+            (PreviewBoardState::GameOver, "game over"),
+            (PreviewBoardState::GroupedLands, "grouped lands"),
+            (PreviewBoardState::OpponentPermanents, "opponent permanents"),
+        ]
+        .into_iter()
+        .map(|(state, label)| PreviewElement {
+            label: label.to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let view: gpui::AnyView = cx.new(|_| testing::board_view_for_preview(state)).into();
+                view.into_any_element()
+            }),
+        })
+        .collect();
+        let scene = testing::preview_scene("board_view_portrait", Kind::App, elements);
         scene.run(&config).expect("board view PNG previews");
     }
 

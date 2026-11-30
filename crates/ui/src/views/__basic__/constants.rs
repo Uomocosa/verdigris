@@ -13,9 +13,6 @@ pub const HAND_CARD_HEIGHT: f32 = 168.0;
 /// size as a hand card so a pile reads as a deck.
 pub const PILE_CARD_HEIGHT: f32 = HAND_CARD_HEIGHT;
 
-/// Width of a pile card, derived from the 63:88 ratio.
-pub const PILE_CARD_WIDTH: f32 = PILE_CARD_HEIGHT * 63.0 / 88.0;
-
 /// Height of one face-down card in the opponent's hidden hand strip.
 pub const HIDDEN_HAND_CARD_HEIGHT: f32 = 56.0;
 
@@ -55,12 +52,6 @@ pub const FIELD_TILE_WIDTH: f32 = 2.0_f32.mul_add(FIELD_BORDER, FIELD_ART_WIDTH)
 /// Height of a battlefield card, border included.
 pub const FIELD_TILE_HEIGHT: f32 =
     2.0_f32.mul_add(FIELD_BORDER, FIELD_TITLE_HEIGHT + FIELD_ART_HEIGHT);
-
-/// Maximum number of hand cards shown at once in the fan; more page via the slider.
-pub const HAND_FAN_VISIBLE_MAX: usize = 10;
-
-/// Width of the hand fan in px; the visible cards spread to fill it.
-pub const HAND_FAN_WIDTH: f32 = 900.0;
 
 /// Extra vertical room below the fan in px; edge cards drop by this much.
 pub const HAND_FAN_EDGE_DROP: f32 = 14.0;

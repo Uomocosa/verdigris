@@ -7,8 +7,8 @@ use crate::views::{self, STACK_BACKGROUND};
 
 pub fn page_slider(view: &views::HandFan, cx: &Context<views::HandFan>) -> AnyElement {
     let total = view.cards.len();
-    let visible = views::HandFan::visible_count(total);
-    let range = views::HandFan::visible_range(view.offset, total);
+    let visible = view.page_visible_count(total);
+    let range = view.page_range(view.offset, total);
     let shown_end = range.start.saturating_add(visible);
     let fan_id = view.player.to_bits();
     div()
