@@ -26,7 +26,10 @@ pub fn compile_rules(
     let mut seen = BTreeSet::new();
     for entity in answers.entities.iter() {
         let id = entity.id();
-        if answers.definitions.get(id).is_err() && !affected.contains(&id) {
+        if answers.definitions.get(id).is_err()
+            && !affected.contains(&id)
+            && answers.mods(id).is_empty()
+        {
             continue;
         }
         seen.insert(id.to_bits());

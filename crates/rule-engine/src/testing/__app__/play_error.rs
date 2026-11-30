@@ -26,7 +26,7 @@ pub enum PlayError {
 impl From<testing::TestError> for PlayError {
     fn from(error: testing::TestError) -> Self {
         match error {
-            testing::TestError::OracleDisagreement(disagreement) => {
+            testing::TestError::ActionNotSent(disagreement) => {
                 Self::OracleDisagreement(disagreement)
             }
             testing::TestError::Play(error) => error,

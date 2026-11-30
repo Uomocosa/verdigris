@@ -1,3 +1,4 @@
+use crate::cards;
 use crate::effects;
 use crate::effects::traits::gets::Gets;
 use crate::keywords;
@@ -106,6 +107,17 @@ pub const fn discard(count: u32) -> effects::Effect {
 pub const fn gain(keyword: keywords::Keyword) -> effects::Effect {
     effects::Effect {
         kind: effects::EffectKind::GainKeyword(keyword),
+        follow_ups: [None, None, None, None],
+        duration: effects::Duration::UntilEndOfTurn,
+        target: None,
+        affected: None,
+    }
+}
+
+#[must_use]
+pub fn become_color(color: cards::Color) -> effects::Effect {
+    effects::Effect {
+        kind: effects::EffectKind::BecomeColor(vec![color]),
         follow_ups: [None, None, None, None],
         duration: effects::Duration::UntilEndOfTurn,
         target: None,

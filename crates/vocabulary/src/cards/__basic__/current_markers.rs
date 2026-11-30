@@ -7,6 +7,7 @@ use crate::cards;
 pub struct CurrentMarkers<'a> {
     pub on_battlefield: Has<cards::OnBattlefield>,
     pub effective: Option<&'a cards::EffectivePT>,
+    pub colors: Option<&'a cards::EffectiveColors>,
     pub enters: Option<&'a cards::TriggeredEnters>,
     pub at_step: Option<&'a cards::TriggeredAtStep>,
     pub creature: Has<cards::Creature>,

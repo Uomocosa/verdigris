@@ -6,9 +6,11 @@ use crate::rules;
 pub fn eval_color(answers: &rules::Rules, color: cards::Color, viewpoint: Option<Entity>) -> bool {
     viewpoint.is_some_and(|subject| {
         answers
-            .definitions
+            .entities
             .get(subject)
-            .is_ok_and(|definition| definition.colors().contains(&color))
+            .ok()
+            .and_then(|found| found.get::<cards::EffectiveColors>())
+            .is_some_and(|colors| colors.contains(&color))
     })
 }
 
@@ -27,6 +29,7 @@ mod tests {
     fn test_usage() -> TestResult {
         let (mut game, [p1, _p2]) = MockGame::new([P1.hand([GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.pass_priority()?;
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {

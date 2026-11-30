@@ -1,11 +1,12 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query};
+use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::actions;
 use crate::cards;
 use crate::effects;
 use crate::events;
+use crate::legality;
 use crate::rules;
 use crate::stack;
 use crate::zones;
@@ -59,6 +60,7 @@ fn ask_for_targets(
     mut rejected: MessageWriter<actions::Rejected>,
     mut asks: MessageWriter<actions::Ask>,
     mut commands: Commands,
+    mut failure: ResMut<legality::LegalityFailure>,
     cards: AskedSpell<'_, '_>,
     moved: Query<&zones::LeftZone>,
     zones: zones::ZoneLookup,
@@ -101,10 +103,16 @@ fn ask_for_targets(
             count: actions::Count::exactly(target.count),
             ordered: false,
         };
-        let has_legal = choice
-            .candidates(&targeting)
-            .iter()
-            .any(|(_, legality)| *legality == rules::Legality::Legal);
+        let has_legal =
+            match legality::DatalogLegality::pick_candidates(&targeting, &choice, choice.player) {
+                Ok(listed) => {
+                    listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal)
+                }
+                Err(error) => {
+                    failure.push(error);
+                    false
+                }
+            };
         if !has_legal {
             if let Some(hand) = zones.find(HAND, Some(**owner)) {
                 let moved = zones::move_object(
@@ -155,10 +163,14 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::actions;
+    use crate::effects;
+    use crate::events;
+    use crate::keywords;
+    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+    use crate::{BATTLEFIELD, GRAVEYARD, HAND, TARGET};
 
     #[test]
     fn bolt_lists_every_legal_target() -> TestResult {
@@ -186,7 +198,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 let spell = choice.source.unwrap();
                 assert!(listed.iter().any(|(entity, legality)| *entity == spell
                     && matches!(
@@ -226,13 +240,52 @@ mod tests {
     #[test]
     fn doom_blade_lists_only_nonblack_creatures() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([DOOM_BLADE]).mana_pool(mana![1, B]),
-            P2.battlefield([GRIZZLY_BEARS, WALKING_CORPSE]),
+            P1.hand([DOOM_BLADE, SEA_KINGS_BLESSING]).mana_pool(mana![1, B, U]),
+            P2.battlefield([GRIZZLY_BEARS, WALKING_CORPSE, WALKING_CORPSE]),
         ]);
         let [blade] = game.player(p1).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;
+        let [blessing] = game.player(p1).cards_in(HAND).exactly::<1>(SEA_KINGS_BLESSING)?;
         let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [corpse_recoloured, corpse_black] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(WALKING_CORPSE)?;
+        game.play([
+            p1.cast(blessing).targeting(corpse_recoloured).pass_priority(),
+            p2.pass_priority(),
+        ])?;
         game.play([p1.cast(blade)])?;
-        assert_eq!(game.target_choice(), Some(pick(1).from([bears.into()])));
+        assert_eq!(
+            game.target_choice(),
+            Some(pick(1).from([bears.into(), corpse_recoloured.into()]))
+        );
+        let actions::Choice::Pick(choice) = game
+            .app
+            .world()
+            .get_resource::<actions::PendingChoice>()
+            .and_then(|pending| (**pending).clone())
+            .expect("a pending target choice")
+        else {
+            panic!("expected a pick choice");
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *corpse_recoloured
+                        && *legality == rules::Legality::Legal)
+                );
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *corpse_black
+                        && matches!(
+                            legality,
+                            rules::Legality::Illegal(reasons)
+                            if reasons.contains(&rules::Why::NotMatching)
+                        ))
+                );
+            })
+            .unwrap();
         Ok(())
     }
 
@@ -303,7 +356,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 let spell = choice.source.unwrap();
                 assert!(listed.iter().any(|(entity, legality)| *entity == spell
                     && matches!(
@@ -440,26 +495,182 @@ mod tests {
             })
         );
         assert!(game.moved(blade).to(HAND).of(p1));
+        let choice = actions::PickChoice {
+            id: TARGET,
+            player: p1.id,
+            source: Some(blade_back.into()),
+            among: actions::Candidates::Matching {
+                filter: effects::nonblack_creature() & !effects::Filter::source(),
+                context: events::AbilityContext {
+                    spell_or_ability: blade_back.into(),
+                },
+                check: actions::CandidateCheck::BecomeTarget,
+            },
+            count: actions::Count::exactly(1),
+            ordered: false,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
+                assert!(listed.iter().any(|(entity, legality)| *entity == *bears
+                    && matches!(
+                        legality,
+                        rules::Legality::Illegal(reasons)
+                        if reasons.contains(&rules::Why::Restriction(
+                            keywords::hexproof::CANT_BE_TARGETED
+                        ))
+                    )));
+            })
+            .unwrap();
         Ok(())
     }
 
     #[test]
     fn a_controller_can_target_their_own_creature_with_hexproof() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([DOOM_BLADE]).mana_pool(mana![1, B]).battlefield([GLADECOVER_SCOUT]),
-            P2,
+            P1.hand([DOOM_BLADE, DOOM_BLADE, DOOM_BLADE])
+                .mana_pool(mana![3, B, B, B])
+                .battlefield([GLADECOVER_SCOUT]),
+            P2.battlefield([TEST_HEXPROOF_WAIVER, TEST_HEXPROOF_WAIVER, GLADECOVER_SCOUT]),
         ]);
-        let [blade] = game.player(p1).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;
+        let [blade_first, blade_for_scout, blade_second] =
+            game.player(p1).cards_in(HAND).exactly::<3>(DOOM_BLADE)?;
         let [scout] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
+        let [waiver_first, waiver_second] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(TEST_HEXPROOF_WAIVER)?;
+        let [plain] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
+        game.play([p1.cast(blade_first)])?;
+        let actions::Choice::Pick(first_choice) = game
+            .app
+            .world()
+            .get_resource::<actions::PendingChoice>()
+            .and_then(|pending| (**pending).clone())
+            .expect("a pending target choice")
+        else {
+            panic!("expected a pick choice")
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed = legality::DatalogLegality::pick_candidates(
+                    &answers,
+                    &first_choice,
+                    first_choice.player,
+                )
+                .unwrap();
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *waiver_first
+                        && *legality == rules::Legality::Legal)
+                );
+                assert!(listed.iter().any(|(entity, legality)| *entity == *plain
+                    && matches!(
+                        legality,
+                        rules::Legality::Illegal(reasons)
+                        if reasons.contains(&rules::Why::Restriction(
+                            keywords::hexproof::CANT_BE_TARGETED
+                        ))
+                    )));
+            })
+            .unwrap();
+        game.play([TestPlayerActions::of(p1).targeting(waiver_first)])?;
         game.play([
-            p1.cast(blade).targeting(scout).pass_priority(),
+            p1.cast(blade_for_scout).targeting(scout).pass_priority(),
             p2.pass_priority(),
         ])?;
         let [scout_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(GLADECOVER_SCOUT)?;
         let [blade_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(DOOM_BLADE)?;
         game.play([p1.arrange_graveyard([scout_buried, blade_buried])])?;
+        game.play([p1.cast(blade_second)])?;
+        let actions::Choice::Pick(second_choice) = game
+            .app
+            .world()
+            .get_resource::<actions::PendingChoice>()
+            .and_then(|pending| (**pending).clone())
+            .expect("a pending target choice")
+        else {
+            panic!("expected a pick choice")
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed = legality::DatalogLegality::pick_candidates(
+                    &answers,
+                    &second_choice,
+                    second_choice.player,
+                )
+                .unwrap();
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *waiver_second
+                        && *legality == rules::Legality::Legal)
+                );
+                assert!(listed.iter().any(|(entity, legality)| *entity == *plain
+                    && matches!(
+                        legality,
+                        rules::Legality::Illegal(reasons)
+                        if reasons.contains(&rules::Why::Restriction(
+                            keywords::hexproof::CANT_BE_TARGETED
+                        ))
+                    )));
+            })
+            .unwrap();
+        game.play([TestPlayerActions::of(p1).targeting(waiver_second)])?;
         assert!(game.moved(scout).to(GRAVEYARD).of(p1));
-        assert!(game.moved(blade).to(GRAVEYARD).of(p1));
+        assert!(game.moved(blade_for_scout).to(GRAVEYARD).of(p1));
+        let [_waiver_first, _waiver_second] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(TEST_HEXPROOF_WAIVER)?;
+        Ok(())
+    }
+
+    #[test]
+    fn an_untranslatable_waiver_answers_in_datalog_for_its_own_pair() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([DOOM_BLADE]).mana_pool(mana![1, B]).battlefield([FOREST]),
+            P2.battlefield([TEST_HEXPROOF_COMPOUND_WAIVER, GLADECOVER_SCOUT]),
+        ]);
+        let [blade] = game.player(p1).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;
+        let [waiver] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_HEXPROOF_COMPOUND_WAIVER)?;
+        let [plain] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([p1.activate_ability(forest.ability())])?;
+        game.play([p1.cast(blade)])?;
+        let actions::Choice::Pick(choice) = game
+            .app
+            .world()
+            .get_resource::<actions::PendingChoice>()
+            .and_then(|pending| (**pending).clone())
+            .expect("a pending target choice")
+        else {
+            panic!("expected a pick choice")
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *waiver
+                        && *legality == rules::Legality::Legal)
+                );
+                assert!(listed.iter().any(|(entity, legality)| *entity == *plain
+                    && matches!(
+                        legality,
+                        rules::Legality::Illegal(reasons)
+                        if reasons.contains(&rules::Why::Restriction(
+                            keywords::hexproof::CANT_BE_TARGETED
+                        ))
+                    )));
+            })
+            .unwrap();
+        game.play([TestPlayerActions::of(p1).targeting(waiver)])?;
+        let [_blade_on_stack] = game.stack().exactly::<1>(DOOM_BLADE)?;
+        let [_waiver] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_HEXPROOF_COMPOUND_WAIVER)?;
+        let [_plain] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
         Ok(())
     }
 
@@ -473,6 +684,34 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         game.play([p1.cast(bolt)])?;
         assert_eq!(game.target_choice(), Some(pick(1).from([*p1])));
+        let actions::Choice::Pick(choice) = game
+            .app
+            .world()
+            .get_resource::<actions::PendingChoice>()
+            .and_then(|pending| (**pending).clone())
+            .expect("a pending target choice")
+        else {
+            panic!("expected a pick choice");
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
+                assert!(listed.iter().any(
+                    |(entity, legality)| *entity == *p1 && *legality == rules::Legality::Legal
+                ));
+                assert!(listed.iter().any(|(entity, legality)| *entity == *p2
+                    && matches!(
+                        legality,
+                        rules::Legality::Illegal(reasons)
+                        if reasons.contains(&rules::Why::Restriction(
+                            keywords::hexproof::CANT_BE_TARGETED
+                        ))
+                    )));
+            })
+            .unwrap();
         Ok(())
     }
 

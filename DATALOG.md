@@ -1,13 +1,16 @@
 # verdigris-datalog — experiment branch
 
-Status: Level 3 Ruleset cache (2026-11-28) — card text (`Restrict`/`Allow`/`AsThough`
+Status: Level 3 Ruleset cache (2026-11-29) — card text (`Restrict`/`Allow`/`AsThough`
 changes) is compiled once per game into a cached `Ruleset` of source-bound Datalog
 fragments instead of being translated on every legality query; the Play/Cast/Attack/
 DeclareBlocker base restrictions remain hand-written Datalog rules in
 `crates/rule-engine/__legality_rules__/`. `DatalogLegality::legality` answers through
-the cached program plus `project_facts`, and `check_datalog_legality_agrees` compares
-it with `Rules::legality` after each `MockGame::act` (zero disagreements on the full
-suite). History (`GameHistory`, `did_cast`, `did_put_into_graveyard`, `was` last-known
+the cached program plus `project_facts`, and the Datalog tests pin literal CR-cited
+answers (the Rust-vs-Datalog oracle is deleted). Player-facing permission
+(play/cast, attack/block declarations, picks) is answered from Datalog; the public
+`Rules::legality` is folded into the internal `Rules::legal` boolean probe, which
+remains for effect/resolution probes and 608.2b last-known-information targets.
+History (`GameHistory`, `did_cast`, `did_put_into_graveyard`, `was` last-known
 zone) feeds `Condition::Happened`: Rule of Law counts casts this turn through the
 compiled program, and Tragic Slip's morbid conditional resolves in the Rust evaluator.
 

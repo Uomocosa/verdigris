@@ -1,0 +1,91 @@
+use frogmyr::Value;
+use vocabulary::rules::traits::event::Event;
+
+use crate::legality;
+use crate::rules;
+
+pub fn event_reasons<E: Event>(
+    answers: &rules::Rules,
+    derived: &frogmyr::Facts,
+    candidate: u64,
+    source: u64,
+    event: &E,
+) -> Vec<rules::Why> {
+    let mut reasons = Vec::new();
+    for change in
+        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
+    {
+        if let rules::Change::Restrict { restriction, .. } = change
+            && derived.contains(
+                &legality::DatalogLegality::VIOLATES,
+                &[
+                    Value::Sym(*E::ID),
+                    Value::Entity(candidate),
+                    Value::Entity(source),
+                    Value::Sym(restriction.id.card),
+                ],
+            )
+        {
+            reasons.push(rules::Why::Restriction(restriction.id));
+        }
+    }
+    if !answers.performs(event) {
+        reasons.push(rules::Why::NotPerformable);
+    }
+    reasons
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::BATTLEFIELD;
+    use crate::actions;
+    use crate::effects;
+    use crate::events;
+    use crate::legality;
+    use crate::rules;
+    use crate::testing::*;
+    use vocabulary::rules::traits::event::Event;
+
+    use super::event_reasons;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.app.update();
+        game.read_rules(|answers, _| {
+            let derived = legality::DatalogLegality::build_pick_program(
+                answers,
+                &actions::PickChoice {
+                    id: actions::ChoiceId("may"),
+                    player: p1.id,
+                    source: None,
+                    among: actions::Candidates::Matching {
+                        filter: effects::creature(),
+                        context: events::AbilityContext {
+                            spell_or_ability: *bears,
+                        },
+                        check: actions::CandidateCheck::Discard {
+                            cause: events::Discard::ID,
+                        },
+                    },
+                    count: actions::Count::up_to(2),
+                    ordered: false,
+                },
+            )
+            .unwrap()
+            .evaluate(&legality::DatalogLegality::project_facts(answers, p1.id))
+            .unwrap();
+            let event = events::Discard {
+                cards: vec![*bears],
+                cause: events::Discard::ID,
+            };
+            assert_eq!(
+                event_reasons(answers, &derived, bears.to_bits(), bears.to_bits(), &event),
+                Vec::<rules::Why>::new()
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+}

@@ -1,7 +1,6 @@
 mod act;
 mod assert_legal_actions_agree;
 mod cards_in_zone;
-mod check_datalog_legality_agrees;
 mod check_pick_previews;
 mod last_rejection;
 mod p;
@@ -17,7 +16,6 @@ mod with_query;
 pub use act::act;
 pub use assert_legal_actions_agree::assert_legal_actions_agree;
 pub use cards_in_zone::cards_in_zone;
-pub use check_datalog_legality_agrees::check_datalog_legality_agrees;
 pub use check_pick_previews::check_pick_previews;
 pub use last_rejection::last_rejection;
 pub use p::p;

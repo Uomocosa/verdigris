@@ -4,7 +4,10 @@ relations! {
     object(Entity);
     player(Entity);
     candidate(Sym, Value, Value);
+    pick_candidate(Sym, Entity, Entity);
+    pick_match(Sym, Entity, Entity);
     card_type(Entity, Sym);
+    color(Entity, Sym);
     in_zone(Entity, Sym, Entity);
     owner(Entity, Entity);
     priority(Entity);
@@ -18,6 +21,8 @@ relations! {
     characteristic(Entity, Sym, Int);
     points_to(Entity, Sym, Entity);
     has(Entity, Sym);
+    subtype(Entity, Sym);
+    supertype(Entity, Sym);
     waived(Sym, Value, Value, Sym);
     added(Value, Value, Sym);
     violates(Sym, Value, Value, Sym);
@@ -181,6 +186,11 @@ mod tests {
             card_type(7, "s"),
             (Rel("card_type"), vec![Value::Entity(7), Value::Sym("s")])
         );
+        super::__frogmyr_relation_color!(2);
+        assert_eq!(
+            color(7, "Black"),
+            (Rel("color"), vec![Value::Entity(7), Value::Sym("Black")])
+        );
         super::__frogmyr_relation_in_zone!(3);
         assert_eq!(
             in_zone(7, "s", 7),
@@ -240,6 +250,22 @@ mod tests {
         assert_eq!(
             has(7, "s"),
             (Rel("has"), vec![Value::Entity(7), Value::Sym("s")])
+        );
+        super::__frogmyr_relation_subtype!(2);
+        assert_eq!(
+            subtype(7, "205.3m/human"),
+            (
+                Rel("subtype"),
+                vec![Value::Entity(7), Value::Sym("205.3m/human")]
+            )
+        );
+        super::__frogmyr_relation_supertype!(2);
+        assert_eq!(
+            supertype(7, "Legendary"),
+            (
+                Rel("supertype"),
+                vec![Value::Entity(7), Value::Sym("Legendary")]
+            )
         );
     }
 

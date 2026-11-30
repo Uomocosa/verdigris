@@ -91,8 +91,12 @@ mod tests {
 
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::Entity;
+    use vocabulary::rules::traits::event::Event;
 
     use crate::actions;
+    use crate::effects;
+    use crate::events;
+    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
@@ -127,7 +131,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 let legal: BTreeSet<Entity> = listed
                     .iter()
                     .filter(|(_, legality)| *legality == rules::Legality::Legal)
@@ -161,7 +167,42 @@ mod tests {
             P2.battlefield([TEST_CANT_DISCARD]).hand([GRIZZLY_BEARS, LIGHTNING_BOLT, MURDER]),
         ]);
         let [mind_rot] = game.player(p1).cards_in(HAND).exactly::<1>(MIND_ROT)?;
+        let [bears] = game.player(p2).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
         game.play([p1.cast(mind_rot).targeting(p2).end_turn(), p2.end_turn()])?;
+
+        let choice = actions::PickChoice {
+            id: events::discard::DISCARD,
+            player: p2.id,
+            source: None,
+            among: actions::Candidates::Matching {
+                filter: effects::Filter::from_in_zone(HAND, rules::YOU),
+                context: events::AbilityContext {
+                    spell_or_ability: *p2,
+                },
+                check: actions::CandidateCheck::Discard {
+                    cause: events::Discard::ID,
+                },
+            },
+            count: actions::Count::exactly(2),
+            ordered: false,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
+                for card in [*bears, *bolt, *murder] {
+                    assert!(
+                        listed.iter().any(|(entity, legality)| *entity == card
+                            && matches!(legality, rules::Legality::Illegal(_))),
+                        "the cant-discard veto makes every card illegal"
+                    );
+                }
+            })
+            .unwrap();
 
         assert_eq!(game.player(p2).cards_in(HAND).count(), 3);
         assert!(game.player(p2).cards_in(HAND).has(GRIZZLY_BEARS));

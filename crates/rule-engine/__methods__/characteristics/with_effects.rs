@@ -7,6 +7,9 @@ pub fn with_effects(
 ) -> cards::Characteristics {
     for effect in effects {
         if let effects::Modification::Characteristic(modification) = &effect.modification {
+            if let effects::Layered::BecomeColor(colors) = modification {
+                characteristics.colors.clone_from(colors);
+            }
             if let effects::Layered::GainKeyword(keyword) = modification
                 && !characteristics.keywords.contains(keyword)
             {
@@ -93,10 +96,28 @@ mod tests {
             until: effects::Duration::UntilEndOfTurn,
             timestamp: 0,
         };
-        let granted = with_effects(from_printed_value, &[grant]);
+        let granted = with_effects(from_printed_value.clone(), &[grant]);
         assert!(granted.keywords.contains(&keywords::flying()));
         assert_eq!(
             granted.power_toughness,
+            Some(cards::PowerToughness {
+                power: 2,
+                toughness: 2
+            })
+        );
+        let recolor = effects::ContinuousEffect {
+            affected: Entity::PLACEHOLDER,
+            source: None,
+            modification: effects::Modification::Characteristic(effects::Layered::BecomeColor(
+                vec![cards::Color::Blue],
+            )),
+            until: effects::Duration::UntilEndOfTurn,
+            timestamp: 1,
+        };
+        let recoloured = with_effects(from_printed_value, &[recolor]);
+        assert_eq!(recoloured.colors, vec![cards::Color::Blue]);
+        assert_eq!(
+            recoloured.power_toughness,
             Some(cards::PowerToughness {
                 power: 2,
                 toughness: 2

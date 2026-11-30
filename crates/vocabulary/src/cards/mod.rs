@@ -35,6 +35,9 @@ pub use blocked_by::BlockedBy;
 mod card_definition;
 pub use card_definition::CardDefinition;
 
+mod effective_colors;
+pub use effective_colors::EffectiveColors;
+
 mod controller;
 pub use controller::Controller;
 

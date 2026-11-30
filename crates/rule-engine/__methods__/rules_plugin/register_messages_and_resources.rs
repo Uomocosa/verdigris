@@ -55,6 +55,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.add_message::<effects::PowerToughnessModified>()
         .add_message::<effects::KeywordGranted>()
         .add_message::<effects::LifeTotalSet>()
+        .add_message::<effects::ColorChanged>()
         .add_message::<turns::StepStarted>()
         .add_message::<turns::NextStep>()
         .add_message::<turns::AllPlayersPassed>()
@@ -62,6 +63,7 @@ pub fn register_messages_and_resources(app: &mut App) {
         .add_message::<turns::TurnStarted>();
     app.init_resource::<actions::PendingChoice>();
     app.world_mut().spawn(legality::Ruleset::default());
+    app.init_resource::<legality::LegalityFailure>();
     app.init_resource::<actions::LegalActions>();
     app.init_resource::<actions::AskQueue>();
     app.init_resource::<turns::CombatDamageParticipants>();
@@ -90,5 +92,6 @@ mod tests {
         assert!(app.world().get_resource::<actions::PendingChoice>().is_some());
         let mut singletons = app.world_mut().query::<&legality::Ruleset>();
         assert_eq!(singletons.iter(app.world()).count(), 1);
+        assert!(app.world().get_resource::<legality::LegalityFailure>().is_some());
     }
 }

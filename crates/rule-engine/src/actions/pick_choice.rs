@@ -20,9 +20,6 @@ pub struct PickChoice {
 #[atomic_delegates]
 impl PickChoice {
     #[must_use]
-    pub fn candidates(&self, answers: &rules::Rules) -> Vec<(Entity, rules::Legality)> {}
-
-    #[must_use]
     pub fn check(
         &self,
         answers: &rules::Rules,

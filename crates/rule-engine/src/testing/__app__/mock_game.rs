@@ -180,8 +180,6 @@ impl MockGame {
     }
 
     pub fn assert_legal_actions_agree(&mut self) -> testing::TestResult {}
-
-    pub fn check_datalog_legality_agrees(&mut self) -> testing::TestResult {}
 }
 
 #[atomic_delegates]
@@ -211,22 +209,22 @@ impl MockGame {
                 .app
                 .world_mut()
                 .run_system_once(move |answers: rules::Rules| {
-                    answers.legality(&events::Play {
+                    answers.legal(&events::Play {
                         card,
                         player: holder,
                     })
                 })
-                .is_ok_and(|outcome| outcome == rules::Legality::Legal),
+                .is_ok_and(|outcome| outcome),
             actions::Action::Cast(spell) => self
                 .app
                 .world_mut()
                 .run_system_once(move |answers: rules::Rules| {
-                    answers.legality(&events::Cast {
+                    answers.legal(&events::Cast {
                         spell,
                         caster: holder,
                     })
                 })
-                .is_ok_and(|outcome| outcome == rules::Legality::Legal),
+                .is_ok_and(|outcome| outcome),
             actions::Action::DeclareAttackers(attackers) => self
                 .app
                 .world_mut()

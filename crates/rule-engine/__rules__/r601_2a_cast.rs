@@ -1,9 +1,10 @@
 use crate::STACK;
-use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query};
+use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::actions;
 use crate::cards;
 use crate::events;
+use crate::legality;
 use crate::rules;
 use crate::zones;
 
@@ -36,6 +37,7 @@ pub fn r601_2a_cast(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
+    mut failure: ResMut<legality::LegalityFailure>,
     answers: rules::Rules,
     spells: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
 ) {
@@ -44,10 +46,16 @@ pub fn r601_2a_cast(
             continue;
         };
         let spell = *spell;
-        if !answers.legal::<events::Cast>(&events::Cast {
-            spell,
-            caster: action.player,
-        }) {
+        let permission = legality::DatalogLegality::legality_or_illegal(
+            &answers,
+            &events::Cast {
+                spell,
+                caster: action.player,
+            },
+            action.player,
+            &mut failure,
+        );
+        if permission != Some(rules::Legality::Legal) {
             rejected.write(actions::Rejected::CannotCast { spell });
             continue;
         }

@@ -23,7 +23,10 @@ pub fn build_all_program(
     let mut staged = legality::Ruleset::default();
     for entity in answers.entities.iter() {
         let id = entity.id();
-        if answers.definitions.get(id).is_err() && !affected.contains(&id) {
+        if answers.definitions.get(id).is_err()
+            && !affected.contains(&id)
+            && answers.mods(id).is_empty()
+        {
             continue;
         }
         staged.compile_source(

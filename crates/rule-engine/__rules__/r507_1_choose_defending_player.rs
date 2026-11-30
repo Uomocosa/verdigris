@@ -1,12 +1,13 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, With};
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMut, With};
 
 use crate::DEFENDING_PLAYER;
 use crate::Game;
 use crate::actions;
 use crate::effects;
 use crate::events;
+use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -35,7 +36,12 @@ pub fn r507_1_choose_defending_player() -> ScheduleConfigs<ScheduleSystem> {
         .chain()
 }
 
-fn ask_which_opponent(mut asks: MessageWriter<actions::Ask>, game: Game, answers: rules::Rules) {
+fn ask_which_opponent(
+    mut asks: MessageWriter<actions::Ask>,
+    mut failure: ResMut<legality::LegalityFailure>,
+    game: Game,
+    answers: rules::Rules,
+) {
     let Some(attacking_player) = game.active_player() else {
         return;
     };
@@ -54,11 +60,17 @@ fn ask_which_opponent(mut asks: MessageWriter<actions::Ask>, game: Game, answers
         count: actions::Count::exactly(1),
         ordered: false,
     };
-    let opponents = choice
-        .candidates(&answers)
-        .into_iter()
-        .filter(|(_, legality)| *legality == rules::Legality::Legal)
-        .count();
+    let opponents =
+        match legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player) {
+            Ok(listed) => listed
+                .into_iter()
+                .filter(|(_, legality)| *legality == rules::Legality::Legal)
+                .count(),
+            Err(error) => {
+                failure.push(error);
+                0
+            }
+        };
     if opponents < 2 {
         return;
     }
@@ -105,6 +117,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::DEFENDING_PLAYER;
     use crate::actions;
+    use crate::legality;
     use crate::players;
     use crate::rules;
     use crate::testing::*;
@@ -139,7 +152,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 let legal: BTreeSet<Entity> = listed
                     .iter()
                     .filter(|(_, legality)| *legality == rules::Legality::Legal)
@@ -204,7 +219,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = choice.candidates(&answers);
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
                 let legal: BTreeSet<Entity> = listed
                     .iter()
                     .filter(|(_, legality)| *legality == rules::Legality::Legal)

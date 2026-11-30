@@ -1,5 +1,6 @@
 use bevy::prelude::{Entity, Message};
 
+use crate::cards;
 use crate::effects;
 use crate::keywords;
 use crate::players;
@@ -22,4 +23,10 @@ pub struct KeywordGranted {
 pub struct LifeTotalSet {
     pub player: players::PlayerId,
     pub total: u32,
+}
+
+#[derive(Message, Debug, Clone, PartialEq, Eq)]
+pub struct ColorChanged {
+    pub target: Entity,
+    pub colors: Vec<cards::Color>,
 }

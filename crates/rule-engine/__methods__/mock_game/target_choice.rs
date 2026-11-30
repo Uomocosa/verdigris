@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 
 use crate::TARGET;
 use crate::actions;
+use crate::legality;
 use crate::rules;
 use crate::testing;
 
@@ -21,8 +22,8 @@ pub fn target_choice(game: &mut testing::MockGame) -> Option<testing::ExpectedTa
             game.app
                 .world_mut()
                 .run_system_once(move |answers: rules::Rules| {
-                    matching
-                        .candidates(&answers)
+                    legality::DatalogLegality::pick_candidates(&answers, &matching, matching.player)
+                        .unwrap_or_default()
                         .into_iter()
                         .filter(|(_, legality)| *legality == rules::Legality::Legal)
                         .map(|(entity, _)| entity)

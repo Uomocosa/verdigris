@@ -22,6 +22,11 @@ pub fn write_markers(
             entity.remove::<cards::EffectivePT>();
         }
     }
+    let colors_match =
+        current.colors.is_some_and(|marker| marker.as_slice() == characteristics.colors.as_slice());
+    if !colors_match {
+        entity.insert(cards::EffectiveColors::from(characteristics.colors.clone()));
+    }
     cards::Characteristics::sync_marker(
         entity,
         characteristics.on_battlefield
@@ -138,6 +143,7 @@ mod tests {
             (
                 world.get::<cards::OnBattlefield>(bears).is_some(),
                 world.get::<cards::EffectivePT>(bears).copied().map(|effective| *effective),
+                world.get::<cards::EffectiveColors>(bears).map(|marker| marker.to_vec()),
                 world.get::<cards::Creature>(bears).is_some(),
                 world.get::<cards::TriggeredEnters>(bears).is_some(),
                 world.get::<cards::TriggeredAtStep>(bears).is_some(),
@@ -151,9 +157,11 @@ mod tests {
                 toughness: 2
             })
         );
+        assert_eq!(before.2, Some(vec![cards::Color::Green]));
         app.world_mut().entity_mut(bears).remove::<(
             cards::OnBattlefield,
             cards::EffectivePT,
+            cards::EffectiveColors,
             cards::Creature,
             cards::TriggeredEnters,
             cards::TriggeredAtStep,

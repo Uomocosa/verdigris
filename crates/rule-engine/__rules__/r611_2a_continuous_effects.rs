@@ -23,6 +23,7 @@ use crate::effects;
 pub fn r611_2a_continuous_effects(
     mut modifications: MessageReader<effects::PowerToughnessModified>,
     mut grants: MessageReader<effects::KeywordGranted>,
+    mut recolors: MessageReader<effects::ColorChanged>,
     mut commands: Commands,
     mut timestamp: ResMut<effects::Timestamp>,
 ) {
@@ -49,10 +50,22 @@ pub fn r611_2a_continuous_effects(
             timestamp: timestamp.advance(),
         });
     }
+    for recolor in recolors.read() {
+        commands.spawn(effects::ContinuousEffect {
+            affected: recolor.target,
+            source: None,
+            modification: effects::Modification::Characteristic(effects::Layered::BecomeColor(
+                recolor.colors.clone(),
+            )),
+            until: effects::Duration::UntilEndOfTurn,
+            timestamp: timestamp.advance(),
+        });
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::cards;
     use crate::damage;
     use crate::effects;
     use crate::mana;
@@ -124,6 +137,31 @@ mod tests {
         assert_eq!(timestamps.len(), 2);
         assert_ne!(timestamps[0], timestamps[1]);
         assert_eq!(game.pt(bears), Some(crate::pt!(8, 8)));
+        Ok(())
+    }
+
+    #[test]
+    fn sea_kings_blessing_turns_a_creature_blue_until_end_of_turn() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([SEA_KINGS_BLESSING]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![U]),
+            P2,
+        ]);
+        let [blessing] = game.player(p1).cards_in(HAND).exactly::<1>(SEA_KINGS_BLESSING)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(blessing).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.get::<cards::EffectiveColors>(bears).map(|marker| marker.to_vec()),
+            Some(vec![cards::Color::Blue])
+        );
+        assert!(game.moved(blessing).to(GRAVEYARD).of(p1));
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        assert_eq!(
+            game.get::<cards::EffectiveColors>(bears).map(|marker| marker.to_vec()),
+            Some(vec![cards::Color::Green])
+        );
         Ok(())
     }
 }

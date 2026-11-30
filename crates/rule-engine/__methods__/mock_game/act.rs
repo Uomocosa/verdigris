@@ -10,9 +10,11 @@ pub fn act(
     action: actions::Action,
 ) -> testing::TestResult {
     let player = players::PlayerId(player.into());
-    let _ = game.app.world_mut().write_message(actions::PlayerAction { player, action });
+    game.app.world_mut().write_message(actions::PlayerAction { player, action }).ok_or_else(
+        || testing::TestError::ActionNotSent(String::from("PlayerAction message was not recorded")),
+    )?;
     game.app.update();
-    game.check_datalog_legality_agrees()
+    Ok(())
 }
 
 #[cfg(test)]

@@ -8,6 +8,7 @@ use crate::actions;
 use crate::cards;
 use crate::effects;
 use crate::events;
+use crate::legality;
 use crate::players;
 use crate::rules;
 use vocabulary::rules::traits::event::Event;
@@ -54,12 +55,13 @@ fn ask_which_creature(
             count: actions::Count::exactly(request.count),
             ordered: false,
         };
-        let legal: Vec<Entity> = choice
-            .candidates(&answers)
-            .into_iter()
-            .filter(|(_, legality)| *legality == rules::Legality::Legal)
-            .map(|(entity, _)| entity)
-            .collect();
+        let legal: Vec<Entity> =
+            legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|(_, legality)| *legality == rules::Legality::Legal)
+                .map(|(entity, _)| entity)
+                .collect();
         if legal.len() <= usize::try_from(request.count).unwrap_or(usize::MAX) {
             for permanent in legal {
                 sacrifices.write(Attempt(events::Sacrifice {
@@ -120,6 +122,7 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::actions;
+    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
@@ -165,12 +168,13 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let legal: BTreeSet<Entity> = choice
-                    .candidates(&answers)
-                    .into_iter()
-                    .filter(|(_, legality)| *legality == rules::Legality::Legal)
-                    .map(|(entity, _)| entity)
-                    .collect();
+                let legal: BTreeSet<Entity> =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap_or_default()
+                        .into_iter()
+                        .filter(|(_, legality)| *legality == rules::Legality::Legal)
+                        .map(|(entity, _)| entity)
+                        .collect();
                 assert_eq!(legal, BTreeSet::from([*bears, *scout]));
             })
             .unwrap();

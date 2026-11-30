@@ -1,4 +1,4 @@
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Res};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, Res, ResMut};
 
 use crate::Attempt;
 use crate::BATTLEFIELD;
@@ -6,6 +6,7 @@ use crate::Did;
 use crate::actions;
 use crate::cards;
 use crate::events;
+use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -34,6 +35,7 @@ pub fn r305_1_r305_2_r305_3_play_land(
     mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
     mut plays: MessageWriter<Did<events::Play>>,
     mut commands: Commands,
+    mut failure: ResMut<legality::LegalityFailure>,
     state: Res<turns::TurnState>,
     answers: rules::Rules,
 ) {
@@ -43,10 +45,16 @@ pub fn r305_1_r305_2_r305_3_play_land(
             continue;
         };
         let card = *card;
-        if !answers.legal::<events::Play>(&events::Play {
-            card,
-            player: action.player,
-        }) {
+        let permission = legality::DatalogLegality::legality_or_illegal(
+            &answers,
+            &events::Play {
+                card,
+                player: action.player,
+            },
+            action.player,
+            &mut failure,
+        );
+        if permission != Some(rules::Legality::Legal) {
             rejected.write(actions::Rejected::CannotPlay { card });
             continue;
         }
@@ -79,6 +87,7 @@ mod tests {
     use crate::actions;
     use crate::cards;
     use crate::events;
+    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
@@ -157,24 +166,20 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
+                let mut failure = legality::LegalityFailure::default();
                 assert_eq!(
-                    answers.legality(&events::Play {
-                        card: forest_2.into(),
-                        player: p1.id,
-                    }),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
+                    legality::DatalogLegality::legality_or_illegal(
+                        &answers,
+                        &events::Play {
+                            card: forest_2.into(),
+                            player: p1.id,
+                        },
+                        p1.id,
+                        &mut failure,
+                    ),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
                         events::play::LAND_PLAYS
-                    )])
-                );
-                assert!(
-                    answers
-                        .solve::<events::Play>(
-                            &[(events::Play::PLAYER, rules::ArgValue::Player(p1.id))],
-                            p1.id
-                        )
-                        .iter()
-                        .any(|(event, legality)| event.card == *forest_2
-                            && matches!(legality, rules::Legality::Illegal(reasons) if reasons.contains(&rules::Why::Restriction(events::play::LAND_PLAYS))))
+                    )])),
                 );
             })
             .unwrap();

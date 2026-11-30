@@ -24,6 +24,11 @@ impl Default for Ruleset {
             *events::DeclareBlocker::ID,
             Self::base_rules::<events::DeclareBlocker>(),
         );
+        base.insert(
+            *events::BecomeTarget::ID,
+            Self::base_rules::<events::BecomeTarget>(),
+        );
+        base.insert(*events::Discard::ID, Self::base_rules::<events::Discard>());
         Self {
             base,
             cards: BTreeMap::new(),
@@ -50,6 +55,12 @@ impl Ruleset {
     pub(crate) fn base_rules<E: Event>() -> Vec<frogmyr::Rule> {}
     #[must_use]
     pub(crate) fn program_for_all(&self) -> Option<frogmyr::Program> {}
+    #[must_use]
+    pub(crate) fn remap_fragment_rules(
+        rules: &[frogmyr::Rule],
+        offset: usize,
+    ) -> Vec<frogmyr::Rule> {
+    }
 }
 
 impl Ruleset {
@@ -80,6 +91,8 @@ mod tests {
             *events::Cast::ID,
             *events::Attack::ID,
             *events::DeclareBlocker::ID,
+            *events::BecomeTarget::ID,
+            *events::Discard::ID,
         ] {
             assert!(ruleset.base.contains_key(event));
             assert!(ruleset.program_for(event).is_some());

@@ -92,6 +92,7 @@ mod tests {
     use crate::actions;
     use crate::cards;
     use crate::events;
+    use crate::keywords;
     use crate::legality::DatalogLegality;
     use crate::mana;
     use crate::players;
@@ -171,37 +172,26 @@ mod tests {
                 cards::Owner(first),
             ))
             .id();
+        let land_card = rules::Why::Restriction(events::play::LAND_CARD);
         app.world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert_eq!(
-                    legality(
-                        &answers,
-                        &events::Play {
-                            card: forest,
-                            player: first
-                        },
-                        first
-                    )
-                    .unwrap(),
-                    Some(answers.legality(&events::Play {
-                        card: forest,
-                        player: first,
-                    }))
-                );
-                assert_eq!(
-                    legality(
-                        &answers,
-                        &events::Play {
-                            card: bears,
-                            player: first
-                        },
-                        first
-                    )
-                    .unwrap(),
-                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::play::LAND_CARD
-                    )]))
-                );
+                for (card, expected) in [
+                    (forest, rules::Legality::Legal),
+                    (bears, rules::Legality::Illegal(vec![land_card])),
+                ] {
+                    assert_eq!(
+                        legality(
+                            &answers,
+                            &events::Play {
+                                card,
+                                player: first
+                            },
+                            first
+                        )
+                        .unwrap(),
+                        Some(expected)
+                    );
+                }
             })
             .unwrap();
 
@@ -217,25 +207,41 @@ mod tests {
             p2.pass_priority(),
         ])
         .unwrap();
-        game.read_rules(|answers, legal| {
+        let [bolt_buried] =
+            game.player(p1).cards_in(GRAVEYARD).exactly::<1>(LIGHTNING_BOLT).unwrap();
+        game.read_rules(|answers, _legal| {
             let first = players::PlayerId(*p1);
             let actual = DatalogLegality::legal_actions(answers, first).unwrap();
-            let sorted = |value: &actions::LegalActions| {
-                let mut sorted = value.clone();
-                sorted.actions.sort_by_key(|entry| format!("{entry:?}"));
-                sorted.attackers.sort_by_key(|entry| format!("{entry:?}"));
-                sorted.blocks.sort_by_key(|entry| format!("{entry:?}"));
-                sorted
-            };
-            assert_eq!(sorted(&actual), sorted(legal));
-            assert!(actual.actions.contains(&(
-                actions::Action::Play(*forest_in_hand),
-                rules::Legality::Legal
-            )));
-            assert!(actual.actions.contains(&(
-                actions::Action::Play(*bears_in_hand),
-                rules::Legality::Illegal(vec![rules::Why::Restriction(events::play::LAND_CARD)])
-            )));
+            let land_card = rules::Why::Restriction(events::play::LAND_CARD);
+            let from_hand_play = rules::Why::Restriction(events::play::FROM_HAND);
+            let not_a_land = rules::Why::Restriction(events::cast::NOT_A_LAND);
+            let from_hand_cast = rules::Why::Restriction(events::cast::FROM_HAND);
+            let illegal_bears_play = rules::Legality::Illegal(vec![land_card]);
+            let illegal_bolt_play = rules::Legality::Illegal(vec![land_card, from_hand_play]);
+            let illegal_forest_cast = rules::Legality::Illegal(vec![not_a_land]);
+            let illegal_bolt_cast = rules::Legality::Illegal(vec![from_hand_cast]);
+            assert_eq!(actual.player, Some(first));
+            assert_eq!(actual.actions.len(), 8);
+            assert_eq!(actual.attackers, Vec::new());
+            assert_eq!(actual.blocks, Vec::new());
+            for entry in [
+                (actions::Action::PassPriority, rules::Legality::Legal),
+                (actions::Action::Concede, rules::Legality::Legal),
+                (
+                    actions::Action::Play(*forest_in_hand),
+                    rules::Legality::Legal,
+                ),
+                (
+                    actions::Action::Cast(*bears_in_hand),
+                    rules::Legality::Legal,
+                ),
+                (actions::Action::Cast(*forest_in_hand), illegal_forest_cast),
+                (actions::Action::Cast(*bolt_buried), illegal_bolt_cast),
+                (actions::Action::Play(*bears_in_hand), illegal_bears_play),
+                (actions::Action::Play(*bolt_buried), illegal_bolt_play),
+            ] {
+                assert!(actual.actions.contains(&entry));
+            }
         })
         .unwrap();
     }
@@ -260,28 +266,26 @@ mod tests {
         .unwrap();
         game.play([p1.play_land(forest)]).unwrap();
         assert!(game.moved(forest).to(BATTLEFIELD).of(p1));
+        let [forest_played] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST).unwrap();
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Play {
-                        card,
-                        player: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Play {
-                            card,
-                            player: holder,
+                            card: *forest_played,
+                            player: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::play::FROM_HAND),
+                        rules::Why::Restriction(events::play::LAND_PLAYS),
+                    ]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE played-land candidates={candidates}");
@@ -292,7 +296,7 @@ mod tests {
     fn oracle_matches_on_a_second_land_in_the_same_turn() {
         let (mut game, [p1, p2]) = MockGame::new([P1.hand([FOREST, FOREST, GRIZZLY_BEARS]), P2]);
         let [forest_1, forest_2] = game.player(p1).cards_in(HAND).exactly::<2>(FOREST).unwrap();
-        let [_bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 legality::DatalogLegality::legality(
@@ -309,27 +313,54 @@ mod tests {
         .unwrap();
         game.play([p1.play_land(forest_1)]).unwrap();
         assert!(game.moved(forest_1).to(BATTLEFIELD).of(p1));
+        let [forest_played] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST).unwrap();
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Play {
-                        card,
-                        player: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Play {
-                            card,
-                            player: holder,
+                            card: *forest_played,
+                            player: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::play::FROM_HAND),
+                        rules::Why::Restriction(events::play::LAND_PLAYS),
+                    ]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Play {
+                            card: *forest_2,
+                            player: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::play::LAND_PLAYS
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Play {
+                            card: *bears,
+                            player: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::play::LAND_CARD),
+                        rules::Why::Restriction(events::play::LAND_PLAYS),
+                    ]))
+                );
                 let hidden = (*forest_2, players::PlayerId(*p2));
                 assert_eq!(
                     legality::DatalogLegality::legality(
@@ -342,7 +373,7 @@ mod tests {
                     ),
                     Ok(None)
                 );
-                candidates
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE second-land candidates={candidates}");
@@ -356,6 +387,8 @@ mod tests {
         ]);
         let [forest_1, forest_2, forest_3, forest_4] =
             game.player(p1).cards_in(HAND).exactly::<4>(FOREST).unwrap();
+        let [azusa] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(AZUSA_LOST_BUT_SEEKING).unwrap();
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 legality::DatalogLegality::legality(
@@ -374,27 +407,58 @@ mod tests {
         game.play([p1.play_land(forest_2)]).unwrap();
         game.play([p1.play_land(forest_3)]).unwrap();
         assert!(game.moved(forest_3).to(BATTLEFIELD).of(p1));
+        let [played_1, played_2, played_3] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(FOREST).unwrap();
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Play {
-                        card,
-                        player: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                for played in [played_1, played_2, played_3] {
+                    assert_eq!(
+                        legality::DatalogLegality::legality(
+                            answers,
+                            &events::Play {
+                                card: *played,
+                                player: holder
+                            },
+                            holder,
+                        )
+                        .unwrap(),
+                        Some(rules::Legality::Illegal(vec![
+                            rules::Why::Restriction(events::play::FROM_HAND),
+                            rules::Why::Restriction(events::play::LAND_PLAYS),
+                        ]))
+                    );
+                }
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Play {
-                            card,
-                            player: holder,
+                            card: *forest_4,
+                            player: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::play::LAND_PLAYS
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Play {
+                            card: *azusa,
+                            player: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::play::LAND_CARD),
+                        rules::Why::Restriction(events::play::FROM_HAND),
+                        rules::Why::Restriction(events::play::LAND_PLAYS),
+                    ]))
+                );
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
@@ -406,7 +470,7 @@ mod tests {
                     ),
                     Ok(None)
                 );
-                candidates
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE azusa candidates={candidates}");
@@ -437,25 +501,21 @@ mod tests {
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Play {
-                        card,
-                        player: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Play {
-                            card,
-                            player: holder,
+                            card: *forest,
+                            player: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::play::OWN_TURN
+                    )]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE opponent-turn candidates={candidates}");
@@ -470,6 +530,8 @@ mod tests {
         ]);
         let [mind_rot] = game.player(p1).cards_in(HAND).exactly::<1>(MIND_ROT).unwrap();
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        let [crucible] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CRUCIBLE_OF_WORLDS).unwrap();
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 legality::DatalogLegality::legality(
@@ -496,25 +558,48 @@ mod tests {
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Play {
-                        card,
-                        player: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Play {
-                            card,
-                            player: holder,
+                            card: *forest_buried,
+                            player: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Play {
+                            card: *mind_rot_buried,
+                            player: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::play::LAND_CARD
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Play {
+                            card: *crucible,
+                            player: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::play::LAND_CARD),
+                        rules::Why::Restriction(events::play::FROM_HAND),
+                    ]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE crucible-graveyard candidates={candidates}");
@@ -553,25 +638,36 @@ mod tests {
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Play {
-                        card,
-                        player: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Play {
-                            card,
-                            player: holder,
+                            card: *forest_buried,
+                            player: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::play::FROM_HAND
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Play {
+                            card: *mind_rot_buried,
+                            player: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::play::LAND_CARD),
+                        rules::Why::Restriction(events::play::FROM_HAND),
+                    ]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE graveyard-without-crucible candidates={candidates}");
@@ -606,28 +702,58 @@ mod tests {
         ])
         .unwrap();
         assert!(game.moved(forest).to(GRAVEYARD).of(p2));
+        let [crucible] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CRUCIBLE_OF_WORLDS).unwrap();
+        let [mind_rot_buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(MIND_ROT).unwrap();
+        let [forest_buried] = game.player(p2).cards_in(GRAVEYARD).exactly::<1>(FOREST).unwrap();
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Play {
-                        card,
-                        player: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Play {
-                            card,
-                            player: holder,
+                            card: *crucible,
+                            player: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::play::LAND_CARD),
+                        rules::Why::Restriction(events::play::FROM_HAND),
+                    ]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Play {
+                            card: *mind_rot_buried,
+                            player: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::play::LAND_CARD
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Play {
+                            card: *forest_buried,
+                            player: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::play::FROM_HAND),
+                        rules::Why::Restriction(events::play::OWNS),
+                    ]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE opponent-graveyard candidates={candidates}");
@@ -666,28 +792,62 @@ mod tests {
         game.play([p1.arrange_graveyard([forest_buried, mind_rot_buried])]).unwrap();
         game.play([p1.end_turn(), p2.end_turn()]).unwrap();
         assert!(game.moved(forest).to(GRAVEYARD).of(p1));
+        let [crucible] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CRUCIBLE_OF_WORLDS).unwrap();
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Play {
-                        card,
-                        player: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Play {
-                            card,
-                            player: holder,
+                            card: *forest_buried,
+                            player: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::play::FROM_HAND),
+                        rules::Why::Restriction(events::play::MAIN_PHASE),
+                        rules::Why::Restriction(events::play::OWNS),
+                    ]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Play {
+                            card: *mind_rot_buried,
+                            player: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::play::LAND_CARD),
+                        rules::Why::Restriction(events::play::FROM_HAND),
+                        rules::Why::Restriction(events::play::MAIN_PHASE),
+                        rules::Why::Restriction(events::play::OWNS),
+                    ]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Play {
+                            card: *crucible,
+                            player: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::play::LAND_CARD),
+                        rules::Why::Restriction(events::play::FROM_HAND),
+                        rules::Why::Restriction(events::play::MAIN_PHASE),
+                        rules::Why::Restriction(events::play::OWNS),
+                    ]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE crucible-opponent-turn candidates={candidates}");
@@ -728,10 +888,7 @@ mod tests {
                         first
                     )
                     .unwrap(),
-                    Some(answers.legality(&events::Cast {
-                        spell: bolt,
-                        caster: first,
-                    }))
+                    Some(rules::Legality::Legal)
                 );
             })
             .unwrap();
@@ -758,28 +915,25 @@ mod tests {
         .unwrap();
         game.play([p1.cast(bolt)]).unwrap();
         assert!(game.stack().has(LIGHTNING_BOLT));
+        let [bolt_on_stack] = game.stack().exactly::<1>(LIGHTNING_BOLT).unwrap();
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Cast {
-                        spell: card,
-                        caster: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Cast {
-                            spell: card,
-                            caster: holder,
+                            spell: *bolt_on_stack,
+                            caster: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::cast::FROM_HAND
+                    )]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-instant candidates={candidates}");
@@ -810,25 +964,21 @@ mod tests {
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Cast {
-                        spell: card,
-                        caster: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Cast {
-                            spell: card,
-                            caster: holder,
+                            spell: *divination,
+                            caster: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::cast::TIMING
+                    )]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-opponent-turn candidates={candidates}");
@@ -859,27 +1009,38 @@ mod tests {
         .unwrap();
         game.play([p1.cast(bolt).targeting(p2)]).unwrap();
         assert!(game.stack().has(LIGHTNING_BOLT));
+        let [bolt_on_stack] = game.stack().exactly::<1>(LIGHTNING_BOLT).unwrap();
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Cast {
-                        spell: card,
-                        caster: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Cast {
-                            spell: card,
-                            caster: holder,
+                            spell: *bolt_on_stack,
+                            caster: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::cast::FROM_HAND
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Cast {
+                            spell: *divination,
+                            caster: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::cast::TIMING
+                    )]))
+                );
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
@@ -891,7 +1052,7 @@ mod tests {
                     ),
                     Ok(None)
                 );
-                candidates
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-stack-nonempty candidates={candidates}");
@@ -919,25 +1080,22 @@ mod tests {
         let holder = game.priority_player().unwrap_or(players::PlayerId(*p1));
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Cast {
-                        spell: card,
-                        caster: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Cast {
-                            spell: card,
-                            caster: holder,
+                            spell: *forest,
+                            caster: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::cast::PRIORITY),
+                        rules::Why::Restriction(events::cast::NOT_A_LAND),
+                    ]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-land candidates={candidates}");
@@ -967,25 +1125,22 @@ mod tests {
         let holder = game.priority_player().unwrap_or(players::PlayerId(*p1));
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Cast {
-                        spell: card,
-                        caster: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Cast {
-                            spell: card,
-                            caster: holder,
+                            spell: *divination,
+                            caster: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::cast::PRIORITY),
+                        rules::Why::Restriction(events::cast::TIMING),
+                    ]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-combat candidates={candidates}");
@@ -1000,6 +1155,8 @@ mod tests {
                 P2.active(),
             ]);
         let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION).unwrap();
+        let [leyline] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LEYLINE_OF_ANTICIPATION).unwrap();
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 legality::DatalogLegality::legality(
@@ -1017,28 +1174,39 @@ mod tests {
         game.play([p2.pass_priority()]).unwrap();
         game.play([p1.cast(divination)]).unwrap();
         assert!(game.stack().has(DIVINATION));
+        let [divination_on_stack] = game.stack().exactly::<1>(DIVINATION).unwrap();
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Cast {
-                        spell: card,
-                        caster: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Cast {
-                            spell: card,
-                            caster: holder,
+                            spell: *leyline,
+                            caster: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::cast::FROM_HAND
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Cast {
+                            spell: *divination_on_stack,
+                            caster: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::cast::FROM_HAND
+                    )]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-leyline-opponent-turn candidates={candidates}");
@@ -1053,6 +1221,8 @@ mod tests {
                 P2,
             ]);
         let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION).unwrap();
+        let [leyline] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LEYLINE_OF_ANTICIPATION).unwrap();
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 legality::DatalogLegality::legality(
@@ -1069,28 +1239,39 @@ mod tests {
         .unwrap();
         game.play([p1.cast(divination)]).unwrap();
         assert!(game.stack().has(DIVINATION));
+        let [divination_on_stack] = game.stack().exactly::<1>(DIVINATION).unwrap();
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Cast {
-                        spell: card,
-                        caster: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Cast {
-                            spell: card,
-                            caster: holder,
+                            spell: *leyline,
+                            caster: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::cast::FROM_HAND
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Cast {
+                            spell: *divination_on_stack,
+                            caster: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::cast::FROM_HAND
+                    )]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-leyline-combat candidates={candidates}");
@@ -1108,6 +1289,8 @@ mod tests {
         let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT).unwrap();
         let [dispel] = game.player(p2).cards_in(HAND).exactly::<1>(DISPEL).unwrap();
         let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION).unwrap();
+        let [leyline] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LEYLINE_OF_ANTICIPATION).unwrap();
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 legality::DatalogLegality::legality(
@@ -1138,28 +1321,44 @@ mod tests {
         game.play([p2.cast(dispel).targeting(bolt_on_stack)]).unwrap();
         game.play([p2.pass_priority(), p1.cast(divination)]).unwrap();
         assert!(game.stack().has(DIVINATION));
+        let [bolt_on_stack] = game.stack().exactly::<1>(LIGHTNING_BOLT).unwrap();
+        let [dispel_on_stack] = game.stack().exactly::<1>(DISPEL).unwrap();
+        let [divination_on_stack] = game.stack().exactly::<1>(DIVINATION).unwrap();
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Cast {
-                        spell: card,
-                        caster: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                for spell in [leyline, bolt_on_stack, divination_on_stack] {
+                    assert_eq!(
+                        legality::DatalogLegality::legality(
+                            answers,
+                            &events::Cast {
+                                spell: *spell,
+                                caster: holder
+                            },
+                            holder,
+                        )
+                        .unwrap(),
+                        Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                            events::cast::FROM_HAND
+                        )]))
+                    );
+                }
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Cast {
-                            spell: card,
-                            caster: holder,
+                            spell: *dispel_on_stack,
+                            caster: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::cast::FROM_HAND),
+                        rules::Why::Restriction(events::cast::OWNS),
+                    ]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-leyline-stack candidates={candidates}");
@@ -1173,6 +1372,8 @@ mod tests {
             P2.hand([DIVINATION]).mana_pool(mana![2, U]),
         ]);
         let [divination] = game.player(p2).cards_in(HAND).exactly::<1>(DIVINATION).unwrap();
+        let [leyline] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LEYLINE_OF_ANTICIPATION).unwrap();
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 legality::DatalogLegality::legality(
@@ -1191,25 +1392,37 @@ mod tests {
         let holder = game.priority_player().unwrap();
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Cast {
-                        spell: card,
-                        caster: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Cast {
-                            spell: card,
-                            caster: holder,
+                            spell: *leyline,
+                            caster: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::cast::FROM_HAND),
+                        rules::Why::Restriction(events::cast::OWNS),
+                        rules::Why::Restriction(events::cast::TIMING),
+                    ]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Cast {
+                            spell: *divination,
+                            caster: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::cast::TIMING
+                    )]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-leyline-opponent candidates={candidates}");
@@ -1221,6 +1434,8 @@ mod tests {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.battlefield([LEYLINE_OF_ANTICIPATION]).hand([FOREST]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        let [leyline] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LEYLINE_OF_ANTICIPATION).unwrap();
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 legality::DatalogLegality::legality(
@@ -1238,25 +1453,37 @@ mod tests {
         let holder = game.priority_player().unwrap_or(players::PlayerId(*p1));
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, holder) {
-                    let expected = answers.legality(&events::Cast {
-                        spell: card,
-                        caster: holder,
-                    });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
                         &events::Cast {
-                            spell: card,
-                            caster: holder,
+                            spell: *leyline,
+                            caster: holder
                         },
                         holder,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::cast::PRIORITY),
+                        rules::Why::Restriction(events::cast::FROM_HAND),
+                    ]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Cast {
+                            spell: *forest,
+                            caster: holder
+                        },
+                        holder,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::cast::PRIORITY),
+                        rules::Why::Restriction(events::cast::NOT_A_LAND),
+                    ]))
+                );
+                legality::DatalogLegality::visible_entities(answers, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-land-leyline candidates={candidates}");
@@ -1272,18 +1499,20 @@ mod tests {
         game.pass_priority()?;
         let viewer = players::PlayerId(*p1);
         let other = players::PlayerId(*p2);
+        let creature = rules::Why::Restriction(events::attack::CREATURE);
+        let controls = rules::Why::Restriction(events::attack::CONTROLS);
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 legality(answers, &events::Attack { attacker: *bears }, viewer).unwrap(),
-                Some(answers.legality(&events::Attack { attacker: *bears }))
+                Some(rules::Legality::Legal)
             );
             assert_eq!(
                 legality(answers, &events::Attack { attacker: *bears }, other).unwrap(),
-                Some(answers.legality(&events::Attack { attacker: *bears }))
+                Some(rules::Legality::Legal)
             );
             assert_eq!(
                 legality(answers, &events::Attack { attacker: *forest }, viewer).unwrap(),
-                Some(answers.legality(&events::Attack { attacker: *forest }))
+                Some(rules::Legality::Illegal(vec![creature, controls]))
             );
             assert_eq!(
                 legality(answers, &events::Attack { attacker: *forest }, other),
@@ -1300,6 +1529,8 @@ mod tests {
             P1.battlefield([GRIZZLY_BEARS]),
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
+        let [bears_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [bears_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1308,19 +1539,25 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *bears_1 },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack { attacker: *bears_2 },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-opponent-creature candidates={candidates}");
@@ -1330,6 +1567,7 @@ mod tests {
     #[test]
     fn oracle_matches_for_a_noncreature_permanent() {
         let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([TUNDRA]), P2]);
+        let [tundra] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TUNDRA).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1338,19 +1576,18 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *tundra },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::CREATURE
+                    )]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-noncreature candidates={candidates}");
@@ -1363,6 +1600,8 @@ mod tests {
             P1.battlefield_tapped([GRIZZLY_BEARS]),
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
+        let [bears_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [bears_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1371,19 +1610,27 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *bears_1 },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::UNTAPPED
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack { attacker: *bears_2 },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-tapped candidates={candidates}");
@@ -1396,6 +1643,8 @@ mod tests {
             MockGame::new([P1.hand([WALKING_CORPSE]).mana_pool(mana![1, B]), P2]);
         let [corpse] = game.player(p1).cards_in(HAND).exactly::<1>(WALKING_CORPSE).unwrap();
         game.play([p1.cast(corpse).pass_priority(), p2.pass_priority()]).unwrap();
+        let [corpse_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1404,19 +1653,20 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack {
+                            attacker: *corpse_on_battlefield
+                        },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::SUMMONING_SICK
+                    )]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-summoning-sick candidates={candidates}");
@@ -1426,6 +1676,7 @@ mod tests {
     #[test]
     fn oracle_matches_for_a_creature_with_defender() {
         let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([WALL_OF_STONE]), P2]);
+        let [wall] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALL_OF_STONE).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1434,19 +1685,18 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *wall },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        keywords::defender::CANT_ATTACK
+                    )]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-defender candidates={candidates}");
@@ -1463,6 +1713,10 @@ mod tests {
         let [corpse] = game.player(p1).cards_in(HAND).exactly::<1>(WALKING_CORPSE).unwrap();
         game.play([p1.cast(goblin).pass_priority(), p2.pass_priority()]).unwrap();
         game.play([p1.cast(corpse).pass_priority(), p2.pass_priority()]).unwrap();
+        let [goblin_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RAGING_GOBLIN).unwrap();
+        let [corpse_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1471,19 +1725,31 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack {
+                            attacker: *goblin_on_battlefield
+                        },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack {
+                            attacker: *corpse_on_battlefield
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::SUMMONING_SICK
+                    )]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-haste candidates={candidates}");
@@ -1494,6 +1760,9 @@ mod tests {
     fn oracle_matches_for_a_creature_that_must_attack() {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.battlefield([MASTER_OF_THE_FEAST, GRIZZLY_BEARS]), P2]);
+        let [feast] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MASTER_OF_THE_FEAST).unwrap();
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1502,19 +1771,25 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *feast },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack { attacker: *bears },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-must-attack candidates={candidates}");
@@ -1529,6 +1804,10 @@ mod tests {
         ]);
         let [corpse] = game.player(p1).cards_in(HAND).exactly::<1>(WALKING_CORPSE).unwrap();
         game.play([p1.cast(corpse).pass_priority(), p2.pass_priority()]).unwrap();
+        let [banner] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_HASTY_BANNER).unwrap();
+        let [corpse_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1537,19 +1816,29 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *banner },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::CREATURE
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack {
+                            attacker: *corpse_on_battlefield
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-hasty-banner candidates={candidates}");
@@ -1562,6 +1851,9 @@ mod tests {
             P1.battlefield([WALL_OF_STONE]),
             P2.battlefield([TEST_WALL_OF_DREAD]),
         ]);
+        let [wall] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALL_OF_STONE).unwrap();
+        let [dread] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_WALL_OF_DREAD).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1570,19 +1862,27 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *wall },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack { attacker: *dread },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::CREATURE
+                    )]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-defender-loss candidates={candidates}");
@@ -1597,6 +1897,10 @@ mod tests {
         ]);
         let [corpse] = game.player(p1).cards_in(HAND).exactly::<1>(WALKING_CORPSE).unwrap();
         game.play([p1.cast(corpse).pass_priority(), p2.pass_priority()]).unwrap();
+        let [fervor] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_BATTLE_FERVOR).unwrap();
+        let [corpse_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1605,19 +1909,29 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *fervor },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::CREATURE
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack {
+                            attacker: *corpse_on_battlefield
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-as-though-haste candidates={candidates}");
@@ -1628,6 +1942,8 @@ mod tests {
     fn oracle_matches_for_a_static_must_attack_grant() {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.battlefield([TEST_WAR_DRUMS, GRIZZLY_BEARS]), P2]);
+        let [drums] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_WAR_DRUMS).unwrap();
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1636,19 +1952,27 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *drums },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::CREATURE
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack { attacker: *bears },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-war-drums candidates={candidates}");
@@ -1661,6 +1985,8 @@ mod tests {
             P1.battlefield([GRIZZLY_BEARS]),
             P2.battlefield([TEST_CALL_TO_ARMS]),
         ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [arms] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_CALL_TO_ARMS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1669,19 +1995,27 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *bears },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack { attacker: *arms },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::CREATURE
+                    )]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-call-to-arms candidates={candidates}");
@@ -1692,6 +2026,8 @@ mod tests {
     fn oracle_matches_for_a_creature_that_waives_untapped() {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.battlefield_tapped([TEST_RESTLESS_WATCHER]), P2]);
+        let [watcher] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_RESTLESS_WATCHER).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1700,19 +2036,16 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *watcher },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-restless-watcher candidates={candidates}");
@@ -1722,6 +2055,7 @@ mod tests {
     #[test]
     fn oracle_matches_for_a_creature_that_waives_defender() {
         let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([TEST_EAGER_WALL]), P2]);
+        let [wall] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_EAGER_WALL).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1730,19 +2064,16 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *wall },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-eager-wall candidates={candidates}");
@@ -1755,6 +2086,10 @@ mod tests {
             P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
             P2.battlefield([TEST_SILENT_ARBITER]),
         ]);
+        let [bears_1, bears_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS).unwrap();
+        let [arbiter] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_SILENT_ARBITER).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1763,19 +2098,34 @@ mod tests {
         let viewer = players::PlayerId(*p1);
         let candidates = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack { attacker: *bears_1 },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack { attacker: *bears_2 },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack { attacker: *arbiter },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-silent-arbiter candidates={candidates}");
@@ -1792,22 +2142,36 @@ mod tests {
         ]);
         let [corpse] = game.player(p1).cards_in(HAND).exactly::<1>(WALKING_CORPSE).unwrap();
         game.play([p1.cast(corpse).pass_priority(), p2.pass_priority()]).unwrap();
+        let [corpse_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE).unwrap();
+        let [sphinx] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SPHINX_OF_THE_SECOND_SUN).unwrap();
         let viewer = players::PlayerId(*p1);
         let sick = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack {
+                            attacker: *corpse_on_battlefield
+                        },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::SUMMONING_SICK
+                    )]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack { attacker: *sphinx },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-sickness-sick candidates={sick}");
@@ -1817,19 +2181,27 @@ mod tests {
         game.play([p1.pass_to(turns::Step::Upkeep)]).unwrap();
         let lifted = game
             .read_rules(|answers, _legal| {
-                let mut candidates = 0;
-                for card in legality::DatalogLegality::visible_entities(answers, viewer) {
-                    let expected = answers.legality(&events::Attack { attacker: card });
-                    let datafrogged = legality::DatalogLegality::legality(
+                assert_eq!(
+                    legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: card },
+                        &events::Attack {
+                            attacker: *corpse_on_battlefield
+                        },
                         viewer,
                     )
-                    .unwrap();
-                    assert_eq!(datafrogged, Some(expected));
-                    candidates += 1;
-                }
-                candidates
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::Attack { attacker: *sphinx },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-sickness-lifted candidates={lifted}");
@@ -1848,6 +2220,8 @@ mod tests {
         game.pass_priority()?;
         let viewer = players::PlayerId(*p1);
         let other = players::PlayerId(*p2);
+        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
+        let controls = rules::Why::Restriction(events::declare_blocker::CONTROLS);
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 legality(
@@ -1859,10 +2233,7 @@ mod tests {
                     viewer
                 )
                 .unwrap(),
-                Some(answers.legality(&events::DeclareBlocker {
-                    blocker: *bears_1,
-                    attacker: *bears_2,
-                }))
+                Some(rules::Legality::Legal)
             );
             assert_eq!(
                 legality(
@@ -1874,10 +2245,7 @@ mod tests {
                     viewer
                 )
                 .unwrap(),
-                Some(answers.legality(&events::DeclareBlocker {
-                    blocker: *bears_2,
-                    attacker: *bears_1,
-                }))
+                Some(rules::Legality::Legal)
             );
             assert_eq!(
                 legality(
@@ -1889,10 +2257,7 @@ mod tests {
                     other
                 )
                 .unwrap(),
-                Some(answers.legality(&events::DeclareBlocker {
-                    blocker: *bears_1,
-                    attacker: *bears_2,
-                }))
+                Some(rules::Legality::Legal)
             );
             assert_eq!(
                 legality(
@@ -1904,10 +2269,7 @@ mod tests {
                     viewer
                 )
                 .unwrap(),
-                Some(answers.legality(&events::DeclareBlocker {
-                    blocker: *forest,
-                    attacker: *bears_2,
-                }))
+                Some(rules::Legality::Illegal(vec![creature, controls]))
             );
             assert_eq!(
                 legality(
@@ -1943,6 +2305,7 @@ mod tests {
             P2.battlefield_tapped([GRIZZLY_BEARS]),
         ]);
         let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS).unwrap();
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -1956,47 +2319,34 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *rats,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-tapped-blocker candidates={pairs}");
@@ -2010,6 +2360,8 @@ mod tests {
             P2.battlefield_tapped([TEST_TAPPED_SENTRY]),
         ]);
         let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS).unwrap();
+        let [sentry] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_TAPPED_SENTRY).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2023,47 +2375,34 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *sentry,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *rats,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-tapped-sentry candidates={pairs}");
@@ -2077,6 +2416,8 @@ mod tests {
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
         let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS).unwrap();
+        let [bears_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [bears_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2090,47 +2431,46 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears_2,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears_1,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *rats,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-non-attacking candidates={pairs}");
@@ -2144,6 +2484,7 @@ mod tests {
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
         let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE).unwrap();
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2157,47 +2498,35 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let blockers = rules::Why::Restriction(keywords::flying::BLOCKERS);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears,
+                            attacker: *drake,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![blockers]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *drake,
+                            attacker: *drake,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-flying candidates={pairs}");
@@ -2212,6 +2541,7 @@ mod tests {
         ]);
         let [skimmer] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_FLYING_REACH).unwrap();
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2225,47 +2555,35 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let blockers = rules::Why::Restriction(keywords::flying::BLOCKERS);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears,
+                            attacker: *skimmer,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![blockers]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *skimmer,
+                            attacker: *skimmer,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-flying-reach candidates={pairs}");
@@ -2281,6 +2599,7 @@ mod tests {
         let [jump] = game.player(p1).cards_in(HAND).exactly::<1>(JUMP).unwrap();
         let [bears_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         let [tundra] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TUNDRA).unwrap();
+        let [bears_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2302,51 +2621,52 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
+        let blockers = rules::Why::Restriction(keywords::flying::BLOCKERS);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears_2,
+                            attacker: *bears_1,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![blockers]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears_1,
+                            attacker: *bears_1,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *tundra,
+                            attacker: *bears_1,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![creature, untapped, blockers]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-jump candidates={pairs}");
-        assert_eq!(pairs, 3);
+        assert_eq!(pairs, 4);
     }
 
     #[test]
@@ -2356,6 +2676,7 @@ mod tests {
             P2.battlefield([IRON_GOLEM]),
         ]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [golem] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(IRON_GOLEM).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2369,47 +2690,34 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *golem,
+                            attacker: *bears,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears,
+                            attacker: *bears,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-must-block candidates={pairs}");
@@ -2423,6 +2731,9 @@ mod tests {
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
         let [bears_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [field] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_TAUNTING_FIELD).unwrap();
+        let [bears_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2436,47 +2747,47 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears_2,
+                            attacker: *bears_1,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears_1,
+                            attacker: *bears_1,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *field,
+                            attacker: *bears_1,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![creature]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-taunting-field candidates={pairs}");
@@ -2490,6 +2801,9 @@ mod tests {
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
         let [bears_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [lure] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_LURE_OF_BATTLE).unwrap();
+        let [bears_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2503,47 +2817,47 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears_2,
+                            attacker: *bears_1,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears_1,
+                            attacker: *bears_1,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *lure,
+                            attacker: *bears_1,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![creature]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-lure-of-battle candidates={pairs}");
@@ -2557,6 +2871,9 @@ mod tests {
             P2.battlefield([GRIZZLY_BEARS, TEST_GROUNDING_MIST]),
         ]);
         let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE).unwrap();
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [mist] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_GROUNDING_MIST).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2570,47 +2887,47 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears,
+                            attacker: *drake,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *drake,
+                            attacker: *drake,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *mist,
+                            attacker: *drake,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![creature]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-grounding-mist candidates={pairs}");
@@ -2624,6 +2941,9 @@ mod tests {
             P2.battlefield([GRIZZLY_BEARS, WATCHWOLF, TEST_TIMID_FIELD]),
         ]);
         let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS).unwrap();
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [wolf] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF).unwrap();
+        let [field] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_TIMID_FIELD).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2637,47 +2957,62 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let timid = rules::Why::Restriction(
+            TEST_TIMID_FIELD.restriction::<events::DeclareBlocker>().unwrap(),
+        );
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![timid]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *wolf,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *field,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![creature]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *rats,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped, timid]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-timid-field candidates={pairs}");
@@ -2691,6 +3026,9 @@ mod tests {
             P2.battlefield([WIND_DRAKE, GRIZZLY_BEARS, TEST_SKY_COURT]),
         ]);
         let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS).unwrap();
+        let [drake] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE).unwrap();
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [court] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TEST_SKY_COURT).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2704,47 +3042,62 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let court_id = rules::Why::Restriction(
+            TEST_SKY_COURT.restriction::<events::DeclareBlocker>().unwrap(),
+        );
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *drake,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![court_id]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *court,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![creature]))
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *rats,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-sky-court candidates={pairs}");
@@ -2759,6 +3112,7 @@ mod tests {
         ]);
         let [skimmer] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_LOW_SKIMMER).unwrap();
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2772,47 +3126,34 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears,
+                            attacker: *skimmer,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *skimmer,
+                            attacker: *skimmer,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-low-skimmer candidates={pairs}");
@@ -2826,6 +3167,8 @@ mod tests {
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
         let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS).unwrap();
+        let [bears_1] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [bears_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -2839,47 +3182,46 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
+        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
-                let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-                let mut blockers = Vec::new();
-                let mut attackers = Vec::new();
-                for card in &visible {
-                    if let Ok(found) = answers.entities.get(*card) {
-                        if found.get::<cards::Attacking>().is_some() {
-                            attackers.push(*card);
-                        }
-                        if let Some(in_zone) = found.get::<zones::InZone>()
-                            && let Ok((_, zone, _)) = answers.zones.get(**in_zone)
-                            && matches!(*zone, zones::Zone::Battlefield)
-                        {
-                            blockers.push(*card);
-                        }
-                    }
-                }
-                blockers.sort();
-                attackers.sort();
-                let mut pairs = 0;
-                for blocker in &blockers {
-                    for attacker in &attackers {
-                        let expected = answers.legality(&events::DeclareBlocker {
-                            blocker: *blocker,
-                            attacker: *attacker,
-                        });
-                        let datafrogged = legality::DatalogLegality::legality(
-                            answers,
-                            &events::DeclareBlocker {
-                                blocker: *blocker,
-                                attacker: *attacker,
-                            },
-                            viewer,
-                        )
-                        .unwrap();
-                        assert_eq!(datafrogged, Some(expected));
-                        pairs += 1;
-                    }
-                }
-                pairs
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears_2,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *bears_1,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                assert_eq!(
+                    legality::DatalogLegality::legality(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: *rats,
+                            attacker: *rats,
+                        },
+                        viewer,
+                    )
+                    .unwrap(),
+                    Some(rules::Legality::Illegal(vec![untapped]))
+                );
+                legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-not-yours candidates={pairs}");

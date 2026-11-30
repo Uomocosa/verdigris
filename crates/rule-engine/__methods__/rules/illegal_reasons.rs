@@ -1,7 +1,7 @@
 use crate::rules;
 use vocabulary::rules::traits::event::Event;
 
-pub fn legality<E: Event>(answers: &rules::Rules, event: &E) -> rules::Legality {
+pub fn illegal_reasons<E: Event>(answers: &rules::Rules, event: &E) -> Vec<rules::Why> {
     let waived = |restriction: &rules::Restriction| {
         answers.waived(
             event,
@@ -27,11 +27,7 @@ pub fn legality<E: Event>(answers: &rules::Rules, event: &E) -> rules::Legality 
     if !answers.performs(event) {
         reasons.push(rules::Why::NotPerformable);
     }
-    if reasons.is_empty() {
-        rules::Legality::Legal
-    } else {
-        rules::Legality::Illegal(reasons)
-    }
+    reasons
 }
 
 #[cfg(test)]
@@ -45,7 +41,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
 
-    use super::legality;
+    use super::illegal_reasons;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -56,14 +52,14 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<TestRule>(
+                    illegal_reasons::<TestRule>(
                         &answers,
                         &TestRule {
                             attacker: *bears,
                             player: p1.id
                         }
                     ),
-                    rules::Legality::Legal
+                    Vec::new()
                 );
             })
             .unwrap();
@@ -79,14 +75,14 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<TestRule>(
+                    illegal_reasons::<TestRule>(
                         &answers,
                         &TestRule {
                             attacker: *bears,
                             player: p2.id
                         }
                     ),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(UNTAPPED)])
+                    vec![rules::Why::Restriction(UNTAPPED)]
                 );
             })
             .unwrap();
@@ -102,14 +98,14 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<TestRule>(
+                    illegal_reasons::<TestRule>(
                         &answers,
                         &TestRule {
                             attacker: *waiver,
                             player: p1.id
                         }
                     ),
-                    rules::Legality::Legal
+                    Vec::new()
                 );
             })
             .unwrap();
@@ -126,16 +122,16 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<RestrictedRule>(
+                    illegal_reasons::<RestrictedRule>(
                         &answers,
                         &RestrictedRule {
                             attacker: *restriction,
                             player: p1.id
                         }
                     ),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
+                    vec![rules::Why::Restriction(
                         TEST_RULE_RESTRICTION.restriction::<RestrictedRule>().unwrap(),
-                    )])
+                    )]
                 );
             })
             .unwrap();
@@ -162,14 +158,14 @@ mod tests {
                     None,
                 ));
                 assert_eq!(
-                    legality::<TestRule>(
+                    illegal_reasons::<TestRule>(
                         &answers,
                         &TestRule {
                             attacker: *drake,
                             player: p2.id
                         }
                     ),
-                    rules::Legality::Legal
+                    Vec::new()
                 );
             })
             .unwrap();
@@ -196,14 +192,14 @@ mod tests {
                     None,
                 ));
                 assert_eq!(
-                    legality::<TestRule>(
+                    illegal_reasons::<TestRule>(
                         &answers,
                         &TestRule {
                             attacker: *bears,
                             player: p2.id
                         }
                     ),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(UNTAPPED)])
+                    vec![rules::Why::Restriction(UNTAPPED)]
                 );
             })
             .unwrap();
@@ -219,14 +215,14 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<AbsoluteRule>(
+                    illegal_reasons::<AbsoluteRule>(
                         &answers,
                         &AbsoluteRule {
                             attacker: *waiver,
                             player: p1.id
                         }
                     ),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(UNTAPPED)])
+                    vec![rules::Why::Restriction(UNTAPPED)]
                 );
             })
             .unwrap();
@@ -243,16 +239,16 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<TestRule>(
+                    illegal_reasons::<TestRule>(
                         &answers,
                         &TestRule {
                             attacker: *bears,
                             player: p1.id
                         }
                     ),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
+                    vec![rules::Why::Restriction(
                         TEST_PLAYER_RESTRICTION.restriction::<TestRule>().unwrap(),
-                    )])
+                    )]
                 );
             })
             .unwrap();
@@ -268,26 +264,26 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<events::GainLife>(
+                    illegal_reasons::<events::GainLife>(
                         &answers,
                         &events::GainLife {
                             player: p1.id,
                             amount: 3
                         }
                     ),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
+                    vec![rules::Why::Restriction(
                         TEST_CANT_DISCARD.restriction::<events::GainLife>().unwrap(),
-                    )])
+                    )]
                 );
                 assert_eq!(
-                    legality::<events::GainLife>(
+                    illegal_reasons::<events::GainLife>(
                         &answers,
                         &events::GainLife {
                             player: p2.id,
                             amount: 3
                         }
                     ),
-                    rules::Legality::Legal
+                    Vec::new()
                 );
             })
             .unwrap();
@@ -303,7 +299,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<events::Mill>(
+                    illegal_reasons::<events::Mill>(
                         &answers,
                         &events::Mill {
                             player: p1.id,
@@ -311,12 +307,12 @@ mod tests {
                             cause: rules::EventId("608.2/resolve"),
                         }
                     ),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
+                    vec![rules::Why::Restriction(
                         TEST_CANT_DISCARD.restriction::<events::Mill>().unwrap(),
-                    )])
+                    )]
                 );
                 assert_eq!(
-                    legality::<events::Mill>(
+                    illegal_reasons::<events::Mill>(
                         &answers,
                         &events::Mill {
                             player: p2.id,
@@ -324,7 +320,7 @@ mod tests {
                             cause: rules::EventId("608.2/resolve"),
                         }
                     ),
-                    rules::Legality::Legal
+                    Vec::new()
                 );
             })
             .unwrap();
@@ -342,14 +338,20 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<events::Create>(&answers, &events::Create { token: own_token }),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
+                    illegal_reasons::<events::Create>(
+                        &answers,
+                        &events::Create { token: own_token }
+                    ),
+                    vec![rules::Why::Restriction(
                         TEST_CANT_DISCARD.restriction::<events::Create>().unwrap(),
-                    )])
+                    )]
                 );
                 assert_eq!(
-                    legality::<events::Create>(&answers, &events::Create { token: other_token }),
-                    rules::Legality::Legal
+                    illegal_reasons::<events::Create>(
+                        &answers,
+                        &events::Create { token: other_token }
+                    ),
+                    Vec::new()
                 );
             })
             .unwrap();
@@ -365,26 +367,26 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<events::GainLife>(
+                    illegal_reasons::<events::GainLife>(
                         &answers,
                         &events::GainLife {
                             player: p1.id,
                             amount: 3
                         }
                     ),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
+                    vec![rules::Why::Restriction(
                         TEST_CANT_DISCARD.restriction::<events::GainLife>().unwrap(),
-                    )])
+                    )]
                 );
                 assert_eq!(
-                    legality::<events::LoseLife>(
+                    illegal_reasons::<events::LoseLife>(
                         &answers,
                         &events::LoseLife {
                             player: p1.id,
                             amount: 3
                         }
                     ),
-                    rules::Legality::Legal
+                    Vec::new()
                 );
             })
             .unwrap();
@@ -404,26 +406,26 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<events::Destroy>(
+                    illegal_reasons::<events::Destroy>(
                         &answers,
                         &events::Destroy {
                             permanent: *protected,
                             cause: crate::RESOLUTION_CAUSE,
                         }
                     ),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
+                    vec![rules::Why::Restriction(
                         TEST_SAFE_HAVEN.restriction::<events::Destroy>().unwrap(),
-                    )])
+                    )]
                 );
                 assert_eq!(
-                    legality::<events::Destroy>(
+                    illegal_reasons::<events::Destroy>(
                         &answers,
                         &events::Destroy {
                             permanent: *exposed,
                             cause: crate::RESOLUTION_CAUSE,
                         }
                     ),
-                    rules::Legality::Legal
+                    Vec::new()
                 );
             })
             .unwrap();
@@ -443,26 +445,26 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<events::Counter>(
+                    illegal_reasons::<events::Counter>(
                         &answers,
                         &events::Counter {
                             spell: *protected,
                             cause: crate::RESOLUTION_CAUSE,
                         },
                     ),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
+                    vec![rules::Why::Restriction(
                         TEST_SAFE_HAVEN.restriction::<events::Counter>().unwrap(),
-                    )])
+                    )]
                 );
                 assert_eq!(
-                    legality::<events::Counter>(
+                    illegal_reasons::<events::Counter>(
                         &answers,
                         &events::Counter {
                             spell: *exposed,
                             cause: crate::RESOLUTION_CAUSE,
-                        },
+                        }
                     ),
-                    rules::Legality::Legal
+                    Vec::new()
                 );
             })
             .unwrap();
@@ -481,15 +483,15 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<events::EnterTheBattlefield>(
+                    illegal_reasons::<events::EnterTheBattlefield>(
                         &answers,
                         &events::EnterTheBattlefield {
                             permanent: *protected,
                         }
                     ),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
+                    vec![rules::Why::Restriction(
                         TEST_NO_TOKENS.restriction::<events::EnterTheBattlefield>().unwrap(),
-                    )])
+                    )]
                 );
             })
             .unwrap();
@@ -504,13 +506,13 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<events::EnterTheBattlefield>(
+                    illegal_reasons::<events::EnterTheBattlefield>(
                         &answers,
                         &events::EnterTheBattlefield {
                             permanent: *protected,
                         }
                     ),
-                    rules::Legality::Legal
+                    Vec::new()
                 );
             })
             .unwrap();
@@ -530,7 +532,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    legality::<events::DealDamage>(
+                    illegal_reasons::<events::DealDamage>(
                         &answers,
                         &events::DealDamage {
                             source: *exposed,
@@ -538,12 +540,12 @@ mod tests {
                             amount: 3,
                         }
                     ),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
+                    vec![rules::Why::Restriction(
                         TEST_SAFE_HAVEN.restriction::<events::DealDamage>().unwrap(),
-                    )])
+                    )]
                 );
                 assert_eq!(
-                    legality::<events::DealDamage>(
+                    illegal_reasons::<events::DealDamage>(
                         &answers,
                         &events::DealDamage {
                             source: *exposed,
@@ -551,10 +553,10 @@ mod tests {
                             amount: 3,
                         }
                     ),
-                    rules::Legality::Legal
+                    Vec::new()
                 );
                 assert_eq!(
-                    legality::<events::DealDamage>(
+                    illegal_reasons::<events::DealDamage>(
                         &answers,
                         &events::DealDamage {
                             source: *protected,
@@ -562,7 +564,7 @@ mod tests {
                             amount: 3,
                         }
                     ),
-                    rules::Legality::Legal
+                    Vec::new()
                 );
             })
             .unwrap();
@@ -584,12 +586,10 @@ mod tests {
                 };
                 let one = events::DealDamage { amount: 1, ..zero };
                 assert_eq!(
-                    legality(&answers, &zero),
-                    rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::deal_damage::NONZERO_DAMAGE
-                    )])
+                    illegal_reasons(&answers, &zero),
+                    vec![rules::Why::Restriction(events::deal_damage::NONZERO_DAMAGE)]
                 );
-                assert_eq!(legality(&answers, &one), rules::Legality::Legal);
+                assert_eq!(illegal_reasons(&answers, &one), Vec::new());
             })
             .unwrap();
         Ok(())

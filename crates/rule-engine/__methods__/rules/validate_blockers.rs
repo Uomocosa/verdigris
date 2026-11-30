@@ -1,9 +1,8 @@
-use bevy::prelude::Entity;
-
 use crate::Game;
 use crate::actions;
 use crate::cards;
 use crate::events;
+use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -14,6 +13,7 @@ pub fn validate_blockers(
     player: players::PlayerId,
     assignments: &[actions::BlockAssignment],
 ) -> Result<(), Vec<actions::DeclarationWhy>> {
+    let mut failure = legality::LegalityFailure::default();
     let mut whys: Vec<actions::DeclarationWhy> = Vec::new();
     if game.turn().step() != Some(turns::Step::DeclareBlockers)
         || game.priority_holder().is_none_or(|holder| holder.id != player)
@@ -24,56 +24,12 @@ pub fn validate_blockers(
             why: rules::Why::WrongTiming,
         });
     }
-    let is_controlled_creature = |blocker: Entity| {
-        answers.entities.get(blocker).is_ok_and(|entity| {
-            entity.get::<cards::Creature>().is_some()
-                && entity
-                    .get::<cards::Controller>()
-                    .is_some_and(|controller| **controller == player)
-        })
+    answers.push_assignment_whys(player, assignments, &mut failure, &mut whys);
+    let declaration = events::DeclareBlockers {
+        blockers: assignments.iter().map(|a| a.blocker).collect(),
     };
-    let is_attacking = |attacker: Entity| {
-        answers.entities.get(attacker).is_ok_and(|entity| entity.contains::<cards::Attacking>())
-    };
-    for assignment in assignments {
-        if !is_attacking(assignment.attacker) {
-            let why = actions::DeclarationWhy {
-                creature: Some(assignment.attacker),
-                why: rules::Why::NotAttacking,
-            };
-            if !whys.contains(&why) {
-                whys.push(why);
-            }
-        }
-        if !is_controlled_creature(assignment.blocker) {
-            let why = actions::DeclarationWhy {
-                creature: Some(assignment.blocker),
-                why: rules::Why::NotYours,
-            };
-            if !whys.contains(&why) {
-                whys.push(why);
-            }
-        }
-        if let rules::Legality::Illegal(reasons) = answers.legality(&events::DeclareBlocker {
-            blocker: assignment.blocker,
-            attacker: assignment.attacker,
-        }) {
-            for why in reasons {
-                let why = actions::DeclarationWhy {
-                    creature: Some(assignment.blocker),
-                    why,
-                };
-                if !whys.contains(&why) {
-                    whys.push(why);
-                }
-            }
-        }
-    }
-    let blockers: Vec<Entity> = assignments.iter().map(|a| a.blocker).collect();
-    if let rules::Legality::Illegal(reasons) =
-        answers.legality(&events::DeclareBlockers { blockers })
-    {
-        for why in reasons {
+    for why in answers.illegal_reasons(&declaration) {
+        if !whys.iter().any(|existing: &actions::DeclarationWhy| existing.why == why) {
             whys.push(actions::DeclarationWhy {
                 creature: None,
                 why,
@@ -97,13 +53,7 @@ pub fn validate_blockers(
             && candidate.get::<cards::Controller>().is_some_and(|controller| **controller == player)
             && answers.required::<events::DeclareBlocker>(candidate.id())
             && !assignments.iter().any(|assignment| assignment.blocker == candidate.id())
-            && answers.entities.iter().any(|attacker| {
-                is_attacking(attacker.id())
-                    && answers.legal::<events::DeclareBlocker>(&events::DeclareBlocker {
-                        blocker: candidate.id(),
-                        attacker: attacker.id(),
-                    })
-            })
+            && answers.can_block_something(player, candidate.id(), &mut failure)
         {
             whys.push(actions::DeclarationWhy {
                 creature: Some(candidate.id()),

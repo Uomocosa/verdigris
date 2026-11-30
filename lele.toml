@@ -249,6 +249,11 @@ type = "Counters"
 file = "crates/vocabulary/src/counters/counters.rs"
 reason = "Counters holds exactly one count per CounterId for any bearer (players now, permanents later); CR 122.1 makes same-named counters interchangeable, so one map keyed by kind is the set itself — splitting it by kind would be parallel collections (SMELLS S3)."
 
+[[lele.rules.lint.no_collection_newtype.exempt]]
+type = "EffectiveColors"
+file = "crates/vocabulary/src/cards/effective_colors.rs"
+reason = "An object's colors are a set (CR 105.2, 105.2b multicolored): one marker per entity holds every color, each at most once, in WUBRG order."
+
 # LELE027 · A type's impls in `src/` follow one order: `impl Default`, constructors (receiver-less fns…
 [lele.rules.lint.impl_item_order]
 

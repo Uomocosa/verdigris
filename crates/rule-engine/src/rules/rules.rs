@@ -52,13 +52,6 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn legality<E: vocabulary::rules::traits::event::Event>(
-        &self,
-        event: &E,
-    ) -> rules::Legality {
-    }
-
-    #[must_use]
     pub fn performs<E: vocabulary::rules::traits::event::Event>(&self, event: &E) -> bool {}
 
     #[must_use]
@@ -103,14 +96,6 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn legal_block_previews(
-        &self,
-        game: &Game,
-        player: players::PlayerId,
-    ) -> Vec<(actions::BlockAssignment, rules::Legality)> {
-    }
-
-    #[must_use]
     pub fn validate_blockers(
         &self,
         game: &Game,
@@ -136,14 +121,6 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn solve<E: vocabulary::rules::traits::event::Event>(
-        &self,
-        fixed: &[(rules::ArgId, rules::ArgValue)],
-        viewer: players::PlayerId,
-    ) -> Vec<(E, rules::Legality)> {
-    }
-
-    #[must_use]
     pub fn players_in_game(
         &self,
         set: rules::Players,
@@ -152,16 +129,11 @@ impl Rules<'_, '_> {
     }
 }
 
-impl Rules<'_, '_> {
-    #[must_use]
-    pub fn legal<E: vocabulary::rules::traits::event::Event>(&self, event: &E) -> bool {
-        let outcome = self.legality::<E>(event);
-        outcome == rules::Legality::Legal
-    }
-}
-
 #[rustfmt::skip]
 impl Rules<'_, '_> {
+    #[must_use]
+    pub fn legal<E: vocabulary::rules::traits::event::Event>(&self, event: &E) -> bool { self.illegal_reasons(event).is_empty() }
+
     #[must_use]
     pub fn required<E: vocabulary::rules::traits::event::Event>(&self, entity: Entity) -> bool {
         self.changes(entity, rules::Target::event::<E>()).contains(&rules::Change::Must)
@@ -179,6 +151,31 @@ impl Rules<'_, '_> {
         event: &E,
         target: rules::Target,
     ) -> Vec<rules::Change> {
+    }
+
+    #[must_use]
+    pub(crate) fn illegal_reasons<E: vocabulary::rules::traits::event::Event>(
+        &self,
+        event: &E,
+    ) -> Vec<rules::Why> {
+    }
+
+    pub(crate) fn push_assignment_whys(
+        &self,
+        player: players::PlayerId,
+        assignments: &[actions::BlockAssignment],
+        failure: &mut legality::LegalityFailure,
+        whys: &mut Vec<actions::DeclarationWhy>,
+    ) {
+    }
+
+    #[must_use]
+    pub(crate) fn can_block_something(
+        &self,
+        player: players::PlayerId,
+        blocker: Entity,
+        failure: &mut legality::LegalityFailure,
+    ) -> bool {
     }
 
     pub(crate) fn eval_has(

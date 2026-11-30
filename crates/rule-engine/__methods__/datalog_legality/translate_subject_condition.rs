@@ -1,4 +1,5 @@
 use crate::cards;
+use crate::players;
 use crate::rules;
 use frogmyr::Atom;
 use frogmyr::CmpOp;
@@ -10,19 +11,22 @@ use crate::legality;
 
 pub fn translate_subject_condition(
     condition: &rules::Condition,
+    holder: Option<rules::ArgRef>,
     subject: &'static str,
 ) -> Result<Option<Vec<Literal>>, legality::TranslationError> {
-    let positive = |relation: frogmyr::Rel, terms: Vec<Term>| {
+    let term = Term::Var(subject);
+    let n = Term::Var("N");
+    let player_term = Term::Var(legality::DatalogLegality::PLAYER_VAR);
+    let positive = |relation: frogmyr::Rel, name: &'static str| {
         vec![Literal::Pos(Atom {
             rel: relation,
-            terms,
+            terms: vec![term, Term::Val(Value::Sym(name))],
         })]
     };
     match condition {
-        rules::Condition::HasKeyword(id) => Ok(Some(positive(
-            legality::DatalogLegality::HAS_KEYWORD,
-            vec![Term::Var(subject), Term::Val(Value::Sym(**id))],
-        ))),
+        rules::Condition::HasKeyword(id) => {
+            Ok(Some(positive(legality::DatalogLegality::HAS_KEYWORD, **id)))
+        }
         rules::Condition::Characteristic(characteristic, comparison) => {
             let name = match characteristic {
                 rules::Characteristic::Power => "Power",
@@ -35,31 +39,31 @@ pub fn translate_subject_condition(
                 rules::Comparison::GreaterThan(threshold) => (CmpOp::Gt, threshold),
                 rules::Comparison::LessThan(threshold) => (CmpOp::Lt, threshold),
             };
-            let mut literals = positive(
-                legality::DatalogLegality::CHARACTERISTIC,
-                vec![
-                    Term::Var(subject),
-                    Term::Val(Value::Sym(name)),
-                    Term::Var("N"),
-                ],
-            );
-            let threshold = i64::from(threshold);
-            literals.push(Literal::Cmp(
-                Term::Var("N"),
-                operator,
-                Term::Val(Value::Int(threshold)),
-            ));
-            Ok(Some(literals))
+            Ok(Some(vec![
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::CHARACTERISTIC,
+                    terms: vec![term, Term::Val(Value::Sym(name)), n],
+                }),
+                Literal::Cmp(n, operator, Term::Val(Value::Int(i64::from(threshold)))),
+            ]))
         }
         rules::Condition::CardType(card_type) => Ok(Some(positive(
             legality::DatalogLegality::CARD_TYPE,
-            vec![
-                Term::Var(subject),
-                Term::Val(Value::Sym(legality::DatalogLegality::card_type_name(
-                    *card_type,
-                ))),
-            ],
+            legality::DatalogLegality::card_type_name(*card_type),
         ))),
+        rules::Condition::Color(color) => Ok(Some(positive(
+            frogmyr::Rel("color"),
+            legality::DatalogLegality::color_name(*color),
+        ))),
+        rules::Condition::Has(component)
+            if *component == rules::ComponentRef::of::<players::Player>() =>
+        {
+            let atom = Atom {
+                rel: legality::DatalogLegality::PLAYER_FACT,
+                terms: vec![term],
+            };
+            Ok(Some(vec![Literal::Pos(atom)]))
+        }
         rules::Condition::Has(component) => {
             let component_name = if *component == rules::ComponentRef::of::<cards::Creature>() {
                 legality::DatalogLegality::CREATURE
@@ -69,6 +73,10 @@ pub fn translate_subject_condition(
                 legality::DatalogLegality::TAPPED
             } else if *component == rules::ComponentRef::of::<cards::SummoningSick>() {
                 legality::DatalogLegality::SUMMONING_SICK
+            } else if *component == rules::ComponentRef::of::<cards::Token>() {
+                "token"
+            } else if *component == rules::ComponentRef::of::<cards::Attacking>() {
+                "attacking"
             } else {
                 return Err(legality::TranslationError::Untranslatable(
                     condition.clone(),
@@ -76,8 +84,33 @@ pub fn translate_subject_condition(
             };
             Ok(Some(positive(
                 legality::DatalogLegality::HAS,
-                vec![Term::Var(subject), Term::Val(Value::Sym(component_name))],
+                component_name,
             )))
+        }
+        rules::Condition::Subtype(subtype) => {
+            Ok(Some(positive(frogmyr::Rel("subtype"), **subtype)))
+        }
+        rules::Condition::Supertype(supertype) => Ok(Some(positive(
+            frogmyr::Rel("supertype"),
+            legality::DatalogLegality::supertype_name(*supertype),
+        ))),
+        rules::Condition::PointsTo(component, reference)
+            if *component == rules::ComponentRef::relation::<cards::Controller>()
+                && let Some(held) = holder
+                && matches!(
+                    reference,
+                    rules::ArgRef::ControllerOf(id) if rules::ArgRef::Arg(*id) == held
+                ) =>
+        {
+            let mut joined = vec![Literal::Pos(Atom {
+                rel: legality::DatalogLegality::CONTROLLER,
+                terms: vec![term, Term::Var("W")],
+            })];
+            joined.push(Literal::Pos(Atom {
+                rel: legality::DatalogLegality::CONTROLLER,
+                terms: vec![player_term, Term::Var("W")],
+            }));
+            Ok(Some(joined))
         }
         _ => Ok(None),
     }
@@ -86,8 +119,10 @@ pub fn translate_subject_condition(
 #[cfg(test)]
 mod tests {
     use crate::cards;
+    use crate::events;
     use crate::keywords;
     use crate::legality;
+    use crate::players;
     use crate::rules;
     use frogmyr::Atom;
     use frogmyr::CmpOp;
@@ -110,16 +145,16 @@ mod tests {
             })]
         };
         assert_eq!(
-            translate_subject_condition(&flying, legality::DatalogLegality::CARD_VAR),
+            translate_subject_condition(&flying, None, legality::DatalogLegality::CARD_VAR),
             Ok(Some(flying_atom(legality::DatalogLegality::CARD_VAR)))
         );
         assert_eq!(
-            translate_subject_condition(&flying, legality::DatalogLegality::PLAYER_VAR),
+            translate_subject_condition(&flying, None, legality::DatalogLegality::PLAYER_VAR),
             Ok(Some(flying_atom(legality::DatalogLegality::PLAYER_VAR)))
         );
         let power_check = rules::power().is(rules::Value(3).or_more());
         assert_eq!(
-            translate_subject_condition(&power_check, legality::DatalogLegality::CARD_VAR),
+            translate_subject_condition(&power_check, None, legality::DatalogLegality::CARD_VAR),
             Ok(Some(vec![
                 Literal::Pos(Atom {
                     rel: legality::DatalogLegality::CHARACTERISTIC,
@@ -135,6 +170,7 @@ mod tests {
         assert_eq!(
             translate_subject_condition(
                 &rules::card_type(cards::CardType::Land),
+                None,
                 legality::DatalogLegality::CARD_VAR
             ),
             Ok(Some(vec![Literal::Pos(Atom {
@@ -145,9 +181,25 @@ mod tests {
                 ],
             })]))
         );
+        let (color_relation, _) = legality::relations::color(0, "Black");
+        assert_eq!(
+            translate_subject_condition(
+                &rules::color(cards::Color::Black),
+                None,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Ok(Some(vec![Literal::Pos(Atom {
+                rel: color_relation,
+                terms: vec![
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Val(Value::Sym("Black")),
+                ],
+            })]))
+        );
         assert_eq!(
             translate_subject_condition(
                 &rules::has::<cards::Creature>(),
+                None,
                 legality::DatalogLegality::CARD_VAR
             ),
             Ok(Some(vec![Literal::Pos(Atom {
@@ -160,14 +212,57 @@ mod tests {
         );
         assert_eq!(
             translate_subject_condition(
-                &rules::has_priority(rules::ArgId("other")),
+                &rules::has::<players::Player>(),
+                None,
                 legality::DatalogLegality::CARD_VAR
             ),
-            Ok(None)
+            Ok(Some(vec![Literal::Pos(Atom {
+                rel: legality::DatalogLegality::PLAYER_FACT,
+                terms: vec![Term::Var(legality::DatalogLegality::CARD_VAR)],
+            })]))
+        );
+        for condition in [
+            rules::has_priority(rules::ArgId("other")),
+            rules::Condition::True,
+        ] {
+            assert_eq!(
+                translate_subject_condition(&condition, None, legality::DatalogLegality::CARD_VAR),
+                Ok(None)
+            );
+        }
+    }
+
+    #[test]
+    fn points_to_against_the_holder_controller_joins_on_the_controller() {
+        let holder = Some(rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY));
+        let controller = events::BecomeTarget::SPELL_OR_ABILITY.controller();
+        assert_eq!(
+            translate_subject_condition(
+                &rules::points_to::<cards::Controller>(controller),
+                holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Ok(Some(vec![
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::CONTROLLER,
+                    terms: vec![
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Var("W"),
+                    ],
+                }),
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::CONTROLLER,
+                    terms: vec![
+                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Var("W"),
+                    ],
+                }),
+            ]))
         );
         assert_eq!(
             translate_subject_condition(
-                &rules::Condition::True,
+                &rules::points_to::<cards::Controller>(controller),
+                None,
                 legality::DatalogLegality::CARD_VAR
             ),
             Ok(None)

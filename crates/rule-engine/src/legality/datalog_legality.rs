@@ -7,9 +7,12 @@ use frogmyr::Value;
 
 use crate::actions;
 use crate::cards;
+use crate::effects;
+use crate::events;
 use crate::legality;
 use crate::players;
 use crate::rules;
+use crate::zones;
 
 #[derive(Debug, Clone, Copy)]
 pub struct DatalogLegality;
@@ -36,10 +39,23 @@ impl DatalogLegality {
         viewer: players::PlayerId,
     ) -> Result<actions::LegalActions, legality::TranslationError> {
     }
+    pub fn pick_candidates(
+        answers: &rules::Rules,
+        pick: &actions::PickChoice,
+        viewer: players::PlayerId,
+    ) -> Result<Vec<(Entity, rules::Legality)>, legality::TranslationError> {
+    }
 }
 
 #[atomic_delegates]
 impl DatalogLegality {
+    pub(crate) fn legality_or_illegal<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        event: &E,
+        viewer: players::PlayerId,
+        failure: &mut legality::LegalityFailure,
+    ) -> Option<rules::Legality> {
+    }
     #[must_use]
     pub(crate) fn build_all_program(
         answers: &rules::Rules,
@@ -81,6 +97,15 @@ impl DatalogLegality {
     ) {
     }
     pub(crate) fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
+    #[must_use]
+    pub(crate) fn event_reasons<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        derived: &frogmyr::Facts,
+        candidate: u64,
+        source: u64,
+        event: &E,
+    ) -> Vec<rules::Why> {
+    }
     #[must_use]
     pub(crate) fn candidate_for<E: vocabulary::rules::traits::event::Event>() -> frogmyr::Rule {}
     #[must_use]
@@ -213,6 +238,7 @@ impl DatalogLegality {
     }
     pub(crate) fn translate_subject_condition(
         condition: &rules::Condition,
+        holder: Option<rules::ArgRef>,
         subject: &'static str,
     ) -> Result<Option<Vec<frogmyr::Literal>>, legality::TranslationError> {
     }
@@ -256,6 +282,42 @@ impl DatalogLegality {
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
     pub(crate) fn holds_head(index: usize) -> Result<frogmyr::Atom, legality::TranslationError> {}
+    #[must_use]
+    pub(crate) fn build_pick_program(
+        answers: &rules::Rules,
+        pick: &actions::PickChoice,
+    ) -> Result<frogmyr::Program, legality::TranslationError> {
+    }
+    pub(crate) fn pick_candidate_facts(
+        answers: &rules::Rules,
+        facts: &mut Facts,
+        pick: &actions::PickChoice,
+    ) {
+    }
+    #[must_use]
+    pub(crate) fn translate_pick_controlled_by(
+        answers: &rules::Rules,
+        set: rules::Players,
+        context: events::AbilityContext,
+    ) -> Result<Vec<Vec<frogmyr::Literal>>, legality::TranslationError> {
+    }
+    #[must_use]
+    pub(crate) fn translate_pick_filter(
+        answers: &rules::Rules,
+        filter: &effects::Filter,
+        context: events::AbilityContext,
+    ) -> Result<Vec<Vec<frogmyr::Literal>>, legality::TranslationError> {
+    }
+    pub(crate) fn pick_check_rules<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        pick: &actions::PickChoice,
+        build: impl Fn(bevy::prelude::Entity) -> E,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        program_rules: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+    ) -> Result<(), legality::TranslationError> {
+    }
 }
 
 impl DatalogLegality {
@@ -323,6 +385,37 @@ impl DatalogLegality {
             cards::CardType::Artifact => "Artifact",
             cards::CardType::Enchantment => "Enchantment",
             cards::CardType::Planeswalker => "Planeswalker",
+        }
+    }
+    #[must_use]
+    pub(crate) const fn supertype_name(supertype: cards::Supertype) -> &'static str {
+        match supertype {
+            cards::Supertype::Basic => "Basic",
+            cards::Supertype::Legendary => "Legendary",
+            cards::Supertype::Ongoing => "Ongoing",
+            cards::Supertype::Snow => "Snow",
+            cards::Supertype::World => "World",
+        }
+    }
+    #[must_use]
+    pub(crate) const fn color_name(color: cards::Color) -> &'static str {
+        match color {
+            cards::Color::White => "White",
+            cards::Color::Blue => "Blue",
+            cards::Color::Black => "Black",
+            cards::Color::Red => "Red",
+            cards::Color::Green => "Green",
+        }
+    }
+    #[must_use]
+    pub(crate) const fn zone_name(zone: zones::Zone) -> &'static str {
+        match zone {
+            zones::Zone::Library => "Library",
+            zones::Zone::Hand => "Hand",
+            zones::Zone::Battlefield => "Battlefield",
+            zones::Zone::Graveyard => "Graveyard",
+            zones::Zone::Exile => "Exile",
+            zones::Zone::Stack => "Stack",
         }
     }
 }
@@ -402,6 +495,10 @@ mod tests {
         assert_eq!(
             legality::DatalogLegality::card_type_name(cards::CardType::Land),
             "Land"
+        );
+        assert_eq!(
+            DatalogLegality::supertype_name(cards::Supertype::Legendary),
+            "Legendary"
         );
         let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();

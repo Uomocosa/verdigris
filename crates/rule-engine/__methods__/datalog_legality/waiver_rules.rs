@@ -19,61 +19,95 @@ pub fn waiver_rules<E: Event>(
     rules: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<(), legality::TranslationError> {
-    for change in
-        legality::DatalogLegality::holder_changes(answers, event, rules::Target::Restriction(id))
-    {
-        match change {
-            rules::Change::AsThough { .. } => {
-                rules.push(Rule {
-                    head: Atom {
-                        rel: legality::DatalogLegality::WAIVED,
-                        terms: vec![
-                            Term::Val(Value::Sym(event_name)),
-                            Term::Var(legality::DatalogLegality::CARD_VAR),
-                            Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                            Term::Val(Value::Sym(id.card)),
-                        ],
-                    },
-                    body: vec![Literal::Pos(candidate.clone())],
-                });
-            }
-            rules::Change::Allow { when, .. } => {
-                let mut scratch = Vec::new();
-                let mut scratch_next = *next_hold;
-                let root = match legality::DatalogLegality::translate_holds(
-                    &when.bind(event),
-                    card,
-                    holder,
-                    legality::DatalogLegality::CARD_VAR,
-                    candidate,
-                    &mut scratch,
-                    &mut scratch_next,
-                ) {
-                    Ok(root) => root,
-                    Err(
-                        legality::TranslationError::Untranslatable(_)
-                        | legality::TranslationError::TooManyConditions(_),
-                    ) => {
-                        continue;
-                    }
-                    Err(engine) => return Err(engine),
+    for arg in E::args() {
+        for reference in [
+            rules::ArgRef::Arg(*arg),
+            rules::ArgRef::ControllerOf(*arg),
+            rules::ArgRef::OwnerOf(*arg),
+        ] {
+            let Some(source) = answers.resolve(reference, event).and_then(|value| match value {
+                rules::ArgValue::Entity(found) => Some(found),
+                rules::ArgValue::Player(found) => Some(*found),
+                rules::ArgValue::Entities(_)
+                | rules::ArgValue::Amount(_)
+                | rules::ArgValue::Event(_) => None,
+            }) else {
+                continue;
+            };
+            for change in answers.changes(source, rules::Target::Restriction(id)) {
+                let (change_holder, when) = match &change {
+                    rules::Change::AsThough { holder } => (*holder, None),
+                    rules::Change::Allow { holder, when } => (*holder, Some(when)),
+                    _ => continue,
                 };
-                rules.append(&mut scratch);
-                *next_hold = scratch_next;
-                rules.push(Rule {
-                    head: Atom {
-                        rel: legality::DatalogLegality::WAIVED,
-                        terms: vec![
-                            Term::Val(Value::Sym(event_name)),
-                            Term::Var(legality::DatalogLegality::CARD_VAR),
-                            Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                            Term::Val(Value::Sym(id.card)),
-                        ],
-                    },
-                    body: vec![Literal::Pos(candidate.clone()), Literal::Pos(root)],
-                });
+                if change_holder != reference {
+                    continue;
+                }
+                let Some(scope) =
+                    legality::DatalogLegality::source_scope(card, holder, &change_holder)
+                else {
+                    continue;
+                };
+                match when {
+                    None => {
+                        let mut emitted = Rule {
+                            head: Atom {
+                                rel: legality::DatalogLegality::WAIVED,
+                                terms: vec![
+                                    Term::Val(Value::Sym(event_name)),
+                                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                                    Term::Val(Value::Sym(id.card)),
+                                ],
+                            },
+                            body: vec![Literal::Pos(candidate.clone())],
+                        };
+                        legality::DatalogLegality::scope_rule(&mut emitted, scope, source);
+                        rules.push(emitted);
+                    }
+                    Some(condition) => {
+                        let mut scratch = Vec::new();
+                        let mut scratch_next = *next_hold;
+                        let root = match legality::DatalogLegality::translate_holds(
+                            &condition.bind(event),
+                            card,
+                            holder,
+                            legality::DatalogLegality::CARD_VAR,
+                            candidate,
+                            &mut scratch,
+                            &mut scratch_next,
+                        ) {
+                            Ok(root) => root,
+                            Err(
+                                legality::TranslationError::Untranslatable(_)
+                                | legality::TranslationError::TooManyConditions(_),
+                            ) => {
+                                continue;
+                            }
+                            Err(engine) => return Err(engine),
+                        };
+                        for held in &mut scratch {
+                            legality::DatalogLegality::scope_rule(held, scope, source);
+                        }
+                        rules.append(&mut scratch);
+                        *next_hold = scratch_next;
+                        let mut emitted = Rule {
+                            head: Atom {
+                                rel: legality::DatalogLegality::WAIVED,
+                                terms: vec![
+                                    Term::Val(Value::Sym(event_name)),
+                                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                                    Term::Val(Value::Sym(id.card)),
+                                ],
+                            },
+                            body: vec![Literal::Pos(candidate.clone()), Literal::Pos(root)],
+                        };
+                        legality::DatalogLegality::scope_rule(&mut emitted, scope, source);
+                        rules.push(emitted);
+                    }
+                }
             }
-            _ => {}
         }
     }
     Ok(())

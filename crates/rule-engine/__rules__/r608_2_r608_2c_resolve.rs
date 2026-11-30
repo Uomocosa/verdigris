@@ -16,14 +16,15 @@ use crate::stack;
 use crate::turns;
 use crate::zones;
 
-type EffectMessageWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g> = (
+type EffectMessageWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g, 'h> = (
     MessageWriter<'a, effects::PowerToughnessModified>,
     MessageWriter<'b, effects::KeywordGranted>,
-    MessageWriter<'c, Attempt<events::Mill>>,
-    MessageWriter<'d, Attempt<events::Create>>,
-    MessageWriter<'e, effects::LifeTotalSet>,
-    MessageWriter<'f, Attempt<events::Regenerate>>,
-    MessageWriter<'g, Attempt<events::AddTurn>>,
+    MessageWriter<'c, effects::ColorChanged>,
+    MessageWriter<'d, Attempt<events::Mill>>,
+    MessageWriter<'e, Attempt<events::Create>>,
+    MessageWriter<'f, effects::LifeTotalSet>,
+    MessageWriter<'g, Attempt<events::Regenerate>>,
+    MessageWriter<'h, Attempt<events::AddTurn>>,
 );
 
 type PlayerEffectWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g, 'h> = (
@@ -56,7 +57,7 @@ pub fn r608_2_r608_2c_resolve(
     mut exiles: MessageWriter<Attempt<events::Exile>>,
     mut commands: Commands,
     mut player_effects: ParamSet<PlayerEffectWriters<'_, '_, '_, '_, '_, '_, '_, '_>>,
-    mut effect_messages: ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_>>,
+    mut effect_messages: ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_, '_>>,
     lookups: stack::ResolutionLookups<'_, '_>,
     answers: rules::Rules,
 ) {
@@ -92,7 +93,7 @@ pub fn r608_2_r608_2c_resolve(
                 }
                 #[rustfmt::skip] effects::EffectKind::Destroy => request_destroy(&mut destructions, battlefield_target),
                 #[rustfmt::skip]
-                effects::EffectKind::Regenerate => request_regenerate(&mut effect_messages.p5(), battlefield_target),
+                effects::EffectKind::Regenerate => request_regenerate(&mut effect_messages.p6(), battlefield_target),
                 #[rustfmt::skip]
                 effects::EffectKind::Exile => request_exile(&mut exiles, &lookups, spell, chosen_target),
                 effects::EffectKind::Counter => {
@@ -101,7 +102,7 @@ pub fn r608_2_r608_2c_resolve(
                 effects::EffectKind::CreateTokens { count, definition } => {
                     request_tokens(
                         &mut commands,
-                        &mut effect_messages.p3(),
+                        &mut effect_messages.p4(),
                         controller,
                         count,
                         definition,
@@ -112,7 +113,7 @@ pub fn r608_2_r608_2c_resolve(
                 }
                 effects::EffectKind::Mill(count) => {
                     request_mills(
-                        &mut effect_messages.p2(),
+                        &mut effect_messages.p3(),
                         &player_targets,
                         controller,
                         count,
@@ -132,7 +133,7 @@ pub fn r608_2_r608_2c_resolve(
                     );
                 }
                 effects::EffectKind::SetLifeTotal(total) => {
-                    request_life_totals(&mut effect_messages.p4(), &player_targets, total);
+                    request_life_totals(&mut effect_messages.p5(), &player_targets, total);
                 }
                 effects::EffectKind::Discard(count) => {
                     request_discard(&mut player_effects.p1(), &player_targets, count);
@@ -147,14 +148,11 @@ pub fn r608_2_r608_2c_resolve(
                         effect.duration,
                     );
                 }
-                effects::EffectKind::GainKeyword(keyword) => {
-                    request_gain_keyword(&mut effect_messages, battlefield_target, keyword);
-                }
-                effects::EffectKind::WinTheGame => {
-                    player_effects.p4().write(Attempt(events::WinGame { player: controller }));
-                }
+                #[rustfmt::skip] effects::EffectKind::GainKeyword(keyword) => request_gain_keyword(&mut effect_messages, battlefield_target, keyword),
+                #[rustfmt::skip] effects::EffectKind::BecomeColor(colors) => request_color_change(&mut effect_messages, battlefield_target, colors),
+                #[rustfmt::skip] effects::EffectKind::WinTheGame => { player_effects.p4().write(Attempt(events::WinGame { player: controller })); }
                 #[rustfmt::skip] effects::EffectKind::AdditionalPhase(phase) => request_additional_phase(&mut player_effects.p5(), controller, phase),
-                #[rustfmt::skip] effects::EffectKind::ExtraTurn => request_extra_turns(&mut effect_messages.p6(), &player_targets, controller),
+                #[rustfmt::skip] effects::EffectKind::ExtraTurn => request_extra_turns(&mut effect_messages.p7(), &player_targets, controller),
                 #[rustfmt::skip] effects::EffectKind::DestroyAll(filter) => request_destroy_all(&mut destructions, spell, &filter, &answers),
                 #[rustfmt::skip] effects::EffectKind::DoublePower | effects::EffectKind::Conditional { .. } => {}
             }
@@ -319,7 +317,7 @@ fn request_exile(
 }
 
 fn request_modify_power_toughness(
-    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_>>,
+    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_, '_>>,
     target: Option<Entity>,
     power: i32,
     toughness: i32,
@@ -336,12 +334,22 @@ fn request_modify_power_toughness(
 }
 
 fn request_gain_keyword(
-    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_>>,
+    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_, '_>>,
     target: Option<Entity>,
     keyword: keywords::Keyword,
 ) {
     if let Some(target) = target {
         effect_messages.p1().write(effects::KeywordGranted { target, keyword });
+    }
+}
+
+fn request_color_change(
+    effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_, '_>>,
+    target: Option<Entity>,
+    colors: Vec<cards::Color>,
+) {
+    if let Some(target) = target {
+        effect_messages.p2().write(effects::ColorChanged { target, colors });
     }
 }
 

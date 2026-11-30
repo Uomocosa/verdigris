@@ -3,12 +3,12 @@ mod basic;
 
 pub use basic::card_text::creates;
 pub use basic::components::{ContinuousEffect, RegenerationShield, SourceTimestamp};
-pub use basic::messages::{KeywordGranted, LifeTotalSet, PowerToughnessModified};
+pub use basic::messages::{ColorChanged, KeywordGranted, LifeTotalSet, PowerToughnessModified};
 pub use vocabulary::effects::{DealsDamage, Duration, Effect, Layered, Target};
 pub use vocabulary::effects::{
     EffectKind, Filter, Modification, additional_phase, another_creature, any_target, attacking,
-    blocking_or_blocked_by, card, controlled_by, counter, creature, creature_spell, destroy,
-    destroy_all, discard, double_power, draw, enchantment, enchantment_spell, exile, gain,
+    become_color, blocking_or_blocked_by, card, controlled_by, counter, creature, creature_spell,
+    destroy, destroy_all, discard, double_power, draw, enchantment, enchantment_spell, exile, gain,
     gain_life, get, instant_spell, lose_life, mill, nonblack_creature, noncreature_spell, owned_by,
     player, regenerate, sacrifice, set_life_total, spell, takes_an_extra_turn, target, token,
     win_the_game,

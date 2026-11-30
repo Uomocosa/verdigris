@@ -1,6 +1,5 @@
 use crate::cards;
 use crate::rules;
-use crate::zones;
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Term;
@@ -15,7 +14,7 @@ pub fn translate_condition(
     subject: &'static str,
 ) -> Result<Vec<Literal>, legality::TranslationError> {
     if let Some(literals) =
-        legality::DatalogLegality::translate_subject_condition(condition, subject)?
+        legality::DatalogLegality::translate_subject_condition(condition, Some(*holder), subject)?
     {
         return Ok(literals);
     }
@@ -66,24 +65,14 @@ pub fn translate_condition(
                 .map_err(|_| legality::TranslationError::Untranslatable(condition.clone()))
         }
         rules::Condition::True => Ok(Vec::new()),
-        rules::Condition::InZone(zone, zone_holder) if is_holder(zone_holder) => {
-            let name = match *zone {
-                zones::Zone::Library => "Library",
-                zones::Zone::Hand => "Hand",
-                zones::Zone::Battlefield => "Battlefield",
-                zones::Zone::Graveyard => "Graveyard",
-                zones::Zone::Exile => "Exile",
-                zones::Zone::Stack => "Stack",
-            };
-            Ok(positive(
-                legality::DatalogLegality::IN_ZONE,
-                vec![
-                    Term::Var(subject),
-                    Term::Val(Value::Sym(name)),
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                ],
-            ))
-        }
+        rules::Condition::InZone(zone, zone_holder) if is_holder(zone_holder) => Ok(positive(
+            legality::DatalogLegality::IN_ZONE,
+            vec![
+                Term::Var(subject),
+                Term::Val(Value::Sym(legality::DatalogLegality::zone_name(*zone))),
+                Term::Var(legality::DatalogLegality::PLAYER_VAR),
+            ],
+        )),
         rules::Condition::PointsTo(component, owner)
             if *component == rules::ComponentRef::relation::<cards::Owner>()
                 && is_holder(owner) =>
@@ -93,6 +82,17 @@ pub fn translate_condition(
                 vec![
                     Term::Var(subject),
                     Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                ],
+            ))
+        }
+        rules::Condition::Is(rules::ArgRef::ControllerOf(id))
+            if rules::ArgRef::Arg(*id) == *holder =>
+        {
+            Ok(positive(
+                legality::DatalogLegality::CONTROLLER,
+                vec![
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    Term::Var(subject),
                 ],
             ))
         }
@@ -206,6 +206,30 @@ mod tests {
                 ],
             })])
         );
+        for (condition, relation, name) in [
+            (rules::subtype(cards::FOREST), "subtype", *cards::FOREST),
+            (
+                rules::supertype(cards::Supertype::Legendary),
+                "supertype",
+                "Legendary",
+            ),
+        ] {
+            assert_eq!(
+                translate_condition(
+                    &condition.of(events::Play::CARD),
+                    &card,
+                    &holder,
+                    legality::DatalogLegality::CARD_VAR
+                ),
+                Ok(vec![Literal::Pos(Atom {
+                    rel: frogmyr::Rel(relation),
+                    terms: vec![
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Val(Value::Sym(name)),
+                    ],
+                })])
+            );
+        }
     }
 
     #[test]
@@ -220,9 +244,14 @@ mod tests {
                 &holder,
                 legality::DatalogLegality::CARD_VAR
             ),
-            Err(legality::TranslationError::Untranslatable(
-                attacking.clone()
-            ))
+            Ok(vec![Literal::Pos(Atom {
+                rel: legality::DatalogLegality::HAS,
+                terms: vec![
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Val(Value::Sym("attacking")),
+                ],
+            })]),
+            "CR 506.5: an attacking creature is a projected has(attacking) fact"
         );
         assert_eq!(
             translate_condition(
@@ -234,6 +263,16 @@ mod tests {
             Err(legality::TranslationError::Untranslatable(rules::step_is(
                 turns::Step::Upkeep
             )))
+        );
+        let blocked = rules::has::<cards::Blocked>().of(events::Play::CARD);
+        assert_eq!(
+            translate_condition(
+                &blocked,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Err(legality::TranslationError::Untranslatable(blocked.clone()))
         );
     }
 
@@ -297,6 +336,87 @@ mod tests {
             Err(legality::TranslationError::Untranslatable(
                 condition.clone()
             ))
+        );
+    }
+
+    #[test]
+    fn is_against_the_holder_controller_translates() {
+        let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
+        let holder = rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY);
+        let controller = events::BecomeTarget::SPELL_OR_ABILITY.controller();
+        assert_eq!(
+            translate_condition(
+                &rules::is(controller),
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Ok(vec![Literal::Pos(Atom {
+                rel: legality::DatalogLegality::CONTROLLER,
+                terms: vec![
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                ],
+            })])
+        );
+        let pointing_holder = rules::is(holder);
+        assert_eq!(
+            translate_condition(
+                &pointing_holder,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Err(legality::TranslationError::Untranslatable(
+                pointing_holder.clone()
+            ))
+        );
+        let pointing = rules::points_to::<cards::Controller>(controller);
+        assert_eq!(
+            translate_condition(
+                &pointing,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Ok(vec![
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::CONTROLLER,
+                    terms: vec![
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Var("W"),
+                    ],
+                }),
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::CONTROLLER,
+                    terms: vec![
+                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Var("W"),
+                    ],
+                }),
+            ])
+        );
+        let pointing_holder = rules::points_to::<cards::Controller>(holder);
+        assert_eq!(
+            translate_condition(
+                &pointing_holder,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Err(legality::TranslationError::Untranslatable(
+                pointing_holder.clone()
+            ))
+        );
+        let foreign = rules::is(rules::ArgRef::Arg(rules::ArgId("other")));
+        assert_eq!(
+            translate_condition(
+                &foreign,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Err(legality::TranslationError::Untranslatable(foreign.clone()))
         );
     }
 }

@@ -19,11 +19,16 @@ pub fn legal_actions(
     else {
         return Ok(actions::LegalActions::default());
     };
+    let over = answers.entities.iter().any(|entity| {
+        entity.get::<players::Won>().is_some() || entity.get::<players::GameIsADraw>().is_some()
+    });
+    if over {
+        return Ok(actions::LegalActions::default());
+    }
     let derived = legality::DatalogLegality::build_all_program(answers)?
         .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))?;
-    let active =
-        answers.players_in_game(rules::Players::All, Some(viewer)).contains(&state.turn.active);
-    let entity_value = Value::Entity;
+    let active = state.turn.active == viewer
+        && answers.players_in_game(rules::Players::All, Some(viewer)).contains(&viewer);
     let mut legal = actions::LegalActions {
         player: Some(viewer),
         actions: vec![
@@ -42,8 +47,16 @@ pub fn legal_actions(
         else {
             continue;
         };
-        let holder = entity_value(*who);
-        let candidate = entity_value(*card);
+        let decide = |ids, performs| {
+            legality::DatalogLegality::candidate_legality(
+                &derived,
+                symbol,
+                Value::Entity(*card),
+                Value::Entity(*who),
+                ids,
+                performs,
+            )
+        };
         if *symbol == *events::Play::ID && *who == viewer.to_bits() {
             let event = events::Play {
                 card: Entity::from_bits(*card),
@@ -51,12 +64,7 @@ pub fn legal_actions(
             };
             let (ids, performs) =
                 legality::DatalogLegality::candidate_restriction_ids(answers, &event);
-            legal.actions.push((
-                actions::Action::Play(event.card),
-                legality::DatalogLegality::candidate_legality(
-                    &derived, symbol, candidate, holder, ids, performs,
-                ),
-            ));
+            legal.actions.push((actions::Action::Play(event.card), decide(ids, performs)));
         } else if *symbol == *events::Cast::ID && *who == viewer.to_bits() {
             let event = events::Cast {
                 spell: Entity::from_bits(*card),
@@ -64,12 +72,7 @@ pub fn legal_actions(
             };
             let (ids, performs) =
                 legality::DatalogLegality::candidate_restriction_ids(answers, &event);
-            legal.actions.push((
-                actions::Action::Cast(event.spell),
-                legality::DatalogLegality::candidate_legality(
-                    &derived, symbol, candidate, holder, ids, performs,
-                ),
-            ));
+            legal.actions.push((actions::Action::Cast(event.spell), decide(ids, performs)));
         } else if *symbol == *events::Attack::ID
             && *who == viewer.to_bits()
             && active
@@ -83,12 +86,7 @@ pub fn legal_actions(
             }
             let (ids, performs) =
                 legality::DatalogLegality::candidate_restriction_ids(answers, &event);
-            legal.attackers.push((
-                event.attacker,
-                legality::DatalogLegality::candidate_legality(
-                    &derived, symbol, candidate, holder, ids, performs,
-                ),
-            ));
+            legal.attackers.push((event.attacker, decide(ids, performs)));
         } else if *symbol == *events::DeclareBlocker::ID
             && !active
             && state.turn.step == turns::Step::DeclareBlockers
@@ -107,9 +105,7 @@ pub fn legal_actions(
                 legality::DatalogLegality::candidate_restriction_ids(answers, &event);
             legal.blocks.push((
                 actions::BlockAssignment { blocker, attacker },
-                legality::DatalogLegality::candidate_legality(
-                    &derived, symbol, candidate, holder, ids, performs,
-                ),
+                decide(ids, performs),
             ));
         }
     }
