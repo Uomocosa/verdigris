@@ -30,7 +30,7 @@ pub fn doc_problems(texts: &BTreeMap<String, String>, ids: &[String], doc: &str)
         .collect();
     let mut problems = Vec::new();
     let mut documented: BTreeSet<String> = BTreeSet::new();
-    let mut quotes: Vec<String> = Vec::new();
+    let mut quotes: Vec<(String, String)> = Vec::new();
     let mut quote_open = false;
     let mut implemented_open = true;
     let mut references_open = false;
@@ -45,13 +45,17 @@ pub fn doc_problems(texts: &BTreeMap<String, String>, ids: &[String], doc: &str)
         if !implemented_open && !references_open {
             continue;
         }
-        if let Some(id) = rules::comprehensive_rules::ComprehensiveRules::rule_id_of(paragraph) {
+        let id =
+            rules::comprehensive_rules::ComprehensiveRules::rule_id_of(paragraph).or_else(|| {
+                rules::comprehensive_rules::ComprehensiveRules::rule_id_of(&format!("{paragraph} "))
+            });
+        if let Some(id) = id {
             if implemented_open {
-                documented.insert(id);
+                documented.insert(id.clone());
             }
-            quotes.push(paragraph.clone());
+            quotes.push((id, paragraph.clone()));
             quote_open = true;
-        } else if quote_open && let Some(quote) = quotes.last_mut() {
+        } else if quote_open && let Some((_, quote)) = quotes.last_mut() {
             quote.push(' ');
             quote.push_str(paragraph);
         } else if implemented_open {
@@ -61,10 +65,7 @@ pub fn doc_problems(texts: &BTreeMap<String, String>, ids: &[String], doc: &str)
             ));
         }
     }
-    for quote in quotes {
-        let Some(id) = rules::comprehensive_rules::ComprehensiveRules::rule_id_of(&quote) else {
-            continue;
-        };
+    for (id, quote) in quotes {
         let Some(expected) = texts.get(&id) else {
             problems.push(format!(
                 "doc paragraph starts with unknown rule `{id}`: {:?}",
@@ -136,6 +137,31 @@ mod tests {
             "117.4. If all players pass.\n\nThen the stack resolves.\n",
         );
         assert_eq!(problems, Vec::<String>::new());
+    }
+
+    #[test]
+    fn bare_rule_number_opens_a_quote() {
+        let texts = BTreeMap::from([(
+            String::from("117_4"),
+            String::from("117.4 If all players pass."),
+        )]);
+        let problems = doc_problems(
+            &texts,
+            &[String::from("117_4")],
+            "117.4\n\nIf all players pass.\n",
+        );
+        assert_eq!(problems, Vec::<String>::new());
+    }
+
+    #[test]
+    fn bare_rule_number_without_text_is_a_problem() {
+        let texts = BTreeMap::from([(
+            String::from("117_4"),
+            String::from("117.4 If all players pass."),
+        )]);
+        let problems = doc_problems(&texts, &[String::from("117_4")], "117.4\n");
+        assert_eq!(problems.len(), 1);
+        assert!(problems[0].contains("differs"));
     }
 
     #[test]

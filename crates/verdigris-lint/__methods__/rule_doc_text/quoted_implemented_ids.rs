@@ -16,31 +16,23 @@ pub fn quoted_implemented_ids(doc: &str) -> BTreeSet<String> {
         })
         .filter(|paragraph: &String| !paragraph.is_empty())
         .collect();
-    let mut quotes: Vec<String> = Vec::new();
-    let mut quote_open = false;
+    let mut cited = BTreeSet::new();
     let mut implemented_open = true;
     let mut references_open = false;
     for paragraph in &paragraphs {
         if let Some(title) = paragraph.strip_prefix('#') {
             implemented_open = false;
             references_open = title.trim_start_matches('#').trim() == constants::RESTATES_HEADING;
-            quote_open = false;
             continue;
         }
         if !implemented_open && !references_open {
             continue;
         }
-        if rules::comprehensive_rules::ComprehensiveRules::rule_id_of(paragraph).is_some() {
-            quotes.push(paragraph.clone());
-            quote_open = true;
-        } else if quote_open && let Some(quote) = quotes.last_mut() {
-            quote.push(' ');
-            quote.push_str(paragraph);
-        }
-    }
-    let mut cited = BTreeSet::new();
-    for quote in quotes {
-        if let Some(id) = rules::comprehensive_rules::ComprehensiveRules::rule_id_of(&quote) {
+        let id =
+            rules::comprehensive_rules::ComprehensiveRules::rule_id_of(paragraph).or_else(|| {
+                rules::comprehensive_rules::ComprehensiveRules::rule_id_of(&format!("{paragraph} "))
+            });
+        if let Some(id) = id {
             cited.insert(id);
         }
     }
@@ -62,6 +54,12 @@ mod tests {
             cited,
             BTreeSet::from(["702_9b".to_string(), "702_9a".to_string()])
         );
+    }
+
+    #[test]
+    fn bare_rule_number_is_cited() {
+        let cited = quoted_implemented_ids("702.9b\n\nA creature with flying.\n");
+        assert_eq!(cited, BTreeSet::from(["702_9b".to_string()]));
     }
 
     #[test]
