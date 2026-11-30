@@ -17,12 +17,13 @@ impl RenderOnce for CardView {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{App, IntoElement as _};
+    use gpui::{App, ClickEvent, IntoElement as _, Window};
     use lele_preview_core::scene::Kind;
 
     use crate::EngineHost;
     use crate::testing;
     use crate::testing::{CardPreviewState, PreviewElement};
+    use crate::views::ClickHandler;
 
     use super::CardView;
 
@@ -40,8 +41,22 @@ mod tests {
         .map(|(state, label)| PreviewElement {
             label: label.to_owned(),
             build: Box::new(move |_cx: &mut App| {
-                let card = testing::card_snapshot_for_preview(state);
-                testing::card_view_for_preview(card, true).into_any_element()
+                let click_handler = || -> Option<ClickHandler> {
+                    Some(Box::new(|_: &ClickEvent, _: &mut Window, _: &mut App| {}))
+                };
+                let view = match state {
+                    CardPreviewState::UntappedForest => CardView {
+                        card: testing::card_snapshot_for_preview(CardPreviewState::UntappedForest),
+                        on_click: click_handler(),
+                    },
+                    CardPreviewState::TappedGrizzlyBears => CardView {
+                        card: testing::card_snapshot_for_preview(
+                            CardPreviewState::TappedGrizzlyBears,
+                        ),
+                        on_click: click_handler(),
+                    },
+                };
+                view.into_any_element()
             }),
         })
         .collect();

@@ -278,6 +278,18 @@ reason = "Counters holds exactly one count per CounterId for any bearer (players
 # LELETEST006 · `src/testing/` holds only `mod.rs`, `__basic__/` and the four roles `__app__/`, `__queries__/`,…
 [lele.rules.lint.testing_layout]
 
+# LELEGPUI001 · A render type constructed in production must have a `*_ui_png_preview` test.
+[lele.rules.gpui.gpui_render_png]
+
+# LELEGPUI002 · A render type constructed in production that animates must have a `*_ui_mp4_preview` test.
+[lele.rules.gpui.gpui_animation_mp4]
+
+# LELEGPUI003 · A render type whose style depends on state must have a `*_ui_png_preview` that builds at least two…
+[lele.rules.gpui.gpui_state_preview]
+
+# LELEGPUI004 · Every `*_ui_png_preview` and `*_ui_mp4_preview` fn must be a plain, zero-argument `#[test]`.
+[lele.rules.gpui.gpui_preview_routing]
+
 # LELEBEVY001 · A domain never re-exports its `bevy_systems` items (any file, `lib.rs` included); callers write…
 [lele.rules.bevy.bevy_export]
 

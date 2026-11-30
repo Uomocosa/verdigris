@@ -19,11 +19,12 @@ impl RenderOnce for ActionBar {
 
 #[cfg(test)]
 mod tests {
-    use gpui::{App, IntoElement as _};
+    use gpui::{App, ClickEvent, IntoElement as _, Window};
     use lele_preview_core::scene::Kind;
 
     use crate::testing;
     use crate::testing::{ActionBarPreviewState, PreviewElement};
+    use crate::views::ClickHandler;
 
     use super::ActionBar;
 
@@ -38,7 +39,26 @@ mod tests {
         .map(|(state, label)| PreviewElement {
             label: label.to_owned(),
             build: Box::new(move |_cx: &mut App| {
-                testing::action_bar_for_preview(state).into_any_element()
+                let click_handler = || -> Option<ClickHandler> {
+                    Some(Box::new(|_: &ClickEvent, _: &mut Window, _: &mut App| {}))
+                };
+                let bar = match state {
+                    ActionBarPreviewState::Enabled => ActionBar {
+                        can_attack: true,
+                        on_pass: click_handler(),
+                        on_next: click_handler(),
+                        on_attack: click_handler(),
+                        on_new_game: click_handler(),
+                    },
+                    ActionBarPreviewState::Disabled => ActionBar {
+                        can_attack: false,
+                        on_pass: None,
+                        on_next: None,
+                        on_attack: None,
+                        on_new_game: None,
+                    },
+                };
+                bar.into_any_element()
             }),
         })
         .collect();

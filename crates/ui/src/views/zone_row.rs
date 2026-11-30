@@ -50,11 +50,23 @@ mod tests {
                 let snapshot = testing::player_snapshot_for_preview(
                     testing::PlayerAreaPreviewState::OpeningSeat,
                 );
-                let (label, cards) = match state {
-                    ZoneRowPreviewState::EmptyBattlefield => ("Battlefield", Vec::new()),
-                    ZoneRowPreviewState::PopulatedHand => ("Hand", snapshot.hand),
+                let row = match state {
+                    ZoneRowPreviewState::EmptyBattlefield => ZoneRow {
+                        label: "Battlefield".to_owned(),
+                        cards: Vec::new(),
+                        player: Entity::PLACEHOLDER,
+                        zone: zones::Zone::Battlefield,
+                        on_card_click: None,
+                    },
+                    ZoneRowPreviewState::PopulatedHand => ZoneRow {
+                        label: "Hand".to_owned(),
+                        cards: snapshot.hand,
+                        player: Entity::PLACEHOLDER,
+                        zone: zones::Zone::Hand,
+                        on_card_click: None,
+                    },
                 };
-                testing::zone_row_for_preview(label, cards).into_any_element()
+                row.into_any_element()
             }),
         })
         .collect();

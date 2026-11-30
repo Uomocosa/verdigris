@@ -3501,6 +3501,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "lele-gpui-lint"
+version = "0.0.16"
+source = "git+https://github.com/Uomocosa/lele-rust-linter?tag=v0.0.16#d283534636af3f4950233a3ecfeee257d4a49e96"
+dependencies = [
+ "atomic-delegate-macros",
+ "clap",
+ "derive_more",
+ "lele-lint",
+ "lele-snake-case",
+ "proc-macro2",
+ "rule-examples-macro",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "lele-gpui-preview"
 version = "0.0.20"
 source = "git+https://github.com/Uomocosa/telegram-bot-helper?tag=v0.0.20#a0c476fc469aaa9ace4c3cf15824cb4d66446b4a"
@@ -6728,6 +6743,7 @@ dependencies = [
  "clap",
  "derive_more",
  "lele-bevy-lint",
+ "lele-gpui-lint",
  "lele-lint",
  "rule-examples-macro",
  "syn 2.0.119",

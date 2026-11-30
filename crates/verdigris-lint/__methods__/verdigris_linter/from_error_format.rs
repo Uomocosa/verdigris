@@ -1,4 +1,5 @@
 use lele_bevy_lint::BevyLinter;
+use lele_gpui_lint::GpuiLinter;
 use lele_lint::ErrorFormat;
 use lele_lint::Linter;
 use lele_lint::traits::Rule;
@@ -12,6 +13,7 @@ pub fn from_error_format(error_format: ErrorFormat) -> VerdigrisLinter {
         ..Linter::default()
     };
     linter.extend_rules(BevyLinter::bevy_rules());
+    linter.extend_rules(GpuiLinter::gpui_rules());
     let mut verdigris_rules: Vec<Box<dyn Rule>> = Vec::new();
     rules::rule_file_name::RuleFileName::register(&mut verdigris_rules);
     rules::rule_one_system::RuleOneSystem::register(&mut verdigris_rules);
@@ -35,6 +37,7 @@ mod tests {
     fn test_usage() {
         let linter = from_error_format(ErrorFormat::Clippy);
         assert!(linter.rules.iter().any(|rule| rule.code().starts_with("LELEBEVY")));
+        assert!(linter.rules.iter().any(|rule| rule.code().starts_with("LELEGPUI")));
         assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG001"));
         assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG002"));
         assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG003"));

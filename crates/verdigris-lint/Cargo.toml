@@ -17,6 +17,7 @@ atomic-delegate-macros.workspace = true
 clap.workspace = true
 derive_more = { workspace = true, features = ["deref", "deref_mut"] }
 lele-bevy-lint.workspace = true
+lele-gpui-lint.workspace = true
 lele-lint.workspace = true
 rule-examples-macro.workspace = true
 syn = { version = "=2.0.119", features = ["full", "visit"] }

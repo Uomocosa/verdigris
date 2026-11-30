@@ -33,6 +33,7 @@ frogmyr-macros = { path = "crates/frogmyr-macros" }
 verdigris-event-derive = { path = "crates/event-derive" }
 atomic-delegate-macros = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.16" }
 lele-bevy-lint = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.16" }
+lele-gpui-lint = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.16" }
 lele-gpui-preview = { git = "https://github.com/Uomocosa/telegram-bot-helper", tag = "v0.0.20" }
 lele-lint = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.16" }
 lele-preview-core = { git = "https://github.com/Uomocosa/telegram-bot-helper", tag = "v0.0.20" }
