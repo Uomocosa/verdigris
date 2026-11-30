@@ -45,6 +45,14 @@ impl DatalogLegality {
         viewer: players::PlayerId,
     ) -> Result<Vec<(Entity, rules::Legality)>, legality::TranslationError> {
     }
+    pub fn compare_rule_sets<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        event: &E,
+        viewer: players::PlayerId,
+        expected: Vec<frogmyr::Rule>,
+        actual: Vec<frogmyr::Rule>,
+    ) -> Result<(), legality::VerdictDifference> {
+    }
 }
 
 #[atomic_delegates]

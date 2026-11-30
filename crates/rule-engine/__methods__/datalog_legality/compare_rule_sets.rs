@@ -1,0 +1,137 @@
+use std::collections::BTreeSet;
+
+use frogmyr::Program;
+use frogmyr::Rule;
+use frogmyr::Value;
+use vocabulary::rules::traits::event::Event;
+
+use crate::legality;
+use crate::players;
+use crate::rules;
+
+pub fn compare_rule_sets<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+    viewer: players::PlayerId,
+    expected: Vec<Rule>,
+    actual: Vec<Rule>,
+) -> Result<(), legality::VerdictDifference> {
+    let candidate = legality::DatalogLegality::candidate_for::<E>();
+    let Some((card, holder)) = legality::DatalogLegality::event_refs::<E>() else {
+        return Err(legality::VerdictDifference::NoEventArguments);
+    };
+    let mut shared = vec![candidate.clone()];
+    let mut next_hold = 0;
+    for restriction in E::restrictions() {
+        if !restriction.unwaivable {
+            legality::DatalogLegality::waiver_rules(
+                answers,
+                event,
+                restriction.id,
+                &candidate.head,
+                &card,
+                &holder,
+                *E::ID,
+                &mut shared,
+                &mut next_hold,
+            )?;
+        }
+    }
+    legality::DatalogLegality::card_restriction_rules(
+        answers,
+        event,
+        &candidate.head,
+        &card,
+        &holder,
+        *E::ID,
+        &mut shared,
+        &mut next_hold,
+    )?;
+    let facts = legality::DatalogLegality::project_facts(answers, viewer);
+    let derive = |given: Vec<Rule>| -> Result<BTreeSet<Vec<Value>>, legality::VerdictDifference> {
+        let mut rules = shared.clone();
+        rules.extend(given);
+        let derived = Program { rules }.canonical().evaluate(&facts)?;
+        Ok(derived
+            .iter()
+            .filter(|(rel, _)| {
+                *rel == legality::DatalogLegality::VIOLATES
+                    || *rel == legality::DatalogLegality::WAIVED
+            })
+            .map(|(_, tuple)| tuple.to_vec())
+            .collect())
+    };
+    let expected_verdict = derive(expected)?;
+    let actual_verdict = derive(actual)?;
+    let expected_only: Vec<Vec<Value>> =
+        expected_verdict.difference(&actual_verdict).cloned().collect();
+    let actual_only: Vec<Vec<Value>> =
+        actual_verdict.difference(&expected_verdict).cloned().collect();
+    if expected_only.is_empty() && actual_only.is_empty() {
+        Ok(())
+    } else {
+        Err(legality::VerdictDifference::Differs {
+            expected_only,
+            actual_only,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use frogmyr::Term;
+    use frogmyr::Value;
+    use vocabulary::rules::traits::event::Event;
+
+    use crate::BATTLEFIELD;
+    use crate::events;
+    use crate::legality;
+    use crate::legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers;
+    use crate::players;
+    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use crate::testing::TestResult;
+
+    use super::compare_rule_sets;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield_tapped([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Attack { attacker: *bears };
+            let expected = r508_1a_declare_attackers();
+            assert_eq!(
+                compare_rule_sets(answers, &event, viewer, expected.clone(), expected.clone()),
+                Ok(())
+            );
+            let without_untapped: Vec<_> = expected
+                .iter()
+                .filter(|rule| {
+                    !rule.head.terms.contains(&Term::Val(Value::Sym(events::attack::UNTAPPED.card)))
+                })
+                .cloned()
+                .collect();
+            assert_eq!(without_untapped.len(), expected.len() - 1);
+            let Err(legality::VerdictDifference::Differs {
+                expected_only,
+                actual_only,
+            }) = compare_rule_sets(answers, &event, viewer, expected, without_untapped)
+            else {
+                panic!("removing the UNTAPPED violation must change the derived verdicts");
+            };
+            assert_eq!(actual_only, Vec::<Vec<Value>>::new());
+            assert!(expected_only.contains(&vec![
+                Value::Sym(*events::Attack::ID),
+                Value::Entity(bears.to_bits()),
+                Value::Entity(viewer.to_bits()),
+                Value::Sym(events::attack::UNTAPPED.card),
+            ]));
+        })
+        .unwrap();
+        Ok(())
+    }
+}

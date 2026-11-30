@@ -3,6 +3,7 @@ mod datalog_legality;
 pub(crate) mod relations;
 mod ruleset;
 mod translation_error;
+mod verdict_difference;
 
 #[path = "__bevy_systems__/mod.rs"]
 pub mod bevy_systems;
@@ -17,3 +18,4 @@ pub use candidate::Candidate;
 pub use datalog_legality::DatalogLegality;
 pub use ruleset::Ruleset;
 pub use translation_error::TranslationError;
+pub use verdict_difference::VerdictDifference;
