@@ -1,11 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const RIGHTEOUS_CAUSE: Card = Card {
-    name: TestCardName("Righteous Cause"),
-    definition: || {
-        card! {
-            cards::CardDefinition::from_enchantment("Righteous Cause", cost![3, W, W]);
-            whenever(creature().attacks(), YOU.gain_life(1)),
-        }
-    },
-};
+pub const RIGHTEOUS_CAUSE: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::RIGHTEOUS_CAUSE);

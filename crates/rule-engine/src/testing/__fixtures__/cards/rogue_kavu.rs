@@ -1,11 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const ROGUE_KAVU: Card = Card {
-    name: TestCardName("Rogue Kavu"),
-    definition: || {
-        card! {
-            cards::creature("Rogue Kavu", cost![1, R], pt!(1, 1));
-            whenever(THIS.attacks_alone(), THIS.get(pt!(+2, +0))),
-        }
-    },
-};
+pub const ROGUE_KAVU: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::ROGUE_KAVU);

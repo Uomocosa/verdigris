@@ -1,20 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const THOUGHT_REFLECTION: Card = Card {
-    name: TestCardName("Thought Reflection"),
-    definition: || {
-        card! {
-            cards::CardDefinition::from_enchantment("Thought Reflection", cost![4, U, U]);
-            if_you().would::<Draw>().instead(vec![
-                EventTemplate::Draw {
-                    who: Draw::PLAYER.into(),
-                    amount: Amount::FromArg(Draw::AMOUNT),
-                },
-                EventTemplate::Draw {
-                    who: Draw::PLAYER.into(),
-                    amount: Amount::FromArg(Draw::AMOUNT),
-                },
-            ]),
-        }
-    },
-};
+pub const THOUGHT_REFLECTION: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::THOUGHT_REFLECTION);

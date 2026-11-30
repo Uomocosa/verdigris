@@ -1,11 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const MURK_DWELLERS: Card = Card {
-    name: TestCardName("Murk Dwellers"),
-    definition: || {
-        card! {
-            cards::creature("Murk Dwellers", cost![3, B], pt!(2, 2));
-            whenever(THIS.attacks_and_isnt_blocked(), THIS.get(pt!(+2, +0)).until_end_of_combat()),
-        }
-    },
-};
+pub const MURK_DWELLERS: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::MURK_DWELLERS);

@@ -1,8 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const UNLEASH_FURY: Card = Card {
-    name: TestCardName("Unleash Fury"),
-    definition: || {
-        cards::instant("Unleash Fury", cost![1, R]).spell(double_power(target(1, creature())))
-    },
-};
+pub const UNLEASH_FURY: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::UNLEASH_FURY);

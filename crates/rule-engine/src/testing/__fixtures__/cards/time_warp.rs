@@ -1,8 +1,3 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const TIME_WARP: Card = Card {
-    name: TestCardName("Time Warp"),
-    definition: || {
-        cards::sorcery("Time Warp", cost![3, U, U]).spell(target(1, PLAYER).takes_an_extra_turn())
-    },
-};
+pub const TIME_WARP: testing::Card = testing::Card::from_reference(vocabulary::testing::TIME_WARP);

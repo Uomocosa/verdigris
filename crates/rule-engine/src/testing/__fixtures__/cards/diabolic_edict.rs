@@ -1,8 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const DIABOLIC_EDICT: Card = Card {
-    name: TestCardName("Diabolic Edict"),
-    definition: || {
-        cards::sorcery("Diabolic Edict", cost![1, B]).spell(target(1, PLAYER).sacrifice(1))
-    },
-};
+pub const DIABOLIC_EDICT: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::DIABOLIC_EDICT);

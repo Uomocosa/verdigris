@@ -1,11 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const ENCHANTRESS_PRESENCE: Card = Card {
-    name: TestCardName("Enchantress's Presence"),
-    definition: || {
-        card! {
-            cards::CardDefinition::from_enchantment("Enchantress's Presence", cost![2, G]);
-            whenever((enchantment_spell() & controlled_by(YOU)).cast(), draw(1)),
-        }
-    },
-};
+pub const ENCHANTRESS_PRESENCE: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::ENCHANTRESS_PRESENCE);

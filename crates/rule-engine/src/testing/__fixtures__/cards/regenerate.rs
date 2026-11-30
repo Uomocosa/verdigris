@@ -1,8 +1,4 @@
-use crate::testing::prelude::*;
+use crate::testing;
 
-pub const REGENERATE: Card = Card {
-    name: TestCardName("Regenerate"),
-    definition: || {
-        cards::instant("Regenerate", cost![1, G]).spell(regenerate(target(1, creature())))
-    },
-};
+pub const REGENERATE: testing::Card =
+    testing::Card::from_reference(vocabulary::testing::REGENERATE);
