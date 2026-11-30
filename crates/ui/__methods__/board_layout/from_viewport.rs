@@ -28,7 +28,6 @@ pub fn from_viewport(width: f32, height: f32) -> layout::BoardLayout {
     layout::BoardLayout {
         orientation,
         row_order_mine,
-        field_tile_width: layout::PREFERRED_FIELD_TILE_WIDTH,
         hand_visible_max,
         piles_corner: layout::Corner::BottomLeft,
         group_identical_lands: true,

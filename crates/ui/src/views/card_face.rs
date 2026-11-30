@@ -1,7 +1,7 @@
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum CardFace {
     Full,
-    Field,
+    Field(f32),
     Back,
     Pile(f32),
 }
@@ -11,7 +11,7 @@ impl CardFace {
     pub const fn image_suffix(self) -> Option<&'static str> {
         match self {
             Self::Full | Self::Pile(_) => Some("__normal.jpg"),
-            Self::Field => Some("__art_crop.jpg"),
+            Self::Field(_) => Some("__art_crop.jpg"),
             Self::Back => None,
         }
     }
@@ -28,7 +28,10 @@ mod tests {
             CardFace::Pile(crate::views::PILE_CARD_HEIGHT).image_suffix(),
             Some("__normal.jpg")
         );
-        assert_eq!(CardFace::Field.image_suffix(), Some("__art_crop.jpg"));
+        assert_eq!(
+            CardFace::Field(crate::views::FIELD_TILE_HEIGHT).image_suffix(),
+            Some("__art_crop.jpg")
+        );
         assert_eq!(CardFace::Back.image_suffix(), None);
     }
 }

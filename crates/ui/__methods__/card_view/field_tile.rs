@@ -6,7 +6,14 @@ use gpui::{
 
 use crate::views;
 
-pub fn field_tile(view: &views::CardView, image: Option<&Path>, corner_radius: f32) -> AnyElement {
+pub fn field_tile(
+    view: &views::CardView,
+    image: Option<&Path>,
+    corner_radius: f32,
+    tile_height: f32,
+) -> AnyElement {
+    let scale = tile_height / views::FIELD_TILE_HEIGHT;
+    let art_width = views::FIELD_ART_WIDTH * scale;
     let art = image.map_or_else(
         || div().size_full().rounded(px(corner_radius)).into_any_element(),
         |path| {
@@ -24,17 +31,17 @@ pub fn field_tile(view: &views::CardView, image: Option<&Path>, corner_radius: f
         .size_full()
         .child(
             div()
-                .w(px(views::FIELD_ART_WIDTH))
-                .h(px(views::FIELD_TITLE_HEIGHT))
+                .w(px(art_width))
+                .h(px(views::FIELD_TITLE_HEIGHT * scale))
                 .flex()
                 .items_center()
                 .px(px(2.0))
                 .truncate()
                 .font_family("Cinzel")
-                .text_xs()
+                .text_size(px(12.0 * scale))
                 .child(view.card.name.clone()),
         )
-        .child(div().w(px(views::FIELD_ART_WIDTH)).h(px(views::FIELD_ART_HEIGHT)).child(art))
+        .child(div().w(px(art_width)).h(px(views::FIELD_ART_HEIGHT * scale)).child(art))
         .children(view.card.power_toughness.map(|pt| {
             div()
                 .absolute()

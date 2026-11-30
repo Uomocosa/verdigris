@@ -1,8 +1,14 @@
 /// Preferred battlefield tile width in pixels; tiles shrink below this to fit.
 pub const PREFERRED_FIELD_TILE_WIDTH: f32 = 104.0;
 
-/// Smallest battlefield tile width in pixels, even when the row overflows.
-pub const MIN_FIELD_TILE_WIDTH: f32 = 56.0;
+/// Preferred battlefield tile height in pixels; mirrors the field tile size.
+pub const PREFERRED_FIELD_TILE_HEIGHT: f32 = 96.0;
+
+/// Smallest uniform battlefield tile scale, relative to the preferred size.
+pub const MIN_TILE_SCALE: f32 = 0.5;
+
+/// Largest uniform battlefield tile scale, relative to the preferred size.
+pub const MAX_TILE_SCALE: f32 = 1.5;
 
 /// Hand cards shown at once in a landscape viewport.
 pub const LANDSCAPE_HAND_VISIBLE_MAX: usize = 10;

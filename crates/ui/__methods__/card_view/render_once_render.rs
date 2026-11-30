@@ -24,13 +24,16 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
     };
     let (width, height) = match view.face {
         CardFace::Full => (HAND_CARD_HEIGHT * CARD_ASPECT, HAND_CARD_HEIGHT),
-        CardFace::Field => (FIELD_TILE_WIDTH, FIELD_TILE_HEIGHT),
+        CardFace::Field(tile_height) => (
+            tile_height * FIELD_TILE_WIDTH / FIELD_TILE_HEIGHT,
+            tile_height,
+        ),
         CardFace::Back => (PILE_CARD_HEIGHT * CARD_ASPECT, PILE_CARD_HEIGHT),
         CardFace::Pile(pile_height) => (pile_height * CARD_ASPECT, pile_height),
     };
     let corner_radius = match view.face {
         CardFace::Full | CardFace::Back | CardFace::Pile(_) => width * CARD_CORNER_RATIO,
-        CardFace::Field => FIELD_TILE_RADIUS,
+        CardFace::Field(tile_height) => FIELD_TILE_RADIUS * tile_height / FIELD_TILE_HEIGHT,
     };
     let snake_name = view.card.name.to_lowercase().replace(' ', "_");
     let image_path = view
@@ -42,7 +45,7 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
     let back_image = back_image.exists().then_some(back_image);
     let content = match view.face {
         CardFace::Full | CardFace::Pile(_) => view.full_tile(image, corner_radius),
-        CardFace::Field => view.field_tile(image, corner_radius),
+        CardFace::Field(tile_height) => view.field_tile(image, corner_radius, tile_height),
         CardFace::Back => back_image.map_or_else(
             || {
                 div()
@@ -71,7 +74,7 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         .relative()
         .bg(tint)
         .child(content);
-    if view.face == CardFace::Field {
+    if matches!(view.face, CardFace::Field(_)) {
         tile = tile.border(px(FIELD_BORDER)).border_color(rgb(CARD_BORDER));
     }
     let tile = tile.id(view.card.entity.to_bits());

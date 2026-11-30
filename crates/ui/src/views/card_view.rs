@@ -21,7 +21,13 @@ impl RenderOnce for CardView {
 #[atomic_delegates]
 impl CardView {
     pub(crate) fn full_tile(&self, image: Option<&Path>, corner_radius: f32) -> AnyElement {}
-    pub(crate) fn field_tile(&self, image: Option<&Path>, corner_radius: f32) -> AnyElement {}
+    pub(crate) fn field_tile(
+        &self,
+        image: Option<&Path>,
+        corner_radius: f32,
+        tile_height: f32,
+    ) -> AnyElement {
+    }
 }
 
 #[cfg(test)]
@@ -33,7 +39,7 @@ mod tests {
     use crate::EngineHost;
     use crate::testing;
     use crate::testing::{CardPreviewState, PreviewElement};
-    use crate::views::{CardFace, ClickHandler};
+    use crate::views::{CardFace, ClickHandler, FIELD_TILE_HEIGHT};
 
     use super::CardView;
 
@@ -53,17 +59,17 @@ mod tests {
             ),
             (
                 CardPreviewState::UntappedForest,
-                CardFace::Field,
+                CardFace::Field(FIELD_TILE_HEIGHT),
                 "Forest field",
             ),
             (
                 CardPreviewState::UntappedGrizzlyBears,
-                CardFace::Field,
+                CardFace::Field(FIELD_TILE_HEIGHT),
                 "Grizzly Bears field",
             ),
             (
                 CardPreviewState::TappedGrizzlyBears,
-                CardFace::Field,
+                CardFace::Field(FIELD_TILE_HEIGHT),
                 "Grizzly Bears field tapped",
             ),
             (
@@ -84,7 +90,7 @@ mod tests {
                             face,
                             on_click: Option::<ClickHandler>::None,
                         },
-                        CardFace::Full | CardFace::Field | CardFace::Pile(_) => CardView {
+                        CardFace::Full | CardFace::Field(_) | CardFace::Pile(_) => CardView {
                             card,
                             face,
                             on_click: Some(Box::new(

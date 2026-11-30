@@ -33,14 +33,27 @@ impl PlayerArea {
 
     pub(crate) fn piles(&self, pile_height: f32) -> gpui::AnyElement {}
 
+    pub(crate) fn rows_available_height(
+        &self,
+        layout: &layout::BoardLayout,
+        viewport_height: f32,
+    ) -> f32 {
+    }
+
     pub(crate) fn battlefield_rows(
         &self,
         layout: &layout::BoardLayout,
         available_width: f32,
+        available_height: f32,
     ) -> Vec<gpui::AnyElement> {
     }
 
-    pub(crate) fn field_slot(&self, slot: &layout::FieldSlot, tile_width: f32) -> gpui::AnyElement {
+    pub(crate) fn field_slot(
+        &self,
+        slot: &layout::FieldSlot,
+        tile_width: f32,
+        tile_height: f32,
+    ) -> gpui::AnyElement {
     }
 }
 

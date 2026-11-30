@@ -12,7 +12,12 @@ use crate::{CardSnapshot, CardVisibility, FieldSlot};
 
 const GROUP_OFFSET: f32 = 5.0;
 
-pub fn field_slot(area: &PlayerArea, slot: &FieldSlot, tile_width: f32) -> AnyElement {
+pub fn field_slot(
+    area: &PlayerArea,
+    slot: &FieldSlot,
+    tile_width: f32,
+    tile_height: f32,
+) -> AnyElement {
     let click_for = |card: &CardSnapshot| {
         area.on_card_click.as_ref().map(|resolver| {
             let resolver = Rc::clone(resolver);
@@ -33,7 +38,7 @@ pub fn field_slot(area: &PlayerArea, slot: &FieldSlot, tile_width: f32) -> AnyEl
         if card.visibility == CardVisibility::Back {
             CardFace::Back
         } else {
-            CardFace::Field
+            CardFace::Field(tile_height)
         }
     };
     let tile = match slot {
@@ -48,20 +53,21 @@ pub fn field_slot(area: &PlayerArea, slot: &FieldSlot, tile_width: f32) -> AnyEl
         FieldSlot::Group { top, count } => {
             debug_assert_ne!(top.visibility, CardVisibility::Hidden);
             let underlayers = count.saturating_sub(1).min(2);
-            let pad = GROUP_OFFSET * HandFan::scalar_count(underlayers);
+            let pad = GROUP_OFFSET * tile_width / FIELD_TILE_WIDTH;
             div()
                 .relative()
-                .w(px(FIELD_TILE_WIDTH + pad))
-                .h(px(FIELD_TILE_HEIGHT + pad))
+                .w(px(tile_width + pad))
+                .h(px(tile_height + pad))
                 .children((0..underlayers).map(|index| {
-                    let shift = GROUP_OFFSET * HandFan::scalar_count(index);
+                    let shift =
+                        GROUP_OFFSET * HandFan::scalar_count(index) * tile_width / FIELD_TILE_WIDTH;
                     div()
                         .absolute()
                         .left(px(shift))
                         .top(px(shift))
-                        .w(px(FIELD_TILE_WIDTH))
-                        .h(px(FIELD_TILE_HEIGHT))
-                        .rounded(px(FIELD_TILE_RADIUS))
+                        .w(px(tile_width))
+                        .h(px(tile_height))
+                        .rounded(px(FIELD_TILE_RADIUS * tile_height / FIELD_TILE_HEIGHT))
                         .border(px(FIELD_BORDER))
                         .border_color(rgb(CARD_BORDER))
                         .bg(rgb(if top.is_land {
@@ -94,6 +100,7 @@ pub fn field_slot(area: &PlayerArea, slot: &FieldSlot, tile_width: f32) -> AnyEl
 #[cfg(test)]
 mod tests {
     use crate::FieldSlot;
+    use crate::layout;
     use crate::layout::BoardLayout;
     use crate::testing;
     use crate::testing::CardPreviewState;
@@ -112,6 +119,12 @@ mod tests {
         let area = testing::player_area_for_preview(&testing::player_snapshot_for_preview(
             testing::PlayerAreaPreviewState::OpeningSeat,
         ));
-        field_slot(&area, slot, layout.fit_tile_width(slots.len(), 1200.0));
+        let scale = layout.tile_scale(slots.len(), 1, 1200.0, 800.0);
+        field_slot(
+            &area,
+            slot,
+            layout::PREFERRED_FIELD_TILE_WIDTH * scale,
+            layout::PREFERRED_FIELD_TILE_HEIGHT * scale,
+        );
     }
 }

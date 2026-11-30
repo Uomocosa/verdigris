@@ -8,7 +8,8 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
     let viewport = window.viewport_size();
     let layout = BoardLayout::from_viewport(f32::from(viewport.width), f32::from(viewport.height));
     let available = (f32::from(viewport.width) - 64.0).max(1.0);
-    let rows = view.battlefield_rows(&layout, available);
+    let rows_available = view.rows_available_height(&layout, f32::from(viewport.height));
+    let rows = view.battlefield_rows(&layout, available, rows_available);
     let hidden_hand = if view.is_opponent {
         view.hidden_hand_strip()
     } else {
@@ -29,6 +30,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
             .flex_1()
             .flex_col()
             .gap(px(4.0))
+            .overflow_hidden()
             .child(
                 div()
                     .flex()
@@ -72,6 +74,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
                 .flex_1()
                 .flex_col()
                 .gap(px(4.0))
+                .overflow_hidden()
                 .children(rows)
                 .child(div().flex_1())
                 .child(
@@ -89,6 +92,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
                 .flex_1()
                 .flex_col()
                 .gap(px(4.0))
+                .overflow_hidden()
                 .children(rows)
                 .child(div().flex_1())
                 .child(

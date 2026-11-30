@@ -13,6 +13,7 @@ pub fn phase_bar(
         .flex()
         .flex_row()
         .flex_wrap()
+        .flex_shrink_0()
         .justify_between()
         .items_center()
         .rounded(px(6.0))
