@@ -105,6 +105,7 @@ impl DatalogLegality {
     ) {
     }
     pub(crate) fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
+    pub(crate) fn blocking_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     #[must_use]
     pub(crate) fn event_reasons<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
@@ -256,6 +257,12 @@ impl DatalogLegality {
         subject: &'static str,
     ) -> Result<Option<Vec<frogmyr::Literal>>, legality::TranslationError> {
     }
+    pub(crate) fn translate_points_to_subject(
+        condition: &rules::Condition,
+        holder: Option<rules::ArgRef>,
+        subject: &'static str,
+    ) -> Option<Vec<frogmyr::Literal>> {
+    }
     pub(crate) fn translate_controller_subject(
         condition: &rules::Condition,
         card: &rules::ArgRef,
@@ -367,6 +374,7 @@ impl DatalogLegality {
     pub(crate) const ADDED: Rel = Rel("added");
     pub(crate) const SOURCE: Rel = Rel("source");
     pub(crate) const CONTROLLER: Rel = Rel("controller");
+    pub(crate) const BLOCKING: Rel = Rel("blocking");
     pub(crate) const OPPONENT: Rel = Rel("opponent");
     pub(crate) const HAPPENED: Rel = Rel("happened");
     pub(crate) const WAS: Rel = Rel("was");

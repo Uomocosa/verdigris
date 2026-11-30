@@ -24,6 +24,9 @@ pub fn restrictions_for<E: Event>() -> Vec<rules::Restriction> {
     if E::ID == events::DealDamage::ID {
         return legality_rules::r120_8_deal_damage::r120_8_deal_damage();
     }
+    if E::ID == events::AssignCombatDamage::ID {
+        return legality_rules::r510_1c_assign_combat_damage::r510_1c_assign_combat_damage();
+    }
     if E::ID == events::Sacrifice::ID {
         return legality_rules::r701_21a_sacrifice::r701_21a_sacrifice();
     }

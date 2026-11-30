@@ -15,6 +15,7 @@ pub fn registry_base<E: Event>() -> Vec<Rule> {
         || E::ID == events::Play::ID
         || E::ID == events::Cast::ID
         || E::ID == events::DeclareBlocker::ID
+        || E::ID == events::AssignCombatDamage::ID
     {
         let candidate = legality::DatalogLegality::candidate_for::<E>();
         let Some((card, holder)) = legality::DatalogLegality::event_refs::<E>() else {

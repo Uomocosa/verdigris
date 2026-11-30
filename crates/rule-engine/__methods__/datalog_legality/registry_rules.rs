@@ -21,6 +21,7 @@ pub fn registry_rules<E: Event>(
         || E::ID == events::Play::ID
         || E::ID == events::Cast::ID
         || E::ID == events::DeclareBlocker::ID
+        || E::ID == events::AssignCombatDamage::ID
     {
         for restriction in legality::DatalogLegality::restrictions_for::<E>() {
             let mut scratch = Vec::new();

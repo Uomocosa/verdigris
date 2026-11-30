@@ -67,3 +67,10 @@
 ### Heads-up for other branches
 
 - `Event::restrictions()` will be removed — use `legality::DatalogLegality::restrictions_for::<E>()`.
+- 510.1c only-blockers translates to Datalog: new `r510_1c_assign_combat_damage` served by
+  `restrictions_for::<AssignCombatDamage>()`; `blocking(Blocker, Attacker)` fact projected from
+  `cards::Blocking` via new `blocking_facts`; new `translate_points_to_subject` handles
+  `PointsTo<Controller>` (moved out of `translate_subject_condition`) and `PointsTo<Blocking>`;
+  `registry_base`/`registry_rules` translate AssignCombatDamage; the
+  `assign_combat_damage_restrictions_translate` ignore is gone and the test asserts lookup ==
+  vocabulary copy plus derived verdicts in a real combat.
