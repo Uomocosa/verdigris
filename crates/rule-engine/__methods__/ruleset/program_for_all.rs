@@ -6,19 +6,26 @@ use vocabulary::rules::traits::event::Event;
 
 pub fn program_for_all(ruleset: &legality::Ruleset) -> Option<Program> {
     let mut rules = Vec::new();
+    let mut next_hold: usize = 0;
     for event in [
         *events::Play::ID,
         *events::Cast::ID,
         *events::Attack::ID,
         *events::DeclareBlocker::ID,
     ] {
-        rules.extend(ruleset.base.get(event).cloned().unwrap_or_default());
+        let base = ruleset.base.get(event).cloned().unwrap_or_default();
+        let used: usize = base
+            .iter()
+            .filter_map(|rule| rule.head.rel.strip_prefix("holds_")?.parse::<usize>().ok())
+            .max()
+            .map_or(0, |used| used.saturating_add(1));
+        let end = next_hold.checked_add(used)?;
+        if end > legality::DatalogLegality::HOLDS_NAMES.len() {
+            return None;
+        }
+        rules.extend(legality::Ruleset::remap_fragment_rules(&base, next_hold));
+        next_hold = end;
     }
-    let mut next_hold: usize = rules
-        .iter()
-        .filter_map(|rule| rule.head.rel.strip_prefix("holds_")?.parse::<usize>().ok())
-        .max()
-        .map_or(0, |used| used.saturating_add(1));
     for fragments in ruleset.cards.values() {
         for fragment in fragments {
             let end = next_hold.checked_add(fragment.holds_used)?;

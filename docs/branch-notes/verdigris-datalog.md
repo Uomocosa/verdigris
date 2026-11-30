@@ -21,6 +21,8 @@
 - `d12f8d9e` — fixed the comparison to keep relation and tuple, not just the tuple.
 - `75550ce3` — first migrated rule: 508.1a attack restrictions are `Restriction`s translated to
   Datalog via `restrictions_for::<E>()`; the old `rules!` body stays as the `expected()` test oracle.
+- (pending) — `program_for_all` remaps each event's base rules with `remap_fragment_rules` from a
+  running offset, so every translated base owns its own `holds_N` range; card fragments chain after.
 
 ### Touched outside the home area
 

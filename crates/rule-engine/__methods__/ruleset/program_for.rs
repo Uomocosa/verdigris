@@ -30,8 +30,11 @@ pub fn program_for(ruleset: &legality::Ruleset, event: &'static str) -> Option<P
 
 #[cfg(test)]
 mod tests {
+    use crate::cards;
     use crate::events;
     use crate::legality;
+    use crate::rules;
+    use frogmyr::Atom;
     use frogmyr::Literal;
     use frogmyr::Rule;
     use frogmyr::Term;
@@ -135,5 +138,105 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn translated_bases_do_not_share_holds_names() {
+        let mut staged = legality::Ruleset::default();
+        let play_candidate = legality::DatalogLegality::candidate_for::<events::Play>();
+        let attack_candidate = legality::DatalogLegality::candidate_for::<events::Attack>();
+        let (play_card, play_holder) =
+            legality::DatalogLegality::event_refs::<events::Play>().unwrap();
+        let (attack_card, attack_holder) =
+            legality::DatalogLegality::event_refs::<events::Attack>().unwrap();
+        let mut play_base = Vec::new();
+        let mut play_next = 0;
+        let play_root = legality::DatalogLegality::translate_holds(
+            &legality::DatalogLegality::bind_legality_shape(&rules::has_priority(
+                events::Play::PLAYER,
+            )),
+            &play_card,
+            &play_holder,
+            legality::DatalogLegality::CARD_VAR,
+            &play_candidate.head,
+            &mut play_base,
+            &mut play_next,
+        )
+        .unwrap();
+        let mut attack_base = Vec::new();
+        let mut attack_next = 0;
+        let attack_root = legality::DatalogLegality::translate_holds(
+            &legality::DatalogLegality::bind_legality_shape(
+                &rules::has::<cards::Creature>().of(events::Attack::ATTACKER),
+            ),
+            &attack_card,
+            &attack_holder,
+            legality::DatalogLegality::CARD_VAR,
+            &attack_candidate.head,
+            &mut attack_base,
+            &mut attack_next,
+        )
+        .unwrap();
+        assert_eq!(*play_root.rel, "holds_0");
+        assert_eq!(*attack_root.rel, "holds_0");
+        assert_eq!(play_next, 1);
+        assert_eq!(attack_next, 1);
+        for (candidate, root, event, base) in [
+            (
+                &play_candidate,
+                play_root,
+                *events::Play::ID,
+                &mut play_base,
+            ),
+            (
+                &attack_candidate,
+                attack_root,
+                *events::Attack::ID,
+                &mut attack_base,
+            ),
+        ] {
+            base.push(Rule {
+                head: Atom {
+                    rel: legality::DatalogLegality::VIOLATES,
+                    terms: vec![
+                        Term::Val(Value::Sym(event)),
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Val(Value::Sym("probe")),
+                    ],
+                },
+                body: vec![Literal::Pos(candidate.head.clone()), Literal::Neg(root)],
+            });
+        }
+        staged.base.insert(*events::Play::ID, play_base);
+        staged.base.insert(*events::Attack::ID, attack_base);
+        staged.base.insert(*events::Cast::ID, Vec::new());
+        staged.base.insert(*events::DeclareBlocker::ID, Vec::new());
+        staged.base.insert(*events::BecomeTarget::ID, Vec::new());
+        staged.base.insert(*events::Discard::ID, Vec::new());
+        let combined = staged.program_for_all().unwrap();
+        for name in ["holds_0", "holds_1"] {
+            assert_eq!(
+                combined.rules.iter().filter(|rule| *rule.head.rel == name).count(),
+                1,
+                "{name} must occur once after per-event partitioning"
+            );
+        }
+        let mut referenced = std::collections::BTreeMap::new();
+        for rule in combined.rules.iter().filter(|rule| *rule.head.rel == "violates") {
+            let Term::Val(Value::Sym(event)) = &rule.head.terms[0] else {
+                continue;
+            };
+            let holds = rule.body.iter().find_map(|literal| match literal {
+                Literal::Neg(atom) if *atom.rel != "waived" => Some(*atom.rel),
+                _ => None,
+            });
+            referenced.insert(*event, holds);
+        }
+        assert_eq!(referenced.len(), 2);
+        assert_ne!(
+            referenced[*events::Play::ID],
+            referenced[*events::Attack::ID]
+        );
     }
 }
