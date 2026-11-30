@@ -6,11 +6,12 @@ use gpui::{
 
 use crate::views;
 
-pub fn full_tile(view: &views::CardView, image: Option<&Path>) -> AnyElement {
+pub fn full_tile(view: &views::CardView, image: Option<&Path>, corner_radius: f32) -> AnyElement {
     image.map_or_else(
         || {
             div()
                 .size_full()
+                .rounded(px(corner_radius))
                 .flex()
                 .flex_col()
                 .justify_between()
@@ -25,7 +26,13 @@ pub fn full_tile(view: &views::CardView, image: Option<&Path>) -> AnyElement {
                 )
                 .into_any_element()
         },
-        |path| img(path).object_fit(ObjectFit::Cover).size_full().into_any_element(),
+        |path| {
+            img(path)
+                .object_fit(ObjectFit::Cover)
+                .size_full()
+                .rounded(px(corner_radius))
+                .into_any_element()
+        },
     )
 }
 

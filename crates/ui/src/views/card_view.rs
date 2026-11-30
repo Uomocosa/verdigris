@@ -20,8 +20,8 @@ impl RenderOnce for CardView {
 
 #[atomic_delegates]
 impl CardView {
-    pub(crate) fn full_tile(&self, image: Option<&Path>) -> AnyElement {}
-    pub(crate) fn field_tile(&self, image: Option<&Path>) -> AnyElement {}
+    pub(crate) fn full_tile(&self, image: Option<&Path>, corner_radius: f32) -> AnyElement {}
+    pub(crate) fn field_tile(&self, image: Option<&Path>, corner_radius: f32) -> AnyElement {}
 }
 
 #[cfg(test)]

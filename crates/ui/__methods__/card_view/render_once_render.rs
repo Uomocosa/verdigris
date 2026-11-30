@@ -6,9 +6,9 @@ use gpui::{
 };
 
 use crate::views::{
-    CARD_ASPECT, CARD_BACK_TINT, CARD_BORDER, CREATURE_TINT, CardFace, CardView, FIELD_BORDER,
-    FIELD_TILE_HEIGHT, FIELD_TILE_WIDTH, HAND_CARD_HEIGHT, LAND_TINT, PILE_CARD_HEIGHT,
-    TAPPED_ART_DARKEN, TAPPED_CARD_OPACITY, TAPPED_CARD_TILE_OFFSET,
+    CARD_ASPECT, CARD_BACK_TINT, CARD_BORDER, CARD_CORNER_RATIO, CREATURE_TINT, CardFace, CardView,
+    FIELD_BORDER, FIELD_TILE_HEIGHT, FIELD_TILE_RADIUS, FIELD_TILE_WIDTH, HAND_CARD_HEIGHT,
+    LAND_TINT, PILE_CARD_HEIGHT, TAPPED_ART_DARKEN, TAPPED_CARD_OPACITY, TAPPED_CARD_TILE_OFFSET,
 };
 
 const CARD_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/");
@@ -25,6 +25,10 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         CardFace::Field => (FIELD_TILE_WIDTH, FIELD_TILE_HEIGHT),
         CardFace::Back => (PILE_CARD_HEIGHT * CARD_ASPECT, PILE_CARD_HEIGHT),
     };
+    let corner_radius = match view.face {
+        CardFace::Full | CardFace::Back => width * CARD_CORNER_RATIO,
+        CardFace::Field => FIELD_TILE_RADIUS,
+    };
     let snake_name = view.card.name.to_lowercase().replace(' ', "_");
     let image_path = view
         .face
@@ -32,9 +36,11 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         .map(|suffix| PathBuf::from(format!("{CARD_ASSET_DIR}{snake_name}{suffix}")));
     let image = image_path.as_ref().filter(|path| path.exists()).map(PathBuf::as_path);
     let content = match view.face {
-        CardFace::Full => view.full_tile(image),
-        CardFace::Field => view.field_tile(image),
-        CardFace::Back => div().size_full().bg(rgb(CARD_BACK_TINT)).into_any_element(),
+        CardFace::Full => view.full_tile(image, corner_radius),
+        CardFace::Field => view.field_tile(image, corner_radius),
+        CardFace::Back => {
+            div().size_full().rounded(px(corner_radius)).bg(rgb(CARD_BACK_TINT)).into_any_element()
+        }
     };
 
     let mut tile = div()
@@ -42,7 +48,7 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         .h(px(height))
         .flex()
         .flex_col()
-        .rounded(px(8.0))
+        .rounded(px(corner_radius))
         .overflow_hidden()
         .relative()
         .bg(tint)
@@ -66,12 +72,14 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
                 .h(px((width - height).mul_add(tap_progress, height)))
                 .ml(px(TAPPED_CARD_TILE_OFFSET * tap_progress))
                 .opacity((1.0 - TAPPED_CARD_OPACITY).mul_add(-tap_progress, 1.0))
-                .child(div().absolute().inset_0().bg(hsla(
-                    0.0,
-                    0.0,
-                    0.0,
-                    TAPPED_ART_DARKEN * tap_progress,
-                )))
+                .child(
+                    div().absolute().inset_0().rounded(px(corner_radius)).bg(hsla(
+                        0.0,
+                        0.0,
+                        0.0,
+                        TAPPED_ART_DARKEN * tap_progress,
+                    )),
+                )
         },
     )
 }

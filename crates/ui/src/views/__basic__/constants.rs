@@ -1,6 +1,11 @@
 /// Aspect ratio of a printed Magic card: 63:88.
 pub const CARD_ASPECT: f32 = 63.0 / 88.0;
 
+/// Corner radius of a printed Magic card as a fraction of its width: a card is 63 x 88 mm
+/// and its corners are cut at a 3 mm radius (1/8 in, the print-shop standard; the MTG Wiki
+/// also cites 2.5 mm, but we use 3 mm).
+pub const CARD_CORNER_RATIO: f32 = 3.0 / 63.0;
+
 /// Height of a full card in a hand.
 pub const HAND_CARD_HEIGHT: f32 = 168.0;
 
@@ -12,6 +17,9 @@ pub const FIELD_ART_WIDTH: f32 = 84.0;
 
 /// Height of the artwork on a battlefield card.
 pub const FIELD_ART_HEIGHT: f32 = 62.0;
+
+/// Corner radius of a battlefield field tile, which is not card-shaped.
+pub const FIELD_TILE_RADIUS: f32 = 4.0;
 
 /// Height of the title strip on a battlefield card.
 pub const FIELD_TITLE_HEIGHT: f32 = 18.0;
