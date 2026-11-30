@@ -89,7 +89,7 @@ mod tests {
         let cast_card = rules::ArgRef::Arg(events::Cast::SPELL);
         let cast_holder = rules::ArgRef::Arg(events::Cast::CASTER);
         let cast_candidate = legality::DatalogLegality::candidate_for::<events::Cast>().head;
-        for restriction in events::Cast::restrictions() {
+        for restriction in legality::DatalogLegality::restrictions_for::<events::Cast>() {
             assert!(
                 translatable_restriction(
                     &cast,

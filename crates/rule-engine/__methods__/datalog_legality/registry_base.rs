@@ -11,9 +11,7 @@ use crate::legality_rules;
 
 pub fn registry_base<E: Event>() -> Vec<Rule> {
     let mut rules = Vec::new();
-    if E::ID == events::Cast::ID {
-        rules.extend(legality_rules::r601_2a_cast::r601_2a_cast());
-    } else if E::ID == events::Attack::ID || E::ID == events::Play::ID {
+    if E::ID == events::Attack::ID || E::ID == events::Play::ID || E::ID == events::Cast::ID {
         let candidate = legality::DatalogLegality::candidate_for::<E>();
         let Some((card, holder)) = legality::DatalogLegality::event_refs::<E>() else {
             return rules;
@@ -94,6 +92,14 @@ mod tests {
                 .count(),
             4,
             "one translated violates rule per Attack restriction"
+        );
+        assert_eq!(
+            registry_base::<events::Cast>()
+                .iter()
+                .filter(|rule| *rule.head.rel == "violates")
+                .count(),
+            5,
+            "one translated violates rule per Cast restriction"
         );
         let become_target = registry_base::<events::BecomeTarget>();
         assert_eq!(

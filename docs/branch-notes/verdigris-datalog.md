@@ -30,6 +30,11 @@
   returns 305.1 + 305.3 + 305.2 in vocabulary order, `registry_base`/`registry_rules` translate them
   instead of extending the hand-written files, and each file keeps its old `rules![...]` body as an
   `expected()` test oracle compared with `compare_rule_sets`.
+- 601.2a cast restrictions are `Restriction`s translated to Datalog: `restrictions_for::<Cast>()`
+  returns the 5 vocabulary restrictions (TIMING is one compound restriction where the hand-written
+  file had three violates rules), `registry_base`/`registry_rules` translate them instead of
+  extending the hand-written file, and the old `rules![...]` body stays as the `expected()` test
+  oracle proved equivalent by 11 tests in the file's own test module.
 
 ### Touched outside the home area
 

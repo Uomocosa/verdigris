@@ -17,7 +17,7 @@ pub fn registry_rules<E: Event>(
     program_rules: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<bool, legality::TranslationError> {
-    if E::ID == events::Attack::ID || E::ID == events::Play::ID {
+    if E::ID == events::Attack::ID || E::ID == events::Play::ID || E::ID == events::Cast::ID {
         for restriction in legality::DatalogLegality::restrictions_for::<E>() {
             let mut scratch = Vec::new();
             let mut scratch_next = *next_hold;

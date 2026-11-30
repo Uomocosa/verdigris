@@ -213,6 +213,7 @@ mod tests {
     fn test_usage_cast() {
         let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
         let [spell] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        game.tick();
         game.read_rules(|answers, _legal| {
             let event = events::Cast {
                 spell: *spell,
@@ -220,15 +221,38 @@ mod tests {
             };
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
-                events::Cast::restrictions().len(),
+                legality::DatalogLegality::restrictions_for::<events::Cast>().len(),
                 5,
                 "Cast gained a restriction; the program must cover it"
             );
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
-                8,
-                "one violates rule per restriction plus the card-side veto; timing needs three"
+                6,
+                "one violates rule per restriction plus the card-side veto"
+            );
+            let viewer = players::PlayerId(*p1);
+            let facts = legality::DatalogLegality::project_facts(answers, viewer);
+            let derived = program.evaluate(&facts).unwrap();
+            let not_a_land = vec![
+                Value::Sym(*events::Cast::ID),
+                Value::Entity(spell.to_bits()),
+                Value::Entity(p1.to_bits()),
+                Value::Sym(events::cast::NOT_A_LAND.card),
+            ];
+            assert!(
+                derived.contains(&legality::DatalogLegality::VIOLATES, &not_a_land),
+                "a land cannot be cast as a spell"
+            );
+            let timing = vec![
+                Value::Sym(*events::Cast::ID),
+                Value::Entity(spell.to_bits()),
+                Value::Entity(p1.to_bits()),
+                Value::Sym(events::cast::TIMING.card),
+            ];
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &timing),
+                "timing is about instants versus sorceries, not about lands"
             );
         })
         .unwrap();
