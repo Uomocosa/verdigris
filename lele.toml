@@ -5,6 +5,7 @@
 # or exemption.
 
 [lele.project]
+e2e_test_dirs = ["crates/parser/tests"]
 
 [[lele.project.boundary]]
 name       = "rule-engine is headless"
@@ -105,6 +106,10 @@ replaced_by = "rule_tests"
 [[lele.rules.lint.test_usage.exempt]]
 path = "crates/rule-engine/src/testing/__fixtures__/cards"
 reason = "A test card is only its printed definition; a test_usage would repeat it. The registry test walks every fixture card and the rule tests use them."
+
+[[lele.rules.lint.test_usage.exempt]]
+path = "crates/vocabulary/src/testing/__fixtures__/cards"
+reason = "A test card is only its printed definition; a test_usage would repeat it. The registry test walks every reference card and the parser tests use them."
 
 # LELECORE007 · locked · A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value…
 [lele.rules.lint.test_usage_shape]

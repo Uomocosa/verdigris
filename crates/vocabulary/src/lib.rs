@@ -25,6 +25,10 @@ pub use effects::{
     another_creature, any_target, creature, creature_spell, enchantment, instant_spell,
     nonblack_creature, noncreature_spell, spell,
 };
+pub use rules::PLAYER;
+
+#[cfg(feature = "testing")]
+pub mod testing;
 
 #[path = "../__methods__/mod.rs"]
 mod methods;
