@@ -1,3 +1,4 @@
+use crate::legality;
 use crate::rules;
 use vocabulary::rules::traits::event::Event;
 
@@ -17,7 +18,7 @@ pub fn illegal_reasons<E: Event>(answers: &rules::Rules, event: &E) -> Vec<rules
             _ => None,
         })
         .collect();
-    let mut reasons: Vec<rules::Why> = E::restrictions()
+    let mut reasons: Vec<rules::Why> = legality::DatalogLegality::restrictions_for::<E>()
         .into_iter()
         .chain(added)
         .filter(|restriction| !waived(restriction))

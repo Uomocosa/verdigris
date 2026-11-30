@@ -48,6 +48,11 @@
   longer merge with the shared `holds_0` and suppress card verdicts on one side only. The
   509.1a flying-BLOCKERS test asserts `compare_rule_sets(expected(), translated)` again, and the
   oracle's tests gain a both-sides-start-at-`holds_0` DeclareBlocker case.
+- All production readers of `Event::restrictions()` now read
+  `legality::DatalogLegality::restrictions_for::<E>()`: `legality`, `candidate_restriction_ids`,
+  `pair_facts_for`, `compile_card_waivers`, `pick_candidate_facts`, `compare_rule_sets`,
+  `registry_rules` (non-migrated arm), `illegal_reasons`, `rule_registry::engine` (34 concrete +
+  4 fakes), and the `rule_registry` CR-number test (repoint only).
 
 ### Touched outside the home area
 

@@ -23,7 +23,7 @@ pub fn compare_rule_sets<E: Event>(
     };
     let mut shared = vec![candidate.clone()];
     let mut next_hold = 0;
-    for restriction in E::restrictions() {
+    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
         if !restriction.unwaivable {
             legality::DatalogLegality::waiver_rules(
                 answers,

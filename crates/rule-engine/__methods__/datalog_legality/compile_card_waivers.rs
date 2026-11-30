@@ -19,7 +19,7 @@ pub fn compile_card_waivers<E: Event>(
     next_hold: &mut usize,
     inputs: &mut Vec<(rules::Target, rules::Change)>,
 ) -> Result<(), legality::TranslationError> {
-    for id in E::restrictions()
+    for id in legality::DatalogLegality::restrictions_for::<E>()
         .iter()
         .filter(|restriction| !restriction.unwaivable)
         .map(|restriction| restriction.id)

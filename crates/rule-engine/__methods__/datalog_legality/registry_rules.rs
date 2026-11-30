@@ -79,7 +79,7 @@ pub fn registry_rules<E: Event>(
         return Ok(false);
     }
     program_rules.extend(base);
-    for restriction in E::restrictions() {
+    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
         if !restriction.unwaivable {
             legality::DatalogLegality::waiver_rules(
                 answers,
