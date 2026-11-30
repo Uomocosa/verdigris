@@ -21,7 +21,7 @@ pub const CANT_BE_BLOCKED_WITHOUT_SHADOW: rules::RestrictionId =
 pub const CANT_BLOCK_WITHOUT_SHADOW: rules::RestrictionId =
     rules::RestrictionId::rule("702.28b/attackers");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![
         effects::Modification::Rule(rules::RuleChange {
             target: rules::Target::event::<events::DeclareBlocker>(),
@@ -53,10 +53,10 @@ mod tests {
         assert_eq!(super::r702_28a_r702_28b_r702_28c_shadow().id, super::ID);
         assert_eq!(
             super::r702_28a_r702_28b_r702_28c_shadow().abilities(),
-            super::abilities()
+            super::abilities(&super::r702_28a_r702_28b_r702_28c_shadow())
         );
         assert_eq!(
-            super::abilities(),
+            super::abilities(&super::r702_28a_r702_28b_r702_28c_shadow()),
             vec![
                 effects::Modification::Rule(rules::RuleChange {
                     target: rules::Target::event::<events::DeclareBlocker>(),

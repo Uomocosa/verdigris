@@ -20,7 +20,7 @@ pub fn r702_4b_double_strike() -> keywords::Keyword {
 
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.4/double-strike");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![
         effects::Modification::Rule(rules::RuleChange {
             target: rules::Target::Definition(FIRST_COMBAT_DAMAGE_STEP),
@@ -46,7 +46,7 @@ mod tests {
         assert_eq!(super::r702_4b_double_strike().id, super::ID);
         assert_eq!(
             super::r702_4b_double_strike().abilities(),
-            super::abilities()
+            super::abilities(&super::r702_4b_double_strike())
         );
     }
 }

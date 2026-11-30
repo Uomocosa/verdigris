@@ -22,7 +22,8 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let keyword = keywords::Keyword::from_plain(keywords::KeywordId("test/flying"), Vec::new);
+        let keyword =
+            keywords::Keyword::from_plain(keywords::KeywordId("test/flying"), |_| Vec::new());
         let ability = lose(&statics::all(creature()), keyword.clone());
         assert_eq!(ability.filter, creature());
         assert_eq!(

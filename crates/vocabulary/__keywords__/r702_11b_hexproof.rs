@@ -14,7 +14,7 @@ pub fn r702_11b_hexproof() -> keywords::Keyword {
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.11/hexproof");
 pub const CANT_BE_TARGETED: rules::RestrictionId = rules::RestrictionId::rule("702.11b/hexproof");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::event::<events::BecomeTarget>(),
         change: rules::Change::Restrict {
@@ -39,9 +39,12 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(super::r702_11b_hexproof().id, super::ID);
-        assert_eq!(super::r702_11b_hexproof().abilities(), super::abilities());
         assert_eq!(
-            super::abilities(),
+            super::r702_11b_hexproof().abilities(),
+            super::abilities(&super::r702_11b_hexproof())
+        );
+        assert_eq!(
+            super::abilities(&super::r702_11b_hexproof()),
             vec![effects::Modification::Rule(rules::RuleChange {
                 target: rules::Target::event::<events::BecomeTarget>(),
                 change: rules::Change::Restrict {

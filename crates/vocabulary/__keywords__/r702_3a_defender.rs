@@ -12,7 +12,7 @@ pub fn r702_3a_defender() -> keywords::Keyword {
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.3/defender");
 pub const CANT_ATTACK: rules::RestrictionId = rules::RestrictionId::rule("702.3b/defender");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::event::<events::Attack>(),
         change: rules::Change::Restrict {
@@ -31,9 +31,12 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(super::r702_3a_defender().id, super::ID);
-        assert_eq!(super::r702_3a_defender().abilities(), super::abilities());
         assert_eq!(
-            super::abilities(),
+            super::r702_3a_defender().abilities(),
+            super::abilities(&super::r702_3a_defender())
+        );
+        assert_eq!(
+            super::abilities(&super::r702_3a_defender()),
             vec![effects::Modification::Rule(rules::RuleChange {
                 target: rules::Target::event::<events::Attack>(),
                 change: rules::Change::Restrict {

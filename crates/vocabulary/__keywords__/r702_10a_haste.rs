@@ -11,7 +11,7 @@ pub fn r702_10a_haste() -> keywords::Keyword {
 
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.10/haste");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Restriction(events::attack::SUMMONING_SICK),
         change: rules::Change::AsThough {
@@ -29,9 +29,12 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(super::r702_10a_haste().id, super::ID);
-        assert_eq!(super::r702_10a_haste().abilities(), super::abilities());
         assert_eq!(
-            super::abilities(),
+            super::r702_10a_haste().abilities(),
+            super::abilities(&super::r702_10a_haste())
+        );
+        assert_eq!(
+            super::abilities(&super::r702_10a_haste()),
             vec![effects::Modification::Rule(rules::RuleChange {
                 target: rules::Target::Restriction(events::attack::SUMMONING_SICK),
                 change: rules::Change::AsThough {

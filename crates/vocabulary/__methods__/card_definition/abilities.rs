@@ -24,7 +24,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let vigilant =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), Vec::new);
+            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), |_| Vec::new());
         let triggered = abilities::whenever(another_creature().enters(), YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",

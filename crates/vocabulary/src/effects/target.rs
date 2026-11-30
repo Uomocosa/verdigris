@@ -115,7 +115,7 @@ mod tests {
         );
         let granted = effects::target(1, creature()).gain(keywords::Keyword::from_plain(
             keywords::KeywordId("test/hexproof"),
-            Vec::new,
+            |_| Vec::new(),
         ));
         assert_eq!(
             granted.target,

@@ -24,7 +24,7 @@ pub fn r702_80a_r702_80b_wither() -> keywords::Keyword {
 
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.80/wither");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Result(DAMAGE_MARKED),
         change: rules::Change::Instead {
@@ -46,7 +46,7 @@ mod tests {
         assert_eq!(super::r702_80a_r702_80b_wither().id, super::ID);
         assert_eq!(
             super::r702_80a_r702_80b_wither().abilities(),
-            super::abilities()
+            super::abilities(&super::r702_80a_r702_80b_wither())
         );
     }
 }

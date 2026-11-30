@@ -159,7 +159,9 @@ mod tests {
         assert_eq!(bears.type_line.types, vec![cards::CardType::Creature]);
         assert_eq!(bears.colors(), vec![cards::Color::Green]);
         let indestructible =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/indestructible"), Vec::new);
+            keywords::Keyword::from_plain(keywords::KeywordId("test/indestructible"), |_| {
+                Vec::new()
+            });
         let myr = cards::artifact_creature(
             "Darksteel Myr",
             cards::Cost {
@@ -184,7 +186,7 @@ mod tests {
     #[test]
     fn card_macro_lists_one_ability_per_line() {
         let vigilant =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), Vec::new);
+            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), |_| Vec::new());
         let definition = cards::creature(
             "Grizzly Bears",
             cards::Cost {

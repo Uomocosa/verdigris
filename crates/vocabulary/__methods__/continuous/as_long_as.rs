@@ -25,7 +25,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let keyword =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), Vec::new);
+            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), |_| Vec::new());
         let ability = as_long_as(
             statics::all(effects::Filter::card_type(cards::CardType::Creature)).gain(keyword),
             rules::life().of(YOU).is(rules::Value(30).or_more()),

@@ -26,7 +26,7 @@ pub fn r702_19b_r702_19d_trample() -> keywords::Keyword {
 
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.19/trample");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Restriction(events::assign_combat_damage::ONLY_BLOCKERS),
         change: rules::Change::Allow {
@@ -43,7 +43,7 @@ mod tests {
         assert_eq!(super::r702_19b_r702_19d_trample().id, super::ID);
         assert_eq!(
             super::r702_19b_r702_19d_trample().abilities(),
-            super::abilities()
+            super::abilities(&super::r702_19b_r702_19d_trample())
         );
     }
 }

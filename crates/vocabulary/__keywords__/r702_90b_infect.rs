@@ -26,7 +26,7 @@ pub fn r702_90b_infect() -> keywords::Keyword {
 
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.90/infect");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![
         effects::Modification::Rule(rules::RuleChange {
             target: rules::Target::Result(LOSES_LIFE),
@@ -60,6 +60,9 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(super::r702_90b_infect().id, super::ID);
-        assert_eq!(super::r702_90b_infect().abilities(), super::abilities());
+        assert_eq!(
+            super::r702_90b_infect().abilities(),
+            super::abilities(&super::r702_90b_infect())
+        );
     }
 }

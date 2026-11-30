@@ -12,7 +12,7 @@ pub fn r702_20a_vigilance() -> keywords::Keyword {
 
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.20/vigilance");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::event::<events::Tap>(),
         change: rules::Change::Skip {
@@ -31,9 +31,12 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(super::r702_20a_vigilance().id, super::ID);
-        assert_eq!(super::r702_20a_vigilance().abilities(), super::abilities());
         assert_eq!(
-            super::abilities(),
+            super::r702_20a_vigilance().abilities(),
+            super::abilities(&super::r702_20a_vigilance())
+        );
+        assert_eq!(
+            super::abilities(&super::r702_20a_vigilance()),
             vec![effects::Modification::Rule(rules::RuleChange {
                 target: rules::Target::event::<events::Tap>(),
                 change: rules::Change::Skip {

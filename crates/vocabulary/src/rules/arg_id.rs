@@ -52,7 +52,7 @@ mod tests {
         assert_eq!(
             id.has(keywords::Keyword::from_plain(
                 keywords::KeywordId("702.9/flying"),
-                Vec::new,
+                |_| Vec::new(),
             )),
             rules::has_keyword(keywords::KeywordId("702.9/flying")).of(id)
         );

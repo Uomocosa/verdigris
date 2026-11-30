@@ -25,7 +25,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let vigilant =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), Vec::new);
+            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), |_| Vec::new());
         let continuous = statics::all(creature()).gain(vigilant);
         let definition = cards::creature(
             "Grizzly Bears",

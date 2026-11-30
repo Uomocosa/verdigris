@@ -14,7 +14,7 @@ pub fn r702_8a_r702_8b_flash() -> keywords::Keyword {
 
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.8/flash");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Restriction(events::cast::TIMING),
         change: rules::Change::AsThough {
@@ -34,10 +34,10 @@ mod tests {
         assert_eq!(super::r702_8a_r702_8b_flash().id, super::ID);
         assert_eq!(
             super::r702_8a_r702_8b_flash().abilities(),
-            super::abilities()
+            super::abilities(&super::r702_8a_r702_8b_flash())
         );
         assert_eq!(
-            super::abilities(),
+            super::abilities(&super::r702_8a_r702_8b_flash()),
             vec![effects::Modification::Rule(rules::RuleChange {
                 target: rules::Target::Restriction(events::cast::TIMING),
                 change: rules::Change::AsThough {

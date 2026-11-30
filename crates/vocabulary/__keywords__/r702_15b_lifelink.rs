@@ -19,7 +19,7 @@ pub fn r702_15b_lifelink() -> keywords::Keyword {
 
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.15/lifelink");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::event::<events::DealDamage>(),
         change: rules::Change::Hook {
@@ -38,6 +38,9 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(super::r702_15b_lifelink().id, super::ID);
-        assert_eq!(super::r702_15b_lifelink().abilities(), super::abilities());
+        assert_eq!(
+            super::r702_15b_lifelink().abilities(),
+            super::abilities(&super::r702_15b_lifelink())
+        );
     }
 }

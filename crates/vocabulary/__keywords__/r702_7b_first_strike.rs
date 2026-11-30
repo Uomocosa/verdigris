@@ -20,7 +20,7 @@ pub fn r702_7b_first_strike() -> keywords::Keyword {
 
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.7/first-strike");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Definition(FIRST_COMBAT_DAMAGE_STEP),
         change: rules::Change::Allow {
@@ -37,7 +37,7 @@ mod tests {
         assert_eq!(super::r702_7b_first_strike().id, super::ID);
         assert_eq!(
             super::r702_7b_first_strike().abilities(),
-            super::abilities()
+            super::abilities(&super::r702_7b_first_strike())
         );
     }
 }

@@ -10,19 +10,19 @@ use crate::keywords::traits::keyword_params::KeywordParams;
 pub struct Keyword {
     pub id: keywords::KeywordId,
     pub(crate) params: Arc<dyn KeywordParams>,
-    pub(crate) grants: Arc<dyn Fn() -> Vec<effects::Modification> + Send + Sync>,
+    pub(crate) abilities: fn(&Self) -> Vec<effects::Modification>,
 }
 
 impl Keyword {
     #[must_use]
     pub fn from_plain(
         id: keywords::KeywordId,
-        abilities: fn() -> Vec<effects::Modification>,
+        abilities: fn(&Self) -> Vec<effects::Modification>,
     ) -> Self {
         Self {
             id,
             params: Arc::new(()),
-            grants: Arc::new(abilities),
+            abilities,
         }
     }
 
@@ -30,15 +30,15 @@ impl Keyword {
     pub fn from_params<P>(
         id: keywords::KeywordId,
         params: P,
-        abilities: fn(&P) -> Vec<effects::Modification>,
+        abilities: fn(&Self) -> Vec<effects::Modification>,
     ) -> Self
     where
         P: KeywordParams + Clone,
     {
         Self {
             id,
-            params: Arc::new(params.clone()),
-            grants: Arc::new(move || abilities(&params)),
+            params: Arc::new(params),
+            abilities,
         }
     }
 }
@@ -65,7 +65,7 @@ impl std::fmt::Debug for Keyword {
 #[rustfmt::skip]
 impl Keyword {
     #[must_use]
-    pub fn abilities(&self) -> Vec<effects::Modification> { (self.grants)() }
+    pub fn abilities(&self) -> Vec<effects::Modification> { (self.abilities)(self) }
 
     #[must_use]
     pub fn params<P: 'static>(&self) -> Option<&P> { self.params.as_any().downcast_ref::<P>() }
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let plain = Keyword::from_plain(keywords::KeywordId("test/plain"), Vec::new);
+        let plain = Keyword::from_plain(keywords::KeywordId("test/plain"), |_| Vec::new());
         assert_eq!(plain.id, keywords::KeywordId("test/plain"));
         assert_eq!(plain.abilities(), Vec::new());
         assert_eq!(plain.params::<()>(), Some(&()));

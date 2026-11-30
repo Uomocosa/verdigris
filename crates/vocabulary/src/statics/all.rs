@@ -116,7 +116,8 @@ mod tests {
     #[test]
     fn test_usage() {
         let filter = effects::Filter::card_type(cards::CardType::Creature);
-        let keyword = keywords::Keyword::from_plain(keywords::KeywordId("test/stub"), Vec::new);
+        let keyword =
+            keywords::Keyword::from_plain(keywords::KeywordId("test/stub"), |_| Vec::new());
         let builder = statics::all(filter.clone());
         assert_eq!(*builder, filter);
         let ability = builder.gain(keyword.clone());
@@ -128,7 +129,7 @@ mod tests {
         let conditional = statics::all(filter)
             .gain(keywords::Keyword::from_plain(
                 keywords::KeywordId("test/other"),
-                Vec::new,
+                |_| Vec::new(),
             ))
             .as_long_as(rules::Condition::True);
         assert_eq!(conditional.as_long_as, Some(rules::Condition::True));

@@ -65,7 +65,7 @@ mod tests {
         assert_eq!(
             This.blocks_a_creature_with(keywords::Keyword::from_plain(
                 keywords::KeywordId("702.9/flying"),
-                Vec::new,
+                |_| Vec::new(),
             )),
             abilities::TriggerEvent::BlocksACreatureWith(effects::Filter::has_keyword(
                 keywords::KeywordId("702.9/flying")

@@ -15,7 +15,7 @@ pub fn r702_9b_flying() -> keywords::Keyword {
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.9/flying");
 pub const BLOCKERS: rules::RestrictionId = rules::RestrictionId::rule("702.9b/blockers");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::event::<events::DeclareBlocker>(),
         change: rules::Change::Restrict {
@@ -39,9 +39,12 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(super::r702_9b_flying().id, super::ID);
-        assert_eq!(super::r702_9b_flying().abilities(), super::abilities());
         assert_eq!(
-            super::abilities(),
+            super::r702_9b_flying().abilities(),
+            super::abilities(&super::r702_9b_flying())
+        );
+        assert_eq!(
+            super::abilities(&super::r702_9b_flying()),
             vec![effects::Modification::Rule(rules::RuleChange {
                 target: rules::Target::event::<events::DeclareBlocker>(),
                 change: rules::Change::Restrict {

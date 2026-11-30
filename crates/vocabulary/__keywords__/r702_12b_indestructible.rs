@@ -15,7 +15,7 @@ pub const ID: keywords::KeywordId = keywords::KeywordId("702.12/indestructible")
 pub const CANT_BE_DESTROYED: rules::RestrictionId =
     rules::RestrictionId::rule("702.12b/indestructible");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::event::<events::Destroy>(),
         change: rules::Change::Restrict {
@@ -32,7 +32,7 @@ mod tests {
         assert_eq!(super::r702_12b_indestructible().id, super::ID);
         assert_eq!(
             super::r702_12b_indestructible().abilities(),
-            super::abilities()
+            super::abilities(&super::r702_12b_indestructible())
         );
     }
 }

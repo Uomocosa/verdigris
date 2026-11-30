@@ -23,7 +23,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let keyword =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), Vec::new);
+            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), |_| Vec::new());
         let ability = gain(&statics::all(creature()), keyword.clone());
         assert_eq!(ability.filter, creature());
         assert_eq!(

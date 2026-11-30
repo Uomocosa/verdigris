@@ -30,7 +30,7 @@ mod tests {
     fn test_usage() {
         let filter = effects::Filter::card_type(cards::CardType::Creature);
         let vigilant =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), Vec::new);
+            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), |_| Vec::new());
         let ability = statics::all(filter.clone())
             .gain(vigilant.clone())
             .as_long_as(rules::life().of(YOU).is(rules::Value(30).or_more()));

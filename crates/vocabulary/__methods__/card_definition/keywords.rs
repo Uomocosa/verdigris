@@ -22,7 +22,8 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let flying = keywords::Keyword::from_plain(keywords::KeywordId("test/flying"), Vec::new);
+        let flying =
+            keywords::Keyword::from_plain(keywords::KeywordId("test/flying"), |_| Vec::new());
         let definition = cards::creature(
             "Grizzly Bears",
             cards::Cost {

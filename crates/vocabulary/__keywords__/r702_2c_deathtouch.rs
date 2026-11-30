@@ -14,7 +14,7 @@ pub fn r702_2c_deathtouch() -> keywords::Keyword {
 
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.2/deathtouch");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Definition(rules::LETHAL_DAMAGE),
         change: rules::Change::Allow {
@@ -29,6 +29,9 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(super::r702_2c_deathtouch().id, super::ID);
-        assert_eq!(super::r702_2c_deathtouch().abilities(), super::abilities());
+        assert_eq!(
+            super::r702_2c_deathtouch().abilities(),
+            super::abilities(&super::r702_2c_deathtouch())
+        );
     }
 }

@@ -16,7 +16,7 @@ pub fn r702_17b_reach() -> keywords::Keyword {
 
 pub const ID: keywords::KeywordId = keywords::KeywordId("702.17/reach");
 
-fn abilities() -> Vec<effects::Modification> {
+fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Restriction(keywords::flying::BLOCKERS),
         change: rules::Change::AsThough {
@@ -35,9 +35,12 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(super::r702_17b_reach().id, super::ID);
-        assert_eq!(super::r702_17b_reach().abilities(), super::abilities());
         assert_eq!(
-            super::abilities(),
+            super::r702_17b_reach().abilities(),
+            super::abilities(&super::r702_17b_reach())
+        );
+        assert_eq!(
+            super::abilities(&super::r702_17b_reach()),
             vec![effects::Modification::Rule(rules::RuleChange {
                 target: rules::Target::Restriction(keywords::flying::BLOCKERS),
                 change: rules::Change::AsThough {
