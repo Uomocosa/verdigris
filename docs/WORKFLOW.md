@@ -6,7 +6,7 @@ own clone under `/home/uomocosa/Syncthing/[R] Rust/` and has its own build cache
 
 Find your branch with `git branch --show-current` before you change anything.
 
-## Ownership
+## Home areas
 
 | Branch | Folder | Home area (guidance, not a limit) |
 |---|---|---|

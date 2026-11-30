@@ -8,8 +8,8 @@ The rules text lives in `docs/MagicCompRules-20250919.txt`.
 ## Parallel branches
 
 Several branches work on verdigris at once, one per domain, each in its own clone. Read
-`docs/WORKFLOW.md` before changing anything: it says which paths your branch
-(`git branch --show-current`) may write, and how legality bugs and merges to `main` work.
+`docs/WORKFLOW.md` before changing anything: it lists each branch's home area
+(`git branch --show-current`) and how merges to `main` work.
 Every commit-sized job appends to `docs/branch-notes/<branch>.md` (sections in `docs/branch-notes/README.md`).
 Crate folders may have their own `AGENTS.md` with extra rules for that crate.
 
