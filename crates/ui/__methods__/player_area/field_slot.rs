@@ -1,6 +1,9 @@
 use std::rc::Rc;
 
-use gpui::{AnyElement, App, ClickEvent, IntoElement, ParentElement, Styled, Window, div, px, rgb};
+use gpui::{
+    AnyElement, App, ClickEvent, InteractiveElement as _, IntoElement, ParentElement,
+    StatefulInteractiveElement as _, Styled, Window, div, px, rgb,
+};
 use verdigris_rule_engine::BATTLEFIELD;
 
 use crate::views::{
@@ -41,6 +44,10 @@ pub fn field_slot(
             CardFace::Field(tile_height)
         }
     };
+    let top_entity = match slot {
+        FieldSlot::Single(card) | FieldSlot::Group { top: card, .. } => card.entity,
+    };
+    let hover = area.on_hover.clone();
     let tile = match slot {
         FieldSlot::Single(card) => {
             debug_assert_ne!(card.visibility, CardVisibility::Hidden);
@@ -94,7 +101,22 @@ pub fn field_slot(
                 )
         }
     };
-    div().w(px(tile_width)).flex().flex_row().justify_center().child(tile).into_any_element()
+    div()
+        .w(px(tile_width))
+        .flex()
+        .flex_row()
+        .justify_center()
+        .id(("field-slot", top_entity.to_bits()))
+        .on_hover(
+            move |is_hovered: &bool, window: &mut Window, cx: &mut App| {
+                if let Some(report) = hover.as_ref() {
+                    let next = is_hovered.then_some(top_entity);
+                    report(&next, window, cx);
+                }
+            },
+        )
+        .child(tile)
+        .into_any_element()
 }
 
 #[cfg(test)]

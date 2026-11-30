@@ -62,15 +62,19 @@ pub fn fan_strip(view: &views::HandFan, cx: &Context<views::HandFan>) -> AnyElem
                 slot
             };
             let entity = card.entity;
+            let report = view.on_hover.clone();
             div()
                 .absolute()
                 .id(("hand-fan-card", bits))
-                .on_hover(
-                    cx.listener(move |fan: &mut views::HandFan, hovered: &bool, _, cx| {
+                .on_hover(cx.listener(
+                    move |fan: &mut views::HandFan, hovered: &bool, window, cx| {
                         fan.hovered = hovered.then_some(entity);
+                        if let Some(report) = report.as_ref() {
+                            report(&fan.hovered, window, cx);
+                        }
                         cx.notify();
-                    }),
-                )
+                    },
+                ))
                 .with_spring(
                     ("hand-fan-slot", bits),
                     SpringAnimation::new(FAN_SPRING).to(slot).from(spawn_from),

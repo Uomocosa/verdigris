@@ -15,6 +15,7 @@ pub struct CountStack {
     pub count: usize,
     pub top: Option<CardSnapshot>,
     pub card_height: f32,
+    pub on_hover: Option<views::HoverResolver>,
 }
 
 #[atomic_delegates]
@@ -25,6 +26,16 @@ impl RenderOnce for CountStack {
 #[atomic_delegates]
 impl CountStack {
     pub(crate) fn count_badge(&self) -> AnyElement {}
+
+    pub(crate) fn top_card_pile(
+        &self,
+        card: &CardSnapshot,
+        card_width: f32,
+        corner_radius: f32,
+        pad: f32,
+        underlayers: usize,
+    ) -> AnyElement {
+    }
 }
 
 impl CountStack {
@@ -67,6 +78,7 @@ mod tests {
                     count: 20,
                     top: None,
                     card_height: PILE_CARD_HEIGHT,
+                    on_hover: None,
                 }
                 .into_any_element()
             }),
@@ -82,6 +94,7 @@ mod tests {
                     count: 3,
                     top: Some(top),
                     card_height: PILE_CARD_HEIGHT,
+                    on_hover: None,
                 }
                 .into_any_element()
             }),
@@ -107,6 +120,7 @@ mod tests {
             count: 20,
             top: None,
             card_height: PILE_CARD_HEIGHT,
+            on_hover: None,
         };
         assert_eq!(stack.label, "Library");
         assert_eq!(stack.count, 20);

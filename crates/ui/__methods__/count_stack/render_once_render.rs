@@ -1,8 +1,8 @@
 use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px, rgb};
 
 use crate::views::{
-    CARD_ASPECT, CARD_BORDER, CARD_CORNER_RATIO, CardFace, CardView, CountStack, HandFan,
-    PILE_STACK_LARGE, PILE_STACK_MEDIUM, PILE_STACK_OFFSET, PILE_STACK_SMALL,
+    CARD_ASPECT, CARD_BORDER, CARD_CORNER_RATIO, CountStack, HandFan, PILE_STACK_LARGE,
+    PILE_STACK_MEDIUM, PILE_STACK_OFFSET, PILE_STACK_SMALL,
 };
 
 pub fn render_once_render(
@@ -23,37 +23,7 @@ pub fn render_once_render(
     };
     let pad = PILE_STACK_OFFSET * HandFan::scalar_count(underlayers);
     let pile = match view.top.clone() {
-        Some(card) => div()
-            .w(px(card_width + pad))
-            .h(px(view.card_height + pad))
-            .relative()
-            .children((0..underlayers).map(|index| {
-                let shift = PILE_STACK_OFFSET * HandFan::scalar_count(index);
-                div()
-                    .absolute()
-                    .left(px(shift))
-                    .top(px(shift))
-                    .w(px(card_width))
-                    .h(px(view.card_height))
-                    .rounded(px(corner_radius))
-                    .overflow_hidden()
-                    .child(CountStack::back_layer(corner_radius))
-            }))
-            .child(
-                div()
-                    .absolute()
-                    .left(px(pad))
-                    .top(px(pad))
-                    .w(px(card_width))
-                    .h(px(view.card_height))
-                    .child(CardView {
-                        card,
-                        face: CardFace::Pile(view.card_height),
-                        on_click: None,
-                    }),
-            )
-            .child(view.count_badge())
-            .into_any_element(),
+        Some(card) => view.top_card_pile(&card, card_width, corner_radius, pad, underlayers),
         None if view.count > 0 => div()
             .w(px(card_width + pad))
             .h(px(view.card_height + pad))

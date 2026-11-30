@@ -18,6 +18,8 @@ pub struct PlayerArea {
     pub hand: Vec<CardSnapshot>,
     pub is_opponent: bool,
     pub on_card_click: Option<views::CardClickResolver>,
+    pub on_hover: Option<views::HoverResolver>,
+    pub tile_scale: f32,
 }
 
 #[atomic_delegates]
@@ -40,12 +42,14 @@ impl PlayerArea {
     ) -> f32 {
     }
 
-    pub(crate) fn battlefield_rows(
+    pub(crate) fn battlefield_rows(&self, layout: &layout::BoardLayout) -> Vec<gpui::AnyElement> {}
+
+    pub(crate) fn field_grid_extent(&self, layout: &layout::BoardLayout) -> (usize, usize) {}
+
+    pub(crate) fn shown_field_rows(
         &self,
         layout: &layout::BoardLayout,
-        available_width: f32,
-        available_height: f32,
-    ) -> Vec<gpui::AnyElement> {
+    ) -> Vec<Vec<layout::FieldSlot>> {
     }
 
     pub(crate) fn field_slot(
@@ -96,6 +100,8 @@ mod tests {
                         hand: snapshot.hand.clone(),
                         is_opponent: false,
                         on_card_click: None,
+                        on_hover: None,
+                        tile_scale: 1.0,
                     },
                     PlayerAreaPreviewState::DamagedSeatWithTappedCreature => PlayerArea {
                         player: snapshot.id,
@@ -108,6 +114,8 @@ mod tests {
                         hand: snapshot.hand.clone(),
                         is_opponent: true,
                         on_card_click: None,
+                        on_hover: None,
+                        tile_scale: 1.0,
                     },
                 };
                 area.into_any_element()
@@ -134,6 +142,8 @@ mod tests {
             hand: snapshot.hand,
             is_opponent: false,
             on_card_click: None,
+            on_hover: None,
+            tile_scale: 1.0,
         };
         assert_eq!(view.label, "Player 1");
         assert_eq!(view.life, 20);

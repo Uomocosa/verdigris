@@ -7,9 +7,7 @@ use crate::views::{HandFan, PlayerArea};
 pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let viewport = window.viewport_size();
     let layout = BoardLayout::from_viewport(f32::from(viewport.width), f32::from(viewport.height));
-    let available = (f32::from(viewport.width) - 64.0).max(1.0);
-    let rows_available = view.rows_available_height(&layout, f32::from(viewport.height));
-    let rows = view.battlefield_rows(&layout, available, rows_available);
+    let rows = view.battlefield_rows(&layout);
     let hidden_hand = if view.is_opponent {
         view.hidden_hand_strip()
     } else {
@@ -22,6 +20,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
         hand,
         is_opponent,
         on_card_click,
+        on_hover,
         ..
     } = view;
     if is_opponent {
@@ -47,6 +46,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
             .into_any_element()
     } else {
         let resolver = on_card_click.clone();
+        let hover = on_hover.clone();
         let hand_fan =
             window.use_keyed_state(("hand-fan", player.to_bits()), cx, move |_, _| HandFan {
                 cards: Vec::new(),
@@ -54,6 +54,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
                 player,
                 on_card_click: resolver,
                 hovered: None,
+                on_hover: hover,
                 entering: Vec::new(),
                 visible_max: layout.hand_visible_max,
                 fan_width: layout.fan_width,
@@ -61,6 +62,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
         hand_fan.update(cx, |fan, cx| {
             fan.player = player;
             fan.on_card_click = on_card_click;
+            fan.on_hover = on_hover;
             fan.visible_max = layout.hand_visible_max;
             if fan.cards != hand {
                 fan.retarget(hand);

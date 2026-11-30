@@ -88,3 +88,9 @@ pub const LIFE_BADGE_BACKGROUND: u32 = 0x003a_3a4a;
 
 /// Background of a library or graveyard stack.
 pub const STACK_BACKGROUND: u32 = 0x0028_2828;
+
+/// Border of a card with a legal click action for the acting player.
+pub const PLAYABLE_GLOW: u32 = 0x00d4_af37;
+
+/// Height of the enlarged card in the hover inspect panel (twice a hand card).
+pub const INSPECT_CARD_HEIGHT: f32 = 336.0;

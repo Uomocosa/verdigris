@@ -56,6 +56,11 @@ impl PreviewHandFan {
         OFFSET.with(|stored| stored.set(0));
     }
 
+    pub fn reset_hover() {
+        COUNT.with(|stored| stored.set(7));
+        OFFSET.with(|stored| stored.set(0));
+    }
+
     pub fn apply_scroll(window: &mut Window, _cx: &mut App) {
         OFFSET.with(|stored| stored.set(5));
         window.refresh();
@@ -90,6 +95,9 @@ mod tests {
         assert_eq!(PreviewHandFan::offset(), 0);
         PreviewHandFan::reset_draw();
         assert_eq!(PreviewHandFan::count(), 6);
+        assert_eq!(PreviewHandFan::offset(), 0);
+        PreviewHandFan::reset_hover();
+        assert_eq!(PreviewHandFan::count(), 7);
         assert_eq!(PreviewHandFan::offset(), 0);
     }
 }

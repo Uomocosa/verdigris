@@ -25,6 +25,7 @@ pub fn hand_fan_for_preview(count: usize) -> views::HandFan {
         offset: 0,
         player: Entity::PLACEHOLDER,
         on_card_click: None,
+        on_hover: None,
         hovered: None,
         entering: Vec::new(),
         visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,

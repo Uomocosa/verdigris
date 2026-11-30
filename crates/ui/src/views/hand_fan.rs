@@ -13,6 +13,7 @@ pub struct HandFan {
     pub player: Entity,
     pub on_card_click: Option<views::CardClickResolver>,
     pub hovered: Option<Entity>,
+    pub on_hover: Option<views::HoverResolver>,
     pub entering: Vec<Entity>,
     pub visible_max: usize,
     pub fan_width: f32,
@@ -117,6 +118,7 @@ mod tests {
                     offset: 0,
                     player: Entity::PLACEHOLDER,
                     on_card_click: None,
+                    on_hover: None,
                     hovered: None,
                     entering: Vec::new(),
                     visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,
@@ -134,6 +136,7 @@ mod tests {
                     offset: 5,
                     player: Entity::PLACEHOLDER,
                     on_card_click: None,
+                    on_hover: None,
                     hovered: None,
                     entering: Vec::new(),
                     visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,
@@ -186,6 +189,7 @@ mod tests {
             offset: 0,
             player: Entity::from(player),
             on_card_click: None,
+            on_hover: None,
             hovered: None,
             entering: Vec::new(),
             visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,
@@ -234,6 +238,24 @@ mod tests {
             }),
         };
         draw.run(&config).expect("hand fan draw MP4 preview");
+        testing::PreviewHandFan::reset_hover();
+        testing::PreviewPointer::reset_fan_sweep();
+        let hover = GpuiScene {
+            name: "hand_fan_hover".to_owned(),
+            kind: Kind::Component,
+            build: testing::PreviewHandFan::root_build,
+            states: vec![GpuiState {
+                label: "hover sweep".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "hover sweep".to_owned(),
+                frames: 30,
+                fps: 30,
+                apply: testing::PreviewPointer::apply,
+            }),
+        };
+        hover.run(&config).expect("hand fan hover MP4 preview");
     }
 
     #[test]
@@ -345,6 +367,7 @@ mod tests {
             offset: 0,
             player: Entity::from(player),
             on_card_click: None,
+            on_hover: None,
             hovered: None,
             entering: Vec::new(),
             visible_max: layout::LANDSCAPE_HAND_VISIBLE_MAX,

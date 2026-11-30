@@ -7,6 +7,7 @@ pub fn count_stack_for_preview(label: &str, count: usize) -> views::CountStack {
         count,
         top: None,
         card_height: views::PILE_CARD_HEIGHT,
+        on_hover: None,
     }
 }
 

@@ -14,6 +14,8 @@ pub fn player_area_for_preview(snapshot: &PlayerSnapshot) -> views::PlayerArea {
         hand: snapshot.hand.clone(),
         is_opponent: false,
         on_card_click: None,
+        on_hover: None,
+        tile_scale: 1.0,
     }
 }
 

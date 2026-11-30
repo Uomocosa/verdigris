@@ -9,7 +9,8 @@ use gpui::{
 use crate::views::{
     CARD_ASPECT, CARD_BACK_TINT, CARD_BORDER, CARD_CORNER_RATIO, CREATURE_TINT, CardFace, CardView,
     FIELD_BORDER, FIELD_TILE_HEIGHT, FIELD_TILE_RADIUS, FIELD_TILE_WIDTH, HAND_CARD_HEIGHT,
-    LAND_TINT, PILE_CARD_HEIGHT, TAPPED_ART_DARKEN, TAPPED_CARD_OPACITY, TAPPED_CARD_TILE_OFFSET,
+    INSPECT_CARD_HEIGHT, LAND_TINT, PILE_CARD_HEIGHT, PLAYABLE_GLOW, TAPPED_ART_DARKEN,
+    TAPPED_CARD_OPACITY, TAPPED_CARD_TILE_OFFSET,
 };
 
 const CARD_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/");
@@ -24,6 +25,7 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
     };
     let (width, height) = match view.face {
         CardFace::Full => (HAND_CARD_HEIGHT * CARD_ASPECT, HAND_CARD_HEIGHT),
+        CardFace::Inspect => (INSPECT_CARD_HEIGHT * CARD_ASPECT, INSPECT_CARD_HEIGHT),
         CardFace::Field(tile_height) => (
             tile_height * FIELD_TILE_WIDTH / FIELD_TILE_HEIGHT,
             tile_height,
@@ -32,7 +34,9 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         CardFace::Pile(pile_height) => (pile_height * CARD_ASPECT, pile_height),
     };
     let corner_radius = match view.face {
-        CardFace::Full | CardFace::Back | CardFace::Pile(_) => width * CARD_CORNER_RATIO,
+        CardFace::Full | CardFace::Back | CardFace::Pile(_) | CardFace::Inspect => {
+            width * CARD_CORNER_RATIO
+        }
         CardFace::Field(tile_height) => FIELD_TILE_RADIUS * tile_height / FIELD_TILE_HEIGHT,
     };
     let snake_name = view.card.name.to_lowercase().replace(' ', "_");
@@ -44,7 +48,9 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
     let back_image = std::path::Path::new(CARD_BACK_PATH);
     let back_image = back_image.exists().then_some(back_image);
     let content = match view.face {
-        CardFace::Full | CardFace::Pile(_) => view.full_tile(image, corner_radius),
+        CardFace::Full | CardFace::Pile(_) | CardFace::Inspect => {
+            view.full_tile(image, corner_radius)
+        }
         CardFace::Field(tile_height) => view.field_tile(image, corner_radius, tile_height),
         CardFace::Back => back_image.map_or_else(
             || {
@@ -76,6 +82,9 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         .child(content);
     if matches!(view.face, CardFace::Field(_)) {
         tile = tile.border(px(FIELD_BORDER)).border_color(rgb(CARD_BORDER));
+    }
+    if view.card.playable && !matches!(view.face, CardFace::Back) {
+        tile = tile.border_2().border_color(rgb(PLAYABLE_GLOW));
     }
     let tile = tile.id(view.card.entity.to_bits());
     let tile = if let Some(on_click) = view.on_click {

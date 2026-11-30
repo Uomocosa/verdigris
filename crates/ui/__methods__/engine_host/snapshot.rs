@@ -8,7 +8,7 @@ pub fn snapshot(host: &mut EngineHost) -> BoardSnapshot {
     let priority = host.game.priority_player();
     let seats = host.players;
     let viewer = seats[0];
-    let players = seats.map(|player| PlayerSnapshot {
+    let mut players: [PlayerSnapshot; 2] = seats.map(|player| PlayerSnapshot {
         id: player.into(),
         life: host.game.life(player),
         hand: CardSnapshot::from_zone(&mut host.game, player, HAND, viewer),
@@ -16,6 +16,15 @@ pub fn snapshot(host: &mut EngineHost) -> BoardSnapshot {
         graveyard: CardSnapshot::from_zone(&mut host.game, player, GRAVEYARD, viewer),
         battlefield: CardSnapshot::from_zone(&mut host.game, player, BATTLEFIELD, viewer),
     });
+    for (seat, player) in seats.iter().zip(players.iter_mut()) {
+        let id: Entity = (*seat).into();
+        for card in &mut player.hand {
+            card.playable = host.action_for_click(id, card, HAND).is_some();
+        }
+        for card in &mut player.battlefield {
+            card.playable = host.action_for_click(id, card, BATTLEFIELD).is_some();
+        }
+    }
     let winner = seats.iter().copied().find(|player| host.game.has_won(*player)).or_else(|| {
         let mut losers = seats.iter().copied().filter(|player| host.game.has_lost(*player));
         let first = losers.next()?;

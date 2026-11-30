@@ -13,12 +13,14 @@ pub fn piles(area: &PlayerArea, pile_height: f32) -> gpui::AnyElement {
             count: area.library_count,
             top: None,
             card_height: pile_height,
+            on_hover: None,
         })
         .child(CountStack {
             label: "Graveyard".to_owned(),
             count: area.graveyard_count,
             top: area.graveyard_top.clone(),
             card_height: pile_height,
+            on_hover: area.on_hover.clone(),
         })
         .into_any_element()
 }

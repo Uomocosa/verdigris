@@ -15,6 +15,7 @@ pub struct CardSnapshot {
     pub is_land: bool,
     pub power_toughness: Option<cards::PowerToughness>,
     pub visibility: CardVisibility,
+    pub playable: bool,
 }
 
 #[atomic_delegates]

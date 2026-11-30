@@ -33,6 +33,7 @@ pub fn from_zone(
                 is_land: definition.type_line.types.contains(&cards::CardType::Land),
                 power_toughness: definition.power_toughness,
                 visibility,
+                playable: false,
             })
             .collect()
     });

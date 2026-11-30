@@ -151,6 +151,7 @@ mod tests {
             is_land: bears.is_land,
             power_toughness: None,
             visibility: CardVisibility::Front,
+            playable: bears.playable,
         };
         let forest = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
 
