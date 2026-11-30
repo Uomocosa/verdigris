@@ -16,26 +16,22 @@ pub fn doc_problems(texts: &BTreeMap<String, String>, ids: &[String], doc: &str)
         let suffix = if rest.next().is_some() { "…" } else { "" };
         format!("{prefix}{shown}{suffix}")
     };
-    let mut paragraphs: Vec<String> = Vec::new();
-    let mut current = String::new();
-    for line in doc.lines() {
-        if line.trim().is_empty() {
-            if !current.is_empty() {
-                paragraphs.push(current.clone());
-                current.clear();
-            }
-            continue;
-        }
-        if !current.is_empty() {
-            current.push(' ');
-        }
-        current.push_str(line.trim());
-    }
-    if !current.is_empty() {
-        paragraphs.push(current);
-    }
+    let paragraphs: Vec<String> = doc
+        .split("\n\n")
+        .map(|section| {
+            section
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty())
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .filter(|paragraph: &String| !paragraph.is_empty())
+        .collect();
     let mut problems = Vec::new();
     let mut documented: BTreeSet<String> = BTreeSet::new();
+    let mut quotes: Vec<String> = Vec::new();
+    let mut quote_open = false;
     let mut implemented_open = true;
     let mut references_open = false;
     for paragraph in &paragraphs {
@@ -43,41 +39,52 @@ pub fn doc_problems(texts: &BTreeMap<String, String>, ids: &[String], doc: &str)
             implemented_open = false;
             references_open = [constants::SEE_ALSO_HEADING, constants::RESTATES_HEADING]
                 .contains(&title.trim_start_matches('#').trim());
+            quote_open = false;
             continue;
         }
         if !implemented_open && !references_open {
             continue;
         }
-        let Some(id) = rules::comprehensive_rules::ComprehensiveRules::rule_id_of(paragraph) else {
+        if let Some(id) = rules::comprehensive_rules::ComprehensiveRules::rule_id_of(paragraph) {
             if implemented_open {
-                problems.push(format!(
-                    "doc paragraph does not start with a rule number: {:?}",
-                    window(paragraph, 0)
-                ));
+                documented.insert(id);
             }
+            quotes.push(paragraph.clone());
+            quote_open = true;
+        } else if quote_open && let Some(quote) = quotes.last_mut() {
+            quote.push(' ');
+            quote.push_str(paragraph);
+        } else if implemented_open {
+            problems.push(format!(
+                "doc paragraph does not start with a rule number: {:?}",
+                window(paragraph, 0)
+            ));
+        }
+    }
+    for quote in quotes {
+        let Some(id) = rules::comprehensive_rules::ComprehensiveRules::rule_id_of(&quote) else {
             continue;
         };
         let Some(expected) = texts.get(&id) else {
             problems.push(format!(
                 "doc paragraph starts with unknown rule `{id}`: {:?}",
-                window(paragraph, 0)
+                window(&quote, 0)
             ));
             continue;
         };
-        if expected != paragraph {
+        let expected: String = expected.split_whitespace().collect::<Vec<_>>().join(" ");
+        let actual: String = quote.split_whitespace().collect::<Vec<_>>().join(" ");
+        if expected != actual {
             let position = expected
                 .chars()
-                .zip(paragraph.chars())
+                .zip(actual.chars())
                 .position(|(left, right)| left != right)
-                .unwrap_or_else(|| expected.chars().count().min(paragraph.chars().count()));
+                .unwrap_or_else(|| expected.chars().count().min(actual.chars().count()));
             problems.push(format!(
                 "doc text for rule `{id}` differs from the Comprehensive Rules at character {position}: expected {:?} but found {:?}",
-                window(expected, position),
-                window(paragraph, position)
+                window(&expected, position),
+                window(&actual, position)
             ));
-        }
-        if implemented_open {
-            documented.insert(id);
         }
     }
     for id in ids {
@@ -115,6 +122,63 @@ mod tests {
             "117.4. If all players\npass.\n",
         );
         assert_eq!(problems, Vec::<String>::new());
+    }
+
+    #[test]
+    fn quote_may_span_paragraphs() {
+        let texts = BTreeMap::from([(
+            String::from("117_4"),
+            String::from("117.4. If all players pass. Then the stack resolves."),
+        )]);
+        let problems = doc_problems(
+            &texts,
+            &[String::from("117_4")],
+            "117.4. If all players pass.\n\nThen the stack resolves.\n",
+        );
+        assert_eq!(problems, Vec::<String>::new());
+    }
+
+    #[test]
+    fn whitespace_differences_are_ignored() {
+        let texts = BTreeMap::from([(
+            String::from("117_4"),
+            String::from("117.4. If all players pass."),
+        )]);
+        let ids = [String::from("117_4")];
+        let problems = doc_problems(&texts, &ids, "117.4.  If all players   pass. \n");
+        assert_eq!(problems, Vec::<String>::new());
+        let wrapped = doc_problems(&texts, &ids, "117.4. If\n  all   players pass.\n");
+        assert_eq!(wrapped, Vec::<String>::new());
+    }
+
+    #[test]
+    fn changed_word_is_still_a_problem() {
+        let texts = BTreeMap::from([(
+            String::from("117_4"),
+            String::from("117.4. If all players pass."),
+        )]);
+        let problems = doc_problems(
+            &texts,
+            &[String::from("117_4")],
+            "117.4.  If all players fold.\n",
+        );
+        assert_eq!(problems.len(), 1);
+        assert!(problems[0].contains("differs"));
+    }
+
+    #[test]
+    fn leading_non_rule_paragraph_is_still_a_problem() {
+        let texts = BTreeMap::from([(
+            String::from("117_4"),
+            String::from("117.4. If all players pass. Then the stack resolves."),
+        )]);
+        let problems = doc_problems(
+            &texts,
+            &[String::from("117_4")],
+            "Some prose.\n\n117.4. If all players pass.\n\nThen the stack resolves.\n",
+        );
+        assert_eq!(problems.len(), 1);
+        assert!(problems[0].contains("does not start with a rule number"));
     }
 
     #[test]
