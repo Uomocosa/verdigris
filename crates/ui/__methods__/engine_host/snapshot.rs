@@ -7,13 +7,14 @@ pub fn snapshot(host: &mut EngineHost) -> BoardSnapshot {
     let turn = *host.game.turn();
     let priority = host.game.priority_player();
     let seats = host.players;
+    let viewer = seats[0];
     let players = seats.map(|player| PlayerSnapshot {
         id: player.into(),
         life: host.game.life(player),
-        hand: CardSnapshot::from_zone(&mut host.game, player, HAND),
-        library: CardSnapshot::from_zone(&mut host.game, player, LIBRARY),
-        graveyard: CardSnapshot::from_zone(&mut host.game, player, GRAVEYARD),
-        battlefield: CardSnapshot::from_zone(&mut host.game, player, BATTLEFIELD),
+        hand: CardSnapshot::from_zone(&mut host.game, player, HAND, viewer),
+        library: CardSnapshot::from_zone(&mut host.game, player, LIBRARY, viewer),
+        graveyard: CardSnapshot::from_zone(&mut host.game, player, GRAVEYARD, viewer),
+        battlefield: CardSnapshot::from_zone(&mut host.game, player, BATTLEFIELD, viewer),
     });
     let winner = seats.iter().copied().find(|player| host.game.has_won(*player)).or_else(|| {
         let mut losers = seats.iter().copied().filter(|player| host.game.has_lost(*player));

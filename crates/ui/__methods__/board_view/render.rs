@@ -60,42 +60,42 @@ pub fn render(view: &BoardView, _window: &mut Window, cx: &Context<BoardView>) -
     if let Some(opponent) = opponent {
         root = root.child(opponent);
     }
-    root = root
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .justify_between()
-                .items_center()
-                .rounded(px(6.0))
-                .bg(rgb(HEADER_BACKGROUND))
-                .px_3()
-                .py_1()
-                .text_sm()
-                .child(format!("Turn {} — {:?}", board.turn_number, board.step))
-                .child(format!(
-                    "Active: {}",
-                    BoardView::label_for(board, board.active_player)
-                ))
-                .child(format!(
-                    "Priority: {}",
-                    board.priority_player.map_or_else(
-                        || "none".to_owned(),
-                        |entity| BoardView::label_for(board, entity)
-                    )
-                ))
-                .child(div().text_sm().child(view.toast.clone().unwrap_or_default()))
-                .child(
-                    div()
-                        .text_sm()
-                        .text_color(rgb(CHOICE_TEXT))
-                        .child(BoardView::choice_label(board).unwrap_or_default()),
-                ),
-        )
-        .child(action_bar);
+    root = root.child(div().h(px(1.0)).w_full().bg(rgb(HEADER_BACKGROUND)));
     if let Some(active) = active {
         root = root.child(active);
     }
+    root = root.child(
+        div()
+            .flex()
+            .flex_row()
+            .justify_between()
+            .items_center()
+            .rounded(px(6.0))
+            .bg(rgb(HEADER_BACKGROUND))
+            .px_3()
+            .py_1()
+            .text_sm()
+            .child(format!("Turn {} — {:?}", board.turn_number, board.step))
+            .child(format!(
+                "Active: {}",
+                BoardView::label_for(board, board.active_player)
+            ))
+            .child(format!(
+                "Priority: {}",
+                board.priority_player.map_or_else(
+                    || "none".to_owned(),
+                    |entity| BoardView::label_for(board, entity)
+                )
+            ))
+            .child(div().text_sm().child(view.toast.clone().unwrap_or_default()))
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(rgb(CHOICE_TEXT))
+                    .child(BoardView::choice_label(board).unwrap_or_default()),
+            )
+            .child(action_bar),
+    );
     if let Some(overlay) = BoardView::win_overlay(board) {
         root = root.child(overlay);
     }

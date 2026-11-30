@@ -7,7 +7,6 @@ mod count_stack;
 mod fonts;
 mod hand_fan;
 mod player_area;
-mod zone_row;
 
 pub use action_bar::ActionBar;
 pub use basic::constants::{
@@ -26,4 +25,3 @@ pub use count_stack::CountStack;
 pub use fonts::Fonts;
 pub use hand_fan::HandFan;
 pub use player_area::PlayerArea;
-pub use zone_row::ZoneRow;

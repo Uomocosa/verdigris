@@ -5,6 +5,8 @@ use verdigris_rule_engine::cards;
 use verdigris_rule_engine::testing;
 use verdigris_rule_engine::zones;
 
+use crate::CardVisibility;
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CardSnapshot {
     pub entity: Entity,
@@ -12,6 +14,7 @@ pub struct CardSnapshot {
     pub tapped: bool,
     pub is_land: bool,
     pub power_toughness: Option<cards::PowerToughness>,
+    pub visibility: CardVisibility,
 }
 
 #[atomic_delegates]
@@ -19,8 +22,9 @@ impl CardSnapshot {
     #[must_use]
     pub fn from_zone(
         game: &mut testing::MockGame,
-        player: testing::TestPlayer,
+        owner: testing::TestPlayer,
         zone: zones::Zone,
+        viewer: testing::TestPlayer,
     ) -> Vec<Self> {
     }
 }
@@ -48,7 +52,7 @@ mod tests {
     fn test_usage() {
         let mut host = EngineHost::new_two_player();
         let [player, _] = host.players;
-        let cards = CardSnapshot::from_zone(&mut host.game, player, HAND);
+        let cards = CardSnapshot::from_zone(&mut host.game, player, HAND, player);
 
         assert_eq!(cards.len(), 7);
         assert!(cards.iter().all(|card| !card.tapped));

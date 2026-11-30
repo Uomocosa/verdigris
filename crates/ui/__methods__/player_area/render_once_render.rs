@@ -1,10 +1,18 @@
 use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px, rgb};
-use verdigris_rule_engine::BATTLEFIELD;
 
-use crate::views::{CardFace, CountStack, HandFan, LIFE_BADGE_BACKGROUND, PlayerArea, ZoneRow};
+use crate::BoardLayout;
+use crate::views::{CountStack, HandFan, LIFE_BADGE_BACKGROUND, PlayerArea};
 
 pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -> impl IntoElement {
-    let hidden_hand = view.hidden_hand_strip();
+    let viewport = window.viewport_size();
+    let layout = BoardLayout::from_viewport(f32::from(viewport.width), f32::from(viewport.height));
+    let available = (f32::from(viewport.width) - 64.0).max(1.0);
+    let rows = view.battlefield_rows(&layout, available);
+    let hidden_hand = if view.is_opponent {
+        view.hidden_hand_strip()
+    } else {
+        div().into_any_element()
+    };
     let PlayerArea {
         player,
         label,
@@ -12,13 +20,11 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
         library_count,
         graveyard_count,
         graveyard_top,
-        battlefield,
         hand,
         is_opponent,
         on_card_click,
+        ..
     } = view;
-    let resolver = on_card_click.clone();
-    let battlefield_clicks = on_card_click.clone();
     let life_badge = div()
         .rounded(px(12.0))
         .bg(rgb(LIFE_BADGE_BACKGROUND))
@@ -36,14 +42,6 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
         count: graveyard_count,
         top: graveyard_top,
     };
-    let battlefield_row = ZoneRow {
-        label: "Battlefield".to_owned(),
-        cards: battlefield,
-        face: CardFace::Field,
-        player,
-        zone: BATTLEFIELD,
-        on_card_click: battlefield_clicks,
-    };
     if is_opponent {
         div()
             .flex()
@@ -57,11 +55,13 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
                     .gap_2()
                     .child(life_badge)
                     .child(hidden_hand)
+                    .child(div().flex_1())
                     .child(library)
                     .child(graveyard),
             )
-            .child(battlefield_row)
+            .children(rows)
     } else {
+        let resolver = on_card_click.clone();
         let hand_fan =
             window.use_keyed_state(("hand-fan", player.to_bits()), cx, move |_, _| HandFan {
                 cards: Vec::new(),
@@ -79,29 +79,17 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
                 cx.notify();
             }
         });
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(4.0))
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .gap_2()
-                    .child(life_badge)
-                    .child(battlefield_row),
-            )
-            .child(
-                div()
-                    .flex()
-                    .flex_row()
-                    .items_center()
-                    .gap_2()
-                    .child(library)
-                    .child(graveyard)
-                    .child(hand_fan),
-            )
+        div().flex().flex_col().gap(px(4.0)).children(rows).child(
+            div()
+                .flex()
+                .flex_row()
+                .items_start()
+                .gap_2()
+                .child(div().flex().flex_col().gap_2().child(life_badge).child(
+                    div().flex().flex_row().items_center().gap_2().child(library).child(graveyard),
+                ))
+                .child(div().flex().flex_1().flex_row().justify_center().child(hand_fan)),
+        )
     }
 }
 

@@ -37,7 +37,7 @@ mod tests {
     fn test_usage() {
         let mut host = EngineHost::new_two_player();
         let [player, opponent] = host.players;
-        let hand = CardSnapshot::from_zone(&mut host.game, player, zones::Zone::Hand);
+        let hand = CardSnapshot::from_zone(&mut host.game, player, zones::Zone::Hand, player);
         let forest = hand.iter().find(|card| card.is_land).expect("a Forest");
 
         assert_eq!(

@@ -121,6 +121,7 @@ mod tests {
             (PreviewBoardState::CanAttack, "attack available"),
             (PreviewBoardState::PendingDiscard, "pending discard"),
             (PreviewBoardState::GameOver, "game over"),
+            (PreviewBoardState::GroupedLands, "grouped lands"),
         ]
         .into_iter()
         .map(|(state, label)| PreviewElement {

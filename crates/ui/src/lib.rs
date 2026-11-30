@@ -16,7 +16,7 @@ pub use board_view::BoardView;
 pub use constants::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};
 pub use engine_host::EngineHost;
 pub use layout::{BoardLayout, Corner, FieldRow, FieldSlot, Orientation};
-pub use snapshot::{BoardSnapshot, CardSnapshot, PlayerSnapshot};
+pub use snapshot::{BoardSnapshot, CardSnapshot, CardVisibility, PlayerSnapshot};
 pub use views::CardFace;
 
 pub fn run() {

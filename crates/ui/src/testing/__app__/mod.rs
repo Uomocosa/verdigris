@@ -10,7 +10,7 @@ mod preview_scene_with_timeline;
 
 pub use basic::{
     ActionBarPreviewState, CardPreviewState, PlayerAreaPreviewState, PreviewBoardState,
-    PreviewElement, PreviewScene, ZoneRowPreviewState,
+    PreviewElement, PreviewScene,
 };
 pub use engine_for_preview::engine_for_preview;
 pub use preview_card_tap::PreviewCardTap;

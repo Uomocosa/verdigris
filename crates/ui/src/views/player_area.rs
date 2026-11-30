@@ -3,6 +3,7 @@ use bevy::prelude::Entity;
 use gpui::{App, IntoElement, RenderOnce, Window};
 
 use crate::CardSnapshot;
+use crate::layout;
 use crate::views;
 
 #[derive(IntoElement)]
@@ -27,6 +28,16 @@ impl RenderOnce for PlayerArea {
 #[atomic_delegates]
 impl PlayerArea {
     pub(crate) fn hidden_hand_strip(&self) -> gpui::AnyElement {}
+
+    pub(crate) fn battlefield_rows(
+        &self,
+        layout: &layout::BoardLayout,
+        available_width: f32,
+    ) -> Vec<gpui::AnyElement> {
+    }
+
+    pub(crate) fn field_slot(&self, slot: &layout::FieldSlot, tile_width: f32) -> gpui::AnyElement {
+    }
 }
 
 #[cfg(test)]

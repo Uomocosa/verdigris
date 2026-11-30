@@ -7,6 +7,7 @@ use gpui::{
 };
 use verdigris_rule_engine::HAND;
 
+use crate::CardVisibility;
 use crate::views::{
     self, CARD_ASPECT, CardClickTarget, CardFace, CardView, ClickHandler, HAND_CARD_HEIGHT,
     HAND_FAN_EDGE_DROP, HAND_FAN_HOVER_LIFT, HAND_FAN_WIDTH,
@@ -15,7 +16,9 @@ use crate::views::{
 const FAN_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
 
 pub fn fan_strip(view: &views::HandFan, cx: &Context<views::HandFan>) -> AnyElement {
-    let total = view.cards.len();
+    let shown: Vec<_> =
+        view.cards.iter().filter(|card| card.visibility != CardVisibility::Hidden).collect();
+    let total = shown.len();
     let visible = views::HandFan::visible_count(total);
     let range = views::HandFan::visible_range(view.offset, total);
     let stride = views::HandFan::stride(visible);
@@ -27,11 +30,10 @@ pub fn fan_strip(view: &views::HandFan, cx: &Context<views::HandFan>) -> AnyElem
     if total == 0 {
         return strip.child(div().text_xs().child("empty")).into_any_element();
     }
-    let mut positioned: Vec<_> =
-        view.cards.iter().skip(range.start).take(visible).enumerate().collect();
+    let mut positioned: Vec<_> = shown.iter().skip(range.start).take(visible).enumerate().collect();
     positioned.sort_by_key(|(_, card)| view.hovered == Some(card.entity));
     strip
-        .children(positioned.into_iter().map(|(fan_index, card)| {
+        .children(positioned.into_iter().map(|(fan_index, &card)| {
             let bits = card.entity.to_bits();
             let on_click = view.on_card_click.as_ref().map(|resolver| {
                 let resolver = Rc::clone(resolver);
@@ -94,7 +96,12 @@ pub fn fan_strip(view: &views::HandFan, cx: &Context<views::HandFan>) -> AnyElem
                                 )
                                 .child(CardView {
                                     card: card.clone(),
-                                    face: CardFace::Full,
+                                    face: match card.visibility {
+                                        CardVisibility::Front => CardFace::Full,
+                                        CardVisibility::Back | CardVisibility::Hidden => {
+                                            CardFace::Back
+                                        }
+                                    },
                                     on_click,
                                 }),
                         ),

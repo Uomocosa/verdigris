@@ -63,6 +63,7 @@ pub fn rows(
 #[cfg(test)]
 mod tests {
     use crate::CardSnapshot;
+    use crate::CardVisibility;
     use crate::layout;
     use crate::testing;
 
@@ -149,6 +150,7 @@ mod tests {
             tapped: bears.tapped,
             is_land: bears.is_land,
             power_toughness: None,
+            visibility: CardVisibility::Front,
         };
         let forest = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
 
