@@ -5,5 +5,6 @@ pub mod card_view;
 pub mod count_stack;
 pub mod engine_host;
 pub mod fonts;
+pub mod hand_fan;
 pub mod player_area;
 pub mod zone_row;

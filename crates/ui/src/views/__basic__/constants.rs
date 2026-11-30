@@ -34,6 +34,18 @@ pub const FIELD_TILE_WIDTH: f32 = 2.0_f32.mul_add(FIELD_BORDER, FIELD_ART_WIDTH)
 pub const FIELD_TILE_HEIGHT: f32 =
     2.0_f32.mul_add(FIELD_BORDER, FIELD_TITLE_HEIGHT + FIELD_ART_HEIGHT);
 
+/// Maximum number of hand cards shown at once in the fan; more page via the slider.
+pub const HAND_FAN_VISIBLE_MAX: usize = 10;
+
+/// Width of the hand fan in px; the visible cards spread to fill it.
+pub const HAND_FAN_WIDTH: f32 = 900.0;
+
+/// Extra vertical room below the fan in px; edge cards drop by this much.
+pub const HAND_FAN_EDGE_DROP: f32 = 14.0;
+
+/// Width of the fan slider track in px.
+pub const HAND_FAN_TRACK_WIDTH: f32 = 400.0;
+
 /// Border of a card tile or count stack.
 pub const CARD_BORDER: u32 = 0x0088_8888;
 

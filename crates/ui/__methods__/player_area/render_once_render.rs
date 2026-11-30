@@ -1,13 +1,36 @@
 use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px, rgb};
-use verdigris_rule_engine::{BATTLEFIELD, HAND};
+use verdigris_rule_engine::BATTLEFIELD;
 
-use crate::views::{CardFace, CountStack, LIFE_BADGE_BACKGROUND, PlayerArea, ZoneRow};
+use crate::views::{CardFace, CountStack, HandFan, LIFE_BADGE_BACKGROUND, PlayerArea, ZoneRow};
 
-pub fn render_once_render(
-    view: PlayerArea,
-    _window: &mut Window,
-    _cx: &mut App,
-) -> impl IntoElement {
+pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    let PlayerArea {
+        player,
+        label,
+        life,
+        library_count,
+        graveyard_count,
+        battlefield,
+        hand,
+        on_card_click,
+    } = view;
+    let resolver = on_card_click.clone();
+    let battlefield_clicks = on_card_click.clone();
+    let hand_fan =
+        window.use_keyed_state(("hand-fan", player.to_bits()), cx, move |_, _| HandFan {
+            cards: Vec::new(),
+            offset: 0,
+            player,
+            on_card_click: resolver,
+        });
+    hand_fan.update(cx, |fan, cx| {
+        fan.player = player;
+        fan.on_card_click = on_card_click;
+        if fan.cards != hand {
+            fan.retarget(hand);
+            cx.notify();
+        }
+    });
     div()
         .flex()
         .flex_col()
@@ -25,33 +48,26 @@ pub fn render_once_render(
                         .px_3()
                         .py_1()
                         .text_sm()
-                        .child(format!("{} · {} life", view.label, view.life)),
+                        .child(format!("{label} · {life} life")),
                 )
                 .child(CountStack {
                     label: "Library".to_owned(),
-                    count: view.library_count,
+                    count: library_count,
                 })
                 .child(CountStack {
                     label: "Graveyard".to_owned(),
-                    count: view.graveyard_count,
+                    count: graveyard_count,
                 }),
         )
         .child(ZoneRow {
             label: "Battlefield".to_owned(),
-            cards: view.battlefield,
+            cards: battlefield,
             face: CardFace::Field,
-            player: view.player,
+            player,
             zone: BATTLEFIELD,
-            on_card_click: view.on_card_click.clone(),
+            on_card_click: battlefield_clicks,
         })
-        .child(ZoneRow {
-            label: "Hand".to_owned(),
-            cards: view.hand,
-            face: CardFace::Full,
-            player: view.player,
-            zone: HAND,
-            on_card_click: view.on_card_click,
-        })
+        .child(hand_fan)
 }
 
 // no test_usage necessary

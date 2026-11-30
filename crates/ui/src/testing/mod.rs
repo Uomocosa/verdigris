@@ -11,5 +11,6 @@ pub use app::{
 pub use fixtures::{
     action_bar_for_preview, animated_card_view_for_preview, board_view_for_preview,
     card_snapshot_for_preview, card_view_for_preview, count_stack_for_preview,
-    player_area_for_preview, player_snapshot_for_preview, zone_row_for_preview,
+    hand_fan_for_preview, player_area_for_preview, player_snapshot_for_preview,
+    zone_row_for_preview,
 };

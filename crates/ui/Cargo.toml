@@ -18,3 +18,4 @@ verdigris-rule-engine = { path = "../rule-engine", features = ["testing"] }
 [dev-dependencies]
 lele-gpui-preview.workspace = true
 lele-preview-core.workspace = true
+rstest.workspace = true
