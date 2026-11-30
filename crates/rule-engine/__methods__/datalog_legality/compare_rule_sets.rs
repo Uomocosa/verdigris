@@ -1,6 +1,7 @@
 use std::collections::BTreeSet;
 
 use frogmyr::Program;
+use frogmyr::Rel;
 use frogmyr::Rule;
 use frogmyr::Value;
 use vocabulary::rules::traits::event::Event;
@@ -48,24 +49,25 @@ pub fn compare_rule_sets<E: Event>(
         &mut next_hold,
     )?;
     let facts = legality::DatalogLegality::project_facts(answers, viewer);
-    let derive = |given: Vec<Rule>| -> Result<BTreeSet<Vec<Value>>, legality::VerdictDifference> {
-        let mut rules = shared.clone();
-        rules.extend(given);
-        let derived = Program { rules }.canonical().evaluate(&facts)?;
-        Ok(derived
-            .iter()
-            .filter(|(rel, _)| {
-                *rel == legality::DatalogLegality::VIOLATES
-                    || *rel == legality::DatalogLegality::WAIVED
-            })
-            .map(|(_, tuple)| tuple.to_vec())
-            .collect())
-    };
+    let derive =
+        |given: Vec<Rule>| -> Result<BTreeSet<(Rel, Vec<Value>)>, legality::VerdictDifference> {
+            let mut rules = shared.clone();
+            rules.extend(given);
+            let derived = Program { rules }.canonical().evaluate(&facts)?;
+            Ok(derived
+                .iter()
+                .filter(|(rel, _)| {
+                    *rel == legality::DatalogLegality::VIOLATES
+                        || *rel == legality::DatalogLegality::WAIVED
+                })
+                .map(|(rel, tuple)| (rel, tuple.to_vec()))
+                .collect())
+        };
     let expected_verdict = derive(expected)?;
     let actual_verdict = derive(actual)?;
-    let expected_only: Vec<Vec<Value>> =
+    let expected_only: Vec<(Rel, Vec<Value>)> =
         expected_verdict.difference(&actual_verdict).cloned().collect();
-    let actual_only: Vec<Vec<Value>> =
+    let actual_only: Vec<(Rel, Vec<Value>)> =
         actual_verdict.difference(&expected_verdict).cloned().collect();
     if expected_only.is_empty() && actual_only.is_empty() {
         Ok(())
@@ -79,6 +81,8 @@ pub fn compare_rule_sets<E: Event>(
 
 #[cfg(test)]
 mod tests {
+    use frogmyr::Literal;
+    use frogmyr::Rel;
     use frogmyr::Term;
     use frogmyr::Value;
     use vocabulary::rules::traits::event::Event;
@@ -116,20 +120,49 @@ mod tests {
                 .cloned()
                 .collect();
             assert_eq!(without_untapped.len(), expected.len() - 1);
-            let Err(legality::VerdictDifference::Differs {
-                expected_only,
-                actual_only,
-            }) = compare_rule_sets(answers, &event, viewer, expected, without_untapped)
-            else {
-                panic!("removing the UNTAPPED violation must change the derived verdicts");
-            };
-            assert_eq!(actual_only, Vec::<Vec<Value>>::new());
-            assert!(expected_only.contains(&vec![
+            let untapped_tuple = vec![
                 Value::Sym(*events::Attack::ID),
                 Value::Entity(bears.to_bits()),
                 Value::Entity(viewer.to_bits()),
                 Value::Sym(events::attack::UNTAPPED.card),
-            ]));
+            ];
+            let Err(legality::VerdictDifference::Differs {
+                expected_only,
+                actual_only,
+            }) = compare_rule_sets(answers, &event, viewer, expected.clone(), without_untapped)
+            else {
+                panic!("removing the UNTAPPED violation must change the derived verdicts");
+            };
+            assert_eq!(actual_only, Vec::<(Rel, Vec<Value>)>::new());
+            assert!(expected_only.contains(&(
+                legality::DatalogLegality::VIOLATES,
+                untapped_tuple.clone()
+            )));
+            let mut waived_instead = expected.clone();
+            let untapped_rule = waived_instead
+                .iter_mut()
+                .find(|rule| {
+                    rule.head.terms.contains(&Term::Val(Value::Sym(
+                        events::attack::UNTAPPED.card,
+                    )))
+                })
+                .unwrap();
+            untapped_rule.head.rel = legality::DatalogLegality::WAIVED;
+            untapped_rule.body.retain(|literal| {
+                !matches!(literal, Literal::Neg(atom) if atom.rel == legality::DatalogLegality::WAIVED)
+            });
+            let Err(legality::VerdictDifference::Differs {
+                expected_only,
+                actual_only,
+            }) = compare_rule_sets(answers, &event, viewer, expected, waived_instead)
+            else {
+                panic!("turning the UNTAPPED violation into a waiver must change the verdicts");
+            };
+            assert!(expected_only.contains(&(
+                legality::DatalogLegality::VIOLATES,
+                untapped_tuple.clone()
+            )));
+            assert!(actual_only.contains(&(legality::DatalogLegality::WAIVED, untapped_tuple)));
         })
         .unwrap();
         Ok(())
