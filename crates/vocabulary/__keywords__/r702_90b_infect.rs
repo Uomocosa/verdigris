@@ -8,6 +8,7 @@ use crate::keywords;
 use crate::rules;
 
 /// 702.90b Damage dealt to a player by a source with infect doesn’t cause that player to lose life.
+///
 /// Rather, it causes that source’s controller to give the player that many poison counters. See
 /// rule 120.3.
 ///
@@ -18,7 +19,6 @@ use crate::rules;
 ///
 /// 120.3d Damage dealt to a creature by a source with wither and/or infect causes that source’s
 /// controller to put that many -1/-1 counters on that creature.
-#[doc(hidden)]
 #[must_use]
 pub fn r702_90b_infect() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)

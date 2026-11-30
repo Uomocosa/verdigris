@@ -5,6 +5,7 @@ use crate::players;
 use crate::rules;
 
 /// 702.19b The controller of an attacking creature with trample first assigns damage to the
+///
 /// creature(s) blocking it. Once all those blocking creatures are assigned lethal damage, any
 /// excess damage is assigned as its controller chooses among those blocking creatures and the
 /// player, planeswalker, or battle the creature is attacking. When checking for assigned lethal
@@ -18,7 +19,6 @@ use crate::rules;
 /// there are no creatures blocking it when damage is assigned, its damage is assigned to the
 /// defending player and/or planeswalker as though all blocking creatures have been assigned lethal
 /// damage.
-#[doc(hidden)]
 #[must_use]
 pub fn r702_19b_r702_19d_trample() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)

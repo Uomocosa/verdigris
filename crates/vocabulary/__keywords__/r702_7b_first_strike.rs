@@ -5,6 +5,7 @@ use crate::keywords;
 use crate::rules;
 
 /// 702.7b If at least one attacking or blocking creature has first strike or double strike (see
+///
 /// rule 702.4) as the combat damage step begins, the only creatures that assign combat damage in
 /// that step are those with first strike or double strike. After that step, instead of proceeding
 /// to the end of combat step, the phase gets a second combat damage step. The only creatures that
@@ -12,7 +13,6 @@ use crate::rules;
 /// first strike nor double strike as the first combat damage step began, as well as the remaining
 /// attackers and blockers that currently have double strike. After that step, the phase proceeds to
 /// the end of combat step.
-#[doc(hidden)]
 #[must_use]
 pub fn r702_7b_first_strike() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)

@@ -4,6 +4,7 @@ use crate::keywords;
 use crate::rules;
 
 /// 702.15b Damage dealt by a source with lifelink causes that source’s controller, or its owner if
+///
 /// it has no controller, to gain that much life (in addition to any other results that damage
 /// causes). See rule 120.3.
 ///
@@ -11,7 +12,6 @@ use crate::rules;
 ///
 /// 120.3f Damage dealt by a source with lifelink causes that source’s controller to gain that much
 /// life, in addition to the damage’s other results.
-#[doc(hidden)]
 #[must_use]
 pub fn r702_15b_lifelink() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)

@@ -6,6 +6,7 @@ use crate::keywords;
 use crate::rules;
 
 /// 702.80a Wither is a static ability. Damage dealt to a creature by a source with wither isn’t
+///
 /// marked on that creature. Rather, it causes that source’s controller to put that many -1/-1
 /// counters on that creature. See rule 120.3.
 ///
@@ -16,7 +17,6 @@ use crate::rules;
 ///
 /// 120.3d Damage dealt to a creature by a source with wither and/or infect causes that source’s
 /// controller to put that many -1/-1 counters on that creature.
-#[doc(hidden)]
 #[must_use]
 pub fn r702_80a_r702_80b_wither() -> keywords::Keyword {
     keywords::Keyword::from_plain(ID, abilities)
