@@ -55,13 +55,15 @@ impl PreviewHost {
         NEXT.with(|stored| stored.set(0));
     }
 
-    pub fn apply(window: &mut Window, _cx: &mut App) {
-        let index = NEXT.with(|stored| {
-            let index = stored.get();
-            stored.set(index.saturating_add(1));
-            index
+    pub fn apply(window: &mut Window, cx: &mut App) {
+        cx.set_reduce_motion(true);
+        CURRENT.with(|stored| {
+            stored.set(Some(NEXT.with(|next| {
+                let index = next.get();
+                next.set(index.saturating_add(1));
+                index
+            })));
         });
-        CURRENT.with(|stored| stored.set(Some(index)));
         window.refresh();
     }
 }

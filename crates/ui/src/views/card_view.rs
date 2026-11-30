@@ -18,6 +18,7 @@ impl RenderOnce for CardView {
 #[cfg(test)]
 mod tests {
     use gpui::{App, ClickEvent, IntoElement as _, Window};
+    use lele_gpui_preview::scene::GpuiTimeline;
     use lele_preview_core::scene::Kind;
 
     use crate::EngineHost;
@@ -62,6 +63,31 @@ mod tests {
         .collect();
         let scene = testing::preview_scene("card_view", Kind::Component, elements);
         scene.run(&config).expect("card view PNG previews");
+    }
+
+    #[test]
+    fn card_view_ui_mp4_preview() {
+        let mut config = testing::preview_config(960, 540);
+        config.lead_in_frames = 2;
+        let elements = vec![PreviewElement {
+            label: "untapped to tapped".to_owned(),
+            build: Box::new(|_cx: &mut App| {
+                testing::animated_card_view_for_preview().into_any_element()
+            }),
+        }];
+        let timeline = GpuiTimeline {
+            label: "untapped to tapped".to_owned(),
+            frames: 18,
+            fps: 30,
+            apply: testing::PreviewCardTap::apply,
+        };
+        let scene = testing::preview_scene_with_timeline(
+            "card_view_tap",
+            Kind::Component,
+            elements,
+            timeline,
+        );
+        scene.run(&config).expect("card view tap MP4 preview");
     }
 
     #[test]
