@@ -11,6 +11,8 @@ pub enum EngineError {
         relation: Rel,
         variable: &'static str,
     },
+    #[error("cannot translate {what} to datalog")]
+    Untranslatable { what: &'static str },
     #[error("backend failed: {0}")]
     Backend(String),
 }
