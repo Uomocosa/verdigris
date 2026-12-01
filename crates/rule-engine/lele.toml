@@ -32,12 +32,6 @@ reason = "Card DSL names in one place, for card fixtures."
 path = "src/testing/prelude"
 reason = "Testing prelude extends the crate prelude."
 
-
-[verdigris.lint]
-comprehensive_rules = "../../docs/MagicCompRules-20250919.txt"
-keywords_dir = "../vocabulary/__keywords__"
-rules_dir = "__rules__"
-
 # LELECORE001 · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds…
 [rules.lint.atomic_file]
 workspace = true
@@ -58,18 +52,18 @@ workspace = true
 [rules.lint.helpers_are_methods]
 workspace = true
 [[rules.lint.helpers_are_methods.exempt]]
-path = "crates/rule-engine/__rules__"
+path = "__rules__"
 reason = "A rule file keeps the small helpers its Bevy system needs as module-private fns; there is no owner type to turn them into methods, and a helper type or a __methods__ body would break the one-system-per-rule-file convention."
 
 # LELECORE006 · Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with…
 [rules.lint.test_usage]
 workspace = true
 [[rules.lint.test_usage.exempt]]
-path = "crates/rule-engine/__rules__"
+path = "__rules__"
 reason = "Rule files have no test_usage by VRDG005; every rule test is named for the behaviour it checks."
 replaced_by = "rule_tests"
 [[rules.lint.test_usage.exempt]]
-path = "crates/rule-engine/src/testing/__fixtures__/cards"
+path = "src/testing/__fixtures__/cards"
 reason = "A test card is only its printed definition; a test_usage would repeat it. The registry test walks every fixture card and the rule tests use them."
 
 # LELECORE007 · A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that…
@@ -112,7 +106,7 @@ workspace = true
 [rules.lint.no_comments]
 workspace = true
 [[rules.lint.no_comments.exempt]]
-path = "crates/rule-engine/__rules__"
+path = "__rules__"
 reason = "Every rule file starts with a doc comment quoting the Comprehensive Rules text it enforces; that quotation is the rule's specification next to its system, and VRDG007 enforces the stricter verdigris version (only the system fn's doc comment, checked word-for-word against the rule text), outside the single constants.rs comment exception."
 replaced_by = "rule_comments"
 
@@ -120,10 +114,10 @@ replaced_by = "rule_comments"
 [rules.lint.no_free_functions]
 workspace = true
 [[rules.lint.no_free_functions.exempt]]
-path = "crates/rule-engine/src/zones/move_object.rs"
+path = "src/zones/move_object.rs"
 reason = "CR 400.7 zone-move primitive called by every zone-change rule; neither the first argument (&mut Commands) nor the return (Entity) is a crate type, so there is no owner to attach a method to, and the brief fixes the zones::move_object path."
 [[rules.lint.no_free_functions.exempt]]
-path = "crates/rule-engine/__rules__"
+path = "__rules__"
 reason = "A rule file holds exactly one pub fn Bevy system named after the CR rule; the system takes Bevy system parameters and has no owner type to become a method of, so it stays a free function by convention."
 
 # LELECORE017 · A `__methods__/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
@@ -278,7 +272,7 @@ workspace = true
 [rules.bevy.bevy_folder]
 workspace = true
 [[rules.bevy.bevy_folder.exempt]]
-path = "crates/rule-engine/__rules__"
+path = "__rules__"
 reason = "CR rule systems live in __rules__/ (one file per rule) instead of a domain's __bevy_systems__/ so the rule-to-file mapping stays complete; moving them would lose that mapping."
 
 # LELEBEVY003 · A file whose visual spawn is reachable from production must ship a `*_ui_png_preview` test whose…

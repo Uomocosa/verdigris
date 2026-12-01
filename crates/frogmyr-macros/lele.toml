@@ -21,12 +21,6 @@ file = "src/lib.rs"
 fn = "relations"
 reason = "proc-macro entry point"
 
-
-[verdigris.lint]
-comprehensive_rules = "../../docs/MagicCompRules-20250919.txt"
-keywords_dir = "../vocabulary/__keywords__"
-rules_dir = "../rule-engine/__rules__"
-
 # LELECORE001 · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds…
 [rules.lint.atomic_file]
 workspace = true

@@ -19,20 +19,14 @@ folders = ["src"]
 cannot_use = ["bevy::render", "bevy::ui", "bevy::window", "std::time", "rand", "std::fs"]
 require = "honest"
 
-
-[verdigris.lint]
-comprehensive_rules = "../../docs/MagicCompRules-20250919.txt"
-keywords_dir = "__keywords__"
-rules_dir = "../rule-engine/__rules__"
-
 # LELECORE001 · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds…
 [rules.lint.atomic_file]
 workspace = true
 [[rules.lint.atomic_file.exempt]]
-path = "crates/vocabulary/src/keywords/__traits__/keyword_params.rs"
+path = "src/keywords/__traits__/keyword_params.rs"
 reason = "Trait file named after the trait (KeywordParams), not a method file of Keyword."
 [[rules.lint.atomic_file.exempt]]
-path = "crates/vocabulary/src/rules/__traits__/value_rule.rs"
+path = "src/rules/__traits__/value_rule.rs"
 reason = "Trait file named after the trait (ValueRule), not a method file of Value; Value carries comparison thresholds for Condition (C1: Comparison carries its value)."
 
 # LELECORE002 · File and folder names are snake_case.
@@ -43,10 +37,10 @@ workspace = true
 [rules.lint.method_file_co_location]
 workspace = true
 [[rules.lint.method_file_co_location.exempt]]
-path = "crates/vocabulary/src/keywords/__traits__/keyword_params.rs"
+path = "src/keywords/__traits__/keyword_params.rs"
 reason = "Trait file named after the trait (KeywordParams), not a method file of Keyword."
 [[rules.lint.method_file_co_location.exempt]]
-path = "crates/vocabulary/src/rules/__traits__/value_rule.rs"
+path = "src/rules/__traits__/value_rule.rs"
 reason = "Trait file named after the trait (ValueRule), not a method file of Value; it lives with the other rules traits."
 
 # LELECORE004 · Unit tests live in the same file as the code (no `tests/` folders under `src/`, no `*_tests.rs`…
@@ -61,7 +55,7 @@ workspace = true
 [rules.lint.test_usage]
 workspace = true
 [[rules.lint.test_usage.exempt]]
-path = "crates/vocabulary/src/testing/__fixtures__/cards"
+path = "src/testing/__fixtures__/cards"
 reason = "A test card is only its printed definition; a test_usage would repeat it. The registry test walks every reference card and the parser tests use them."
 
 # LELECORE007 · A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that…
@@ -96,35 +90,35 @@ workspace = true
 [rules.lint.methods_layout]
 workspace = true
 [[rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/assign_combat_damage"
+path = "__methods__/assign_combat_damage"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 [[rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/attack"
+path = "__methods__/attack"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 [[rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/cast"
+path = "__methods__/cast"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 [[rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/deal_damage"
+path = "__methods__/deal_damage"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 [[rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/declare_blocker"
+path = "__methods__/declare_blocker"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 [[rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/opening_hand_action"
+path = "__methods__/opening_hand_action"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 [[rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/play"
+path = "__methods__/play"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
 [[rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/mod.rs"
+path = "__methods__/mod.rs"
 reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/. The index keeps the eight event body dirs above so the event shells resolve; --sync-methods would drop them."
 
 # LELECORE015 · No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and a final…
 [rules.lint.no_comments]
 workspace = true
 [[rules.lint.no_comments.exempt]]
-path = "crates/vocabulary/src/effects/__basic__/filter_builders.rs"
+path = "src/effects/__basic__/filter_builders.rs"
 reason = "F2 user decision: each vocabulary fn keeps the CR citation its constants.rs const had (109.2, 115.5/115.2, 105.1/202.2); the citations moved with the vocabulary from constants.rs, where doc comments are allowed, to the builders file."
 
 # LELECORE016 · A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first…
