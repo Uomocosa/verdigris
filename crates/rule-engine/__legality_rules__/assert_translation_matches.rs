@@ -185,7 +185,7 @@ mod tests {
                 attacker: *bears,
                 player: viewer,
             };
-            let verdicts = assert_new_translation_matches_old(answers, &event, viewer, 4);
+            let verdicts = assert_new_translation_matches_old(answers, &event, viewer, 5);
             assert!(
                 verdicts.contains(&(
                     legality::DatalogLegality::VIOLATES,

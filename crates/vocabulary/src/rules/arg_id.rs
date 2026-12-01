@@ -50,6 +50,11 @@ impl ArgId {
     }
 
     #[must_use]
+    pub fn is_controlled_by(self, controller: impl Into<rules::ArgRef>) -> rules::Condition {
+        rules::points_to::<cards::Controller>(controller).of(self)
+    }
+
+    #[must_use]
     pub fn points_to<C: EntityComponent>(self, target: impl Into<rules::ArgRef>) -> rules::Condition {
         rules::points_to::<C>(target).of(self)
     }
@@ -126,6 +131,10 @@ mod tests {
         assert_eq!(
             card.is_owned_by(player),
             rules::points_to::<cards::Owner>(player).of(card)
+        );
+        assert_eq!(
+            card.is_controlled_by(player),
+            rules::points_to::<cards::Controller>(player).of(card)
         );
         assert_eq!(
             card.points_to::<cards::Blocking>(player),

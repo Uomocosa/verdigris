@@ -68,6 +68,7 @@ mod tests {
     use crate::actions;
     use crate::events;
     use crate::keywords;
+    use crate::legality_rules;
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
@@ -90,13 +91,36 @@ mod tests {
             game.last_rejection(),
             Some(&actions::Rejected::CannotAttack {
                 attackers: vec![bears.into()],
-                why: vec![actions::DeclarationWhy {
-                    creature: Some(bears.into()),
-                    why: rules::Why::NotYours,
-                }],
+                why: vec![
+                    actions::DeclarationWhy {
+                        creature: Some(bears.into()),
+                        why: rules::Why::NotYours,
+                    },
+                    actions::DeclarationWhy {
+                        creature: Some(bears.into()),
+                        why: rules::Why::Restriction(events::attack::NOT_CONTROLLED),
+                    },
+                ],
             })
         );
         assert!(!game.is_attacking(bears));
+
+        game.read_rules(|answers, _legal| {
+            let event = events::Attack {
+                attacker: *bears,
+                player: p1.id,
+            };
+            let restriction =
+                legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers()
+                    .into_iter()
+                    .find(|restriction| restriction.id == events::attack::NOT_CONTROLLED)
+                    .unwrap();
+            assert!(
+                !answers.eval(&restriction.condition.bind(&event), &event, None),
+                "508.1a: the active player cannot declare an attacker they do not control"
+            );
+        })
+        .unwrap();
         Ok(())
     }
 

@@ -20,6 +20,7 @@ pub const MAIN_STEP: frogmyr::Rel = frogmyr::Rel("main_step");
 pub const STACK_EMPTY: frogmyr::Rel = frogmyr::Rel("stack_empty");
 pub const LAND_PLAY_AVAILABLE: frogmyr::Rel = frogmyr::Rel("land_play_available");
 pub const CONTROLLER: frogmyr::Rel = frogmyr::Rel("controller");
+pub const YOU_CONTROL: frogmyr::Rel = frogmyr::Rel("you_control");
 
 pub const CREATURE: &str = "creature";
 pub const ON_BATTLEFIELD: &str = "on_battlefield";
@@ -66,6 +67,7 @@ mod tests {
     use super::TOKEN;
     use super::VIOLATES;
     use super::WAIVED;
+    use super::YOU_CONTROL;
 
     #[test]
     fn test_usage() {
@@ -94,6 +96,7 @@ mod tests {
         assert_eq!(STACK_EMPTY, frogmyr::Rel("stack_empty"));
         assert_eq!(LAND_PLAY_AVAILABLE, frogmyr::Rel("land_play_available"));
         assert_eq!(CONTROLLER, frogmyr::Rel("controller"));
+        assert_eq!(YOU_CONTROL, frogmyr::Rel("you_control"));
         assert_eq!(LAND, "Land");
         assert_eq!(INSTANT, "Instant");
         assert_eq!(HAND, "Hand");

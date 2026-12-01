@@ -19,17 +19,15 @@ use crate::legality::prelude::*;
 /// 702.17b A creature with flying can’t be blocked except by creatures with flying and/or
 /// reach. (See rule 702.9, “Flying.”)
 ///
-/// # Notes
-///
-/// The `NOT_CONTROLLED` restriction reads “creatures that they control” (509.1a) as
-/// `has::<OnBattlefield>()`: a blocker controlled by another player but on the battlefield
-/// is not flagged. This gap is shared with the vocabulary copy of these restrictions.
 pub fn r509_1a_declare_blockers() -> Vec<rules::Restriction> {
     vec![
         forbid(!DeclareBlocker::BLOCKER.is::<cards::Creature>())
             .citing(declare_blocker::NOT_A_CREATURE),
-        forbid(!DeclareBlocker::BLOCKER.is::<cards::OnBattlefield>())
-            .citing(declare_blocker::NOT_CONTROLLED),
+        forbid(
+            !DeclareBlocker::BLOCKER.is::<cards::OnBattlefield>()
+                | !DeclareBlocker::BLOCKER.is_controlled_by(DeclareBlocker::PLAYER),
+        )
+        .citing(declare_blocker::NOT_CONTROLLED),
         forbid(DeclareBlocker::BLOCKER.is::<cards::Tapped>()).citing(declare_blocker::TAPPED),
     ]
 }
@@ -67,22 +65,61 @@ mod tests {
             !(!DeclareBlocker::BLOCKER.is::<cards::Creature>())
         );
         assert_eq!(restrictions[1].id, declare_blocker::NOT_CONTROLLED);
+        assert_eq!(
+            restrictions[1].condition,
+            !(!DeclareBlocker::BLOCKER.is::<cards::OnBattlefield>()
+                | !DeclareBlocker::BLOCKER.is_controlled_by(DeclareBlocker::PLAYER))
+        );
         assert_eq!(restrictions[2].id, declare_blocker::TAPPED);
     }
 
     #[test]
     fn translation_matches_the_rule() {
-        let datalog_rules = rules![
+        let mut datalog_rules = rules![
             violates(DeclareBlocker::ID, C, P, declare_blocker::NOT_A_CREATURE)
                 <- candidate(DeclareBlocker::ID, C, P), !has(C, creature),
                    !waived(DeclareBlocker::ID, C, P, declare_blocker::NOT_A_CREATURE);
-            violates(DeclareBlocker::ID, C, P, declare_blocker::NOT_CONTROLLED)
-                <- candidate(DeclareBlocker::ID, C, P), !has(C, on_battlefield),
-                   !waived(DeclareBlocker::ID, C, P, declare_blocker::NOT_CONTROLLED);
             violates(DeclareBlocker::ID, C, P, declare_blocker::TAPPED)
                 <- candidate(DeclareBlocker::ID, C, P), has(C, tapped),
                    !waived(DeclareBlocker::ID, C, P, declare_blocker::TAPPED)
         ];
+        let atom = |rel: &'static str, terms: Vec<frogmyr::Term>| frogmyr::Atom {
+            rel: frogmyr::Rel(rel),
+            terms,
+        };
+        let event = frogmyr::Term::Val(frogmyr::Value::from(events::DeclareBlocker::ID));
+        let id = frogmyr::Term::Val(frogmyr::Value::from(declare_blocker::NOT_CONTROLLED));
+        let body = |condition: frogmyr::Literal| {
+            vec![
+                frogmyr::Literal::Pos(atom(
+                    "candidate",
+                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P")],
+                )),
+                condition,
+                frogmyr::Literal::Neg(atom(
+                    "waived",
+                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+                )),
+            ]
+        };
+        for condition in [
+            frogmyr::Literal::Neg(atom(
+                "has",
+                vec![
+                    frogmyr::Term::Var("C"),
+                    frogmyr::Term::Val(frogmyr::Value::Sym("on_battlefield")),
+                ],
+            )),
+            frogmyr::Literal::Neg(atom("you_control", vec![frogmyr::Term::Var("C")])),
+        ] {
+            datalog_rules.push(frogmyr::Rule {
+                head: atom(
+                    "violates",
+                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+                ),
+                body: body(condition),
+            });
+        }
         assert_datalog!(r509_1a_declare_blockers(), datalog_rules);
     }
 
@@ -104,7 +141,7 @@ mod tests {
             };
             let verdicts =
                 legality_rules::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 3,
+                    answers, &event, viewer, 4,
                 );
             assert!(
                 verdicts.contains(&(
@@ -139,7 +176,7 @@ mod tests {
             };
             let verdicts =
                 legality_rules::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 3,
+                    answers, &event, viewer, 4,
                 );
             assert!(
                 verdicts.contains(&(
@@ -174,7 +211,7 @@ mod tests {
             };
             let verdicts =
                 legality_rules::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 3,
+                    answers, &event, viewer, 4,
                 );
             assert!(
                 verdicts.contains(&(
@@ -223,7 +260,7 @@ mod tests {
             };
             let verdicts =
                 legality_rules::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 3,
+                    answers, &event, viewer, 4,
                 );
             assert!(
                 !verdicts.contains(&(
@@ -260,7 +297,7 @@ mod tests {
             };
             let verdicts =
                 legality_rules::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 3,
+                    answers, &event, viewer, 4,
                 );
             assert!(
                 verdicts.contains(&(

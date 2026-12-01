@@ -22,16 +22,18 @@ use crate::legality::prelude::*;
 ///
 /// # Notes
 ///
-/// The `NOT_CONTROLLED` restriction reads “creatures that they control” (508.1a) as
-/// `has::<OnBattlefield>()`: an attacker controlled by another player but on the battlefield
-/// is not flagged. The `SUMMONING_SICK` restriction reads “each one must either have haste or
+/// The `SUMMONING_SICK` restriction reads “each one must either have haste or
 /// have been controlled … continuously since the turn began” (508.1a, 302.6, 702.10b) as an
 /// unconditional `!has::<SummoningSick>()`: a creature with haste that is still summoning
-/// sick is not exempted. Both gaps are shared with the vocabulary copy of these restrictions.
+/// sick is not exempted.
 pub fn r508_1a_declare_attackers() -> Vec<rules::Restriction> {
     vec![
         forbid(!Attack::ATTACKER.is::<cards::Creature>()).citing(attack::NOT_A_CREATURE),
-        forbid(!Attack::ATTACKER.is::<cards::OnBattlefield>()).citing(attack::NOT_CONTROLLED),
+        forbid(
+            !Attack::ATTACKER.is::<cards::OnBattlefield>()
+                | !Attack::ATTACKER.is_controlled_by(Attack::PLAYER),
+        )
+        .citing(attack::NOT_CONTROLLED),
         forbid(Attack::ATTACKER.is::<cards::Tapped>()).citing(attack::TAPPED),
         forbid(Attack::ATTACKER.is::<cards::SummoningSick>()).citing(attack::SUMMONING_SICK),
     ]
@@ -68,19 +70,21 @@ mod tests {
             !(!Attack::ATTACKER.is::<cards::Creature>())
         );
         assert_eq!(restrictions[1].id, attack::NOT_CONTROLLED);
+        assert_eq!(
+            restrictions[1].condition,
+            !(!Attack::ATTACKER.is::<cards::OnBattlefield>()
+                | !Attack::ATTACKER.is_controlled_by(Attack::PLAYER))
+        );
         assert_eq!(restrictions[2].id, attack::TAPPED);
         assert_eq!(restrictions[3].id, attack::SUMMONING_SICK);
     }
 
     #[test]
     fn translation_matches_the_rule() {
-        let datalog_rules = rules![
+        let mut datalog_rules = rules![
             violates(Attack::ID, C, P, attack::NOT_A_CREATURE)
                 <- candidate(Attack::ID, C, P), !has(C, creature),
                    !waived(Attack::ID, C, P, attack::NOT_A_CREATURE);
-            violates(Attack::ID, C, P, attack::NOT_CONTROLLED)
-                <- candidate(Attack::ID, C, P), !has(C, on_battlefield),
-                   !waived(Attack::ID, C, P, attack::NOT_CONTROLLED);
             violates(Attack::ID, C, P, attack::TAPPED)
                 <- candidate(Attack::ID, C, P), has(C, tapped),
                    !waived(Attack::ID, C, P, attack::TAPPED);
@@ -88,6 +92,43 @@ mod tests {
                 <- candidate(Attack::ID, C, P), has(C, summoning_sick),
                    !waived(Attack::ID, C, P, attack::SUMMONING_SICK)
         ];
+        let atom = |rel: &'static str, terms: Vec<frogmyr::Term>| frogmyr::Atom {
+            rel: frogmyr::Rel(rel),
+            terms,
+        };
+        let event = frogmyr::Term::Val(frogmyr::Value::from(events::Attack::ID));
+        let id = frogmyr::Term::Val(frogmyr::Value::from(attack::NOT_CONTROLLED));
+        let body = |condition: frogmyr::Literal| {
+            vec![
+                frogmyr::Literal::Pos(atom(
+                    "candidate",
+                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P")],
+                )),
+                condition,
+                frogmyr::Literal::Neg(atom(
+                    "waived",
+                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+                )),
+            ]
+        };
+        for condition in [
+            frogmyr::Literal::Neg(atom(
+                "has",
+                vec![
+                    frogmyr::Term::Var("C"),
+                    frogmyr::Term::Val(frogmyr::Value::Sym("on_battlefield")),
+                ],
+            )),
+            frogmyr::Literal::Neg(atom("you_control", vec![frogmyr::Term::Var("C")])),
+        ] {
+            datalog_rules.push(frogmyr::Rule {
+                head: atom(
+                    "violates",
+                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+                ),
+                body: body(condition),
+            });
+        }
         assert_datalog!(r508_1a_declare_attackers(), datalog_rules);
     }
 
@@ -116,7 +157,7 @@ mod tests {
             };
             let verdicts =
                 legality_rules::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 4,
+                    answers, &event, viewer, 5,
                 );
             assert!(
                 verdicts.iter().any(|(rel, tuple)| {

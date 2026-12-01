@@ -14,6 +14,15 @@ pub fn translate_points_to_subject(
     let rules::Condition::PointsTo(component, reference) = condition else {
         return None;
     };
+    if *component == rules::ComponentRef::relation::<cards::Controller>()
+        && matches!(reference, rules::ArgRef::Arg(_))
+        && holder.is_none_or(|held| *reference != held)
+    {
+        return Some(vec![Literal::Pos(Atom {
+            rel: legality::DatalogLegality::YOU_CONTROL,
+            terms: vec![Term::Var(subject)],
+        })]);
+    }
     let held = holder?;
     if *component == rules::ComponentRef::relation::<cards::Controller>()
         && let rules::ArgRef::ControllerOf(id) = reference
@@ -91,6 +100,22 @@ mod tests {
                 legality::DatalogLegality::CARD_VAR
             ),
             None
+        );
+    }
+
+    #[test]
+    fn controller_of_an_event_player_is_the_viewer_fact() {
+        let holder = Some(rules::ArgRef::Arg(events::Attack::ATTACKER));
+        assert_eq!(
+            translate_points_to_subject(
+                &rules::points_to::<cards::Controller>(events::Attack::PLAYER),
+                holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Some(vec![Literal::Pos(Atom {
+                rel: legality::DatalogLegality::YOU_CONTROL,
+                terms: vec![Term::Var(legality::DatalogLegality::CARD_VAR)],
+            })])
         );
     }
 

@@ -1524,7 +1524,7 @@ mod tests {
                     other
                 )
                 .unwrap(),
-                Some(rules::Legality::Legal)
+                Some(rules::Legality::Illegal(vec![controls]))
             );
             assert_eq!(
                 legality(
@@ -1592,7 +1592,9 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Legal)
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::NOT_CONTROLLED
+                    )]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -1674,7 +1676,9 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Legal)
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::NOT_CONTROLLED
+                    )]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -1946,9 +1950,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::attack::NOT_A_CREATURE
-                    )]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::attack::NOT_A_CREATURE),
+                        rules::Why::Restriction(events::attack::NOT_CONTROLLED),
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -2095,9 +2100,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::attack::NOT_A_CREATURE
-                    )]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::attack::NOT_A_CREATURE),
+                        rules::Why::Restriction(events::attack::NOT_CONTROLLED),
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -2222,7 +2228,9 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Legal)
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::attack::NOT_CONTROLLED
+                    )]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -2354,7 +2362,7 @@ mod tests {
                     viewer
                 )
                 .unwrap(),
-                Some(rules::Legality::Legal)
+                Some(rules::Legality::Illegal(vec![controls]))
             );
             assert_eq!(
                 legality(
@@ -2367,7 +2375,7 @@ mod tests {
                     other
                 )
                 .unwrap(),
-                Some(rules::Legality::Legal)
+                Some(rules::Legality::Illegal(vec![controls]))
             );
             assert_eq!(
                 legality(
@@ -2459,7 +2467,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -2517,7 +2528,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -2575,7 +2589,9 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Legal)
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::declare_blocker::NOT_CONTROLLED
+                    )]))
                 );
                 assert_eq!(
                     legality::DatalogLegality::legality(
@@ -2588,7 +2604,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -2646,7 +2665,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -2705,7 +2727,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -2774,7 +2799,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 assert_eq!(
                     legality::DatalogLegality::legality(
@@ -2787,7 +2815,12 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![creature, untapped, blockers]))
+                    Some(rules::Legality::Illegal(vec![
+                        creature,
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                        blockers,
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -2844,7 +2877,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -2904,7 +2940,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 assert_eq!(
                     legality::DatalogLegality::legality(
@@ -2917,7 +2956,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![creature]))
+                    Some(rules::Legality::Illegal(vec![
+                        creature,
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -2977,7 +3019,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 assert_eq!(
                     legality::DatalogLegality::legality(
@@ -2990,7 +3035,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![creature]))
+                    Some(rules::Legality::Illegal(vec![
+                        creature,
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -3050,7 +3098,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 assert_eq!(
                     legality::DatalogLegality::legality(
@@ -3152,7 +3203,11 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped, timid]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                        timid,
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -3241,7 +3296,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -3299,7 +3357,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })
@@ -3357,7 +3418,9 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Legal)
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::declare_blocker::NOT_CONTROLLED
+                    )]))
                 );
                 assert_eq!(
                     legality::DatalogLegality::legality(
@@ -3370,7 +3433,10 @@ mod tests {
                         viewer,
                     )
                     .unwrap(),
-                    Some(rules::Legality::Illegal(vec![untapped]))
+                    Some(rules::Legality::Illegal(vec![
+                        rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                        untapped,
+                    ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
             })

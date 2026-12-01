@@ -69,6 +69,11 @@ pub fn translate(
                 vec![subject, term(role)],
             ))
         }
+        rules::Condition::PointsTo(component, rules::ArgRef::Arg(_))
+            if *component == rules::ComponentRef::relation::<cards::Controller>() =>
+        {
+            Some(atom(datalog::constants::YOU_CONTROL, vec![subject]))
+        }
         rules::Condition::PointsTo(component, rules::ArgRef::ControllerOf(id))
             if *component == rules::ComponentRef::relation::<cards::Controller>() =>
         {
@@ -102,6 +107,7 @@ mod tests {
     use frogmyr::Value;
 
     use crate::cards;
+    use crate::datalog;
     use crate::events;
     use crate::rules;
     use crate::turns;
@@ -177,5 +183,23 @@ mod tests {
         .unwrap();
         assert_eq!(owner.len(), 1);
         assert!(translate(&rules::Condition::True, &mut scope, subject).is_none());
+    }
+
+    #[test]
+    fn controller_of_an_event_player_is_the_viewer_fact() {
+        let mut scope = Scope::new("508.1a/attack");
+        scope.bind(events::Attack::ATTACKER.0, Term::Var("C"));
+        let subject = scope.subject();
+        assert_eq!(
+            translate(
+                &rules::points_to::<cards::Controller>(events::Attack::PLAYER),
+                &mut scope,
+                subject
+            ),
+            Some(vec![Literal::Pos(Atom {
+                rel: datalog::constants::YOU_CONTROL,
+                terms: vec![Term::Var("C")],
+            })])
+        );
     }
 }

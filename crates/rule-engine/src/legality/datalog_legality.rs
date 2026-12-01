@@ -376,6 +376,7 @@ impl DatalogLegality {
     pub(crate) const ADDED: Rel = Rel("added");
     pub(crate) const SOURCE: Rel = Rel("source");
     pub(crate) const CONTROLLER: Rel = vocabulary::datalog::constants::CONTROLLER;
+    pub(crate) const YOU_CONTROL: Rel = vocabulary::datalog::constants::YOU_CONTROL;
     pub(crate) const OPPONENT: Rel = Rel("opponent");
     pub(crate) const HAPPENED: Rel = Rel("happened");
     pub(crate) const WAS: Rel = Rel("was");
@@ -511,6 +512,7 @@ mod tests {
         assert_eq!(*legality::DatalogLegality::VIOLATES, "violates");
         assert_eq!(*legality::DatalogLegality::SOURCE, "source");
         assert_eq!(*legality::DatalogLegality::CONTROLLER, "controller");
+        assert_eq!(*legality::DatalogLegality::YOU_CONTROL, "you_control");
         assert_eq!(*legality::DatalogLegality::OPPONENT, "opponent");
         assert_eq!(*legality::DatalogLegality::PLAY_CANDIDATE, "play_candidate");
         assert_eq!(
