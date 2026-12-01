@@ -1,12 +1,10 @@
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::path::PathBuf;
 
 use lele_lint::EntryKind;
 use lele_lint::Project;
 use lele_lint::RuleViolation;
 
-use crate::constants;
 use crate::rules;
 use crate::verdigris_linter::VerdigrisLinter;
 
@@ -14,6 +12,13 @@ pub fn rule_check(
     _self: &rules::rule_implemented_once::RuleImplementedOnce,
     project: &Project,
 ) -> Vec<RuleViolation> {
+    let verdigris = match VerdigrisLinter::load_verdigris_config(
+        project,
+        rules::rule_implemented_once::RuleImplementedOnce::CODE,
+    ) {
+        Ok(verdigris) => verdigris,
+        Err(violations) => return violations,
+    };
     let mut implemented: BTreeMap<String, PathBuf> = BTreeMap::new();
     for entry in VerdigrisLinter::keyword_files(project) {
         let is_source = entry.relative_path.extension().is_some_and(|extension| extension == "rs");
@@ -48,7 +53,7 @@ pub fn rule_check(
         if entry.kind != EntryKind::File {
             continue;
         }
-        if entry.relative_path.parent() != Some(Path::new(constants::RULES_ROOT)) {
+        if entry.relative_path.parent() != Some(verdigris.rules_name()) {
             continue;
         }
         let is_source = entry.relative_path.extension().is_some_and(|extension| extension == "rs");
@@ -94,6 +99,11 @@ mod tests {
     #[test]
     fn test_usage() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         std::fs::create_dir_all(dir.path().join("__keywords__")).unwrap();
         std::fs::write(
             dir.path().join("__keywords__").join("r702_9b_flying.rs"),
@@ -122,6 +132,11 @@ mod tests {
     #[test]
     fn restated_ids_count_as_implemented() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         std::fs::create_dir_all(dir.path().join("__keywords__")).unwrap();
         std::fs::write(
             dir.path().join("__keywords__").join("r702_9b_flying.rs"),
@@ -145,6 +160,11 @@ mod tests {
     #[test]
     fn see_also_ids_are_not_implemented() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         std::fs::create_dir_all(dir.path().join("__keywords__")).unwrap();
         std::fs::write(
             dir.path().join("__keywords__").join("r702_9b_flying.rs"),
@@ -167,6 +187,11 @@ mod tests {
     #[test]
     fn unrelated_rule_files_are_clean() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         std::fs::create_dir_all(dir.path().join("__keywords__")).unwrap();
         std::fs::write(
             dir.path().join("__keywords__").join("r702_9b_flying.rs"),
@@ -189,6 +214,11 @@ mod tests {
     #[test]
     fn rules_files_failing_vrdg001_are_skipped() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         std::fs::create_dir_all(dir.path().join("__keywords__")).unwrap();
         std::fs::write(
             dir.path().join("__keywords__").join("r702_9b_flying.rs"),
@@ -211,6 +241,11 @@ mod tests {
     #[test]
     fn unreadable_keyword_files_are_skipped() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let project = Project {
             root: dir.path().to_path_buf(),
             ..Project::default()

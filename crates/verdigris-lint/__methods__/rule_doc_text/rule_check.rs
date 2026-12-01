@@ -1,11 +1,8 @@
-use std::path::Path;
-
 use lele_lint::EntryKind;
 use lele_lint::Project;
 use lele_lint::RuleViolation;
 use lele_lint::config;
 
-use crate::constants;
 use crate::rules;
 use crate::verdigris_linter::VerdigrisLinter;
 
@@ -25,6 +22,13 @@ pub fn rule_check(
             )]);
         }
     };
+    let verdigris = match VerdigrisLinter::load_verdigris_config(
+        project,
+        rules::rule_doc_text::RuleDocText::CODE,
+    ) {
+        Ok(verdigris) => verdigris,
+        Err(violations) => return violations,
+    };
     let mut violations = Vec::new();
     let keyword_files = VerdigrisLinter::keyword_files(project);
     for entry in project.entries.iter().chain(keyword_files.iter()) {
@@ -32,8 +36,7 @@ pub fn rule_check(
             continue;
         }
         if entry.relative_path.parent().is_none_or(|parent| {
-            parent != Path::new(constants::RULES_ROOT)
-                && parent != Path::new(constants::KEYWORDS_ROOT)
+            parent != verdigris.rules_name() && parent != verdigris.keywords_name()
         }) {
             continue;
         }
@@ -50,7 +53,7 @@ pub fn rule_check(
         let Ok(parsed) = rules::rule_file_stem::RuleFileStem::try_from(stem) else {
             continue;
         };
-        let is_keywords = entry.relative_path.parent() == Some(Path::new(constants::KEYWORDS_ROOT));
+        let is_keywords = entry.relative_path.parent() == Some(verdigris.keywords_name());
         let doc = if is_keywords {
             let Ok(content) = std::fs::read_to_string(&entry.absolute_path) else {
                 continue;
@@ -99,7 +102,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -130,7 +133,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -176,7 +179,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -207,7 +210,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -235,7 +238,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -264,7 +267,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -292,7 +295,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(

@@ -1,23 +1,28 @@
-use std::path::Path;
-
 use lele_lint::EntryKind;
 use lele_lint::ItemMarker;
 use lele_lint::Project;
 use lele_lint::RuleViolation;
 
-use crate::constants;
 use crate::rules;
+use crate::verdigris_linter::VerdigrisLinter;
 
 pub fn rule_check(
     _self: &rules::rule_one_system::RuleOneSystem,
     project: &Project,
 ) -> Vec<RuleViolation> {
+    let verdigris = match VerdigrisLinter::load_verdigris_config(
+        project,
+        rules::rule_one_system::RuleOneSystem::CODE,
+    ) {
+        Ok(verdigris) => verdigris,
+        Err(violations) => return violations,
+    };
     let mut violations = Vec::new();
     for entry in &project.entries {
         if entry.kind != EntryKind::File {
             continue;
         }
-        if entry.relative_path.parent() != Some(Path::new(constants::RULES_ROOT)) {
+        if entry.relative_path.parent() != Some(verdigris.rules_name()) {
             continue;
         }
         let is_source = entry.relative_path.extension().is_some_and(|extension| extension == "rs");
@@ -117,7 +122,15 @@ mod tests {
 
     #[test]
     fn test_usage() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
@@ -135,7 +148,15 @@ mod tests {
 
     #[test]
     fn two_pub_fns_are_a_violation() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
@@ -156,7 +177,15 @@ mod tests {
 
     #[test]
     fn wrong_name_is_a_violation() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r608_2b_illegal_targets.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r608_2b_illegal_targets.rs"),
@@ -176,7 +205,15 @@ mod tests {
 
     #[test]
     fn extra_pub_struct_is_a_violation() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
@@ -196,7 +233,15 @@ mod tests {
 
     #[test]
     fn pub_fn_inside_tests_module_is_ignored() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
@@ -217,7 +262,15 @@ mod tests {
 
     #[test]
     fn private_helper_is_allowed() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
@@ -235,7 +288,15 @@ mod tests {
 
     #[test]
     fn missing_system_is_a_violation() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
@@ -255,7 +316,15 @@ mod tests {
 
     #[test]
     fn files_failing_vrdg001_are_skipped() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/helpers.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/helpers.rs"),

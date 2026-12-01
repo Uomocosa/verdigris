@@ -1,5 +1,4 @@
 mod constants;
-pub use constants::RULES_ROOT;
 #[path = "../__methods__/mod.rs"]
 mod methods;
 pub mod rules;

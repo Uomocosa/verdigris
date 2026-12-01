@@ -1,10 +1,7 @@
-use std::path::Path;
-
 use lele_lint::EntryKind;
 use lele_lint::Project;
 use lele_lint::RuleViolation;
 
-use crate::constants;
 use crate::rules;
 use crate::verdigris_linter::VerdigrisLinter;
 
@@ -12,6 +9,13 @@ pub fn rule_check(
     _self: &rules::rule_file_name::RuleFileName,
     project: &Project,
 ) -> Vec<RuleViolation> {
+    let verdigris = match VerdigrisLinter::load_verdigris_config(
+        project,
+        rules::rule_file_name::RuleFileName::CODE,
+    ) {
+        Ok(verdigris) => verdigris,
+        Err(violations) => return violations,
+    };
     let mut violations = Vec::new();
     let keyword_files = VerdigrisLinter::keyword_files(project);
     for entry in project.entries.iter().chain(keyword_files.iter()) {
@@ -19,8 +23,7 @@ pub fn rule_check(
             continue;
         }
         if entry.relative_path.parent().is_none_or(|parent| {
-            parent != Path::new(constants::RULES_ROOT)
-                && parent != Path::new(constants::KEYWORDS_ROOT)
+            parent != verdigris.rules_name() && parent != verdigris.keywords_name()
         }) {
             continue;
         }
@@ -60,7 +63,15 @@ mod tests {
 
     #[test]
     fn test_usage() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![
                 Entry {
                     relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
@@ -89,7 +100,15 @@ mod tests {
             "r305_6a_r305_6b_name",
             "r305_6_r605_3_basic_land_mana_ability",
         ] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(
+                dir.path().join("lele.toml"),
+                "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            )
+            .unwrap();
             let project = Project {
+                root: dir.path().to_path_buf(),
+                config_dir: dir.path().to_path_buf(),
                 entries: vec![Entry {
                     relative_path: PathBuf::from(format!("__rules__/{stem}.rs")),
                     absolute_path: PathBuf::from(format!("/crate/__rules__/{stem}.rs")),
@@ -114,7 +133,15 @@ mod tests {
             "r117_4_R2_x",
             "rule_117_4_x",
         ] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(
+                dir.path().join("lele.toml"),
+                "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            )
+            .unwrap();
             let project = Project {
+                root: dir.path().to_path_buf(),
+                config_dir: dir.path().to_path_buf(),
                 entries: vec![Entry {
                     relative_path: PathBuf::from(format!("__rules__/{stem}.rs")),
                     absolute_path: PathBuf::from(format!("/crate/__rules__/{stem}.rs")),
@@ -134,6 +161,11 @@ mod tests {
     #[test]
     fn keyword_files_follow_the_same_grammar() {
         let root = tempfile::tempdir().unwrap();
+        std::fs::write(
+            root.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         std::fs::create_dir_all(root.path().join("__keywords__")).unwrap();
         std::fs::write(
             root.path().join("__keywords__").join("r702_9b_flying.rs"),
@@ -153,6 +185,11 @@ mod tests {
     #[test]
     fn legacy_keyword_files_are_violations() {
         let root = tempfile::tempdir().unwrap();
+        std::fs::write(
+            root.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         std::fs::create_dir_all(root.path().join("__keywords__")).unwrap();
         std::fs::write(
             root.path().join("__keywords__").join("flying.rs"),
@@ -170,7 +207,15 @@ mod tests {
 
     #[test]
     fn non_rule_files_are_skipped() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![
                 Entry {
                     relative_path: PathBuf::from("__rules__/mod.rs"),
@@ -193,6 +238,33 @@ mod tests {
                     kind: EntryKind::File,
                 },
             ],
+            ..Project::default()
+        };
+        let violations = rule_check(&rules::rule_file_name::RuleFileName, &project);
+        assert_eq!(violations.len(), 0);
+    }
+
+    #[test]
+    fn configured_dir_names_replace_the_defaults() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("custom_keywords")).unwrap();
+        std::fs::write(
+            root.path().join("custom_keywords").join("r702_9b_flying.rs"),
+            "pub struct Flying;\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"custom_rules\"\nkeywords_dir = \"custom_keywords\"\n",
+        )
+        .unwrap();
+        let project = Project {
+            root: root.path().to_path_buf(),
+            entries: vec![Entry {
+                relative_path: PathBuf::from("custom_rules/r117_4_priority.rs"),
+                absolute_path: PathBuf::from("/crate/custom_rules/r117_4_priority.rs"),
+                kind: EntryKind::File,
+            }],
             ..Project::default()
         };
         let violations = rule_check(&rules::rule_file_name::RuleFileName, &project);

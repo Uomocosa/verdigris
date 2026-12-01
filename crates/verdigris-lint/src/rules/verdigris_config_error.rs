@@ -1,0 +1,29 @@
+use std::path::PathBuf;
+
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum VerdigrisConfigError {
+    #[error("could not read `{path}`")]
+    LeleUnreadable {
+        path: PathBuf,
+        #[source]
+        source: std::io::Error,
+    },
+    #[error("could not parse `[verdigris.lint]` in `{path}`")]
+    BadTable {
+        path: PathBuf,
+        #[source]
+        source: toml::de::Error,
+    },
+    #[error("`{path}` has no `[verdigris.lint] {key}` key")]
+    MissingKey { path: PathBuf, key: &'static str },
+    #[error(
+        "`{path}` `[verdigris.lint] {key}` is `{dir}`; expected a relative path like `crates/rule-engine/__rules__`"
+    )]
+    InvalidDir {
+        path: PathBuf,
+        key: &'static str,
+        dir: String,
+    },
+}

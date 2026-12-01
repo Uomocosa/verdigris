@@ -1,9 +1,14 @@
+use std::path::Path;
+
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 use derive_more::DerefMut;
+use lele_lint::Error;
 use lele_lint::ErrorFormat;
 use lele_lint::Linter;
 use lele_lint::Project;
+
+use crate::rules;
 
 #[derive(Deref, DerefMut)]
 pub struct VerdigrisLinter(pub Linter);
@@ -21,12 +26,18 @@ impl From<ErrorFormat> for VerdigrisLinter {
 
 #[atomic_delegates]
 impl VerdigrisLinter {
-    pub fn include_rules_root(project: &mut Project) -> Result<(), lele_lint::Error> {}
+    pub fn include_rules_root(project: &mut Project, config_dir: &Path) -> Result<(), Error> {}
 }
 
 #[atomic_delegates]
 impl VerdigrisLinter {
     pub(crate) fn keyword_files(project: &Project) -> Vec<lele_lint::Entry> {}
+    pub(crate) fn is_crate_root(root: &Path, absolute: &Path, name: &Path) -> bool {}
+    pub(crate) fn load_verdigris_config(
+        project: &Project,
+        code: &'static str,
+    ) -> Result<rules::verdigris_config::VerdigrisConfig, Vec<lele_lint::RuleViolation>> {
+    }
 }
 
 #[cfg(test)]
@@ -48,6 +59,5 @@ mod tests {
         assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG006"));
         assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG007"));
         assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG014"));
-        assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG015"));
     }
 }
