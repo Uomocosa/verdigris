@@ -68,7 +68,7 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield(ALL_CARDS.iter().copied()), P2]);
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([WIND_DRAKE]), P2]);
         let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE).unwrap();
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
@@ -82,15 +82,27 @@ mod tests {
             let play = compile_card::<events::Play>(answers, *drake).unwrap();
             assert_eq!(play.rules, Vec::<frogmyr::Rule>::new());
             assert_eq!(play.holds_used, 0);
-            let sources: Vec<_> = answers.entities.iter().map(|entity| entity.id()).collect();
-            for source in sources {
-                compile_card::<events::Play>(answers, source).unwrap();
-                compile_card::<events::Cast>(answers, source).unwrap();
-                compile_card::<events::Attack>(answers, source).unwrap();
-                compile_card::<events::DeclareBlocker>(answers, source).unwrap();
-            }
         })
         .unwrap();
+        for card in ALL_CARDS {
+            let (mut game, _) = MockGame::new([P1.battlefield([*card]), P2]);
+            game.pass_priority()?;
+            game.read_rules(|answers, _legal| {
+                let sources: Vec<_> = answers.entities.iter().map(|entity| entity.id()).collect();
+                for source in sources {
+                    compile_card::<events::Play>(answers, source)
+                        .unwrap_or_else(|error| panic!("card {} Play: {error:?}", card.name));
+                    compile_card::<events::Cast>(answers, source)
+                        .unwrap_or_else(|error| panic!("card {} Cast: {error:?}", card.name));
+                    compile_card::<events::Attack>(answers, source)
+                        .unwrap_or_else(|error| panic!("card {} Attack: {error:?}", card.name));
+                    compile_card::<events::DeclareBlocker>(answers, source).unwrap_or_else(
+                        |error| panic!("card {} DeclareBlocker: {error:?}", card.name),
+                    );
+                }
+            })
+            .unwrap();
+        }
         Ok(())
     }
 }

@@ -143,3 +143,16 @@
 - Gates: `just fmt` + `just check-crate verdigris-rule-engine` + `just clippy` +
   `just lint` + `just test` green (1309 passed, 9 skipped;
   `compile_card::test_usage` slow at ~1083s, pre-existing).
+
+### Job P0 — per-card compile_card coverage, fast
+
+- `compile_card.rs` `test_usage`: Wind Drake asserts kept in a one-card game; the
+  all-140-cards-in-one-battlefield sweep became a per-card loop (small MockGame per
+  card, `pass_priority()`, compile Play/Cast/Attack/DeclareBlocker on every entity,
+  failure names the card via `unwrap_or_else` panic message).
+- Timing: `just t compile_card::tests::test_usage` green, test 4.775s / wall ~24s
+  (was ~1070s). Fast gate green: `just fmt`, `just check-crate verdigris-rule-engine`,
+  `just clippy`, `just lint`.
+- Other ALL_CARDS-on-one-battlefield tests: none. `grep ALL_CARDS` hits are only the
+  compile_card test (now looped), `rule_registry.rs` pure-definition loops (no game),
+  and the `ALL_CARDS` definition/tests themselves.
