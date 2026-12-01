@@ -53,10 +53,17 @@ workspace = true
 # LELECORE005 · No private `fn` in `src/`: a helper is a `pub(crate)` method or associated fn of the type it…
 [rules.lint.helpers_are_methods]
 workspace = true
+[[rules.lint.helpers_are_methods.exempt]]
+path = "src/keywords"
+reason = "A keyword file keeps the small private abilities fn its CR paragraph needs; there is no owner type to turn it into a method, and a helper type or a __methods__ body would break the one-file-per-keyword convention."
 
 # LELECORE006 · Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with…
 [rules.lint.test_usage]
 workspace = true
+[[rules.lint.test_usage.exempt]]
+path = "src/keywords"
+reason = "A keyword file's test is named for the behaviour it checks, and the CR text it implements is checked word-for-word by VRDG003, so a test_usage would repeat that specification."
+replaced_by = "rule_doc_text"
 [[rules.lint.test_usage.exempt]]
 path = "src/testing/__fixtures__/cards"
 reason = "A test card is only its printed definition; a test_usage would repeat it. The registry test walks every reference card and the parser tests use them."
@@ -97,12 +104,19 @@ workspace = true
 [rules.lint.no_comments]
 workspace = true
 [[rules.lint.no_comments.exempt]]
+path = "src/keywords"
+reason = "Every keyword file starts with a doc comment quoting the Comprehensive Rules text it implements; that quotation is the keyword's specification next to its builder, and VRDG003 enforces the stricter verdigris version (the quoted text checked word-for-word against the rule text), outside the single constants.rs comment exception."
+replaced_by = "rule_doc_text"
+[[rules.lint.no_comments.exempt]]
 path = "src/effects/__basic__/filter_builders.rs"
 reason = "F2 user decision: each vocabulary fn keeps the CR citation its constants.rs const had (109.2, 115.5/115.2, 105.1/202.2); the citations moved with the vocabulary from constants.rs, where doc comments are allowed, to the builders file."
 
 # LELECORE016 · A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first…
 [rules.lint.no_free_functions]
 workspace = true
+[[rules.lint.no_free_functions.exempt]]
+path = "src/keywords"
+reason = "A keyword file holds exactly one pub fn builder named after its CR rule; the builder takes no arguments and has no owner type to become a method of, so it stays a free function by convention."
 
 # LELECORE017 · A `__methods__/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
 [rules.lint.methods_are_delegates]
