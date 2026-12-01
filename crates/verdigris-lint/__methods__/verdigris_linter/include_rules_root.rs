@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use lele_lint::Entry;
 use lele_lint::Error;
 use lele_lint::ModuleInfo;
@@ -9,11 +7,15 @@ use lele_lint::config;
 use crate::rules;
 use crate::verdigris_linter::VerdigrisLinter;
 
-pub fn include_rules_root(project: &mut Project, config_dir: &Path) -> Result<(), Error> {
-    let lele_path = config_dir.join(config::CONFIG_FILENAME);
+pub fn include_rules_root(
+    project: &mut Project,
+    config_dir: &std::path::Path,
+) -> Result<(), Error> {
+    let dir = rules::verdigris_config::VerdigrisConfig::config_dir_for(config_dir);
+    let lele_path = dir.join(config::CONFIG_FILENAME);
     let verdigris = rules::verdigris_config::VerdigrisConfig::try_from(lele_path.as_path())
         .map_err(|error| Error::Prepare(Box::new(error)))?;
-    let absolute = config_dir.join(&verdigris.rules_dir);
+    let absolute = dir.join(&verdigris.rules_dir);
     if !VerdigrisLinter::is_crate_root(&project.root, &absolute, verdigris.rules_name()) {
         return Ok(());
     }
@@ -153,5 +155,31 @@ mod tests {
         include_rules_root(&mut project, root.path()).unwrap();
         assert_eq!(project.parsed_files.len(), 0);
         assert_eq!(project.extra_src_dirs.len(), 0);
+    }
+
+    #[test]
+    fn workspace_config_resolves_rules_dir_relative_to_the_workspace() {
+        let root = tempfile::tempdir().unwrap();
+        let member = root.path().join("crates").join("demo");
+        std::fs::create_dir_all(member.join("__rules__")).unwrap();
+        std::fs::write(
+            member.join("__rules__").join("r100_1_probe.rs"),
+            "pub fn r100_1_probe() {}\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.path().join("lele.toml"),
+            "[workspace]\nmembers = [\"crates/demo\"]\n[verdigris.lint]\nrules_dir = \"crates/demo/__rules__\"\nkeywords_dir = \"crates/demo/__keywords__\"\n",
+        )
+        .unwrap();
+        std::fs::write(member.join("lele.toml"), "[package]\n").unwrap();
+        let mut project = Project {
+            root: member.clone(),
+            config_dir: member,
+            ..Project::default()
+        };
+        include_rules_root(&mut project, root.path()).unwrap();
+        assert!(project.parsed_files.contains_key(&PathBuf::from("__rules__/r100_1_probe.rs")));
+        assert_eq!(project.extra_src_dirs.len(), 1);
     }
 }

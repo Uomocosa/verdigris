@@ -8,7 +8,8 @@ pub fn load_verdigris_config(
     project: &Project,
     code: &'static str,
 ) -> Result<rules::verdigris_config::VerdigrisConfig, Vec<RuleViolation>> {
-    let lele_path = project.config_base().join(config::CONFIG_FILENAME);
+    let dir = rules::verdigris_config::VerdigrisConfig::config_dir_for(&project.config_base());
+    let lele_path = dir.join(config::CONFIG_FILENAME);
     match rules::verdigris_config::VerdigrisConfig::try_from(lele_path.as_path()) {
         Ok(verdigris) => Ok(verdigris),
         Err(error) => Err(Vec::from([RuleViolation::from_file(

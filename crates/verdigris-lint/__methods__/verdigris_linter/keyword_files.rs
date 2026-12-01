@@ -7,12 +7,13 @@ use crate::rules;
 use crate::verdigris_linter::VerdigrisLinter;
 
 pub fn keyword_files(project: &Project) -> Vec<Entry> {
-    let lele_path = project.config_base().join(config::CONFIG_FILENAME);
+    let dir = rules::verdigris_config::VerdigrisConfig::config_dir_for(&project.config_base());
+    let lele_path = dir.join(config::CONFIG_FILENAME);
     let Ok(verdigris) = rules::verdigris_config::VerdigrisConfig::try_from(lele_path.as_path())
     else {
         return Vec::new();
     };
-    let absolute = project.config_base().join(&verdigris.keywords_dir);
+    let absolute = dir.join(&verdigris.keywords_dir);
     if !VerdigrisLinter::is_crate_root(&project.root, &absolute, verdigris.keywords_name()) {
         return Vec::new();
     }

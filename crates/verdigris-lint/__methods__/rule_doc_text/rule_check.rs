@@ -10,7 +10,8 @@ pub fn rule_check(
     _self: &rules::rule_doc_text::RuleDocText,
     project: &Project,
 ) -> Vec<RuleViolation> {
-    let lele_path = project.config_base().join(config::CONFIG_FILENAME);
+    let dir = rules::verdigris_config::VerdigrisConfig::config_dir_for(&project.config_base());
+    let lele_path = dir.join(config::CONFIG_FILENAME);
     let loaded = match rules::comprehensive_rules::ComprehensiveRules::try_from(lele_path.as_path())
     {
         Ok(loaded) => loaded,
