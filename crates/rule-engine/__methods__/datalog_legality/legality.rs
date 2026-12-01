@@ -59,7 +59,7 @@ pub fn legality<E: Event>(
     };
     let mut reasons: Vec<rules::Why> = Vec::new();
     for restriction in legality::DatalogLegality::restrictions_for::<E>() {
-        if violated(restriction.id) {
+        if violated(restriction.id) && !reasons.contains(&rules::Why::Restriction(restriction.id)) {
             reasons.push(rules::Why::Restriction(restriction.id));
         }
     }

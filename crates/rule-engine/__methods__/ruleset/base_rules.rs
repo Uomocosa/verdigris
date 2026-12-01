@@ -64,8 +64,8 @@ mod tests {
         );
         assert_eq!(
             rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
-            8,
-            "one translated holds rule per Play restriction"
+            24,
+            "one translated holds rule per Play restriction (each forbid stores a double negation)"
         );
         assert_eq!(
             base_rules::<events::Attack>().len(),

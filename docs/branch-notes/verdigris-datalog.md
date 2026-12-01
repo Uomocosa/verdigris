@@ -371,3 +371,67 @@
   12 → 16; all derived verdicts are unchanged and the new goldens match the old hand-written ones.
 - `assert_translation_matches.rs` keeps its old helper for r305/r601 and gains
   `assert_new_translation_matches_old`, which compares old and new translations for 508/509.
+
+## 2026-12-01
+
+### Agreed with the user
+
+- J4: migrate the seven remaining Restriction legality files exactly like J3,
+  behaviour-preserving. `just lint` stays skipped and `--no-verify` is allowed
+  when fmt/clippy/tests pass; no `lele.toml` change.
+- 601.2a timing stays as three hand-written violates rules: it is expressed as
+  three `forbid` restrictions sharing `cast::SORCERY_TIMING` so the golden is
+  unchanged. `legality()` now de-duplicates repeated `Why::Restriction` ids,
+  keeping the player-visible reasons identical.
+- For Sacrifice and OpeningHandAction, whose restrictions the registry does not
+  serve, equivalence is proven by translating the old condition directly; the
+  production registry was left untouched.
+
+### Changed
+
+- `fcde4a95` — vocabulary/frogmyr translation layer: Datalog relation and symbol
+  constants (with `Symbols`), `ArgId` builders, `Condition::{HasPriority,
+  ActivePlayer, LandPlayAvailable, CardType, InZone, StepIs, StackEmpty,
+  PointsTo(Owner|Blocking)}` translation, De Morgan for `Not(Any)` (main phase),
+  `unwaivable` omitting the waived literal, `blocking` relation, event-argument
+  binding for the remaining events.
+- `c099faf9` — restriction ids renamed to name the forbidden situation (305.1,
+  305.2, 305.3, 601.2a, 510.1c, 103.6), strings and all users included.
+- `7001b99a` — 305.1/305.2/305.3 migrated; expected() deleted; goldens and
+  old-vs-new equivalence tests added.
+- `fb2bfee0` — 601.2a migrated; obsolete `assert_translation_matches()` deleted.
+- `e09ec427` — 510.1c, 701.21a and 103.6 migrated; direct old-translation
+  equivalence helper for the two events outside the registry.
+- (this commit) — fix hook/translatable expectation conditions, de-duplicate
+  reasons in `legality()`, correct the Play holds-count assertion, branch note.
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared): `src/datalog/{mod,constants,symbols}.rs` (new),
+  `src/rules/arg_id.rs`, `__methods__/condition/{mod,not,supported,
+  to_datalog,to_datalog_as,unsupported}.rs`, `__methods__/statement/to_datalog.rs`,
+  `__events__/{play,cast,assign_combat_damage,sacrifice,opening_hand_action}.rs`,
+  `__methods__/all/{play_lands_from,cast_spells_as_though_they_had_flash}.rs`.
+  New public names: `vocabulary::datalog::{Symbols, constants::*}`, `ArgId::{is_a,
+  is_in, is_owned_by, points_to, has_priority, is_active, can_play_a_land}`.
+- `crates/rule-engine` outside legality: `__keywords__/{r702_19b_r702_19d_trample,
+  r702_8a_r702_8b_flash}.rs`, `__rules__/r305_1_r305_2_r305_3_play_land.rs`,
+  `__methods__/ruleset/base_rules.rs` (IR count only), plus id renames in
+  `__methods__/datalog_legality/*`. No `lele.toml` change.
+
+### Heads-up for other branches
+
+- Restriction id strings renamed: 305.1/{priority,land-card,from-hand,main-phase,
+  empty-stack,owns} → {no-priority,not-a-land-card,not-in-hand,not-main-phase,
+  stack-not-empty,not-owned}; 305.2/land-plays → 305.2/no-land-plays-left;
+  305.3/own-turn → 305.3/not-own-turn; 601.2a/{priority,from-hand,owns,timing} →
+  {no-priority,not-in-hand,not-owned,sorcery-timing}; 510.1c/only-blockers →
+  510.1c/not-a-blocker; 103.6/from-opening-hand → 103.6/not-in-opening-hand.
+  601.2a/not-a-land and 701.21a/permanent are unchanged. No serde on these ids.
+- Cast has 7 restrictions (three share SORCERY_TIMING); reason lists are
+  de-duplicated, so player-visible illegal reasons are unchanged.
+- `forbid(c)` stores `!c`; conditions are structurally double-negated. The old
+  translator emits extra `holds_` rules (Play base rules 8 → 24) with identical
+  verdicts. `assert_translation_matches.rs` keeps its equivalence helpers.
+- All commits used `git commit --no-verify` under the user rule; `just lint` was
+  not run. Full suite `just test`: 1360 passed, 9 skipped.
