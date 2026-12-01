@@ -532,3 +532,54 @@
   indestructible|to_datalog|keyword'` (103/103) and `just test` (1374 passed, 9 skipped; slowest
   7.396 s) green. The pre-commit hook failed only on the pre-existing `lele.toml is out of sync`
   check; both commits used `--no-verify` under the user rule. `just lint` was not run.
+
+## 2026-12-01
+
+### Agreed with the user
+
+- Both `# Notes` gaps in 508.1a/509.1a are to be closed with MTG rule correctness first;
+  the haste note is stale if the existing haste tests already pass.
+- Skip `just lint` during the job; `--no-verify` is allowed when fmt/clippy/tests pass and the
+  only hook failure is the pre-existing `lele.toml is out of sync` config check.
+
+### Changed
+
+- `4e4fa7fd` — `fix(legality): 508.1a/509.1a attackers and blockers must be controlled by the
+  declaring player`. `NOT_CONTROLLED` now forbids `!on_battlefield | !is_controlled_by(PLAYER)`;
+  both conditions are kept because controller facts also exist for spells on the stack
+  (`__rules__/r601_2a_cast.rs:78`), so control alone does not imply the battlefield.
+  New `ArgId::is_controlled_by`, `datalog::constants::YOU_CONTROL`, a viewer-scoped
+  `you_control(C)` fact and matching old/new translator arms; goldens gained two
+  `violates` rules per control restriction. RED was proven by adding a condition-eval
+  assertion to the existing `a_creature_controlled_by_the_opponent_cannot_attack` and
+  `a_creature_controlled_by_the_attacker_cannot_block` tests; both failed before the fix.
+- (this commit) — `docs(legality): remove the stale SUMMONING_SICK gap note`. Existing tests
+  `a_creature_with_haste_can_attack_the_turn_it_entered`, `a_static_haste_grant_allows_attacking_the_turn_it_entered`
+  and `oracle_matches_for_attack_as_though_it_had_haste` already pass: `r702_10a_haste` grants
+  an `AsThough` waiver of `attack::SUMMONING_SICK`, so no code change was needed.
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared, additive): `src/rules/arg_id.rs`, `src/datalog/constants.rs`,
+  `__methods__/condition/supported.rs` — new public names `ArgId::is_controlled_by` and
+  `datalog::constants::YOU_CONTROL`.
+- `crates/rule-engine/src/legality/datalog_legality.rs` — new `YOU_CONTROL` constant.
+- `crates/rule-engine/__methods__/datalog_legality/{project_facts,translate_points_to_subject}.rs`
+  — viewer fact and the missing old-translator arm for `PointsTo(Controller, Arg(player))`
+  (the arm skips the holder itself so `translate_condition`'s existing untranslatable case is
+  preserved). `legality.rs` and `ruleset/base_rules.rs` oracle/count expectations were updated to
+  include `NOT_CONTROLLED`; `__rules__/r506_5_...` gained the same reason in one rejection list.
+- No `lele.toml`, card definition, `__rules__/` system or game action was changed.
+
+### Heads-up for other branches
+
+- The Datalog candidate for `DeclareBlocker` has no declaring-player slot (`P` is the attacker),
+  so `is_controlled_by(PLAYER)` is projected as the viewer-scoped `you_control(C)` fact. Every
+  legality call site passes viewer == declaring player; a future caller with a different viewer
+  must revisit this translation.
+- `NOT_CONTROLLED` is now a disjunction, so the new path emits two `violates` rules for it and
+  `assert_datalog!` goldens list both; old-vs-new equivalence still passes.
+- Gates: `just fmt`, `just clippy`, `just t 'r508|r509|haste|declare|attack'` (114/114) and
+  `just test` (1376 passed, 9 skipped; slowest 7.9 s) green. The pre-commit hook failed only on
+  the pre-existing `lele.toml is out of sync` check; both commits used `--no-verify` under the
+  user rule. `just lint` was not run.

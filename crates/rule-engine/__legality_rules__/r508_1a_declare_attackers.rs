@@ -19,13 +19,6 @@ use crate::legality::prelude::*;
 /// any restrictions (effects that say a creature can’t attack, or that it can’t attack unless
 /// some condition is met). If any restrictions are being disobeyed, the declaration of
 /// attackers is illegal.
-///
-/// # Notes
-///
-/// The `SUMMONING_SICK` restriction reads “each one must either have haste or
-/// have been controlled … continuously since the turn began” (508.1a, 302.6, 702.10b) as an
-/// unconditional `!has::<SummoningSick>()`: a creature with haste that is still summoning
-/// sick is not exempted.
 pub fn r508_1a_declare_attackers() -> Vec<rules::Restriction> {
     vec![
         forbid(!Attack::ATTACKER.is::<cards::Creature>()).citing(attack::NOT_A_CREATURE),
