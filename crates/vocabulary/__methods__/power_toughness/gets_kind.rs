@@ -1,7 +1,6 @@
-use crate::cards;
 use crate::terms;
 
-pub const fn gets_kind(power_toughness: cards::PowerToughness) -> terms::EffectKind {
+pub const fn gets_kind(power_toughness: terms::PowerToughness) -> terms::EffectKind {
     terms::EffectKind::ModifyPowerToughness {
         power: power_toughness.power,
         toughness: power_toughness.toughness,
@@ -12,13 +11,11 @@ pub const fn gets_kind(power_toughness: cards::PowerToughness) -> terms::EffectK
 mod tests {
     use crate::terms;
 
-    use crate::cards;
-
     use super::gets_kind;
 
     #[test]
     fn test_usage() {
-        let boost = cards::PowerToughness {
+        let boost = terms::PowerToughness {
             power: 2,
             toughness: 1,
         };

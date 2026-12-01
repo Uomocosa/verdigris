@@ -39,3 +39,17 @@ pub const FIRST_COMBAT_DAMAGE_STEP: rules::DefinitionId = rules::DefinitionId("5
 pub const ASSIGNS_AGAIN: rules::DefinitionId = rules::DefinitionId("510.4/assigns-again");
 
 pub const RESOLUTION_CAUSE: rules::EventId = rules::EventId("608.2/resolve");
+
+pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
+pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
+pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
+pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
+pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
+pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
+pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
+pub const MOUNTAIN: terms::SubtypeId = terms::SubtypeId("205.3i/mountain");
+pub const PLAINS: terms::SubtypeId = terms::SubtypeId("205.3i/plains");
+pub const SOLDIER: terms::SubtypeId = terms::SubtypeId("205.3m/soldier");
+pub const SPIRIT: terms::SubtypeId = terms::SubtypeId("205.3m/spirit");
+pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
+pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");

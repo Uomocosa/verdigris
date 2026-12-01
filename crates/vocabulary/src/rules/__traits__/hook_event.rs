@@ -1,9 +1,9 @@
-use crate::cards;
 use crate::rules;
+use crate::terms;
 
 pub trait HookEvent: Clone + Send + Sync + 'static {
     const ID: rules::EventId;
-    fn card(&self) -> cards::CardId;
+    fn card(&self) -> terms::CardId;
     #[must_use]
     fn restrictions() -> Vec<rules::Restriction> {
         Vec::new()
@@ -12,7 +12,8 @@ pub trait HookEvent: Clone + Send + Sync + 'static {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
+
     use crate::rules;
     use bevy::prelude::Entity;
 
@@ -21,7 +22,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = cards::CardId(Entity::PLACEHOLDER);
+        let card = terms::CardId(Entity::PLACEHOLDER);
         let hook = events::OpeningHandAction { card };
         assert_eq!(
             events::OpeningHandAction::ID,

@@ -33,8 +33,9 @@ impl Event for Play {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::HAND;
-    use crate::cards;
     use crate::rules;
     use crate::rules::traits::event::Event;
     use crate::rules::traits::event_args::EventArgs;
@@ -60,7 +61,7 @@ mod tests {
         assert_eq!(restrictions[1].id, LAND_CARD);
         assert_eq!(
             restrictions[1].condition,
-            rules::card_type(cards::CardType::Land).of(Play::CARD)
+            rules::card_type(terms::CardType::Land).of(Play::CARD)
         );
         assert_eq!(restrictions[2].id, FROM_HAND);
         assert_eq!(
@@ -74,7 +75,7 @@ mod tests {
         assert_eq!(restrictions[5].id, OWNS);
         assert_eq!(
             restrictions[5].condition,
-            rules::points_to::<cards::Owner>(Play::PLAYER).of(Play::CARD)
+            rules::points_to::<terms::Owner>(Play::PLAYER).of(Play::CARD)
         );
         assert_eq!(restrictions[6].id, OWN_TURN);
         assert_eq!(

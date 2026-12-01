@@ -1,6 +1,6 @@
 use vocabulary::card_text;
-use vocabulary::cards;
 use vocabulary::logic;
+use vocabulary::terms;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::{alt, cut_err, opt};
@@ -46,16 +46,17 @@ pub fn targeted_rest(input: &mut &str) -> ModalResult<logic::Effect> {
             literal("/").parse_next(input)?;
             let toughness = grammar::spell_line::SpellLine::signed.parse_next(input)?;
             literal(" until end of turn.").parse_next(input)?;
-            Ok(card_text::target(1, filter).get(cards::PowerToughness { power, toughness }))
+            Ok(card_text::target(1, filter).get(terms::PowerToughness { power, toughness }))
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::terms;
+
     use vocabulary::card_text;
 
-    use vocabulary::cards;
     use vocabulary::rules;
 
     use super::targeted_rest;
@@ -76,7 +77,7 @@ mod tests {
         let parsed = targeted_rest(&mut input).expect("boost parses");
         assert_eq!(
             parsed,
-            card_text::target(1, card_text::creature()).get(cards::PowerToughness {
+            card_text::target(1, card_text::creature()).get(terms::PowerToughness {
                 power: 3,
                 toughness: 3
             })

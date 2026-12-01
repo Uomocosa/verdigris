@@ -1,6 +1,6 @@
 use vocabulary::THIS;
-use vocabulary::cards;
 use vocabulary::logic;
+use vocabulary::terms;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::cut_err;
@@ -14,13 +14,14 @@ pub fn it_gets(input: &mut &str) -> ModalResult<logic::Effect> {
     cut_err(literal("/")).parse_next(input)?;
     let toughness = cut_err(grammar::spell_line::SpellLine::signed).parse_next(input)?;
     cut_err(literal(" until end of turn.")).parse_next(input)?;
-    Ok(THIS.get(cards::PowerToughness { power, toughness }))
+    Ok(THIS.get(terms::PowerToughness { power, toughness }))
 }
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::terms;
+
     use vocabulary::THIS;
-    use vocabulary::cards;
 
     use super::it_gets;
 
@@ -30,7 +31,7 @@ mod tests {
         let parsed = it_gets(&mut input).expect("it gets parses");
         assert_eq!(
             parsed,
-            THIS.get(cards::PowerToughness {
+            THIS.get(terms::PowerToughness {
                 power: 2,
                 toughness: 2
             })

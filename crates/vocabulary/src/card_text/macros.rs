@@ -1,66 +1,66 @@
 #[macro_export]
 macro_rules! mana_symbol {
     (W) => {
-        $crate::cards::ManaSymbol::White
+        $crate::terms::ManaSymbol::White
     };
     (U) => {
-        $crate::cards::ManaSymbol::Blue
+        $crate::terms::ManaSymbol::Blue
     };
     (B) => {
-        $crate::cards::ManaSymbol::Black
+        $crate::terms::ManaSymbol::Black
     };
     (R) => {
-        $crate::cards::ManaSymbol::Red
+        $crate::terms::ManaSymbol::Red
     };
     (G) => {
-        $crate::cards::ManaSymbol::Green
+        $crate::terms::ManaSymbol::Green
     };
     (C) => {
-        $crate::cards::ManaSymbol::Colorless
+        $crate::terms::ManaSymbol::Colorless
     };
     ($amount:literal) => {
-        $crate::cards::ManaSymbol::Generic($amount)
+        $crate::terms::ManaSymbol::Generic($amount)
     };
 }
 
 #[macro_export]
 macro_rules! cost {
     (X $(,)?) => {
-        $crate::cards::Cost::default().with_variable()
+        $crate::logic::Cost::default().with_variable()
     };
     ($($symbol:tt),* $(,)?) => {
-        $crate::cards::Cost::default()$(.plus($crate::mana_symbol!($symbol)))*
+        $crate::logic::Cost::default()$(.plus($crate::mana_symbol!($symbol)))*
     };
 }
 
 #[macro_export]
 macro_rules! pt {
     (+$power:literal, +$toughness:literal $(,)?) => {
-        $crate::cards::PowerToughness {
+        $crate::terms::PowerToughness {
             power: $power,
             toughness: $toughness,
         }
     };
     (+$power:literal, -$toughness:literal $(,)?) => {
-        $crate::cards::PowerToughness {
+        $crate::terms::PowerToughness {
             power: $power,
             toughness: -$toughness,
         }
     };
     (-$power:literal, +$toughness:literal $(,)?) => {
-        $crate::cards::PowerToughness {
+        $crate::terms::PowerToughness {
             power: -$power,
             toughness: $toughness,
         }
     };
     (-$power:literal, -$toughness:literal $(,)?) => {
-        $crate::cards::PowerToughness {
+        $crate::terms::PowerToughness {
             power: -$power,
             toughness: -$toughness,
         }
     };
     ($power:expr, $toughness:expr $(,)?) => {
-        $crate::cards::PowerToughness {
+        $crate::terms::PowerToughness {
             power: $power,
             toughness: $toughness,
         }

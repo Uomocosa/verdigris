@@ -1,7 +1,7 @@
 use crate::THIS;
 use crate::any_target;
 use crate::card_text;
-use crate::cards;
+use crate::card_text::cards;
 use crate::cost;
 use crate::rules;
 use crate::testing;

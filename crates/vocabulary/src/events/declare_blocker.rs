@@ -27,12 +27,13 @@ impl Event for DeclareBlocker {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::rules;
     use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
     use std::collections::HashSet;
 
-    use crate::cards;
     use crate::events;
     use crate::rules::traits::event_args::EventArgs;
 
@@ -53,17 +54,17 @@ mod tests {
         assert_eq!(restrictions[0].id, CREATURE);
         assert_eq!(
             restrictions[0].condition,
-            rules::has::<cards::Creature>().of(DeclareBlocker::BLOCKER)
+            rules::has::<terms::Creature>().of(DeclareBlocker::BLOCKER)
         );
         assert_eq!(restrictions[1].id, CONTROLS);
         assert_eq!(
             restrictions[1].condition,
-            rules::has::<cards::OnBattlefield>().of(DeclareBlocker::BLOCKER)
+            rules::has::<terms::OnBattlefield>().of(DeclareBlocker::BLOCKER)
         );
         assert_eq!(restrictions[2].id, UNTAPPED);
         assert_eq!(
             restrictions[2].condition,
-            (!rules::has::<cards::Tapped>()).of(DeclareBlocker::BLOCKER)
+            (!rules::has::<terms::Tapped>()).of(DeclareBlocker::BLOCKER)
         );
         let event = DeclareBlocker {
             blocker: Entity::PLACEHOLDER,

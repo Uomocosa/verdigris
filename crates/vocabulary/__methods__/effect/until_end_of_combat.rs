@@ -10,22 +10,21 @@ pub fn until_end_of_combat(effect: logic::Effect) -> logic::Effect {
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
     use crate::terms;
 
-    use crate::cards;
+    use crate::card_text;
 
     use super::until_end_of_combat;
 
     #[test]
     fn test_usage() {
-        let combat = until_end_of_combat(card_text::get(cards::PowerToughness {
+        let combat = until_end_of_combat(card_text::get(terms::PowerToughness {
             power: 1,
             toughness: 0,
         }));
         assert_eq!(combat.duration, terms::Duration::UntilEndOfCombat);
         assert_eq!(
-            card_text::get(cards::PowerToughness {
+            card_text::get(terms::PowerToughness {
                 power: 1,
                 toughness: 0,
             })

@@ -105,17 +105,17 @@ impl All {
 
 #[cfg(test)]
 mod tests {
-    use crate::logic;
     use crate::terms;
+
+    use crate::logic;
 
     use crate::card_text;
 
-    use crate::cards;
     use crate::rules;
 
     #[test]
     fn test_usage() {
-        let filter = logic::Filter::card_type(cards::CardType::Creature);
+        let filter = logic::Filter::card_type(terms::CardType::Creature);
         let keyword = terms::Keyword::from_plain(terms::KeywordId("test/stub"), |_| Vec::new());
         let builder = card_text::all(filter.clone());
         assert_eq!(*builder, filter);

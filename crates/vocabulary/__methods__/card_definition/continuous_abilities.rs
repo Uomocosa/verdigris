@@ -1,8 +1,7 @@
-use crate::cards;
 use crate::terms;
 
 pub fn continuous_abilities(
-    definition: &cards::CardDefinition,
+    definition: &terms::CardDefinition,
 ) -> impl Iterator<Item = &terms::Continuous> {
     definition.text.iter().filter_map(|ability| match ability {
         terms::Ability::Static(terms::StaticAbility::Continuous(continuous)) => {
@@ -14,10 +13,12 @@ pub fn continuous_abilities(
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
+    use crate::card_text::cards;
+    use crate::logic;
     use crate::terms;
 
-    use crate::cards;
+    use crate::card_text;
+
     use crate::creature;
 
     use super::continuous_abilities;
@@ -29,12 +30,12 @@ mod tests {
         let continuous = card_text::all(creature()).gain(vigilant);
         let definition = cards::creature(
             "Grizzly Bears",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 2,
                 toughness: 2,
             },

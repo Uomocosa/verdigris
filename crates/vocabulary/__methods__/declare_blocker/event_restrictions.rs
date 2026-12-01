@@ -1,21 +1,22 @@
-use crate::cards;
 use crate::events;
 use crate::rules;
+use crate::terms;
 
 pub fn event_restrictions() -> Vec<rules::Restriction> {
     vec![
         events::declare_blocker::CREATURE
-            .restriction(rules::has::<cards::Creature>().of(events::DeclareBlocker::BLOCKER)),
+            .restriction(rules::has::<terms::Creature>().of(events::DeclareBlocker::BLOCKER)),
         events::declare_blocker::CONTROLS
-            .restriction(rules::has::<cards::OnBattlefield>().of(events::DeclareBlocker::BLOCKER)),
+            .restriction(rules::has::<terms::OnBattlefield>().of(events::DeclareBlocker::BLOCKER)),
         events::declare_blocker::UNTAPPED
-            .restriction((!rules::has::<cards::Tapped>()).of(events::DeclareBlocker::BLOCKER)),
+            .restriction((!rules::has::<terms::Tapped>()).of(events::DeclareBlocker::BLOCKER)),
     ]
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
+
     use crate::events;
     use crate::rules;
 
@@ -28,17 +29,17 @@ mod tests {
         assert_eq!(restrictions[0].id, events::declare_blocker::CREATURE);
         assert_eq!(
             restrictions[0].condition,
-            rules::has::<cards::Creature>().of(events::DeclareBlocker::BLOCKER)
+            rules::has::<terms::Creature>().of(events::DeclareBlocker::BLOCKER)
         );
         assert_eq!(restrictions[1].id, events::declare_blocker::CONTROLS);
         assert_eq!(
             restrictions[1].condition,
-            rules::has::<cards::OnBattlefield>().of(events::DeclareBlocker::BLOCKER)
+            rules::has::<terms::OnBattlefield>().of(events::DeclareBlocker::BLOCKER)
         );
         assert_eq!(restrictions[2].id, events::declare_blocker::UNTAPPED);
         assert_eq!(
             restrictions[2].condition,
-            (!rules::has::<cards::Tapped>()).of(events::DeclareBlocker::BLOCKER)
+            (!rules::has::<terms::Tapped>()).of(events::DeclareBlocker::BLOCKER)
         );
     }
 }

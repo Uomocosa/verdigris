@@ -50,10 +50,10 @@ impl StaticLine {
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::logic;
+
     use vocabulary::card_text;
     use vocabulary::terms;
-
-    use vocabulary::cards;
 
     use crate::grammar;
 
@@ -98,7 +98,7 @@ mod tests {
         );
         assert_eq!(
             parsed("{T}: Add {C}."),
-            terms::Ability::from(card_text::tap_add(cards::ManaType::Colorless))
+            terms::Ability::from(card_text::tap_add(logic::ManaType::Colorless))
         );
         assert_eq!(
             parsed(

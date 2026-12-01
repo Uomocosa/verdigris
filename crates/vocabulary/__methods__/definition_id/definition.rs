@@ -13,7 +13,8 @@ pub const fn definition(
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
+
     use crate::rules;
 
     use super::definition;
@@ -21,8 +22,8 @@ mod tests {
     #[test]
     fn test_usage() {
         let id = rules::DefinitionId("glossary/lethal-damage");
-        let built = definition(id, !rules::has::<cards::Tapped>());
+        let built = definition(id, !rules::has::<terms::Tapped>());
         assert_eq!(built.id, rules::DefinitionId("glossary/lethal-damage"));
-        assert_eq!(built.condition, !rules::has::<cards::Tapped>());
+        assert_eq!(built.condition, !rules::has::<terms::Tapped>());
     }
 }

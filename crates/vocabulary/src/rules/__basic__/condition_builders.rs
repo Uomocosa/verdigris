@@ -2,7 +2,6 @@ use crate::logic;
 use crate::terms;
 use bevy::prelude::Component;
 
-use crate::cards;
 use crate::rules;
 use crate::rules::traits::entity_component::EntityComponent;
 
@@ -17,22 +16,22 @@ pub const fn has_keyword(id: terms::KeywordId) -> rules::Condition {
 }
 
 #[must_use]
-pub const fn card_type(card: cards::CardType) -> rules::Condition {
+pub const fn card_type(card: terms::CardType) -> rules::Condition {
     rules::Condition::CardType(card)
 }
 
 #[must_use]
-pub const fn color(color: cards::Color) -> rules::Condition {
+pub const fn color(color: terms::Color) -> rules::Condition {
     rules::Condition::Color(color)
 }
 
 #[must_use]
-pub const fn subtype(subtype: cards::SubtypeId) -> rules::Condition {
+pub const fn subtype(subtype: terms::SubtypeId) -> rules::Condition {
     rules::Condition::Subtype(subtype)
 }
 
 #[must_use]
-pub const fn supertype(supertype: cards::Supertype) -> rules::Condition {
+pub const fn supertype(supertype: terms::Supertype) -> rules::Condition {
     rules::Condition::Supertype(supertype)
 }
 

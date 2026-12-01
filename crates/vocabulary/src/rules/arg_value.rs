@@ -2,7 +2,6 @@ use crate::terms;
 use bevy::prelude::Entity;
 use derive_more::From;
 
-use crate::cards;
 use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, From)]
@@ -15,8 +14,8 @@ pub enum ArgValue {
 }
 
 #[rustfmt::skip]
-impl From<cards::CardId> for ArgValue {
-    fn from(card: cards::CardId) -> Self { Self::Entity(*card) }
+impl From<terms::CardId> for ArgValue {
+    fn from(card: terms::CardId) -> Self { Self::Entity(*card) }
 }
 
 impl ArgValue {

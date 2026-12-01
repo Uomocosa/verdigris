@@ -1,6 +1,6 @@
-use crate::cards;
 use crate::logic;
 use crate::rules;
+use crate::terms;
 use crate::terms::{CounterAmount, Keyword, TokenDefinition};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -28,7 +28,7 @@ pub enum EffectKind {
     },
     DoublePower,
     GainKeyword(Keyword),
-    BecomeColor(Vec<cards::Color>),
+    BecomeColor(Vec<terms::Color>),
     AdditionalPhase(logic::Phase),
     ExtraTurn,
     WinTheGame,

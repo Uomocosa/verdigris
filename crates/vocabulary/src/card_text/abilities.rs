@@ -1,4 +1,3 @@
-use crate::cards;
 use crate::events;
 use crate::logic;
 use crate::rules;
@@ -28,7 +27,7 @@ pub fn when(trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> terms:
 }
 
 #[must_use]
-pub const fn tap_add(produces: cards::ManaType) -> terms::ActivatedAbility {
+pub const fn tap_add(produces: logic::ManaType) -> terms::ActivatedAbility {
     terms::ActivatedAbility {
         cost: terms::ActivationCost::Tap,
         produces,

@@ -4,26 +4,24 @@ use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Component;
 
-use crate::cards;
-
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct CardDefinition {
-    pub name: cards::CardName,
-    pub cost: cards::Cost,
-    pub type_line: cards::TypeLine,
-    pub power_toughness: Option<cards::PowerToughness>,
+    pub name: terms::CardName,
+    pub cost: logic::Cost,
+    pub type_line: terms::TypeLine,
+    pub power_toughness: Option<terms::PowerToughness>,
     pub text: Vec<terms::Ability>,
 }
 
 impl CardDefinition {
     #[must_use]
-    pub fn from_artifact(name: impl Into<cards::CardName>, cost: cards::Cost) -> Self {
+    pub fn from_artifact(name: impl Into<terms::CardName>, cost: logic::Cost) -> Self {
         Self {
             name: name.into(),
             cost,
-            type_line: cards::TypeLine {
+            type_line: terms::TypeLine {
                 supertypes: Vec::new(),
-                types: vec![cards::CardType::Artifact],
+                types: vec![terms::CardType::Artifact],
                 subtypes: Vec::new(),
             },
             power_toughness: None,
@@ -32,13 +30,13 @@ impl CardDefinition {
     }
 
     #[must_use]
-    pub fn from_enchantment(name: impl Into<cards::CardName>, cost: cards::Cost) -> Self {
+    pub fn from_enchantment(name: impl Into<terms::CardName>, cost: logic::Cost) -> Self {
         Self {
             name: name.into(),
             cost,
-            type_line: cards::TypeLine {
+            type_line: terms::TypeLine {
                 supertypes: Vec::new(),
-                types: vec![cards::CardType::Enchantment],
+                types: vec![terms::CardType::Enchantment],
                 subtypes: Vec::new(),
             },
             power_toughness: None,
@@ -59,7 +57,7 @@ impl CardDefinition {
     pub fn triggered(self, ability: terms::TriggeredAbility) -> Self {}
 
     #[must_use]
-    pub fn colors(&self) -> Vec<cards::Color> {}
+    pub fn colors(&self) -> Vec<terms::Color> {}
 
     #[must_use]
     pub fn spell_ability(&self) -> Option<&logic::Effect> {}
@@ -111,13 +109,13 @@ impl CardDefinition {
     }
 
     #[must_use]
-    pub fn supertype(mut self, supertype: cards::Supertype) -> Self {
+    pub fn supertype(mut self, supertype: terms::Supertype) -> Self {
         self.type_line.supertypes.push(supertype);
         self
     }
 
     #[must_use]
-    pub fn subtype(mut self, subtype: cards::SubtypeId) -> Self {
+    pub fn subtype(mut self, subtype: terms::SubtypeId) -> Self {
         self.type_line.subtypes.push(subtype);
         self
     }
@@ -131,10 +129,12 @@ impl CardDefinition {
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
+    use crate::card_text::cards;
+    use crate::logic;
     use crate::terms;
 
-    use crate::cards;
+    use crate::card_text;
+
     use crate::creature;
     use crate::events;
 
@@ -142,34 +142,34 @@ mod tests {
     fn test_usage() {
         let bears = cards::creature(
             "Grizzly Bears",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 2,
                 toughness: 2,
             },
         );
-        assert_eq!(bears.type_line.types, vec![cards::CardType::Creature]);
-        assert_eq!(bears.colors(), vec![cards::Color::Green]);
+        assert_eq!(bears.type_line.types, vec![terms::CardType::Creature]);
+        assert_eq!(bears.colors(), vec![terms::Color::Green]);
         let indestructible =
             terms::Keyword::from_plain(terms::KeywordId("test/indestructible"), |_| Vec::new());
         let myr = cards::artifact_creature(
             "Darksteel Myr",
-            cards::Cost {
+            logic::Cost {
                 generic: 3,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 0,
                 toughness: 1,
             },
         )
         .keyword(indestructible.clone());
         assert_eq!(myr.keywords().collect::<Vec<_>>(), vec![indestructible]);
-        let spell = cards::instant("Murder", cards::Cost::default())
+        let spell = cards::instant("Murder", logic::Cost::default())
             .spell(card_text::destroy(card_text::target(1, creature())));
         assert_eq!(
             spell.spell_ability(),
@@ -183,12 +183,12 @@ mod tests {
             terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
         let definition = cards::creature(
             "Grizzly Bears",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 2,
                 toughness: 2,
             },
@@ -214,12 +214,12 @@ mod tests {
     fn card_macro_accepts_zero_abilities() {
         let definition = cards::creature(
             "Grizzly Bears",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 2,
                 toughness: 2,
             },
@@ -240,11 +240,11 @@ mod tests {
     fn card_macro_rejects_two_cants_on_one_event() {
         let definition = cards::creature(
             "Test Double Cant",
-            cards::Cost {
+            logic::Cost {
                 generic: 2,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 1,
                 toughness: 1,
             },

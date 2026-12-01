@@ -1,8 +1,7 @@
-use crate::cards;
 use crate::terms;
 
 pub fn enters_with_counters(
-    definition: &cards::CardDefinition,
+    definition: &terms::CardDefinition,
 ) -> impl Iterator<Item = terms::CounterAmount> + '_ {
     definition.text.iter().filter_map(|ability| {
         let terms::Ability::Static(terms::StaticAbility::Replacement(
@@ -18,9 +17,11 @@ pub fn enters_with_counters(
 #[cfg(test)]
 mod tests {
     use crate::card_text;
+    use crate::card_text::cards;
+    use crate::logic;
     use crate::terms;
 
-    use crate::{PLUS_ONE_PLUS_ONE, cards};
+    use crate::PLUS_ONE_PLUS_ONE;
 
     use super::enters_with_counters;
 
@@ -28,12 +29,12 @@ mod tests {
     fn test_usage() {
         let definition = cards::creature(
             "Spike Feeder",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 2,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 0,
                 toughness: 0,
             },

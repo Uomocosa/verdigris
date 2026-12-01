@@ -2,7 +2,6 @@ use crate::terms;
 use bevy::prelude::{Entity, Message};
 use verdigris_event_derive::EventArgs;
 
-use crate::cards;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
@@ -29,13 +28,14 @@ impl Event for Sacrifice {
     const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PERMANENT);
 
     fn restrictions() -> Vec<rules::Restriction> {
-        vec![NOT_A_PERMANENT.restriction(rules::has::<cards::OnBattlefield>().of(Self::PERMANENT))]
+        vec![NOT_A_PERMANENT.restriction(rules::has::<terms::OnBattlefield>().of(Self::PERMANENT))]
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
+
     use crate::rules;
     use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
@@ -67,7 +67,7 @@ mod tests {
         assert_eq!(restrictions[0].id, NOT_A_PERMANENT);
         assert_eq!(
             restrictions[0].condition,
-            rules::has::<cards::OnBattlefield>().of(Sacrifice::PERMANENT)
+            rules::has::<terms::OnBattlefield>().of(Sacrifice::PERMANENT)
         );
         assert_eq!(
             Sacrifice::args(),

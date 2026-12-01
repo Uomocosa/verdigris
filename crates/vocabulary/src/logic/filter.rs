@@ -1,7 +1,7 @@
+use crate::logic;
 use crate::terms;
 use derive_more::Deref;
 
-use crate::cards;
 use crate::events;
 use crate::rules;
 
@@ -30,28 +30,28 @@ impl From<&terms::EnchantFilter> for Filter {
 
 impl Filter {
     #[must_use]
-    pub const fn card_type(card: cards::CardType) -> Self {
+    pub const fn card_type(card: terms::CardType) -> Self {
         Self(rules::card_type(card))
     }
 
     #[must_use]
-    pub const fn color(color: cards::Color) -> Self {
+    pub const fn color(color: terms::Color) -> Self {
         Self(rules::color(color))
     }
 
     #[must_use]
-    pub const fn subtype(subtype: cards::SubtypeId) -> Self {
+    pub const fn subtype(subtype: terms::SubtypeId) -> Self {
         Self(rules::subtype(subtype))
     }
 
     #[must_use]
-    pub const fn supertype(supertype: cards::Supertype) -> Self {
+    pub const fn supertype(supertype: terms::Supertype) -> Self {
         Self(rules::supertype(supertype))
     }
 
     #[must_use]
     pub fn permanent() -> Self {
-        Self(rules::has::<cards::OnBattlefield>())
+        Self(rules::has::<terms::OnBattlefield>())
     }
 
     #[must_use]
@@ -93,23 +93,23 @@ impl Filter {
 
     #[must_use]
     pub fn token() -> Self {
-        Self(rules::has::<cards::Token>())
+        Self(rules::has::<terms::Token>())
     }
 
     #[must_use]
     pub fn card() -> Self {
-        Self(rules::has::<cards::CardDefinition>()) & !Self::token()
+        Self(rules::has::<terms::CardDefinition>()) & !Self::token()
     }
 
     #[must_use]
     pub fn attacking() -> Self {
-        Self(rules::has::<cards::Attacking>())
+        Self(rules::has::<terms::Attacking>())
     }
 
     #[must_use]
     pub fn blocking_or_blocked_by(who: impl Into<rules::ArgRef>) -> Self {
         let who = who.into();
-        Self(rules::points_to::<cards::Blocking>(who) | rules::points_to::<cards::BlockedBy>(who))
+        Self(rules::points_to::<logic::Blocking>(who) | rules::points_to::<logic::BlockedBy>(who))
     }
 
     #[must_use]
@@ -156,7 +156,7 @@ impl Filter {
 impl Filter {
     #[must_use]
     pub fn died(self) -> rules::EventPattern {
-        let battlefield = rules::has::<cards::OnBattlefield>();
+        let battlefield = rules::has::<terms::OnBattlefield>();
         let stripped = match (*self).clone() {
             rules::Condition::All(children) => children
                 .into_iter()
@@ -180,21 +180,20 @@ impl Filter {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::card_text;
     use crate::logic;
 
-    use crate::terms;
-
-    use crate::cards;
     use crate::rules;
 
     #[test]
     fn test_usage() {
         let filter =
-            logic::Filter::permanent() & logic::Filter::card_type(cards::CardType::Creature);
+            logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Creature);
         assert_eq!(
             filter,
-            logic::Filter::permanent() & logic::Filter::card_type(cards::CardType::Creature)
+            logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Creature)
         );
         assert_eq!(
             logic::Filter::from(rules::Players::You),
@@ -221,7 +220,7 @@ mod tests {
         };
         assert_eq!(
             ***subject,
-            rules::Condition::All(vec![rules::card_type(cards::CardType::Creature)]),
+            rules::Condition::All(vec![rules::card_type(terms::CardType::Creature)]),
         );
     }
 }

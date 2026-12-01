@@ -10,14 +10,14 @@ pub fn as_long_as(ability: terms::Continuous, condition: rules::Condition) -> te
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::logic;
 
     use crate::card_text;
 
     use crate::YOU;
-    use crate::cards;
     use crate::rules;
-    use crate::terms;
 
     use super::as_long_as;
 
@@ -26,7 +26,7 @@ mod tests {
         let keyword =
             terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
         let ability = as_long_as(
-            card_text::all(logic::Filter::card_type(cards::CardType::Creature)).gain(keyword),
+            card_text::all(logic::Filter::card_type(terms::CardType::Creature)).gain(keyword),
             rules::life().of(YOU).is(rules::Value(30).or_more()),
         );
         assert_eq!(
@@ -35,7 +35,7 @@ mod tests {
         );
         assert_eq!(
             ability.filter,
-            logic::Filter::card_type(cards::CardType::Creature)
+            logic::Filter::card_type(terms::CardType::Creature)
         );
     }
 }

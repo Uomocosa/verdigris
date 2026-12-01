@@ -16,10 +16,11 @@ pub fn this_effect(input: &mut &str) -> ModalResult<logic::Effect> {
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::terms;
+
     use vocabulary::card_text;
 
     use vocabulary::THIS;
-    use vocabulary::cards;
 
     use super::this_effect;
 
@@ -29,7 +30,7 @@ mod tests {
         let parsed = this_effect(&mut input).expect("it gets parses");
         assert_eq!(
             parsed,
-            THIS.get(cards::PowerToughness {
+            THIS.get(terms::PowerToughness {
                 power: 2,
                 toughness: 0
             })

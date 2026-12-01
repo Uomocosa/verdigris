@@ -30,8 +30,9 @@ impl Event for Cast {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::HAND;
-    use crate::cards;
     use crate::rules;
     use crate::rules::traits::event::Event;
     use crate::rules::traits::event_args::EventArgs;
@@ -59,18 +60,18 @@ mod tests {
         assert_eq!(restrictions[2].id, OWNS);
         assert_eq!(
             restrictions[2].condition,
-            rules::points_to::<cards::Owner>(Cast::CASTER).of(Cast::SPELL)
+            rules::points_to::<terms::Owner>(Cast::CASTER).of(Cast::SPELL)
         );
         assert_eq!(restrictions[3].id, NOT_A_LAND);
         assert_eq!(
             restrictions[3].condition,
-            (!rules::card_type(cards::CardType::Land)).of(Cast::SPELL)
+            (!rules::card_type(terms::CardType::Land)).of(Cast::SPELL)
         );
         assert!(restrictions[3].unwaivable);
         assert_eq!(restrictions[4].id, TIMING);
         assert_eq!(
             restrictions[4].condition,
-            rules::card_type(cards::CardType::Instant).of(Cast::SPELL)
+            rules::card_type(terms::CardType::Instant).of(Cast::SPELL)
                 | (rules::main_phase() & rules::stack_empty() & rules::active_player(Cast::CASTER))
         );
         assert!(

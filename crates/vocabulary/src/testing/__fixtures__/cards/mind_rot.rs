@@ -1,6 +1,6 @@
 use crate::PLAYER;
 use crate::card_text;
-use crate::cards;
+use crate::card_text::cards;
 use crate::cost;
 use crate::testing;
 

@@ -16,7 +16,8 @@ impl DefinitionId {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
+
     use crate::rules;
 
     use super::DefinitionId;
@@ -26,8 +27,8 @@ mod tests {
     fn test_usage() {
         let id = DefinitionId("glossary/lethal-damage");
         assert_eq!(LETHAL_DAMAGE, DefinitionId("glossary/lethal-damage"));
-        let built = id.definition(!rules::has::<cards::Tapped>());
+        let built = id.definition(!rules::has::<terms::Tapped>());
         assert_eq!(built.id, DefinitionId("glossary/lethal-damage"));
-        assert_eq!(built.condition, !rules::has::<cards::Tapped>());
+        assert_eq!(built.condition, !rules::has::<terms::Tapped>());
     }
 }

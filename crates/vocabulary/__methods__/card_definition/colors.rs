@@ -1,12 +1,12 @@
-use crate::cards;
+use crate::terms;
 
-pub fn colors(definition: &cards::CardDefinition) -> Vec<cards::Color> {
+pub fn colors(definition: &terms::CardDefinition) -> Vec<terms::Color> {
     let mana_symbols_by_color = [
-        (definition.cost.white, cards::Color::White),
-        (definition.cost.blue, cards::Color::Blue),
-        (definition.cost.black, cards::Color::Black),
-        (definition.cost.red, cards::Color::Red),
-        (definition.cost.green, cards::Color::Green),
+        (definition.cost.white, terms::Color::White),
+        (definition.cost.blue, terms::Color::Blue),
+        (definition.cost.black, terms::Color::Black),
+        (definition.cost.red, terms::Color::Red),
+        (definition.cost.green, terms::Color::Green),
     ];
     mana_symbols_by_color
         .into_iter()
@@ -17,7 +17,9 @@ pub fn colors(definition: &cards::CardDefinition) -> Vec<cards::Color> {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::card_text::cards;
+    use crate::logic;
+    use crate::terms;
 
     use super::colors;
 
@@ -25,27 +27,27 @@ mod tests {
     fn test_usage() {
         let multicolored = cards::creature(
             "Watchwolf",
-            cards::Cost {
+            logic::Cost {
                 green: 1,
                 white: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 3,
                 toughness: 3,
             },
         );
         assert_eq!(
             colors(&multicolored),
-            vec![cards::Color::White, cards::Color::Green]
+            vec![terms::Color::White, terms::Color::Green]
         );
         let colorless = cards::artifact_creature(
             "Darksteel Myr",
-            cards::Cost {
+            logic::Cost {
                 generic: 3,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 0,
                 toughness: 1,
             },

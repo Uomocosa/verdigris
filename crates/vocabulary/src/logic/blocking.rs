@@ -39,24 +39,25 @@ impl Blocking {
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+
     use std::collections::BTreeSet;
 
     use bevy::prelude::Entity;
 
-    use crate::cards;
     use crate::rules::traits::entity_component::EntityComponent;
 
     #[test]
     fn test_usage() {
         let first = Entity::from_raw_u32(1).unwrap();
         let second = Entity::from_raw_u32(2).unwrap();
-        let one = cards::Blocking::from_attackers(BTreeSet::from([first])).unwrap();
+        let one = logic::Blocking::from_attackers(BTreeSet::from([first])).unwrap();
         assert_eq!(one.attackers(), vec![first]);
         assert_eq!(one.targets(), vec![first]);
-        let many = cards::Blocking::from_attackers(BTreeSet::from([first, second])).unwrap();
+        let many = logic::Blocking::from_attackers(BTreeSet::from([first, second])).unwrap();
         assert_eq!(many.attackers().len(), 2);
         assert!(many.attackers().contains(&first) && many.attackers().contains(&second));
         assert_eq!(many.targets(), many.attackers());
-        assert!(cards::Blocking::from_attackers(BTreeSet::new()).is_none());
+        assert!(logic::Blocking::from_attackers(BTreeSet::new()).is_none());
     }
 }

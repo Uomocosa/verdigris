@@ -8,12 +8,11 @@ pub trait EntityComponent: Component {
 mod tests {
     use crate::terms;
 
-    use crate::cards;
     use crate::rules::traits::entity_component::EntityComponent;
 
     #[test]
     fn test_usage() {
-        let owner = cards::Owner(terms::PlayerId(bevy::prelude::Entity::PLACEHOLDER));
+        let owner = terms::Owner(terms::PlayerId(bevy::prelude::Entity::PLACEHOLDER));
         assert_eq!(owner.targets(), vec![bevy::prelude::Entity::PLACEHOLDER]);
     }
 }

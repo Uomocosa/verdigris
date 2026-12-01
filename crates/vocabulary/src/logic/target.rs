@@ -1,5 +1,4 @@
 use crate::card_text;
-use crate::cards;
 use crate::creature;
 use crate::logic;
 use crate::logic::Gets;
@@ -44,7 +43,7 @@ impl Target {
     #[must_use]
     pub fn gain(self, kw: terms::Keyword) -> logic::Effect { self.do_(card_text::gain(kw)) }
     #[must_use]
-    pub fn become_color(self, color: cards::Color) -> logic::Effect {
+    pub fn become_color(self, color: terms::Color) -> logic::Effect {
         self.do_(card_text::become_color(color))
     }
 }
@@ -65,11 +64,11 @@ impl Target {
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
     use crate::terms;
 
+    use crate::card_text;
+
     use crate::POISON;
-    use crate::cards;
     use crate::creature;
     use crate::rules::PLAYER;
 
@@ -99,7 +98,7 @@ mod tests {
         let extra = card_text::target(1, PLAYER).takes_an_extra_turn();
         assert_eq!(extra.kind, terms::EffectKind::ExtraTurn);
         assert_eq!(extra.target, Some(card_text::target(1, PLAYER)));
-        let pumped = card_text::target(1, creature()).get(cards::PowerToughness {
+        let pumped = card_text::target(1, creature()).get(terms::PowerToughness {
             power: 3,
             toughness: 3,
         });
@@ -123,10 +122,10 @@ mod tests {
                 filter: creature(),
             })
         );
-        let recoloured = card_text::target(1, creature()).become_color(cards::Color::Blue);
+        let recoloured = card_text::target(1, creature()).become_color(terms::Color::Blue);
         assert_eq!(
             recoloured.kind,
-            terms::EffectKind::BecomeColor(vec![cards::Color::Blue])
+            terms::EffectKind::BecomeColor(vec![terms::Color::Blue])
         );
         assert_eq!(
             recoloured.target,

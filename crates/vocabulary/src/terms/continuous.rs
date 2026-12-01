@@ -19,18 +19,18 @@ impl Continuous {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::logic;
 
     use crate::card_text;
-    use crate::terms;
 
     use crate::YOU;
-    use crate::cards;
     use crate::rules;
 
     #[test]
     fn test_usage() {
-        let filter = logic::Filter::card_type(cards::CardType::Creature);
+        let filter = logic::Filter::card_type(terms::CardType::Creature);
         let vigilant =
             terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
         let ability = card_text::all(filter.clone())

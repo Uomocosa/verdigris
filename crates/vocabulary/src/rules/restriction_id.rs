@@ -39,7 +39,8 @@ impl RestrictionId {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
+
     use crate::events;
     use crate::rules;
     use crate::rules::traits::event::Event;
@@ -49,9 +50,9 @@ mod tests {
     #[test]
     fn test_usage() {
         let id = RestrictionId::rule("509.1a/untapped");
-        let built = id.restriction(!rules::has::<cards::Tapped>());
+        let built = id.restriction(!rules::has::<terms::Tapped>());
         assert_eq!(built.id, RestrictionId::rule("509.1a/untapped"));
-        assert_eq!(built.condition, !rules::has::<cards::Tapped>());
+        assert_eq!(built.condition, !rules::has::<terms::Tapped>());
         assert_eq!(id.to_string(), "509.1a/untapped");
     }
 

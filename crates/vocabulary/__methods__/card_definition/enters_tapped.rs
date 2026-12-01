@@ -1,7 +1,6 @@
-use crate::cards;
 use crate::terms;
 
-pub fn enters_tapped(definition: &cards::CardDefinition) -> bool {
+pub fn enters_tapped(definition: &terms::CardDefinition) -> bool {
     definition.text.iter().any(|ability| {
         matches!(
             ability,
@@ -14,7 +13,7 @@ pub fn enters_tapped(definition: &cards::CardDefinition) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::card_text::cards;
 
     use super::enters_tapped;
 

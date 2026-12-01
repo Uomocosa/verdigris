@@ -1,21 +1,21 @@
-use crate::cards;
 use crate::terms;
 
 pub fn triggered(
-    mut definition: cards::CardDefinition,
+    mut definition: terms::CardDefinition,
     ability: terms::TriggeredAbility,
-) -> cards::CardDefinition {
+) -> terms::CardDefinition {
     definition.text.push(terms::Ability::Triggered(ability));
     definition
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text::cards;
+    use crate::logic;
     use crate::terms;
 
     use crate::YOU;
     use crate::another_creature;
-    use crate::cards;
 
     use super::triggered;
 
@@ -23,12 +23,12 @@ mod tests {
     fn test_usage() {
         let definition = cards::creature(
             "Grizzly Bears",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 2,
                 toughness: 2,
             },

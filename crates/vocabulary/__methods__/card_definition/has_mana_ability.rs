@@ -1,7 +1,6 @@
-use crate::cards;
 use crate::terms;
 
-pub fn has_mana_ability(definition: &cards::CardDefinition) -> bool {
+pub fn has_mana_ability(definition: &terms::CardDefinition) -> bool {
     definition.type_line.land_types().next().is_some()
         || definition
             .activated_abilities()
@@ -10,30 +9,31 @@ pub fn has_mana_ability(definition: &cards::CardDefinition) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
+    use crate::card_text::cards;
+    use crate::logic;
     use crate::terms;
 
-    use crate::cards;
+    use crate::card_text;
 
     use super::has_mana_ability;
 
     #[test]
     fn test_usage() {
         let forest =
-            cards::land("Forest", [cards::LandType::Forest]).supertype(cards::Supertype::Basic);
+            cards::land("Forest", [logic::LandType::Forest]).supertype(terms::Supertype::Basic);
         assert!(has_mana_ability(&forest));
         let tower = cards::land("Reliquary Tower", []).abilities([terms::Ability::from(
-            card_text::tap_add(cards::ManaType::Colorless),
+            card_text::tap_add(logic::ManaType::Colorless),
         )]);
         assert!(has_mana_ability(&tower));
         let bears = cards::creature(
             "Grizzly Bears",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 2,
                 toughness: 2,
             },

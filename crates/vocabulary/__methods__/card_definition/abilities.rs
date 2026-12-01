@@ -1,22 +1,23 @@
-use crate::cards;
 use crate::terms;
 
 pub fn abilities<const N: usize>(
-    mut definition: cards::CardDefinition,
+    mut definition: terms::CardDefinition,
     list: [terms::Ability; N],
-) -> cards::CardDefinition {
+) -> terms::CardDefinition {
     definition.text.extend(list);
     definition
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
+    use crate::card_text::cards;
+    use crate::logic;
     use crate::terms;
+
+    use crate::card_text;
 
     use crate::YOU;
     use crate::another_creature;
-    use crate::cards;
     use crate::creature;
 
     use super::abilities as apply_abilities;
@@ -28,12 +29,12 @@ mod tests {
         let triggered = card_text::whenever(another_creature().enters(), YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 2,
                 toughness: 2,
             },

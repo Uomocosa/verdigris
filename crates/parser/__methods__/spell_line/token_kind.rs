@@ -6,8 +6,12 @@ use winnow::token::literal;
 pub fn token_kind(input: &mut &str) -> ModalResult<terms::TokenDefinition> {
     literal("1/1 white Soldier creature tokens.")
         .map(|_| {
-            let soldier: fn() -> vocabulary::cards::CardDefinition = || {
-                vocabulary::cards::creature("Soldier", vocabulary::cost![W], vocabulary::pt!(1, 1))
+            let soldier: fn() -> vocabulary::terms::CardDefinition = || {
+                vocabulary::card_text::cards::creature(
+                    "Soldier",
+                    vocabulary::cost![W],
+                    vocabulary::pt!(1, 1),
+                )
             };
             terms::TokenDefinition::from(soldier)
         })
@@ -25,8 +29,13 @@ mod tests {
     fn test_usage() {
         let mut input = "1/1 white Soldier creature tokens.";
         let parsed = token_kind(&mut input).expect("soldier tokens parse");
-        let soldier: fn() -> vocabulary::cards::CardDefinition =
-            || vocabulary::cards::creature("Soldier", vocabulary::cost![W], vocabulary::pt!(1, 1));
+        let soldier: fn() -> vocabulary::terms::CardDefinition = || {
+            vocabulary::card_text::cards::creature(
+                "Soldier",
+                vocabulary::cost![W],
+                vocabulary::pt!(1, 1),
+            )
+        };
         assert_eq!(
             card_text::creates(2, parsed),
             card_text::creates(2, terms::TokenDefinition::from(soldier))

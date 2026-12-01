@@ -1,6 +1,6 @@
-use crate::cards;
 use crate::logic;
 use crate::rules;
+use crate::terms;
 
 /// A creature is a permanent of the creature card type on the battlefield.
 ///
@@ -9,24 +9,24 @@ use crate::rules;
 /// means a permanent of that card type or subtype on the battlefield.
 #[must_use]
 pub fn creature() -> logic::Filter {
-    logic::Filter::permanent() & logic::Filter::card_type(cards::CardType::Creature)
+    logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Creature)
 }
 
 #[must_use]
 pub fn enchantment() -> logic::Filter {
-    logic::Filter::permanent() & logic::Filter::card_type(cards::CardType::Enchantment)
+    logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Enchantment)
 }
 
 #[must_use]
 pub fn enchantment_spell() -> logic::Filter {
-    logic::Filter::spell() & logic::Filter::card_type(cards::CardType::Enchantment)
+    logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Enchantment)
 }
 
 /// 105.1 There are five colors in the Magic game: white, blue, black, red, and green.
 /// 202.2 An object is the color or colors of the mana symbols in its mana cost.
 #[must_use]
 pub fn nonblack_creature() -> logic::Filter {
-    creature() & !logic::Filter::color(cards::Color::Black)
+    creature() & !logic::Filter::color(terms::Color::Black)
 }
 
 #[must_use]
@@ -53,17 +53,17 @@ pub const fn spell() -> logic::Filter {
 
 #[must_use]
 pub fn creature_spell() -> logic::Filter {
-    logic::Filter::spell() & logic::Filter::card_type(cards::CardType::Creature)
+    logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Creature)
 }
 
 #[must_use]
 pub fn noncreature_spell() -> logic::Filter {
-    logic::Filter::spell() & !logic::Filter::card_type(cards::CardType::Creature)
+    logic::Filter::spell() & !logic::Filter::card_type(terms::CardType::Creature)
 }
 
 #[must_use]
 pub fn instant_spell() -> logic::Filter {
-    logic::Filter::spell() & logic::Filter::card_type(cards::CardType::Instant)
+    logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Instant)
 }
 
 #[must_use]

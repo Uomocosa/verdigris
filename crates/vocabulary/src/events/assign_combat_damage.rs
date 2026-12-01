@@ -27,11 +27,12 @@ impl Event for AssignCombatDamage {
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+
     use crate::rules;
     use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
 
-    use crate::cards;
     use crate::rules::traits::event_args::EventArgs;
 
     use super::AssignCombatDamage;
@@ -66,7 +67,7 @@ mod tests {
         assert_eq!(restrictions[0].id, super::ONLY_BLOCKERS);
         assert_eq!(
             restrictions[0].condition,
-            rules::points_to::<cards::Blocking>(AssignCombatDamage::SOURCE)
+            rules::points_to::<logic::Blocking>(AssignCombatDamage::SOURCE)
                 .of(AssignCombatDamage::TARGET)
         );
         assert_eq!(

@@ -9,7 +9,8 @@ pub fn unwaivable<Id>(statement: rules::Statement<Id>) -> rules::Statement<Id> {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
+
     use crate::rules;
 
     use super::unwaivable;
@@ -17,7 +18,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let restriction = rules::RestrictionId::rule("509.1a/untapped")
-            .restriction(!rules::has::<cards::Tapped>());
+            .restriction(!rules::has::<terms::Tapped>());
         assert!(!restriction.unwaivable);
         let made_unwaivable = unwaivable(restriction);
         assert!(made_unwaivable.unwaivable);

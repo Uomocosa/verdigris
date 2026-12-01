@@ -2,7 +2,6 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::cards;
 use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -11,10 +10,10 @@ pub enum Condition {
     HasKeyword(terms::KeywordId),
     PointsTo(rules::ComponentRef, rules::ArgRef),
     Is(rules::ArgRef),
-    CardType(cards::CardType),
-    Color(cards::Color),
-    Subtype(cards::SubtypeId),
-    Supertype(cards::Supertype),
+    CardType(terms::CardType),
+    Color(terms::Color),
+    Subtype(terms::SubtypeId),
+    Supertype(terms::Supertype),
     Spell,
     ControlledBy(rules::Players),
     OwnedBy(rules::Players),
@@ -96,17 +95,18 @@ impl Condition {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
+
     use crate::rules;
 
     use super::Condition;
 
     #[test]
     fn test_usage() {
-        let tapped = rules::has::<cards::Tapped>();
+        let tapped = rules::has::<terms::Tapped>();
         assert_eq!(
             tapped,
-            rules::Condition::Has(rules::ComponentRef::of::<cards::Tapped>())
+            rules::Condition::Has(rules::ComponentRef::of::<terms::Tapped>())
         );
         let combined = tapped.clone() & Condition::True;
         assert_eq!(combined, Condition::All(vec![tapped, Condition::True]));

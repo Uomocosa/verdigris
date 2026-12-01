@@ -47,7 +47,6 @@ mod tests {
     use crate::rules::traits::hook_event::HookEvent;
     use bevy::prelude::Entity;
 
-    use crate::cards;
     use crate::events;
     use crate::rules::traits::event::Event;
     use crate::rules::traits::event_args::EventArgs;
@@ -56,7 +55,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = cards::CardId(Entity::PLACEHOLDER);
+        let card = terms::CardId(Entity::PLACEHOLDER);
         let player = terms::PlayerId(Entity::from_raw_u32(1).unwrap());
         let hooked = Hooked {
             hook: events::OpeningHandAction { card },

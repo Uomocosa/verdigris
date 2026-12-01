@@ -135,7 +135,7 @@ impl EventArgsExpansion {
             )),
             "CardId" => Ok((
                 quote!(crate::rules::ArgKind::Entity),
-                quote!(crate::cards::CardId(#value.entity()?)),
+                quote!(#ty(#value.entity()?)),
             )),
             "PlayerId" => Ok((
                 quote!(crate::rules::ArgKind::Player),

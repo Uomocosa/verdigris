@@ -23,7 +23,8 @@ impl<Id> Statement<Id> {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
+
     use crate::rules;
 
     use super::Statement;
@@ -31,7 +32,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let restriction = rules::RestrictionId::rule("509.1a/untapped")
-            .restriction(!rules::has::<cards::Tapped>());
+            .restriction(!rules::has::<terms::Tapped>());
         assert_eq!(
             restriction.id,
             rules::RestrictionId::rule("509.1a/untapped")

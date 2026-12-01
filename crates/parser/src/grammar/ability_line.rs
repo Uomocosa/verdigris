@@ -71,7 +71,7 @@ mod tests {
             line.abilities().expect("marauder parses"),
             [card_text::whenever(
                 THIS.attacks(),
-                THIS.get(vocabulary::cards::PowerToughness {
+                THIS.get(vocabulary::terms::PowerToughness {
                     power: 2,
                     toughness: 0
                 })

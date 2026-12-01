@@ -39,24 +39,25 @@ impl BlockedBy {
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+
     use std::collections::BTreeSet;
 
     use bevy::prelude::Entity;
 
-    use crate::cards;
     use crate::rules::traits::entity_component::EntityComponent;
 
     #[test]
     fn test_usage() {
         let first = Entity::from_raw_u32(1).unwrap();
         let second = Entity::from_raw_u32(2).unwrap();
-        let one = cards::BlockedBy::from_blockers(BTreeSet::from([first])).unwrap();
+        let one = logic::BlockedBy::from_blockers(BTreeSet::from([first])).unwrap();
         assert_eq!(one.blockers(), vec![first]);
         assert_eq!(one.targets(), vec![first]);
-        let many = cards::BlockedBy::from_blockers(BTreeSet::from([first, second])).unwrap();
+        let many = logic::BlockedBy::from_blockers(BTreeSet::from([first, second])).unwrap();
         assert_eq!(many.blockers().len(), 2);
         assert!(many.blockers().contains(&first) && many.blockers().contains(&second));
         assert_eq!(many.targets(), many.blockers());
-        assert!(cards::BlockedBy::from_blockers(BTreeSet::new()).is_none());
+        assert!(logic::BlockedBy::from_blockers(BTreeSet::new()).is_none());
     }
 }

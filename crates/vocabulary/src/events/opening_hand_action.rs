@@ -1,7 +1,7 @@
+use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
 use verdigris_event_derive::EventArgs;
 
-use crate::cards;
 use crate::rules;
 use crate::rules::traits::hook_event::HookEvent;
 
@@ -11,14 +11,14 @@ pub const FROM_OPENING_HAND: rules::RestrictionId =
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct OpeningHandAction {
     #[arg]
-    pub card: cards::CardId,
+    pub card: terms::CardId,
 }
 
 #[rustfmt::skip]
 impl HookEvent for OpeningHandAction {
     const ID: rules::EventId = rules::EventId("103.6/opening-hand-action");
 
-    fn card(&self) -> cards::CardId {
+    fn card(&self) -> terms::CardId {
         self.card
     }
 
@@ -28,7 +28,8 @@ impl HookEvent for OpeningHandAction {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
+
     use crate::rules;
     use crate::rules::traits::hook_event::HookEvent;
     use bevy::prelude::Entity;
@@ -41,7 +42,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = cards::CardId(Entity::PLACEHOLDER);
+        let card = terms::CardId(Entity::PLACEHOLDER);
         let event = OpeningHandAction { card };
         assert_eq!(event.card(), card);
         assert_eq!(

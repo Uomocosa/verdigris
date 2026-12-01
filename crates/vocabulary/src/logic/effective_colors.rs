@@ -1,19 +1,18 @@
+use crate::terms;
 use bevy::prelude::Component;
 use derive_more::Deref;
 
-use crate::cards;
-
 #[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
-pub struct EffectiveColors(Vec<cards::Color>);
+pub struct EffectiveColors(Vec<terms::Color>);
 
-impl From<Vec<cards::Color>> for EffectiveColors {
-    fn from(mut colors: Vec<cards::Color>) -> Self {
+impl From<Vec<terms::Color>> for EffectiveColors {
+    fn from(mut colors: Vec<terms::Color>) -> Self {
         colors.sort_by_key(|color| match color {
-            cards::Color::White => 0,
-            cards::Color::Blue => 1,
-            cards::Color::Black => 2,
-            cards::Color::Red => 3,
-            cards::Color::Green => 4,
+            terms::Color::White => 0,
+            terms::Color::Blue => 1,
+            terms::Color::Black => 2,
+            terms::Color::Red => 3,
+            terms::Color::Green => 4,
         });
         colors.dedup();
         Self(colors)
@@ -22,21 +21,21 @@ impl From<Vec<cards::Color>> for EffectiveColors {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
 
     use super::EffectiveColors;
 
     #[test]
     fn test_usage() {
         let unordered = vec![
-            cards::Color::Green,
-            cards::Color::White,
-            cards::Color::White,
+            terms::Color::Green,
+            terms::Color::White,
+            terms::Color::White,
         ];
         let ordered = EffectiveColors::from(unordered);
         assert_eq!(
             ordered.to_vec(),
-            vec![cards::Color::White, cards::Color::Green]
+            vec![terms::Color::White, terms::Color::Green]
         );
         assert_eq!(EffectiveColors::from(Vec::new()).to_vec(), Vec::new());
     }

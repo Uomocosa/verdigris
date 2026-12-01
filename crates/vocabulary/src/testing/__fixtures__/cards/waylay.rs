@@ -1,7 +1,7 @@
 use crate::THIS;
 use crate::card;
 use crate::card_text;
-use crate::cards;
+use crate::card_text::cards;
 use crate::cost;
 use crate::pt;
 use crate::terms;

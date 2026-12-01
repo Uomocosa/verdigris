@@ -1,8 +1,7 @@
-use crate::cards;
 use crate::terms;
 
 pub fn activated_abilities(
-    definition: &cards::CardDefinition,
+    definition: &terms::CardDefinition,
 ) -> impl Iterator<Item = &terms::ActivatedAbility> {
     definition.text.iter().filter_map(|ability| match ability {
         terms::Ability::Activated(activated) => Some(activated),
@@ -12,16 +11,17 @@ pub fn activated_abilities(
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
+    use crate::card_text::cards;
+    use crate::logic;
     use crate::terms;
 
-    use crate::cards;
+    use crate::card_text;
 
     use super::activated_abilities;
 
     #[test]
     fn test_usage() {
-        let ability = card_text::tap_add(cards::ManaType::Colorless);
+        let ability = card_text::tap_add(logic::ManaType::Colorless);
         let definition =
             cards::land("Reliquary Tower", []).abilities([terms::Ability::from(ability)]);
         assert_eq!(
@@ -30,12 +30,12 @@ mod tests {
         );
         let bears = cards::creature(
             "Grizzly Bears",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 2,
                 toughness: 2,
             },

@@ -1,11 +1,10 @@
-use vocabulary::cards;
 use vocabulary::terms;
 
 use crate::grammar;
 use crate::parse_error::ParseError;
 use crate::scryfall;
 
-pub fn parse_card(card: &scryfall::OracleCard) -> Result<cards::CardDefinition, ParseError> {
+pub fn parse_card(card: &scryfall::OracleCard) -> Result<terms::CardDefinition, ParseError> {
     let cost = card.parsed_cost()?;
     let shell = card.card_shell(cost)?;
     let lines = card.text_lines();
@@ -27,7 +26,7 @@ pub fn parse_card(card: &scryfall::OracleCard) -> Result<cards::CardDefinition, 
         [line] if card.type_line.contains("Creature") => {
             match grammar::ability_line::AbilityLine::from_card_line(&card.name, line).abilities() {
                 Ok(triggered) => {
-                    Ok(triggered.into_iter().fold(shell, cards::CardDefinition::triggered))
+                    Ok(triggered.into_iter().fold(shell, terms::CardDefinition::triggered))
                 }
                 Err(_) => {
                     match grammar::static_line::StaticLine::from_card_line(&card.name, line)

@@ -1,10 +1,9 @@
 use crate::terms;
 use std::collections::HashSet;
 
-use crate::cards;
 use crate::rules;
 
-pub fn with_card(definition: cards::CardDefinition, module: &'static str) -> cards::CardDefinition {
+pub fn with_card(definition: terms::CardDefinition, module: &'static str) -> terms::CardDefinition {
     let card = module.rsplit("::").next().map_or(module, |card| card);
     let mut definition = definition;
     let stamped_text: Vec<terms::Ability> =
@@ -32,11 +31,12 @@ pub fn with_card(definition: cards::CardDefinition, module: &'static str) -> car
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text::cards;
+    use crate::logic;
     use crate::terms;
 
     use crate::card_text;
 
-    use crate::cards;
     use crate::creature;
     use crate::events;
     use crate::rules;
@@ -49,11 +49,11 @@ mod tests {
         let definition = with_card(
             cards::creature(
                 "Test",
-                cards::Cost {
+                logic::Cost {
                     generic: 2,
-                    ..cards::Cost::default()
+                    ..logic::Cost::default()
                 },
-                cards::PowerToughness {
+                terms::PowerToughness {
                     power: 1,
                     toughness: 1,
                 },

@@ -1,4 +1,4 @@
-use crate::cards::ManaType;
+use crate::logic::ManaType;
 use crate::terms::ActivationCost;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -1,5 +1,5 @@
 use crate::card_text;
-use crate::cards;
+use crate::card_text::cards;
 use crate::cost;
 use crate::creature_spell;
 use crate::testing;

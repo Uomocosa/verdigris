@@ -27,11 +27,12 @@ impl Event for Attack {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::rules;
     use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
 
-    use crate::cards;
     use crate::rules::traits::event_args::EventArgs;
 
     use super::Attack;
@@ -49,22 +50,22 @@ mod tests {
         assert_eq!(restrictions[0].id, CREATURE);
         assert_eq!(
             restrictions[0].condition,
-            rules::has::<cards::Creature>().of(Attack::ATTACKER)
+            rules::has::<terms::Creature>().of(Attack::ATTACKER)
         );
         assert_eq!(restrictions[1].id, CONTROLS);
         assert_eq!(
             restrictions[1].condition,
-            rules::has::<cards::OnBattlefield>().of(Attack::ATTACKER)
+            rules::has::<terms::OnBattlefield>().of(Attack::ATTACKER)
         );
         assert_eq!(restrictions[2].id, UNTAPPED);
         assert_eq!(
             restrictions[2].condition,
-            (!rules::has::<cards::Tapped>()).of(Attack::ATTACKER)
+            (!rules::has::<terms::Tapped>()).of(Attack::ATTACKER)
         );
         assert_eq!(restrictions[3].id, SUMMONING_SICK);
         assert_eq!(
             restrictions[3].condition,
-            (!rules::has::<cards::SummoningSick>()).of(Attack::ATTACKER)
+            (!rules::has::<terms::SummoningSick>()).of(Attack::ATTACKER)
         );
         assert_eq!(Attack::args(), &[Attack::ATTACKER,]);
         let event = Attack {

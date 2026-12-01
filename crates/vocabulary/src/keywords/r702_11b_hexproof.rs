@@ -1,4 +1,3 @@
-use crate::cards;
 use crate::events;
 use crate::rules;
 use crate::terms;
@@ -21,7 +20,7 @@ fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
         change: rules::Change::Restrict {
             holder: events::BecomeTarget::TARGET.into(),
             restriction: CANT_BE_TARGETED.restriction(
-                (rules::points_to::<cards::Controller>(
+                (rules::points_to::<terms::Controller>(
                     events::BecomeTarget::SPELL_OR_ABILITY.controller(),
                 ) | rules::is(events::BecomeTarget::SPELL_OR_ABILITY.controller()))
                 .of(events::BecomeTarget::TARGET),
@@ -34,7 +33,6 @@ fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
 mod tests {
     use crate::terms;
 
-    use crate::cards;
     use crate::events;
     use crate::rules;
 
@@ -52,7 +50,7 @@ mod tests {
                 change: rules::Change::Restrict {
                     holder: events::BecomeTarget::TARGET.into(),
                     restriction: super::CANT_BE_TARGETED.restriction(
-                        (rules::points_to::<cards::Controller>(
+                        (rules::points_to::<terms::Controller>(
                             events::BecomeTarget::SPELL_OR_ABILITY.controller()
                         ) | rules::is(events::BecomeTarget::SPELL_OR_ABILITY.controller()))
                         .of(events::BecomeTarget::TARGET),

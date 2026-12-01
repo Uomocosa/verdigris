@@ -1,19 +1,19 @@
 use crate::HAND;
-use crate::cards;
 use crate::events;
 use crate::rules;
+use crate::terms;
 
 pub fn event_restrictions() -> Vec<rules::Restriction> {
     vec![
         events::play::PRIORITY.restriction(rules::has_priority(events::Play::PLAYER)),
         events::play::LAND_CARD
-            .restriction(rules::card_type(cards::CardType::Land).of(events::Play::CARD)),
+            .restriction(rules::card_type(terms::CardType::Land).of(events::Play::CARD)),
         events::play::FROM_HAND
             .restriction(rules::in_zone(HAND, events::Play::PLAYER).of(events::Play::CARD)),
         events::play::MAIN_PHASE.restriction(rules::main_phase()),
         events::play::EMPTY_STACK.restriction(rules::stack_empty()),
         events::play::OWNS.restriction(
-            rules::points_to::<cards::Owner>(events::Play::PLAYER).of(events::Play::CARD),
+            rules::points_to::<terms::Owner>(events::Play::PLAYER).of(events::Play::CARD),
         ),
         events::play::OWN_TURN.restriction(rules::active_player(events::Play::PLAYER)).unwaivable(),
         events::play::LAND_PLAYS.restriction(rules::land_play_available(events::Play::PLAYER)),
@@ -22,8 +22,9 @@ pub fn event_restrictions() -> Vec<rules::Restriction> {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::HAND;
-    use crate::cards;
     use crate::events;
     use crate::rules;
 
@@ -41,7 +42,7 @@ mod tests {
         assert_eq!(restrictions[1].id, events::play::LAND_CARD);
         assert_eq!(
             restrictions[1].condition,
-            rules::card_type(cards::CardType::Land).of(events::Play::CARD)
+            rules::card_type(terms::CardType::Land).of(events::Play::CARD)
         );
         assert_eq!(restrictions[2].id, events::play::FROM_HAND);
         assert_eq!(
@@ -55,7 +56,7 @@ mod tests {
         assert_eq!(restrictions[5].id, events::play::OWNS);
         assert_eq!(
             restrictions[5].condition,
-            rules::points_to::<cards::Owner>(events::Play::PLAYER).of(events::Play::CARD)
+            rules::points_to::<terms::Owner>(events::Play::PLAYER).of(events::Play::CARD)
         );
         assert_eq!(restrictions[6].id, events::play::OWN_TURN);
         assert_eq!(

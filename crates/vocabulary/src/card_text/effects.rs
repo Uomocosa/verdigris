@@ -1,4 +1,3 @@
-use crate::cards;
 use crate::logic;
 use crate::logic::Gets;
 use crate::terms;
@@ -114,7 +113,7 @@ pub const fn gain(keyword: terms::Keyword) -> logic::Effect {
 }
 
 #[must_use]
-pub fn become_color(color: cards::Color) -> logic::Effect {
+pub fn become_color(color: terms::Color) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::BecomeColor(vec![color]),
         follow_ups: [None, None, None, None],

@@ -52,17 +52,17 @@ impl std::fmt::Debug for ComponentRef {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
 
     use super::ComponentRef;
 
     #[test]
     fn test_usage() {
-        let tapped = ComponentRef::of::<cards::Tapped>();
-        assert_eq!(tapped, ComponentRef::of::<cards::Tapped>());
-        assert_ne!(tapped, ComponentRef::of::<cards::Creature>());
+        let tapped = ComponentRef::of::<terms::Tapped>();
+        assert_eq!(tapped, ComponentRef::of::<terms::Tapped>());
+        assert_ne!(tapped, ComponentRef::of::<terms::Creature>());
         assert!(tapped.target.is_none());
-        let owner = ComponentRef::relation::<cards::Owner>();
+        let owner = ComponentRef::relation::<terms::Owner>();
         assert!(owner.target.is_some());
         assert_eq!(format!("{tapped:?}"), tapped.name);
     }

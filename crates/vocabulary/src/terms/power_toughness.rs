@@ -15,7 +15,7 @@ impl Gets for PowerToughness {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::terms;
 
     use super::PowerToughness;
 
@@ -34,6 +34,6 @@ mod tests {
             },
             boost
         );
-        assert_eq!(cards::PowerToughness::default().power, 0);
+        assert_eq!(terms::PowerToughness::default().power, 0);
     }
 }
