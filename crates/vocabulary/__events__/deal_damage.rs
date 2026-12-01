@@ -4,7 +4,7 @@ use verdigris_event_derive::EventArgs;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
-pub const NONZERO_DAMAGE: rules::RestrictionId = rules::RestrictionId::rule("120.8/nonzero");
+pub const ZERO_DAMAGE: rules::RestrictionId = rules::RestrictionId::rule("120.8/zero-damage");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct DealDamage {
@@ -70,7 +70,7 @@ mod tests {
     #[test]
     fn restriction_rule_numbers_occur_in_comprehensive_rules() {
         const RULES_TEXT: &str = include_str!("../../../docs/MagicCompRules-20250919.txt");
-        for id in [super::NONZERO_DAMAGE] {
+        for id in [super::ZERO_DAMAGE] {
             let id = id.to_string();
             if id.starts_with("test/") || id.starts_with("statics/") || id.starts_with("glossary/")
             {

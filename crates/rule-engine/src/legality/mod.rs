@@ -1,6 +1,8 @@
+mod assert_datalog;
 mod candidate;
 mod datalog_legality;
 pub(crate) mod holds_cache;
+pub mod prelude;
 pub(crate) mod relations;
 mod ruleset;
 mod translation_error;

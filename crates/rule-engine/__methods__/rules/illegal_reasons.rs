@@ -588,7 +588,7 @@ mod tests {
                 let one = events::DealDamage { amount: 1, ..zero };
                 assert_eq!(
                     illegal_reasons(&answers, &zero),
-                    vec![rules::Why::Restriction(events::deal_damage::NONZERO_DAMAGE)]
+                    vec![rules::Why::Restriction(events::deal_damage::ZERO_DAMAGE)]
                 );
                 assert_eq!(illegal_reasons(&answers, &one), Vec::new());
             })

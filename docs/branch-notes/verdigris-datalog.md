@@ -260,3 +260,59 @@
 - J1 is IR-only: no Datalog rule for 120.8 existed before and no old translator or rule-engine
   file was touched. `just lint` still fails on the pre-existing `lele.toml is out of sync`
   config check; this job did not change that config.
+
+## 2026-12-01
+
+### Agreed with the user
+
+- C3 + C4 of the decided plan: hand-written `ToDatalog` impls for `Condition`/`Comparison`/
+  `Statement<RestrictionId>`, a pure `assert_datalog!`, `legality::prelude`, and 120.8 as the
+  pilot. The pilot's golden rule uses `A == 0` (orchestrator correction to P1), because a
+  restriction stores the condition that must hold and translation emits literals of its
+  negation (double negation removed).
+- `just lint` is skipped in this job; `--no-verify` is allowed when tests pass.
+
+### Changed
+
+- `a985b11c` — C3: `impl ToDatalog for Condition` (exhaustive match, no `_` arm; only
+  `True`, `Not`, `ArgAmount` translate, all other variants return explicit
+  `EngineError::Untranslatable`), `impl ToDatalog for Comparison` (`OrMore → Ge`,
+  `OrLess → Le`, `Exactly → Eq`, `GreaterThan → Gt`, `LessThan → Lt`), `Comparison::threshold`
+  and `pub(crate) Comparison::negated_cmp_op`, and
+  `impl ToDatalog for Statement<RestrictionId>` (head `violates(EVENT, C, P, id)`, body
+  `candidate(EVENT, C, P)`, literals of `!condition`, `!waived(EVENT, C, P, id)`). Bodies
+  live in `__methods__/condition/to_datalog.rs` and `__methods__/statement/to_datalog.rs`.
+- (this commit) — C4: `legality::assert_datalog!` (canonicalizes both sides with `Scope`,
+  takes the event from the first expected head term), `crate::legality::prelude`, the
+  120.8 pilot through `forbid(..).citing(..)`, and the
+  `NONZERO_DAMAGE → ZERO_DAMAGE` / `120.8/nonzero → 120.8/zero-damage` rename.
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared): `src/rules/condition.rs`, `src/rules/comparison.rs`,
+  `src/rules/statement.rs`, `src/rules/__basic__/condition_builders.rs` is unchanged;
+  `src/rules/statement.rs` gains the trait impl; `src/rules/comparison.rs` gains two methods;
+  `__methods__/condition/{mod.rs,to_datalog.rs}` and `__methods__/statement/{mod.rs,to_datalog.rs}`
+  are new or extended; `__events__/deal_damage.rs` renames the restriction id. No new crate
+  dependency was added.
+- `crates/rule-engine/__methods__/rules/illegal_reasons.rs` and
+  `crates/rule-engine/__methods__/datalog_legality/translatable_restriction.rs` (the latter's
+  `deal_damage_restrictions_translate` expectation now stores
+  `!ArgAmount(AMOUNT, Exactly(0))`), both outside the legality home area.
+- No `lele.toml` change.
+
+### Heads-up for other branches
+
+- Id string rename: `120.8/nonzero` → `120.8/zero-damage`; the Rust constant is now
+  `events::deal_damage::ZERO_DAMAGE`. The stored condition changes from
+  `ArgAmount(AMOUNT, OrMore(1))` to `!ArgAmount(AMOUNT, Exactly(0))`; the CR verdict is
+  unchanged. `illegal_reasons` and `translatable_restriction` expectations were updated.
+- New public names: `rules::Comparison::{threshold, negated_cmp_op}` (the latter is
+  `pub(crate)`), `legality::prelude`, `legality::assert_datalog!`. The pilot uses a glob
+  import of the prelude; the `lele.toml` glob-import entry is deliberately deferred to
+  the final lint pass.
+- 120.8 is still IR-only: `A` is not bound by the 3-ary `candidate` relation, so the new
+  rule is not evaluable yet. No old translator or production behavior changed.
+- Commit hooks: pre-commit's `just lint` fails on the pre-existing `lele.toml is out of sync`
+  config check, so both commits used `git commit --no-verify` after fmt/clippy/filtered
+  tests (C3) and the full `just test` (C4).
