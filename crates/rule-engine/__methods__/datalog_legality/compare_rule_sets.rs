@@ -90,8 +90,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::events;
     use crate::legality;
-    use crate::legality_rules::r508_1a_declare_attackers::expected;
-    use crate::legality_rules::r509_1a_declare_blockers::expected as expected_blocker;
+    use crate::legality::prelude::translate_restrictions;
     use crate::players;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -109,7 +108,10 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let viewer = players::PlayerId(*p1);
             let event = events::Attack { attacker: *bears, player: viewer };
-            let expected = expected();
+            let expected = translate_restrictions(
+                &legality::DatalogLegality::restrictions_for::<events::Attack>(),
+                *events::Attack::ID,
+            );
             assert_eq!(
                 compare_rule_sets(answers, &event, viewer, expected.clone(), expected.clone()),
                 Ok(())
@@ -237,7 +239,16 @@ mod tests {
                     "both caller rule sets start at holds_0, colliding with the shared rules pre-fix"
                 );
                 assert_eq!(
-                    compare_rule_sets(answers, &event, viewer, expected_blocker(), first.clone()),
+                    compare_rule_sets(
+                        answers,
+                        &event,
+                        viewer,
+                        translate_restrictions(
+                            &legality::DatalogLegality::restrictions_for::<events::DeclareBlocker>(),
+                            *events::DeclareBlocker::ID,
+                        ),
+                        first.clone(),
+                    ),
                     Ok(())
                 );
                 assert_eq!(

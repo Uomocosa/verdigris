@@ -1,44 +1,4 @@
-use crate::cards;
-use crate::events;
-use crate::rules;
-
-#[cfg(test)]
-use crate::legality;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_candidate;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_has;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_object;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_player;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_violates;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_waived;
-#[cfg(test)]
-use frogmyr::rules;
-#[cfg(test)]
-use vocabulary::rules::traits::event::Event;
-
-#[cfg(test)]
-const ATTACK: &str = events::Attack::ID.0;
-#[cfg(test)]
-const CREATURE: &str = events::attack::NOT_A_CREATURE.card;
-#[cfg(test)]
-const CONTROLS: &str = events::attack::NOT_CONTROLLED.card;
-#[cfg(test)]
-const UNTAPPED: &str = events::attack::TAPPED.card;
-#[cfg(test)]
-const SUMMONING_SICK: &str = events::attack::SUMMONING_SICK.card;
-#[cfg(test)]
-const IS_CREATURE: &str = legality::DatalogLegality::CREATURE;
-#[cfg(test)]
-const IS_ON_BATTLEFIELD: &str = legality::DatalogLegality::ON_BATTLEFIELD;
-#[cfg(test)]
-const IS_TAPPED: &str = legality::DatalogLegality::TAPPED;
-#[cfg(test)]
-const IS_SUMMONING_SICK: &str = legality::DatalogLegality::SUMMONING_SICK;
+use crate::legality::prelude::*;
 
 /// 508.1a The active player chooses which creatures that they control, if any, will attack.
 /// The chosen creatures must be untapped, they can’t also be battles, and each one must either
@@ -62,7 +22,7 @@ const IS_SUMMONING_SICK: &str = legality::DatalogLegality::SUMMONING_SICK;
 ///
 /// # Notes
 ///
-/// The `CONTROLS` restriction reads “creatures that they control” (508.1a) as
+/// The `NOT_CONTROLLED` restriction reads “creatures that they control” (508.1a) as
 /// `has::<OnBattlefield>()`: an attacker controlled by another player but on the battlefield
 /// is not flagged. The `SUMMONING_SICK` restriction reads “each one must either have haste or
 /// have been controlled … continuously since the turn began” (508.1a, 302.6, 702.10b) as an
@@ -70,25 +30,10 @@ const IS_SUMMONING_SICK: &str = legality::DatalogLegality::SUMMONING_SICK;
 /// sick is not exempted. Both gaps are shared with the vocabulary copy of these restrictions.
 pub fn r508_1a_declare_attackers() -> Vec<rules::Restriction> {
     vec![
-        events::attack::NOT_A_CREATURE
-            .restriction(rules::has::<cards::Creature>().of(events::Attack::ATTACKER)),
-        events::attack::NOT_CONTROLLED
-            .restriction(rules::has::<cards::OnBattlefield>().of(events::Attack::ATTACKER)),
-        events::attack::TAPPED
-            .restriction((!rules::has::<cards::Tapped>()).of(events::Attack::ATTACKER)),
-        events::attack::SUMMONING_SICK
-            .restriction((!rules::has::<cards::SummoningSick>()).of(events::Attack::ATTACKER)),
-    ]
-}
-
-#[cfg(test)]
-pub fn expected() -> Vec<frogmyr::Rule> {
-    rules![
-        candidate(ATTACK, C, P) <- object(C), player(P);
-        violates(ATTACK, C, P, CREATURE) <- candidate(ATTACK, C, P), !has(C, IS_CREATURE), !waived(ATTACK, C, P, CREATURE);
-        violates(ATTACK, C, P, CONTROLS) <- candidate(ATTACK, C, P), !has(C, IS_ON_BATTLEFIELD), !waived(ATTACK, C, P, CONTROLS);
-        violates(ATTACK, C, P, UNTAPPED) <- candidate(ATTACK, C, P), has(C, IS_TAPPED), !waived(ATTACK, C, P, UNTAPPED);
-        violates(ATTACK, C, P, SUMMONING_SICK) <- candidate(ATTACK, C, P), has(C, IS_SUMMONING_SICK), !waived(ATTACK, C, P, SUMMONING_SICK)
+        forbid(!Attack::ATTACKER.is::<cards::Creature>()).citing(attack::NOT_A_CREATURE),
+        forbid(!Attack::ATTACKER.is::<cards::OnBattlefield>()).citing(attack::NOT_CONTROLLED),
+        forbid(Attack::ATTACKER.is::<cards::Tapped>()).citing(attack::TAPPED),
+        forbid(Attack::ATTACKER.is::<cards::SummoningSick>()).citing(attack::SUMMONING_SICK),
     ]
 }
 
@@ -98,6 +43,7 @@ mod tests {
     use crate::HAND;
     use crate::cards;
     use crate::events;
+    use crate::legality;
     use crate::legality_rules;
     use crate::mana;
     use crate::players;
@@ -110,19 +56,43 @@ mod tests {
     use crate::testing::TestResult;
     use crate::testing::WALKING_CORPSE;
 
-    use super::expected;
+    use super::*;
 
     #[test]
     fn test_usage() {
+        let restrictions = r508_1a_declare_attackers();
+        assert_eq!(restrictions.len(), 4);
+        assert_eq!(restrictions[0].id, attack::NOT_A_CREATURE);
         assert_eq!(
-            expected().len(),
-            5,
-            "candidate plus one hand-written violates rule per Attack restriction"
+            restrictions[0].condition,
+            !(!Attack::ATTACKER.is::<cards::Creature>())
         );
+        assert_eq!(restrictions[1].id, attack::NOT_CONTROLLED);
+        assert_eq!(restrictions[2].id, attack::TAPPED);
+        assert_eq!(restrictions[3].id, attack::SUMMONING_SICK);
     }
 
     #[test]
-    fn translated_attack_rules_match_the_hand_written_rules() -> TestResult {
+    fn translation_matches_the_rule() {
+        let datalog_rules = rules![
+            violates(Attack::ID, C, P, attack::NOT_A_CREATURE)
+                <- candidate(Attack::ID, C, P), !has(C, creature),
+                   !waived(Attack::ID, C, P, attack::NOT_A_CREATURE);
+            violates(Attack::ID, C, P, attack::NOT_CONTROLLED)
+                <- candidate(Attack::ID, C, P), !has(C, on_battlefield),
+                   !waived(Attack::ID, C, P, attack::NOT_CONTROLLED);
+            violates(Attack::ID, C, P, attack::TAPPED)
+                <- candidate(Attack::ID, C, P), has(C, tapped),
+                   !waived(Attack::ID, C, P, attack::TAPPED);
+            violates(Attack::ID, C, P, attack::SUMMONING_SICK)
+                <- candidate(Attack::ID, C, P), has(C, summoning_sick),
+                   !waived(Attack::ID, C, P, attack::SUMMONING_SICK)
+        ];
+        assert_datalog!(r508_1a_declare_attackers(), datalog_rules);
+    }
+
+    #[test]
+    fn production_translation_agrees_with_the_new_path() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([GRIZZLY_BEARS, FOREST, TEST_BATTLE_FERVOR])
                 .battlefield_tapped([GRIZZLY_BEARS])
@@ -144,12 +114,16 @@ mod tests {
                 attacker: tapped,
                 player: viewer,
             };
-            let _ = legality_rules::assert_translation_matches::assert_translation_matches(
-                answers,
-                &event,
-                viewer,
-                expected(),
-                4,
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 4,
+                );
+            assert!(
+                verdicts.iter().any(|(rel, tuple)| {
+                    *rel == legality::DatalogLegality::VIOLATES
+                        && tuple.last() == Some(&frogmyr::Value::from(attack::TAPPED))
+                }),
+                "a tapped creature cannot attack"
             );
         })
         .unwrap();

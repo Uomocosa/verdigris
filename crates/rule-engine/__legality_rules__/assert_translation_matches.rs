@@ -10,6 +10,8 @@ use vocabulary::rules::traits::event::Event;
 #[cfg(test)]
 use crate::legality;
 #[cfg(test)]
+use crate::legality::prelude::translate_restrictions;
+#[cfg(test)]
 use crate::players;
 #[cfg(test)]
 use crate::rules;
@@ -47,6 +49,53 @@ pub fn assert_translation_matches<E: Event>(
         legality::DatalogLegality::compare_rule_sets(answers, event, viewer, expected, translated),
         Ok(())
     );
+    assert_translation_matches_verdicts(answers, event, viewer)
+}
+
+#[cfg(test)]
+pub fn assert_new_translation_matches_old<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+    viewer: players::PlayerId,
+    expected_violates: usize,
+) -> Vec<(Rel, Vec<Value>)> {
+    let candidate = legality::DatalogLegality::candidate_for::<E>();
+    let (card, holder) = legality::DatalogLegality::event_refs::<E>().unwrap();
+    let mut translated = Vec::new();
+    let mut next_hold = 0;
+    assert!(
+        legality::DatalogLegality::registry_rules(
+            answers,
+            event,
+            &candidate.head,
+            &card,
+            &holder,
+            &mut translated,
+            &mut next_hold,
+        )
+        .unwrap()
+    );
+    let new_rules =
+        translate_restrictions(&legality::DatalogLegality::restrictions_for::<E>(), *E::ID);
+    assert_eq!(
+        new_rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
+        expected_violates,
+        "one translated violates rule per restriction"
+    );
+    assert_eq!(
+        legality::DatalogLegality::compare_rule_sets(answers, event, viewer, translated, new_rules),
+        Ok(()),
+        "the new translation must agree with the production translator"
+    );
+    assert_translation_matches_verdicts(answers, event, viewer)
+}
+
+#[cfg(test)]
+fn assert_translation_matches_verdicts<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+    viewer: players::PlayerId,
+) -> Vec<(Rel, Vec<Value>)> {
     let program = legality::DatalogLegality::build_program(answers, event).unwrap();
     let derived =
         program.evaluate(&legality::DatalogLegality::project_facts(answers, viewer)).unwrap();
@@ -66,7 +115,6 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::events;
     use crate::legality;
-    use crate::legality_rules;
     use crate::players;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -75,7 +123,7 @@ mod tests {
     use crate::testing::TestResult;
     use vocabulary::rules::traits::event::Event;
 
-    use super::assert_translation_matches;
+    use super::assert_new_translation_matches_old;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -87,13 +135,7 @@ mod tests {
                 attacker: *bears,
                 player: viewer,
             };
-            let verdicts = assert_translation_matches(
-                answers,
-                &event,
-                viewer,
-                legality_rules::r508_1a_declare_attackers::expected(),
-                4,
-            );
+            let verdicts = assert_new_translation_matches_old(answers, &event, viewer, 4);
             assert!(
                 verdicts.contains(&(
                     legality::DatalogLegality::VIOLATES,

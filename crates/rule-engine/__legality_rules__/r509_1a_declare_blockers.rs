@@ -1,38 +1,4 @@
-use crate::cards;
-use crate::events;
-use crate::rules;
-
-#[cfg(test)]
-use crate::legality;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_candidate;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_has;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_object;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_violates;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_waived;
-#[cfg(test)]
-use frogmyr::rules;
-#[cfg(test)]
-use vocabulary::rules::traits::event::Event;
-
-#[cfg(test)]
-const BLOCK: &str = events::DeclareBlocker::ID.0;
-#[cfg(test)]
-const CREATURE: &str = events::declare_blocker::NOT_A_CREATURE.card;
-#[cfg(test)]
-const CONTROLS: &str = events::declare_blocker::NOT_CONTROLLED.card;
-#[cfg(test)]
-const UNTAPPED: &str = events::declare_blocker::TAPPED.card;
-#[cfg(test)]
-const IS_CREATURE: &str = legality::DatalogLegality::CREATURE;
-#[cfg(test)]
-const IS_ON_BATTLEFIELD: &str = legality::DatalogLegality::ON_BATTLEFIELD;
-#[cfg(test)]
-const IS_TAPPED: &str = legality::DatalogLegality::TAPPED;
+use crate::legality::prelude::*;
 
 /// 509.1a The defending player chooses which creatures they control, if any, will block. The
 /// chosen creatures must be untapped and they can’t also be battles. For each of the chosen
@@ -51,31 +17,20 @@ const IS_TAPPED: &str = legality::DatalogLegality::TAPPED;
 /// “Declare Blockers Step,” and rule 702.17, “Reach.”)
 ///
 /// 702.17b A creature with flying can’t be blocked except by creatures with flying and/or
-/// reach. (See rule 509, “Declare Blockers Step,” and rule 702.9, “Flying.”)
+/// reach. (See rule 702.9, “Flying.”)
 ///
 /// # Notes
 ///
-/// The `CONTROLS` restriction reads “creatures that they control” (509.1a) as
+/// The `NOT_CONTROLLED` restriction reads “creatures that they control” (509.1a) as
 /// `has::<OnBattlefield>()`: a blocker controlled by another player but on the battlefield
 /// is not flagged. This gap is shared with the vocabulary copy of these restrictions.
 pub fn r509_1a_declare_blockers() -> Vec<rules::Restriction> {
     vec![
-        events::declare_blocker::NOT_A_CREATURE
-            .restriction(rules::has::<cards::Creature>().of(events::DeclareBlocker::BLOCKER)),
-        events::declare_blocker::NOT_CONTROLLED
-            .restriction(rules::has::<cards::OnBattlefield>().of(events::DeclareBlocker::BLOCKER)),
-        events::declare_blocker::TAPPED
-            .restriction((!rules::has::<cards::Tapped>()).of(events::DeclareBlocker::BLOCKER)),
-    ]
-}
-
-#[cfg(test)]
-pub fn expected() -> Vec<frogmyr::Rule> {
-    rules![
-        candidate(BLOCK, C, P) <- object(C), object(P);
-        violates(BLOCK, C, P, CREATURE) <- candidate(BLOCK, C, P), !has(C, IS_CREATURE), !waived(BLOCK, C, P, CREATURE);
-        violates(BLOCK, C, P, CONTROLS) <- candidate(BLOCK, C, P), !has(C, IS_ON_BATTLEFIELD), !waived(BLOCK, C, P, CONTROLS);
-        violates(BLOCK, C, P, UNTAPPED) <- candidate(BLOCK, C, P), has(C, IS_TAPPED), !waived(BLOCK, C, P, UNTAPPED)
+        forbid(!DeclareBlocker::BLOCKER.is::<cards::Creature>())
+            .citing(declare_blocker::NOT_A_CREATURE),
+        forbid(!DeclareBlocker::BLOCKER.is::<cards::OnBattlefield>())
+            .citing(declare_blocker::NOT_CONTROLLED),
+        forbid(DeclareBlocker::BLOCKER.is::<cards::Tapped>()).citing(declare_blocker::TAPPED),
     ]
 }
 
@@ -99,12 +54,40 @@ mod tests {
     use crate::testing::TYPHOID_RATS;
     use crate::testing::TestResult;
     use crate::testing::WIND_DRAKE;
-    use vocabulary::rules::traits::event::Event;
 
-    use super::expected;
+    use super::*;
 
     #[test]
-    fn translated_declare_blocker_tapped_blocker_matches_the_hand_written_rules() -> TestResult {
+    fn test_usage() {
+        let restrictions = r509_1a_declare_blockers();
+        assert_eq!(restrictions.len(), 3);
+        assert_eq!(restrictions[0].id, declare_blocker::NOT_A_CREATURE);
+        assert_eq!(
+            restrictions[0].condition,
+            !(!DeclareBlocker::BLOCKER.is::<cards::Creature>())
+        );
+        assert_eq!(restrictions[1].id, declare_blocker::NOT_CONTROLLED);
+        assert_eq!(restrictions[2].id, declare_blocker::TAPPED);
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let datalog_rules = rules![
+            violates(DeclareBlocker::ID, C, P, declare_blocker::NOT_A_CREATURE)
+                <- candidate(DeclareBlocker::ID, C, P), !has(C, creature),
+                   !waived(DeclareBlocker::ID, C, P, declare_blocker::NOT_A_CREATURE);
+            violates(DeclareBlocker::ID, C, P, declare_blocker::NOT_CONTROLLED)
+                <- candidate(DeclareBlocker::ID, C, P), !has(C, on_battlefield),
+                   !waived(DeclareBlocker::ID, C, P, declare_blocker::NOT_CONTROLLED);
+            violates(DeclareBlocker::ID, C, P, declare_blocker::TAPPED)
+                <- candidate(DeclareBlocker::ID, C, P), has(C, tapped),
+                   !waived(DeclareBlocker::ID, C, P, declare_blocker::TAPPED)
+        ];
+        assert_datalog!(r509_1a_declare_blockers(), datalog_rules);
+    }
+
+    #[test]
+    fn production_translation_agrees_with_the_new_path_for_a_tapped_blocker() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([TYPHOID_RATS]),
             P2.battlefield_tapped([GRIZZLY_BEARS]),
@@ -119,13 +102,10 @@ mod tests {
                 attacker: *rats,
                 player: viewer,
             };
-            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
-                answers,
-                &event,
-                viewer,
-                expected(),
-                3,
-            );
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 3,
+                );
             assert!(
                 verdicts.contains(&(
                     legality::DatalogLegality::VIOLATES,
@@ -133,7 +113,7 @@ mod tests {
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(rats.to_bits()),
-                        Value::Sym(events::declare_blocker::TAPPED.card),
+                        Value::Sym(declare_blocker::TAPPED.card),
                     ]
                 )),
                 "a tapped creature cannot block"
@@ -144,7 +124,7 @@ mod tests {
     }
 
     #[test]
-    fn translated_declare_blocker_non_creature_matches_the_hand_written_rules() -> TestResult {
+    fn production_translation_agrees_with_the_new_path_for_a_non_creature() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.battlefield([TYPHOID_RATS]), P2.battlefield([FOREST])]);
         let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS)?;
@@ -157,13 +137,10 @@ mod tests {
                 attacker: *rats,
                 player: viewer,
             };
-            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
-                answers,
-                &event,
-                viewer,
-                expected(),
-                3,
-            );
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 3,
+                );
             assert!(
                 verdicts.contains(&(
                     legality::DatalogLegality::VIOLATES,
@@ -171,7 +148,7 @@ mod tests {
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(land.to_bits()),
                         Value::Entity(rats.to_bits()),
-                        Value::Sym(events::declare_blocker::NOT_A_CREATURE.card),
+                        Value::Sym(declare_blocker::NOT_A_CREATURE.card),
                     ]
                 )),
                 "a non-creature permanent cannot block"
@@ -182,7 +159,7 @@ mod tests {
     }
 
     #[test]
-    fn translated_declare_blocker_hand_card_matches_the_hand_written_rules() -> TestResult {
+    fn production_translation_agrees_with_the_new_path_for_a_hand_card() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.battlefield([TYPHOID_RATS]), P2.hand([GRIZZLY_BEARS])]);
         let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS)?;
@@ -195,13 +172,10 @@ mod tests {
                 attacker: *rats,
                 player: viewer,
             };
-            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
-                answers,
-                &event,
-                viewer,
-                expected(),
-                3,
-            );
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 3,
+                );
             assert!(
                 verdicts.contains(&(
                     legality::DatalogLegality::VIOLATES,
@@ -209,7 +183,7 @@ mod tests {
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(rats.to_bits()),
-                        Value::Sym(events::declare_blocker::NOT_CONTROLLED.card),
+                        Value::Sym(declare_blocker::NOT_CONTROLLED.card),
                     ]
                 )),
                 "a card that is not on the battlefield cannot block"
@@ -221,10 +195,10 @@ mod tests {
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(rats.to_bits()),
-                        Value::Sym(events::declare_blocker::TAPPED.card),
+                        Value::Sym(declare_blocker::TAPPED.card),
                     ]
                 )),
-                "an untapped card in hand passes the UNTAPPED restriction"
+                "an untapped card in hand passes the TAPPED restriction"
             );
         })
         .unwrap();
@@ -232,7 +206,7 @@ mod tests {
     }
 
     #[test]
-    fn translated_declare_blocker_untapped_waiver_matches_the_hand_written_rules() -> TestResult {
+    fn production_translation_agrees_with_the_new_path_for_a_waiver() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([TYPHOID_RATS]),
             P2.battlefield_tapped([TEST_TAPPED_SENTRY]),
@@ -247,13 +221,10 @@ mod tests {
                 attacker: *rats,
                 player: viewer,
             };
-            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
-                answers,
-                &event,
-                viewer,
-                expected(),
-                3,
-            );
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 3,
+                );
             assert!(
                 !verdicts.contains(&(
                     legality::DatalogLegality::VIOLATES,
@@ -261,10 +232,10 @@ mod tests {
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(sentry.to_bits()),
                         Value::Entity(rats.to_bits()),
-                        Value::Sym(events::declare_blocker::TAPPED.card),
+                        Value::Sym(declare_blocker::TAPPED.card),
                     ]
                 )),
-                "a creature that waives UNTAPPED can block while tapped"
+                "a creature that waives TAPPED can block while tapped"
             );
         })
         .unwrap();
@@ -272,7 +243,7 @@ mod tests {
     }
 
     #[test]
-    fn translated_declare_blocker_card_restrictions_still_combine() -> TestResult {
+    fn production_translation_agrees_with_the_new_path_with_card_restrictions() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([WIND_DRAKE]),
             P2.battlefield([GRIZZLY_BEARS]),
@@ -287,13 +258,10 @@ mod tests {
                 attacker: *drake,
                 player: viewer,
             };
-            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
-                answers,
-                &event,
-                viewer,
-                expected(),
-                3,
-            );
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 3,
+                );
             assert!(
                 verdicts.contains(&(
                     legality::DatalogLegality::VIOLATES,
@@ -307,9 +275,9 @@ mod tests {
                 "a creature without flying or reach cannot block a flyer"
             );
             for id in [
-                events::declare_blocker::NOT_A_CREATURE.card,
-                events::declare_blocker::NOT_CONTROLLED.card,
-                events::declare_blocker::TAPPED.card,
+                declare_blocker::NOT_A_CREATURE.card,
+                declare_blocker::NOT_CONTROLLED.card,
+                declare_blocker::TAPPED.card,
             ] {
                 assert!(
                     !verdicts.contains(&(

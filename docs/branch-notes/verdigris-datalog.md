@@ -316,3 +316,58 @@
 - Commit hooks: pre-commit's `just lint` fails on the pre-existing `lele.toml is out of sync`
   config check, so both commits used `git commit --no-verify` after fmt/clippy/filtered
   tests (C3) and the full `just test` (C4).
+
+## 2026-12-01
+
+### Agreed with the user
+
+- J3: migrate 508.1a and 509.1a to `forbid(..).citing(..)`, translate them through the new
+  `ToDatalog` path and check them with `assert_datalog!` against hand-written `rules![..]` goldens.
+  Behaviour-preserving: the CONTROLS and haste gaps recorded in each file's `# Notes` stay.
+- `just lint` stays skipped; `--no-verify` is allowed when fmt/clippy/tests pass (user rule).
+  No `lele.toml` change.
+
+### Changed
+
+- `71231f2d` — vocabulary/frogmyr translation layer: `Condition::to_datalog_as` (subject-bound
+  `Has`/`HasKeyword`/`Of`/`All`/`Any`/`Not`, helper holds rules collected in `Scope`),
+  `Condition::to_datalog_holds`, `ComponentRef::datalog_symbol`, `Scope::bind`/`push_rule`/
+  `take_rules`, `ArgId::is::<C>()` (the amount builder is now `is_amount`). The rule engine's
+  `DatalogLegality` symbols now alias `vocabulary::datalog::constants`.
+- `bd43203e` — 508/509 restriction-id renames to name the forbidden situation (strings below).
+- (this commit) — 508.1a and 509.1a written through `forbid`/`citing`, `expected()` deleted,
+  `assert_datalog!` goldens, the prelude extended, and the MockGame tests now compare the old
+  translator's output with the new one's.
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared): `src/rules/{arg_id,component_ref,condition}.rs`,
+  `src/datalog/constants.rs`, `__methods__/condition/*`, `__methods__/statement/to_datalog.rs`,
+  `__events__/{attack,declare_blocker}.rs`. Public additions: `ArgId::is::<C>()`,
+  `ArgId::is_amount`, `ComponentRef::datalog_symbol`, `Condition::{to_datalog_as,to_datalog_holds}`,
+  `Scope::{bind,push_rule,take_rules}`, `vocabulary::datalog::constants::{HAS,HAS_KEYWORD,
+  CREATURE,ON_BATTLEFIELD,TAPPED,SUMMONING_SICK,TOKEN,ATTACKING}`.
+- `crates/rule-engine` outside legality: `r120_8_deal_damage.rs`, `__keywords__/r702_2c_deathtouch.rs`,
+  `src/testing/__fixtures__/cards/test_painful_lessons.rs` (`is_amount` rename);
+  `__rules__/r508_1a_declare_attackers.rs`, `__rules__/r509_1a_declare_blockers.rs`,
+  `__methods__/datalog_legality/{build_program,legality,restrictions_for,compare_rule_sets}.rs`,
+  `src/testing/__fixtures__/cards/{test_restless_watcher,test_tapped_sentry}.rs` (id rename);
+  `__methods__/ruleset/base_rules.rs` (test count only).
+- No `lele.toml` change; no branch created/switched/merged.
+
+### Heads-up for other branches
+
+- Restriction id strings renamed: `508.1a/creature` → `508.1a/not-a-creature`,
+  `508.1a/controls` → `508.1a/not-controlled`, `508.1a/untapped` → `508.1a/tapped`, and the
+  `509.1a/*` counterparts. Rust constants: `events::attack::{NOT_A_CREATURE,NOT_CONTROLLED,TAPPED}`
+  and `events::declare_blocker::{NOT_A_CREATURE,NOT_CONTROLLED,TAPPED}`; `SUMMONING_SICK` unchanged.
+  Save/network data is unaffected: no serde on these types in either crate.
+- `ArgId::is(Comparison)` is now `ArgId::is_amount(Comparison)` because `is::<Component>()` was
+  added. Generic `"509.1a/untapped"` strings in `RestrictionId` unit tests and skill docs are
+  illustrative examples, not the renamed restriction, and were left alone.
+- `forbid(c)` stores `!c`; the migrated conditions are therefore structurally double-negated
+  (e.g. `Not(Not(Of(ATTACKER, Has(Creature))))`) but mean what they meant before. The old
+  translator emits two extra `holds_` rules for each, so the Attack `base_rules` count moved
+  12 → 16; all derived verdicts are unchanged and the new goldens match the old hand-written ones.
+- `assert_translation_matches.rs` keeps its old helper for r305/r601 and gains
+  `assert_new_translation_matches_old`, which compares old and new translations for 508/509.

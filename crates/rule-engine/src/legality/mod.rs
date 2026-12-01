@@ -1,4 +1,4 @@
-mod assert_datalog;
+pub(crate) mod assert_datalog;
 mod candidate;
 mod datalog_legality;
 pub(crate) mod holds_cache;

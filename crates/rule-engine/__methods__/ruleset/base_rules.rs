@@ -69,8 +69,8 @@ mod tests {
         );
         assert_eq!(
             base_rules::<events::Attack>().len(),
-            12,
-            "candidate plus six translated holds plus four translated violates plus the card-side veto"
+            16,
+            "candidate plus ten translated holds (the four forbid conditions carry a double negation) plus four translated violates plus the card-side veto"
         );
     }
 }
