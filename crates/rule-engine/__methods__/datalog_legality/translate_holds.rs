@@ -110,17 +110,30 @@ mod tests {
     use crate::events;
     use crate::keywords;
     use crate::legality;
+    use crate::legality::relations::__frogmyr_relation_active;
+    use crate::legality::relations::__frogmyr_relation_candidate;
+    use crate::legality::relations::__frogmyr_relation_controller;
+    use crate::legality::relations::__frogmyr_relation_has;
+    use crate::legality::relations::__frogmyr_relation_holds_0;
+    use crate::legality::relations::__frogmyr_relation_in_zone;
+    use crate::legality::relations::__frogmyr_relation_main_step;
+    use crate::legality::relations::__frogmyr_relation_owner;
+    use crate::legality::relations::__frogmyr_relation_step;
     use crate::rules;
+    use crate::zones;
     use frogmyr::Atom;
     use frogmyr::Literal;
     use frogmyr::Term;
     use frogmyr::Value;
+    use frogmyr::rules;
 
     use super::translate_holds;
     use crate::testing;
 
     const CARD: rules::ArgRef = rules::ArgRef::Arg(events::Play::CARD);
     const HOLDER: rules::ArgRef = rules::ArgRef::Arg(events::Play::PLAYER);
+    const PLAY: &str = "305.1/play";
+    const GRAVEYARD: &str = "Graveyard";
 
     #[test]
     fn test_usage() {
@@ -356,5 +369,47 @@ mod tests {
                 ],
             }
         );
+        let candidate = legality::DatalogLegality::candidate_for::<events::Play>().head;
+        for (condition, expected) in [
+            (
+                rules::has::<cards::Attacking>().of(events::Play::CARD),
+                rules![holds_0(C, P) <- candidate(PLAY, C, P), has(C, attacking)],
+            ),
+            (
+                rules::main_phase(),
+                rules![holds_0(C, P) <- candidate(PLAY, C, P), step(S), main_step(S)],
+            ),
+            (
+                rules::active_player(events::Play::PLAYER),
+                rules![holds_0(C, P) <- candidate(PLAY, C, P), active(P)],
+            ),
+            (
+                rules::in_zone(zones::Zone::Graveyard, events::Play::PLAYER).of(events::Play::CARD),
+                rules![holds_0(C, P) <- candidate(PLAY, C, P), in_zone(C, GRAVEYARD, P)],
+            ),
+            (
+                rules::points_to::<cards::Owner>(events::Play::PLAYER).of(events::Play::CARD),
+                rules![holds_0(C, P) <- candidate(PLAY, C, P), owner(C, P)],
+            ),
+            (
+                rules::Condition::True.of(events::Play::CARD.controller()),
+                rules![holds_0(C, P) <- candidate(PLAY, C, P), controller(C, H)],
+            ),
+        ] {
+            let mut golden = Vec::new();
+            let mut golden_next = 0;
+            let golden_root = translate_holds(
+                &condition,
+                &CARD,
+                &HOLDER,
+                legality::DatalogLegality::CARD_VAR,
+                &candidate,
+                &mut golden,
+                &mut golden_next,
+            )
+            .unwrap();
+            assert_eq!(golden_root, legality::DatalogLegality::holds_head(0));
+            assert_eq!(golden, expected);
+        }
     }
 }

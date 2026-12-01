@@ -123,3 +123,23 @@
   `registry_base`/`registry_rules` translate AssignCombatDamage; the
   `assign_combat_damage_restrictions_translate` ignore is gone and the test asserts lookup ==
   vocabulary copy plus derived verdicts in a real combat.
+
+### Job O — golden translator tests (TOMORROW.md step 3)
+
+- Extended `of_a_compound_holds_when_the_inner_condition_holds`
+  (`translate_holds.rs`) with one table-driven loop of six `rules![...]` goldens
+  (Condition in, exact `Vec<Rule>` out): `Has<Attacking>`, bare `main_phase`,
+  `ActivePlayer`, `InZone(Graveyard)`, `PointsTo<Owner>`, and
+  `True.of(CARD.controller())`. No production code changed; no translator bug found.
+- Clippy `too_many_lines` (100) forced the loop into `of_a_compound...` (46 lines)
+  instead of `test_usage` (81 lines); `const PLAY` is the `"305.1/play"` literal
+  because LELECORE008 bans `EventId.0` in `__methods__/`.
+- Skipped shapes: `PlayerValue` (no translator arm — falls to `Untranslatable`;
+  eval path supports it via `eval_player_value.rs`), waiver (not a `Condition`
+  shape — `Change::Allow/AsThough` handled by `waiver_rules.rs`), and
+  `PointsTo<Blocking>` (translator supports it, literal-level golden exists, but
+  `relations!` declares no `blocking` relation so `rules!` cannot spell it —
+  adding it would be a production change).
+- Gates: `just fmt` + `just check-crate verdigris-rule-engine` + `just clippy` +
+  `just lint` + `just test` green (1309 passed, 9 skipped;
+  `compile_card::test_usage` slow at ~1083s, pre-existing).
