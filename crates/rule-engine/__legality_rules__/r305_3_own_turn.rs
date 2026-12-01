@@ -1,35 +1,30 @@
-use crate::events;
-use crate::rules;
-
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_active;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_candidate;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_violates;
-#[cfg(test)]
-use frogmyr::rules;
-#[cfg(test)]
-use vocabulary::rules::traits::event::Event;
-
-#[cfg(test)]
-const PLAY: &str = events::Play::ID.0;
-#[cfg(test)]
-const OWN_TURN: &str = events::play::NOT_OWN_TURN.card;
+use crate::legality::prelude::*;
 
 /// 305.3. A player can’t play a land, for any reason, if it isn’t their turn. Ignore any part
 /// of an effect that instructs a player to do so.
 pub fn r305_3_own_turn() -> Vec<rules::Restriction> {
-    vec![
-        events::play::NOT_OWN_TURN
-            .restriction(rules::active_player(events::Play::PLAYER))
-            .unwaivable(),
-    ]
+    vec![forbid(!Play::PLAYER.is_active()).citing(play::NOT_OWN_TURN).unwaivable()]
 }
 
 #[cfg(test)]
-pub fn expected() -> Vec<frogmyr::Rule> {
-    rules![
-        violates(PLAY, C, P, OWN_TURN) <- candidate(PLAY, C, P), !active(P)
-    ]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_usage() {
+        let restrictions = r305_3_own_turn();
+        assert_eq!(restrictions.len(), 1);
+        assert_eq!(restrictions[0].id, play::NOT_OWN_TURN);
+        assert_eq!(restrictions[0].condition, !!Play::PLAYER.is_active());
+        assert!(restrictions[0].unwaivable);
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let datalog_rules = rules![
+            violates(Play::ID, C, P, play::NOT_OWN_TURN)
+                <- candidate(Play::ID, C, P), !active(P)
+        ];
+        assert_datalog!(r305_3_own_turn(), datalog_rules);
+    }
 }

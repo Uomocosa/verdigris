@@ -1,23 +1,4 @@
-use crate::events;
-use crate::rules;
-
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_candidate;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_land_play_available;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_violates;
-#[cfg(test)]
-use crate::legality::relations::__frogmyr_relation_waived;
-#[cfg(test)]
-use frogmyr::rules;
-#[cfg(test)]
-use vocabulary::rules::traits::event::Event;
-
-#[cfg(test)]
-const PLAY: &str = events::Play::ID.0;
-#[cfg(test)]
-const LAND_PLAYS: &str = events::play::NO_LAND_PLAYS_LEFT.card;
+use crate::legality::prelude::*;
 
 /// 305.2. A player can normally play one land during their turn; however, continuous effects
 /// may increase this number.
@@ -33,15 +14,28 @@ const LAND_PLAYS: &str = events::play::NO_LAND_PLAYS_LEFT.card;
 /// play this turn is equal to or less than the number of lands they have already played this
 /// turn. Ignore any part of an effect that instructs a player to do so.
 pub fn r305_2_land_plays() -> Vec<rules::Restriction> {
-    vec![
-        events::play::NO_LAND_PLAYS_LEFT
-            .restriction(rules::land_play_available(events::Play::PLAYER)),
-    ]
+    vec![forbid(!Play::PLAYER.can_play_a_land()).citing(play::NO_LAND_PLAYS_LEFT)]
 }
 
 #[cfg(test)]
-pub fn expected() -> Vec<frogmyr::Rule> {
-    rules![
-        violates(PLAY, C, P, LAND_PLAYS) <- candidate(PLAY, C, P), !land_play_available(P), !waived(PLAY, C, P, LAND_PLAYS)
-    ]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_usage() {
+        let restrictions = r305_2_land_plays();
+        assert_eq!(restrictions.len(), 1);
+        assert_eq!(restrictions[0].id, play::NO_LAND_PLAYS_LEFT);
+        assert_eq!(restrictions[0].condition, !!Play::PLAYER.can_play_a_land());
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let datalog_rules = rules![
+            violates(Play::ID, C, P, play::NO_LAND_PLAYS_LEFT)
+                <- candidate(Play::ID, C, P), !land_play_available(P),
+                   !waived(Play::ID, C, P, play::NO_LAND_PLAYS_LEFT)
+        ];
+        assert_datalog!(r305_2_land_plays(), datalog_rules);
+    }
 }
