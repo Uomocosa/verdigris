@@ -273,7 +273,7 @@ workspace = true
 [rules.verdigris.rule_one_system]
 workspace = true
 
-# VRDG003 · Every `__rules__/` system fn's and every `__keywords__/` file's public item's doc comment quotes…
+# VRDG003 · Every `__rules__/` system fn's, every `__keywords__/` file's public item's and every configured…
 [rules.verdigris.rule_doc_text]
 workspace = true
 

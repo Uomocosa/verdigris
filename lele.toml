@@ -213,7 +213,7 @@ members = ["crates/rule-engine", "crates/event-derive", "crates/parser", "crates
 # VRDG002 · Every `__rules__/` file holds exactly one `pub fn` Bevy system named after the file stem.
 [workspace.rules.verdigris.rule_one_system]
 
-# VRDG003 · Every `__rules__/` system fn's and every `__keywords__/` file's public item's doc comment quotes…
+# VRDG003 · Every `__rules__/` system fn's, every `__keywords__/` file's public item's and every configured…
 [workspace.rules.verdigris.rule_doc_text]
 
 # VRDG004 · Every `__rules__/` system is declared in `__rules__/mod.rs` and registered on the app outside…
@@ -238,5 +238,6 @@ declared_dishonest = ["std::time::SystemTime::now", "std::time::Instant::now", "
 comprehensive_rules = "docs/MagicCompRules-20250919.txt"
 keywords_dir = "crates/vocabulary/src/keywords"
 rules_dir = "crates/rule-engine/__rules__"
+quoted_dirs = ["crates/vocabulary/src/terms", "crates/vocabulary/src/logic"]
 
 # LELECORE001 · locked · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs`…

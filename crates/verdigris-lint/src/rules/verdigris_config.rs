@@ -10,6 +10,7 @@ use crate::rules;
 pub struct VerdigrisConfig {
     pub rules_dir: PathBuf,
     pub keywords_dir: PathBuf,
+    pub quoted_dirs: Vec<PathBuf>,
 }
 
 #[atomic_delegates]
@@ -47,14 +48,7 @@ mod tests {
             config.keywords_dir,
             PathBuf::from("crates/vocabulary/__keywords__")
         );
-        assert_eq!(
-            config.rules_dir,
-            PathBuf::from("crates/rule-engine/__rules__")
-        );
-        assert_eq!(
-            config.keywords_dir,
-            PathBuf::from("crates/vocabulary/__keywords__")
-        );
+        assert_eq!(config.quoted_dirs, Vec::<PathBuf>::new());
     }
 
     #[test]

@@ -42,6 +42,12 @@ pub fn try_from_path(
         )?;
     let rules_dir = PathBuf::from(rules_dir);
     let keywords_dir = PathBuf::from(keywords_dir);
+    let quoted_dirs: Vec<PathBuf> = section
+        .and_then(|section| section.get("quoted_dirs"))
+        .and_then(toml::Value::as_array)
+        .map_or_else(Vec::new, |dirs| {
+            dirs.iter().filter_map(toml::Value::as_str).map(PathBuf::from).collect()
+        });
     for (key, dir) in [("rules_dir", &rules_dir), ("keywords_dir", &keywords_dir)] {
         if dir.is_absolute() || dir.file_name().is_none() {
             return Err(
@@ -53,9 +59,21 @@ pub fn try_from_path(
             );
         }
     }
+    for dir in &quoted_dirs {
+        if dir.is_absolute() || dir.file_name().is_none() {
+            return Err(
+                rules::verdigris_config_error::VerdigrisConfigError::InvalidDir {
+                    path: path.to_path_buf(),
+                    key: "quoted_dirs",
+                    dir: dir.display().to_string(),
+                },
+            );
+        }
+    }
     Ok(rules::verdigris_config::VerdigrisConfig {
         rules_dir,
         keywords_dir,
+        quoted_dirs,
     })
 }
 
@@ -80,6 +98,48 @@ mod tests {
             config.keywords_dir,
             std::path::PathBuf::from("crates/vocabulary/__keywords__")
         );
+    }
+
+    #[test]
+    fn quoted_dirs_are_parsed() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\nquoted_dirs = [\"crates/vocabulary/src/terms\", \"crates/vocabulary/src/logic\"]\n",
+        )
+        .unwrap();
+        let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
+        assert_eq!(
+            config.quoted_dirs,
+            vec![
+                std::path::PathBuf::from("crates/vocabulary/src/terms"),
+                std::path::PathBuf::from("crates/vocabulary/src/logic")
+            ]
+        );
+    }
+
+    #[test]
+    fn quoted_dirs_default_to_empty() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\n",
+        )
+        .unwrap();
+        let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
+        assert_eq!(config.quoted_dirs, Vec::<std::path::PathBuf>::new());
+    }
+
+    #[test]
+    fn absolute_quoted_dir_is_an_error() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\nquoted_dirs = [\"/terms\"]\n",
+        )
+        .unwrap();
+        let error = try_from_path(dir.path().join("lele.toml").as_path()).unwrap_err();
+        assert!(error.to_string().contains("quoted_dirs"));
     }
 
     #[test]
