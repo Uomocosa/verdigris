@@ -362,7 +362,8 @@ keywords use `Keyword::from_plain(ID, abilities)`; parameterised ones use `Keywo
 `src/keywords/__basic__/card_text.rs`); the file's own consts are reached as
 `keywords::flying::BLOCKERS` (`src/keywords/mod.rs` re-exports each file `pub(crate)`).
 
-The doc comment quotes the CR rule verbatim, wrapped at 100 columns (VRDG015), one paragraph per
+The doc comment quotes the CR rule verbatim, wrapped to rustfmt's `comment_width = 100`,
+one paragraph per
 rule. `# Restates` lists CR rules elsewhere that restate the keyword (702.17b for reach, 120.3b for
 infect, 120.3f for lifelink); `# Reminder text` quotes the card reminder text ("This creature can
 block creatures with flying."). Rules a keyword only conditions or repeats get no `__rules__` file:

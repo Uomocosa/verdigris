@@ -221,7 +221,3 @@ __keywords__/r702_90b_infect.rs  (quotes 120.3b under `# Restates`)
 Good — the keyword file implements it once; the `__rules__/` performer cites it without naming it (`__rules__/r120_3a_damage_to_a_player.rs` quotes 702.90b under `# See also`).
 
 How the linter checks it: collect the quoted implemented ids of every `__keywords__/` file and flag any `__rules__/` file name that lists one of them.
-
-## VRDG015 rule_doc_width · ENFORCED
-
-In `__rules__/` and `__keywords__/` doc comments, no line is longer than 100 columns. Wrap the quotation (one paragraph per rule) so every `///` line fits; keep the quoted text verbatim (VRDG003 joins wrapped lines with a single space). (CHANGEABLE_RULES.md §5.)
