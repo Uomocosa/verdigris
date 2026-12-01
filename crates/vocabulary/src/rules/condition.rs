@@ -1,4 +1,9 @@
+use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
+use frogmyr::EngineError;
+use frogmyr::Literal;
+use frogmyr::Scope;
+use frogmyr::traits::to_datalog::ToDatalog;
 
 use crate::cards;
 use crate::keywords;
@@ -82,6 +87,13 @@ impl std::ops::BitOr for Condition {
 impl Condition {
     #[must_use]
     pub fn bind<E: rules::traits::event_args::EventArgs>(&self, event: &E) -> Self {}
+}
+
+impl ToDatalog for Condition {
+    type Output = Vec<Literal>;
+
+    #[atomic_delegate(Condition, ToDatalog)]
+    fn to_datalog(&self, scope: &mut Scope) -> Result<Self::Output, EngineError> {}
 }
 
 impl Condition {
