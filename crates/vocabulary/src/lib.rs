@@ -4,13 +4,11 @@ pub mod cards;
 pub mod counters;
 pub mod damage;
 pub mod effects;
+pub mod events;
 pub mod keywords;
 pub mod players;
 pub mod rules;
 pub mod statics;
-
-#[path = "../__events__/mod.rs"]
-pub mod events;
 pub mod turns;
 pub mod zones;
 

@@ -236,7 +236,7 @@ declared_dishonest = ["std::time::SystemTime::now", "std::time::Instant::now", "
 
 [verdigris.lint]
 comprehensive_rules = "docs/MagicCompRules-20250919.txt"
-keywords_dir = "crates/vocabulary/__keywords__"
+keywords_dir = "crates/vocabulary/src/keywords"
 rules_dir = "crates/rule-engine/__rules__"
 
 # LELECORE001 · locked · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs`…
