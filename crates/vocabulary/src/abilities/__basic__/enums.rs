@@ -1,10 +1,10 @@
-use crate::counters;
 use crate::rules;
+use crate::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Replacement {
     EntersTapped,
-    EntersWithCounters(counters::CounterAmount),
+    EntersWithCounters(terms::CounterAmount),
     Rule(Box<rules::RuleChange>),
 }
 

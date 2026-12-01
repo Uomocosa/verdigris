@@ -1,9 +1,9 @@
 use crate::abilities;
-use crate::counters;
 use crate::creature;
 use crate::effects;
 use crate::rules;
 use crate::statics;
+use crate::terms;
 
 #[must_use]
 pub fn all(filter: impl Into<effects::Filter>) -> statics::All {
@@ -38,7 +38,7 @@ pub const fn enters_tapped() -> abilities::Replacement {
 }
 
 #[must_use]
-pub const fn enters_with(amount: counters::CounterAmount) -> abilities::Replacement {
+pub const fn enters_with(amount: terms::CounterAmount) -> abilities::Replacement {
     abilities::Replacement::EntersWithCounters(amount)
 }
 

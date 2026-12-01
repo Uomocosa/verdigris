@@ -19,11 +19,11 @@ impl Event for AddTurn {
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::Entity;
-
     use crate::players;
     use crate::rules;
     use crate::rules::traits::event::Event;
+    use bevy::prelude::Entity;
+
     use crate::rules::traits::event_args::EventArgs;
 
     use super::AddTurn;

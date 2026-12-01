@@ -60,10 +60,9 @@ pub fn parsed_cost(card: &scryfall::OracleCard) -> Result<cards::Cost, ParseErro
 
 #[cfg(test)]
 mod tests {
+    use crate::scryfall;
     use vocabulary::cards;
     use vocabulary::cost;
-
-    use crate::scryfall;
 
     use super::parsed_cost;
 

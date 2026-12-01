@@ -1,5 +1,4 @@
 use crate::cards;
-use crate::counters;
 use crate::effects;
 use crate::rules;
 use crate::terms;
@@ -19,7 +18,7 @@ pub enum EffectKind {
     Draw(u32),
     Mill(u32),
     LoseLife(u32),
-    Poison(counters::CounterAmount),
+    Poison(terms::CounterAmount),
     GainLife(u32),
     SetLifeTotal(u32),
     Discard(u32),

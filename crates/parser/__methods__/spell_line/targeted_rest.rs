@@ -90,9 +90,9 @@ mod tests {
             effects::target(1, rules::PLAYER).do_(
                 effects::draw(3)
                     & effects::lose_life(3)
-                    & effects::get(vocabulary::counters::CounterAmount {
+                    & effects::get(vocabulary::terms::CounterAmount {
                         count: 3,
-                        kind: vocabulary::counters::POISON,
+                        kind: vocabulary::POISON,
                     })
             )
         );

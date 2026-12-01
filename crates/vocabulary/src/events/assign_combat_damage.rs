@@ -27,11 +27,11 @@ impl Event for AssignCombatDamage {
 
 #[cfg(test)]
 mod tests {
+    use crate::rules;
+    use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
 
     use crate::cards;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
     use crate::rules::traits::event_args::EventArgs;
 
     use super::AssignCombatDamage;

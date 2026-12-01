@@ -1,7 +1,7 @@
 use crate::DAMAGE_MARKED;
 use crate::LOSES_LIFE;
 use crate::MINUS_ONE_MINUS_ONE;
-use crate::counters;
+use crate::POISON;
 use crate::effects;
 use crate::events;
 use crate::rules;
@@ -39,7 +39,7 @@ fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
                 when: rules::Condition::True,
                 then: rules::Then::Events(vec![rules::EventTemplate::PutCounters {
                     who: events::DealDamage::RECIPIENT.into(),
-                    kind: counters::POISON,
+                    kind: POISON,
                     amount: rules::Amount::FromArg(events::DealDamage::AMOUNT),
                 }]),
             },

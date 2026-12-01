@@ -28,13 +28,13 @@ impl HookEvent for OpeningHandAction {
 
 #[cfg(test)]
 mod tests {
+    use crate::cards;
+    use crate::rules;
+    use crate::rules::traits::hook_event::HookEvent;
     use bevy::prelude::Entity;
 
     use crate::HAND;
-    use crate::cards;
-    use crate::rules;
     use crate::rules::traits::event_args::EventArgs;
-    use crate::rules::traits::hook_event::HookEvent;
 
     use super::FROM_OPENING_HAND;
     use super::OpeningHandAction;

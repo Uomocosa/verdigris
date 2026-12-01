@@ -19,11 +19,11 @@ pub trait EventArgs {
 
 #[cfg(test)]
 mod tests {
+    use crate::rules;
     use bevy::prelude::Entity;
 
     use crate::events;
     use crate::players;
-    use crate::rules;
     use crate::rules::traits::event_args::EventArgs;
 
     #[test]

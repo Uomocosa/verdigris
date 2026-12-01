@@ -1,9 +1,19 @@
+pub mod assigned_damage;
+pub mod counter_amount;
+pub mod counter_id;
+pub mod damage;
+pub mod dealt_by_deathtouch;
 pub mod enchant_filter;
 pub(crate) mod hasher_proxy;
 pub mod keyword;
 pub mod keyword_all;
 pub mod keyword_id;
 
+pub use assigned_damage::AssignedDamage;
+pub use counter_amount::CounterAmount;
+pub use counter_id::CounterId;
+pub use damage::Damage;
+pub use dealt_by_deathtouch::DealtByDeathtouch;
 pub use enchant_filter::EnchantFilter;
 pub use keyword::Keyword;
 pub use keyword_all::ALL;

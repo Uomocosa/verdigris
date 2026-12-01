@@ -42,11 +42,11 @@ pub fn bind<E: EventArgs>(condition: &rules::Condition, event: &E) -> rules::Con
 
 #[cfg(test)]
 mod tests {
+    use crate::rules;
     use bevy::prelude::Entity;
 
     use crate::events;
     use crate::players;
-    use crate::rules;
 
     use super::bind;
 

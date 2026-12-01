@@ -36,11 +36,11 @@ impl Event for Sacrifice {
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::Entity;
-
     use crate::cards;
     use crate::rules;
     use crate::rules::traits::event::Event;
+    use bevy::prelude::Entity;
+
     use crate::rules::traits::event_args::EventArgs;
 
     use super::NOT_A_PERMANENT;

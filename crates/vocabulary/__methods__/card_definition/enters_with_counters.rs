@@ -1,10 +1,10 @@
 use crate::abilities;
 use crate::cards;
-use crate::counters;
+use crate::terms;
 
 pub fn enters_with_counters(
     definition: &cards::CardDefinition,
-) -> impl Iterator<Item = counters::CounterAmount> + '_ {
+) -> impl Iterator<Item = terms::CounterAmount> + '_ {
     definition.text.iter().filter_map(|ability| {
         let abilities::Ability::Static(abilities::StaticAbility::Replacement(
             abilities::Replacement::EntersWithCounters(amount),
@@ -19,8 +19,8 @@ pub fn enters_with_counters(
 #[cfg(test)]
 mod tests {
     use crate::abilities;
-    use crate::counters;
     use crate::statics;
+    use crate::terms;
     use crate::{PLUS_ONE_PLUS_ONE, cards};
 
     use super::enters_with_counters;
@@ -44,7 +44,7 @@ mod tests {
         ))]);
         assert_eq!(
             enters_with_counters(&definition).collect::<Vec<_>>(),
-            vec![counters::CounterAmount {
+            vec![terms::CounterAmount {
                 count: 2,
                 kind: PLUS_ONE_PLUS_ONE,
             }]

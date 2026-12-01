@@ -3,7 +3,6 @@ use bevy::prelude::Component;
 
 use crate::abilities;
 use crate::cards;
-use crate::counters;
 use crate::effects;
 use crate::terms;
 
@@ -80,7 +79,7 @@ impl CardDefinition {
     pub fn enters_tapped(&self) -> bool {}
 
     #[must_use]
-    pub fn enters_with_counters(&self) -> impl Iterator<Item = counters::CounterAmount> + '_ {}
+    pub fn enters_with_counters(&self) -> impl Iterator<Item = terms::CounterAmount> + '_ {}
 
     #[must_use]
     pub fn with_card(self, module: &'static str) -> Self {}

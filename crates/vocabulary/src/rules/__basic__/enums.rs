@@ -1,7 +1,7 @@
 use derive_more::From;
 
-use crate::counters;
 use crate::rules;
+use crate::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ArgKind {
@@ -112,7 +112,7 @@ pub enum EventTemplate {
     },
     PutCounters {
         who: rules::ArgRef,
-        kind: counters::CounterId,
+        kind: terms::CounterId,
         amount: rules::Amount,
     },
     Exile {

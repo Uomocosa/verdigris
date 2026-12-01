@@ -74,10 +74,9 @@ impl ArgValue {
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::Entity;
-
     use crate::players;
     use crate::rules;
+    use bevy::prelude::Entity;
 
     use super::ArgValue;
 

@@ -12,11 +12,11 @@ pub trait HookEvent: Clone + Send + Sync + 'static {
 
 #[cfg(test)]
 mod tests {
+    use crate::cards;
+    use crate::rules;
     use bevy::prelude::Entity;
 
-    use crate::cards;
     use crate::events;
-    use crate::rules;
     use crate::rules::traits::hook_event::HookEvent;
 
     #[test]

@@ -64,8 +64,8 @@ impl Target {
 
 #[cfg(test)]
 mod tests {
+    use crate::POISON;
     use crate::cards;
-    use crate::counters;
     use crate::creature;
     use crate::effects;
     use crate::rules::PLAYER;
@@ -108,11 +108,8 @@ mod tests {
                 toughness: 3
             }
         );
-        let grown = effects::target(1, creature()).get(3 * counters::POISON);
-        assert_eq!(
-            grown.kind,
-            effects::EffectKind::Poison(3 * counters::POISON)
-        );
+        let grown = effects::target(1, creature()).get(3 * POISON);
+        assert_eq!(grown.kind, effects::EffectKind::Poison(3 * POISON));
         let granted = effects::target(1, creature()).gain(terms::Keyword::from_plain(
             terms::KeywordId("test/hexproof"),
             |_| Vec::new(),

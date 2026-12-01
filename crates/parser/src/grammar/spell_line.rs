@@ -94,10 +94,11 @@ impl SpellLine {
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::POISON;
     use vocabulary::cards;
-    use vocabulary::counters;
     use vocabulary::effects;
     use vocabulary::rules;
+    use vocabulary::terms;
 
     use crate::grammar;
 
@@ -183,9 +184,9 @@ mod tests {
             effects::target(1, rules::PLAYER).do_(
                 effects::draw(3)
                     & effects::lose_life(3)
-                    & effects::get(counters::CounterAmount {
+                    & effects::get(terms::CounterAmount {
                         count: 3,
-                        kind: counters::POISON,
+                        kind: POISON,
                     })
             )
         );

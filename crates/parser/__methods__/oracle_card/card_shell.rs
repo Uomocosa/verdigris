@@ -109,10 +109,9 @@ pub fn card_shell(
 
 #[cfg(test)]
 mod tests {
+    use crate::scryfall;
     use vocabulary::cost;
     use vocabulary::testing;
-
-    use crate::scryfall;
 
     use super::card_shell;
 

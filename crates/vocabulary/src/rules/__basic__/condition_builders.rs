@@ -1,7 +1,6 @@
 use bevy::prelude::Component;
 
 use crate::cards;
-use crate::counters;
 use crate::rules;
 use crate::rules::traits::entity_component::EntityComponent;
 use crate::terms;
@@ -131,7 +130,7 @@ pub const fn life() -> rules::PlayerQuantity {
 }
 
 #[must_use]
-pub const fn counters(kind: counters::CounterId) -> rules::PlayerQuantity {
+pub const fn counters(kind: terms::CounterId) -> rules::PlayerQuantity {
     rules::PlayerQuantity::Counters(kind)
 }
 

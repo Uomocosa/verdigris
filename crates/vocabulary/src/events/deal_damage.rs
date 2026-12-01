@@ -30,10 +30,10 @@ impl Event for DealDamage {
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::Entity;
-
     use crate::rules;
     use crate::rules::traits::event::Event;
+    use bevy::prelude::Entity;
+
     use crate::rules::traits::event_args::EventArgs;
 
     use super::DealDamage;

@@ -24,13 +24,13 @@ pub trait Event: EventArgs + Clone + Send + Sync + 'static {
 
 #[cfg(test)]
 mod tests {
+    use crate::rules;
+    use crate::rules::traits::event_args::EventArgs;
     use bevy::prelude::Entity;
 
     use crate::events;
     use crate::players;
-    use crate::rules;
     use crate::rules::traits::event::Event;
-    use crate::rules::traits::event_args::EventArgs;
 
     #[test]
     fn test_usage() {

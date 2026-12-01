@@ -27,14 +27,13 @@ impl Event for DeclareBlocker {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashSet;
-
+    use crate::rules;
+    use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
+    use std::collections::HashSet;
 
     use crate::cards;
     use crate::events;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
     use crate::rules::traits::event_args::EventArgs;
 
     use super::CONTROLS;

@@ -7,15 +7,12 @@ pub trait Gets {
 
 #[cfg(test)]
 mod tests {
-    use crate::counters;
+    use crate::POISON;
     use crate::effects;
     use crate::effects::traits::gets::Gets;
 
     #[test]
     fn test_usage() {
-        assert_eq!(
-            (3 * counters::POISON).kind(),
-            effects::EffectKind::Poison(3 * counters::POISON)
-        );
+        assert_eq!((3 * POISON).kind(), effects::EffectKind::Poison(3 * POISON));
     }
 }

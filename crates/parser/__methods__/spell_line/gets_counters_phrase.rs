@@ -1,5 +1,6 @@
-use vocabulary::counters;
+use vocabulary::POISON;
 use vocabulary::effects;
+use vocabulary::terms;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::token::literal;
@@ -10,16 +11,17 @@ pub fn gets_counters_phrase(input: &mut &str) -> ModalResult<effects::Effect> {
     literal("gets ").parse_next(input)?;
     let count = grammar::spell_line::SpellLine::number.parse_next(input)?;
     literal(" poison counters").parse_next(input)?;
-    Ok(effects::get(counters::CounterAmount {
+    Ok(effects::get(terms::CounterAmount {
         count,
-        kind: counters::POISON,
+        kind: POISON,
     }))
 }
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::counters;
+    use vocabulary::POISON;
     use vocabulary::effects;
+    use vocabulary::terms;
 
     use super::gets_counters_phrase;
 
@@ -29,9 +31,9 @@ mod tests {
         let parsed = gets_counters_phrase(&mut input).expect("caress tail parses");
         assert_eq!(
             parsed,
-            effects::get(counters::CounterAmount {
+            effects::get(terms::CounterAmount {
                 count: 3,
-                kind: counters::POISON,
+                kind: POISON,
             })
         );
     }

@@ -38,9 +38,8 @@ impl Players {
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::Entity;
-
     use crate::players;
+    use bevy::prelude::Entity;
 
     use super::Players;
 

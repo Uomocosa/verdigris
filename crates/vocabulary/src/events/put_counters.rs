@@ -1,15 +1,15 @@
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
-use crate::counters;
 use crate::rules;
 use crate::rules::traits::event::Event;
+use crate::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct PutCounters {
     #[arg]
     pub recipient: Entity,
-    pub kind: counters::CounterId,
+    pub kind: terms::CounterId,
     #[arg]
     pub amount: u32,
 }
@@ -21,11 +21,11 @@ impl Event for PutCounters {
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::Entity;
-
-    use crate::counters;
+    use crate::POISON;
     use crate::rules;
     use crate::rules::traits::event::Event;
+    use bevy::prelude::Entity;
+
     use crate::rules::traits::event_args::EventArgs;
 
     use super::PutCounters;
@@ -35,7 +35,7 @@ mod tests {
         let recipient = Entity::PLACEHOLDER;
         let event = PutCounters {
             recipient,
-            kind: counters::POISON,
+            kind: POISON,
             amount: 3,
         };
         assert_eq!(

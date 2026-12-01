@@ -87,9 +87,9 @@ impl Effect {
 
 #[cfg(test)]
 mod tests {
+    use crate::POISON;
     use crate::THIS;
     use crate::any_target;
-    use crate::counters;
     use crate::effects;
     use crate::rules;
 
@@ -104,10 +104,10 @@ mod tests {
             sequence.follow_ups[0],
             Some(effects::EffectKind::LoseLife(2))
         );
-        let longer = sequence & effects::get(3 * counters::POISON);
+        let longer = sequence & effects::get(3 * POISON);
         assert_eq!(
             longer.follow_ups[1],
-            Some(effects::EffectKind::Poison(3 * counters::POISON))
+            Some(effects::EffectKind::Poison(3 * POISON))
         );
         let full = longer & effects::gain_life(1) & effects::discard(1);
         assert_eq!(full.follow_ups[2], Some(effects::EffectKind::GainLife(1)));
@@ -122,6 +122,6 @@ mod tests {
             & effects::gain_life(1)
             & effects::mill(1)
             & effects::discard(1)
-            & effects::get(1 * counters::POISON);
+            & effects::get(1 * POISON);
     }
 }

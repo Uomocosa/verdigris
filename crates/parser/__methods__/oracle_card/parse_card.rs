@@ -89,10 +89,9 @@ pub fn parse_card(card: &scryfall::OracleCard) -> Result<cards::CardDefinition, 
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::testing;
-
     use crate::parse_error::ParseError;
     use crate::scryfall;
+    use vocabulary::testing;
 
     use super::parse_card;
 

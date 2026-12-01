@@ -41,15 +41,15 @@ impl<E: HookEvent> Hooked<E> {
 
 #[cfg(test)]
 mod tests {
+    use crate::players;
+    use crate::rules;
+    use crate::rules::traits::hook_event::HookEvent;
     use bevy::prelude::Entity;
 
     use crate::cards;
     use crate::events;
-    use crate::players;
-    use crate::rules;
     use crate::rules::traits::event::Event;
     use crate::rules::traits::event_args::EventArgs;
-    use crate::rules::traits::hook_event::HookEvent;
 
     use super::Hooked;
 

@@ -46,8 +46,8 @@ impl You {
 
 #[cfg(test)]
 mod tests {
+    use crate::POISON;
     use crate::YOU;
-    use crate::counters;
     use crate::effects;
     use crate::rules;
 
@@ -72,8 +72,8 @@ mod tests {
             rules::EventTemplate::WinGame { who: rules::YOU }
         );
         assert_eq!(
-            YOU.get(3 * counters::POISON).kind,
-            effects::EffectKind::Poison(3 * counters::POISON)
+            YOU.get(3 * POISON).kind,
+            effects::EffectKind::Poison(3 * POISON)
         );
         let chained = effects::draw(1) & effects::lose_life(1);
         let done = YOU.do_(chained);

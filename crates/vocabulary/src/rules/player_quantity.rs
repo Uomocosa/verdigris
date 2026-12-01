@@ -1,12 +1,12 @@
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::counters;
 use crate::rules;
+use crate::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PlayerQuantity {
     Life,
-    Counters(counters::CounterId),
+    Counters(terms::CounterId),
     CardsInHand,
     CardsInLibrary,
 }
@@ -27,7 +27,7 @@ impl PlayerQuantity {
 
 #[cfg(test)]
 mod tests {
-    use crate::counters;
+    use crate::POISON;
     use crate::rules;
 
     use super::PlayerQuantity;
@@ -39,9 +39,9 @@ mod tests {
             rules::Condition::PlayerValue(PlayerQuantity::Life, rules::Comparison::OrMore(20))
         );
         assert_eq!(
-            rules::counters(counters::POISON).is(rules::Value(0).or_less()),
+            rules::counters(POISON).is(rules::Value(0).or_less()),
             rules::Condition::PlayerValue(
-                PlayerQuantity::Counters(counters::POISON),
+                PlayerQuantity::Counters(POISON),
                 rules::Comparison::OrLess(0),
             )
         );

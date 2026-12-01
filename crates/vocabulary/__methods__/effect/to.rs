@@ -9,9 +9,9 @@ pub fn to(effect: effects::Effect, target: impl Into<effects::Target>) -> effect
 
 #[cfg(test)]
 mod tests {
+    use crate::POISON;
     use crate::THIS;
     use crate::any_target;
-    use crate::counters;
     use crate::effects;
 
     use super::to;
@@ -32,7 +32,7 @@ mod tests {
 
     #[test]
     fn to_this_targets_the_sources_own_creature() {
-        let effect = to(effects::get(3 * counters::POISON), THIS);
+        let effect = to(effects::get(3 * POISON), THIS);
         let target = effect.target.unwrap();
         assert_eq!(target.count, 1);
         assert_eq!(target.filter, crate::creature() & effects::Filter::source());

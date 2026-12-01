@@ -1,15 +1,15 @@
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
-use crate::counters;
 use crate::rules;
 use crate::rules::traits::event::Event;
+use crate::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct RemoveCounters {
     #[arg]
     pub recipient: Entity,
-    pub kind: counters::CounterId,
+    pub kind: terms::CounterId,
     #[arg]
     pub amount: u32,
     #[arg]
@@ -23,11 +23,11 @@ impl Event for RemoveCounters {
 
 #[cfg(test)]
 mod tests {
+    use crate::rules;
+    use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
 
     use crate::PLUS_ONE_PLUS_ONE;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
     use crate::rules::traits::event_args::EventArgs;
 
     use super::RemoveCounters;
