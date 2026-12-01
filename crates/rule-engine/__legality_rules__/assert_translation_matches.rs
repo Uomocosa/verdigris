@@ -1,8 +1,6 @@
 #[cfg(test)]
 use frogmyr::Rel;
 #[cfg(test)]
-use frogmyr::Rule;
-#[cfg(test)]
 use frogmyr::Value;
 #[cfg(test)]
 use vocabulary::rules::traits::event::Event;
@@ -15,42 +13,6 @@ use crate::legality::prelude::translate_restrictions;
 use crate::players;
 #[cfg(test)]
 use crate::rules;
-
-#[cfg(test)]
-pub fn assert_translation_matches<E: Event>(
-    answers: &rules::Rules,
-    event: &E,
-    viewer: players::PlayerId,
-    expected: Vec<Rule>,
-    expected_violates: usize,
-) -> Vec<(Rel, Vec<Value>)> {
-    let candidate = legality::DatalogLegality::candidate_for::<E>();
-    let (card, holder) = legality::DatalogLegality::event_refs::<E>().unwrap();
-    let mut translated = Vec::new();
-    let mut next_hold = 0;
-    assert!(
-        legality::DatalogLegality::registry_rules(
-            answers,
-            event,
-            &candidate.head,
-            &card,
-            &holder,
-            &mut translated,
-            &mut next_hold,
-        )
-        .unwrap()
-    );
-    assert_eq!(
-        translated.iter().filter(|rule| *rule.head.rel == "violates").count(),
-        expected_violates,
-        "one translated violates rule per restriction"
-    );
-    assert_eq!(
-        legality::DatalogLegality::compare_rule_sets(answers, event, viewer, expected, translated),
-        Ok(())
-    );
-    assert_translation_matches_verdicts(answers, event, viewer)
-}
 
 #[cfg(test)]
 pub fn assert_new_translation_matches_old<E: Event>(
