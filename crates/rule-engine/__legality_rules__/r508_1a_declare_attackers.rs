@@ -140,7 +140,10 @@ mod tests {
         };
         game.read_rules(|answers, _legal| {
             let viewer = players::PlayerId(*p1);
-            let event = events::Attack { attacker: tapped };
+            let event = events::Attack {
+                attacker: tapped,
+                player: viewer,
+            };
             let _ = legality_rules::assert_translation_matches::assert_translation_matches(
                 answers,
                 &event,

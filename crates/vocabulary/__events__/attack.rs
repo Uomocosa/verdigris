@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
+use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
@@ -14,6 +15,8 @@ pub const SUMMONING_SICK: rules::RestrictionId =
 pub struct Attack {
     #[arg]
     pub attacker: Entity,
+    #[arg]
+    pub player: players::PlayerId,
 }
 
 impl Event for Attack {
@@ -33,11 +36,14 @@ mod tests {
 
     #[test]
     fn test_usage() {
+        use crate::players;
+
         assert_eq!(Attack::ID, rules::EventId("508.1a/attack"));
         assert_eq!(Attack::HOLDER, rules::ArgRef::Arg(Attack::ATTACKER));
-        assert_eq!(Attack::args(), &[Attack::ATTACKER,]);
+        assert_eq!(Attack::args(), &[Attack::ATTACKER, Attack::PLAYER,]);
         let event = Attack {
             attacker: Entity::PLACEHOLDER,
+            player: players::PlayerId(Entity::PLACEHOLDER),
         };
         assert_eq!(
             event.arg(Attack::ATTACKER),

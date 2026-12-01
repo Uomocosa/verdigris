@@ -323,6 +323,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let event = events::Attack {
                 attacker: *attacker,
+                player: p1.id,
             };
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
@@ -380,6 +381,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let event = events::Attack {
                 attacker: *attacker,
+                player: p1.id,
             };
             let program = build_program(answers, &event).unwrap();
             let mut written = BTreeSet::new();
@@ -416,6 +418,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let event = events::Attack {
                 attacker: *attacker,
+                player: p1.id,
             };
             assert_eq!(
                 build_program(answers, &event).unwrap(),
@@ -439,6 +442,7 @@ mod tests {
             let event = events::DeclareBlocker {
                 blocker: *blocker,
                 attacker: *attacker,
+                player: p2.id,
             };
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
@@ -488,6 +492,7 @@ mod tests {
             let event = events::DeclareBlocker {
                 blocker: *tapped,
                 attacker: *attacker,
+                player: p2.id,
             };
             let program = build_program(answers, &event).unwrap();
             let derived = program.evaluate(&facts).unwrap();
@@ -517,6 +522,7 @@ mod tests {
             let event = events::DeclareBlocker {
                 blocker: *blocker,
                 attacker: *attacker,
+                player: p2.id,
             };
             let program = build_program(answers, &event).unwrap();
             let mut written = BTreeSet::new();
@@ -557,6 +563,7 @@ mod tests {
             let event = events::DeclareBlocker {
                 blocker: *blocker,
                 attacker: *attacker,
+                player: p2.id,
             };
             assert_eq!(
                 build_program(answers, &event).unwrap(),

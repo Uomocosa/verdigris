@@ -156,7 +156,7 @@ mod tests {
                     Term::Val(Value::Int(1)),
                     Term::Var("S"),
                     Term::Val(Value::Sym(*events::Attack::ID)),
-                    Term::Var("A"),
+                    Term::Val(Value::Sym(*events::Attack::ATTACKER)),
                     Term::Var("V"),
                 ],
             );

@@ -103,6 +103,7 @@ mod tests {
             let event = events::DeclareBlocker {
                 blocker: *bears,
                 attacker: *drake,
+                player: p2.id,
             };
             let mut added = Vec::new();
             let mut next_hold = 0;

@@ -55,6 +55,7 @@ pub fn r509_1a_declare_blockers(
             declared.write(Attempt(events::DeclareBlocker {
                 blocker: assignment.blocker,
                 attacker: assignment.attacker,
+                player: action.player,
             }));
         }
     }

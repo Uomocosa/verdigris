@@ -1503,19 +1503,50 @@ mod tests {
         let controls = rules::Why::Restriction(events::attack::CONTROLS);
         game.read_rules(|answers, _legal| {
             assert_eq!(
-                legality(answers, &events::Attack { attacker: *bears }, viewer).unwrap(),
+                legality(
+                    answers,
+                    &events::Attack {
+                        attacker: *bears,
+                        player: viewer,
+                    },
+                    viewer
+                )
+                .unwrap(),
                 Some(rules::Legality::Legal)
             );
             assert_eq!(
-                legality(answers, &events::Attack { attacker: *bears }, other).unwrap(),
+                legality(
+                    answers,
+                    &events::Attack {
+                        attacker: *bears,
+                        player: other,
+                    },
+                    other
+                )
+                .unwrap(),
                 Some(rules::Legality::Legal)
             );
             assert_eq!(
-                legality(answers, &events::Attack { attacker: *forest }, viewer).unwrap(),
+                legality(
+                    answers,
+                    &events::Attack {
+                        attacker: *forest,
+                        player: viewer,
+                    },
+                    viewer
+                )
+                .unwrap(),
                 Some(rules::Legality::Illegal(vec![creature, controls]))
             );
             assert_eq!(
-                legality(answers, &events::Attack { attacker: *forest }, other),
+                legality(
+                    answers,
+                    &events::Attack {
+                        attacker: *forest,
+                        player: other,
+                    },
+                    other
+                ),
                 Ok(None)
             );
         })
@@ -1542,7 +1573,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *bears_1 },
+                        &events::Attack {
+                            attacker: *bears_1,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1551,7 +1585,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *bears_2 },
+                        &events::Attack {
+                            attacker: *bears_2,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1579,7 +1616,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *tundra },
+                        &events::Attack {
+                            attacker: *tundra,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1613,7 +1653,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *bears_1 },
+                        &events::Attack {
+                            attacker: *bears_1,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1624,7 +1667,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *bears_2 },
+                        &events::Attack {
+                            attacker: *bears_2,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1657,7 +1703,8 @@ mod tests {
                     legality::DatalogLegality::legality(
                         answers,
                         &events::Attack {
-                            attacker: *corpse_on_battlefield
+                            attacker: *corpse_on_battlefield,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -1688,7 +1735,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *wall },
+                        &events::Attack {
+                            attacker: *wall,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1729,7 +1779,8 @@ mod tests {
                     legality::DatalogLegality::legality(
                         answers,
                         &events::Attack {
-                            attacker: *goblin_on_battlefield
+                            attacker: *goblin_on_battlefield,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -1740,7 +1791,8 @@ mod tests {
                     legality::DatalogLegality::legality(
                         answers,
                         &events::Attack {
-                            attacker: *corpse_on_battlefield
+                            attacker: *corpse_on_battlefield,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -1774,7 +1826,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *feast },
+                        &events::Attack {
+                            attacker: *feast,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1783,7 +1838,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *bears },
+                        &events::Attack {
+                            attacker: *bears,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1819,7 +1877,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *banner },
+                        &events::Attack {
+                            attacker: *banner,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1831,7 +1892,8 @@ mod tests {
                     legality::DatalogLegality::legality(
                         answers,
                         &events::Attack {
-                            attacker: *corpse_on_battlefield
+                            attacker: *corpse_on_battlefield,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -1865,7 +1927,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *wall },
+                        &events::Attack {
+                            attacker: *wall,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1874,7 +1939,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *dread },
+                        &events::Attack {
+                            attacker: *dread,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1912,7 +1980,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *fervor },
+                        &events::Attack {
+                            attacker: *fervor,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1924,7 +1995,8 @@ mod tests {
                     legality::DatalogLegality::legality(
                         answers,
                         &events::Attack {
-                            attacker: *corpse_on_battlefield
+                            attacker: *corpse_on_battlefield,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -1955,7 +2027,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *drums },
+                        &events::Attack {
+                            attacker: *drums,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1966,7 +2041,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *bears },
+                        &events::Attack {
+                            attacker: *bears,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -1998,7 +2076,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *bears },
+                        &events::Attack {
+                            attacker: *bears,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -2007,7 +2088,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *arms },
+                        &events::Attack {
+                            attacker: *arms,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -2039,7 +2123,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *watcher },
+                        &events::Attack {
+                            attacker: *watcher,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -2067,7 +2154,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *wall },
+                        &events::Attack {
+                            attacker: *wall,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -2101,7 +2191,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *bears_1 },
+                        &events::Attack {
+                            attacker: *bears_1,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -2110,7 +2203,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *bears_2 },
+                        &events::Attack {
+                            attacker: *bears_2,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -2119,7 +2215,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *arbiter },
+                        &events::Attack {
+                            attacker: *arbiter,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -2153,7 +2252,8 @@ mod tests {
                     legality::DatalogLegality::legality(
                         answers,
                         &events::Attack {
-                            attacker: *corpse_on_battlefield
+                            attacker: *corpse_on_battlefield,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2165,7 +2265,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *sphinx },
+                        &events::Attack {
+                            attacker: *sphinx,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -2185,7 +2288,8 @@ mod tests {
                     legality::DatalogLegality::legality(
                         answers,
                         &events::Attack {
-                            attacker: *corpse_on_battlefield
+                            attacker: *corpse_on_battlefield,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2195,7 +2299,10 @@ mod tests {
                 assert_eq!(
                     legality::DatalogLegality::legality(
                         answers,
-                        &events::Attack { attacker: *sphinx },
+                        &events::Attack {
+                            attacker: *sphinx,
+                            player: viewer
+                        },
                         viewer,
                     )
                     .unwrap(),
@@ -2228,7 +2335,8 @@ mod tests {
                     answers,
                     &events::DeclareBlocker {
                         blocker: *bears_1,
-                        attacker: *bears_2
+                        attacker: *bears_2,
+                        player: viewer,
                     },
                     viewer
                 )
@@ -2240,7 +2348,8 @@ mod tests {
                     answers,
                     &events::DeclareBlocker {
                         blocker: *bears_2,
-                        attacker: *bears_1
+                        attacker: *bears_1,
+                        player: viewer,
                     },
                     viewer
                 )
@@ -2252,7 +2361,8 @@ mod tests {
                     answers,
                     &events::DeclareBlocker {
                         blocker: *bears_1,
-                        attacker: *bears_2
+                        attacker: *bears_2,
+                        player: other,
                     },
                     other
                 )
@@ -2264,7 +2374,8 @@ mod tests {
                     answers,
                     &events::DeclareBlocker {
                         blocker: *forest,
-                        attacker: *bears_2
+                        attacker: *bears_2,
+                        player: viewer,
                     },
                     viewer
                 )
@@ -2276,7 +2387,8 @@ mod tests {
                     answers,
                     &events::DeclareBlocker {
                         blocker: *forest,
-                        attacker: *bears_2
+                        attacker: *bears_2,
+                        player: other,
                     },
                     other
                 ),
@@ -2287,7 +2399,8 @@ mod tests {
                     answers,
                     &events::DeclareBlocker {
                         blocker: *bears_2,
-                        attacker: *forest
+                        attacker: *forest,
+                        player: other,
                     },
                     other
                 ),
@@ -2328,6 +2441,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2340,6 +2454,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *rats,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2384,6 +2499,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *sentry,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2396,6 +2512,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *rats,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2440,6 +2557,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears_2,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2452,6 +2570,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears_1,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2464,6 +2583,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *rats,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2508,6 +2628,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears,
                             attacker: *drake,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2520,6 +2641,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *drake,
                             attacker: *drake,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2565,6 +2687,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears,
                             attacker: *skimmer,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2577,6 +2700,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *skimmer,
                             attacker: *skimmer,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2632,6 +2756,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears_2,
                             attacker: *bears_1,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2644,6 +2769,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears_1,
                             attacker: *bears_1,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2656,6 +2782,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *tundra,
                             attacker: *bears_1,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2699,6 +2826,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *golem,
                             attacker: *bears,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2711,6 +2839,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears,
                             attacker: *bears,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2757,6 +2886,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears_2,
                             attacker: *bears_1,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2769,6 +2899,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears_1,
                             attacker: *bears_1,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2781,6 +2912,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *field,
                             attacker: *bears_1,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2827,6 +2959,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears_2,
                             attacker: *bears_1,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2839,6 +2972,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears_1,
                             attacker: *bears_1,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2851,6 +2985,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *lure,
                             attacker: *bears_1,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2897,6 +3032,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears,
                             attacker: *drake,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2909,6 +3045,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *drake,
                             attacker: *drake,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2921,6 +3058,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *mist,
                             attacker: *drake,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2970,6 +3108,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2982,6 +3121,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *wolf,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -2994,6 +3134,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *field,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -3006,6 +3147,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *rats,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -3055,6 +3197,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *drake,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -3067,6 +3210,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -3079,6 +3223,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *court,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -3091,6 +3236,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *rats,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -3135,6 +3281,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears,
                             attacker: *skimmer,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -3147,6 +3294,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *skimmer,
                             attacker: *skimmer,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -3191,6 +3339,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears_2,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -3203,6 +3352,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *bears_1,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )
@@ -3215,6 +3365,7 @@ mod tests {
                         &events::DeclareBlocker {
                             blocker: *rats,
                             attacker: *rats,
+                            player: viewer,
                         },
                         viewer,
                     )

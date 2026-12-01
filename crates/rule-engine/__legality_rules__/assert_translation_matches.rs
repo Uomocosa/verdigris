@@ -83,7 +83,10 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.read_rules(|answers, _legal| {
             let viewer = players::PlayerId(*p1);
-            let event = events::Attack { attacker: *bears };
+            let event = events::Attack {
+                attacker: *bears,
+                player: viewer,
+            };
             let verdicts = assert_translation_matches(
                 answers,
                 &event,

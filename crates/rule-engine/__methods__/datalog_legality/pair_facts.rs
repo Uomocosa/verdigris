@@ -40,7 +40,10 @@ pub fn pair_facts(
         &rules::ArgRef::Arg(events::Cast::SPELL),
         &rules::ArgRef::Arg(events::Cast::CASTER),
     );
-    let attack = events::Attack { attacker: card };
+    let attack = events::Attack {
+        attacker: card,
+        player,
+    };
     legality::DatalogLegality::pair_facts_for(
         answers,
         facts,

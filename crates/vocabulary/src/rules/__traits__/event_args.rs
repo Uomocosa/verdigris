@@ -31,6 +31,7 @@ mod tests {
         let blocker = events::DeclareBlocker {
             blocker: Entity::from_raw_u32(1).unwrap(),
             attacker: Entity::PLACEHOLDER,
+            player: players::PlayerId(Entity::PLACEHOLDER),
         };
         assert_eq!(
             blocker.arg(events::DeclareBlocker::BLOCKER),
@@ -41,6 +42,7 @@ mod tests {
             &[
                 events::DeclareBlocker::BLOCKER,
                 events::DeclareBlocker::ATTACKER,
+                events::DeclareBlocker::PLAYER,
             ]
         );
         let spell = Entity::from_raw_u32(1).unwrap();

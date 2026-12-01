@@ -22,6 +22,7 @@ pub fn can_block_something(
                 &events::DeclareBlocker {
                     blocker,
                     attacker: attacker.id(),
+                    player,
                 },
                 player,
                 failure,

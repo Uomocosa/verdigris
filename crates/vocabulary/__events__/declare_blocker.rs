@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
+use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
@@ -14,6 +15,8 @@ pub struct DeclareBlocker {
     pub blocker: Entity,
     #[arg]
     pub attacker: Entity,
+    #[arg]
+    pub player: players::PlayerId,
 }
 
 impl Event for DeclareBlocker {
@@ -36,6 +39,8 @@ mod tests {
 
     #[test]
     fn test_usage() {
+        use crate::players;
+
         assert_eq!(DeclareBlocker::ID, rules::EventId("509.1a/declare-blocker"));
         assert_eq!(
             DeclareBlocker::HOLDER,
@@ -44,6 +49,7 @@ mod tests {
         let event = DeclareBlocker {
             blocker: Entity::PLACEHOLDER,
             attacker: Entity::from_raw_u32(1).unwrap(),
+            player: players::PlayerId(Entity::PLACEHOLDER),
         };
         assert_eq!(
             event.arg(DeclareBlocker::BLOCKER),
@@ -51,7 +57,11 @@ mod tests {
         );
         assert_eq!(
             DeclareBlocker::args(),
-            &[DeclareBlocker::BLOCKER, DeclareBlocker::ATTACKER,]
+            &[
+                DeclareBlocker::BLOCKER,
+                DeclareBlocker::ATTACKER,
+                DeclareBlocker::PLAYER,
+            ]
         );
     }
 

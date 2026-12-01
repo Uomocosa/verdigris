@@ -128,7 +128,10 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let event = events::Attack { attacker: *bears };
+            let event = events::Attack {
+                attacker: *bears,
+                player: p1.id,
+            };
             let mut added = Vec::new();
             let mut next_hold = 0;
             waiver_rules(

@@ -22,6 +22,8 @@ pub struct Sacrifice {
     pub permanent: Entity,
     #[arg]
     pub cause: rules::EventId,
+    #[arg]
+    pub player: players::PlayerId,
 }
 
 impl Event for Sacrifice {
@@ -41,10 +43,13 @@ mod tests {
 
     #[test]
     fn test_usage() {
+        use crate::players;
+
         let permanent = Entity::PLACEHOLDER;
         let event = Sacrifice {
             permanent,
             cause: rules::EventId("608.2/resolve"),
+            player: players::PlayerId(Entity::PLACEHOLDER),
         };
         assert_eq!(
             event.arg(Sacrifice::PERMANENT),
@@ -58,7 +63,7 @@ mod tests {
         assert_eq!(Sacrifice::HOLDER, rules::ArgRef::Arg(Sacrifice::PERMANENT));
         assert_eq!(
             Sacrifice::args(),
-            &[Sacrifice::PERMANENT, Sacrifice::CAUSE,]
+            &[Sacrifice::PERMANENT, Sacrifice::CAUSE, Sacrifice::PLAYER,]
         );
     }
 }

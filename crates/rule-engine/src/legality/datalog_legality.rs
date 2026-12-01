@@ -4,6 +4,7 @@ use frogmyr::Facts;
 use frogmyr::Program;
 use frogmyr::Rel;
 use frogmyr::Value;
+use vocabulary::rules::traits::event::Event;
 
 use crate::actions;
 use crate::cards;
@@ -445,6 +446,24 @@ impl DatalogLegality {
     #[must_use]
     pub(crate) fn event_refs<E: vocabulary::rules::traits::event::Event>()
     -> Option<(rules::ArgRef, rules::ArgRef)> {
+        if E::ID == events::Attack::ID {
+            return Some((
+                rules::ArgRef::Arg(events::Attack::ATTACKER),
+                rules::ArgRef::Arg(events::Attack::ATTACKER),
+            ));
+        }
+        if E::ID == events::DeclareBlocker::ID {
+            return Some((
+                rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER),
+                rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER),
+            ));
+        }
+        if E::ID == events::Sacrifice::ID {
+            return Some((
+                rules::ArgRef::Arg(events::Sacrifice::PERMANENT),
+                rules::ArgRef::Arg(events::Sacrifice::CAUSE),
+            ));
+        }
         match E::args() {
             [first, second, ..] => Some((rules::ArgRef::Arg(*first), rules::ArgRef::Arg(*second))),
             [only] => Some((rules::ArgRef::Arg(*only), rules::ArgRef::Arg(*only))),

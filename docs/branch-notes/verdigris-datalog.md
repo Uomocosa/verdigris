@@ -184,3 +184,33 @@
   the translated violates count now pin it via the checker (Cast 5 / Blocker 3).
 - Gate: `just fmt`, `just check-crate verdigris-rule-engine`, `just clippy`,
   `just lint` green; `just t r601_2a` (21 passed), `just t r509_1a` (20 passed).
+
+### Job S1 — Attack / DeclareBlocker / Sacrifice carry their acting player (behaviour-preserving, uncommitted)
+
+- Vocabulary: `Attack { attacker, player }`, `DeclareBlocker { blocker, attacker, player }`,
+  `Sacrifice { permanent, cause, player }` (`players::PlayerId`, last field, `#[arg]`);
+  `HOLDER` unchanged for all three; `test_usage` args lists extended.
+- `event_refs` pinned explicitly per event to today's pairs
+  (Attack `(ATTACKER, ATTACKER)`, DeclareBlocker `(BLOCKER, ATTACKER)`,
+  Sacrifice `(PERMANENT, CAUSE)`); its test passes unchanged. Datalog candidates,
+  expected() rules, verdict goldens, Why expectations unchanged.
+- Production player threading: attackers from `action.player` (r508_1a);
+  blocks from `action.player` = defending player (r509_1a, 509.1a);
+  sacrifice from `request.player`, chosen-branch from `choice.player` (r701_21a, 701.21a);
+  `validate_attackers`/`can_block_something`/`push_assignment_whys`/`legal_actions`/
+  `pair_facts`/`pick_candidates`/`build_pick_program` use their in-scope player/viewer;
+  `r508_1k` forwards `declared.player`.
+- Non-obvious player choices: sacrifice chosen-branch uses `choice.player` (the player
+  who was asked, 701.21a "a player can't sacrifice something they don't control");
+  pick-site sacrifice events use `pick.player` (the choosing player, not the controller);
+  `project_facts` DeclareBlocker sweep uses `viewer` (sweep is viewer-scoped, refs pinned);
+  legality.rs oracle rows use the co-passed `viewer`/`other` (event player unused by datalog
+  while refs are pinned); eval.rs block fixtures use the blocker-controller's id.
+- Test changes (arg-count only): `from_event`/`into_event` expectations now include the
+  player arg (renamed `attack_keeps_its_attacker_and_player`,
+  `blocker_attacker_and_player_stay_in_order`, `attacker_round_trips_with_its_player`);
+  `two_argument_attack_has_a_triple` (values() takes exactly 2 args);
+  `history_facts::test_usage` HAPPENED match pinned to the ATTACKER arg row (one row per arg).
+- Gate: `just fmt`, clippy `-D warnings`, `just t legality/event/candidate/r508/r509/r701_21a`
+  green. `just lint` fails ONLY on pre-existing "lele.toml is out of sync" (another worker's
+  rollout) — left uncommitted per job spec.

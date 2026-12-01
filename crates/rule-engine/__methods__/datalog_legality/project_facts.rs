@@ -55,6 +55,7 @@ pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts
             let declare = events::DeclareBlocker {
                 blocker: *blocker,
                 attacker: *attacker,
+                player: viewer,
             };
             legality::DatalogLegality::pair_facts_for(
                 answers,

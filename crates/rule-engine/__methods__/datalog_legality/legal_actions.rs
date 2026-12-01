@@ -80,6 +80,7 @@ pub fn legal_actions(
         {
             let event = events::Attack {
                 attacker: Entity::from_bits(*card),
+                player: viewer,
             };
             if !legality::DatalogLegality::controls_creature(answers, event.attacker, viewer) {
                 continue;
@@ -100,7 +101,11 @@ pub fn legal_actions(
             {
                 continue;
             }
-            let event = events::DeclareBlocker { blocker, attacker };
+            let event = events::DeclareBlocker {
+                blocker,
+                attacker,
+                player: viewer,
+            };
             let (ids, performs) =
                 legality::DatalogLegality::candidate_restriction_ids(answers, &event);
             legal.blocks.push((

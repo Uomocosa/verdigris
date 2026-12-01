@@ -117,6 +117,7 @@ mod tests {
             let event = events::DeclareBlocker {
                 blocker: *bears,
                 attacker: *rats,
+                player: viewer,
             };
             let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
                 answers,
@@ -154,6 +155,7 @@ mod tests {
             let event = events::DeclareBlocker {
                 blocker: *land,
                 attacker: *rats,
+                player: viewer,
             };
             let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
                 answers,
@@ -191,6 +193,7 @@ mod tests {
             let event = events::DeclareBlocker {
                 blocker: *bears,
                 attacker: *rats,
+                player: viewer,
             };
             let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
                 answers,
@@ -242,6 +245,7 @@ mod tests {
             let event = events::DeclareBlocker {
                 blocker: *sentry,
                 attacker: *rats,
+                player: viewer,
             };
             let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
                 answers,
@@ -281,6 +285,7 @@ mod tests {
             let event = events::DeclareBlocker {
                 blocker: *bears,
                 attacker: *drake,
+                player: viewer,
             };
             let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
                 answers,

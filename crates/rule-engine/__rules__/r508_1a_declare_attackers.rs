@@ -56,6 +56,7 @@ pub fn r508_1a_declare_attackers(
         for attacker in attackers {
             declared.write(Attempt(events::Attack {
                 attacker: *attacker,
+                player: action.player,
             }));
         }
     }

@@ -50,6 +50,7 @@ mod tests {
         let event = events::DeclareBlocker {
             blocker: Entity::PLACEHOLDER,
             attacker: Entity::PLACEHOLDER,
+            player: players::PlayerId(Entity::PLACEHOLDER),
         };
         let card = rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER);
         let holder = rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER);
@@ -113,6 +114,7 @@ mod tests {
     fn attack_restrictions_translate() {
         let attack = events::Attack {
             attacker: Entity::PLACEHOLDER,
+            player: players::PlayerId(Entity::PLACEHOLDER),
         };
         let attack_card = rules::ArgRef::Arg(events::Attack::ATTACKER);
         let attack_candidate = legality::DatalogLegality::candidate_for::<events::Attack>().head;
@@ -136,6 +138,7 @@ mod tests {
         let blocker = events::DeclareBlocker {
             blocker: Entity::PLACEHOLDER,
             attacker: Entity::PLACEHOLDER,
+            player: players::PlayerId(Entity::PLACEHOLDER),
         };
         let blocker_card = rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER);
         let blocker_holder = rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER);
@@ -298,6 +301,7 @@ mod tests {
         let sacrifice = events::Sacrifice {
             permanent: Entity::PLACEHOLDER,
             cause: rules::EventId("608.2/resolve"),
+            player: players::PlayerId(Entity::PLACEHOLDER),
         };
         let sacrifice_card = rules::ArgRef::Arg(events::Sacrifice::PERMANENT);
         let sacrifice_candidate =
