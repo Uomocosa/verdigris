@@ -41,10 +41,10 @@ mod tests {
         };
         let verdigris =
             load_verdigris_config(&project, rules::rule_file_name::RuleFileName::CODE).unwrap();
-        assert_eq!(verdigris.rules_name(), std::path::Path::new("__rules__"));
+        assert_eq!(verdigris.rules_dir, std::path::PathBuf::from("__rules__"));
         assert_eq!(
-            verdigris.keywords_name(),
-            std::path::Path::new("__keywords__")
+            verdigris.keywords_dir,
+            std::path::PathBuf::from("__keywords__")
         );
     }
 

@@ -21,12 +21,15 @@ pub fn rule_check(
         Ok(verdigris) => verdigris,
         Err(violations) => return violations,
     };
+    let Some(rules_dir) = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir) else {
+        return Vec::new();
+    };
     let mut stems = BTreeMap::new();
     for entry in &project.entries {
         if entry.kind != EntryKind::File {
             continue;
         }
-        if entry.relative_path.parent() != Some(verdigris.rules_name()) {
+        if entry.relative_path.parent() != Some(rules_dir.as_path()) {
             continue;
         }
         let is_source = entry.relative_path.extension().is_some_and(|extension| extension == "rs");
@@ -48,12 +51,12 @@ pub fn rule_check(
         declared: BTreeSet::new(),
         registered: BTreeSet::new(),
     };
-    let mod_path = verdigris.rules_name().join("mod.rs");
+    let mod_path = rules_dir.join("mod.rs");
     if let Some(mod_file) = project.parsed_files.get(&mod_path) {
         scan.collect_declared(mod_file);
     }
     for (relative, file) in project.parsed_files.iter().chain(project.methods_parsed_files.iter()) {
-        if relative.starts_with(verdigris.rules_name()) {
+        if relative.starts_with(&rules_dir) {
             continue;
         }
         for item in &file.items {

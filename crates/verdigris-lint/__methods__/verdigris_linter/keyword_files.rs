@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use lele_lint::Entry;
 use lele_lint::EntryKind;
 use lele_lint::Project;
@@ -13,15 +15,15 @@ pub fn keyword_files(project: &Project) -> Vec<Entry> {
     else {
         return Vec::new();
     };
-    let absolute = dir.join(&verdigris.keywords_dir);
-    if !VerdigrisLinter::is_crate_root(&project.root, &absolute, verdigris.keywords_name()) {
+    let Some(prefix) = VerdigrisLinter::configured_dir(project, &verdigris.keywords_dir) else {
         return Vec::new();
-    }
-    let prefix = verdigris.keywords_name().to_path_buf();
-    let root = project.root.join(&prefix);
+    };
+    let root = dir.join(&verdigris.keywords_dir);
     let Ok(dir) = std::fs::read_dir(&root) else {
         return Vec::new();
     };
+    let known: HashSet<&std::path::Path> =
+        project.entries.iter().map(|entry| entry.relative_path.as_path()).collect();
     let mut files = Vec::new();
     for entry in dir {
         let Ok(entry) = entry else {
@@ -34,8 +36,12 @@ pub fn keyword_files(project: &Project) -> Vec<Entry> {
         let Some(name) = path.file_name() else {
             continue;
         };
+        let relative_path = prefix.join(name);
+        if known.contains(relative_path.as_path()) {
+            continue;
+        }
         files.push(Entry {
-            relative_path: prefix.join(name),
+            relative_path,
             absolute_path: path,
             kind: EntryKind::File,
         });
@@ -140,7 +146,7 @@ mod tests {
     }
 
     #[test]
-    fn nested_keywords_dir_is_empty() {
+    fn nested_keywords_dir_is_used_by_full_path() {
         let root = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(root.path().join("outer").join("__keywords__")).unwrap();
         std::fs::write(
@@ -158,7 +164,11 @@ mod tests {
             ..Project::default()
         };
         let files = VerdigrisLinter::keyword_files(&project);
-        assert_eq!(files.len(), 0);
+        assert_eq!(files.len(), 1);
+        assert_eq!(
+            files[0].relative_path,
+            std::path::PathBuf::from("outer/__keywords__/r702_9b_flying.rs")
+        );
     }
 
     #[test]

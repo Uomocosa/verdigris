@@ -21,12 +21,15 @@ pub fn rule_check(
         Ok(verdigris) => verdigris,
         Err(violations) => return violations,
     };
+    let Some(rules_dir) = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir) else {
+        return Vec::new();
+    };
     let mut violations = Vec::new();
     for entry in &project.entries {
         if entry.kind != EntryKind::File {
             continue;
         }
-        if entry.relative_path.parent() != Some(verdigris.rules_name()) {
+        if entry.relative_path.parent() != Some(rules_dir.as_path()) {
             continue;
         }
         let is_source = entry.relative_path.extension().is_some_and(|extension| extension == "rs");

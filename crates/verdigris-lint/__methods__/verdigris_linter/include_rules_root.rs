@@ -15,23 +15,25 @@ pub fn include_rules_root(
     let lele_path = dir.join(config::CONFIG_FILENAME);
     let verdigris = rules::verdigris_config::VerdigrisConfig::try_from(lele_path.as_path())
         .map_err(|error| Error::Prepare(Box::new(error)))?;
-    let absolute = dir.join(&verdigris.rules_dir);
-    if !VerdigrisLinter::is_crate_root(&project.root, &absolute, verdigris.rules_name()) {
+    let Some(prefix) = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir) else {
+        return Ok(());
+    };
+    let source = dir.join(&verdigris.rules_dir);
+    if !source.is_dir() {
         return Ok(());
     }
-    let root = project.root.join(verdigris.rules_name());
-    let inner = Entry::walk(&root, &root)?;
+    let inner = Entry::walk(&source, &source)?;
     let prefixed: Vec<Entry> = inner
         .into_iter()
         .map(|entry| Entry {
-            relative_path: verdigris.rules_name().join(&entry.relative_path),
+            relative_path: prefix.join(&entry.relative_path),
             absolute_path: entry.absolute_path,
             kind: entry.kind,
         })
         .collect();
     let modules = ModuleInfo::build(&prefixed);
     let (parsed, failures) = Entry::parse_all(&prefixed);
-    project.extra_src_dirs.push(root);
+    project.extra_src_dirs.push(project.root.join(&prefix));
     project.entries.extend(prefixed);
     project.module_info.extend(modules);
     project.parsed_files.extend(parsed);
@@ -126,6 +128,7 @@ mod tests {
         .unwrap();
         let mut project = Project {
             root: root.path().join("crates").join("demo"),
+            config_dir: root.path().to_path_buf(),
             ..Project::default()
         };
         std::fs::create_dir_all(&project.root).unwrap();
@@ -135,7 +138,7 @@ mod tests {
     }
 
     #[test]
-    fn nested_rules_dir_is_skipped() {
+    fn nested_rules_dir_is_used_by_full_path() {
         let root = tempfile::tempdir().unwrap();
         std::fs::create_dir_all(root.path().join("outer").join("__rules__")).unwrap();
         std::fs::write(
@@ -153,8 +156,12 @@ mod tests {
             ..Project::default()
         };
         include_rules_root(&mut project, root.path()).unwrap();
-        assert_eq!(project.parsed_files.len(), 0);
-        assert_eq!(project.extra_src_dirs.len(), 0);
+        assert!(
+            project
+                .parsed_files
+                .contains_key(&std::path::PathBuf::from("outer/__rules__/r100_1_probe.rs"))
+        );
+        assert_eq!(project.extra_src_dirs.len(), 1);
     }
 
     #[test]

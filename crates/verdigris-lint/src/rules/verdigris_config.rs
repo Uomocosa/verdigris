@@ -22,13 +22,10 @@ impl TryFrom<&Path> for VerdigrisConfig {
 impl VerdigrisConfig {
     #[must_use]
     pub fn config_dir_for(start: &Path) -> PathBuf { WorkspaceConfig::find_start(start).map_or_else(|_| start.to_path_buf(), |(_, dir)| dir) }
-    pub fn rules_name(&self) -> &Path { self.rules_dir.file_name().map_or(self.rules_dir.as_path(), Path::new) }
-    pub fn keywords_name(&self) -> &Path { self.keywords_dir.file_name().map_or(self.keywords_dir.as_path(), Path::new) }
 }
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
     use std::path::PathBuf;
 
     use super::VerdigrisConfig;
@@ -50,8 +47,14 @@ mod tests {
             config.keywords_dir,
             PathBuf::from("crates/vocabulary/__keywords__")
         );
-        assert_eq!(config.rules_name(), Path::new("__rules__"));
-        assert_eq!(config.keywords_name(), Path::new("__keywords__"));
+        assert_eq!(
+            config.rules_dir,
+            PathBuf::from("crates/rule-engine/__rules__")
+        );
+        assert_eq!(
+            config.keywords_dir,
+            PathBuf::from("crates/vocabulary/__keywords__")
+        );
     }
 
     #[test]

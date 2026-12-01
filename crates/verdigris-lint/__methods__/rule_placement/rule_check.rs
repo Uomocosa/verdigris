@@ -36,16 +36,20 @@ pub fn rule_check(
         }
         sources.push((relative.clone(), project.root.join(relative)));
     }
+    let rules_dir = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir);
+    let keywords_dir = VerdigrisLinter::configured_dir(project, &verdigris.keywords_dir);
     let mut violations = Vec::new();
     for (relative, absolute) in &sources {
-        if relative.components().any(|component| {
-            component.as_os_str() == verdigris.rules_name().as_os_str()
-                || component.as_os_str() == verdigris.keywords_name().as_os_str()
-                || matches!(
+        let in_rule_dir =
+            [&rules_dir, &keywords_dir].into_iter().flatten().any(|dir| relative.starts_with(dir));
+        if in_rule_dir
+            || relative.components().any(|component| {
+                matches!(
                     component.as_os_str().to_str(),
                     Some("rule_examples" | "tests")
                 )
-        }) {
+            })
+        {
             continue;
         }
         if relative.extension().is_none_or(|extension| extension != "rs") {

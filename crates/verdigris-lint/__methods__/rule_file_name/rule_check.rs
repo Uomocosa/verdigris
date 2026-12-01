@@ -16,15 +16,18 @@ pub fn rule_check(
         Ok(verdigris) => verdigris,
         Err(violations) => return violations,
     };
+    let rules_dir = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir);
+    let keywords_dir = VerdigrisLinter::configured_dir(project, &verdigris.keywords_dir);
     let mut violations = Vec::new();
     let keyword_files = VerdigrisLinter::keyword_files(project);
     for entry in project.entries.iter().chain(keyword_files.iter()) {
         if entry.kind != EntryKind::File {
             continue;
         }
-        if entry.relative_path.parent().is_none_or(|parent| {
-            parent != verdigris.rules_name() && parent != verdigris.keywords_name()
-        }) {
+        let parent = entry.relative_path.parent();
+        if rules_dir.as_deref().is_none_or(|dir| parent != Some(dir))
+            && keywords_dir.as_deref().is_none_or(|dir| parent != Some(dir))
+        {
             continue;
         }
         let is_source = entry.relative_path.extension().is_some_and(|extension| extension == "rs");
@@ -242,6 +245,37 @@ mod tests {
         };
         let violations = rule_check(&rules::rule_file_name::RuleFileName, &project);
         assert_eq!(violations.len(), 0);
+    }
+
+    #[test]
+    fn unrelated_keywords_folder_is_not_the_configured_dir() {
+        let root = tempfile::tempdir().unwrap();
+        let configured = root.path().join("crates").join("vocabulary").join("src").join("keywords");
+        std::fs::create_dir_all(&configured).unwrap();
+        let crate_root = root.path().join("crates").join("rule-engine");
+        let crate_src = crate_root.join("src");
+        let unrelated = crate_src.join("keywords");
+        std::fs::create_dir_all(&unrelated).unwrap();
+        std::fs::write(
+            root.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/src/keywords\"\n",
+        )
+        .unwrap();
+        let project = Project {
+            root: crate_root,
+            src_dir: crate_src.clone(),
+            config_dir: root.path().to_path_buf(),
+            entries: vec![Entry {
+                relative_path: PathBuf::from("keywords/helpers.rs"),
+                absolute_path: crate_src.join("keywords").join("helpers.rs"),
+                kind: EntryKind::File,
+            }],
+            ..Project::default()
+        };
+        assert_eq!(
+            rule_check(&rules::rule_file_name::RuleFileName, &project).len(),
+            0
+        );
     }
 
     #[test]

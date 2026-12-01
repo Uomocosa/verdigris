@@ -32,7 +32,11 @@ impl VerdigrisLinter {
 #[atomic_delegates]
 impl VerdigrisLinter {
     pub(crate) fn keyword_files(project: &Project) -> Vec<lele_lint::Entry> {}
-    pub(crate) fn is_crate_root(root: &Path, absolute: &Path, name: &Path) -> bool {}
+    pub(crate) fn configured_dir(
+        project: &Project,
+        configured: &Path,
+    ) -> Option<std::path::PathBuf> {
+    }
     pub(crate) fn load_verdigris_config(
         project: &Project,
         code: &'static str,

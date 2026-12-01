@@ -1,10 +1,10 @@
+mod configured_dir;
 mod from_error_format;
 mod include_rules_root;
-mod is_crate_root;
 mod keyword_files;
 mod load_verdigris_config;
+pub use configured_dir::configured_dir;
 pub use from_error_format::from_error_format;
 pub use include_rules_root::include_rules_root;
-pub use is_crate_root::is_crate_root;
 pub use keyword_files::keyword_files;
 pub use load_verdigris_config::load_verdigris_config;

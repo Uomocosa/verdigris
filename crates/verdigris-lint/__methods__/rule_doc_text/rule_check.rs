@@ -30,15 +30,18 @@ pub fn rule_check(
         Ok(verdigris) => verdigris,
         Err(violations) => return violations,
     };
+    let rules_dir = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir);
+    let keywords_dir = VerdigrisLinter::configured_dir(project, &verdigris.keywords_dir);
     let mut violations = Vec::new();
     let keyword_files = VerdigrisLinter::keyword_files(project);
     for entry in project.entries.iter().chain(keyword_files.iter()) {
         if entry.kind != EntryKind::File {
             continue;
         }
-        if entry.relative_path.parent().is_none_or(|parent| {
-            parent != verdigris.rules_name() && parent != verdigris.keywords_name()
-        }) {
+        let parent = entry.relative_path.parent();
+        if rules_dir.as_deref().is_none_or(|dir| parent != Some(dir))
+            && keywords_dir.as_deref().is_none_or(|dir| parent != Some(dir))
+        {
             continue;
         }
         let is_source = entry.relative_path.extension().is_some_and(|extension| extension == "rs");
@@ -54,7 +57,7 @@ pub fn rule_check(
         let Ok(parsed) = rules::rule_file_stem::RuleFileStem::try_from(stem) else {
             continue;
         };
-        let is_keywords = entry.relative_path.parent() == Some(verdigris.keywords_name());
+        let is_keywords = keywords_dir.as_deref().is_some_and(|dir| parent == Some(dir));
         let doc = if is_keywords {
             let Ok(content) = std::fs::read_to_string(&entry.absolute_path) else {
                 continue;
