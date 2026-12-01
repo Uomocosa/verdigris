@@ -40,8 +40,11 @@ check-crate CRATE:
         verdigris-game) dir=crates/game ;;
         verdigris-ui) dir=crates/ui ;;
         verdigris-lint) dir=crates/verdigris-lint ;;
+        vocabulary) dir=crates/vocabulary ;;
+        frogmyr) dir=crates/frogmyr ;;
+        frogmyr-macros) dir=crates/frogmyr-macros ;;
         *)
-            echo "check-crate: unknown crate '{{ CRATE }}'; known: verdigris-event-derive verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-lint" >&2
+            echo "check-crate: unknown crate '{{ CRATE }}'; known: verdigris-event-derive verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-lint vocabulary frogmyr frogmyr-macros" >&2
             exit 1
             ;;
     esac

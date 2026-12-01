@@ -21,7 +21,7 @@ How the linter will check it: require one `pub fn` named after the stem, whose b
 
 ## VRDG003 rule_doc_text · ENFORCED
 
-Every `__rules__/` system fn's and every `__keywords__/` file's public item's doc comment quotes the Comprehensive Rules text it implements, exactly: each id in the file name keeps its quote, cross-references go under `# See also`, rules the keyword restates go under `# Restates`, card reminder text under `# Reminder text`. (rules-style §1; CHANGEABLE_RULES.md §5.)
+Every `__rules__/` system fn's and every `__keywords__/` file's public item's doc comment quotes the Comprehensive Rules text it implements, exactly: each id in the file name keeps its quote, cross-references go under `# See also`, rules the keyword restates go under `# Restates`, card reminder text under `# Reminder text`. Also: in the `[verdigris.lint] quoted_dirs` folders (vocabulary `src/terms`, `src/logic`), every public item doc that starts with a CR rule number must quote that paragraph exactly (docs without a number are not checked). (rules-style §1; CHANGEABLE_RULES.md §5.)
 
 ## VRDG004 rule_registered · ENFORCED
 
