@@ -117,7 +117,7 @@ mod tests {
             let without_untapped: Vec<_> = expected
                 .iter()
                 .filter(|rule| {
-                    !rule.head.terms.contains(&Term::Val(Value::Sym(events::attack::UNTAPPED.card)))
+                    !rule.head.terms.contains(&Term::Val(Value::Sym(events::attack::TAPPED.card)))
                 })
                 .cloned()
                 .collect();
@@ -126,7 +126,7 @@ mod tests {
                 Value::Sym(*events::Attack::ID),
                 Value::Entity(bears.to_bits()),
                 Value::Entity(viewer.to_bits()),
-                Value::Sym(events::attack::UNTAPPED.card),
+                Value::Sym(events::attack::TAPPED.card),
             ];
             let Err(legality::VerdictDifference::Differs {
                 expected_only,
@@ -145,7 +145,7 @@ mod tests {
                 .iter_mut()
                 .find(|rule| {
                     rule.head.terms.contains(&Term::Val(Value::Sym(
-                        events::attack::UNTAPPED.card,
+                        events::attack::TAPPED.card,
                     )))
                 })
                 .unwrap();
@@ -248,7 +248,7 @@ mod tests {
                     .iter()
                     .filter(|rule| {
                         !rule.head.terms.contains(&Term::Val(Value::Sym(
-                            events::declare_blocker::UNTAPPED.card,
+                            events::declare_blocker::TAPPED.card,
                         )))
                     })
                     .cloned()

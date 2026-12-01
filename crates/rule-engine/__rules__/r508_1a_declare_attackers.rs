@@ -122,7 +122,7 @@ mod tests {
                     },
                     actions::DeclarationWhy {
                         creature: Some(tundra.into()),
-                        why: rules::Why::Restriction(events::attack::CREATURE),
+                        why: rules::Why::Restriction(events::attack::NOT_A_CREATURE),
                     },
                 ],
             })
@@ -150,7 +150,7 @@ mod tests {
         let legal = game.app.world().resource::<actions::LegalActions>().clone();
         assert!(legal.attackers.contains(&(
             bears.into(),
-            rules::Legality::Illegal(vec![rules::Why::Restriction(events::attack::UNTAPPED)])
+            rules::Legality::Illegal(vec![rules::Why::Restriction(events::attack::TAPPED)])
         )));
         assert_eq!(
             game.last_rejection(),
@@ -158,7 +158,7 @@ mod tests {
                 attackers: vec![bears.into()],
                 why: vec![actions::DeclarationWhy {
                     creature: Some(bears.into()),
-                    why: rules::Why::Restriction(events::attack::UNTAPPED),
+                    why: rules::Why::Restriction(events::attack::TAPPED),
                 }],
             })
         );

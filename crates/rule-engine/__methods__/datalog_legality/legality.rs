@@ -1499,8 +1499,8 @@ mod tests {
         game.pass_priority()?;
         let viewer = players::PlayerId(*p1);
         let other = players::PlayerId(*p2);
-        let creature = rules::Why::Restriction(events::attack::CREATURE);
-        let controls = rules::Why::Restriction(events::attack::CONTROLS);
+        let creature = rules::Why::Restriction(events::attack::NOT_A_CREATURE);
+        let controls = rules::Why::Restriction(events::attack::NOT_CONTROLLED);
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 legality(
@@ -1624,7 +1624,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::attack::CREATURE
+                        events::attack::NOT_A_CREATURE
                     )]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
@@ -1661,7 +1661,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::attack::UNTAPPED
+                        events::attack::TAPPED
                     )]))
                 );
                 assert_eq!(
@@ -1885,7 +1885,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::attack::CREATURE
+                        events::attack::NOT_A_CREATURE
                     )]))
                 );
                 assert_eq!(
@@ -1947,7 +1947,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::attack::CREATURE
+                        events::attack::NOT_A_CREATURE
                     )]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
@@ -1988,7 +1988,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::attack::CREATURE
+                        events::attack::NOT_A_CREATURE
                     )]))
                 );
                 assert_eq!(
@@ -2035,7 +2035,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::attack::CREATURE
+                        events::attack::NOT_A_CREATURE
                     )]))
                 );
                 assert_eq!(
@@ -2096,7 +2096,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::attack::CREATURE
+                        events::attack::NOT_A_CREATURE
                     )]))
                 );
                 legality::DatalogLegality::visible_entities(answers, viewer).len()
@@ -2327,8 +2327,8 @@ mod tests {
         game.pass_priority()?;
         let viewer = players::PlayerId(*p1);
         let other = players::PlayerId(*p2);
-        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
-        let controls = rules::Why::Restriction(events::declare_blocker::CONTROLS);
+        let creature = rules::Why::Restriction(events::declare_blocker::NOT_A_CREATURE);
+        let controls = rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED);
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 legality(
@@ -2432,7 +2432,7 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
                 assert_eq!(
@@ -2490,7 +2490,7 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
                 assert_eq!(
@@ -2548,7 +2548,7 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
                 assert_eq!(
@@ -2619,7 +2619,7 @@ mod tests {
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
         let blockers = rules::Why::Restriction(keywords::flying::BLOCKERS);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
                 assert_eq!(
@@ -2678,7 +2678,7 @@ mod tests {
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
         let blockers = rules::Why::Restriction(keywords::flying::BLOCKERS);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
                 assert_eq!(
@@ -2745,9 +2745,9 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
-        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
+        let creature = rules::Why::Restriction(events::declare_blocker::NOT_A_CREATURE);
         let blockers = rules::Why::Restriction(keywords::flying::BLOCKERS);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
                 assert_eq!(
@@ -2817,7 +2817,7 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
                 assert_eq!(
@@ -2876,8 +2876,8 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
-        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let creature = rules::Why::Restriction(events::declare_blocker::NOT_A_CREATURE);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
                 assert_eq!(
@@ -2949,8 +2949,8 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
-        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let creature = rules::Why::Restriction(events::declare_blocker::NOT_A_CREATURE);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
                 assert_eq!(
@@ -3022,8 +3022,8 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
-        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let creature = rules::Why::Restriction(events::declare_blocker::NOT_A_CREATURE);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
                 assert_eq!(
@@ -3095,8 +3095,8 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
-        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let creature = rules::Why::Restriction(events::declare_blocker::NOT_A_CREATURE);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let timid = rules::Why::Restriction(
             TEST_TIMID_FIELD.restriction::<events::DeclareBlocker>().unwrap(),
         );
@@ -3184,8 +3184,8 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
-        let creature = rules::Why::Restriction(events::declare_blocker::CREATURE);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let creature = rules::Why::Restriction(events::declare_blocker::NOT_A_CREATURE);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let court_id = rules::Why::Restriction(
             TEST_SKY_COURT.restriction::<events::DeclareBlocker>().unwrap(),
         );
@@ -3272,7 +3272,7 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
                 assert_eq!(
@@ -3330,7 +3330,7 @@ mod tests {
         .unwrap();
         game.play([p1.pass_priority()]).unwrap();
         let viewer = players::PlayerId(*p2);
-        let untapped = rules::Why::Restriction(events::declare_blocker::UNTAPPED);
+        let untapped = rules::Why::Restriction(events::declare_blocker::TAPPED);
         let pairs = game
             .read_rules(|answers, _legal| {
                 assert_eq!(

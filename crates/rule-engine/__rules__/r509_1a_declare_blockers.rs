@@ -105,7 +105,7 @@ mod tests {
                 assignments,
                 why: vec![actions::DeclarationWhy {
                     creature: Some(bears.into()),
-                    why: rules::Why::Restriction(events::declare_blocker::UNTAPPED),
+                    why: rules::Why::Restriction(events::declare_blocker::TAPPED),
                 }],
             })
         );

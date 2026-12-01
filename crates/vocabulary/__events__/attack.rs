@@ -5,9 +5,11 @@ use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
-pub const CREATURE: rules::RestrictionId = rules::RestrictionId::rule("508.1a/creature");
-pub const CONTROLS: rules::RestrictionId = rules::RestrictionId::rule("508.1a/controls");
-pub const UNTAPPED: rules::RestrictionId = rules::RestrictionId::rule("508.1a/untapped");
+pub const NOT_A_CREATURE: rules::RestrictionId =
+    rules::RestrictionId::rule("508.1a/not-a-creature");
+pub const NOT_CONTROLLED: rules::RestrictionId =
+    rules::RestrictionId::rule("508.1a/not-controlled");
+pub const TAPPED: rules::RestrictionId = rules::RestrictionId::rule("508.1a/tapped");
 pub const SUMMONING_SICK: rules::RestrictionId =
     rules::RestrictionId::rule("508.1a/controlled-since-turn-began");
 

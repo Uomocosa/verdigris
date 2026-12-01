@@ -22,11 +22,11 @@ use vocabulary::rules::traits::event::Event;
 #[cfg(test)]
 const BLOCK: &str = events::DeclareBlocker::ID.0;
 #[cfg(test)]
-const CREATURE: &str = events::declare_blocker::CREATURE.card;
+const CREATURE: &str = events::declare_blocker::NOT_A_CREATURE.card;
 #[cfg(test)]
-const CONTROLS: &str = events::declare_blocker::CONTROLS.card;
+const CONTROLS: &str = events::declare_blocker::NOT_CONTROLLED.card;
 #[cfg(test)]
-const UNTAPPED: &str = events::declare_blocker::UNTAPPED.card;
+const UNTAPPED: &str = events::declare_blocker::TAPPED.card;
 #[cfg(test)]
 const IS_CREATURE: &str = legality::DatalogLegality::CREATURE;
 #[cfg(test)]
@@ -60,11 +60,11 @@ const IS_TAPPED: &str = legality::DatalogLegality::TAPPED;
 /// is not flagged. This gap is shared with the vocabulary copy of these restrictions.
 pub fn r509_1a_declare_blockers() -> Vec<rules::Restriction> {
     vec![
-        events::declare_blocker::CREATURE
+        events::declare_blocker::NOT_A_CREATURE
             .restriction(rules::has::<cards::Creature>().of(events::DeclareBlocker::BLOCKER)),
-        events::declare_blocker::CONTROLS
+        events::declare_blocker::NOT_CONTROLLED
             .restriction(rules::has::<cards::OnBattlefield>().of(events::DeclareBlocker::BLOCKER)),
-        events::declare_blocker::UNTAPPED
+        events::declare_blocker::TAPPED
             .restriction((!rules::has::<cards::Tapped>()).of(events::DeclareBlocker::BLOCKER)),
     ]
 }
@@ -133,7 +133,7 @@ mod tests {
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(rats.to_bits()),
-                        Value::Sym(events::declare_blocker::UNTAPPED.card),
+                        Value::Sym(events::declare_blocker::TAPPED.card),
                     ]
                 )),
                 "a tapped creature cannot block"
@@ -171,7 +171,7 @@ mod tests {
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(land.to_bits()),
                         Value::Entity(rats.to_bits()),
-                        Value::Sym(events::declare_blocker::CREATURE.card),
+                        Value::Sym(events::declare_blocker::NOT_A_CREATURE.card),
                     ]
                 )),
                 "a non-creature permanent cannot block"
@@ -209,7 +209,7 @@ mod tests {
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(rats.to_bits()),
-                        Value::Sym(events::declare_blocker::CONTROLS.card),
+                        Value::Sym(events::declare_blocker::NOT_CONTROLLED.card),
                     ]
                 )),
                 "a card that is not on the battlefield cannot block"
@@ -221,7 +221,7 @@ mod tests {
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(rats.to_bits()),
-                        Value::Sym(events::declare_blocker::UNTAPPED.card),
+                        Value::Sym(events::declare_blocker::TAPPED.card),
                     ]
                 )),
                 "an untapped card in hand passes the UNTAPPED restriction"
@@ -261,7 +261,7 @@ mod tests {
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(sentry.to_bits()),
                         Value::Entity(rats.to_bits()),
-                        Value::Sym(events::declare_blocker::UNTAPPED.card),
+                        Value::Sym(events::declare_blocker::TAPPED.card),
                     ]
                 )),
                 "a creature that waives UNTAPPED can block while tapped"
@@ -307,9 +307,9 @@ mod tests {
                 "a creature without flying or reach cannot block a flyer"
             );
             for id in [
-                events::declare_blocker::CREATURE.card,
-                events::declare_blocker::CONTROLS.card,
-                events::declare_blocker::UNTAPPED.card,
+                events::declare_blocker::NOT_A_CREATURE.card,
+                events::declare_blocker::NOT_CONTROLLED.card,
+                events::declare_blocker::TAPPED.card,
             ] {
                 assert!(
                     !verdicts.contains(&(

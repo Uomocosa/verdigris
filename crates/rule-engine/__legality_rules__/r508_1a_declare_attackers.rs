@@ -24,11 +24,11 @@ use vocabulary::rules::traits::event::Event;
 #[cfg(test)]
 const ATTACK: &str = events::Attack::ID.0;
 #[cfg(test)]
-const CREATURE: &str = events::attack::CREATURE.card;
+const CREATURE: &str = events::attack::NOT_A_CREATURE.card;
 #[cfg(test)]
-const CONTROLS: &str = events::attack::CONTROLS.card;
+const CONTROLS: &str = events::attack::NOT_CONTROLLED.card;
 #[cfg(test)]
-const UNTAPPED: &str = events::attack::UNTAPPED.card;
+const UNTAPPED: &str = events::attack::TAPPED.card;
 #[cfg(test)]
 const SUMMONING_SICK: &str = events::attack::SUMMONING_SICK.card;
 #[cfg(test)]
@@ -70,11 +70,11 @@ const IS_SUMMONING_SICK: &str = legality::DatalogLegality::SUMMONING_SICK;
 /// sick is not exempted. Both gaps are shared with the vocabulary copy of these restrictions.
 pub fn r508_1a_declare_attackers() -> Vec<rules::Restriction> {
     vec![
-        events::attack::CREATURE
+        events::attack::NOT_A_CREATURE
             .restriction(rules::has::<cards::Creature>().of(events::Attack::ATTACKER)),
-        events::attack::CONTROLS
+        events::attack::NOT_CONTROLLED
             .restriction(rules::has::<cards::OnBattlefield>().of(events::Attack::ATTACKER)),
-        events::attack::UNTAPPED
+        events::attack::TAPPED
             .restriction((!rules::has::<cards::Tapped>()).of(events::Attack::ATTACKER)),
         events::attack::SUMMONING_SICK
             .restriction((!rules::has::<cards::SummoningSick>()).of(events::Attack::ATTACKER)),

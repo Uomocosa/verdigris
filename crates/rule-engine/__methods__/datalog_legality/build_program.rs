@@ -344,7 +344,7 @@ mod tests {
                 Value::Sym(*events::Attack::ID),
                 Value::Entity(land.to_bits()),
                 Value::Entity(p1.to_bits()),
-                Value::Sym(events::attack::CREATURE.card),
+                Value::Sym(events::attack::NOT_A_CREATURE.card),
             ];
             assert!(
                 derived.contains(&legality::DatalogLegality::VIOLATES, &creature),
@@ -354,7 +354,7 @@ mod tests {
                 Value::Sym(*events::Attack::ID),
                 Value::Entity(attacker.to_bits()),
                 Value::Entity(p1.to_bits()),
-                Value::Sym(events::attack::CREATURE.card),
+                Value::Sym(events::attack::NOT_A_CREATURE.card),
             ];
             assert!(
                 !derived.contains(&legality::DatalogLegality::VIOLATES, &bears_creature),
@@ -364,7 +364,7 @@ mod tests {
                 Value::Sym(*events::Attack::ID),
                 Value::Entity(attacker.to_bits()),
                 Value::Entity(p1.to_bits()),
-                Value::Sym(events::attack::UNTAPPED.card),
+                Value::Sym(events::attack::TAPPED.card),
             ];
             assert!(
                 !derived.contains(&legality::DatalogLegality::VIOLATES, &bears_untapped),
@@ -401,9 +401,9 @@ mod tests {
                 }
             }
             let expected: BTreeSet<&str> = BTreeSet::from([
-                events::attack::CREATURE.card,
-                events::attack::CONTROLS.card,
-                events::attack::UNTAPPED.card,
+                events::attack::NOT_A_CREATURE.card,
+                events::attack::NOT_CONTROLLED.card,
+                events::attack::TAPPED.card,
                 events::attack::SUMMONING_SICK.card,
             ]);
             assert_eq!(written, expected);
@@ -463,7 +463,7 @@ mod tests {
                 Value::Sym(*events::DeclareBlocker::ID),
                 Value::Entity(land.to_bits()),
                 Value::Entity(attacker.to_bits()),
-                Value::Sym(events::declare_blocker::CREATURE.card),
+                Value::Sym(events::declare_blocker::NOT_A_CREATURE.card),
             ];
             assert!(
                 derived.contains(&legality::DatalogLegality::VIOLATES, &creature),
@@ -473,7 +473,7 @@ mod tests {
                 Value::Sym(*events::DeclareBlocker::ID),
                 Value::Entity(blocker.to_bits()),
                 Value::Entity(attacker.to_bits()),
-                Value::Sym(events::declare_blocker::CREATURE.card),
+                Value::Sym(events::declare_blocker::NOT_A_CREATURE.card),
             ];
             assert!(
                 !derived.contains(&legality::DatalogLegality::VIOLATES, &bears_creature),
@@ -483,7 +483,7 @@ mod tests {
                 Value::Sym(*events::DeclareBlocker::ID),
                 Value::Entity(blocker.to_bits()),
                 Value::Entity(attacker.to_bits()),
-                Value::Sym(events::declare_blocker::UNTAPPED.card),
+                Value::Sym(events::declare_blocker::TAPPED.card),
             ];
             assert!(
                 !derived.contains(&legality::DatalogLegality::VIOLATES, &bears_untapped),
@@ -500,7 +500,7 @@ mod tests {
                 Value::Sym(*events::DeclareBlocker::ID),
                 Value::Entity(tapped.to_bits()),
                 Value::Entity(attacker.to_bits()),
-                Value::Sym(events::declare_blocker::UNTAPPED.card),
+                Value::Sym(events::declare_blocker::TAPPED.card),
             ];
             assert!(
                 derived.contains(&legality::DatalogLegality::VIOLATES, &tapped_untapped),
@@ -542,9 +542,9 @@ mod tests {
                 }
             }
             let expected: BTreeSet<&str> = BTreeSet::from([
-                events::declare_blocker::CREATURE.card,
-                events::declare_blocker::CONTROLS.card,
-                events::declare_blocker::UNTAPPED.card,
+                events::declare_blocker::NOT_A_CREATURE.card,
+                events::declare_blocker::NOT_CONTROLLED.card,
+                events::declare_blocker::TAPPED.card,
             ]);
             assert_eq!(written, expected);
         })

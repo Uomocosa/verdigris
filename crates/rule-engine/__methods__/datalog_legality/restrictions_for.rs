@@ -69,9 +69,9 @@ mod tests {
     fn test_usage() {
         let attack = restrictions_for::<events::Attack>();
         assert_eq!(attack.len(), 4);
-        assert_eq!(attack[0].id, events::attack::CREATURE);
-        assert_eq!(attack[1].id, events::attack::CONTROLS);
-        assert_eq!(attack[2].id, events::attack::UNTAPPED);
+        assert_eq!(attack[0].id, events::attack::NOT_A_CREATURE);
+        assert_eq!(attack[1].id, events::attack::NOT_CONTROLLED);
+        assert_eq!(attack[2].id, events::attack::TAPPED);
         assert_eq!(attack[3].id, events::attack::SUMMONING_SICK);
         let play = restrictions_for::<events::Play>();
         assert_eq!(play.len(), 8);
@@ -94,9 +94,9 @@ mod tests {
         assert_eq!(cast[4].id, events::cast::TIMING);
         let blocker = restrictions_for::<events::DeclareBlocker>();
         assert_eq!(blocker.len(), 3);
-        assert_eq!(blocker[0].id, events::declare_blocker::CREATURE);
-        assert_eq!(blocker[1].id, events::declare_blocker::CONTROLS);
-        assert_eq!(blocker[2].id, events::declare_blocker::UNTAPPED);
+        assert_eq!(blocker[0].id, events::declare_blocker::NOT_A_CREATURE);
+        assert_eq!(blocker[1].id, events::declare_blocker::NOT_CONTROLLED);
+        assert_eq!(blocker[2].id, events::declare_blocker::TAPPED);
         assert_eq!(
             restrictions_for::<events::BecomeTarget>(),
             Vec::new(),

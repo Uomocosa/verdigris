@@ -5,9 +5,11 @@ use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
-pub const CREATURE: rules::RestrictionId = rules::RestrictionId::rule("509.1a/creature");
-pub const CONTROLS: rules::RestrictionId = rules::RestrictionId::rule("509.1a/controls");
-pub const UNTAPPED: rules::RestrictionId = rules::RestrictionId::rule("509.1a/untapped");
+pub const NOT_A_CREATURE: rules::RestrictionId =
+    rules::RestrictionId::rule("509.1a/not-a-creature");
+pub const NOT_CONTROLLED: rules::RestrictionId =
+    rules::RestrictionId::rule("509.1a/not-controlled");
+pub const TAPPED: rules::RestrictionId = rules::RestrictionId::rule("509.1a/tapped");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct DeclareBlocker {
@@ -69,12 +71,12 @@ mod tests {
     fn restriction_ids_are_unique_across_declare_rules() {
         let mut seen = HashSet::new();
         for id in [
-            super::CREATURE,
-            super::CONTROLS,
-            super::UNTAPPED,
-            events::attack::CREATURE,
-            events::attack::CONTROLS,
-            events::attack::UNTAPPED,
+            super::NOT_A_CREATURE,
+            super::NOT_CONTROLLED,
+            super::TAPPED,
+            events::attack::NOT_A_CREATURE,
+            events::attack::NOT_CONTROLLED,
+            events::attack::TAPPED,
             events::attack::SUMMONING_SICK,
         ] {
             assert!(seen.insert(id), "duplicate restriction id: {id:?}");

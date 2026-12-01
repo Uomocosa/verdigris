@@ -101,7 +101,7 @@ mod tests {
                         Value::Sym(*events::Attack::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::attack::UNTAPPED.card),
+                        Value::Sym(events::attack::TAPPED.card),
                     ]
                 )),
                 "a tapped creature cannot attack"
