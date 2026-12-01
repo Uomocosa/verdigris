@@ -50,6 +50,15 @@ pub fn bind_event_arguments(event: &'static str, scope: &mut Scope) {
         && let Some((card, holder)) = legality::DatalogLegality::event_refs::<events::Sacrifice>()
     {
         bind(card, holder, scope);
+    } else if event == *events::BecomeTarget::ID
+        && let Some((card, holder)) =
+            legality::DatalogLegality::event_refs::<events::BecomeTarget>()
+    {
+        bind(card, holder, scope);
+    } else if event == *events::Destroy::ID
+        && let Some((card, holder)) = legality::DatalogLegality::event_refs::<events::Destroy>()
+    {
+        bind(card, holder, scope);
     } else if event == *rules::Hooked::<events::OpeningHandAction>::ID
         && let Some((card, holder)) =
             legality::DatalogLegality::event_refs::<rules::Hooked<events::OpeningHandAction>>()
@@ -79,6 +88,36 @@ pub fn translate_restrictions(
 
 #[cfg(test)]
 macro_rules! assert_datalog {
+    (keyword: $keyword:expr, $modifications:expr, $expected:expr) => {{
+        let keyword = $keyword;
+        let modifications: Vec<crate::effects::Modification> = $modifications;
+        let expected: Vec<frogmyr::Rule> = $expected;
+        let event = match expected.first().and_then(|rule| rule.head.terms.first()) {
+            Some(frogmyr::Term::Val(frogmyr::Value::Sym(event))) => *event,
+            other => panic!("the first expected rule must start with an event symbol: {other:?}"),
+        };
+        let mut scope = frogmyr::Scope::new(event);
+        crate::legality::assert_datalog::bind_event_arguments(event, &mut scope);
+        let translated: Vec<frogmyr::Rule> = modifications
+            .iter()
+            .flat_map(|modification| {
+                let crate::effects::Modification::Rule(change) = modification else {
+                    panic!("a keyword modification must be a rule change: {modification:?}");
+                };
+                let keyed = vocabulary::rules::KeywordRuleChange::new(keyword, change.clone());
+                match frogmyr::traits::to_datalog::ToDatalog::to_datalog(&keyed, &mut scope) {
+                    Ok(rules) => scope.canonicalize(rules),
+                    Err(error) => panic!("could not translate {keyed:?}: {error}"),
+                }
+            })
+            .collect();
+        let translated = frogmyr::Scope::new(event).canonicalize(translated);
+        let canonical = frogmyr::Scope::new(event).canonicalize(expected);
+        assert_eq!(
+            translated, canonical,
+            "translated: {translated:#?}\nexpected:  {canonical:#?}"
+        );
+    }};
     ($restrictions:expr, $expected:expr) => {{
         let restrictions = $restrictions;
         let expected: Vec<frogmyr::Rule> = $expected;
@@ -148,6 +187,19 @@ mod tests {
         bind_event_arguments(*events::Sacrifice::ID, &mut scope);
         assert_eq!(scope.arg(events::Sacrifice::PERMANENT.0), Term::Var("C"));
         assert_eq!(scope.arg(events::Sacrifice::CAUSE.0), Term::Var("P"));
+
+        let mut scope = Scope::new(*events::BecomeTarget::ID);
+        bind_event_arguments(*events::BecomeTarget::ID, &mut scope);
+        assert_eq!(scope.arg(events::BecomeTarget::TARGET.0), Term::Var("C"));
+        assert_eq!(
+            scope.arg(events::BecomeTarget::SPELL_OR_ABILITY.0),
+            Term::Var("P")
+        );
+
+        let mut scope = Scope::new(*events::Destroy::ID);
+        bind_event_arguments(*events::Destroy::ID, &mut scope);
+        assert_eq!(scope.arg(events::Destroy::PERMANENT.0), Term::Var("C"));
+        assert_eq!(scope.arg(events::Destroy::CAUSE.0), Term::Var("P"));
 
         let event = *crate::rules::Hooked::<events::OpeningHandAction>::ID;
         let mut scope = Scope::new(event);

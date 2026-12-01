@@ -69,6 +69,25 @@ pub fn translate(
                 vec![subject, term(role)],
             ))
         }
+        rules::Condition::PointsTo(component, rules::ArgRef::ControllerOf(id))
+            if *component == rules::ComponentRef::relation::<cards::Controller>() =>
+        {
+            let controller = Term::Var("W");
+            Some(vec![
+                Literal::Pos(Atom {
+                    rel: datalog::constants::CONTROLLER,
+                    terms: vec![subject, controller],
+                }),
+                Literal::Pos(Atom {
+                    rel: datalog::constants::CONTROLLER,
+                    terms: vec![scope.arg(**id), controller],
+                }),
+            ])
+        }
+        rules::Condition::Is(rules::ArgRef::ControllerOf(id)) => Some(atom(
+            datalog::constants::CONTROLLER,
+            vec![scope.arg(**id), subject],
+        )),
         _ => None,
     }
 }

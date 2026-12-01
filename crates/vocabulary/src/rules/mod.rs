@@ -54,6 +54,15 @@ pub use each::Each;
 mod event_pattern;
 pub use event_pattern::EventPattern;
 
+mod event_rule;
+pub use event_rule::EventRule;
+
+mod forbidden_event_rule;
+pub use forbidden_event_rule::ForbiddenEventRule;
+
+mod keyword_rule_change;
+pub use keyword_rule_change::KeywordRuleChange;
+
 mod happened;
 pub use happened::Happened;
 
