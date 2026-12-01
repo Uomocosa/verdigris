@@ -69,6 +69,9 @@ lint:
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/game
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/ui
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/verdigris-lint
+    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/vocabulary
+    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/frogmyr
+    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/frogmyr-macros
 
 # Regenerate the __methods__ indexes after adding or removing #[atomic_delegates] shells.
 [group('dev')]
