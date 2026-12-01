@@ -10,6 +10,7 @@ pub use crate::rules;
 pub use frogmyr::Scope;
 pub use frogmyr::rules;
 pub use frogmyr::traits::to_datalog::ToDatalog;
+pub use vocabulary::datalog::constants::*;
 pub use vocabulary::rules::forbid;
 pub use vocabulary::rules::traits::event::Event;
 

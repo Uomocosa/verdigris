@@ -8,7 +8,6 @@ pub fn unsupported(condition: &rules::Condition) -> Result<Vec<Literal>, EngineE
     match condition {
         rules::Condition::PointsTo(_, _) => error("Condition::PointsTo"),
         rules::Condition::Is(_) => error("Condition::Is"),
-        rules::Condition::CardType(_) => error("Condition::CardType"),
         rules::Condition::Color(_) => error("Condition::Color"),
         rules::Condition::Subtype(_) => error("Condition::Subtype"),
         rules::Condition::Supertype(_) => error("Condition::Supertype"),
@@ -20,18 +19,13 @@ pub fn unsupported(condition: &rules::Condition) -> Result<Vec<Literal>, EngineE
         rules::Condition::PlayerValue(_, _) => error("Condition::PlayerValue"),
         rules::Condition::Each(_, _) => error("Condition::Each"),
         rules::Condition::AnyPlayer(_, _) => error("Condition::AnyPlayer"),
-        rules::Condition::InZone(_, _) => error("Condition::InZone"),
         rules::Condition::StepIs(_) => error("Condition::StepIs"),
-        rules::Condition::StackEmpty => error("Condition::StackEmpty"),
-        rules::Condition::ActivePlayer(_) => error("Condition::ActivePlayer"),
-        rules::Condition::HasPriority(_) => error("Condition::HasPriority"),
         rules::Condition::ArgAtLeastRemainingToughness(_) => {
             error("Condition::ArgAtLeastRemainingToughness")
         }
         rules::Condition::Count(_, _) => error("Condition::Count"),
         rules::Condition::CausedBy(_) => error("Condition::CausedBy"),
         rules::Condition::Happened(_, _) => error("Condition::Happened"),
-        rules::Condition::LandPlayAvailable(_) => error("Condition::LandPlayAvailable"),
         rules::Condition::True
         | rules::Condition::Has(_)
         | rules::Condition::HasKeyword(_)
@@ -39,7 +33,13 @@ pub fn unsupported(condition: &rules::Condition) -> Result<Vec<Literal>, EngineE
         | rules::Condition::All(_)
         | rules::Condition::Any(_)
         | rules::Condition::Not(_)
-        | rules::Condition::ArgAmount(_, _) => error("Condition::unreachable"),
+        | rules::Condition::ArgAmount(_, _)
+        | rules::Condition::InZone(_, _)
+        | rules::Condition::StackEmpty
+        | rules::Condition::ActivePlayer(_)
+        | rules::Condition::HasPriority(_)
+        | rules::Condition::CardType(_)
+        | rules::Condition::LandPlayAvailable(_) => error("Condition::unreachable"),
     }
 }
 
@@ -47,6 +47,7 @@ pub fn unsupported(condition: &rules::Condition) -> Result<Vec<Literal>, EngineE
 mod tests {
     use frogmyr::EngineError;
 
+    use crate::cards;
     use crate::rules;
 
     use super::unsupported;
@@ -54,9 +55,9 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(
-            unsupported(&rules::Condition::StackEmpty),
+            unsupported(&rules::color(cards::Color::Black)),
             Err(EngineError::Untranslatable {
-                what: "Condition::StackEmpty",
+                what: "Condition::Color",
             })
         );
     }

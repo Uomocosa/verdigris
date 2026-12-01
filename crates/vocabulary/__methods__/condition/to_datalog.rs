@@ -66,9 +66,12 @@ mod tests {
     fn unsupported_conditions_are_explicitly_untranslatable() {
         let mut scope = Scope::new("test/untranslatable");
         assert_eq!(
-            to_datalog(&rules::Condition::StackEmpty, &mut scope),
+            to_datalog(
+                &rules::Condition::Color(crate::cards::Color::Black),
+                &mut scope
+            ),
             Err(EngineError::Untranslatable {
-                what: "Condition::StackEmpty",
+                what: "Condition::Color",
             })
         );
     }

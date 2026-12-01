@@ -11,6 +11,8 @@ use frogmyr::traits::to_datalog::ToDatalog;
 use crate::datalog;
 use crate::rules;
 
+use super::not;
+use super::supported;
 use super::unsupported;
 
 pub fn to_datalog_as(
@@ -25,6 +27,9 @@ pub fn to_datalog_as(
             terms,
         })
     };
+    if let Some(atoms) = supported::translate(condition, scope, subject) {
+        return Ok(atoms);
+    }
     match condition {
         rules::Condition::Has(component) => {
             let Some(symbol) = component.datalog_symbol() else {
@@ -67,31 +72,7 @@ pub fn to_datalog_as(
             }
             Ok(vec![Literal::Pos(head)])
         }
-        rules::Condition::Not(inner) => match inner.as_ref() {
-            rules::Condition::Not(nested) => nested.to_datalog_as(scope, subject),
-            rules::Condition::ArgAmount(arg, comparison) => Ok(vec![Literal::Cmp(
-                scope.arg(**arg),
-                comparison.negated_cmp_op(),
-                Term::Val(Value::Int(comparison.threshold())),
-            )]),
-            rules::Condition::Has(_)
-            | rules::Condition::HasKeyword(_)
-            | rules::Condition::Of(rules::ArgRef::Arg(_), _) => inner
-                .to_datalog_as(scope, subject)?
-                .into_iter()
-                .map(|literal| match literal {
-                    Literal::Pos(atom) => Ok(Literal::Neg(atom)),
-                    Literal::Neg(atom) => Ok(Literal::Pos(atom)),
-                    _ => Err(EngineError::Untranslatable {
-                        what: "Condition::Not",
-                    }),
-                })
-                .collect(),
-            _other => {
-                let child = inner.to_datalog_holds(scope, subject)?;
-                Ok(vec![Literal::Neg(child)])
-            }
-        },
+        rules::Condition::Not(inner) => not::not_to_datalog(inner, scope, subject),
         rules::Condition::True => Ok(Vec::new()),
         rules::Condition::ArgAmount(arg, comparison) => Ok(vec![Literal::Cmp(
             scope.arg(**arg),

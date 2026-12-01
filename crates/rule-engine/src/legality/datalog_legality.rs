@@ -360,22 +360,22 @@ impl DatalogLegality {
     pub(crate) const PLAY_CANDIDATE: Rel = Rel("play_candidate");
     pub(crate) const ATTACK_CANDIDATE: Rel = Rel("attack_candidate");
     pub(crate) const BLOCK_CANDIDATE: Rel = Rel("block_candidate");
-    pub(crate) const CARD_TYPE: Rel = Rel("card_type");
-    pub(crate) const IN_ZONE: Rel = Rel("in_zone");
-    pub(crate) const OWNER: Rel = Rel("owner");
-    pub(crate) const PRIORITY: Rel = Rel("priority");
-    pub(crate) const ACTIVE: Rel = Rel("active");
-    pub(crate) const STEP: Rel = Rel("step");
-    pub(crate) const MAIN_STEP: Rel = Rel("main_step");
+    pub(crate) const CARD_TYPE: Rel = vocabulary::datalog::constants::CARD_TYPE;
+    pub(crate) const IN_ZONE: Rel = vocabulary::datalog::constants::IN_ZONE;
+    pub(crate) const OWNER: Rel = vocabulary::datalog::constants::OWNER;
+    pub(crate) const BLOCKING: Rel = vocabulary::datalog::constants::BLOCKING;
+    pub(crate) const PRIORITY: Rel = vocabulary::datalog::constants::PRIORITY;
+    pub(crate) const ACTIVE: Rel = vocabulary::datalog::constants::ACTIVE;
+    pub(crate) const STEP: Rel = vocabulary::datalog::constants::STEP;
+    pub(crate) const MAIN_STEP: Rel = vocabulary::datalog::constants::MAIN_STEP;
     pub(crate) const ON_STACK: Rel = Rel("on_stack");
-    pub(crate) const STACK_EMPTY: Rel = Rel("stack_empty");
-    pub(crate) const LAND_PLAY_AVAILABLE: Rel = Rel("land_play_available");
-    pub(crate) const WAIVED: Rel = Rel("waived");
+    pub(crate) const STACK_EMPTY: Rel = vocabulary::datalog::constants::STACK_EMPTY;
+    pub(crate) const LAND_PLAY_AVAILABLE: Rel = vocabulary::datalog::constants::LAND_PLAY_AVAILABLE;
+    pub(crate) const WAIVED: Rel = vocabulary::datalog::constants::WAIVED;
     pub(crate) const VIOLATES: Rel = Rel("violates");
     pub(crate) const ADDED: Rel = Rel("added");
     pub(crate) const SOURCE: Rel = Rel("source");
-    pub(crate) const CONTROLLER: Rel = Rel("controller");
-    pub(crate) const BLOCKING: Rel = Rel("blocking");
+    pub(crate) const CONTROLLER: Rel = vocabulary::datalog::constants::CONTROLLER;
     pub(crate) const OPPONENT: Rel = Rel("opponent");
     pub(crate) const HAPPENED: Rel = Rel("happened");
     pub(crate) const WAS: Rel = Rel("was");
@@ -393,7 +393,7 @@ impl DatalogLegality {
     pub(crate) const ON_BATTLEFIELD: &'static str = vocabulary::datalog::constants::ON_BATTLEFIELD;
     pub(crate) const TAPPED: &'static str = vocabulary::datalog::constants::TAPPED;
     pub(crate) const SUMMONING_SICK: &'static str = vocabulary::datalog::constants::SUMMONING_SICK;
-    pub(crate) const LAND: &'static str = "Land";
+    pub(crate) const LAND: &'static str = vocabulary::datalog::constants::LAND;
 }
 
 impl DatalogLegality {
@@ -431,14 +431,7 @@ impl DatalogLegality {
     }
     #[must_use]
     pub(crate) const fn zone_name(zone: zones::Zone) -> &'static str {
-        match zone {
-            zones::Zone::Library => "Library",
-            zones::Zone::Hand => "Hand",
-            zones::Zone::Battlefield => "Battlefield",
-            zones::Zone::Graveyard => "Graveyard",
-            zones::Zone::Exile => "Exile",
-            zones::Zone::Stack => "Stack",
-        }
+        vocabulary::datalog::Symbols::zone(zone)
     }
 }
 

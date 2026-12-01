@@ -28,10 +28,12 @@ pub fn to_datalog(
         terms: vec![event, subject, player],
     }));
     body.extend(condition);
-    body.push(Literal::Neg(Atom {
-        rel: WAIVED,
-        terms: vec![event, subject, player, card],
-    }));
+    if !statement.unwaivable {
+        body.push(Literal::Neg(Atom {
+            rel: WAIVED,
+            terms: vec![event, subject, player, card],
+        }));
+    }
     rules.push(Rule {
         head: Atom {
             rel: VIOLATES,
@@ -85,6 +87,24 @@ mod tests {
                     }),
                 ],
             }])
+        );
+    }
+
+    #[test]
+    fn unwaivable_restrictions_have_no_waiver_literal() {
+        let restriction = rules::RestrictionId::rule("305.3/not-own-turn")
+            .restriction(!rules::card_type(crate::cards::CardType::Land))
+            .unwaivable();
+        let mut scope = Scope::new("305.1/play");
+        let rules = to_datalog(&restriction, &mut scope).unwrap();
+        assert_eq!(rules.len(), 1);
+        assert!(
+            !rules[0].body.iter().any(|literal| matches!(
+                literal,
+                Literal::Neg(atom) if atom.rel == WAIVED
+            )),
+            "an unwaivable restriction cannot be waived: {:?}",
+            rules[0]
         );
     }
 }
