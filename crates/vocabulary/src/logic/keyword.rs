@@ -5,6 +5,11 @@ use atomic_delegate_macros::atomic_delegate;
 
 use crate::logic::keyword_params::KeywordParams;
 
+/// 702.1.
+///
+/// Most abilities describe exactly what they do in the card’s rules text. Some, though, are very
+/// common or would require too much space to define on the card. In these cases, the object lists
+/// only the name of the ability as a “keyword”; sometimes reminder text summarizes the game rule.
 #[derive(Clone)]
 pub struct Keyword {
     pub id: terms::KeywordId,

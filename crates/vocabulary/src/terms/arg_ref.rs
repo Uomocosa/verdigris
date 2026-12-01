@@ -1,6 +1,7 @@
 use crate::events;
 use crate::terms;
 
+/// A reference to an event argument or to a value derived from it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ArgRef {
     Arg(terms::ArgId),
@@ -9,6 +10,7 @@ pub enum ArgRef {
     SourceOf(terms::ArgId),
 }
 
+/// The controller of the spell or ability being written.
 pub const YOU: terms::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controller();
 
 #[rustfmt::skip]

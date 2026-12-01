@@ -5,6 +5,7 @@ use derive_more::Deref;
 
 use crate::events;
 
+/// The objects or players an ability applies to.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
 pub struct Filter(logic::Condition);
 

@@ -2,6 +2,7 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
+/// One player or group of players a condition is asked about.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Subject {
     One(terms::ArgRef),

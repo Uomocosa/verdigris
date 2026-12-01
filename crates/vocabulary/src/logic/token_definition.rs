@@ -3,6 +3,10 @@ use std::hash::{Hash, Hasher};
 
 use derive_more::{Deref, From};
 
+/// 111.1.
+///
+/// Some effects put tokens onto the battlefield. A token is a marker used to represent any
+/// permanent that isn’t represented by a card.
 #[derive(Clone, Copy, Debug, Deref, From)]
 pub struct TokenDefinition(fn() -> logic::CardDefinition);
 

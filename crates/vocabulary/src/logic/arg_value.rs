@@ -2,6 +2,7 @@ use crate::terms;
 use bevy::prelude::Entity;
 use derive_more::From;
 
+/// One value carried in an event's argument list.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, From)]
 pub enum ArgValue {
     Entity(Entity),

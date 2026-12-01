@@ -7,6 +7,7 @@ use atomic_delegate_macros::atomic_delegates;
 
 use crate::events;
 
+/// A replacement effect written 'if ... would ... instead'.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Would<E: logic::event::Event> {
     pub filter: logic::Filter,

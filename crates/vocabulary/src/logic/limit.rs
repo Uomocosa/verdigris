@@ -1,3 +1,4 @@
+/// The maximum number of times an action may happen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Limit {
     At(u32),

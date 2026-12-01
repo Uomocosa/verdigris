@@ -2,6 +2,7 @@ use crate::card_text;
 use crate::logic;
 use derive_more::Deref;
 
+/// The players named by 'each player' in card text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
 pub struct Each(pub logic::Players);
 

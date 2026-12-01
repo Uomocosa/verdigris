@@ -2,6 +2,7 @@ use crate::logic;
 use crate::logic::hook_event::HookEvent;
 use crate::terms;
 
+/// A hook event together with the player it applies to.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Hooked<E: HookEvent> {
     pub hook: E,

@@ -3,6 +3,7 @@ use crate::logic::event_args::EventArgs;
 use crate::terms;
 use bevy::prelude::Entity;
 
+/// A named game event that spell and ability rules can refer to.
 pub trait Event: EventArgs + Clone + Send + Sync + 'static {
     const ID: terms::EventId;
     const HOLDER: terms::ArgRef;

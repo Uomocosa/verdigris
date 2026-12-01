@@ -2,6 +2,7 @@ use crate::logic;
 use crate::logic::{Keyword, TokenDefinition};
 use crate::terms;
 
+/// The kind of thing a card's effect does.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum EffectKind {
     Damage(u32),

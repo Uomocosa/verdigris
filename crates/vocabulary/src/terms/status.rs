@@ -1,6 +1,7 @@
 use crate::terms;
 use bevy::ecs::query::{Has, QueryData};
 
+/// The query filter for a player's result in the game.
 #[derive(QueryData)]
 #[query_data(derive(Clone, Copy))]
 pub struct Status {

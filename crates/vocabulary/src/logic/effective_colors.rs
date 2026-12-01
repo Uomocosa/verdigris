@@ -2,6 +2,7 @@ use crate::terms;
 use bevy::prelude::Component;
 use derive_more::Deref;
 
+/// The colours an object currently has after continuous effects.
 #[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
 pub struct EffectiveColors(Vec<terms::Color>);
 

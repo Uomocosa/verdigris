@@ -2,6 +2,7 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
+/// A numerical property of a player that a card can compare.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PlayerQuantity {
     Life,

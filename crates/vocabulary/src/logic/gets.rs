@@ -1,5 +1,6 @@
 use crate::terms;
 
+/// Builds the effect kind a quantity produces.
 pub trait Gets {
     #[must_use]
     fn kind(self) -> terms::EffectKind;

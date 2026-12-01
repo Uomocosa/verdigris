@@ -1,6 +1,7 @@
 use derive_more::Deref;
 use derive_more::DerefMut;
 
+/// A hasher that can be borrowed through a shared type.
 #[derive(Deref, DerefMut)]
 pub struct HasherProxy<'a>(pub(crate) &'a mut dyn std::hash::Hasher);
 

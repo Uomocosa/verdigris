@@ -1,5 +1,6 @@
 use crate::logic;
 
+/// A pattern describing which past event a condition is about.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum EventPattern {
     Cast {

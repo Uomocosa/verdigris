@@ -4,6 +4,7 @@ use std::hash::Hash;
 
 use crate::terms;
 
+/// The parameters carried by a keyword ability.
 pub trait KeywordParams: Any + Debug + Send + Sync {
     fn as_any(&self) -> &dyn Any;
     fn dyn_eq(&self, other: &dyn KeywordParams) -> bool;

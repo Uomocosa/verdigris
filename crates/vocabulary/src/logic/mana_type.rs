@@ -1,5 +1,6 @@
 use crate::terms;
 
+/// A colour, or colourless, as produced by a mana ability.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ManaType {
     Color(terms::Color),

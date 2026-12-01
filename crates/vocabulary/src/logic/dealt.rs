@@ -1,3 +1,4 @@
+/// Builds the ability that deals a damage filter's damage.
 pub trait Dealt {
     type Builder;
 

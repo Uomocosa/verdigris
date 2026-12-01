@@ -2,6 +2,7 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
+/// One effect of an ability, with its target, subject and duration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Effect {
     pub kind: terms::EffectKind,

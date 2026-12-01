@@ -2,6 +2,7 @@ use crate::logic;
 use crate::terms;
 use derive_more::Deref;
 
+/// The objects a replacement effect watches.
 #[derive(Debug, Clone, PartialEq, Eq, Deref)]
 pub struct If(pub terms::All);
 

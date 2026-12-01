@@ -1,6 +1,7 @@
 use crate::logic;
 use crate::terms;
 
+/// A change to an object's characteristics applied in a layer.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Layered {
     ModifyPT { power: i32, toughness: i32 },

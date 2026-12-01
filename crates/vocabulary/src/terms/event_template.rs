@@ -1,5 +1,6 @@
 use crate::terms::{Amount, ArgRef, CounterId};
 
+/// A game event described by its subject and amount.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum EventTemplate {
     WinGame {

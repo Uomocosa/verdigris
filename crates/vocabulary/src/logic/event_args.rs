@@ -1,6 +1,7 @@
 use crate::logic;
 use crate::terms;
 
+/// The named arguments carried by a game event.
 pub trait EventArgs {
     fn arg(&self, id: terms::ArgId) -> Option<logic::ArgValue>;
     fn args() -> &'static [terms::ArgId];

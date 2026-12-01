@@ -5,6 +5,7 @@ use crate::PLAINS;
 use crate::SWAMP;
 use crate::terms;
 
+/// A basic land subtype a land card can have.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum LandType {
     Plains,

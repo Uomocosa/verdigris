@@ -3,6 +3,7 @@ use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 
+/// Every object or player matching a filter.
 #[derive(Debug, Clone, PartialEq, Eq, Deref)]
 pub struct All(pub logic::Filter);
 

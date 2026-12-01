@@ -1,6 +1,7 @@
 use crate::logic;
 use crate::terms;
 
+/// The players named relatively by card text: you, opponents, or all.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Players {
     You,

@@ -1,6 +1,7 @@
 use crate::logic;
 use crate::terms;
 
+/// A trigger condition with an optional intervening condition.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Trigger {
     pub event: terms::TriggerEvent,

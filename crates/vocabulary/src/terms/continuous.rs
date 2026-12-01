@@ -2,6 +2,7 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
+/// A continuous effect with its filter, modification and duration.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Continuous {
     pub filter: logic::Filter,

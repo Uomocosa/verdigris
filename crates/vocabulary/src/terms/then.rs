@@ -1,5 +1,6 @@
 use crate::terms;
 
+/// The events that follow an effect in card text.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Then {
     Events(Vec<terms::EventTemplate>),

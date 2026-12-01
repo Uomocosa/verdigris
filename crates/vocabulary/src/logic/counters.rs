@@ -5,6 +5,12 @@ use derive_more::Deref;
 
 use crate::terms;
 
+/// 122.1.
+///
+/// A counter is a marker placed on an object or player that modifies its characteristics and/or
+/// interacts with a rule, ability, or effect. Counters are not objects and have no characteristics.
+/// Notably, a counter is not a token, and a token is not a counter. Counters with the same name or
+/// description are interchangeable.
 #[derive(Component, Debug, Clone, Default, PartialEq, Eq, Deref)]
 pub struct Counters(HashMap<terms::CounterId, u32>);
 

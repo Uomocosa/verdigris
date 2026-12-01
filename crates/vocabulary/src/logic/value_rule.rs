@@ -1,6 +1,7 @@
 use crate::logic;
 use crate::terms;
 
+/// Supplies the rule id and default limit for a card-text quantity.
 pub trait ValueRule: 'static {
     const ID: terms::RuleId;
     fn default() -> logic::Limit;

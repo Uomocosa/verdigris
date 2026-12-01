@@ -2,6 +2,7 @@ use crate::logic;
 use crate::terms;
 use derive_more::Deref;
 
+/// The start of a named step, as a trigger condition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
 pub struct BeginningOf(pub logic::Step);
 

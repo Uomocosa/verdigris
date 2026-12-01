@@ -4,6 +4,7 @@ use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 
+/// The name of one slot in an event's argument list.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
 pub struct ArgId(pub &'static str);
 

@@ -1,6 +1,7 @@
 use crate::logic;
 use crate::terms::{ArgRef, Restriction, Then};
 
+/// How a rule changes the event it applies to.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Change {
     AsThough {

@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 
 use bevy::prelude::{Component, Entity};
 
+/// The creatures blocking a creature, stored on the blocked creature.
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub enum BlockedBy {
     One(Entity),

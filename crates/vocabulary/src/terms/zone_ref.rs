@@ -2,6 +2,7 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
+/// A zone together with the player whose zone it is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ZoneRef {
     pub zone: terms::Zone,

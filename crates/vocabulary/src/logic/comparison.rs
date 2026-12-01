@@ -1,3 +1,4 @@
+/// How a quantity is compared with a threshold in a condition.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Comparison {
     OrMore(i32),

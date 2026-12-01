@@ -1,5 +1,9 @@
 use bevy::prelude::Component;
 
+/// 305.2.
+///
+/// A player can normally play one land during their turn; however, continuous effects may increase
+/// this number.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LandsPlayedThisTurn {
     pub count: u8,

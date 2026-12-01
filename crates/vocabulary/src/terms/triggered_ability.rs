@@ -1,6 +1,10 @@
 use crate::logic;
 use crate::terms;
 
+/// 603.1.
+///
+/// Triggered abilities have a trigger condition and an effect. They are written as
+/// “[When/Whenever/At] [trigger condition or event], [effect]. [Instructions (if any).]”
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TriggeredAbility {
     pub event: terms::TriggerEvent,

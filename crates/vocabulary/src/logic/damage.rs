@@ -1,6 +1,11 @@
 use bevy::prelude::Component;
 use derive_more::Deref;
 
+/// 120.1.
+///
+/// Objects can deal damage to battles, creatures, planeswalkers, and players. This is generally
+/// detrimental to the object or player that receives that damage. An object that deals damage is
+/// the source of that damage.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deref)]
 pub struct Damage(pub u32);
 

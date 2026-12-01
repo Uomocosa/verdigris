@@ -2,6 +2,12 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
 
+/// 208.1.
+///
+/// A creature card has two numbers separated by a slash printed in its lower right corner. The
+/// first number is its power (the amount of damage it deals in combat); the second is its toughness
+/// (the amount of damage needed to destroy it). For example, 2/3 means the object has power 2 and
+/// toughness 3. Power and toughness can be modified or set to particular values by effects.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PowerToughness {
     pub power: i32,

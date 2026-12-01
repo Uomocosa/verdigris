@@ -2,6 +2,7 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
+/// A named rule statement with a condition and an optional waiver.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Statement<Id> {
     pub id: Id,

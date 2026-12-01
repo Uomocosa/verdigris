@@ -2,6 +2,7 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
+/// A question asked of game state by an ability or a restriction.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Condition {
     Has(logic::ComponentRef),

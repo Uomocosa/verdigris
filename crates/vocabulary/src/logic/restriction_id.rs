@@ -4,6 +4,7 @@ use std::fmt::Display;
 
 use atomic_delegate_macros::atomic_delegates;
 
+/// Identifies a restriction by card, kind and event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RestrictionId {
     pub card: &'static str,

@@ -5,6 +5,7 @@ use bevy::prelude::{Component, Entity, EntityRef};
 
 type ReadTargets = for<'a> fn(&'a EntityRef<'a>) -> Option<Vec<Entity>>;
 
+/// A reference to an ECS component used by a condition.
 #[derive(Clone, Copy)]
 pub struct ComponentRef {
     pub type_id: TypeId,

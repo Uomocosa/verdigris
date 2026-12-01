@@ -4,6 +4,7 @@ use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Component;
 
+/// A card's printed parts: name, cost, type line, power and toughness, and text box.
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct CardDefinition {
     pub name: terms::CardName,

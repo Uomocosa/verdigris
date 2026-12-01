@@ -3,6 +3,7 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
+/// The player who controls the spell or ability being written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct You;
 

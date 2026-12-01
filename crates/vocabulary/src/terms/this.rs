@@ -3,6 +3,7 @@ use crate::logic;
 use crate::logic::dealt::Dealt;
 use crate::terms;
 
+/// The spell or ability whose text is being written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct This;
 

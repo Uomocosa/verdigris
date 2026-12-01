@@ -2,6 +2,10 @@ use crate::logic;
 use crate::logic::value_rule::ValueRule;
 use crate::terms;
 
+/// 305.2.
+///
+/// A player can normally play one land during their turn; however, continuous effects may increase
+/// this number.
 pub struct LandPlays;
 
 #[rustfmt::skip]

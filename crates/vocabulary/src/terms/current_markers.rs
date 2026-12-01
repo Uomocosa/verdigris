@@ -2,6 +2,7 @@ use crate::logic;
 use crate::terms;
 use bevy::ecs::query::{Has, QueryData};
 
+/// The derived components currently held by an object on the battlefield.
 #[derive(QueryData)]
 #[query_data(derive(Clone, Copy))]
 pub struct CurrentMarkers<'a> {

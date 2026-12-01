@@ -3,6 +3,7 @@ use crate::creature;
 use crate::logic;
 use crate::terms;
 
+/// The objects an effect applies to and how many to choose.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Target {
     pub count: u32,

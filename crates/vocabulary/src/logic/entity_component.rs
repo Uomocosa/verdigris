@@ -1,5 +1,6 @@
 use bevy::prelude::{Component, Entity};
 
+/// A component that points at the entities its game object refers to.
 pub trait EntityComponent: Component {
     fn targets(&self) -> Vec<Entity>;
 }

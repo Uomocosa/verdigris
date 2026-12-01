@@ -1,6 +1,10 @@
 use crate::logic;
 use crate::terms;
 
+/// 604.1.
+///
+/// Static abilities do something all the time rather than being activated or triggered. They are
+/// written as statements, and they’re simply true.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StaticAbility {
     Keyword(logic::Keyword),

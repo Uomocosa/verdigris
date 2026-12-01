@@ -3,6 +3,9 @@ use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::From;
 
+/// 113.3.
+///
+/// There are four general categories of abilities:
 #[derive(Debug, Clone, PartialEq, Eq, From)]
 pub enum Ability {
     Spell(logic::Effect),
