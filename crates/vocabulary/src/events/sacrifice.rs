@@ -1,8 +1,7 @@
-use crate::card_text;
-
 use crate::logic;
 use crate::logic::event::Event;
 use crate::terms;
+use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::{Entity, Message};
 use verdigris_event_derive::EventArgs;
 
@@ -28,12 +27,8 @@ impl Event for Sacrifice {
     const ID: terms::EventId = terms::EventId("701.21a/sacrifice");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PERMANENT);
 
-    fn restrictions() -> Vec<terms::Restriction> {
-        vec![
-            NOT_A_PERMANENT
-                .restriction(card_text::has::<terms::OnBattlefield>().of(Self::PERMANENT)),
-        ]
-    }
+    #[atomic_delegate(Sacrifice, Event)]
+    fn restrictions() -> Vec<terms::Restriction> {}
 }
 
 #[cfg(test)]

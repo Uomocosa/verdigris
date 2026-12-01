@@ -1,8 +1,8 @@
-use crate::logic::ManaType;
-use crate::terms::ActivationCost;
+use crate::logic;
+use crate::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ActivatedAbility {
-    pub cost: ActivationCost,
-    pub produces: ManaType,
+    pub cost: terms::ActivationCost,
+    pub produces: logic::ManaType,
 }

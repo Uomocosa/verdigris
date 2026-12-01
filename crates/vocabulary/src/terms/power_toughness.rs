@@ -1,4 +1,4 @@
-use crate::logic::Gets;
+use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
 
@@ -8,7 +8,7 @@ pub struct PowerToughness {
     pub toughness: i32,
 }
 
-impl Gets for PowerToughness {
+impl logic::Gets for PowerToughness {
     #[atomic_delegate(PowerToughness, Gets)]
     fn kind(self) -> terms::EffectKind {}
 }

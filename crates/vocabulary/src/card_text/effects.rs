@@ -1,5 +1,4 @@
 use crate::logic;
-use crate::logic::Gets;
 use crate::terms;
 
 #[must_use]
@@ -69,7 +68,7 @@ pub const fn lose_life(amount: u32) -> logic::Effect {
 }
 
 #[must_use]
-pub fn get(got: impl Gets) -> logic::Effect {
+pub fn get(got: impl logic::Gets) -> logic::Effect {
     logic::Effect {
         kind: got.kind(),
         follow_ups: [None, None, None, None],

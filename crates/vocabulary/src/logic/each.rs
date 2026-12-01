@@ -1,6 +1,5 @@
 use crate::card_text;
 use crate::logic;
-use crate::logic::Gets;
 use derive_more::Deref;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
@@ -21,7 +20,7 @@ impl Each {
     #[must_use]
     pub fn win_the_game(self) -> logic::Effect { self.do_(card_text::win_the_game()) }
     #[must_use]
-    pub fn get(self, got: impl Gets) -> logic::Effect { self.do_(card_text::get(got)) }
+    pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
 }
 
 impl Each {

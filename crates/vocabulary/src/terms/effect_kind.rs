@@ -1,7 +1,6 @@
 use crate::logic;
 use crate::logic::{Keyword, TokenDefinition};
 use crate::terms;
-use crate::terms::CounterAmount;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum EffectKind {
@@ -17,7 +16,7 @@ pub enum EffectKind {
     Draw(u32),
     Mill(u32),
     LoseLife(u32),
-    Poison(CounterAmount),
+    Poison(terms::CounterAmount),
     GainLife(u32),
     SetLifeTotal(u32),
     Discard(u32),

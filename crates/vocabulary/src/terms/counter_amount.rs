@@ -1,4 +1,4 @@
-use crate::logic::Gets;
+use crate::logic;
 use crate::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -8,7 +8,7 @@ pub struct CounterAmount {
 }
 
 #[rustfmt::skip]
-impl Gets for CounterAmount {
+impl logic::Gets for CounterAmount {
     fn kind(self) -> terms::EffectKind { terms::EffectKind::Poison(self) }
 }
 

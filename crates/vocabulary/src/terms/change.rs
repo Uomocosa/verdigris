@@ -1,4 +1,4 @@
-use crate::logic::Condition;
+use crate::logic;
 use crate::terms::{ArgRef, Restriction, Then};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -8,7 +8,7 @@ pub enum Change {
     },
     Allow {
         holder: ArgRef,
-        when: Condition,
+        when: logic::Condition,
     },
     Restrict {
         holder: ArgRef,
@@ -16,10 +16,10 @@ pub enum Change {
     },
     Must,
     Skip {
-        when: Condition,
+        when: logic::Condition,
     },
     Perform {
-        when: Condition,
+        when: logic::Condition,
     },
     Set(u32),
     Increase(u32),
@@ -27,12 +27,12 @@ pub enum Change {
     NoMaximum,
     Instead {
         holder: ArgRef,
-        when: Condition,
+        when: logic::Condition,
         then: Then,
     },
     Hook {
         holder: ArgRef,
-        when: Condition,
+        when: logic::Condition,
         then: Then,
     },
 }

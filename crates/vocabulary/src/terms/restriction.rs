@@ -1,4 +1,4 @@
-use crate::logic::RestrictionId;
-use crate::terms::Statement;
+use crate::logic;
+use crate::terms;
 
-pub type Restriction = Statement<RestrictionId>;
+pub type Restriction = terms::Statement<logic::RestrictionId>;

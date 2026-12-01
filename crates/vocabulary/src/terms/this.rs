@@ -1,6 +1,5 @@
 use crate::card_text;
 use crate::logic;
-use crate::logic::Gets;
 use crate::logic::dealt::Dealt;
 use crate::terms;
 
@@ -37,7 +36,7 @@ impl This {
     #[must_use]
     pub fn deals<D: Dealt>(self, dealt: D) -> D::Builder { dealt.build() }
     #[must_use]
-    pub fn get(self, got: impl Gets) -> logic::Effect { card_text::get(got).to(self) }
+    pub fn get(self, got: impl logic::Gets) -> logic::Effect { card_text::get(got).to(self) }
     #[must_use]
     pub fn gain(self, kw: logic::Keyword) -> logic::Effect { card_text::gain(kw).to(self) }
 }

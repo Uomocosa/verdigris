@@ -1,7 +1,6 @@
 use crate::card_text;
 use crate::creature;
 use crate::logic;
-use crate::logic::Gets;
 use crate::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -38,7 +37,7 @@ impl Target {
     #[must_use]
     pub fn takes_an_extra_turn(self) -> logic::Effect { self.do_(card_text::takes_an_extra_turn()) }
     #[must_use]
-    pub fn get(self, got: impl Gets) -> logic::Effect { self.do_(card_text::get(got)) }
+    pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
     #[must_use]
     pub fn gain(self, kw: logic::Keyword) -> logic::Effect { self.do_(card_text::gain(kw)) }
     #[must_use]

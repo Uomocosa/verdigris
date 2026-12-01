@@ -1,8 +1,8 @@
-use crate::logic::RestrictionId;
+use crate::logic;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Why {
-    Restriction(RestrictionId),
+    Restriction(logic::RestrictionId),
     NotMatching,
     NotPerformable,
     NotYours,

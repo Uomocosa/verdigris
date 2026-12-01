@@ -1,7 +1,6 @@
-use crate::terms::EventTemplate;
-use crate::terms::Then;
+use crate::terms;
 
 #[must_use]
-pub const fn may(then: EventTemplate) -> Then {
-    Then::May(then)
+pub const fn may(then: terms::EventTemplate) -> terms::Then {
+    terms::Then::May(then)
 }

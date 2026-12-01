@@ -1,7 +1,7 @@
 use crate::card_text;
 use crate::logic;
-use crate::logic::Gets;
 use crate::terms;
+use atomic_delegate_macros::atomic_delegates;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct You;
@@ -19,15 +19,17 @@ impl You {
     #[must_use]
     pub fn mill(self, count: u32) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]
-    pub const fn win_the_game(self) -> terms::EventTemplate {
-        terms::EventTemplate::WinGame { who: terms::arg_ref::YOU }
-    }
-    #[must_use]
     pub const fn gains_life(self) -> terms::TriggerEvent {
         terms::TriggerEvent::GainLife(logic::Players::You)
     }
     #[must_use]
-    pub fn get(self, got: impl Gets) -> logic::Effect { self.do_(card_text::get(got)) }
+    pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
+}
+
+#[atomic_delegates]
+impl You {
+    #[must_use]
+    pub fn win_the_game(self) -> terms::EventTemplate {}
 }
 
 impl You {
