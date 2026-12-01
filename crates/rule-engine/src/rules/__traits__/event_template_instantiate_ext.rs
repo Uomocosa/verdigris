@@ -1,7 +1,7 @@
 use bevy::prelude::Entity;
 
 use crate::{actions, events, players, rules};
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 pub trait EventTemplateInstantiateExt {
     fn instantiate<E: Event>(&self, event: &E, answers: &rules::Rules) -> rules::AnyEvent;
@@ -123,7 +123,7 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() {

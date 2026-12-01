@@ -1,21 +1,25 @@
 use crate::HAND;
+use crate::card_text;
 use crate::events;
-use crate::rules;
+use crate::logic;
+use crate::terms;
 
-pub fn hook_event_restrictions() -> Vec<rules::Restriction> {
+pub fn hook_event_restrictions() -> Vec<terms::Restriction> {
     vec![
         events::opening_hand_action::FROM_OPENING_HAND.restriction(
-            rules::in_zone(HAND, rules::Hooked::<events::OpeningHandAction>::PLAYER)
-                .of(rules::Hooked::<events::OpeningHandAction>::CARD),
+            card_text::in_zone(HAND, logic::Hooked::<events::OpeningHandAction>::PLAYER)
+                .of(logic::Hooked::<events::OpeningHandAction>::CARD),
         ),
     ]
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::logic;
+
     use crate::HAND;
     use crate::events;
-    use crate::rules;
 
     use super::hook_event_restrictions;
 
@@ -29,8 +33,8 @@ mod tests {
         );
         assert_eq!(
             restrictions[0].condition,
-            rules::in_zone(HAND, rules::Hooked::<events::OpeningHandAction>::PLAYER,)
-                .of(rules::Hooked::<events::OpeningHandAction>::CARD)
+            card_text::in_zone(HAND, logic::Hooked::<events::OpeningHandAction>::PLAYER,)
+                .of(logic::Hooked::<events::OpeningHandAction>::CARD)
         );
     }
 }

@@ -71,12 +71,12 @@ impl EventArgsExpansion {
         let consts = self.fields.iter().map(|(field, _)| {
             let upper = Self::const_name(field);
             let text = field.to_string();
-            quote!(pub const #upper: crate::rules::ArgId = crate::rules::ArgId(#text);)
+            quote!(pub const #upper: crate::terms::ArgId = crate::terms::ArgId(#text);)
         });
         let uppers = self.fields.iter().map(|(field, _)| Self::const_name(field));
         let reads = self.fields.iter().map(|(field, _)| {
             let text = field.to_string();
-            quote!(#text => Some(crate::rules::ArgValue::from(self.#field.clone())))
+            quote!(#text => Some(crate::logic::ArgValue::from(self.#field.clone())))
         });
         let mut kinds = Vec::with_capacity(self.fields.len());
         let mut bindings = Vec::with_capacity(self.fields.len());
@@ -90,7 +90,7 @@ impl EventArgsExpansion {
         }
         let from_args = self.all_arg.then(|| {
             quote!(
-                fn from_args(values: &[crate::rules::ArgValue]) -> Option<Self> {
+                fn from_args(values: &[crate::logic::ArgValue]) -> Option<Self> {
                     let [#(#bindings,)*] = values else { return None };
                     Some(Self { #(#builds,)* })
                 }
@@ -100,17 +100,17 @@ impl EventArgsExpansion {
             impl #name {
                 #(#consts)*
             }
-            impl crate::rules::traits::event_args::EventArgs for #name {
-                fn arg(&self, id: crate::rules::ArgId) -> Option<crate::rules::ArgValue> {
+            impl crate::logic::event_args::EventArgs for #name {
+                fn arg(&self, id: crate::terms::ArgId) -> Option<crate::logic::ArgValue> {
                     match *id {
                         #(#reads,)*
                         _ => None,
                     }
                 }
-                fn args() -> &'static [crate::rules::ArgId] {
+                fn args() -> &'static [crate::terms::ArgId] {
                     &[#(Self::#uppers,)*]
                 }
-                fn kinds() -> &'static [crate::rules::ArgKind] {
+                fn kinds() -> &'static [crate::terms::ArgKind] {
                     &[#(#kinds,)*]
                 }
                 #from_args
@@ -130,23 +130,23 @@ impl EventArgsExpansion {
         };
         match last.ident.to_string().as_str() {
             "Entity" => Ok((
-                quote!(crate::rules::ArgKind::Entity),
+                quote!(crate::terms::ArgKind::Entity),
                 quote!(#value.entity()?),
             )),
             "CardId" => Ok((
-                quote!(crate::rules::ArgKind::Entity),
+                quote!(crate::terms::ArgKind::Entity),
                 quote!(#ty(#value.entity()?)),
             )),
             "PlayerId" => Ok((
-                quote!(crate::rules::ArgKind::Player),
+                quote!(crate::terms::ArgKind::Player),
                 quote!(#value.player()?),
             )),
             "u32" => Ok((
-                quote!(crate::rules::ArgKind::Amount),
+                quote!(crate::terms::ArgKind::Amount),
                 quote!(#value.amount()?),
             )),
             "EventId" => Ok((
-                quote!(crate::rules::ArgKind::Event),
+                quote!(crate::terms::ArgKind::Event),
                 quote!(#value.event()?),
             )),
             "Vec" => {
@@ -164,7 +164,7 @@ impl EventArgsExpansion {
                     return Err(syn::Error::new_spanned(ty, "unsupported #[arg] type"));
                 }
                 Ok((
-                    quote!(crate::rules::ArgKind::Entities),
+                    quote!(crate::terms::ArgKind::Entities),
                     quote!(#value.entities()?),
                 ))
             }

@@ -1,9 +1,9 @@
 use crate::logic;
-use crate::rules;
 use crate::terms;
 
-pub const YOU: rules::You = rules::You;
-pub const OPPONENT: rules::Players = rules::Players::Opponents;
+pub const YOU: logic::You = logic::You;
+pub const OPPONENT: logic::Players = logic::Players::Opponents;
+pub const PLAYER: logic::Players = logic::Players::All;
 
 pub const HAND: terms::Zone = terms::Zone::Hand;
 pub const BATTLEFIELD: terms::Zone = terms::Zone::Battlefield;
@@ -26,19 +26,19 @@ pub const END: logic::Step = logic::Step::End;
 pub const CLEANUP: logic::Step = logic::Step::Cleanup;
 
 /// The source of “it” in printed text such as “it gets +2/+0”: the ability's own source.
-pub const THIS: rules::This = rules::This;
+pub const THIS: terms::This = terms::This;
 
-pub const LOSES_LIFE: rules::ResultId = rules::ResultId("120.3a/loses-life");
-pub const DAMAGE_MARKED: rules::ResultId = rules::ResultId("120.3e/damage-marked");
+pub const LOSES_LIFE: terms::ResultId = terms::ResultId("120.3a/loses-life");
+pub const DAMAGE_MARKED: terms::ResultId = terms::ResultId("120.3e/damage-marked");
 
 pub const PLUS_ONE_PLUS_ONE: terms::CounterId = terms::CounterId("122.1a/plus-one-plus-one");
 pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus-one-minus-one");
 pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
 
-pub const FIRST_COMBAT_DAMAGE_STEP: rules::DefinitionId = rules::DefinitionId("510.4/first-step");
-pub const ASSIGNS_AGAIN: rules::DefinitionId = rules::DefinitionId("510.4/assigns-again");
+pub const FIRST_COMBAT_DAMAGE_STEP: terms::DefinitionId = terms::DefinitionId("510.4/first-step");
+pub const ASSIGNS_AGAIN: terms::DefinitionId = terms::DefinitionId("510.4/assigns-again");
 
-pub const RESOLUTION_CAUSE: rules::EventId = rules::EventId("608.2/resolve");
+pub const RESOLUTION_CAUSE: terms::EventId = terms::EventId("608.2/resolve");
 
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");

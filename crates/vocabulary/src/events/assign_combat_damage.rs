@@ -1,11 +1,11 @@
+use crate::logic;
+use crate::logic::event::Event;
+use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
-use crate::rules;
-use crate::rules::traits::event::Event;
-
-pub const ONLY_BLOCKERS: rules::RestrictionId = rules::RestrictionId::rule("510.1c/only-blockers");
+pub const ONLY_BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("510.1c/only-blockers");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct AssignCombatDamage {
@@ -18,22 +18,22 @@ pub struct AssignCombatDamage {
 }
 
 impl Event for AssignCombatDamage {
-    const ID: rules::EventId = rules::EventId("510.1c/assign-combat-damage");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::SOURCE);
+    const ID: terms::EventId = terms::EventId("510.1c/assign-combat-damage");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::SOURCE);
 
     #[atomic_delegate(AssignCombatDamage, Event)]
-    fn restrictions() -> Vec<rules::Restriction> {}
+    fn restrictions() -> Vec<terms::Restriction> {}
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
     use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
 
-    use crate::rules;
-    use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
-
-    use crate::rules::traits::event_args::EventArgs;
 
     use super::AssignCombatDamage;
 
@@ -48,26 +48,26 @@ mod tests {
         };
         assert_eq!(
             event.arg(AssignCombatDamage::TARGET),
-            Some(rules::ArgValue::Entity(target))
+            Some(logic::ArgValue::Entity(target))
         );
         assert_eq!(
             event.arg(AssignCombatDamage::SOURCE),
-            Some(rules::ArgValue::Entity(source))
+            Some(logic::ArgValue::Entity(source))
         );
         assert_eq!(
             AssignCombatDamage::ID,
-            rules::EventId("510.1c/assign-combat-damage")
+            terms::EventId("510.1c/assign-combat-damage")
         );
         assert_eq!(
             AssignCombatDamage::HOLDER,
-            rules::ArgRef::Arg(AssignCombatDamage::SOURCE)
+            terms::ArgRef::Arg(AssignCombatDamage::SOURCE)
         );
         let restrictions = AssignCombatDamage::restrictions();
         assert_eq!(restrictions.len(), 1);
         assert_eq!(restrictions[0].id, super::ONLY_BLOCKERS);
         assert_eq!(
             restrictions[0].condition,
-            rules::points_to::<logic::Blocking>(AssignCombatDamage::SOURCE)
+            card_text::points_to::<logic::Blocking>(AssignCombatDamage::SOURCE)
                 .of(AssignCombatDamage::TARGET)
         );
         assert_eq!(

@@ -1,7 +1,7 @@
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
-pub const fn if_(event: terms::TriggerEvent, condition: rules::Condition) -> terms::Trigger {
+pub const fn if_(event: terms::TriggerEvent, condition: logic::Condition) -> terms::Trigger {
     terms::Trigger {
         event,
         intervening_if: Some(condition),
@@ -10,11 +10,11 @@ pub const fn if_(event: terms::TriggerEvent, condition: rules::Condition) -> ter
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
     use crate::terms;
 
     use crate::UPKEEP;
     use crate::YOU;
-    use crate::rules;
 
     use super::if_;
 
@@ -23,11 +23,11 @@ mod tests {
         assert_eq!(
             if_(
                 terms::TriggerEvent::BeginningOfStep(UPKEEP, YOU.into()),
-                rules::life().of(YOU).is(rules::Value(40).or_more())
+                card_text::life().of(YOU).is(terms::Value(40).or_more())
             ),
             terms::Trigger {
                 event: terms::TriggerEvent::BeginningOfStep(UPKEEP, YOU.into()),
-                intervening_if: Some(rules::life().of(YOU).is(rules::Value(40).or_more())),
+                intervening_if: Some(card_text::life().of(YOU).is(terms::Value(40).or_more())),
             }
         );
     }

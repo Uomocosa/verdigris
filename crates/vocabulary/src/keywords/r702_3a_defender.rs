@@ -1,5 +1,5 @@
 use crate::events;
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 /// 702.3a
@@ -11,24 +11,24 @@ pub fn r702_3a_defender() -> terms::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.3/defender");
-pub const CANT_ATTACK: rules::RestrictionId = rules::RestrictionId::rule("702.3b/defender");
+pub const CANT_ATTACK: logic::RestrictionId = logic::RestrictionId::rule("702.3b/defender");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::event::<events::Attack>(),
-        change: rules::Change::Restrict {
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::event::<events::Attack>(),
+        change: terms::Change::Restrict {
             holder: events::Attack::ATTACKER.into(),
-            restriction: CANT_ATTACK.restriction(!rules::Condition::True),
+            restriction: CANT_ATTACK.restriction(!logic::Condition::True),
         },
     })]
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
     use crate::terms;
 
     use crate::events;
-    use crate::rules;
 
     #[test]
     fn test_usage() {
@@ -39,11 +39,11 @@ mod tests {
         );
         assert_eq!(
             super::abilities(&super::r702_3a_defender()),
-            vec![terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::Attack>(),
-                change: rules::Change::Restrict {
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::Attack>(),
+                change: terms::Change::Restrict {
                     holder: events::Attack::ATTACKER.into(),
-                    restriction: super::CANT_ATTACK.restriction(!rules::Condition::True,),
+                    restriction: super::CANT_ATTACK.restriction(!logic::Condition::True,),
                 },
             })]
         );

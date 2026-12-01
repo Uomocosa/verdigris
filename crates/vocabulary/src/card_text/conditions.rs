@@ -1,0 +1,193 @@
+use crate::logic;
+use crate::logic::entity_component::EntityComponent;
+use crate::terms;
+use bevy::prelude::Component;
+
+#[must_use]
+pub fn has<C: Component>() -> logic::Condition {
+    logic::Condition::Has(terms::ComponentRef::of::<C>())
+}
+
+#[must_use]
+pub const fn has_keyword(id: terms::KeywordId) -> logic::Condition {
+    logic::Condition::HasKeyword(id)
+}
+
+#[must_use]
+pub const fn card_type(card: terms::CardType) -> logic::Condition {
+    logic::Condition::CardType(card)
+}
+
+#[must_use]
+pub const fn color(color: terms::Color) -> logic::Condition {
+    logic::Condition::Color(color)
+}
+
+#[must_use]
+pub const fn subtype(subtype: terms::SubtypeId) -> logic::Condition {
+    logic::Condition::Subtype(subtype)
+}
+
+#[must_use]
+pub const fn supertype(supertype: terms::Supertype) -> logic::Condition {
+    logic::Condition::Supertype(supertype)
+}
+
+#[must_use]
+pub const fn always() -> logic::Condition {
+    logic::Condition::True
+}
+
+#[must_use]
+pub fn never() -> logic::Condition {
+    !logic::Condition::True
+}
+
+#[must_use]
+pub const fn spell() -> logic::Condition {
+    logic::Condition::Spell
+}
+
+#[must_use]
+pub fn controlled_by(players: impl Into<logic::Players>) -> logic::Condition {
+    logic::Condition::ControlledBy(players.into())
+}
+
+pub fn owned_by(players: impl Into<logic::Players>) -> logic::Condition {
+    logic::Condition::OwnedBy(players.into())
+}
+
+#[must_use]
+pub const fn enchanted() -> logic::Condition {
+    logic::Condition::Enchanted
+}
+
+#[must_use]
+pub const fn power() -> terms::Characteristic {
+    terms::Characteristic::Power
+}
+
+#[must_use]
+pub const fn toughness() -> terms::Characteristic {
+    terms::Characteristic::Toughness
+}
+
+#[must_use]
+pub const fn exactly(threshold: i32) -> logic::Comparison {
+    logic::Comparison::Exactly(threshold)
+}
+
+#[must_use]
+pub const fn greater_than(threshold: i32) -> logic::Comparison {
+    logic::Comparison::GreaterThan(threshold)
+}
+
+#[must_use]
+pub const fn less_than(threshold: i32) -> logic::Comparison {
+    logic::Comparison::LessThan(threshold)
+}
+
+#[must_use]
+pub fn points_to<C: EntityComponent>(role: impl Into<terms::ArgRef>) -> logic::Condition {
+    logic::Condition::PointsTo(terms::ComponentRef::relation::<C>(), role.into())
+}
+
+#[must_use]
+pub fn is(role: impl Into<terms::ArgRef>) -> logic::Condition {
+    logic::Condition::Is(role.into())
+}
+
+#[must_use]
+pub fn in_zone(zone: terms::Zone, role: impl Into<terms::ArgRef>) -> logic::Condition {
+    logic::Condition::InZone(zone, role.into())
+}
+
+#[must_use]
+pub const fn step_is(step: logic::Step) -> logic::Condition {
+    logic::Condition::StepIs(step)
+}
+
+#[must_use]
+pub fn main_phase() -> logic::Condition {
+    logic::Condition::Any(vec![
+        logic::Condition::StepIs(logic::Step::PrecombatMain),
+        logic::Condition::StepIs(logic::Step::PostcombatMain),
+    ])
+}
+
+#[must_use]
+pub const fn stack_empty() -> logic::Condition {
+    logic::Condition::StackEmpty
+}
+
+#[must_use]
+pub const fn life() -> terms::PlayerQuantity {
+    terms::PlayerQuantity::Life
+}
+
+#[must_use]
+pub const fn counters(kind: terms::CounterId) -> terms::PlayerQuantity {
+    terms::PlayerQuantity::Counters(kind)
+}
+
+#[must_use]
+pub const fn damage(amount: u32) -> terms::rule_damage::Damage {
+    terms::rule_damage::Damage(amount)
+}
+
+#[must_use]
+pub const fn cards_in_hand() -> terms::PlayerQuantity {
+    terms::PlayerQuantity::CardsInHand
+}
+
+#[must_use]
+pub const fn cards_in_library() -> terms::PlayerQuantity {
+    terms::PlayerQuantity::CardsInLibrary
+}
+
+#[must_use]
+pub fn active_player(role: impl Into<terms::ArgRef>) -> logic::Condition {
+    logic::Condition::ActivePlayer(role.into())
+}
+
+#[must_use]
+pub fn has_priority(role: impl Into<terms::ArgRef>) -> logic::Condition {
+    logic::Condition::HasPriority(role.into())
+}
+
+#[must_use]
+pub fn land_play_available(who: impl Into<terms::ArgRef>) -> logic::Condition {
+    logic::Condition::LandPlayAvailable(who.into())
+}
+
+#[must_use]
+pub const fn count(id: terms::ArgId) -> terms::Count {
+    terms::Count(id)
+}
+
+#[must_use]
+pub const fn happened(pattern: logic::EventPattern) -> terms::Happened {
+    terms::Happened(pattern)
+}
+
+#[must_use]
+pub fn cast_by(players: impl Into<logic::Players>) -> logic::EventPattern {
+    logic::EventPattern::Cast {
+        caster: players.into(),
+    }
+}
+
+#[must_use]
+pub fn each(players: impl Into<logic::Players>) -> logic::Each {
+    logic::Each(players.into())
+}
+
+#[must_use]
+pub fn an(players: impl Into<logic::Players>) -> terms::An {
+    terms::An(players.into())
+}
+
+#[must_use]
+pub fn a(players: impl Into<logic::Players>) -> terms::An {
+    terms::An(players.into())
+}

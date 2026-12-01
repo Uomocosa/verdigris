@@ -1,6 +1,6 @@
+use vocabulary::PLAYER;
 use vocabulary::THIS;
 use vocabulary::card_text;
-use vocabulary::rules;
 use vocabulary::terms;
 use winnow::ModalResult;
 use winnow::Parser;
@@ -11,7 +11,7 @@ pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> 
     alt((
         literal("another creature enters").map(|_| vec![card_text::another_creature().enters()]),
         literal("~ deals combat damage to a player")
-            .map(|_| vec![THIS.deals(rules::COMBAT_DAMAGE).to(rules::a(rules::PLAYER))]),
+            .map(|_| vec![THIS.deals(terms::COMBAT_DAMAGE).to(card_text::a(PLAYER))]),
         literal("~ dies").map(|_| vec![THIS.dies()]),
         literal("~ attacks").map(|_| vec![THIS.attacks()]),
         literal("~ blocks or becomes blocked").map(|_| vec![THIS.blocks(), THIS.becomes_blocked()]),
@@ -23,12 +23,11 @@ pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> 
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::PLAYER;
     use vocabulary::card_text;
-
     use vocabulary::terms;
 
     use vocabulary::THIS;
-    use vocabulary::rules;
 
     use super::trigger_event;
 
@@ -41,7 +40,7 @@ mod tests {
         let parsed = trigger_event(&mut input).expect("combat damage parses");
         assert_eq!(
             parsed,
-            [THIS.deals(rules::COMBAT_DAMAGE).to(rules::a(rules::PLAYER))]
+            [THIS.deals(terms::COMBAT_DAMAGE).to(card_text::a(PLAYER))]
         );
         assert_eq!(
             card_text::another_creature().enters(),

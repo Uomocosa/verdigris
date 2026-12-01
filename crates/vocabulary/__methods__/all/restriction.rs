@@ -1,21 +1,21 @@
-use crate::rules;
-use crate::rules::traits::event::Event;
+use crate::logic;
+use crate::logic::event::Event;
 use crate::terms;
 
 pub fn restriction<E: Event>(
     all: &terms::All,
-    holder: impl Into<rules::ArgRef>,
-    requirement: rules::Condition,
+    holder: impl Into<terms::ArgRef>,
+    requirement: logic::Condition,
 ) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<E>(),
-            change: rules::Change::Restrict {
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<E>(),
+            change: terms::Change::Restrict {
                 holder: holder.into(),
-                restriction: rules::RestrictionId {
-                    card: rules::RestrictionId::UNSET,
+                restriction: logic::RestrictionId {
+                    card: logic::RestrictionId::UNSET,
                     kind: "restriction",
                     event: E::ID,
                 }
@@ -27,14 +27,14 @@ pub fn restriction<E: Event>(
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
     use crate::terms;
 
     use crate::card_text;
 
     use crate::creature;
     use crate::events;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
 
     use super::restriction;
 
@@ -43,21 +43,21 @@ mod tests {
         let ability = restriction::<events::Attack>(
             &card_text::all(creature()),
             events::Attack::ATTACKER,
-            rules::Condition::True,
+            logic::Condition::True,
         );
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,
-            terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::Attack>(),
-                change: rules::Change::Restrict {
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::Attack>(),
+                change: terms::Change::Restrict {
                     holder: events::Attack::ATTACKER.into(),
-                    restriction: rules::RestrictionId {
-                        card: rules::RestrictionId::UNSET,
+                    restriction: logic::RestrictionId {
+                        card: logic::RestrictionId::UNSET,
                         kind: "restriction",
                         event: events::Attack::ID,
                     }
-                    .restriction(rules::Condition::True),
+                    .restriction(logic::Condition::True),
                 },
             })
         );

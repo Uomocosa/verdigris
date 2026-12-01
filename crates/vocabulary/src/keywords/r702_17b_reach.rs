@@ -1,6 +1,5 @@
 use crate::events;
 use crate::keywords;
-use crate::rules;
 use crate::terms;
 
 /// 702.17b
@@ -19,9 +18,9 @@ pub fn r702_17b_reach() -> terms::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.17/reach");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::Restriction(keywords::flying::BLOCKERS),
-        change: rules::Change::AsThough {
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::Restriction(keywords::flying::BLOCKERS),
+        change: terms::Change::AsThough {
             holder: events::DeclareBlocker::BLOCKER.into(),
         },
     })]
@@ -33,7 +32,6 @@ mod tests {
 
     use crate::events;
     use crate::keywords;
-    use crate::rules;
 
     #[test]
     fn test_usage() {
@@ -44,9 +42,9 @@ mod tests {
         );
         assert_eq!(
             super::abilities(&super::r702_17b_reach()),
-            vec![terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::Restriction(keywords::flying::BLOCKERS),
-                change: rules::Change::AsThough {
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::Restriction(keywords::flying::BLOCKERS),
+                change: terms::Change::AsThough {
                     holder: events::DeclareBlocker::BLOCKER.into(),
                 },
             })]

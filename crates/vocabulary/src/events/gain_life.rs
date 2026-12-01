@@ -1,8 +1,6 @@
+use crate::logic::event::Event;
 use crate::terms;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct GainLife {
@@ -13,19 +11,18 @@ pub struct GainLife {
 }
 
 impl Event for GainLife {
-    const ID: rules::EventId = rules::EventId("119.3/gain-life");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PLAYER);
+    const ID: terms::EventId = terms::EventId("119.3/gain-life");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PLAYER);
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use crate::rules;
-    use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
-
-    use crate::rules::traits::event_args::EventArgs;
 
     use super::GainLife;
 
@@ -35,14 +32,14 @@ mod tests {
         let event = GainLife { player, amount: 2 };
         assert_eq!(
             event.arg(GainLife::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
         assert_eq!(
             event.arg(GainLife::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
-        assert_eq!(GainLife::ID, rules::EventId("119.3/gain-life"));
-        assert_eq!(GainLife::HOLDER, rules::ArgRef::Arg(GainLife::PLAYER));
+        assert_eq!(GainLife::ID, terms::EventId("119.3/gain-life"));
+        assert_eq!(GainLife::HOLDER, terms::ArgRef::Arg(GainLife::PLAYER));
         assert_eq!(GainLife::restrictions(), Vec::new());
         assert_eq!(GainLife::args(), &[GainLife::PLAYER, GainLife::AMOUNT,]);
     }

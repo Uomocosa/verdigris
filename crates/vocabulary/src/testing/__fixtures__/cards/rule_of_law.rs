@@ -3,7 +3,6 @@ use crate::card;
 use crate::card_text;
 use crate::cost;
 use crate::events;
-use crate::rules;
 use crate::terms;
 use crate::testing;
 
@@ -14,8 +13,8 @@ pub const RULE_OF_LAW: testing::ReferenceCard = testing::ReferenceCard {
             terms::CardDefinition::from_enchantment("Rule of Law", cost![2, W]);
             card_text::all(PLAYER).restriction::<events::Cast>(
                 events::Cast::CASTER,
-                !rules::happened(
-                    rules::cast_by(PLAYER).count().is(rules::Value(2).or_more()),
+                !card_text::happened(
+                    card_text::cast_by(PLAYER).count().is(terms::Value(2).or_more()),
                 )
                 .this_turn(),
             ),

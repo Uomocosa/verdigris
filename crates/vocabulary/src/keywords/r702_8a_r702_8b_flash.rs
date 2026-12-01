@@ -1,5 +1,4 @@
 use crate::events;
-use crate::rules;
 use crate::terms;
 
 /// 702.8a
@@ -18,9 +17,9 @@ pub fn r702_8a_r702_8b_flash() -> terms::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.8/flash");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::Restriction(events::cast::TIMING),
-        change: rules::Change::AsThough {
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::Restriction(events::cast::TIMING),
+        change: terms::Change::AsThough {
             holder: events::Cast::SPELL.into(),
         },
     })]
@@ -31,7 +30,6 @@ mod tests {
     use crate::terms;
 
     use crate::events;
-    use crate::rules;
 
     #[test]
     fn test_usage() {
@@ -42,9 +40,9 @@ mod tests {
         );
         assert_eq!(
             super::abilities(&super::r702_8a_r702_8b_flash()),
-            vec![terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::Restriction(events::cast::TIMING),
-                change: rules::Change::AsThough {
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::Restriction(events::cast::TIMING),
+                change: terms::Change::AsThough {
                     holder: events::Cast::SPELL.into(),
                 },
             })]

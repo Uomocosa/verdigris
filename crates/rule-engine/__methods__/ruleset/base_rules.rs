@@ -4,7 +4,7 @@ use frogmyr::Program;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::legality;
 
@@ -50,7 +50,7 @@ pub fn base_rules<E: Event>() -> Vec<Rule> {
 #[cfg(test)]
 mod tests {
     use crate::events;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::base_rules;
 

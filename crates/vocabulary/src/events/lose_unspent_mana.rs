@@ -1,8 +1,6 @@
+use crate::logic::event::Event;
 use crate::terms;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct LoseUnspentMana {
@@ -12,19 +10,18 @@ pub struct LoseUnspentMana {
 
 #[rustfmt::skip]
 impl Event for LoseUnspentMana {
-    const ID: rules::EventId = rules::EventId("106.4/lose-unspent-mana");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PLAYER);
+    const ID: terms::EventId = terms::EventId("106.4/lose-unspent-mana");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PLAYER);
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use crate::rules;
-    use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
-
-    use crate::rules::traits::event_args::EventArgs;
 
     use super::LoseUnspentMana;
 
@@ -34,19 +31,19 @@ mod tests {
         let event = LoseUnspentMana { player };
         assert_eq!(
             event.arg(LoseUnspentMana::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
         assert_eq!(
             event.arg(LoseUnspentMana::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
         assert_eq!(
             LoseUnspentMana::ID,
-            rules::EventId("106.4/lose-unspent-mana")
+            terms::EventId("106.4/lose-unspent-mana")
         );
         assert_eq!(
             LoseUnspentMana::HOLDER,
-            rules::ArgRef::Arg(LoseUnspentMana::PLAYER)
+            terms::ArgRef::Arg(LoseUnspentMana::PLAYER)
         );
         assert_eq!(LoseUnspentMana::restrictions(), Vec::new());
         assert_eq!(LoseUnspentMana::args(), &[LoseUnspentMana::PLAYER]);

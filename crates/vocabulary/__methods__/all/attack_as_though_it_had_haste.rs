@@ -1,14 +1,13 @@
 use crate::events;
-use crate::rules;
 use crate::terms;
 
 pub fn attack_as_though_it_had_haste(all: &terms::All) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::Restriction(events::attack::SUMMONING_SICK),
-            change: rules::Change::AsThough {
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::Restriction(events::attack::SUMMONING_SICK),
+            change: terms::Change::AsThough {
                 holder: events::Attack::ATTACKER.into(),
             },
         }),
@@ -23,7 +22,6 @@ mod tests {
 
     use crate::creature;
     use crate::events;
-    use crate::rules;
 
     use super::attack_as_though_it_had_haste;
 
@@ -33,9 +31,9 @@ mod tests {
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,
-            terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::Restriction(events::attack::SUMMONING_SICK),
-                change: rules::Change::AsThough {
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::Restriction(events::attack::SUMMONING_SICK),
+                change: terms::Change::AsThough {
                     holder: events::Attack::ATTACKER.into(),
                 },
             })

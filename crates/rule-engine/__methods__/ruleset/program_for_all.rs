@@ -2,7 +2,7 @@ use frogmyr::Program;
 
 use crate::events;
 use crate::legality;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 pub fn program_for_all(ruleset: &legality::Ruleset) -> Option<Program> {
     let mut rules = Vec::new();

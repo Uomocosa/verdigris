@@ -1,5 +1,6 @@
+use crate::card_text;
 use crate::events;
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 /// 702.28a
@@ -20,27 +21,27 @@ pub fn r702_28a_r702_28b_r702_28c_shadow() -> terms::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.28/shadow");
-pub const CANT_BE_BLOCKED_WITHOUT_SHADOW: rules::RestrictionId =
-    rules::RestrictionId::rule("702.28b/blockers");
-pub const CANT_BLOCK_WITHOUT_SHADOW: rules::RestrictionId =
-    rules::RestrictionId::rule("702.28b/attackers");
+pub const CANT_BE_BLOCKED_WITHOUT_SHADOW: logic::RestrictionId =
+    logic::RestrictionId::rule("702.28b/blockers");
+pub const CANT_BLOCK_WITHOUT_SHADOW: logic::RestrictionId =
+    logic::RestrictionId::rule("702.28b/attackers");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
     vec![
-        terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<events::DeclareBlocker>(),
-            change: rules::Change::Restrict {
+        terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<events::DeclareBlocker>(),
+            change: terms::Change::Restrict {
                 holder: events::DeclareBlocker::ATTACKER.into(),
                 restriction: CANT_BE_BLOCKED_WITHOUT_SHADOW
-                    .restriction(rules::has_keyword(ID).of(events::DeclareBlocker::BLOCKER)),
+                    .restriction(card_text::has_keyword(ID).of(events::DeclareBlocker::BLOCKER)),
             },
         }),
-        terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<events::DeclareBlocker>(),
-            change: rules::Change::Restrict {
+        terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<events::DeclareBlocker>(),
+            change: terms::Change::Restrict {
                 holder: events::DeclareBlocker::BLOCKER.into(),
                 restriction: CANT_BLOCK_WITHOUT_SHADOW
-                    .restriction(rules::has_keyword(ID).of(events::DeclareBlocker::ATTACKER)),
+                    .restriction(card_text::has_keyword(ID).of(events::DeclareBlocker::ATTACKER)),
             },
         }),
     ]
@@ -48,10 +49,10 @@ fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
     use crate::terms;
 
     use crate::events;
-    use crate::rules;
 
     #[test]
     fn test_usage() {
@@ -63,21 +64,21 @@ mod tests {
         assert_eq!(
             super::abilities(&super::r702_28a_r702_28b_r702_28c_shadow()),
             vec![
-                terms::Modification::Rule(rules::RuleChange {
-                    target: rules::Target::event::<events::DeclareBlocker>(),
-                    change: rules::Change::Restrict {
+                terms::Modification::Rule(terms::RuleChange {
+                    target: terms::Target::event::<events::DeclareBlocker>(),
+                    change: terms::Change::Restrict {
                         holder: events::DeclareBlocker::ATTACKER.into(),
                         restriction: super::CANT_BE_BLOCKED_WITHOUT_SHADOW.restriction(
-                            rules::has_keyword(super::ID).of(events::DeclareBlocker::BLOCKER),
+                            card_text::has_keyword(super::ID).of(events::DeclareBlocker::BLOCKER),
                         ),
                     },
                 }),
-                terms::Modification::Rule(rules::RuleChange {
-                    target: rules::Target::event::<events::DeclareBlocker>(),
-                    change: rules::Change::Restrict {
+                terms::Modification::Rule(terms::RuleChange {
+                    target: terms::Target::event::<events::DeclareBlocker>(),
+                    change: terms::Change::Restrict {
                         holder: events::DeclareBlocker::BLOCKER.into(),
                         restriction: super::CANT_BLOCK_WITHOUT_SHADOW.restriction(
-                            rules::has_keyword(super::ID).of(events::DeclareBlocker::ATTACKER),
+                            card_text::has_keyword(super::ID).of(events::DeclareBlocker::ATTACKER),
                         ),
                     },
                 }),

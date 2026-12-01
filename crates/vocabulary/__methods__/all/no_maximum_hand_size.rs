@@ -1,26 +1,24 @@
-use crate::rules;
 use crate::terms;
 
 pub fn no_maximum_hand_size(all: &terms::All) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::value::<rules::MaximumHandSize>(),
-            change: rules::Change::NoMaximum,
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::value::<terms::MaximumHandSize>(),
+            change: terms::Change::NoMaximum,
         }),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::logic;
+    use crate::PLAYER;
     use crate::terms;
 
-    use crate::card_text;
+    use crate::logic;
 
-    use crate::rules;
-    use crate::rules::PLAYER;
+    use crate::card_text;
 
     use super::no_maximum_hand_size;
 
@@ -33,9 +31,9 @@ mod tests {
         );
         assert_eq!(
             ability.modification,
-            terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::value::<rules::MaximumHandSize>(),
-                change: rules::Change::NoMaximum,
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::value::<terms::MaximumHandSize>(),
+                change: terms::Change::NoMaximum,
             })
         );
     }

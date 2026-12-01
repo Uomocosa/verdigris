@@ -1,8 +1,7 @@
+use crate::logic::event::Event;
+use crate::terms;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct EnterTheBattlefield {
@@ -11,17 +10,18 @@ pub struct EnterTheBattlefield {
 }
 
 impl Event for EnterTheBattlefield {
-    const ID: rules::EventId = rules::EventId("110.1/enter-the-battlefield");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PERMANENT);
+    const ID: terms::EventId = terms::EventId("110.1/enter-the-battlefield");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PERMANENT);
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-    use bevy::prelude::Entity;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
 
-    use crate::rules::traits::event_args::EventArgs;
+    use bevy::prelude::Entity;
 
     use super::EnterTheBattlefield;
 
@@ -31,15 +31,15 @@ mod tests {
         let event = EnterTheBattlefield { permanent };
         assert_eq!(
             event.arg(EnterTheBattlefield::PERMANENT),
-            Some(rules::ArgValue::Entity(permanent))
+            Some(logic::ArgValue::Entity(permanent))
         );
         assert_eq!(
             EnterTheBattlefield::ID,
-            rules::EventId("110.1/enter-the-battlefield")
+            terms::EventId("110.1/enter-the-battlefield")
         );
         assert_eq!(
             EnterTheBattlefield::HOLDER,
-            rules::ArgRef::Arg(EnterTheBattlefield::PERMANENT)
+            terms::ArgRef::Arg(EnterTheBattlefield::PERMANENT)
         );
         assert_eq!(EnterTheBattlefield::restrictions(), Vec::new());
         assert_eq!(

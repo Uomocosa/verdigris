@@ -1,5 +1,5 @@
+use crate::card_text;
 use crate::events;
-use crate::rules;
 use crate::terms;
 
 /// 702.19b
@@ -27,11 +27,11 @@ pub fn r702_19b_r702_19d_trample() -> terms::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.19/trample");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::Restriction(events::assign_combat_damage::ONLY_BLOCKERS),
-        change: rules::Change::Allow {
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::Restriction(events::assign_combat_damage::ONLY_BLOCKERS),
+        change: terms::Change::Allow {
             holder: events::AssignCombatDamage::SOURCE.into(),
-            when: rules::has::<terms::Player>().of(events::AssignCombatDamage::TARGET),
+            when: card_text::has::<terms::Player>().of(events::AssignCombatDamage::TARGET),
         },
     })]
 }

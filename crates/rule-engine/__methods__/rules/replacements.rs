@@ -4,7 +4,7 @@ use crate::BATTLEFIELD;
 use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
 use crate::effects;
 use crate::rules;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 pub fn replacements<E: Event>(
     answers: &rules::Rules,

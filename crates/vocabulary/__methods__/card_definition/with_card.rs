@@ -1,8 +1,6 @@
 use crate::terms;
 use std::collections::HashSet;
 
-use crate::rules;
-
 pub fn with_card(definition: terms::CardDefinition, module: &'static str) -> terms::CardDefinition {
     let card = module.rsplit("::").next().map_or(module, |card| card);
     let mut definition = definition;
@@ -12,8 +10,8 @@ pub fn with_card(definition: terms::CardDefinition, module: &'static str) -> ter
     let mut stamped = HashSet::new();
     for ability in &definition.text {
         if let terms::Ability::Static(terms::StaticAbility::Continuous(continuous)) = ability
-            && let terms::Modification::Rule(rules::RuleChange {
-                change: rules::Change::Restrict { restriction, .. },
+            && let terms::Modification::Rule(terms::RuleChange {
+                change: terms::Change::Restrict { restriction, .. },
                 ..
             }) = &continuous.modification
             && restriction.id.card == card
@@ -31,16 +29,16 @@ pub fn with_card(definition: terms::CardDefinition, module: &'static str) -> ter
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text::cards;
     use crate::logic;
+    use crate::logic::event::Event;
     use crate::terms;
+
+    use crate::card_text::cards;
 
     use crate::card_text;
 
     use crate::creature;
     use crate::events;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
 
     use super::with_card;
 
@@ -64,15 +62,15 @@ mod tests {
                 ),
                 terms::Ability::from(
                     card_text::all(creature())
-                        .restriction::<events::Draw>(events::Draw::PLAYER, rules::Condition::True),
+                        .restriction::<events::Draw>(events::Draw::PLAYER, logic::Condition::True),
                 ),
             ]),
             "some::test_module",
         );
         let mut stamped = definition.continuous_abilities().filter_map(|continuous| {
             match &continuous.modification {
-                terms::Modification::Rule(rules::RuleChange {
-                    change: rules::Change::Restrict { restriction, .. },
+                terms::Modification::Rule(terms::RuleChange {
+                    change: terms::Change::Restrict { restriction, .. },
                     ..
                 }) => Some(restriction.id),
                 _ => None,
@@ -80,7 +78,7 @@ mod tests {
         });
         assert_eq!(
             stamped.next(),
-            Some(rules::RestrictionId {
+            Some(logic::RestrictionId {
                 card: "test_module",
                 kind: "cant",
                 event: events::Draw::ID,
@@ -88,7 +86,7 @@ mod tests {
         );
         assert_eq!(
             stamped.next(),
-            Some(rules::RestrictionId {
+            Some(logic::RestrictionId {
                 card: "test_module",
                 kind: "restriction",
                 event: events::Draw::ID,

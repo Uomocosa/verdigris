@@ -3,8 +3,6 @@ use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 
-use crate::rules;
-
 #[derive(Debug, Clone, PartialEq, Eq, Deref)]
 pub struct All(pub logic::Filter);
 
@@ -38,9 +36,9 @@ impl All {
     pub fn cant_lose_the_game(&self) -> terms::Continuous {}
 
     #[must_use]
-    pub fn cant<E: rules::traits::event::Event>(
+    pub fn cant<E: logic::event::Event>(
         &self,
-        holder: impl Into<rules::ArgRef>,
+        holder: impl Into<terms::ArgRef>,
     ) -> terms::Continuous {
     }
 
@@ -56,36 +54,36 @@ impl All {
     #[must_use]
     pub fn as_though(
         &self,
-        restriction: rules::RestrictionId,
-        holder: impl Into<rules::ArgRef>,
+        restriction: logic::RestrictionId,
+        holder: impl Into<terms::ArgRef>,
     ) -> terms::Continuous {
     }
 
     #[must_use]
     pub fn allow(
         &self,
-        restriction: rules::RestrictionId,
-        alternative: rules::Condition,
-        holder: impl Into<rules::ArgRef>,
+        restriction: logic::RestrictionId,
+        alternative: logic::Condition,
+        holder: impl Into<terms::ArgRef>,
     ) -> terms::Continuous {
     }
 
     #[must_use]
-    pub fn restriction<E: rules::traits::event::Event>(
+    pub fn restriction<E: logic::event::Event>(
         &self,
-        holder: impl Into<rules::ArgRef>,
-        requirement: rules::Condition,
+        holder: impl Into<terms::ArgRef>,
+        requirement: logic::Condition,
     ) -> terms::Continuous {
     }
 
     #[must_use]
-    pub fn requirement<E: rules::traits::event::Event>(&self) -> terms::Continuous {}
+    pub fn requirement<E: logic::event::Event>(&self) -> terms::Continuous {}
 
     #[must_use]
-    pub fn skip<E: rules::traits::event::Event>(&self) -> terms::Continuous {}
+    pub fn skip<E: logic::event::Event>(&self) -> terms::Continuous {}
 
     #[must_use]
-    pub fn perform<E: rules::traits::event::Event>(&self) -> terms::Continuous {}
+    pub fn perform<E: logic::event::Event>(&self) -> terms::Continuous {}
 
     #[must_use]
     pub fn play_lands_from(&self, zone: terms::Zone) -> terms::Continuous {}
@@ -105,13 +103,11 @@ impl All {
 
 #[cfg(test)]
 mod tests {
-    use crate::terms;
-
     use crate::logic;
 
-    use crate::card_text;
+    use crate::terms;
 
-    use crate::rules;
+    use crate::card_text;
 
     #[test]
     fn test_usage() {
@@ -130,7 +126,7 @@ mod tests {
                 terms::KeywordId("test/other"),
                 |_| Vec::new(),
             ))
-            .as_long_as(rules::Condition::True);
-        assert_eq!(conditional.as_long_as, Some(rules::Condition::True));
+            .as_long_as(logic::Condition::True);
+        assert_eq!(conditional.as_long_as, Some(logic::Condition::True));
     }
 }

@@ -1,7 +1,7 @@
 use crate::DAMAGE_MARKED;
 use crate::MINUS_ONE_MINUS_ONE;
 use crate::events;
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 /// 702.80a
@@ -29,15 +29,15 @@ pub fn r702_80a_r702_80b_wither() -> terms::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.80/wither");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::Result(DAMAGE_MARKED),
-        change: rules::Change::Instead {
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::Result(DAMAGE_MARKED),
+        change: terms::Change::Instead {
             holder: events::DealDamage::SOURCE.into(),
-            when: rules::Condition::True,
-            then: rules::Then::Events(vec![rules::EventTemplate::PutCounters {
+            when: logic::Condition::True,
+            then: terms::Then::Events(vec![terms::EventTemplate::PutCounters {
                 who: events::DealDamage::RECIPIENT.into(),
                 kind: MINUS_ONE_MINUS_ONE,
-                amount: rules::Amount::FromArg(events::DealDamage::AMOUNT),
+                amount: terms::Amount::FromArg(events::DealDamage::AMOUNT),
             }]),
         },
     })]

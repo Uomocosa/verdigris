@@ -1,7 +1,7 @@
-use crate::rules;
+use crate::terms;
 
-pub fn lose_life(arg_id: rules::ArgId, amount: impl Into<rules::Amount>) -> rules::EventTemplate {
-    rules::EventTemplate::LoseLife {
+pub fn lose_life(arg_id: terms::ArgId, amount: impl Into<terms::Amount>) -> terms::EventTemplate {
+    terms::EventTemplate::LoseLife {
         who: arg_id.into(),
         amount: amount.into(),
     }
@@ -9,25 +9,25 @@ pub fn lose_life(arg_id: rules::ArgId, amount: impl Into<rules::Amount>) -> rule
 
 #[cfg(test)]
 mod tests {
-    use crate::rules;
+    use crate::terms;
 
     use super::lose_life;
 
     #[test]
     fn test_usage() {
-        let id = rules::ArgId("player");
+        let id = terms::ArgId("player");
         assert_eq!(
             lose_life(id, 2u32),
-            rules::EventTemplate::LoseLife {
+            terms::EventTemplate::LoseLife {
                 who: id.into(),
-                amount: rules::Amount::Fixed(2),
+                amount: terms::Amount::Fixed(2),
             }
         );
         assert_eq!(
             lose_life(id, id),
-            rules::EventTemplate::LoseLife {
+            terms::EventTemplate::LoseLife {
                 who: id.into(),
-                amount: rules::Amount::FromArg(id),
+                amount: terms::Amount::FromArg(id),
             }
         );
     }

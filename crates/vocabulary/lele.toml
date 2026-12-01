@@ -19,6 +19,10 @@ folders = ["src"]
 cannot_use = ["bevy::render", "bevy::ui", "bevy::window", "std::time", "rand", "std::fs"]
 require = "honest"
 [[flat_dir]]
+path = "src/terms"
+reason = "One term per file, companions inline."
+
+[[flat_dir]]
 path = "src/events"
 reason = "Holds only game event types, one file per event; event bodies stay in the crate-root __methods__/."
 

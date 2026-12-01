@@ -4,7 +4,7 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::Message;
 use derive_more::Deref;
 
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 #[derive(Message, Clone, Debug, Deref)]
 pub struct Attempt<E>(pub E);
@@ -26,7 +26,7 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::events;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::Attempt;
 

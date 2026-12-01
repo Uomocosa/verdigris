@@ -4,7 +4,7 @@ use crate::May;
 use crate::actions;
 use crate::players;
 use crate::rules;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 pub fn show_may<E: Event>(
     mut asks: MessageReader<May<E>>,

@@ -37,13 +37,12 @@ impl Ability {
 
 #[cfg(test)]
 mod tests {
+    use crate::PLAYER;
     use crate::terms;
 
     use crate::card_text;
 
     use crate::events;
-    use crate::rules;
-    use crate::rules::PLAYER;
 
     use super::Ability;
 
@@ -55,8 +54,8 @@ mod tests {
         let terms::Ability::Static(terms::StaticAbility::Continuous(continuous)) = stamped else {
             panic!("with_card keeps a continuous ability");
         };
-        let terms::Modification::Rule(rules::RuleChange {
-            change: rules::Change::Restrict { restriction, .. },
+        let terms::Modification::Rule(terms::RuleChange {
+            change: terms::Change::Restrict { restriction, .. },
             ..
         }) = &continuous.modification
         else {

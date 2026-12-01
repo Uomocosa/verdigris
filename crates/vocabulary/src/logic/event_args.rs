@@ -1,0 +1,72 @@
+use crate::logic;
+use crate::terms;
+
+pub trait EventArgs {
+    fn arg(&self, id: terms::ArgId) -> Option<logic::ArgValue>;
+    fn args() -> &'static [terms::ArgId];
+    #[must_use]
+    fn kinds() -> &'static [terms::ArgKind] {
+        &[]
+    }
+    #[must_use]
+    fn from_args(values: &[logic::ArgValue]) -> Option<Self>
+    where
+        Self: Sized,
+    {
+        let _ = values;
+        None
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
+    use bevy::prelude::Entity;
+
+    use crate::events;
+
+    #[test]
+    fn test_usage() {
+        let blocker = events::DeclareBlocker {
+            blocker: Entity::from_raw_u32(1).unwrap(),
+            attacker: Entity::PLACEHOLDER,
+        };
+        assert_eq!(
+            blocker.arg(events::DeclareBlocker::BLOCKER),
+            Some(logic::ArgValue::Entity(blocker.blocker))
+        );
+        assert_eq!(
+            events::DeclareBlocker::args(),
+            &[
+                events::DeclareBlocker::BLOCKER,
+                events::DeclareBlocker::ATTACKER,
+            ]
+        );
+        let spell = Entity::from_raw_u32(1).unwrap();
+        let caster = terms::PlayerId(Entity::from_raw_u32(2).unwrap());
+        assert_eq!(
+            events::Cast::kinds(),
+            &[terms::ArgKind::Entity, terms::ArgKind::Player]
+        );
+        assert_eq!(
+            events::Cast::from_args(&[
+                logic::ArgValue::Entity(spell),
+                logic::ArgValue::Player(caster),
+            ]),
+            Some(events::Cast { spell, caster })
+        );
+        assert_eq!(
+            events::Cast::from_args(&[logic::ArgValue::Entity(spell)]),
+            None
+        );
+        assert_eq!(
+            events::Cast::from_args(
+                &[logic::ArgValue::Amount(1), logic::ArgValue::Player(caster),]
+            ),
+            None
+        );
+    }
+}

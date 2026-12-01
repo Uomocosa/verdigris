@@ -25,7 +25,7 @@ mod tests {
     use crate::events;
     use crate::legality::Candidate;
     use crate::players;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::values;
 

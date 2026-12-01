@@ -1,0 +1,17 @@
+pub trait Dealt {
+    type Builder;
+
+    #[must_use]
+    fn build(self) -> Self::Builder;
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::logic::dealt::Dealt;
+    use crate::terms;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(terms::COMBAT_DAMAGE.build(), terms::DealsDamage::from(true));
+    }
+}

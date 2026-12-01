@@ -4,7 +4,7 @@ use frogmyr::Literal;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::legality;
 
@@ -98,7 +98,7 @@ mod tests {
 
     use super::card_restriction_rules;
     use crate::testing;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() {

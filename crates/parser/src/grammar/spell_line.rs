@@ -95,12 +95,11 @@ impl SpellLine {
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::PLAYER;
+    use vocabulary::card_text;
     use vocabulary::terms;
 
-    use vocabulary::card_text;
-
     use vocabulary::POISON;
-    use vocabulary::rules;
 
     use crate::grammar;
 
@@ -126,7 +125,9 @@ mod tests {
                 "Lightning Bolt",
                 "Lightning Bolt deals 3 damage to any target."
             ),
-            rules::This.deals(rules::damage(3)).to(card_text::target(1, card_text::any_target()))
+            terms::This
+                .deals(card_text::damage(3))
+                .to(card_text::target(1, card_text::any_target()))
         );
         assert_eq!(
             parsed("Murder", "Destroy target creature."),
@@ -168,25 +169,25 @@ mod tests {
         assert_eq!(parsed("Divination", "Draw two cards."), card_text::draw(2));
         assert_eq!(
             parsed("Mind Rot", "Target player discards two cards."),
-            card_text::target(1, rules::PLAYER).discard(2)
+            card_text::target(1, PLAYER).discard(2)
         );
         assert_eq!(
             parsed("Tome Scour", "Target player mills five cards."),
-            card_text::target(1, rules::PLAYER).mill(5)
+            card_text::target(1, PLAYER).mill(5)
         );
         assert_eq!(
             parsed(
                 "Sign in Blood",
                 "Target player draws two cards and loses 2 life."
             ),
-            card_text::target(1, rules::PLAYER).do_(card_text::draw(2) & card_text::lose_life(2))
+            card_text::target(1, PLAYER).do_(card_text::draw(2) & card_text::lose_life(2))
         );
         assert_eq!(
             parsed(
                 "Caress of Phyrexia",
                 "Target player draws three cards, loses 3 life, and gets three poison counters."
             ),
-            card_text::target(1, rules::PLAYER).do_(
+            card_text::target(1, PLAYER).do_(
                 card_text::draw(3)
                     & card_text::lose_life(3)
                     & card_text::get(terms::CounterAmount {

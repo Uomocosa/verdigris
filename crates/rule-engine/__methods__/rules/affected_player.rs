@@ -1,6 +1,6 @@
 use crate::players;
 use crate::rules;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<players::PlayerId> {
     let arg = match event.affected().into_iter().next() {

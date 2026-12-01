@@ -1,5 +1,4 @@
 use crate::logic;
-use crate::rules;
 use crate::terms;
 
 /// A creature is a permanent of the creature card type on the battlefield.
@@ -67,12 +66,12 @@ pub fn instant_spell() -> logic::Filter {
 }
 
 #[must_use]
-pub fn controlled_by(players: impl Into<rules::Players>) -> logic::Filter {
+pub fn controlled_by(players: impl Into<logic::Players>) -> logic::Filter {
     logic::Filter::controlled_by(players)
 }
 
 #[must_use]
-pub fn owned_by(players: impl Into<rules::Players>) -> logic::Filter {
+pub fn owned_by(players: impl Into<logic::Players>) -> logic::Filter {
     logic::Filter::owned_by(players)
 }
 
@@ -92,7 +91,7 @@ pub fn attacking() -> logic::Filter {
 }
 
 #[must_use]
-pub fn blocking_or_blocked_by(who: impl Into<rules::ArgRef>) -> logic::Filter {
+pub fn blocking_or_blocked_by(who: impl Into<terms::ArgRef>) -> logic::Filter {
     logic::Filter::blocking_or_blocked_by(who)
 }
 

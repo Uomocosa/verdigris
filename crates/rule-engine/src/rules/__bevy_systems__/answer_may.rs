@@ -4,7 +4,7 @@ use crate::Resolve;
 use crate::actions;
 use crate::rules;
 use crate::rules::traits::event_template_instantiate_ext::EventTemplateInstantiateExt;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 pub fn answer_may<E: Event>(
     mut answered: MessageReader<actions::Answered>,

@@ -2,7 +2,6 @@ use crate::card;
 use crate::card_text;
 use crate::cost;
 use crate::events;
-use crate::rules;
 use crate::terms;
 use crate::testing;
 
@@ -12,13 +11,13 @@ pub const THOUGHT_REFLECTION: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             terms::CardDefinition::from_enchantment("Thought Reflection", cost![4, U, U]);
             card_text::if_you().would::<events::Draw>().instead(vec![
-                rules::EventTemplate::Draw {
+                terms::EventTemplate::Draw {
                     who: events::Draw::PLAYER.into(),
-                    amount: rules::Amount::FromArg(events::Draw::AMOUNT),
+                    amount: terms::Amount::FromArg(events::Draw::AMOUNT),
                 },
-                rules::EventTemplate::Draw {
+                terms::EventTemplate::Draw {
                     who: events::Draw::PLAYER.into(),
-                    amount: rules::Amount::FromArg(events::Draw::AMOUNT),
+                    amount: terms::Amount::FromArg(events::Draw::AMOUNT),
                 },
             ]),
         }

@@ -1,5 +1,4 @@
 use crate::logic;
-use crate::rules;
 use crate::terms;
 use crate::terms::{CounterAmount, Keyword, TokenDefinition};
 
@@ -34,7 +33,7 @@ pub enum EffectKind {
     WinTheGame,
     DestroyAll(logic::Filter),
     Conditional {
-        when: rules::Condition,
+        when: logic::Condition,
         then: Box<Self>,
         otherwise: Box<Self>,
     },

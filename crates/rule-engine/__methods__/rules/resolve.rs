@@ -2,7 +2,7 @@ use crate::cards;
 use crate::players;
 use crate::rules;
 use crate::stack;
-use vocabulary::rules::traits::event_args::EventArgs;
+use vocabulary::logic::event_args::EventArgs;
 
 pub fn resolve<E: EventArgs>(
     answers: &rules::Rules,

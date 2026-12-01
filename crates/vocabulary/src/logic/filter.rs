@@ -1,21 +1,21 @@
+use crate::card_text;
 use crate::logic;
 use crate::terms;
 use derive_more::Deref;
 
 use crate::events;
-use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
-pub struct Filter(rules::Condition);
+pub struct Filter(logic::Condition);
 
 #[rustfmt::skip]
-impl From<rules::Players> for Filter {
-    fn from(players: rules::Players) -> Self { Self::player() & Self::controlled_by(players) }
+impl From<logic::Players> for Filter {
+    fn from(players: logic::Players) -> Self { Self::player() & Self::controlled_by(players) }
 }
 
 #[rustfmt::skip]
-impl From<rules::You> for Filter {
-    fn from(you: rules::You) -> Self { Self::from(rules::Players::from(you)) }
+impl From<logic::You> for Filter {
+    fn from(you: logic::You) -> Self { Self::from(logic::Players::from(you)) }
 }
 
 #[rustfmt::skip]
@@ -31,90 +31,93 @@ impl From<&terms::EnchantFilter> for Filter {
 impl Filter {
     #[must_use]
     pub const fn card_type(card: terms::CardType) -> Self {
-        Self(rules::card_type(card))
+        Self(card_text::card_type(card))
     }
 
     #[must_use]
     pub const fn color(color: terms::Color) -> Self {
-        Self(rules::color(color))
+        Self(card_text::color(color))
     }
 
     #[must_use]
     pub const fn subtype(subtype: terms::SubtypeId) -> Self {
-        Self(rules::subtype(subtype))
+        Self(card_text::subtype(subtype))
     }
 
     #[must_use]
     pub const fn supertype(supertype: terms::Supertype) -> Self {
-        Self(rules::supertype(supertype))
+        Self(card_text::supertype(supertype))
     }
 
     #[must_use]
     pub fn permanent() -> Self {
-        Self(rules::has::<terms::OnBattlefield>())
+        Self(card_text::has::<terms::OnBattlefield>())
     }
 
     #[must_use]
     pub const fn spell() -> Self {
-        Self(rules::spell())
+        Self(card_text::conditions::spell())
     }
 
     #[must_use]
     pub fn player() -> Self {
-        Self(rules::has::<terms::Player>())
+        Self(card_text::has::<terms::Player>())
     }
 
     #[must_use]
     pub fn source() -> Self {
-        Self(rules::is(rules::ArgRef::SourceOf(
+        Self(card_text::is(terms::ArgRef::SourceOf(
             events::AbilityContext::SPELL_OR_ABILITY,
         )))
     }
 
     #[must_use]
     pub const fn enchanted() -> Self {
-        Self(rules::enchanted())
+        Self(card_text::enchanted())
     }
 
     #[must_use]
-    pub fn controlled_by(players: impl Into<rules::Players>) -> Self {
-        Self(rules::controlled_by(players))
+    pub fn controlled_by(players: impl Into<logic::Players>) -> Self {
+        Self(card_text::conditions::controlled_by(players))
     }
 
     #[must_use]
-    pub fn owned_by(players: impl Into<rules::Players>) -> Self {
-        Self(rules::owned_by(players))
+    pub fn owned_by(players: impl Into<logic::Players>) -> Self {
+        Self(card_text::conditions::owned_by(players))
     }
 
     #[must_use]
-    pub fn from_in_zone(zone: terms::Zone, role: impl Into<rules::ArgRef>) -> Self {
-        Self(rules::in_zone(zone, role))
+    pub fn from_in_zone(zone: terms::Zone, role: impl Into<terms::ArgRef>) -> Self {
+        Self(card_text::in_zone(zone, role))
     }
 
     #[must_use]
     pub fn token() -> Self {
-        Self(rules::has::<terms::Token>())
+        Self(card_text::has::<terms::Token>())
     }
 
     #[must_use]
     pub fn card() -> Self {
-        Self(rules::has::<terms::CardDefinition>()) & !Self::token()
+        Self(card_text::has::<terms::CardDefinition>()) & !Self::token()
     }
 
     #[must_use]
     pub fn attacking() -> Self {
-        Self(rules::has::<terms::Attacking>())
+        Self(card_text::has::<terms::Attacking>())
     }
 
     #[must_use]
-    pub fn blocking_or_blocked_by(who: impl Into<rules::ArgRef>) -> Self {
+    pub fn blocking_or_blocked_by(who: impl Into<terms::ArgRef>) -> Self {
         let who = who.into();
-        Self(rules::points_to::<logic::Blocking>(who) | rules::points_to::<logic::BlockedBy>(who))
+        Self(
+            card_text::points_to::<logic::Blocking>(who)
+                | card_text::points_to::<logic::BlockedBy>(who),
+        )
     }
 
     #[must_use]
     pub const fn has_keyword(id: terms::KeywordId) -> Self {
-        Self(rules::has_keyword(id))
+        Self(card_text::has_keyword(id))
     }
 }
 
@@ -139,7 +142,7 @@ impl std::ops::BitOr for Filter {
 #[rustfmt::skip]
 impl Filter {
     #[must_use]
-    pub fn of(self, who: impl Into<rules::Subject>) -> rules::Condition {
+    pub fn of(self, who: impl Into<terms::Subject>) -> logic::Condition {
         (*self).clone().of(who)
     }
 
@@ -155,24 +158,24 @@ impl Filter {
 
 impl Filter {
     #[must_use]
-    pub fn died(self) -> rules::EventPattern {
-        let battlefield = rules::has::<terms::OnBattlefield>();
+    pub fn died(self) -> logic::EventPattern {
+        let battlefield = card_text::has::<terms::OnBattlefield>();
         let stripped = match (*self).clone() {
-            rules::Condition::All(children) => children
+            logic::Condition::All(children) => children
                 .into_iter()
                 .filter(|child| *child != battlefield)
-                .collect::<Vec<rules::Condition>>(),
+                .collect::<Vec<logic::Condition>>(),
             _ => {
-                return rules::EventPattern::Died {
+                return logic::EventPattern::Died {
                     subject: Box::new(self),
                 };
             }
         };
-        rules::EventPattern::Died {
+        logic::EventPattern::Died {
             subject: Box::new(Self(if stripped.is_empty() {
-                rules::Condition::True
+                logic::Condition::True
             } else {
-                rules::Condition::All(stripped)
+                logic::Condition::All(stripped)
             })),
         }
     }
@@ -180,12 +183,10 @@ impl Filter {
 
 #[cfg(test)]
 mod tests {
-    use crate::terms;
-
     use crate::card_text;
     use crate::logic;
 
-    use crate::rules;
+    use crate::terms;
 
     #[test]
     fn test_usage() {
@@ -196,8 +197,8 @@ mod tests {
             logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Creature)
         );
         assert_eq!(
-            logic::Filter::from(rules::Players::You),
-            logic::Filter::player() & logic::Filter::controlled_by(rules::Players::You)
+            logic::Filter::from(logic::Players::You),
+            logic::Filter::player() & logic::Filter::controlled_by(logic::Players::You)
         );
         assert_eq!(!logic::Filter::token(), !logic::Filter::token());
         assert_eq!(logic::Filter::card(), logic::Filter::card());
@@ -211,16 +212,16 @@ mod tests {
             terms::TriggerEvent::CastSpell(logic::Filter::spell())
         );
         assert_eq!(
-            logic::Filter::owned_by(rules::Players::You),
-            logic::Filter::owned_by(rules::Players::You)
+            logic::Filter::owned_by(logic::Players::You),
+            logic::Filter::owned_by(logic::Players::You)
         );
         let died = card_text::creature().died();
-        let rules::EventPattern::Died { subject } = &died else {
+        let logic::EventPattern::Died { subject } = &died else {
             panic!("died builds a Died pattern");
         };
         assert_eq!(
             ***subject,
-            rules::Condition::All(vec![rules::card_type(terms::CardType::Creature)]),
+            logic::Condition::All(vec![card_text::card_type(terms::CardType::Creature)]),
         );
     }
 }

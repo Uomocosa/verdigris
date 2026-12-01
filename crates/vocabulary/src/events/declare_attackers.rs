@@ -1,8 +1,7 @@
+use crate::logic::event::Event;
+use crate::terms;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]
 pub struct DeclareAttackers {
@@ -11,18 +10,20 @@ pub struct DeclareAttackers {
 }
 
 impl Event for DeclareAttackers {
-    const ID: rules::EventId = rules::EventId("508.1a/declare-attackers");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::ATTACKERS);
+    const ID: terms::EventId = terms::EventId("508.1a/declare-attackers");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::ATTACKERS);
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::rules;
-    use crate::rules::traits::event::Event;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
     use bevy::prelude::Entity;
 
     use crate::events;
-    use crate::rules::traits::event_args::EventArgs;
 
     use super::DeclareAttackers;
 
@@ -30,15 +31,15 @@ mod tests {
     fn test_usage() {
         assert_eq!(
             DeclareAttackers::ID,
-            rules::EventId("508.1a/declare-attackers")
+            terms::EventId("508.1a/declare-attackers")
         );
         assert_eq!(
             DeclareAttackers::HOLDER,
-            rules::ArgRef::Arg(DeclareAttackers::ATTACKERS)
+            terms::ArgRef::Arg(DeclareAttackers::ATTACKERS)
         );
         assert_eq!(
             DeclareAttackers::restrictions(),
-            Vec::<rules::Restriction>::new()
+            Vec::<terms::Restriction>::new()
         );
         assert_eq!(DeclareAttackers::args(), &[DeclareAttackers::ATTACKERS,]);
         let attackers = vec![Entity::PLACEHOLDER];
@@ -47,7 +48,7 @@ mod tests {
         };
         assert_eq!(
             event.arg(DeclareAttackers::ATTACKERS),
-            Some(rules::ArgValue::Entities(attackers))
+            Some(logic::ArgValue::Entities(attackers))
         );
         assert_eq!(
             events::Attack::restrictions().len(),

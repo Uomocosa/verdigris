@@ -1,8 +1,6 @@
+use crate::logic::event::Event;
 use crate::terms;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct LoseGame {
@@ -12,19 +10,18 @@ pub struct LoseGame {
 
 #[rustfmt::skip]
 impl Event for LoseGame {
-    const ID: rules::EventId = rules::EventId("104.3/lose-game");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PLAYER);
+    const ID: terms::EventId = terms::EventId("104.3/lose-game");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PLAYER);
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use crate::rules;
-    use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
-
-    use crate::rules::traits::event_args::EventArgs;
 
     use super::LoseGame;
 
@@ -34,14 +31,14 @@ mod tests {
         let event = LoseGame { player };
         assert_eq!(
             event.arg(LoseGame::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
         assert_eq!(
             event.arg(LoseGame::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
-        assert_eq!(LoseGame::ID, rules::EventId("104.3/lose-game"));
-        assert_eq!(LoseGame::HOLDER, rules::ArgRef::Arg(LoseGame::PLAYER));
+        assert_eq!(LoseGame::ID, terms::EventId("104.3/lose-game"));
+        assert_eq!(LoseGame::HOLDER, terms::ArgRef::Arg(LoseGame::PLAYER));
         assert_eq!(LoseGame::restrictions(), Vec::new());
         assert_eq!(LoseGame::args(), &[LoseGame::PLAYER]);
     }

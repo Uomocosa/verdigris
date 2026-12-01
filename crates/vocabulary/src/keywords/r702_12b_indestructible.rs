@@ -1,5 +1,5 @@
 use crate::events;
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 /// 702.12b
@@ -12,15 +12,15 @@ pub fn r702_12b_indestructible() -> terms::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.12/indestructible");
-pub const CANT_BE_DESTROYED: rules::RestrictionId =
-    rules::RestrictionId::rule("702.12b/indestructible");
+pub const CANT_BE_DESTROYED: logic::RestrictionId =
+    logic::RestrictionId::rule("702.12b/indestructible");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::event::<events::Destroy>(),
-        change: rules::Change::Restrict {
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::event::<events::Destroy>(),
+        change: terms::Change::Restrict {
             holder: events::Destroy::PERMANENT.into(),
-            restriction: CANT_BE_DESTROYED.restriction(!rules::Condition::True),
+            restriction: CANT_BE_DESTROYED.restriction(!logic::Condition::True),
         },
     })]
 }

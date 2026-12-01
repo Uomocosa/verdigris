@@ -53,11 +53,11 @@ pub fn targeted_rest(input: &mut &str) -> ModalResult<logic::Effect> {
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::PLAYER;
+
     use vocabulary::terms;
 
     use vocabulary::card_text;
-
-    use vocabulary::rules;
 
     use super::targeted_rest;
 
@@ -67,7 +67,7 @@ mod tests {
         let parsed = targeted_rest(&mut input).expect("targeted rest parses");
         assert_eq!(
             parsed,
-            card_text::target(1, rules::PLAYER).do_(card_text::draw(2) & card_text::lose_life(2))
+            card_text::target(1, PLAYER).do_(card_text::draw(2) & card_text::lose_life(2))
         );
     }
 
@@ -90,7 +90,7 @@ mod tests {
         let parsed = targeted_rest(&mut input).expect("caress tail parses");
         assert_eq!(
             parsed,
-            card_text::target(1, rules::PLAYER).do_(
+            card_text::target(1, PLAYER).do_(
                 card_text::draw(3)
                     & card_text::lose_life(3)
                     & card_text::get(vocabulary::terms::CounterAmount {

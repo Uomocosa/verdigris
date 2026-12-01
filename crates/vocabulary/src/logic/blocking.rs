@@ -1,8 +1,7 @@
+use crate::logic::entity_component::EntityComponent;
 use std::collections::BTreeSet;
 
 use bevy::prelude::{Component, Entity};
-
-use crate::rules;
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub enum Blocking {
@@ -23,7 +22,7 @@ impl Blocking {
 }
 
 #[rustfmt::skip]
-impl rules::traits::entity_component::EntityComponent for Blocking {
+impl EntityComponent for Blocking {
     fn targets(&self) -> Vec<Entity> { self.attackers() }
 }
 
@@ -40,12 +39,11 @@ impl Blocking {
 #[cfg(test)]
 mod tests {
     use crate::logic;
+    use crate::logic::entity_component::EntityComponent;
 
     use std::collections::BTreeSet;
 
     use bevy::prelude::Entity;
-
-    use crate::rules::traits::entity_component::EntityComponent;
 
     #[test]
     fn test_usage() {

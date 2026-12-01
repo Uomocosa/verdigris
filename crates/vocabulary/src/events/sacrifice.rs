@@ -1,18 +1,19 @@
+use crate::card_text;
+
+use crate::logic;
+use crate::logic::event::Event;
 use crate::terms;
 use bevy::prelude::{Entity, Message};
 use verdigris_event_derive::EventArgs;
 
-use crate::rules;
-use crate::rules::traits::event::Event;
-
 pub const SACRIFICE: terms::ChoiceId = terms::ChoiceId("701.21a/sacrifice");
-pub const NOT_A_PERMANENT: rules::RestrictionId = rules::RestrictionId::rule("701.21a/permanent");
+pub const NOT_A_PERMANENT: logic::RestrictionId = logic::RestrictionId::rule("701.21a/permanent");
 
 #[derive(Message, Debug, Clone, PartialEq, Eq)]
 pub struct SacrificeRequest {
     pub player: terms::PlayerId,
     pub count: u32,
-    pub cause: rules::EventId,
+    pub cause: terms::EventId,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
@@ -20,54 +21,55 @@ pub struct Sacrifice {
     #[arg]
     pub permanent: Entity,
     #[arg]
-    pub cause: rules::EventId,
+    pub cause: terms::EventId,
 }
 
 impl Event for Sacrifice {
-    const ID: rules::EventId = rules::EventId("701.21a/sacrifice");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PERMANENT);
+    const ID: terms::EventId = terms::EventId("701.21a/sacrifice");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PERMANENT);
 
-    fn restrictions() -> Vec<rules::Restriction> {
-        vec![NOT_A_PERMANENT.restriction(rules::has::<terms::OnBattlefield>().of(Self::PERMANENT))]
+    fn restrictions() -> Vec<terms::Restriction> {
+        vec![
+            NOT_A_PERMANENT
+                .restriction(card_text::has::<terms::OnBattlefield>().of(Self::PERMANENT)),
+        ]
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::terms;
-
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-    use bevy::prelude::Entity;
-
-    use crate::rules::traits::event_args::EventArgs;
-
-    use super::NOT_A_PERMANENT;
     use super::Sacrifice;
+    use crate::card_text;
+    use crate::events::sacrifice::NOT_A_PERMANENT;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+    use bevy::prelude::Entity;
 
     #[test]
     fn test_usage() {
         let permanent = Entity::PLACEHOLDER;
         let event = Sacrifice {
             permanent,
-            cause: rules::EventId("608.2/resolve"),
+            cause: terms::EventId("608.2/resolve"),
         };
         assert_eq!(
             event.arg(Sacrifice::PERMANENT),
-            Some(rules::ArgValue::Entity(permanent))
+            Some(logic::ArgValue::Entity(permanent))
         );
         assert_eq!(
             event.arg(Sacrifice::CAUSE),
-            Some(rules::ArgValue::Event(rules::EventId("608.2/resolve")))
+            Some(logic::ArgValue::Event(terms::EventId("608.2/resolve")))
         );
-        assert_eq!(Sacrifice::ID, rules::EventId("701.21a/sacrifice"));
-        assert_eq!(Sacrifice::HOLDER, rules::ArgRef::Arg(Sacrifice::PERMANENT));
+        assert_eq!(Sacrifice::ID, terms::EventId("701.21a/sacrifice"));
+        assert_eq!(Sacrifice::HOLDER, terms::ArgRef::Arg(Sacrifice::PERMANENT));
         let restrictions = Sacrifice::restrictions();
         assert_eq!(restrictions.len(), 1);
         assert_eq!(restrictions[0].id, NOT_A_PERMANENT);
         assert_eq!(
             restrictions[0].condition,
-            rules::has::<terms::OnBattlefield>().of(Sacrifice::PERMANENT)
+            card_text::has::<terms::OnBattlefield>().of(Sacrifice::PERMANENT)
         );
         assert_eq!(
             Sacrifice::args(),

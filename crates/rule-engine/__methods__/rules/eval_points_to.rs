@@ -1,7 +1,7 @@
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::rules::traits::event_args::EventArgs;
+use vocabulary::logic::event_args::EventArgs;
 
 pub fn eval_points_to<E: EventArgs>(
     answers: &rules::Rules,

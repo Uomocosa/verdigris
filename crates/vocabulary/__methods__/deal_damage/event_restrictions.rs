@@ -1,17 +1,18 @@
 use crate::events;
-use crate::rules;
+use crate::terms;
 
-pub fn event_restrictions() -> Vec<rules::Restriction> {
+pub fn event_restrictions() -> Vec<terms::Restriction> {
     vec![
         events::deal_damage::NONZERO_DAMAGE
-            .restriction(events::DealDamage::AMOUNT.is(rules::Value(1).or_more())),
+            .restriction(events::DealDamage::AMOUNT.is(terms::Value(1).or_more())),
     ]
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::events;
-    use crate::rules;
 
     use super::event_restrictions;
 
@@ -22,7 +23,7 @@ mod tests {
         assert_eq!(restrictions[0].id, events::deal_damage::NONZERO_DAMAGE);
         assert_eq!(
             restrictions[0].condition,
-            events::DealDamage::AMOUNT.is(rules::Value(1).or_more())
+            events::DealDamage::AMOUNT.is(terms::Value(1).or_more())
         );
     }
 }

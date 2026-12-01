@@ -1,24 +1,25 @@
 use crate::events;
-use crate::rules;
+use crate::terms;
 
-pub const fn from_this(_: rules::This) -> rules::Subject {
-    rules::Subject::One(rules::ArgRef::SourceOf(
+pub const fn from_this(_: terms::This) -> terms::Subject {
+    terms::Subject::One(terms::ArgRef::SourceOf(
         events::AbilityContext::SPELL_OR_ABILITY,
     ))
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::events;
-    use crate::rules;
 
     use super::from_this;
 
     #[test]
     fn test_usage() {
         assert_eq!(
-            from_this(rules::This),
-            rules::Subject::One(rules::ArgRef::SourceOf(
+            from_this(terms::This),
+            terms::Subject::One(terms::ArgRef::SourceOf(
                 events::AbilityContext::SPELL_OR_ABILITY,
             ))
         );

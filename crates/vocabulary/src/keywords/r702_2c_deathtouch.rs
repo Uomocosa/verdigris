@@ -1,5 +1,5 @@
+use crate::card_text;
 use crate::events;
-use crate::rules;
 use crate::terms;
 
 /// 702.2c
@@ -15,11 +15,11 @@ pub fn r702_2c_deathtouch() -> terms::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.2/deathtouch");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::Definition(rules::LETHAL_DAMAGE),
-        change: rules::Change::Allow {
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::Definition(terms::LETHAL_DAMAGE),
+        change: terms::Change::Allow {
             holder: events::AssignCombatDamage::SOURCE.into(),
-            when: events::AssignCombatDamage::AMOUNT.is(rules::greater_than(0)),
+            when: events::AssignCombatDamage::AMOUNT.is(card_text::greater_than(0)),
         },
     })]
 }

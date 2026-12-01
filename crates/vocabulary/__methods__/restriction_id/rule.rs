@@ -1,16 +1,17 @@
-use crate::rules;
+use crate::logic;
+use crate::terms;
 
-pub const fn rule(id: &'static str) -> rules::RestrictionId {
-    rules::RestrictionId {
+pub const fn rule(id: &'static str) -> logic::RestrictionId {
+    logic::RestrictionId {
         card: id,
         kind: "",
-        event: rules::EventId(""),
+        event: terms::EventId(""),
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::rules;
+    use crate::logic;
 
     use super::rule;
 
@@ -18,6 +19,6 @@ mod tests {
     fn test_usage() {
         let id = rule("509.1a/untapped");
         assert_eq!(id.to_string(), "509.1a/untapped");
-        assert_eq!(id, rules::RestrictionId::rule("509.1a/untapped"));
+        assert_eq!(id, logic::RestrictionId::rule("509.1a/untapped"));
     }
 }

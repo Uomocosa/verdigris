@@ -2,15 +2,13 @@ use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::{Deref, From};
 
-use crate::rules;
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref, From)]
 pub struct DealsDamage(pub bool);
 
 #[atomic_delegates]
 impl DealsDamage {
     #[must_use]
-    pub fn to(self, recipient: impl Into<rules::An>) -> terms::TriggerEvent {}
+    pub fn to(self, recipient: impl Into<terms::An>) -> terms::TriggerEvent {}
 }
 
 #[cfg(test)]

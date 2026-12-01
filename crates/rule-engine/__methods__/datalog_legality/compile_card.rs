@@ -1,5 +1,5 @@
 use bevy::prelude::Entity;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::legality;
 use crate::rules;
@@ -62,7 +62,7 @@ mod tests {
     use crate::testing::P2;
     use crate::testing::TestResult;
     use crate::testing::WIND_DRAKE;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::compile_card;
 

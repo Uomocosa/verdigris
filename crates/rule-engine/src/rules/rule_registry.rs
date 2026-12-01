@@ -49,7 +49,7 @@ mod tests {
     use crate::keywords;
     use crate::rules;
     use crate::testing;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
     use vocabulary::terms;
 
     #[test]

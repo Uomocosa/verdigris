@@ -1,7 +1,7 @@
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
-pub fn of(zone_ref: terms::ZoneRef, player: impl Into<rules::Players>) -> terms::ZoneRef {
+pub fn of(zone_ref: terms::ZoneRef, player: impl Into<logic::Players>) -> terms::ZoneRef {
     terms::ZoneRef {
         zone: zone_ref.zone,
         of: player.into(),
@@ -10,11 +10,12 @@ pub fn of(zone_ref: terms::ZoneRef, player: impl Into<rules::Players>) -> terms:
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+
     use crate::terms;
 
     use crate::HAND;
     use crate::YOU;
-    use crate::rules;
 
     use super::of;
 
@@ -22,13 +23,13 @@ mod tests {
     fn test_usage() {
         let hand = terms::ZoneRef {
             zone: HAND,
-            of: rules::Players::All,
+            of: logic::Players::All,
         };
         assert_eq!(
             of(hand, YOU),
             terms::ZoneRef {
                 zone: HAND,
-                of: rules::Players::You,
+                of: logic::Players::You,
             }
         );
     }

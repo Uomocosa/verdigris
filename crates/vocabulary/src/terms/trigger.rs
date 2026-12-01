@@ -1,10 +1,10 @@
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Trigger {
     pub event: terms::TriggerEvent,
-    pub intervening_if: Option<rules::Condition>,
+    pub intervening_if: Option<logic::Condition>,
 }
 
 impl From<terms::TriggerEvent> for Trigger {

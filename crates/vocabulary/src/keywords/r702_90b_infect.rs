@@ -3,7 +3,7 @@ use crate::LOSES_LIFE;
 use crate::MINUS_ONE_MINUS_ONE;
 use crate::POISON;
 use crate::events;
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 /// 702.90b
@@ -31,27 +31,27 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.90/infect");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
     vec![
-        terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::Result(LOSES_LIFE),
-            change: rules::Change::Instead {
+        terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::Result(LOSES_LIFE),
+            change: terms::Change::Instead {
                 holder: events::DealDamage::SOURCE.into(),
-                when: rules::Condition::True,
-                then: rules::Then::Events(vec![rules::EventTemplate::PutCounters {
+                when: logic::Condition::True,
+                then: terms::Then::Events(vec![terms::EventTemplate::PutCounters {
                     who: events::DealDamage::RECIPIENT.into(),
                     kind: POISON,
-                    amount: rules::Amount::FromArg(events::DealDamage::AMOUNT),
+                    amount: terms::Amount::FromArg(events::DealDamage::AMOUNT),
                 }]),
             },
         }),
-        terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::Result(DAMAGE_MARKED),
-            change: rules::Change::Instead {
+        terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::Result(DAMAGE_MARKED),
+            change: terms::Change::Instead {
                 holder: events::DealDamage::SOURCE.into(),
-                when: rules::Condition::True,
-                then: rules::Then::Events(vec![rules::EventTemplate::PutCounters {
+                when: logic::Condition::True,
+                then: terms::Then::Events(vec![terms::EventTemplate::PutCounters {
                     who: events::DealDamage::RECIPIENT.into(),
                     kind: MINUS_ONE_MINUS_ONE,
-                    amount: rules::Amount::FromArg(events::DealDamage::AMOUNT),
+                    amount: terms::Amount::FromArg(events::DealDamage::AMOUNT),
                 }]),
             },
         }),

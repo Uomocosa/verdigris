@@ -1,8 +1,6 @@
+use crate::logic::event::Event;
 use crate::terms;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct WinGame {
@@ -12,19 +10,18 @@ pub struct WinGame {
 
 #[rustfmt::skip]
 impl Event for WinGame {
-    const ID: rules::EventId = rules::EventId("104.2/win-game");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PLAYER);
+    const ID: terms::EventId = terms::EventId("104.2/win-game");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PLAYER);
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use crate::rules;
-    use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
-
-    use crate::rules::traits::event_args::EventArgs;
 
     use super::WinGame;
 
@@ -34,14 +31,14 @@ mod tests {
         let event = WinGame { player };
         assert_eq!(
             event.arg(WinGame::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
         assert_eq!(
             event.arg(WinGame::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
-        assert_eq!(WinGame::ID, rules::EventId("104.2/win-game"));
-        assert_eq!(WinGame::HOLDER, rules::ArgRef::Arg(WinGame::PLAYER));
+        assert_eq!(WinGame::ID, terms::EventId("104.2/win-game"));
+        assert_eq!(WinGame::HOLDER, terms::ArgRef::Arg(WinGame::PLAYER));
         assert_eq!(WinGame::restrictions(), Vec::new());
         assert_eq!(WinGame::args(), &[WinGame::PLAYER]);
     }

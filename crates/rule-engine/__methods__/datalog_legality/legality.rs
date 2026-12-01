@@ -1,7 +1,7 @@
 use crate::players;
 use crate::rules;
 use frogmyr::Value;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::legality;
 

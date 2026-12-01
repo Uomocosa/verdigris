@@ -1,5 +1,5 @@
 use frogmyr::Rule;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::events;
 use crate::legality_rules;
@@ -27,7 +27,7 @@ pub fn registry_base<E: Event>() -> Vec<Rule> {
 #[cfg(test)]
 mod tests {
     use crate::events;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::registry_base;
 

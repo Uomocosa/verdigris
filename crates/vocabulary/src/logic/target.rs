@@ -2,7 +2,6 @@ use crate::card_text;
 use crate::creature;
 use crate::logic;
 use crate::logic::Gets;
-use crate::rules;
 use crate::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11,8 +10,8 @@ pub struct Target {
     pub filter: logic::Filter,
 }
 
-impl From<rules::This> for Target {
-    fn from(_: rules::This) -> Self {
+impl From<terms::This> for Target {
+    fn from(_: terms::This) -> Self {
         Self {
             count: 1,
             filter: creature() & logic::Filter::source(),
@@ -64,13 +63,13 @@ impl Target {
 
 #[cfg(test)]
 mod tests {
+    use crate::PLAYER;
     use crate::terms;
 
     use crate::card_text;
 
     use crate::POISON;
     use crate::creature;
-    use crate::rules::PLAYER;
 
     use super::Target;
 

@@ -5,7 +5,7 @@ use bevy::prelude::{MessageWriter, Res, ResMut};
 use crate::HooksDone;
 use crate::actions;
 use crate::rules;
-use vocabulary::rules::traits::hook_event::HookEvent;
+use vocabulary::logic::hook_event::HookEvent;
 
 pub fn hooks_done<E: HookEvent>(
     mut queue: ResMut<rules::HookQueue<E>>,

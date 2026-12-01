@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 
 use crate::rules;
 use crate::zones;
-use vocabulary::rules::traits::event_args::EventArgs;
+use vocabulary::logic::event_args::EventArgs;
 
 pub fn eval<E: EventArgs>(
     answers: &rules::Rules,

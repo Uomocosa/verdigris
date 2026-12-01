@@ -1,13 +1,13 @@
+use crate::logic;
+use crate::logic::event::Event;
+use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
-use crate::rules;
-use crate::rules::traits::event::Event;
-
-pub const CREATURE: rules::RestrictionId = rules::RestrictionId::rule("509.1a/creature");
-pub const CONTROLS: rules::RestrictionId = rules::RestrictionId::rule("509.1a/controls");
-pub const UNTAPPED: rules::RestrictionId = rules::RestrictionId::rule("509.1a/untapped");
+pub const CREATURE: logic::RestrictionId = logic::RestrictionId::rule("509.1a/creature");
+pub const CONTROLS: logic::RestrictionId = logic::RestrictionId::rule("509.1a/controls");
+pub const UNTAPPED: logic::RestrictionId = logic::RestrictionId::rule("509.1a/untapped");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct DeclareBlocker {
@@ -18,24 +18,25 @@ pub struct DeclareBlocker {
 }
 
 impl Event for DeclareBlocker {
-    const ID: rules::EventId = rules::EventId("509.1a/declare-blocker");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::BLOCKER);
+    const ID: terms::EventId = terms::EventId("509.1a/declare-blocker");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::BLOCKER);
 
     #[atomic_delegate(DeclareBlocker, Event)]
-    fn restrictions() -> Vec<rules::Restriction> {}
+    fn restrictions() -> Vec<terms::Restriction> {}
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use crate::rules;
-    use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
     use std::collections::HashSet;
 
     use crate::events;
-    use crate::rules::traits::event_args::EventArgs;
 
     use super::CONTROLS;
     use super::CREATURE;
@@ -44,27 +45,27 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        assert_eq!(DeclareBlocker::ID, rules::EventId("509.1a/declare-blocker"));
+        assert_eq!(DeclareBlocker::ID, terms::EventId("509.1a/declare-blocker"));
         assert_eq!(
             DeclareBlocker::HOLDER,
-            rules::ArgRef::Arg(DeclareBlocker::BLOCKER)
+            terms::ArgRef::Arg(DeclareBlocker::BLOCKER)
         );
         let restrictions = DeclareBlocker::restrictions();
         assert_eq!(restrictions.len(), 3);
         assert_eq!(restrictions[0].id, CREATURE);
         assert_eq!(
             restrictions[0].condition,
-            rules::has::<terms::Creature>().of(DeclareBlocker::BLOCKER)
+            card_text::has::<terms::Creature>().of(DeclareBlocker::BLOCKER)
         );
         assert_eq!(restrictions[1].id, CONTROLS);
         assert_eq!(
             restrictions[1].condition,
-            rules::has::<terms::OnBattlefield>().of(DeclareBlocker::BLOCKER)
+            card_text::has::<terms::OnBattlefield>().of(DeclareBlocker::BLOCKER)
         );
         assert_eq!(restrictions[2].id, UNTAPPED);
         assert_eq!(
             restrictions[2].condition,
-            (!rules::has::<terms::Tapped>()).of(DeclareBlocker::BLOCKER)
+            (!card_text::has::<terms::Tapped>()).of(DeclareBlocker::BLOCKER)
         );
         let event = DeclareBlocker {
             blocker: Entity::PLACEHOLDER,
@@ -72,7 +73,7 @@ mod tests {
         };
         assert_eq!(
             event.arg(DeclareBlocker::BLOCKER),
-            Some(rules::ArgValue::Entity(Entity::PLACEHOLDER))
+            Some(logic::ArgValue::Entity(Entity::PLACEHOLDER))
         );
         assert_eq!(
             DeclareBlocker::args(),

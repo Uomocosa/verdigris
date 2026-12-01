@@ -4,7 +4,7 @@ use bevy::prelude::Entity;
 use frogmyr::Facts;
 use frogmyr::Rel;
 use frogmyr::Value;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::events;
 use crate::legality;
@@ -130,7 +130,7 @@ mod tests {
     use frogmyr::Facts;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::history_facts;
 

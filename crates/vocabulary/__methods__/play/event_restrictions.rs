@@ -1,32 +1,35 @@
 use crate::HAND;
+use crate::card_text;
 use crate::events;
-use crate::rules;
 use crate::terms;
 
-pub fn event_restrictions() -> Vec<rules::Restriction> {
+pub fn event_restrictions() -> Vec<terms::Restriction> {
     vec![
-        events::play::PRIORITY.restriction(rules::has_priority(events::Play::PLAYER)),
+        events::play::PRIORITY.restriction(card_text::has_priority(events::Play::PLAYER)),
         events::play::LAND_CARD
-            .restriction(rules::card_type(terms::CardType::Land).of(events::Play::CARD)),
+            .restriction(card_text::card_type(terms::CardType::Land).of(events::Play::CARD)),
         events::play::FROM_HAND
-            .restriction(rules::in_zone(HAND, events::Play::PLAYER).of(events::Play::CARD)),
-        events::play::MAIN_PHASE.restriction(rules::main_phase()),
-        events::play::EMPTY_STACK.restriction(rules::stack_empty()),
+            .restriction(card_text::in_zone(HAND, events::Play::PLAYER).of(events::Play::CARD)),
+        events::play::MAIN_PHASE.restriction(card_text::main_phase()),
+        events::play::EMPTY_STACK.restriction(card_text::stack_empty()),
         events::play::OWNS.restriction(
-            rules::points_to::<terms::Owner>(events::Play::PLAYER).of(events::Play::CARD),
+            card_text::points_to::<terms::Owner>(events::Play::PLAYER).of(events::Play::CARD),
         ),
-        events::play::OWN_TURN.restriction(rules::active_player(events::Play::PLAYER)).unwaivable(),
-        events::play::LAND_PLAYS.restriction(rules::land_play_available(events::Play::PLAYER)),
+        events::play::OWN_TURN
+            .restriction(card_text::active_player(events::Play::PLAYER))
+            .unwaivable(),
+        events::play::LAND_PLAYS.restriction(card_text::land_play_available(events::Play::PLAYER)),
     ]
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::terms;
 
     use crate::HAND;
     use crate::events;
-    use crate::rules;
 
     use super::event_restrictions;
 
@@ -37,37 +40,37 @@ mod tests {
         assert_eq!(restrictions[0].id, events::play::PRIORITY);
         assert_eq!(
             restrictions[0].condition,
-            rules::has_priority(events::Play::PLAYER)
+            card_text::has_priority(events::Play::PLAYER)
         );
         assert_eq!(restrictions[1].id, events::play::LAND_CARD);
         assert_eq!(
             restrictions[1].condition,
-            rules::card_type(terms::CardType::Land).of(events::Play::CARD)
+            card_text::card_type(terms::CardType::Land).of(events::Play::CARD)
         );
         assert_eq!(restrictions[2].id, events::play::FROM_HAND);
         assert_eq!(
             restrictions[2].condition,
-            rules::in_zone(HAND, events::Play::PLAYER).of(events::Play::CARD)
+            card_text::in_zone(HAND, events::Play::PLAYER).of(events::Play::CARD)
         );
         assert_eq!(restrictions[3].id, events::play::MAIN_PHASE);
-        assert_eq!(restrictions[3].condition, rules::main_phase());
+        assert_eq!(restrictions[3].condition, card_text::main_phase());
         assert_eq!(restrictions[4].id, events::play::EMPTY_STACK);
-        assert_eq!(restrictions[4].condition, rules::stack_empty());
+        assert_eq!(restrictions[4].condition, card_text::stack_empty());
         assert_eq!(restrictions[5].id, events::play::OWNS);
         assert_eq!(
             restrictions[5].condition,
-            rules::points_to::<terms::Owner>(events::Play::PLAYER).of(events::Play::CARD)
+            card_text::points_to::<terms::Owner>(events::Play::PLAYER).of(events::Play::CARD)
         );
         assert_eq!(restrictions[6].id, events::play::OWN_TURN);
         assert_eq!(
             restrictions[6].condition,
-            rules::active_player(events::Play::PLAYER)
+            card_text::active_player(events::Play::PLAYER)
         );
         assert!(restrictions[6].unwaivable);
         assert_eq!(restrictions[7].id, events::play::LAND_PLAYS);
         assert_eq!(
             restrictions[7].condition,
-            rules::land_play_available(events::Play::PLAYER)
+            card_text::land_play_available(events::Play::PLAYER)
         );
         assert!(!restrictions[7].unwaivable);
     }

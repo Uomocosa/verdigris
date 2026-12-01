@@ -2,7 +2,7 @@ use crate::legality;
 use crate::rules;
 use frogmyr::Atom;
 use frogmyr::Rule;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 pub fn registry_rules<E: Event>(
     answers: &rules::Rules,
@@ -50,7 +50,7 @@ mod tests {
     use frogmyr::Atom;
     use frogmyr::Rel;
     use frogmyr::Term;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::registry_rules;
 

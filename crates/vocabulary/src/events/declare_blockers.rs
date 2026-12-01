@@ -1,8 +1,7 @@
+use crate::logic::event::Event;
+use crate::terms;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]
 pub struct DeclareBlockers {
@@ -11,18 +10,20 @@ pub struct DeclareBlockers {
 }
 
 impl Event for DeclareBlockers {
-    const ID: rules::EventId = rules::EventId("509.1a/declare-blockers");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::BLOCKERS);
+    const ID: terms::EventId = terms::EventId("509.1a/declare-blockers");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::BLOCKERS);
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::rules;
-    use crate::rules::traits::event::Event;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
     use bevy::prelude::Entity;
 
     use crate::events;
-    use crate::rules::traits::event_args::EventArgs;
 
     use super::DeclareBlockers;
 
@@ -30,15 +31,15 @@ mod tests {
     fn test_usage() {
         assert_eq!(
             DeclareBlockers::ID,
-            rules::EventId("509.1a/declare-blockers")
+            terms::EventId("509.1a/declare-blockers")
         );
         assert_eq!(
             DeclareBlockers::HOLDER,
-            rules::ArgRef::Arg(DeclareBlockers::BLOCKERS)
+            terms::ArgRef::Arg(DeclareBlockers::BLOCKERS)
         );
         assert_eq!(
             DeclareBlockers::restrictions(),
-            Vec::<rules::Restriction>::new(),
+            Vec::<terms::Restriction>::new(),
         );
         assert_eq!(DeclareBlockers::args(), &[DeclareBlockers::BLOCKERS]);
         let blockers = vec![Entity::PLACEHOLDER];
@@ -47,7 +48,7 @@ mod tests {
         };
         assert_eq!(
             event.arg(DeclareBlockers::BLOCKERS),
-            Some(rules::ArgValue::Entities(blockers))
+            Some(logic::ArgValue::Entities(blockers))
         );
         assert_eq!(
             events::DeclareAttackers::restrictions().len(),

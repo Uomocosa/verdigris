@@ -1,9 +1,7 @@
+use crate::logic::event::Event;
+use crate::terms;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
-use crate::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct RemoveCounters {
@@ -13,29 +11,28 @@ pub struct RemoveCounters {
     #[arg]
     pub amount: u32,
     #[arg]
-    pub cause: rules::EventId,
+    pub cause: terms::EventId,
 }
 
 impl Event for RemoveCounters {
-    const ID: rules::EventId = rules::EventId("122.3/remove-counters");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::RECIPIENT);
+    const ID: terms::EventId = terms::EventId("122.3/remove-counters");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::RECIPIENT);
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-    use bevy::prelude::Entity;
-
-    use crate::PLUS_ONE_PLUS_ONE;
-    use crate::rules::traits::event_args::EventArgs;
-
     use super::RemoveCounters;
+    use crate::PLUS_ONE_PLUS_ONE;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+    use bevy::prelude::Entity;
 
     #[test]
     fn test_usage() {
         let recipient = Entity::PLACEHOLDER;
-        let cause = rules::EventId("704.5q/counter-cancellation");
+        let cause = terms::EventId("704.5q/counter-cancellation");
         let event = RemoveCounters {
             recipient,
             kind: PLUS_ONE_PLUS_ONE,
@@ -44,20 +41,20 @@ mod tests {
         };
         assert_eq!(
             event.arg(RemoveCounters::RECIPIENT),
-            Some(rules::ArgValue::Entity(recipient))
+            Some(logic::ArgValue::Entity(recipient))
         );
         assert_eq!(
             event.arg(RemoveCounters::AMOUNT),
-            Some(rules::ArgValue::Amount(1))
+            Some(logic::ArgValue::Amount(1))
         );
         assert_eq!(
             event.arg(RemoveCounters::CAUSE),
-            Some(rules::ArgValue::Event(cause))
+            Some(logic::ArgValue::Event(cause))
         );
-        assert_eq!(RemoveCounters::ID, rules::EventId("122.3/remove-counters"));
+        assert_eq!(RemoveCounters::ID, terms::EventId("122.3/remove-counters"));
         assert_eq!(
             RemoveCounters::HOLDER,
-            rules::ArgRef::Arg(RemoveCounters::RECIPIENT)
+            terms::ArgRef::Arg(RemoveCounters::RECIPIENT)
         );
         assert_eq!(RemoveCounters::restrictions(), Vec::new());
         assert_eq!(

@@ -1,19 +1,20 @@
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 pub const fn from_zone(zone: terms::Zone) -> terms::ZoneRef {
     terms::ZoneRef {
         zone,
-        of: rules::Players::All,
+        of: logic::Players::All,
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::terms;
+    use crate::BATTLEFIELD;
+    use crate::HAND;
+    use crate::logic;
 
-    use crate::rules;
-    use crate::{BATTLEFIELD, HAND};
+    use crate::terms;
 
     use super::from_zone;
 
@@ -23,14 +24,14 @@ mod tests {
             from_zone(HAND),
             terms::ZoneRef {
                 zone: HAND,
-                of: rules::Players::All,
+                of: logic::Players::All,
             }
         );
         assert_eq!(
             terms::ZoneRef::from(BATTLEFIELD),
             terms::ZoneRef {
                 zone: BATTLEFIELD,
-                of: rules::Players::All,
+                of: logic::Players::All,
             }
         );
     }

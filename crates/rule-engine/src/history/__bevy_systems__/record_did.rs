@@ -3,7 +3,7 @@ use bevy::prelude::MessageReader;
 use bevy::prelude::ParamSet;
 use bevy::prelude::Query;
 use bevy::prelude::RemovedComponents;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::Did;
 use crate::cards;

@@ -1,15 +1,15 @@
 use crate::events;
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 pub fn dont_lose_unspent_mana(all: &terms::All) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<events::LoseUnspentMana>(),
-            change: rules::Change::Skip {
-                when: rules::Condition::True,
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<events::LoseUnspentMana>(),
+            change: terms::Change::Skip {
+                when: logic::Condition::True,
             },
         }),
     }
@@ -17,14 +17,13 @@ pub fn dont_lose_unspent_mana(all: &terms::All) -> terms::Continuous {
 
 #[cfg(test)]
 mod tests {
+    use crate::PLAYER;
     use crate::logic;
     use crate::terms;
 
     use crate::card_text;
 
     use crate::events;
-    use crate::rules;
-    use crate::rules::PLAYER;
 
     use super::dont_lose_unspent_mana;
 
@@ -37,10 +36,10 @@ mod tests {
         );
         assert_eq!(
             ability.modification,
-            terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::LoseUnspentMana>(),
-                change: rules::Change::Skip {
-                    when: rules::Condition::True,
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::LoseUnspentMana>(),
+                change: terms::Change::Skip {
+                    when: logic::Condition::True,
                 },
             }),
         );

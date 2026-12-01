@@ -2,15 +2,13 @@ use crate::logic;
 use crate::terms;
 use derive_more::Deref;
 
-use crate::rules;
-
 #[derive(Debug, Clone, PartialEq, Eq, Deref)]
 pub struct If(pub terms::All);
 
 #[rustfmt::skip]
 impl If {
     #[must_use]
-    pub fn would<E: rules::traits::event::Event>(self) -> logic::Would<E> {
+    pub fn would<E: logic::event::Event>(self) -> logic::Would<E> {
         logic::Would::of(&*self)
     }
 }
@@ -19,10 +17,10 @@ impl If {
 mod tests {
     use crate::card_text;
     use crate::logic;
+    use crate::logic::event::Event;
 
     use crate::creature;
     use crate::events;
-    use crate::rules::traits::event::Event;
 
     #[test]
     fn test_usage() {

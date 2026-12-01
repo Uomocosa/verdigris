@@ -1,16 +1,15 @@
+use crate::logic;
+use crate::logic::event::Event;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
-use crate::rules;
-use crate::rules::traits::event::Event;
-
-pub const PRIORITY: rules::RestrictionId = rules::RestrictionId::rule("601.2a/priority");
-pub const FROM_HAND: rules::RestrictionId = rules::RestrictionId::rule("601.2a/from-hand");
-pub const OWNS: rules::RestrictionId = rules::RestrictionId::rule("601.2a/owns");
-pub const NOT_A_LAND: rules::RestrictionId = rules::RestrictionId::rule("601.2a/not-a-land");
-pub const TIMING: rules::RestrictionId = rules::RestrictionId::rule("601.2a/timing");
+pub const PRIORITY: logic::RestrictionId = logic::RestrictionId::rule("601.2a/priority");
+pub const FROM_HAND: logic::RestrictionId = logic::RestrictionId::rule("601.2a/from-hand");
+pub const OWNS: logic::RestrictionId = logic::RestrictionId::rule("601.2a/owns");
+pub const NOT_A_LAND: logic::RestrictionId = logic::RestrictionId::rule("601.2a/not-a-land");
+pub const TIMING: logic::RestrictionId = logic::RestrictionId::rule("601.2a/timing");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct Cast {
@@ -21,21 +20,21 @@ pub struct Cast {
 }
 
 impl Event for Cast {
-    const ID: rules::EventId = rules::EventId("601.2a/cast");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::CASTER);
+    const ID: terms::EventId = terms::EventId("601.2a/cast");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::CASTER);
 
     #[atomic_delegate(Cast, Event)]
-    fn restrictions() -> Vec<rules::Restriction> {}
+    fn restrictions() -> Vec<terms::Restriction> {}
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
     use crate::terms;
 
     use crate::HAND;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-    use crate::rules::traits::event_args::EventArgs;
 
     use super::Cast;
     use super::FROM_HAND;
@@ -46,33 +45,38 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        assert_eq!(Cast::ID, rules::EventId("601.2a/cast"));
-        assert_eq!(Cast::HOLDER, rules::ArgRef::Arg(Cast::CASTER));
+        assert_eq!(Cast::ID, terms::EventId("601.2a/cast"));
+        assert_eq!(Cast::HOLDER, terms::ArgRef::Arg(Cast::CASTER));
         let restrictions = Cast::restrictions();
         assert_eq!(restrictions.len(), 5);
         assert_eq!(restrictions[0].id, PRIORITY);
-        assert_eq!(restrictions[0].condition, rules::has_priority(Cast::CASTER));
+        assert_eq!(
+            restrictions[0].condition,
+            card_text::has_priority(Cast::CASTER)
+        );
         assert_eq!(restrictions[1].id, FROM_HAND);
         assert_eq!(
             restrictions[1].condition,
-            rules::in_zone(HAND, Cast::CASTER).of(Cast::SPELL)
+            card_text::in_zone(HAND, Cast::CASTER).of(Cast::SPELL)
         );
         assert_eq!(restrictions[2].id, OWNS);
         assert_eq!(
             restrictions[2].condition,
-            rules::points_to::<terms::Owner>(Cast::CASTER).of(Cast::SPELL)
+            card_text::points_to::<terms::Owner>(Cast::CASTER).of(Cast::SPELL)
         );
         assert_eq!(restrictions[3].id, NOT_A_LAND);
         assert_eq!(
             restrictions[3].condition,
-            (!rules::card_type(terms::CardType::Land)).of(Cast::SPELL)
+            (!card_text::card_type(terms::CardType::Land)).of(Cast::SPELL)
         );
         assert!(restrictions[3].unwaivable);
         assert_eq!(restrictions[4].id, TIMING);
         assert_eq!(
             restrictions[4].condition,
-            rules::card_type(terms::CardType::Instant).of(Cast::SPELL)
-                | (rules::main_phase() & rules::stack_empty() & rules::active_player(Cast::CASTER))
+            card_text::card_type(terms::CardType::Instant).of(Cast::SPELL)
+                | (card_text::main_phase()
+                    & card_text::stack_empty()
+                    & card_text::active_player(Cast::CASTER))
         );
         assert!(
             Cast::restrictions()

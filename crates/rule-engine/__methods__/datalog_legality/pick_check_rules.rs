@@ -2,7 +2,7 @@ use bevy::prelude::Entity;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::actions;
 use crate::legality;
@@ -101,7 +101,7 @@ mod tests {
     use crate::legality;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::pick_check_rules;
 

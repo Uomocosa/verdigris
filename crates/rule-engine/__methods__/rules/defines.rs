@@ -1,5 +1,5 @@
 use crate::rules;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 pub fn defines<E: Event>(
     answers: &rules::Rules,

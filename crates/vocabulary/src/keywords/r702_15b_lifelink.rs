@@ -1,5 +1,5 @@
 use crate::events;
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 /// 702.15b
@@ -22,14 +22,14 @@ pub fn r702_15b_lifelink() -> terms::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.15/lifelink");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::event::<events::DealDamage>(),
-        change: rules::Change::Hook {
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::event::<events::DealDamage>(),
+        change: terms::Change::Hook {
             holder: events::DealDamage::SOURCE.into(),
-            when: rules::Condition::True,
-            then: rules::Then::Events(vec![rules::EventTemplate::GainLife {
+            when: logic::Condition::True,
+            then: terms::Then::Events(vec![terms::EventTemplate::GainLife {
                 who: events::DealDamage::SOURCE.controller(),
-                amount: rules::Amount::FromArg(events::DealDamage::AMOUNT),
+                amount: terms::Amount::FromArg(events::DealDamage::AMOUNT),
             }]),
         },
     })]

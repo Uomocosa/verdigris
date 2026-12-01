@@ -1,5 +1,6 @@
+use crate::card_text;
 use crate::events;
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 /// 702.11b
@@ -12,17 +13,17 @@ pub fn r702_11b_hexproof() -> terms::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.11/hexproof");
-pub const CANT_BE_TARGETED: rules::RestrictionId = rules::RestrictionId::rule("702.11b/hexproof");
+pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("702.11b/hexproof");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::event::<events::BecomeTarget>(),
-        change: rules::Change::Restrict {
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::event::<events::BecomeTarget>(),
+        change: terms::Change::Restrict {
             holder: events::BecomeTarget::TARGET.into(),
             restriction: CANT_BE_TARGETED.restriction(
-                (rules::points_to::<terms::Controller>(
+                (card_text::points_to::<terms::Controller>(
                     events::BecomeTarget::SPELL_OR_ABILITY.controller(),
-                ) | rules::is(events::BecomeTarget::SPELL_OR_ABILITY.controller()))
+                ) | card_text::is(events::BecomeTarget::SPELL_OR_ABILITY.controller()))
                 .of(events::BecomeTarget::TARGET),
             ),
         },
@@ -31,10 +32,10 @@ fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
     use crate::terms;
 
     use crate::events;
-    use crate::rules;
 
     #[test]
     fn test_usage() {
@@ -45,14 +46,14 @@ mod tests {
         );
         assert_eq!(
             super::abilities(&super::r702_11b_hexproof()),
-            vec![terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::BecomeTarget>(),
-                change: rules::Change::Restrict {
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::BecomeTarget>(),
+                change: terms::Change::Restrict {
                     holder: events::BecomeTarget::TARGET.into(),
                     restriction: super::CANT_BE_TARGETED.restriction(
-                        (rules::points_to::<terms::Controller>(
+                        (card_text::points_to::<terms::Controller>(
                             events::BecomeTarget::SPELL_OR_ABILITY.controller()
-                        ) | rules::is(events::BecomeTarget::SPELL_OR_ABILITY.controller()))
+                        ) | card_text::is(events::BecomeTarget::SPELL_OR_ABILITY.controller()))
                         .of(events::BecomeTarget::TARGET),
                     ),
                 },

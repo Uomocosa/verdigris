@@ -1,0 +1,61 @@
+use crate::logic;
+use crate::terms;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Players {
+    You,
+    Opponents,
+    All,
+}
+
+#[rustfmt::skip]
+impl From<logic::Each> for Players {
+    fn from(each: logic::Each) -> Self { *each }
+}
+
+#[rustfmt::skip]
+impl From<logic::You> for Players {
+    fn from(_: logic::You) -> Self { Self::You }
+}
+
+impl Players {
+    #[must_use]
+    pub fn resolve(
+        self,
+        you: Option<terms::PlayerId>,
+        in_game: &[terms::PlayerId],
+    ) -> Vec<terms::PlayerId> {
+        match (self, you) {
+            (Self::You, Some(player)) => vec![player],
+            (Self::Opponents, Some(player)) => {
+                in_game.iter().copied().filter(|candidate| *candidate != player).collect()
+            }
+            (Self::You | Self::Opponents, None) => Vec::new(),
+            (Self::All, _) => in_game.to_vec(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::terms;
+
+    use bevy::prelude::Entity;
+
+    use super::Players;
+
+    #[test]
+    fn test_usage() {
+        let first = terms::PlayerId(Entity::from_raw_u32(1).unwrap());
+        let second = terms::PlayerId(Entity::from_raw_u32(2).unwrap());
+        let in_game = vec![first, second];
+        assert_eq!(Players::You.resolve(Some(first), &in_game), vec![first]);
+        assert_eq!(
+            Players::Opponents.resolve(Some(first), &in_game),
+            vec![second]
+        );
+        assert_eq!(Players::All.resolve(Some(first), &in_game), in_game);
+        assert_eq!(Players::You.resolve(None, &in_game), Vec::new());
+        assert_eq!(Players::Opponents.resolve(None, &in_game), Vec::new());
+    }
+}

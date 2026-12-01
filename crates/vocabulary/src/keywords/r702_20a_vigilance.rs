@@ -1,6 +1,6 @@
 use crate::events;
-use crate::rules;
-use crate::rules::traits::event::Event;
+use crate::logic;
+use crate::logic::event::Event;
 use crate::terms;
 
 /// 702.20a
@@ -14,21 +14,20 @@ pub fn r702_20a_vigilance() -> terms::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.20/vigilance");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::event::<events::Tap>(),
-        change: rules::Change::Skip {
-            when: rules::Condition::CausedBy(events::Attack::ID),
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::event::<events::Tap>(),
+        change: terms::Change::Skip {
+            when: logic::Condition::CausedBy(events::Attack::ID),
         },
     })]
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::terms;
-
     use crate::events;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::terms;
 
     #[test]
     fn test_usage() {
@@ -39,10 +38,10 @@ mod tests {
         );
         assert_eq!(
             super::abilities(&super::r702_20a_vigilance()),
-            vec![terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::Tap>(),
-                change: rules::Change::Skip {
-                    when: rules::Condition::CausedBy(events::Attack::ID),
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::Tap>(),
+                change: terms::Change::Skip {
+                    when: logic::Condition::CausedBy(events::Attack::ID),
                 },
             })]
         );

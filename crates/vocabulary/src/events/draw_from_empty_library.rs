@@ -1,8 +1,6 @@
+use crate::logic::event::Event;
 use crate::terms;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct DrawFromEmptyLibrary {
@@ -12,19 +10,18 @@ pub struct DrawFromEmptyLibrary {
 
 #[rustfmt::skip]
 impl Event for DrawFromEmptyLibrary {
-    const ID: rules::EventId = rules::EventId("121.4/draw-from-empty-library");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PLAYER);
+    const ID: terms::EventId = terms::EventId("121.4/draw-from-empty-library");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PLAYER);
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use crate::rules;
-    use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
-
-    use crate::rules::traits::event_args::EventArgs;
 
     use super::DrawFromEmptyLibrary;
 
@@ -34,19 +31,19 @@ mod tests {
         let event = DrawFromEmptyLibrary { player };
         assert_eq!(
             event.arg(DrawFromEmptyLibrary::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
         assert_eq!(
             event.arg(DrawFromEmptyLibrary::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
         assert_eq!(
             DrawFromEmptyLibrary::ID,
-            rules::EventId("121.4/draw-from-empty-library")
+            terms::EventId("121.4/draw-from-empty-library")
         );
         assert_eq!(
             DrawFromEmptyLibrary::HOLDER,
-            rules::ArgRef::Arg(DrawFromEmptyLibrary::PLAYER)
+            terms::ArgRef::Arg(DrawFromEmptyLibrary::PLAYER)
         );
         assert_eq!(DrawFromEmptyLibrary::restrictions(), Vec::new());
         assert_eq!(

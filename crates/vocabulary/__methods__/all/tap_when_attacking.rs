@@ -1,16 +1,16 @@
 use crate::events;
-use crate::rules;
-use crate::rules::traits::event::Event;
+use crate::logic;
+use crate::logic::event::Event;
 use crate::terms;
 
 pub fn tap_when_attacking(all: &terms::All) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<events::Tap>(),
-            change: rules::Change::Perform {
-                when: rules::Condition::CausedBy(events::Attack::ID),
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<events::Tap>(),
+            change: terms::Change::Perform {
+                when: logic::Condition::CausedBy(events::Attack::ID),
             },
         }),
     }
@@ -18,27 +18,23 @@ pub fn tap_when_attacking(all: &terms::All) -> terms::Continuous {
 
 #[cfg(test)]
 mod tests {
-    use crate::terms;
-
-    use crate::card_text;
-
-    use crate::creature;
-    use crate::events;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-
     use super::tap_when_attacking;
+    use crate::card_text;
+    use crate::events;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::terms;
 
     #[test]
     fn test_usage() {
-        let ability = tap_when_attacking(&card_text::all(creature()));
-        assert_eq!(ability.filter, creature());
+        let ability = tap_when_attacking(&card_text::all(card_text::creature()));
+        assert_eq!(ability.filter, card_text::creature());
         assert_eq!(
             ability.modification,
-            terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::Tap>(),
-                change: rules::Change::Perform {
-                    when: rules::Condition::CausedBy(events::Attack::ID),
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::Tap>(),
+                change: terms::Change::Perform {
+                    when: logic::Condition::CausedBy(events::Attack::ID),
                 },
             }),
         );

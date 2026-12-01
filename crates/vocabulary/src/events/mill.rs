@@ -1,8 +1,6 @@
+use crate::logic::event::Event;
 use crate::terms;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct Mill {
@@ -11,25 +9,22 @@ pub struct Mill {
     #[arg]
     pub amount: u32,
     #[arg]
-    pub cause: rules::EventId,
+    pub cause: terms::EventId,
 }
 
 impl Event for Mill {
-    const ID: rules::EventId = rules::EventId("701.17a/mill");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PLAYER);
+    const ID: terms::EventId = terms::EventId("701.17a/mill");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PLAYER);
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::terms;
-
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-    use bevy::prelude::Entity;
-
-    use crate::rules::traits::event_args::EventArgs;
-
     use super::Mill;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+    use bevy::prelude::Entity;
 
     #[test]
     fn test_usage() {
@@ -37,22 +32,22 @@ mod tests {
         let event = Mill {
             player,
             amount: 2,
-            cause: rules::EventId("608.2/resolve"),
+            cause: terms::EventId("608.2/resolve"),
         };
         assert_eq!(
             event.arg(Mill::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
         assert_eq!(
             event.arg(Mill::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
         assert_eq!(
             event.arg(Mill::CAUSE),
-            Some(rules::ArgValue::Event(rules::EventId("608.2/resolve")))
+            Some(logic::ArgValue::Event(terms::EventId("608.2/resolve")))
         );
-        assert_eq!(Mill::ID, rules::EventId("701.17a/mill"));
-        assert_eq!(Mill::HOLDER, rules::ArgRef::Arg(Mill::PLAYER));
+        assert_eq!(Mill::ID, terms::EventId("701.17a/mill"));
+        assert_eq!(Mill::HOLDER, terms::ArgRef::Arg(Mill::PLAYER));
         assert_eq!(Mill::restrictions(), Vec::new());
         assert_eq!(Mill::args(), &[Mill::PLAYER, Mill::AMOUNT, Mill::CAUSE,]);
     }

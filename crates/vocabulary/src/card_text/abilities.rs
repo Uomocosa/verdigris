@@ -1,6 +1,6 @@
+use crate::card_text;
 use crate::events;
 use crate::logic;
-use crate::rules;
 use crate::terms;
 
 #[must_use]
@@ -35,12 +35,12 @@ pub const fn tap_add(produces: logic::ManaType) -> terms::ActivatedAbility {
 }
 
 #[must_use]
-pub fn opening_hand_action(then: impl Into<rules::Then>) -> terms::StaticAbility {
-    terms::StaticAbility::Replacement(terms::Replacement::Rule(Box::new(rules::RuleChange {
-        target: rules::Target::event::<rules::Hooked<events::OpeningHandAction>>(),
-        change: rules::Change::Hook {
-            holder: rules::Hooked::<events::OpeningHandAction>::CARD.into(),
-            when: rules::always(),
+pub fn opening_hand_action(then: impl Into<terms::Then>) -> terms::StaticAbility {
+    terms::StaticAbility::Replacement(terms::Replacement::Rule(Box::new(terms::RuleChange {
+        target: terms::Target::event::<logic::Hooked<events::OpeningHandAction>>(),
+        change: terms::Change::Hook {
+            holder: logic::Hooked::<events::OpeningHandAction>::CARD.into(),
+            when: card_text::always(),
             then: then.into(),
         },
     })))
@@ -48,7 +48,7 @@ pub fn opening_hand_action(then: impl Into<rules::Then>) -> terms::StaticAbility
 
 #[must_use]
 pub fn begin_the_game_with_it_on_the_battlefield() -> terms::StaticAbility {
-    opening_hand_action(rules::may(
-        rules::EventTemplate::BeginTheGameOnTheBattlefield,
+    opening_hand_action(card_text::may(
+        terms::EventTemplate::BeginTheGameOnTheBattlefield,
     ))
 }

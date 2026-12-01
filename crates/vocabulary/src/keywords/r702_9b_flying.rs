@@ -1,6 +1,7 @@
+use crate::card_text;
 use crate::events;
 use crate::keywords;
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 /// 702.9b
@@ -14,16 +15,16 @@ pub fn r702_9b_flying() -> terms::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.9/flying");
-pub const BLOCKERS: rules::RestrictionId = rules::RestrictionId::rule("702.9b/blockers");
+pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.9b/blockers");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::event::<events::DeclareBlocker>(),
-        change: rules::Change::Restrict {
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::event::<events::DeclareBlocker>(),
+        change: terms::Change::Restrict {
             holder: events::DeclareBlocker::ATTACKER.into(),
             restriction: BLOCKERS.restriction(
-                (rules::has_keyword(keywords::flying::ID)
-                    | rules::has_keyword(keywords::reach::ID))
+                (card_text::has_keyword(keywords::flying::ID)
+                    | card_text::has_keyword(keywords::reach::ID))
                 .of(events::DeclareBlocker::BLOCKER),
             ),
         },
@@ -32,11 +33,11 @@ fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
     use crate::terms;
 
     use crate::events;
     use crate::keywords;
-    use crate::rules;
 
     #[test]
     fn test_usage() {
@@ -47,13 +48,13 @@ mod tests {
         );
         assert_eq!(
             super::abilities(&super::r702_9b_flying()),
-            vec![terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::DeclareBlocker>(),
-                change: rules::Change::Restrict {
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::DeclareBlocker>(),
+                change: terms::Change::Restrict {
                     holder: events::DeclareBlocker::ATTACKER.into(),
                     restriction: super::BLOCKERS.restriction(
-                        (rules::has_keyword(keywords::flying::ID)
-                            | rules::has_keyword(keywords::reach::ID))
+                        (card_text::has_keyword(keywords::flying::ID)
+                            | card_text::has_keyword(keywords::reach::ID))
                         .of(events::DeclareBlocker::BLOCKER),
                     ),
                 },

@@ -1,8 +1,7 @@
+use crate::logic::event::Event;
+use crate::terms;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct AbilityContext {
@@ -12,17 +11,18 @@ pub struct AbilityContext {
 
 #[rustfmt::skip]
 impl Event for AbilityContext {
-    const ID: rules::EventId = rules::EventId("603.4/ability-context");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::SPELL_OR_ABILITY);
+    const ID: terms::EventId = terms::EventId("603.4/ability-context");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::SPELL_OR_ABILITY);
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-    use bevy::prelude::Entity;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
 
-    use crate::rules::traits::event_args::EventArgs;
+    use bevy::prelude::Entity;
 
     use super::AbilityContext;
 
@@ -34,12 +34,12 @@ mod tests {
         };
         assert_eq!(
             event.arg(AbilityContext::SPELL_OR_ABILITY),
-            Some(rules::ArgValue::Entity(ability))
+            Some(logic::ArgValue::Entity(ability))
         );
-        assert_eq!(AbilityContext::ID, rules::EventId("603.4/ability-context"));
+        assert_eq!(AbilityContext::ID, terms::EventId("603.4/ability-context"));
         assert_eq!(
             AbilityContext::HOLDER,
-            rules::ArgRef::Arg(AbilityContext::SPELL_OR_ABILITY)
+            terms::ArgRef::Arg(AbilityContext::SPELL_OR_ABILITY)
         );
         assert_eq!(AbilityContext::restrictions(), Vec::new());
         assert_eq!(AbilityContext::args(), &[AbilityContext::SPELL_OR_ABILITY]);

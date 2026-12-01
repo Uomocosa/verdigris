@@ -1,0 +1,41 @@
+use crate::logic;
+use crate::terms;
+use atomic_delegate_macros::atomic_delegates;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Subject {
+    One(terms::ArgRef),
+    Each(logic::Players),
+    An(logic::Players),
+}
+
+#[rustfmt::skip]
+impl From<terms::ArgRef> for Subject {
+    fn from(reference: terms::ArgRef) -> Self { Self::One(reference) }
+}
+
+#[rustfmt::skip]
+impl From<terms::ArgId> for Subject {
+    fn from(id: terms::ArgId) -> Self { Self::One(terms::ArgRef::Arg(id)) }
+}
+
+#[rustfmt::skip]
+impl From<logic::Each> for Subject {
+    fn from(each: logic::Each) -> Self { Self::Each(*each) }
+}
+
+#[rustfmt::skip]
+impl From<terms::An> for Subject {
+    fn from(an: terms::An) -> Self { Self::An(*an) }
+}
+
+#[rustfmt::skip]
+impl From<logic::You> for Subject {
+    fn from(_: logic::You) -> Self { Self::One(terms::arg_ref::YOU) }
+}
+
+#[rustfmt::skip]
+#[atomic_delegates]
+impl From<terms::This> for Subject {
+    fn from(this: terms::This) -> Self {}
+}

@@ -23,10 +23,7 @@ impl Card {
 #[atomic_delegates]
 impl Card {
     #[must_use]
-    pub fn restriction<E: vocabulary::rules::traits::event::Event>(
-        &self,
-    ) -> Option<rules::RestrictionId> {
-    }
+    pub fn restriction<E: vocabulary::logic::event::Event>(&self) -> Option<rules::RestrictionId> {}
 }
 
 #[rustfmt::skip]

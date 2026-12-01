@@ -1,5 +1,5 @@
 use crate::events;
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 /// 702.18a
@@ -16,24 +16,24 @@ pub fn r702_18a_r702_18b_shroud() -> terms::Keyword {
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.18/shroud");
-pub const CANT_BE_TARGETED: rules::RestrictionId = rules::RestrictionId::rule("702.18a/shroud");
+pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("702.18a/shroud");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::event::<events::BecomeTarget>(),
-        change: rules::Change::Restrict {
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::event::<events::BecomeTarget>(),
+        change: terms::Change::Restrict {
             holder: events::BecomeTarget::TARGET.into(),
-            restriction: CANT_BE_TARGETED.restriction(!rules::Condition::True),
+            restriction: CANT_BE_TARGETED.restriction(!logic::Condition::True),
         },
     })]
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
     use crate::terms;
 
     use crate::events;
-    use crate::rules;
 
     #[test]
     fn test_usage() {
@@ -44,11 +44,11 @@ mod tests {
         );
         assert_eq!(
             super::abilities(&super::r702_18a_r702_18b_shroud()),
-            vec![terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::BecomeTarget>(),
-                change: rules::Change::Restrict {
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::BecomeTarget>(),
+                change: terms::Change::Restrict {
                     holder: events::BecomeTarget::TARGET.into(),
-                    restriction: super::CANT_BE_TARGETED.restriction(!rules::Condition::True),
+                    restriction: super::CANT_BE_TARGETED.restriction(!logic::Condition::True),
                 },
             })]
         );

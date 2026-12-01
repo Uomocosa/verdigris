@@ -1,14 +1,13 @@
 use crate::events;
-use crate::rules;
 use crate::terms;
 
 pub fn cast_spells_as_though_they_had_flash(all: &terms::All) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::Restriction(events::cast::TIMING),
-            change: rules::Change::AsThough {
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::Restriction(events::cast::TIMING),
+            change: terms::Change::AsThough {
                 holder: events::Cast::CASTER.into(),
             },
         }),
@@ -17,14 +16,14 @@ pub fn cast_spells_as_though_they_had_flash(all: &terms::All) -> terms::Continuo
 
 #[cfg(test)]
 mod tests {
-    use crate::logic;
     use crate::terms;
+
+    use crate::logic;
 
     use crate::card_text;
 
     use crate::YOU;
     use crate::events;
-    use crate::rules;
 
     use super::cast_spells_as_though_they_had_flash;
 
@@ -37,9 +36,9 @@ mod tests {
         );
         assert_eq!(
             ability.modification,
-            terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::Restriction(events::cast::TIMING),
-                change: rules::Change::AsThough {
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::Restriction(events::cast::TIMING),
+                change: terms::Change::AsThough {
                     holder: events::Cast::CASTER.into(),
                 },
             })

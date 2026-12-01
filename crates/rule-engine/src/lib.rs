@@ -48,7 +48,7 @@ pub use effects::{
     another_creature, any_target, attacking, controlled_by, creature, creature_spell, enchantment,
     instant_spell, nonblack_creature, noncreature_spell, player, spell, token,
 };
-pub use vocabulary::rules::PLAYER;
+pub use vocabulary::PLAYER;
 pub use vocabulary::{
     ASSIGNS_AGAIN, BATTLEFIELD, BEGINNING_OF_COMBAT, CLEANUP, COMBAT_DAMAGE, DAMAGE_MARKED,
     DECLARE_ATTACKERS, DECLARE_BLOCKERS, DRAW, END, END_OF_COMBAT, EXILE, FIRST_COMBAT_DAMAGE_STEP,

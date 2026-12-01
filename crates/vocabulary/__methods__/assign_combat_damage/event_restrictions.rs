@@ -1,11 +1,12 @@
+use crate::card_text;
 use crate::events;
 use crate::logic;
-use crate::rules;
+use crate::terms;
 
-pub fn event_restrictions() -> Vec<rules::Restriction> {
+pub fn event_restrictions() -> Vec<terms::Restriction> {
     vec![
         events::assign_combat_damage::ONLY_BLOCKERS.restriction(
-            rules::points_to::<logic::Blocking>(events::AssignCombatDamage::SOURCE)
+            card_text::points_to::<logic::Blocking>(events::AssignCombatDamage::SOURCE)
                 .of(events::AssignCombatDamage::TARGET),
         ),
     ]
@@ -13,10 +14,11 @@ pub fn event_restrictions() -> Vec<rules::Restriction> {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::logic;
 
     use crate::events;
-    use crate::rules;
 
     use super::event_restrictions;
 
@@ -30,7 +32,7 @@ mod tests {
         );
         assert_eq!(
             restrictions[0].condition,
-            rules::points_to::<logic::Blocking>(events::AssignCombatDamage::SOURCE)
+            card_text::points_to::<logic::Blocking>(events::AssignCombatDamage::SOURCE)
                 .of(events::AssignCombatDamage::TARGET)
         );
     }

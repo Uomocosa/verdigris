@@ -2,14 +2,12 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::rules;
-
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Effect {
     pub kind: terms::EffectKind,
     pub follow_ups: [Option<terms::EffectKind>; 4],
     pub target: Option<logic::Target>,
-    pub affected: Option<rules::Subject>,
+    pub affected: Option<terms::Subject>,
     pub duration: terms::Duration,
 }
 
@@ -89,16 +87,16 @@ impl Effect {
 #[cfg(test)]
 mod tests {
     use crate::card_text;
+
     use crate::terms;
 
     use crate::POISON;
     use crate::THIS;
     use crate::any_target;
-    use crate::rules;
 
     #[test]
     fn test_usage() {
-        let effect = THIS.deals(rules::damage(3)).to(card_text::target(1, any_target()));
+        let effect = THIS.deals(card_text::damage(3)).to(card_text::target(1, any_target()));
         assert_eq!(effect.kind, terms::EffectKind::Damage(3));
         assert_eq!(effect.target, Some(card_text::target(1, any_target())));
         let sequence = card_text::draw(2) & card_text::lose_life(2);

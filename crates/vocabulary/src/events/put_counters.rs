@@ -1,9 +1,7 @@
+use crate::logic::event::Event;
+use crate::terms;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
-use crate::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct PutCounters {
@@ -15,18 +13,19 @@ pub struct PutCounters {
 }
 
 impl Event for PutCounters {
-    const ID: rules::EventId = rules::EventId("122.6/put-counters");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::RECIPIENT);
+    const ID: terms::EventId = terms::EventId("122.6/put-counters");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::RECIPIENT);
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::POISON;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-    use bevy::prelude::Entity;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
 
-    use crate::rules::traits::event_args::EventArgs;
+    use crate::POISON;
+    use bevy::prelude::Entity;
 
     use super::PutCounters;
 
@@ -40,16 +39,16 @@ mod tests {
         };
         assert_eq!(
             event.arg(PutCounters::RECIPIENT),
-            Some(rules::ArgValue::Entity(recipient))
+            Some(logic::ArgValue::Entity(recipient))
         );
         assert_eq!(
             event.arg(PutCounters::AMOUNT),
-            Some(rules::ArgValue::Amount(3))
+            Some(logic::ArgValue::Amount(3))
         );
-        assert_eq!(PutCounters::ID, rules::EventId("122.6/put-counters"));
+        assert_eq!(PutCounters::ID, terms::EventId("122.6/put-counters"));
         assert_eq!(
             PutCounters::HOLDER,
-            rules::ArgRef::Arg(PutCounters::RECIPIENT)
+            terms::ArgRef::Arg(PutCounters::RECIPIENT)
         );
         assert_eq!(PutCounters::restrictions(), Vec::new());
         assert_eq!(

@@ -1,28 +1,26 @@
 use crate::events;
-use crate::rules;
 use crate::terms;
 
 pub fn must_attack(all: &terms::All) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<events::Attack>(),
-            change: rules::Change::Must,
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<events::Attack>(),
+            change: terms::Change::Must,
         }),
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic::event::Event;
     use crate::terms;
 
     use crate::card_text;
 
     use crate::creature;
     use crate::events;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
 
     use super::must_attack;
 
@@ -32,11 +30,11 @@ mod tests {
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,
-            terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::Attack>(),
-                change: rules::Change::Must,
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::Attack>(),
+                change: terms::Change::Must,
             })
         );
-        assert_eq!(events::Attack::ID, rules::EventId("508.1a/attack"));
+        assert_eq!(events::Attack::ID, terms::EventId("508.1a/attack"));
     }
 }

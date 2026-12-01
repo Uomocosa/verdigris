@@ -1,19 +1,18 @@
+use crate::logic;
+use crate::logic::event::Event;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
-use crate::rules;
-use crate::rules::traits::event::Event;
-
-pub const PRIORITY: rules::RestrictionId = rules::RestrictionId::rule("305.1/priority");
-pub const FROM_HAND: rules::RestrictionId = rules::RestrictionId::rule("305.1/from-hand");
-pub const LAND_CARD: rules::RestrictionId = rules::RestrictionId::rule("305.1/land-card");
-pub const MAIN_PHASE: rules::RestrictionId = rules::RestrictionId::rule("305.1/main-phase");
-pub const EMPTY_STACK: rules::RestrictionId = rules::RestrictionId::rule("305.1/empty-stack");
-pub const OWNS: rules::RestrictionId = rules::RestrictionId::rule("305.1/owns");
-pub const OWN_TURN: rules::RestrictionId = rules::RestrictionId::rule("305.3/own-turn");
-pub const LAND_PLAYS: rules::RestrictionId = rules::RestrictionId::rule("305.2/land-plays");
+pub const PRIORITY: logic::RestrictionId = logic::RestrictionId::rule("305.1/priority");
+pub const FROM_HAND: logic::RestrictionId = logic::RestrictionId::rule("305.1/from-hand");
+pub const LAND_CARD: logic::RestrictionId = logic::RestrictionId::rule("305.1/land-card");
+pub const MAIN_PHASE: logic::RestrictionId = logic::RestrictionId::rule("305.1/main-phase");
+pub const EMPTY_STACK: logic::RestrictionId = logic::RestrictionId::rule("305.1/empty-stack");
+pub const OWNS: logic::RestrictionId = logic::RestrictionId::rule("305.1/owns");
+pub const OWN_TURN: logic::RestrictionId = logic::RestrictionId::rule("305.3/own-turn");
+pub const LAND_PLAYS: logic::RestrictionId = logic::RestrictionId::rule("305.2/land-plays");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct Play {
@@ -24,21 +23,21 @@ pub struct Play {
 }
 
 impl Event for Play {
-    const ID: rules::EventId = rules::EventId("305.1/play");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PLAYER);
+    const ID: terms::EventId = terms::EventId("305.1/play");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PLAYER);
 
     #[atomic_delegate(Play, Event)]
-    fn restrictions() -> Vec<rules::Restriction> {}
+    fn restrictions() -> Vec<terms::Restriction> {}
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
     use crate::terms;
 
     use crate::HAND;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-    use crate::rules::traits::event_args::EventArgs;
 
     use super::EMPTY_STACK;
     use super::FROM_HAND;
@@ -52,41 +51,44 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        assert_eq!(Play::ID, rules::EventId("305.1/play"));
-        assert_eq!(Play::HOLDER, rules::ArgRef::Arg(Play::PLAYER));
+        assert_eq!(Play::ID, terms::EventId("305.1/play"));
+        assert_eq!(Play::HOLDER, terms::ArgRef::Arg(Play::PLAYER));
         let restrictions = Play::restrictions();
         assert_eq!(restrictions.len(), 8);
         assert_eq!(restrictions[0].id, PRIORITY);
-        assert_eq!(restrictions[0].condition, rules::has_priority(Play::PLAYER));
+        assert_eq!(
+            restrictions[0].condition,
+            card_text::has_priority(Play::PLAYER)
+        );
         assert_eq!(restrictions[1].id, LAND_CARD);
         assert_eq!(
             restrictions[1].condition,
-            rules::card_type(terms::CardType::Land).of(Play::CARD)
+            card_text::card_type(terms::CardType::Land).of(Play::CARD)
         );
         assert_eq!(restrictions[2].id, FROM_HAND);
         assert_eq!(
             restrictions[2].condition,
-            rules::in_zone(HAND, Play::PLAYER).of(Play::CARD)
+            card_text::in_zone(HAND, Play::PLAYER).of(Play::CARD)
         );
         assert_eq!(restrictions[3].id, MAIN_PHASE);
-        assert_eq!(restrictions[3].condition, rules::main_phase());
+        assert_eq!(restrictions[3].condition, card_text::main_phase());
         assert_eq!(restrictions[4].id, EMPTY_STACK);
-        assert_eq!(restrictions[4].condition, rules::stack_empty());
+        assert_eq!(restrictions[4].condition, card_text::stack_empty());
         assert_eq!(restrictions[5].id, OWNS);
         assert_eq!(
             restrictions[5].condition,
-            rules::points_to::<terms::Owner>(Play::PLAYER).of(Play::CARD)
+            card_text::points_to::<terms::Owner>(Play::PLAYER).of(Play::CARD)
         );
         assert_eq!(restrictions[6].id, OWN_TURN);
         assert_eq!(
             restrictions[6].condition,
-            rules::active_player(Play::PLAYER)
+            card_text::active_player(Play::PLAYER)
         );
         assert!(restrictions[6].unwaivable);
         assert_eq!(restrictions[7].id, LAND_PLAYS);
         assert_eq!(
             restrictions[7].condition,
-            rules::land_play_available(Play::PLAYER)
+            card_text::land_play_available(Play::PLAYER)
         );
         assert!(!restrictions[7].unwaivable);
         assert!(

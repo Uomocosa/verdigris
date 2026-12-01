@@ -1,11 +1,11 @@
+use crate::logic;
+use crate::logic::event::Event;
+use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
-use crate::rules;
-use crate::rules::traits::event::Event;
-
-pub const NONZERO_DAMAGE: rules::RestrictionId = rules::RestrictionId::rule("120.8/nonzero");
+pub const NONZERO_DAMAGE: logic::RestrictionId = logic::RestrictionId::rule("120.8/nonzero");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct DealDamage {
@@ -18,23 +18,24 @@ pub struct DealDamage {
 }
 
 impl Event for DealDamage {
-    const ID: rules::EventId = rules::EventId("120.3/deal-damage");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::SOURCE);
+    const ID: terms::EventId = terms::EventId("120.3/deal-damage");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::SOURCE);
 
     #[rustfmt::skip]
     fn affected(&self) -> Vec<Entity> { vec![self.recipient] }
 
     #[atomic_delegate(DealDamage, Event)]
-    fn restrictions() -> Vec<rules::Restriction> {}
+    fn restrictions() -> Vec<terms::Restriction> {}
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-    use bevy::prelude::Entity;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
 
-    use crate::rules::traits::event_args::EventArgs;
+    use bevy::prelude::Entity;
 
     use super::DealDamage;
 
@@ -49,24 +50,24 @@ mod tests {
         };
         assert_eq!(
             event.arg(DealDamage::RECIPIENT),
-            Some(rules::ArgValue::Entity(recipient))
+            Some(logic::ArgValue::Entity(recipient))
         );
-        assert_eq!(DealDamage::ID, rules::EventId("120.3/deal-damage"));
-        assert_eq!(DealDamage::HOLDER, rules::ArgRef::Arg(DealDamage::SOURCE));
+        assert_eq!(DealDamage::ID, terms::EventId("120.3/deal-damage"));
+        assert_eq!(DealDamage::HOLDER, terms::ArgRef::Arg(DealDamage::SOURCE));
         let restrictions = DealDamage::restrictions();
         assert_eq!(restrictions.len(), 1);
         assert_eq!(restrictions[0].id, super::NONZERO_DAMAGE);
         assert_eq!(
             restrictions[0].condition,
-            DealDamage::AMOUNT.is(rules::Value(1).or_more())
+            DealDamage::AMOUNT.is(terms::Value(1).or_more())
         );
         assert_eq!(
             event.arg(DealDamage::SOURCE),
-            Some(rules::ArgValue::Entity(source))
+            Some(logic::ArgValue::Entity(source))
         );
         assert_eq!(
             event.arg(DealDamage::AMOUNT),
-            Some(rules::ArgValue::Amount(3))
+            Some(logic::ArgValue::Amount(3))
         );
         assert_eq!(
             DealDamage::args(),

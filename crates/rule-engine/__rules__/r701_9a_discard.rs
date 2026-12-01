@@ -4,7 +4,7 @@ use crate::Attempt;
 use crate::Did;
 use crate::Resolve;
 use crate::events;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 /// 701.9a To discard a card, move it from its owner’s hand to that player’s graveyard.
 pub fn r701_9a_discard(

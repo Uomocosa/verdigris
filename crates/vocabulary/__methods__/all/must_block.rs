@@ -1,28 +1,26 @@
 use crate::events;
-use crate::rules;
 use crate::terms;
 
 pub fn must_block(all: &terms::All) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<events::DeclareBlocker>(),
-            change: rules::Change::Must,
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<events::DeclareBlocker>(),
+            change: terms::Change::Must,
         }),
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic::event::Event;
     use crate::terms;
 
     use crate::card_text;
 
     use crate::creature;
     use crate::events;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
 
     use super::must_block;
 
@@ -32,14 +30,14 @@ mod tests {
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,
-            terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::DeclareBlocker>(),
-                change: rules::Change::Must,
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::DeclareBlocker>(),
+                change: terms::Change::Must,
             })
         );
         assert_eq!(
             events::DeclareBlocker::ID,
-            rules::EventId("509.1a/declare-blocker")
+            terms::EventId("509.1a/declare-blocker")
         );
     }
 }

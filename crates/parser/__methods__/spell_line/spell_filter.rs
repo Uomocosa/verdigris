@@ -1,6 +1,6 @@
+use vocabulary::PLAYER;
 use vocabulary::card_text;
 use vocabulary::logic;
-use vocabulary::rules;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::alt;
@@ -16,16 +16,16 @@ pub fn spell_filter(input: &mut &str) -> ModalResult<logic::Filter> {
         literal("enchantment").map(|_| card_text::enchantment()),
         literal("creature").map(|_| card_text::creature()),
         literal("spell").map(|_| card_text::spell()),
-        literal("player").map(|_| logic::Filter::from(rules::PLAYER)),
+        literal("player").map(|_| logic::Filter::from(PLAYER)),
     ))
     .parse_next(input)
 }
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::logic;
+    use vocabulary::PLAYER;
 
-    use vocabulary::rules;
+    use vocabulary::logic;
 
     use super::spell_filter;
 
@@ -33,6 +33,6 @@ mod tests {
     fn test_usage() {
         let mut input = "player";
         let parsed = spell_filter(&mut input).expect("player filters");
-        assert_eq!(parsed, logic::Filter::from(rules::PLAYER));
+        assert_eq!(parsed, logic::Filter::from(PLAYER));
     }
 }

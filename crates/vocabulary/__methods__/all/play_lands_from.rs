@@ -1,16 +1,16 @@
+use crate::card_text;
 use crate::events;
-use crate::rules;
 use crate::terms;
 
 pub fn play_lands_from(all: &terms::All, zone: terms::Zone) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: terms::Modification::Rule(rules::RuleChange {
-            target: rules::Target::Restriction(events::play::FROM_HAND),
-            change: rules::Change::Allow {
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::Restriction(events::play::FROM_HAND),
+            change: terms::Change::Allow {
                 holder: events::Play::PLAYER.into(),
-                when: rules::in_zone(zone, events::Play::PLAYER).of(events::Play::CARD),
+                when: card_text::in_zone(zone, events::Play::PLAYER).of(events::Play::CARD),
             },
         }),
     }
@@ -18,15 +18,14 @@ pub fn play_lands_from(all: &terms::All, zone: terms::Zone) -> terms::Continuous
 
 #[cfg(test)]
 mod tests {
-    use crate::logic;
+    use crate::PLAYER;
+    use crate::card_text;
     use crate::terms;
 
-    use crate::card_text;
+    use crate::logic;
 
     use crate::GRAVEYARD;
     use crate::events;
-    use crate::rules;
-    use crate::rules::PLAYER;
 
     use super::play_lands_from;
 
@@ -39,11 +38,12 @@ mod tests {
         );
         assert_eq!(
             ability.modification,
-            terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::Restriction(events::play::FROM_HAND),
-                change: rules::Change::Allow {
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::Restriction(events::play::FROM_HAND),
+                change: terms::Change::Allow {
                     holder: events::Play::PLAYER.into(),
-                    when: rules::in_zone(GRAVEYARD, events::Play::PLAYER).of(events::Play::CARD),
+                    when: card_text::in_zone(GRAVEYARD, events::Play::PLAYER)
+                        .of(events::Play::CARD),
                 },
             })
         );

@@ -1,9 +1,7 @@
 use crate::logic;
+use crate::logic::event::Event;
 use crate::terms;
 use verdigris_event_derive::EventArgs;
-
-use crate::rules;
-use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct AddPhase {
@@ -13,21 +11,18 @@ pub struct AddPhase {
 }
 
 impl Event for AddPhase {
-    const ID: rules::EventId = rules::EventId("500.8/add-phase");
-    const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PLAYER);
+    const ID: terms::EventId = terms::EventId("500.8/add-phase");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PLAYER);
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use crate::logic;
-
-    use crate::rules;
-    use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
-
-    use crate::rules::traits::event_args::EventArgs;
 
     use super::AddPhase;
 
@@ -40,14 +35,14 @@ mod tests {
         };
         assert_eq!(
             event.arg(AddPhase::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
         assert_eq!(
             event.arg(AddPhase::PLAYER),
-            Some(rules::ArgValue::Player(player))
+            Some(logic::ArgValue::Player(player))
         );
-        assert_eq!(AddPhase::ID, rules::EventId("500.8/add-phase"));
-        assert_eq!(AddPhase::HOLDER, rules::ArgRef::Arg(AddPhase::PLAYER));
+        assert_eq!(AddPhase::ID, terms::EventId("500.8/add-phase"));
+        assert_eq!(AddPhase::HOLDER, terms::ArgRef::Arg(AddPhase::PLAYER));
         assert_eq!(AddPhase::restrictions(), Vec::new());
         assert_eq!(event.phase, logic::Phase::Beginning);
         assert_eq!(AddPhase::args(), &[AddPhase::PLAYER]);

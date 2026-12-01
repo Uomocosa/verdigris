@@ -32,7 +32,7 @@ mod tests {
     use frogmyr::Rule;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::program_for;
 

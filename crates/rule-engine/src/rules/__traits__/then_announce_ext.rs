@@ -2,7 +2,7 @@ use bevy::prelude::{Commands, MessageWriter};
 
 use crate::rules::traits::event_template_instantiate_ext::EventTemplateInstantiateExt;
 use crate::{May, StateBasedActionsPerformed, rules};
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 pub trait ThenAnnounceExt {
     fn announce<E: Event>(

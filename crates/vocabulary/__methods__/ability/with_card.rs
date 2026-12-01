@@ -1,14 +1,14 @@
-use crate::rules;
+use crate::logic;
 use crate::terms;
 
 pub fn with_card(ability: terms::Ability, card: &'static str) -> terms::Ability {
     match ability {
         terms::Ability::Static(terms::StaticAbility::Continuous(mut continuous)) => {
-            if let terms::Modification::Rule(rules::RuleChange {
-                change: rules::Change::Restrict { restriction, .. },
+            if let terms::Modification::Rule(terms::RuleChange {
+                change: terms::Change::Restrict { restriction, .. },
                 ..
             }) = &mut continuous.modification
-                && restriction.id.card == rules::RestrictionId::UNSET
+                && restriction.id.card == logic::RestrictionId::UNSET
             {
                 restriction.id.card = card;
             }
@@ -20,14 +20,14 @@ pub fn with_card(ability: terms::Ability, card: &'static str) -> terms::Ability 
 
 #[cfg(test)]
 mod tests {
+    use crate::PLAYER;
+    use crate::logic;
+    use crate::logic::event::Event;
     use crate::terms;
 
     use crate::card_text;
 
     use crate::events;
-    use crate::rules;
-    use crate::rules::PLAYER;
-    use crate::rules::traits::event::Event;
 
     use super::with_card;
 
@@ -39,16 +39,16 @@ mod tests {
             stamped,
             terms::Ability::from(terms::Continuous {
                 filter: ability.filter,
-                modification: terms::Modification::Rule(rules::RuleChange {
-                    target: rules::Target::event::<events::Draw>(),
-                    change: rules::Change::Restrict {
+                modification: terms::Modification::Rule(terms::RuleChange {
+                    target: terms::Target::event::<events::Draw>(),
+                    change: terms::Change::Restrict {
                         holder: events::Draw::PLAYER.into(),
-                        restriction: rules::RestrictionId {
+                        restriction: logic::RestrictionId {
                             card: "test_card",
                             kind: "cant",
                             event: events::Draw::ID,
                         }
-                        .restriction(!rules::Condition::True),
+                        .restriction(!logic::Condition::True),
                     },
                 }),
                 as_long_as: None,

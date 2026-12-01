@@ -1,5 +1,4 @@
 use crate::events;
-use crate::rules;
 use crate::terms;
 
 /// 702.10a
@@ -13,9 +12,9 @@ pub fn r702_10a_haste() -> terms::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.10/haste");
 
 fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(rules::RuleChange {
-        target: rules::Target::Restriction(events::attack::SUMMONING_SICK),
-        change: rules::Change::AsThough {
+    vec![terms::Modification::Rule(terms::RuleChange {
+        target: terms::Target::Restriction(events::attack::SUMMONING_SICK),
+        change: terms::Change::AsThough {
             holder: events::Attack::ATTACKER.into(),
         },
     })]
@@ -26,7 +25,6 @@ mod tests {
     use crate::terms;
 
     use crate::events;
-    use crate::rules;
 
     #[test]
     fn test_usage() {
@@ -37,9 +35,9 @@ mod tests {
         );
         assert_eq!(
             super::abilities(&super::r702_10a_haste()),
-            vec![terms::Modification::Rule(rules::RuleChange {
-                target: rules::Target::Restriction(events::attack::SUMMONING_SICK),
-                change: rules::Change::AsThough {
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::Restriction(events::attack::SUMMONING_SICK),
+                change: terms::Change::AsThough {
                     holder: events::Attack::ATTACKER.into(),
                 },
             })]

@@ -1,7 +1,6 @@
 use crate::card_text;
 use crate::creature;
 use crate::logic;
-use crate::rules;
 use crate::terms;
 
 #[must_use]
@@ -11,13 +10,13 @@ pub fn all(filter: impl Into<logic::Filter>) -> terms::All {
 
 #[must_use]
 pub fn you() -> terms::All {
-    card_text::all(logic::Filter::player() & logic::Filter::controlled_by(rules::Players::You))
+    card_text::all(logic::Filter::player() & logic::Filter::controlled_by(logic::Players::You))
 }
 
 #[must_use]
 pub fn each_opponent() -> terms::All {
     card_text::all(
-        logic::Filter::player() & logic::Filter::controlled_by(rules::Players::Opponents),
+        logic::Filter::player() & logic::Filter::controlled_by(logic::Players::Opponents),
     )
 }
 
