@@ -1,0 +1,110 @@
+#[cfg(test)]
+use frogmyr::Rel;
+#[cfg(test)]
+use frogmyr::Rule;
+#[cfg(test)]
+use frogmyr::Value;
+#[cfg(test)]
+use vocabulary::rules::traits::event::Event;
+
+#[cfg(test)]
+use crate::legality;
+#[cfg(test)]
+use crate::players;
+#[cfg(test)]
+use crate::rules;
+
+#[cfg(test)]
+pub fn assert_translation_matches<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+    viewer: players::PlayerId,
+    expected: Vec<Rule>,
+    expected_violates: usize,
+) -> Vec<(Rel, Vec<Value>)> {
+    let candidate = legality::DatalogLegality::candidate_for::<E>();
+    let (card, holder) = legality::DatalogLegality::event_refs::<E>().unwrap();
+    let mut translated = Vec::new();
+    let mut next_hold = 0;
+    assert!(
+        legality::DatalogLegality::registry_rules(
+            answers,
+            event,
+            &candidate.head,
+            &card,
+            &holder,
+            &mut translated,
+            &mut next_hold,
+        )
+        .unwrap()
+    );
+    assert_eq!(
+        translated.iter().filter(|rule| *rule.head.rel == "violates").count(),
+        expected_violates,
+        "one translated violates rule per restriction"
+    );
+    assert_eq!(
+        legality::DatalogLegality::compare_rule_sets(answers, event, viewer, expected, translated),
+        Ok(())
+    );
+    let program = legality::DatalogLegality::build_program(answers, event).unwrap();
+    let derived =
+        program.evaluate(&legality::DatalogLegality::project_facts(answers, viewer)).unwrap();
+    derived
+        .iter()
+        .filter(|(rel, _)| {
+            *rel == legality::DatalogLegality::VIOLATES || *rel == legality::DatalogLegality::WAIVED
+        })
+        .map(|(rel, tuple)| (rel, tuple.to_vec()))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use frogmyr::Value;
+
+    use crate::BATTLEFIELD;
+    use crate::events;
+    use crate::legality;
+    use crate::legality_rules;
+    use crate::players;
+    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use crate::testing::TestResult;
+    use vocabulary::rules::traits::event::Event;
+
+    use super::assert_translation_matches;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield_tapped([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Attack { attacker: *bears };
+            let verdicts = assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                legality_rules::r508_1a_declare_attackers::expected(),
+                4,
+            );
+            assert!(
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Attack::ID),
+                        Value::Entity(bears.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::attack::UNTAPPED.card),
+                    ]
+                )),
+                "a tapped creature cannot attack"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+}

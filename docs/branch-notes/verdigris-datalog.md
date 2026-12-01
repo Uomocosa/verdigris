@@ -156,3 +156,18 @@
 - Other ALL_CARDS-on-one-battlefield tests: none. `grep ALL_CARDS` hits are only the
   compile_card test (now looped), `rule_registry.rs` pure-definition loops (no game),
   and the `ALL_CARDS` definition/tests themselves.
+
+### Job Q1 — shared equivalence checker; Play/Attack tests live with their rules
+
+- New `__legality_rules__/assert_translation_matches.rs`: `#[cfg(test)] pub fn
+  assert_translation_matches` (generic over `E: Event`) translates, asserts the
+  violates count + `compare_rule_sets == Ok(())`, evaluates, returns
+  VIOLATES/WAIVED verdicts. File-level test `pub fn` accepted: crate-root folder
+  outside `src/` (same shape as existing `expected()` fns); `just lint` green.
+- Moved 7 Play equivalence tests to `r305_1_play.rs` (plus `expected_play()`
+  combining 305.1/305.2/305.3) and the Attack test to
+  `r508_1a_declare_attackers.rs`, rewritten with the checker; same names,
+  scenarios, verdicts. `compare_rule_sets.rs` keeps `test_usage` + the holds_0
+  test (896 -> 264 lines).
+- Gate: fmt/check-crate/clippy/lint green; `just t r305` (23), `r508` (28),
+  `compare_rule_sets` (2), `assert_translation_matches` (1) all passed.

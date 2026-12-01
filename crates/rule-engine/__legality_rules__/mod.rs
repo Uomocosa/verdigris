@@ -1,3 +1,4 @@
+pub mod assert_translation_matches;
 pub mod r103_6_opening_hand_action;
 pub mod r120_8_deal_damage;
 pub mod r305_1_play;

@@ -91,3 +91,65 @@ pub fn expected() -> Vec<frogmyr::Rule> {
         violates(ATTACK, C, P, SUMMONING_SICK) <- candidate(ATTACK, C, P), has(C, IS_SUMMONING_SICK), !waived(ATTACK, C, P, SUMMONING_SICK)
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::BATTLEFIELD;
+    use crate::HAND;
+    use crate::cards;
+    use crate::events;
+    use crate::legality_rules;
+    use crate::mana;
+    use crate::players;
+    use crate::testing::FOREST;
+    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use crate::testing::TEST_BATTLE_FERVOR;
+    use crate::testing::TestResult;
+    use crate::testing::WALKING_CORPSE;
+
+    use super::expected;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(
+            expected().len(),
+            5,
+            "candidate plus one hand-written violates rule per Attack restriction"
+        );
+    }
+
+    #[test]
+    fn translated_attack_rules_match_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS, FOREST, TEST_BATTLE_FERVOR])
+                .battlefield_tapped([GRIZZLY_BEARS])
+                .hand([GRIZZLY_BEARS, WALKING_CORPSE])
+                .mana_pool(mana![1, B]),
+            P2,
+        ]);
+        let [corpse] = game.player(p1).cards_in(HAND).exactly::<1>(WALKING_CORPSE)?;
+        game.play([p1.cast(corpse).pass_priority(), p2.pass_priority()])?;
+        let [first, second] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        let tapped = if game.has::<cards::Tapped>(*first) {
+            *first
+        } else {
+            *second
+        };
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Attack { attacker: tapped };
+            let _ = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                4,
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+}
