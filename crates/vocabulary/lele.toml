@@ -9,7 +9,7 @@
 
 inherit_all = false
 
-depends_on = ["atomic-delegate-macros", "event-derive"]
+depends_on = ["event-derive"]
 
 
 [[boundary]]
@@ -149,9 +149,14 @@ folders = ["src/terms", "src/card_text"]
 workspace = true
 folders = ["src/terms", "src/logic", "src/events"]
 
-# LELE047 · `Cargo.toml` workspace dependencies are all listed in the crate's `depends_on`, and every…
+# LELE047 · `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and…
 [rules.lint.dependency_allowlist]
 workspace = true
+
+# LELE048 · A type whose only user (workspace-wide) is one same-crate type lives in that user's file; a…
+[rules.lint.companion_colocation]
+workspace = true
+folders = ["src/terms", "src/logic", "src/events"]
 
 # LELETEST005 · A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and…
 [rules.lint.test_module_items]

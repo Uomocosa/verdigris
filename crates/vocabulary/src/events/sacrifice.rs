@@ -2,18 +2,13 @@ use crate::logic;
 use crate::logic::event::Event;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
-use bevy::prelude::{Entity, Message};
+use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
+
+pub use crate::events::sacrifice_request::SacrificeRequest;
 
 pub const SACRIFICE: terms::ChoiceId = terms::ChoiceId("701.21a/sacrifice");
 pub const NOT_A_PERMANENT: logic::RestrictionId = logic::RestrictionId::rule("701.21a/permanent");
-
-#[derive(Message, Debug, Clone, PartialEq, Eq)]
-pub struct SacrificeRequest {
-    pub player: terms::PlayerId,
-    pub count: u32,
-    pub cause: terms::EventId,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct Sacrifice {

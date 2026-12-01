@@ -106,5 +106,7 @@ pub use regeneration_applied::RegenerationApplied;
 pub mod sacrifice;
 pub use sacrifice::Sacrifice;
 
+pub mod sacrifice_request;
+
 mod tap;
 pub use tap::Tap;
