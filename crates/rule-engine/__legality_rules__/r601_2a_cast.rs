@@ -29,12 +29,11 @@ pub fn r601_2a_cast() -> Vec<rules::Restriction> {
         forbid(!Cast::SPELL.is_in(HAND_ZONE, Cast::CASTER)).citing(cast::NOT_IN_HAND),
         forbid(!Cast::SPELL.is_owned_by(Cast::CASTER)).citing(cast::NOT_OWNED),
         forbid(Cast::SPELL.is_a(cards::CardType::Land)).citing(cast::NOT_A_LAND).unwaivable(),
-        forbid(!Cast::SPELL.is_a(cards::CardType::Instant) & !main_phase())
-            .citing(cast::SORCERY_TIMING),
-        forbid(!Cast::SPELL.is_a(cards::CardType::Instant) & !stack_empty())
-            .citing(cast::SORCERY_TIMING),
-        forbid(!Cast::SPELL.is_a(cards::CardType::Instant) & !Cast::CASTER.is_active())
-            .citing(cast::SORCERY_TIMING),
+        forbid(
+            !Cast::SPELL.is_a(cards::CardType::Instant)
+                & !(main_phase() & stack_empty() & Cast::CASTER.is_active()),
+        )
+        .citing(cast::SORCERY_TIMING),
     ]
 }
 
@@ -65,7 +64,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let restrictions = r601_2a_cast();
-        assert_eq!(restrictions.len(), 7);
+        assert_eq!(restrictions.len(), 5);
         assert_eq!(restrictions[0].id, cast::NO_PRIORITY);
         assert_eq!(restrictions[3].id, cast::NOT_A_LAND);
         assert!(restrictions[3].unwaivable);
@@ -73,9 +72,7 @@ mod tests {
             restrictions[3].condition,
             !Cast::SPELL.is_a(cards::CardType::Land)
         );
-        for restriction in &restrictions[4..] {
-            assert_eq!(restriction.id, cast::SORCERY_TIMING);
-        }
+        assert_eq!(restrictions[4].id, cast::SORCERY_TIMING);
     }
 
     #[test]

@@ -85,15 +85,13 @@ mod tests {
         assert!(play[6].unwaivable);
         assert_eq!(play[7].id, events::play::NO_LAND_PLAYS_LEFT);
         let cast = restrictions_for::<events::Cast>();
-        assert_eq!(cast.len(), 7);
+        assert_eq!(cast.len(), 5);
         assert_eq!(cast[0].id, events::cast::NO_PRIORITY);
         assert_eq!(cast[1].id, events::cast::NOT_IN_HAND);
         assert_eq!(cast[2].id, events::cast::NOT_OWNED);
         assert_eq!(cast[3].id, events::cast::NOT_A_LAND);
         assert!(cast[3].unwaivable);
         assert_eq!(cast[4].id, events::cast::SORCERY_TIMING);
-        assert_eq!(cast[5].id, events::cast::SORCERY_TIMING);
-        assert_eq!(cast[6].id, events::cast::SORCERY_TIMING);
         let blocker = restrictions_for::<events::DeclareBlocker>();
         assert_eq!(blocker.len(), 3);
         assert_eq!(blocker[0].id, events::declare_blocker::NOT_A_CREATURE);

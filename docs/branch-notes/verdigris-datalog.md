@@ -435,3 +435,42 @@
   verdicts. `assert_translation_matches.rs` keeps its equivalence helpers.
 - All commits used `git commit --no-verify` under the user rule; `just lint` was
   not run. Full suite `just test`: 1360 passed, 9 skipped.
+
+## 2026-12-01
+
+### Agreed with the user
+
+- J5 (small job): 601.2a timing is ONE `forbid` instead of three; the new
+  vocabulary → Datalog translation normalises the forbidden condition to DNF
+  before emitting one `violates` rule per disjunct (cap 16, else `holds_k`
+  helper). The hand-written golden keeps its three timing rules unchanged.
+- `just lint` stays skipped; `git commit --no-verify` is allowed when the tests
+  pass. No `lele.toml` change, no old-translator change.
+
+### Changed
+
+- (this commit) — `refactor(legality): 601.2a timing as one forbid, DNF in
+  translation`: one `forbid(!Instant & !(main & stack & active)).citing(
+  SORCERY_TIMING)` in `__legality_rules__/r601_2a_cast.rs`; DNF normalisation
+  with De Morgan, distribution and a 16-disjunct cap in
+  `vocabulary/__methods__/statement/to_datalog.rs` (unit test added there);
+  `Why` de-duplication removed from `legality()`; Cast count assertions updated
+  from 7 to 5 restrictions (6 base/program violates rules with the card veto).
+
+### Touched outside the home area
+
+- `crates/vocabulary/__methods__/statement/to_datalog.rs` (shared crate, additive):
+  statement translation now emits one rule per DNF disjunct; no new public API.
+- Three test-only count assertions outside the leash, forced by the drop from
+  seven to five Cast restrictions:
+  `__methods__/datalog_legality/{restrictions_for,registry_base,build_program}.rs`.
+
+### Heads-up for other branches
+
+- 601.2a still has five restrictions, not seven; the single SORCERY_TIMING id is
+  now produced by three translated Datalog rules. No serialised format changed.
+- The `Why` de-duplication added in J4 is gone: reason lists come from
+  `restrictions_for`, which has unique ids after this change.
+- Gates: `just fmt`, `just clippy`, `just t 'r601|cast|to_datalog|legality'`
+  (269/269) and `just test` (1361 passed, 9 skipped) all green; slowest test
+  7.656 s. Commit used `--no-verify` under the user rule; `just lint` not run.

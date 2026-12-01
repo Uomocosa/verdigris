@@ -229,13 +229,13 @@ mod tests {
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
                 legality::DatalogLegality::restrictions_for::<events::Cast>().len(),
-                7,
-                "Cast gained a restriction; the program must cover it"
+                5,
+                "Cast has one SORCERY_TIMING restriction; the program must cover it"
             );
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
-                8,
+                6,
                 "one violates rule per restriction plus the card-side veto"
             );
             let viewer = players::PlayerId(*p1);
