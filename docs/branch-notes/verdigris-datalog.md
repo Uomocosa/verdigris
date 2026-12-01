@@ -474,3 +474,61 @@
 - Gates: `just fmt`, `just clippy`, `just t 'r601|cast|to_datalog|legality'`
   (269/269) and `just test` (1361 passed, 9 skipped) all green; slowest test
   7.656 s. Commit used `--no-verify` under the user rule; `just lint` not run.
+
+## 2026-12-01
+
+### Job J6 — keyword `Restrict` abilities through the vocabulary builder
+
+### Agreed with the user
+
+- Surface is `THIS.as_::<E>(ARG).forbid(CONDITION).citing(ID)`; `ArgId` does not carry its event,
+  so `E` is passed explicitly (the brief allows this). `forbid(c)` stores `!c` exactly as the
+  legality builder does, so the stored `Modification`s keep their meaning (only the structural
+  double negation changed).
+- Translation is by hand, exhaustively matched with no `_` arm; a keyword's `Change::Restrict`
+  emits the restriction's `violates` rules plus a `has_keyword(<holder var>, <keyword id>)` guard.
+- Production still uses the old translator; this job only adds the new path and its goldens.
+- `just lint` is skipped; `git commit --no-verify` is allowed when fmt/clippy/tests pass.
+  No `lele.toml` change, no old-translator change.
+
+### Changed
+
+- `77305f6b` — `feat(vocabulary): THIS.as_(..).forbid(..).citing(..) and RuleChange to Datalog`:
+  new `rules::{EventRule, ForbiddenEventRule, KeywordRuleChange}`; `This::as_` starts the builder;
+  `KeywordRuleChange` implements `ToDatalog` (restriction rules plus the keyword guard, all
+  other `Change` variants return explicit `Untranslatable`); `Condition::PointsTo(Controller,
+  ControllerOf(..))` and `Condition::Is(ControllerOf(..))` gained Datalog translations (needed by
+  hexproof); `assert_datalog!` gained the `keyword: ID, modifications, rules` arm and arg bindings
+  for `BecomeTarget` and `Destroy`.
+- (this commit) — `refactor(keywords): restrict keywords through THIS.as_`: flying, shadow,
+  defender, hexproof, shroud and indestructible build their `Modification`s through the new
+  surface; each file has `translation_matches_the_rule` with a hand-written golden; flying also
+  proves old==new verdicts in one MockGame scenario (a non-flyer cannot block a flyer, reach can).
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared, additive): `src/rules/{this,mod,event_rule,forbidden_event_rule,
+  keyword_rule_change}.rs`, `__methods__/mod.rs`, `__methods__/{forbidden_event_rule,
+  keyword_rule_change}/**`, `__methods__/condition/supported.rs`. New public names:
+  `rules::{EventRule, ForbiddenEventRule, KeywordRuleChange}`, `This::as_`.
+- `crates/rule-engine/src/legality/assert_datalog.rs` (inside the datalog home area): the new
+  macro arm and two extra `bind_event_arguments` entries.
+- `crates/rule-engine/__keywords__/{six files}` — owned by `verdigris-rule-engine`, edited under
+  this job's explicit leash; behaviour and stored meanings are unchanged. No card definition,
+  `__rules__/` system, `lele.toml` or old translator was changed.
+
+### Heads-up for other branches
+
+- A keyword `RuleChange` is translated only when paired with its `KeywordId`, because
+  `ToDatalog::to_datalog(&self, scope)` has no keyword parameter and `Scope` lives in frogmyr.
+  Call sites use `vocabulary::rules::KeywordRuleChange::new(id, change)`.
+- Stored keyword restrictions are now structurally double-negated (`forbid(!c)` stores `!!c`);
+  verdicts are unchanged and all existing keyword behaviour tests still pass.
+- Hexproof's controller atoms are now translatable in the *new* path only; the old translator is
+  untouched. The old path still emits its own `holds_` helpers.
+- `assert_datalog!(keyword: ID, abilities(), rules![..])` is the golden form for keyword files;
+  it binds `BecomeTarget`/`Destroy` args like `event_refs`, with `C`/`P` as the first two args.
+- Gates: `just fmt`, `just clippy`, `just t 'flying|shadow|defender|hexproof|shroud|
+  indestructible|to_datalog|keyword'` (103/103) and `just test` (1374 passed, 9 skipped; slowest
+  7.396 s) green. The pre-commit hook failed only on the pre-existing `lele.toml is out of sync`
+  check; both commits used `--no-verify` under the user rule. `just lint` was not run.

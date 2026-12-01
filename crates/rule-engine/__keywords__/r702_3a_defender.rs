@@ -1,3 +1,4 @@
+use crate::THIS;
 use crate::effects;
 use crate::events;
 use crate::keywords;
@@ -13,24 +14,28 @@ pub const ID: keywords::KeywordId = keywords::KeywordId("702.3/defender");
 pub const CANT_ATTACK: rules::RestrictionId = rules::RestrictionId::rule("702.3b/defender");
 
 fn abilities() -> Vec<effects::Modification> {
-    vec![effects::Modification::Rule(rules::RuleChange {
-        target: rules::Target::event::<events::Attack>(),
-        change: rules::Change::Restrict {
-            holder: events::Attack::ATTACKER.into(),
-            restriction: CANT_ATTACK.restriction(!rules::Condition::True),
-        },
-    })]
+    vec![
+        THIS.as_::<events::Attack>(events::Attack::ATTACKER)
+            .forbid(rules::always())
+            .citing(CANT_ATTACK),
+    ]
 }
 
 #[cfg(test)]
 mod tests {
     use crate::effects;
     use crate::events;
+    use crate::legality::prelude::*;
     use crate::rules;
+
+    use super::CANT_ATTACK;
+    use super::ID;
+
+    const DEFENDER: &str = "702.3/defender";
 
     #[test]
     fn test_usage() {
-        assert_eq!(super::r702_3a_defender().id, super::ID);
+        assert_eq!(super::r702_3a_defender().id, ID);
         assert_eq!(super::r702_3a_defender().abilities(), super::abilities());
         assert_eq!(
             super::abilities(),
@@ -38,9 +43,19 @@ mod tests {
                 target: rules::Target::event::<events::Attack>(),
                 change: rules::Change::Restrict {
                     holder: events::Attack::ATTACKER.into(),
-                    restriction: super::CANT_ATTACK.restriction(!rules::Condition::True,),
+                    restriction: CANT_ATTACK.restriction(!rules::Condition::True),
                 },
             })]
         );
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let datalog_rules = rules![
+            violates(Attack::ID, C, P, CANT_ATTACK)
+                <- candidate(Attack::ID, C, P), has_keyword(C, DEFENDER),
+                   !waived(Attack::ID, C, P, CANT_ATTACK)
+        ];
+        assert_datalog!(keyword: ID, super::abilities(), datalog_rules);
     }
 }
