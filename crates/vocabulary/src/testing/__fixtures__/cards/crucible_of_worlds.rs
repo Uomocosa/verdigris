@@ -1,10 +1,4 @@
-use crate::GRAVEYARD;
-use crate::card;
-use crate::card_text;
-use crate::cost;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const CRUCIBLE_OF_WORLDS: testing::ReferenceCard = testing::ReferenceCard {
     name: "Crucible of Worlds",
     definition: || {

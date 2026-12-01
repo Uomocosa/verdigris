@@ -1,13 +1,4 @@
-use crate::PLAYER;
-use crate::THIS;
-use crate::card;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::pt;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const SCROLL_THIEF: testing::ReferenceCard = testing::ReferenceCard {
     name: "Scroll Thief",
     definition: || {

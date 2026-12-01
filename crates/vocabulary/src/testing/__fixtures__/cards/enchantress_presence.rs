@@ -1,10 +1,4 @@
-use crate::YOU;
-use crate::card;
-use crate::card_text;
-use crate::cost;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const ENCHANTRESS_PRESENCE: testing::ReferenceCard = testing::ReferenceCard {
     name: "Enchantress's Presence",
     definition: || {

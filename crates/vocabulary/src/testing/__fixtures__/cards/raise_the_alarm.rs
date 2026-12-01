@@ -1,9 +1,4 @@
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::pt;
-use crate::testing;
-
+use crate::prelude::*;
 pub const SOLDIER_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
     name: "Soldier",
     definition: || cards::creature("Soldier", cost![W], pt!(1, 1)),

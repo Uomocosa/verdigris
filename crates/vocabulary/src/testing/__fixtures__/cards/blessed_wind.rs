@@ -1,9 +1,4 @@
-use crate::PLAYER;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::testing;
-
+use crate::prelude::*;
 pub const BLESSED_WIND: testing::ReferenceCard = testing::ReferenceCard {
     name: "Blessed Wind",
     definition: || {

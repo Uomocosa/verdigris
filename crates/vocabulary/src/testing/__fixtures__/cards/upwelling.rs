@@ -1,10 +1,4 @@
-use crate::PLAYER;
-use crate::card;
-use crate::card_text;
-use crate::cost;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const UPWELLING: testing::ReferenceCard = testing::ReferenceCard {
     name: "Upwelling",
     definition: || {

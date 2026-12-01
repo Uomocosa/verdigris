@@ -1,9 +1,4 @@
-use crate::card;
-use crate::card_text;
-use crate::cost;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const LEYLINE_OF_ANTICIPATION: testing::ReferenceCard = testing::ReferenceCard {
     name: "Leyline of Anticipation",
     definition: || {

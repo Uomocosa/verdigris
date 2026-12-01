@@ -1,13 +1,4 @@
-use crate::HUMAN;
-use crate::MONK;
-use crate::card;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::pt;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const AZUSA_LOST_BUT_SEEKING: testing::ReferenceCard = testing::ReferenceCard {
     name: "Azusa, Lost but Seeking",
     definition: || {

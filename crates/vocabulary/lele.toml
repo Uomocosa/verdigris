@@ -30,6 +30,10 @@ reason = "Holds only game event types, one file per event; event bodies stay in 
 path = "src/keywords"
 reason = "Holds only the r702_* CR keyword files and mod.rs; the keyword domain types live in terms/, logic/ and card_text/."
 
+[[prelude]]
+path = "src/prelude.rs"
+reason = "Card DSL names for fixture cards."
+
 # LELECORE002 · File and folder names are snake_case.
 [rules.lint.snake_case_files]
 workspace = true

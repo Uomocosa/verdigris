@@ -1,8 +1,4 @@
-use crate::card_text::cards;
-use crate::logic;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const MOUNTAIN: testing::ReferenceCard = testing::ReferenceCard {
     name: "Mountain",
     definition: || {

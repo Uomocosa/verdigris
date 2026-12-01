@@ -1,8 +1,4 @@
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::testing;
-
+use crate::prelude::*;
 pub const UNLEASH_FURY: testing::ReferenceCard = testing::ReferenceCard {
     name: "Unleash Fury",
     definition: || {

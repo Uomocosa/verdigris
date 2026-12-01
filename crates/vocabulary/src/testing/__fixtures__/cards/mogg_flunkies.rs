@@ -1,12 +1,4 @@
-use crate::card;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::events;
-use crate::pt;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const MOGG_FLUNKIES: testing::ReferenceCard = testing::ReferenceCard {
     name: "Mogg Flunkies",
     definition: || {

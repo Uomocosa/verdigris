@@ -1,11 +1,4 @@
-use crate::THIS;
-use crate::any_target;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::logic;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const GUT_SHOT: testing::ReferenceCard = testing::ReferenceCard {
     name: "Gut Shot",
     definition: || {

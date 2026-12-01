@@ -1,12 +1,4 @@
-use crate::PLAYER;
-use crate::SPIRIT;
-use crate::card;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::pt;
-use crate::testing;
-
+use crate::prelude::*;
 pub const SPIRIT_OF_THE_LABYRINTH: testing::ReferenceCard = testing::ReferenceCard {
     name: "Spirit of the Labyrinth",
     definition: || {

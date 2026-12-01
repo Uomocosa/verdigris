@@ -1,9 +1,4 @@
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::enchantment;
-use crate::testing;
-
+use crate::prelude::*;
 pub const DEMYSTIFY: testing::ReferenceCard = testing::ReferenceCard {
     name: "Demystify",
     definition: || {

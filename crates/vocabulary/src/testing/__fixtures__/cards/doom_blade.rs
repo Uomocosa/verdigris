@@ -1,9 +1,4 @@
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::nonblack_creature;
-use crate::testing;
-
+use crate::prelude::*;
 pub const DOOM_BLADE: testing::ReferenceCard = testing::ReferenceCard {
     name: "Doom Blade",
     definition: || {

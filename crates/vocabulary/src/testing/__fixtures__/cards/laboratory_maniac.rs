@@ -1,14 +1,4 @@
-use crate::HUMAN;
-use crate::WIZARD;
-use crate::YOU;
-use crate::card;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::events;
-use crate::pt;
-use crate::testing;
-
+use crate::prelude::*;
 pub const LABORATORY_MANIAC: testing::ReferenceCard = testing::ReferenceCard {
     name: "Laboratory Maniac",
     definition: || {

@@ -1,9 +1,4 @@
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::creature_spell;
-use crate::testing;
-
+use crate::prelude::*;
 pub const ESSENCE_SCATTER: testing::ReferenceCard = testing::ReferenceCard {
     name: "Essence Scatter",
     definition: || {

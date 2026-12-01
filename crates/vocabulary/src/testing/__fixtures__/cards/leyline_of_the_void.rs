@@ -1,11 +1,4 @@
-use crate::OPPONENT;
-use crate::card;
-use crate::card_text;
-use crate::cost;
-use crate::events;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const LEYLINE_OF_THE_VOID: testing::ReferenceCard = testing::ReferenceCard {
     name: "Leyline of the Void",
     definition: || {

@@ -1,12 +1,4 @@
-use crate::THIS;
-use crate::card;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::pt;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const KNIGHT_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
     name: "Knight",
     definition: || {

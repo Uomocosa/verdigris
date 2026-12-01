@@ -1,12 +1,4 @@
-use crate::HUMAN;
-use crate::THIS;
-use crate::card;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::pt;
-use crate::testing;
-
+use crate::prelude::*;
 pub const BORDERLAND_MARAUDER: testing::ReferenceCard = testing::ReferenceCard {
     name: "Borderland Marauder",
     definition: || {

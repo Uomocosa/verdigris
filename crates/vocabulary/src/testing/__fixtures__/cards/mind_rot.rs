@@ -1,9 +1,4 @@
-use crate::PLAYER;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::testing;
-
+use crate::prelude::*;
 pub const MIND_ROT: testing::ReferenceCard = testing::ReferenceCard {
     name: "Mind Rot",
     definition: || {

@@ -1,10 +1,4 @@
-use crate::card;
-use crate::card_text;
-use crate::cost;
-use crate::events;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const THOUGHT_REFLECTION: testing::ReferenceCard = testing::ReferenceCard {
     name: "Thought Reflection",
     definition: || {

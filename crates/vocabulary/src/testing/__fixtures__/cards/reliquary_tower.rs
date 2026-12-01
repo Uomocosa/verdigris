@@ -1,9 +1,4 @@
-use crate::card;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::logic;
-use crate::testing;
-
+use crate::prelude::*;
 pub const RELIQUARY_TOWER: testing::ReferenceCard = testing::ReferenceCard {
     name: "Reliquary Tower",
     definition: || {

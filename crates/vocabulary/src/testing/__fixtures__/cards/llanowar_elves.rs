@@ -1,12 +1,4 @@
-use crate::card;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::logic;
-use crate::pt;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const LLANOWAR_ELVES: testing::ReferenceCard = testing::ReferenceCard {
     name: "Llanowar Elves",
     definition: || {

@@ -1,10 +1,4 @@
-use crate::PLAYER;
-use crate::POISON;
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::testing;
-
+use crate::prelude::*;
 pub const CARESS_OF_PHYREXIA: testing::ReferenceCard = testing::ReferenceCard {
     name: "Caress of Phyrexia",
     definition: || {

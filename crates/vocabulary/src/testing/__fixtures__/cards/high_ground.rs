@@ -1,10 +1,4 @@
-use crate::YOU;
-use crate::card;
-use crate::card_text;
-use crate::cost;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const HIGH_GROUND: testing::ReferenceCard = testing::ReferenceCard {
     name: "High Ground",
     definition: || {

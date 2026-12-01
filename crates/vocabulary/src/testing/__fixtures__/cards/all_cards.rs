@@ -1,5 +1,4 @@
-use crate::testing;
-
+use crate::prelude::*;
 pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::AJANIS_PRIDEMATE,
     testing::AZUSA_LOST_BUT_SEEKING,

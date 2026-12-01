@@ -1,12 +1,4 @@
-use crate::card_text;
-use crate::card_text::cards;
-use crate::cost;
-use crate::creature;
-use crate::logic;
-use crate::pt;
-use crate::terms;
-use crate::testing;
-
+use crate::prelude::*;
 pub const TRAGIC_SLIP: testing::ReferenceCard = testing::ReferenceCard {
     name: "Tragic Slip",
     definition: || {

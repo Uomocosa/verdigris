@@ -2,6 +2,7 @@ pub mod card_text;
 pub mod events;
 pub mod keywords;
 pub mod logic;
+pub mod prelude;
 pub mod terms;
 
 mod constants;
