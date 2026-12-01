@@ -1,5 +1,26 @@
 ## 2026-11-30
 
+### Job N — dead fallback cleanup (TOMORROW.md step 2)
+
+- Removed the dead post-check in `pick_check_rules.rs`: after `card_restriction_rules(...)?`
+  every `Restrict` change in the same `holder_changes` set has a matching `violates` rule
+  (`card_restriction_rules.rs:21-27` loop over the identical pure query, one push per change at
+  `:63-74`), or the `?` already returned `Err` — so the `Untranslatable` branch could never fire.
+  `written` stays for the cross-target dedup. `Term`/`Value` imports went with the check.
+- Kept `untranslated_waiver` (all 4 call sites in `pair_facts_for.rs:31,56` and
+  `pick_candidate_facts.rs:55,82`): both callers are infallible facts builders
+  (`project_facts` returns `Facts`; `pick_candidate_facts` returns `()` and runs at
+  `pick_candidates.rs:22` before `build_pick_program(...)?` at `:23`), so no translation error
+  precedes them on those routes; and its `test_usage` (`untranslated_waiver.rs:79-86`) asserts
+  `true` on a reachable game, refuting "always false". `waiver_rules.rs:22-50` also skips
+  (`continue`) waivers its event-arg enumeration cannot resolve, which the fallback's direct
+  `holder_changes(Target::Restriction(id))` scan still sees.
+- Kept the `ADDED` fallback in `pair_facts_for.rs:76-98`: same facts-route reasoning (no `Result`,
+  no earlier error); unreachability is not proven.
+- Gates: `just fmt` + `just check-crate verdigris-rule-engine` + `just clippy` + `just lint` +
+  `just test` green (1309 passed, 9 skipped; `compile_card::test_usage` slow at ~1069s,
+  pre-existing).
+
 ### Agreed with the user
 
 - `Restriction`/`Condition` is the only legality syntax.
