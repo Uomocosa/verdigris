@@ -1,22 +1,22 @@
 use crate::cards;
 use crate::effects;
 use crate::events;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 
 /// 702.11b
 ///
 /// “Hexproof” on a permanent means “This permanent can’t be the target of spells or abilities your
 /// opponents control.”
 #[must_use]
-pub fn r702_11b_hexproof() -> keywords::Keyword {
-    keywords::Keyword::from_plain(ID, abilities)
+pub fn r702_11b_hexproof() -> terms::Keyword {
+    terms::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: keywords::KeywordId = keywords::KeywordId("702.11/hexproof");
+pub const ID: terms::KeywordId = terms::KeywordId("702.11/hexproof");
 pub const CANT_BE_TARGETED: rules::RestrictionId = rules::RestrictionId::rule("702.11b/hexproof");
 
-fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::event::<events::BecomeTarget>(),
         change: rules::Change::Restrict {

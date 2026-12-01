@@ -2,8 +2,8 @@ use bevy::prelude::{Entity, Message};
 
 use crate::cards;
 use crate::effects;
-use crate::keywords;
 use crate::players;
+use vocabulary::terms;
 
 #[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PowerToughnessModified {
@@ -16,7 +16,7 @@ pub struct PowerToughnessModified {
 #[derive(Message, Debug, Clone, PartialEq, Eq)]
 pub struct KeywordGranted {
     pub target: Entity,
-    pub keyword: keywords::Keyword,
+    pub keyword: terms::Keyword,
 }
 
 #[derive(Message, Debug, Clone, Copy, PartialEq, Eq)]

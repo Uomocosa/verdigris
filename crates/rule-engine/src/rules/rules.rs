@@ -8,13 +8,13 @@ use crate::actions;
 use crate::cards;
 use crate::effects;
 use crate::history;
-use crate::keywords;
 use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
 use crate::zones;
 use vocabulary::rules::traits::value_rule::ValueRule;
+use vocabulary::terms;
 
 #[derive(SystemParam, Clone, Copy)]
 pub struct Rules<'w, 's> {
@@ -185,11 +185,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_has_keyword(
-        &self,
-        id: keywords::KeywordId,
-        viewpoint: Option<Entity>,
-    ) -> bool {
+    pub(crate) fn eval_has_keyword(&self, id: terms::KeywordId, viewpoint: Option<Entity>) -> bool {
     }
 
     pub(crate) fn eval_points_to<E: vocabulary::rules::traits::event_args::EventArgs>(

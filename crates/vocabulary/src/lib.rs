@@ -1,14 +1,17 @@
 pub mod abilities;
 pub mod actions;
+pub mod card_text;
 pub mod cards;
 pub mod counters;
 pub mod damage;
 pub mod effects;
 pub mod events;
 pub mod keywords;
+pub mod logic;
 pub mod players;
 pub mod rules;
 pub mod statics;
+pub mod terms;
 pub mod turns;
 pub mod zones;
 

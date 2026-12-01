@@ -2,8 +2,8 @@ use crate::DAMAGE_MARKED;
 use crate::MINUS_ONE_MINUS_ONE;
 use crate::effects;
 use crate::events;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 
 /// 702.80a
 ///
@@ -23,13 +23,13 @@ use crate::rules;
 /// Damage dealt to a creature by a source with wither and/or infect causes that source’s controller
 /// to put that many -1/-1 counters on that creature.
 #[must_use]
-pub fn r702_80a_r702_80b_wither() -> keywords::Keyword {
-    keywords::Keyword::from_plain(ID, abilities)
+pub fn r702_80a_r702_80b_wither() -> terms::Keyword {
+    terms::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: keywords::KeywordId = keywords::KeywordId("702.80/wither");
+pub const ID: terms::KeywordId = terms::KeywordId("702.80/wither");
 
-fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Result(DAMAGE_MARKED),
         change: rules::Change::Instead {

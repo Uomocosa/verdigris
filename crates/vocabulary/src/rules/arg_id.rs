@@ -1,8 +1,8 @@
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
 pub struct ArgId(pub &'static str);
@@ -16,7 +16,7 @@ impl ArgId {
     pub const fn owner(self) -> rules::ArgRef { rules::ArgRef::OwnerOf(self) }
 
     #[must_use]
-    pub fn has(self, keyword: impl Into<keywords::KeywordId>) -> rules::Condition {
+    pub fn has(self, keyword: impl Into<terms::KeywordId>) -> rules::Condition {
         rules::has_keyword(keyword.into()).of(self)
     }
 
@@ -39,8 +39,8 @@ impl ArgId {
 
 #[cfg(test)]
 mod tests {
-    use crate::keywords;
     use crate::rules;
+    use crate::terms;
 
     use super::ArgId;
 
@@ -50,11 +50,11 @@ mod tests {
         assert_eq!(id.controller(), rules::ArgRef::ControllerOf(id));
         assert_eq!(id.owner(), rules::ArgRef::OwnerOf(id));
         assert_eq!(
-            id.has(keywords::Keyword::from_plain(
-                keywords::KeywordId("702.9/flying"),
+            id.has(terms::Keyword::from_plain(
+                terms::KeywordId("702.9/flying"),
                 |_| Vec::new(),
             )),
-            rules::has_keyword(keywords::KeywordId("702.9/flying")).of(id)
+            rules::has_keyword(terms::KeywordId("702.9/flying")).of(id)
         );
         assert_eq!(id.exile(), rules::EventTemplate::Exile { what: id.into() });
         assert_eq!(

@@ -1,9 +1,9 @@
 use crate::abilities;
 use crate::effects;
-use crate::keywords;
 use crate::statics;
+use crate::terms;
 
-pub fn lose(all: &statics::All, keyword: keywords::Keyword) -> abilities::Continuous {
+pub fn lose(all: &statics::All, keyword: terms::Keyword) -> abilities::Continuous {
     abilities::Continuous {
         filter: all.into(),
         as_long_as: None,
@@ -15,15 +15,14 @@ pub fn lose(all: &statics::All, keyword: keywords::Keyword) -> abilities::Contin
 mod tests {
     use crate::creature;
     use crate::effects;
-    use crate::keywords;
     use crate::statics;
+    use crate::terms;
 
     use super::lose;
 
     #[test]
     fn test_usage() {
-        let keyword =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/flying"), |_| Vec::new());
+        let keyword = terms::Keyword::from_plain(terms::KeywordId("test/flying"), |_| Vec::new());
         let ability = lose(&statics::all(creature()), keyword.clone());
         assert_eq!(ability.filter, creature());
         assert_eq!(

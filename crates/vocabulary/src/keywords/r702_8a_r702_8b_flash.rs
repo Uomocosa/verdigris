@@ -1,7 +1,7 @@
 use crate::effects;
 use crate::events;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 
 /// 702.8a
 ///
@@ -12,13 +12,13 @@ use crate::rules;
 ///
 /// Multiple instances of flash on the same object are redundant.
 #[must_use]
-pub fn r702_8a_r702_8b_flash() -> keywords::Keyword {
-    keywords::Keyword::from_plain(ID, abilities)
+pub fn r702_8a_r702_8b_flash() -> terms::Keyword {
+    terms::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: keywords::KeywordId = keywords::KeywordId("702.8/flash");
+pub const ID: terms::KeywordId = terms::KeywordId("702.8/flash");
 
-fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Restriction(events::cast::TIMING),
         change: rules::Change::AsThough {

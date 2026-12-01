@@ -4,8 +4,8 @@ use crate::MINUS_ONE_MINUS_ONE;
 use crate::counters;
 use crate::effects;
 use crate::events;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 
 /// 702.90b
 ///
@@ -24,13 +24,13 @@ use crate::rules;
 /// Damage dealt to a creature by a source with wither and/or infect causes that source’s controller
 /// to put that many -1/-1 counters on that creature.
 #[must_use]
-pub fn r702_90b_infect() -> keywords::Keyword {
-    keywords::Keyword::from_plain(ID, abilities)
+pub fn r702_90b_infect() -> terms::Keyword {
+    terms::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: keywords::KeywordId = keywords::KeywordId("702.90/infect");
+pub const ID: terms::KeywordId = terms::KeywordId("702.90/infect");
 
-fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
     vec![
         effects::Modification::Rule(rules::RuleChange {
             target: rules::Target::Result(LOSES_LIFE),

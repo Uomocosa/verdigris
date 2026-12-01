@@ -5,7 +5,7 @@ use crate::abilities;
 use crate::cards;
 use crate::counters;
 use crate::effects;
-use crate::keywords;
+use crate::terms;
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct CardDefinition {
@@ -71,7 +71,7 @@ impl CardDefinition {
 
     pub fn continuous_abilities(&self) -> impl Iterator<Item = &abilities::Continuous> {}
 
-    pub fn keywords(&self) -> impl Iterator<Item = keywords::Keyword> + '_ {}
+    pub fn keywords(&self) -> impl Iterator<Item = terms::Keyword> + '_ {}
 
     #[must_use]
     pub fn has_mana_ability(&self) -> bool {}
@@ -92,7 +92,7 @@ impl CardDefinition {
 #[rustfmt::skip]
 impl CardDefinition {
     #[must_use]
-    pub fn has_keyword(&self, keyword: &keywords::Keyword) -> bool { self.keywords().any(|candidate| candidate == *keyword) }
+    pub fn has_keyword(&self, keyword: &terms::Keyword) -> bool { self.keywords().any(|candidate| candidate == *keyword) }
 
     #[must_use]
     pub fn at(self, trigger: impl Into<abilities::Trigger>, effect: effects::Effect) -> Self { self.whenever(trigger, effect) }
@@ -106,7 +106,7 @@ impl CardDefinition {
 
 impl CardDefinition {
     #[must_use]
-    pub fn keyword(mut self, keyword: keywords::Keyword) -> Self {
+    pub fn keyword(mut self, keyword: terms::Keyword) -> Self {
         self.text.push(abilities::Ability::from(keyword));
         self
     }
@@ -139,8 +139,8 @@ mod tests {
     use crate::creature;
     use crate::effects;
     use crate::events;
-    use crate::keywords;
     use crate::statics;
+    use crate::terms;
 
     #[test]
     fn test_usage() {
@@ -159,9 +159,7 @@ mod tests {
         assert_eq!(bears.type_line.types, vec![cards::CardType::Creature]);
         assert_eq!(bears.colors(), vec![cards::Color::Green]);
         let indestructible =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/indestructible"), |_| {
-                Vec::new()
-            });
+            terms::Keyword::from_plain(terms::KeywordId("test/indestructible"), |_| Vec::new());
         let myr = cards::artifact_creature(
             "Darksteel Myr",
             cards::Cost {
@@ -186,7 +184,7 @@ mod tests {
     #[test]
     fn card_macro_lists_one_ability_per_line() {
         let vigilant =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), |_| Vec::new());
+            terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
         let definition = cards::creature(
             "Grizzly Bears",
             cards::Cost {

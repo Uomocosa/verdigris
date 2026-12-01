@@ -1,7 +1,7 @@
 use crate::effects;
 use crate::events;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 
 /// 702.18a
 ///
@@ -12,14 +12,14 @@ use crate::rules;
 ///
 /// Multiple instances of shroud on the same permanent or player are redundant.
 #[must_use]
-pub fn r702_18a_r702_18b_shroud() -> keywords::Keyword {
-    keywords::Keyword::from_plain(ID, abilities)
+pub fn r702_18a_r702_18b_shroud() -> terms::Keyword {
+    terms::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: keywords::KeywordId = keywords::KeywordId("702.18/shroud");
+pub const ID: terms::KeywordId = terms::KeywordId("702.18/shroud");
 pub const CANT_BE_TARGETED: rules::RestrictionId = rules::RestrictionId::rule("702.18a/shroud");
 
-fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::event::<events::BecomeTarget>(),
         change: rules::Change::Restrict {

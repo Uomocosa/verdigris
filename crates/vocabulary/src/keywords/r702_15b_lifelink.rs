@@ -1,7 +1,7 @@
 use crate::effects;
 use crate::events;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 
 /// 702.15b
 ///
@@ -16,13 +16,13 @@ use crate::rules;
 /// Damage dealt by a source with lifelink causes that source’s controller to gain that much life,
 /// in addition to the damage’s other results.
 #[must_use]
-pub fn r702_15b_lifelink() -> keywords::Keyword {
-    keywords::Keyword::from_plain(ID, abilities)
+pub fn r702_15b_lifelink() -> terms::Keyword {
+    terms::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: keywords::KeywordId = keywords::KeywordId("702.15/lifelink");
+pub const ID: terms::KeywordId = terms::KeywordId("702.15/lifelink");
 
-fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::event::<events::DealDamage>(),
         change: rules::Change::Hook {

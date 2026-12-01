@@ -3,7 +3,7 @@ use derive_more::From;
 
 use crate::abilities;
 use crate::effects;
-use crate::keywords;
+use crate::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq, From)]
 pub enum Ability {
@@ -13,8 +13,8 @@ pub enum Ability {
     Activated(abilities::ActivatedAbility),
 }
 
-impl From<keywords::Keyword> for Ability {
-    fn from(keyword: keywords::Keyword) -> Self {
+impl From<terms::Keyword> for Ability {
+    fn from(keyword: terms::Keyword) -> Self {
         Self::Static(abilities::StaticAbility::Keyword(keyword))
     }
 }

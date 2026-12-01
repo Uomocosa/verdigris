@@ -3,10 +3,10 @@ use derive_more::Deref;
 use crate::abilities;
 use crate::cards;
 use crate::events;
-use crate::keywords;
 use crate::players;
 use crate::rules;
 use crate::statics;
+use crate::terms;
 use crate::zones;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
@@ -28,8 +28,8 @@ impl From<&statics::All> for Filter {
 }
 
 #[rustfmt::skip]
-impl From<&keywords::EnchantFilter> for Filter {
-    fn from(enchant: &keywords::EnchantFilter) -> Self { (**enchant).clone() }
+impl From<&terms::EnchantFilter> for Filter {
+    fn from(enchant: &terms::EnchantFilter) -> Self { (**enchant).clone() }
 }
 
 impl Filter {
@@ -117,7 +117,7 @@ impl Filter {
     }
 
     #[must_use]
-    pub const fn has_keyword(id: keywords::KeywordId) -> Self {
+    pub const fn has_keyword(id: terms::KeywordId) -> Self {
         Self(rules::has_keyword(id))
     }
 }

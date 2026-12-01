@@ -9,12 +9,12 @@ use crate::cards;
 use crate::counters;
 use crate::damage;
 use crate::effects;
-use crate::keywords;
 use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::turns;
 use crate::zones;
+use vocabulary::terms;
 
 type EffectMessageWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g, 'h> = (
     MessageWriter<'a, effects::PowerToughnessModified>,
@@ -336,7 +336,7 @@ fn request_modify_power_toughness(
 fn request_gain_keyword(
     effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_, '_>>,
     target: Option<Entity>,
-    keyword: keywords::Keyword,
+    keyword: terms::Keyword,
 ) {
     if let Some(target) = target {
         effect_messages.p1().write(effects::KeywordGranted { target, keyword });

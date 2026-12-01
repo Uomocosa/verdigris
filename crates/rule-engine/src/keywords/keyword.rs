@@ -1,9 +1,10 @@
-pub use vocabulary::keywords::Keyword;
+pub use vocabulary::terms::Keyword;
 
 #[cfg(test)]
 mod tests {
     use crate::creature;
     use crate::keywords;
+    use vocabulary::terms;
 
     #[test]
     fn test_usage() {
@@ -14,8 +15,8 @@ mod tests {
         let enchanted = keywords::enchant(creature());
         assert_eq!(enchanted.id, keywords::enchant::ID);
         assert_eq!(
-            enchanted.params::<keywords::EnchantFilter>(),
-            Some(&keywords::EnchantFilter(creature()))
+            enchanted.params::<terms::EnchantFilter>(),
+            Some(&terms::EnchantFilter(creature()))
         );
         assert_eq!(enchanted, keywords::enchant(creature()));
         assert_ne!(enchanted, keyword);

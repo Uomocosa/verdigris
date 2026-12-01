@@ -16,16 +16,16 @@ mod tests {
     use crate::YOU;
     use crate::cards;
     use crate::effects;
-    use crate::keywords;
     use crate::rules;
     use crate::statics;
+    use crate::terms;
 
     use super::as_long_as;
 
     #[test]
     fn test_usage() {
         let keyword =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), |_| Vec::new());
+            terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
         let ability = as_long_as(
             statics::all(effects::Filter::card_type(cards::CardType::Creature)).gain(keyword),
             rules::life().of(YOU).is(rules::Value(30).or_more()),

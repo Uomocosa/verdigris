@@ -1,15 +1,15 @@
 use atomic_delegate_macros::atomic_delegates;
 
 use crate::cards;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 use crate::turns;
 use crate::zones;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Condition {
     Has(rules::ComponentRef),
-    HasKeyword(keywords::KeywordId),
+    HasKeyword(terms::KeywordId),
     PointsTo(rules::ComponentRef, rules::ArgRef),
     Is(rules::ArgRef),
     CardType(cards::CardType),

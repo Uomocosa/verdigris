@@ -3,8 +3,8 @@ use derive_more::Deref;
 
 use crate::abilities;
 use crate::effects;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 use crate::zones;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deref)]
@@ -13,13 +13,13 @@ pub struct All(pub effects::Filter);
 #[atomic_delegates]
 impl All {
     #[must_use]
-    pub fn gain(&self, keyword: keywords::Keyword) -> abilities::Continuous {}
+    pub fn gain(&self, keyword: terms::Keyword) -> abilities::Continuous {}
 
     #[must_use]
     pub fn get_pt(&self, power: i32, toughness: i32) -> abilities::Continuous {}
 
     #[must_use]
-    pub fn lose(&self, keyword: keywords::Keyword) -> abilities::Continuous {}
+    pub fn lose(&self, keyword: terms::Keyword) -> abilities::Continuous {}
 
     #[must_use]
     pub fn attack_as_though_it_had_haste(&self) -> abilities::Continuous {}
@@ -109,15 +109,14 @@ impl All {
 mod tests {
     use crate::cards;
     use crate::effects;
-    use crate::keywords;
     use crate::rules;
     use crate::statics;
+    use crate::terms;
 
     #[test]
     fn test_usage() {
         let filter = effects::Filter::card_type(cards::CardType::Creature);
-        let keyword =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/stub"), |_| Vec::new());
+        let keyword = terms::Keyword::from_plain(terms::KeywordId("test/stub"), |_| Vec::new());
         let builder = statics::all(filter.clone());
         assert_eq!(*builder, filter);
         let ability = builder.gain(keyword.clone());
@@ -127,8 +126,8 @@ mod tests {
             effects::Modification::Characteristic(effects::Layered::GainKeyword(keyword))
         );
         let conditional = statics::all(filter)
-            .gain(keywords::Keyword::from_plain(
-                keywords::KeywordId("test/other"),
+            .gain(terms::Keyword::from_plain(
+                terms::KeywordId("test/other"),
                 |_| Vec::new(),
             ))
             .as_long_as(rules::Condition::True);

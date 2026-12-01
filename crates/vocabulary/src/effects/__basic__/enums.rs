@@ -1,8 +1,8 @@
 use crate::cards;
 use crate::counters;
 use crate::effects;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 use crate::turns;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -29,7 +29,7 @@ pub enum EffectKind {
         toughness: i32,
     },
     DoublePower,
-    GainKeyword(keywords::Keyword),
+    GainKeyword(terms::Keyword),
     BecomeColor(Vec<cards::Color>),
     AdditionalPhase(turns::Phase),
     ExtraTurn,
@@ -45,8 +45,8 @@ pub enum EffectKind {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Layered {
     ModifyPT { power: i32, toughness: i32 },
-    GainKeyword(keywords::Keyword),
-    LoseKeyword(keywords::Keyword),
+    GainKeyword(terms::Keyword),
+    LoseKeyword(terms::Keyword),
     BecomeColor(Vec<cards::Color>),
 }
 

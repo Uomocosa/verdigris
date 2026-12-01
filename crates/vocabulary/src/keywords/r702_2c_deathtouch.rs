@@ -1,7 +1,7 @@
 use crate::effects;
 use crate::events;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 
 /// 702.2c
 ///
@@ -9,13 +9,13 @@ use crate::rules;
 /// considered to be lethal damage for the purposes of determining if a proposed combat damage
 /// assignment is valid, regardless of that creature’s toughness. See rules 510.1c–d.
 #[must_use]
-pub fn r702_2c_deathtouch() -> keywords::Keyword {
-    keywords::Keyword::from_plain(ID, abilities)
+pub fn r702_2c_deathtouch() -> terms::Keyword {
+    terms::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: keywords::KeywordId = keywords::KeywordId("702.2/deathtouch");
+pub const ID: terms::KeywordId = terms::KeywordId("702.2/deathtouch");
 
-fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Definition(rules::LETHAL_DAMAGE),
         change: rules::Change::Allow {

@@ -22,11 +22,15 @@ require = "honest"
 path = "src/events"
 reason = "Holds only game event types, one file per event; event bodies stay in the crate-root __methods__/."
 
+[[flat_dir]]
+path = "src/keywords"
+reason = "Holds only the r702_* CR keyword files and mod.rs; the keyword domain types live in terms/, logic/ and card_text/."
+
 # LELECORE001 · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds…
 [rules.lint.atomic_file]
 workspace = true
 [[rules.lint.atomic_file.exempt]]
-path = "src/keywords/__traits__/keyword_params.rs"
+path = "src/logic/keyword_params.rs"
 reason = "Trait file named after the trait (KeywordParams), not a method file of Keyword."
 [[rules.lint.atomic_file.exempt]]
 path = "src/rules/__traits__/value_rule.rs"
@@ -40,7 +44,7 @@ workspace = true
 [rules.lint.method_file_co_location]
 workspace = true
 [[rules.lint.method_file_co_location.exempt]]
-path = "src/keywords/__traits__/keyword_params.rs"
+path = "src/logic/keyword_params.rs"
 reason = "Trait file named after the trait (KeywordParams), not a method file of Keyword."
 [[rules.lint.method_file_co_location.exempt]]
 path = "src/rules/__traits__/value_rule.rs"
@@ -60,10 +64,6 @@ reason = "A keyword file keeps the small private abilities fn its CR paragraph n
 # LELECORE006 · Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with…
 [rules.lint.test_usage]
 workspace = true
-[[rules.lint.test_usage.exempt]]
-path = "src/keywords"
-reason = "A keyword file's test is named for the behaviour it checks, and the CR text it implements is checked word-for-word by VRDG003, so a test_usage would repeat that specification."
-replaced_by = "rule_doc_text"
 [[rules.lint.test_usage.exempt]]
 path = "src/testing/__fixtures__/cards"
 reason = "A test card is only its printed definition; a test_usage would repeat it. The registry test walks every reference card and the parser tests use them."

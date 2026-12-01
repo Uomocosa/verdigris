@@ -22,15 +22,15 @@ mod tests {
     use crate::abilities;
     use crate::cards;
     use crate::effects;
-    use crate::keywords;
     use crate::rules;
     use crate::statics;
+    use crate::terms;
 
     #[test]
     fn test_usage() {
         let filter = effects::Filter::card_type(cards::CardType::Creature);
         let vigilant =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), |_| Vec::new());
+            terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
         let ability = statics::all(filter.clone())
             .gain(vigilant.clone())
             .as_long_as(rules::life().of(YOU).is(rules::Value(30).or_more()));

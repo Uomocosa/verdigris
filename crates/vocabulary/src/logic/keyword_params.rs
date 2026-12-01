@@ -2,7 +2,7 @@ use std::any::Any;
 use std::fmt::Debug;
 use std::hash::Hash;
 
-use crate::keywords;
+use crate::terms;
 
 pub trait KeywordParams: Any + Debug + Send + Sync {
     fn as_any(&self) -> &dyn Any;
@@ -23,7 +23,7 @@ where
     }
 
     fn dyn_hash(&self, state: &mut dyn std::hash::Hasher) {
-        Hash::hash(self, &mut keywords::HasherProxy(state));
+        Hash::hash(self, &mut terms::hasher_proxy::HasherProxy(state));
     }
 }
 
@@ -34,15 +34,15 @@ mod tests {
     use std::hash::Hasher;
 
     use crate::creature;
-    use crate::keywords;
-    use crate::keywords::traits::keyword_params::KeywordParams;
+    use crate::logic::keyword_params::KeywordParams;
+    use crate::terms;
 
     #[test]
     fn test_usage() {
         let plain: &dyn KeywordParams = &();
         assert!(plain.dyn_eq(&()));
-        let filtered: &dyn KeywordParams = &keywords::EnchantFilter(creature());
-        assert!(filtered.dyn_eq(&keywords::EnchantFilter(creature())));
+        let filtered: &dyn KeywordParams = &terms::EnchantFilter(creature());
+        assert!(filtered.dyn_eq(&terms::EnchantFilter(creature())));
         assert!(!plain.dyn_eq(filtered));
         let mut dynamic = DefaultHasher::new();
         plain.dyn_hash(&mut dynamic);
@@ -50,7 +50,7 @@ mod tests {
         let mut dynamic = DefaultHasher::new();
         filtered.dyn_hash(&mut dynamic);
         let mut direct = DefaultHasher::new();
-        keywords::EnchantFilter(creature()).hash(&mut direct);
+        terms::EnchantFilter(creature()).hash(&mut direct);
         assert_eq!(dynamic.finish(), direct.finish());
     }
 }

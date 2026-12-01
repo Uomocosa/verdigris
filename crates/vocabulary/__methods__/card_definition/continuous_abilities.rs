@@ -17,15 +17,15 @@ mod tests {
     use crate::abilities;
     use crate::cards;
     use crate::creature;
-    use crate::keywords;
     use crate::statics;
+    use crate::terms;
 
     use super::continuous_abilities;
 
     #[test]
     fn test_usage() {
         let vigilant =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), |_| Vec::new());
+            terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
         let continuous = statics::all(creature()).gain(vigilant);
         let definition = cards::creature(
             "Grizzly Bears",

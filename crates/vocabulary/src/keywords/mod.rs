@@ -1,23 +1,3 @@
-#[path = "__basic__/mod.rs"]
-mod basic;
-
-pub use basic::all::ALL;
-pub use basic::card_text::{
-    deathtouch, defender, double_strike, enchant, first_strike, flash, flying, haste, hexproof,
-    indestructible, infect, lifelink, reach, shadow, shroud, trample, vigilance, wither,
-};
-pub use basic::enchant_filter::EnchantFilter;
-pub use basic::keyword_id::KeywordId;
-
-#[path = "__traits__/mod.rs"]
-pub mod traits;
-
-mod keyword;
-pub use keyword::Keyword;
-
-pub(crate) mod hasher_proxy;
-pub(crate) use hasher_proxy::HasherProxy;
-
 pub mod r702_10a_haste;
 pub mod r702_11b_hexproof;
 pub mod r702_12b_indestructible;

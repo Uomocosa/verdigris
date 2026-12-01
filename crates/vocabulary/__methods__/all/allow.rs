@@ -26,9 +26,9 @@ pub fn allow(
 mod tests {
     use crate::creature;
     use crate::effects;
-    use crate::keywords;
     use crate::rules;
     use crate::statics;
+    use crate::terms;
 
     use super::allow;
 
@@ -37,8 +37,7 @@ mod tests {
         let ability = allow(
             &statics::all(creature()),
             rules::RestrictionId::rule("test/untapped"),
-            rules::has_keyword(keywords::KeywordId("702.9/flying"))
-                .of(rules::ArgId("test/attacker")),
+            rules::has_keyword(terms::KeywordId("702.9/flying")).of(rules::ArgId("test/attacker")),
             rules::ArgId("test/attacker"),
         );
         assert_eq!(ability.filter, creature());
@@ -48,7 +47,7 @@ mod tests {
                 target: rules::Target::Restriction(rules::RestrictionId::rule("test/untapped",)),
                 change: rules::Change::Allow {
                     holder: rules::ArgId("test/attacker").into(),
-                    when: rules::has_keyword(keywords::KeywordId("702.9/flying"))
+                    when: rules::has_keyword(terms::KeywordId("702.9/flying"))
                         .of(rules::ArgId("test/attacker")),
                 },
             })

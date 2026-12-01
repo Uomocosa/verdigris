@@ -16,15 +16,15 @@ mod tests {
     use crate::another_creature;
     use crate::cards;
     use crate::creature;
-    use crate::keywords;
     use crate::statics;
+    use crate::terms;
 
     use super::abilities as apply_abilities;
 
     #[test]
     fn test_usage() {
         let vigilant =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), |_| Vec::new());
+            terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
         let triggered = abilities::whenever(another_creature().enters(), YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",

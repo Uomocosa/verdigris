@@ -1,8 +1,8 @@
 use crate::abilities;
 use crate::effects;
 use crate::effects::traits::gets::Gets;
-use crate::keywords;
 use crate::rules::traits::dealt::Dealt;
+use crate::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct This;
@@ -26,7 +26,7 @@ impl This {
     #[must_use]
     pub fn blocks_a_creature_with(
         self,
-        keyword: impl Into<keywords::KeywordId>,
+        keyword: impl Into<terms::KeywordId>,
     ) -> abilities::TriggerEvent {
         abilities::TriggerEvent::BlocksACreatureWith(effects::Filter::has_keyword(keyword.into()))
     }
@@ -39,16 +39,16 @@ impl This {
     #[must_use]
     pub fn get(self, got: impl Gets) -> effects::Effect { effects::get(got).to(self) }
     #[must_use]
-    pub fn gain(self, kw: keywords::Keyword) -> effects::Effect { effects::gain(kw).to(self) }
+    pub fn gain(self, kw: terms::Keyword) -> effects::Effect { effects::gain(kw).to(self) }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::abilities;
     use crate::effects;
-    use crate::keywords;
     use crate::rules;
     use crate::rules::PLAYER;
+    use crate::terms;
 
     use super::This;
 
@@ -63,12 +63,12 @@ mod tests {
         );
         assert_eq!(This.blocks(), abilities::TriggerEvent::Blocks);
         assert_eq!(
-            This.blocks_a_creature_with(keywords::Keyword::from_plain(
-                keywords::KeywordId("702.9/flying"),
+            This.blocks_a_creature_with(terms::Keyword::from_plain(
+                terms::KeywordId("702.9/flying"),
                 |_| Vec::new(),
             )),
             abilities::TriggerEvent::BlocksACreatureWith(effects::Filter::has_keyword(
-                keywords::KeywordId("702.9/flying")
+                terms::KeywordId("702.9/flying")
             )),
         );
         assert_eq!(

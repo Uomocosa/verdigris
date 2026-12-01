@@ -1,9 +1,9 @@
 use crate::abilities;
 use crate::effects;
-use crate::keywords;
 use crate::statics;
+use crate::terms;
 
-pub fn gain(all: &statics::All, keyword: keywords::Keyword) -> abilities::Continuous {
+pub fn gain(all: &statics::All, keyword: terms::Keyword) -> abilities::Continuous {
     abilities::Continuous {
         filter: all.into(),
         as_long_as: None,
@@ -15,15 +15,15 @@ pub fn gain(all: &statics::All, keyword: keywords::Keyword) -> abilities::Contin
 mod tests {
     use crate::creature;
     use crate::effects;
-    use crate::keywords;
     use crate::statics;
+    use crate::terms;
 
     use super::gain;
 
     #[test]
     fn test_usage() {
         let keyword =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), |_| Vec::new());
+            terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
         let ability = gain(&statics::all(creature()), keyword.clone());
         assert_eq!(ability.filter, creature());
         assert_eq!(

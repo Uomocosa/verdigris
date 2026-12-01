@@ -1,11 +1,11 @@
 use std::collections::HashSet;
 
 use crate::effects;
-use crate::keywords;
 use crate::rules;
+use vocabulary::terms;
 
 pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
-    keywords::ALL
+    terms::ALL
         .iter()
         .flat_map(|build| build().abilities())
         .filter_map(|modification| match modification {

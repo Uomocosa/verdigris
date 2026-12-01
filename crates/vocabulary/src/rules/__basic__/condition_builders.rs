@@ -2,9 +2,9 @@ use bevy::prelude::Component;
 
 use crate::cards;
 use crate::counters;
-use crate::keywords;
 use crate::rules;
 use crate::rules::traits::entity_component::EntityComponent;
+use crate::terms;
 use crate::turns;
 use crate::zones;
 
@@ -14,7 +14,7 @@ pub fn has<C: Component>() -> rules::Condition {
 }
 
 #[must_use]
-pub const fn has_keyword(id: keywords::KeywordId) -> rules::Condition {
+pub const fn has_keyword(id: terms::KeywordId) -> rules::Condition {
     rules::Condition::HasKeyword(id)
 }
 

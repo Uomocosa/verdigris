@@ -1,7 +1,7 @@
 use crate::cards;
 use crate::effects;
 use crate::effects::traits::gets::Gets;
-use crate::keywords;
+use crate::terms;
 use crate::turns;
 
 #[must_use]
@@ -104,7 +104,7 @@ pub const fn discard(count: u32) -> effects::Effect {
 }
 
 #[must_use]
-pub const fn gain(keyword: keywords::Keyword) -> effects::Effect {
+pub const fn gain(keyword: terms::Keyword) -> effects::Effect {
     effects::Effect {
         kind: effects::EffectKind::GainKeyword(keyword),
         follow_ups: [None, None, None, None],

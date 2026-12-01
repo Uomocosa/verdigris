@@ -1,15 +1,15 @@
 use crate::abilities;
-use crate::keywords;
+use crate::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum StaticAbility {
-    Keyword(keywords::Keyword),
+    Keyword(terms::Keyword),
     Continuous(Box<abilities::Continuous>),
     Replacement(abilities::Replacement),
 }
 
-impl From<keywords::Keyword> for StaticAbility {
-    fn from(keyword: keywords::Keyword) -> Self {
+impl From<terms::Keyword> for StaticAbility {
+    fn from(keyword: terms::Keyword) -> Self {
         Self::Keyword(keyword)
     }
 }

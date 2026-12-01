@@ -2,6 +2,7 @@ use crate::effects;
 use crate::events;
 use crate::keywords;
 use crate::rules;
+use crate::terms;
 
 /// 702.17b
 ///
@@ -12,13 +13,13 @@ use crate::rules;
 ///
 /// "This creature can block creatures with flying."
 #[must_use]
-pub fn r702_17b_reach() -> keywords::Keyword {
-    keywords::Keyword::from_plain(ID, abilities)
+pub fn r702_17b_reach() -> terms::Keyword {
+    terms::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: keywords::KeywordId = keywords::KeywordId("702.17/reach");
+pub const ID: terms::KeywordId = terms::KeywordId("702.17/reach");
 
-fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Restriction(keywords::flying::BLOCKERS),
         change: rules::Change::AsThough {

@@ -1,19 +1,19 @@
 use crate::effects;
 use crate::events;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 
 /// 702.10a
 ///
 /// Haste is a static ability.
 #[must_use]
-pub fn r702_10a_haste() -> keywords::Keyword {
-    keywords::Keyword::from_plain(ID, abilities)
+pub fn r702_10a_haste() -> terms::Keyword {
+    terms::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: keywords::KeywordId = keywords::KeywordId("702.10/haste");
+pub const ID: terms::KeywordId = terms::KeywordId("702.10/haste");
 
-fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Restriction(events::attack::SUMMONING_SICK),
         change: rules::Change::AsThough {

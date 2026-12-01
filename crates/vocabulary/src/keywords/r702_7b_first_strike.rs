@@ -1,8 +1,8 @@
 use crate::FIRST_COMBAT_DAMAGE_STEP;
 use crate::effects;
 use crate::events;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 
 /// 702.7b
 ///
@@ -15,13 +15,13 @@ use crate::rules;
 /// attackers and blockers that currently have double strike. After that step, the phase proceeds to
 /// the end of combat step.
 #[must_use]
-pub fn r702_7b_first_strike() -> keywords::Keyword {
-    keywords::Keyword::from_plain(ID, abilities)
+pub fn r702_7b_first_strike() -> terms::Keyword {
+    terms::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: keywords::KeywordId = keywords::KeywordId("702.7/first-strike");
+pub const ID: terms::KeywordId = terms::KeywordId("702.7/first-strike");
 
-fn abilities(_: &keywords::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
         target: rules::Target::Definition(FIRST_COMBAT_DAMAGE_STEP),
         change: rules::Change::Allow {

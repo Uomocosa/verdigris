@@ -3,12 +3,12 @@ use std::sync::Arc;
 use atomic_delegate_macros::atomic_delegate;
 
 use crate::effects;
-use crate::keywords;
-use crate::keywords::traits::keyword_params::KeywordParams;
+use crate::logic::keyword_params::KeywordParams;
+use crate::terms;
 
 #[derive(Clone)]
 pub struct Keyword {
-    pub id: keywords::KeywordId,
+    pub id: terms::KeywordId,
     pub(crate) params: Arc<dyn KeywordParams>,
     pub(crate) abilities: fn(&Self) -> Vec<effects::Modification>,
 }
@@ -16,7 +16,7 @@ pub struct Keyword {
 impl Keyword {
     #[must_use]
     pub fn from_plain(
-        id: keywords::KeywordId,
+        id: terms::KeywordId,
         abilities: fn(&Self) -> Vec<effects::Modification>,
     ) -> Self {
         Self {
@@ -28,7 +28,7 @@ impl Keyword {
 
     #[must_use]
     pub fn from_params<P>(
-        id: keywords::KeywordId,
+        id: terms::KeywordId,
         params: P,
         abilities: fn(&Self) -> Vec<effects::Modification>,
     ) -> Self
@@ -73,14 +73,14 @@ impl Keyword {
 
 #[cfg(test)]
 mod tests {
-    use crate::keywords;
+    use crate::terms;
 
     use super::Keyword;
 
     #[test]
     fn test_usage() {
-        let plain = Keyword::from_plain(keywords::KeywordId("test/plain"), |_| Vec::new());
-        assert_eq!(plain.id, keywords::KeywordId("test/plain"));
+        let plain = Keyword::from_plain(terms::KeywordId("test/plain"), |_| Vec::new());
+        assert_eq!(plain.id, terms::KeywordId("test/plain"));
         assert_eq!(plain.abilities(), Vec::new());
         assert_eq!(plain.params::<()>(), Some(&()));
     }

@@ -2,8 +2,8 @@ use crate::cards;
 use crate::creature;
 use crate::effects;
 use crate::effects::traits::gets::Gets;
-use crate::keywords;
 use crate::rules;
+use crate::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Target {
@@ -41,7 +41,7 @@ impl Target {
     #[must_use]
     pub fn get(self, got: impl Gets) -> effects::Effect { self.do_(effects::get(got)) }
     #[must_use]
-    pub fn gain(self, kw: keywords::Keyword) -> effects::Effect { self.do_(effects::gain(kw)) }
+    pub fn gain(self, kw: terms::Keyword) -> effects::Effect { self.do_(effects::gain(kw)) }
     #[must_use]
     pub fn become_color(self, color: cards::Color) -> effects::Effect {
         self.do_(effects::become_color(color))
@@ -68,8 +68,8 @@ mod tests {
     use crate::counters;
     use crate::creature;
     use crate::effects;
-    use crate::keywords;
     use crate::rules::PLAYER;
+    use crate::terms;
 
     use super::Target;
 
@@ -113,8 +113,8 @@ mod tests {
             grown.kind,
             effects::EffectKind::Poison(3 * counters::POISON)
         );
-        let granted = effects::target(1, creature()).gain(keywords::Keyword::from_plain(
-            keywords::KeywordId("test/hexproof"),
+        let granted = effects::target(1, creature()).gain(terms::Keyword::from_plain(
+            terms::KeywordId("test/hexproof"),
             |_| Vec::new(),
         ));
         assert_eq!(
