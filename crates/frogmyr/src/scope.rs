@@ -8,8 +8,9 @@ use crate::Term;
 
 pub struct Scope {
     event: &'static str,
-    args: HashMap<&'static str, &'static str>,
+    args: HashMap<&'static str, Term>,
     next_hold: usize,
+    helper_rules: Vec<Rule>,
 }
 
 impl Scope {
@@ -19,6 +20,7 @@ impl Scope {
             event,
             args: HashMap::new(),
             next_hold: 0,
+            helper_rules: Vec::new(),
         }
     }
 
@@ -40,11 +42,14 @@ impl Scope {
     #[must_use]
     pub fn arg(&mut self, id: &'static str) -> Term {
         let next = self.args.len();
-        let variable = self
+        *self
             .args
             .entry(id)
-            .or_insert_with(|| -> &'static str { Box::leak(format!("V{next}").into_boxed_str()) });
-        Term::Var(variable)
+            .or_insert_with(|| Term::Var(Box::leak(format!("V{next}").into_boxed_str())))
+    }
+
+    pub fn bind(&mut self, id: &'static str, variable: Term) {
+        self.args.insert(id, variable);
     }
 
     #[must_use]
@@ -52,6 +57,15 @@ impl Scope {
         let name: &'static str = Box::leak(format!("holds_{}", self.next_hold).into_boxed_str());
         self.next_hold = self.next_hold.saturating_add(1);
         Rel(name)
+    }
+
+    pub fn push_rule(&mut self, rule: Rule) {
+        self.helper_rules.push(rule);
+    }
+
+    #[must_use]
+    pub fn take_rules(&mut self) -> Vec<Rule> {
+        std::mem::take(&mut self.helper_rules)
     }
 
     #[must_use]
@@ -162,6 +176,24 @@ mod tests {
         assert_eq!(amount, again);
         assert_ne!(amount, scope.arg("other"));
         assert_ne!(scope.fresh_holds(), scope.fresh_holds());
+        scope.bind("amount", Term::Var("C"));
+        assert_eq!(scope.arg("amount"), Term::Var("C"));
+        assert_ne!(scope.arg("other"), Term::Var("C"));
+    }
+
+    #[test]
+    fn helper_rules_are_drained_once() {
+        let mut scope = Scope::new("test/helper-rules");
+        let rule = Rule {
+            head: Atom {
+                rel: scope.fresh_holds(),
+                terms: vec![scope.subject(), scope.player()],
+            },
+            body: Vec::new(),
+        };
+        scope.push_rule(rule.clone());
+        assert_eq!(scope.take_rules(), vec![rule]);
+        assert_eq!(scope.take_rules(), Vec::<Rule>::new());
     }
 
     #[test]

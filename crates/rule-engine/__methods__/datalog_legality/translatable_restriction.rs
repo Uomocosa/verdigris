@@ -274,7 +274,7 @@ mod tests {
         let deal_candidate = legality::DatalogLegality::candidate_for::<events::DealDamage>().head;
         let through_lookup = legality::DatalogLegality::restrictions_for::<events::DealDamage>();
         let expected = [events::deal_damage::ZERO_DAMAGE
-            .restriction(!events::DealDamage::AMOUNT.is(rules::exactly(0)))];
+            .restriction(!events::DealDamage::AMOUNT.is_amount(rules::exactly(0)))];
         assert_eq!(through_lookup.len(), expected.len());
         for (left, right) in through_lookup.iter().zip(expected.iter()) {
             assert_eq!(left.id, right.id);

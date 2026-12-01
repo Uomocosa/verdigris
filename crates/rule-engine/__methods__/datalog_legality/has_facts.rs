@@ -48,13 +48,19 @@ pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
         if found.get::<cards::Token>().is_some() {
             let _ = facts.add(
                 legality::DatalogLegality::HAS,
-                vec![Value::Entity(entity.to_bits()), Value::Sym("token")],
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Sym(vocabulary::datalog::constants::TOKEN),
+                ],
             );
         }
         if found.get::<cards::Attacking>().is_some() {
             let _ = facts.add(
                 legality::DatalogLegality::HAS,
-                vec![Value::Entity(entity.to_bits()), Value::Sym("attacking")],
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Sym(vocabulary::datalog::constants::ATTACKING),
+                ],
             );
         }
     }

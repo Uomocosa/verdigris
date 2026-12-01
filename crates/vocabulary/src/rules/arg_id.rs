@@ -1,4 +1,5 @@
 use atomic_delegate_macros::atomic_delegates;
+use bevy::prelude::Component;
 use derive_more::Deref;
 
 use crate::keywords;
@@ -26,7 +27,12 @@ impl ArgId {
     }
 
     #[must_use]
-    pub const fn is(self, comparison: rules::Comparison) -> rules::Condition {
+    pub fn is<C: Component>(self) -> rules::Condition {
+        rules::has::<C>().of(self)
+    }
+
+    #[must_use]
+    pub const fn is_amount(self, comparison: rules::Comparison) -> rules::Condition {
         rules::Condition::ArgAmount(self, comparison)
     }
 }
@@ -39,6 +45,7 @@ impl ArgId {
 
 #[cfg(test)]
 mod tests {
+    use crate::cards;
     use crate::keywords;
     use crate::rules;
 
@@ -58,7 +65,15 @@ mod tests {
         );
         assert_eq!(id.exile(), rules::EventTemplate::Exile { what: id.into() });
         assert_eq!(
-            id.is(rules::Value(2).or_more()),
+            id.is::<cards::Creature>(),
+            rules::has::<cards::Creature>().of(id)
+        );
+        assert_eq!(
+            id.has(keywords::KeywordId("702.9/flying")),
+            rules::has_keyword(keywords::KeywordId("702.9/flying")).of(id)
+        );
+        assert_eq!(
+            id.is_amount(rules::Value(2).or_more()),
             rules::Condition::ArgAmount(id, rules::Comparison::OrMore(2)),
         );
     }

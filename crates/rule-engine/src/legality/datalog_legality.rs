@@ -352,8 +352,8 @@ impl DatalogLegality {
 }
 
 impl DatalogLegality {
-    pub(crate) const CARD_VAR: &'static str = "C";
-    pub(crate) const PLAYER_VAR: &'static str = "P";
+    pub(crate) const CARD_VAR: &'static str = vocabulary::datalog::constants::CARD_VAR;
+    pub(crate) const PLAYER_VAR: &'static str = vocabulary::datalog::constants::PLAYER_VAR;
     pub(crate) const CONTROLLER_VAR: &'static str = "H";
     pub(crate) const OBJECT: Rel = Rel("object");
     pub(crate) const PLAYER_FACT: Rel = Rel("player");
@@ -385,14 +385,14 @@ impl DatalogLegality {
     pub(crate) const DID_ATTACK: Rel = Rel("did_attack");
     pub(crate) const DID_DECLARE_BLOCKER: Rel = Rel("did_declare_blocker");
     pub(crate) const DID_PUT_INTO_GRAVEYARD: Rel = Rel("did_put_into_graveyard");
-    pub(crate) const HAS_KEYWORD: Rel = Rel("has_keyword");
+    pub(crate) const HAS_KEYWORD: Rel = vocabulary::datalog::constants::HAS_KEYWORD;
     pub(crate) const CHARACTERISTIC: Rel = Rel("characteristic");
     pub(crate) const POINTS_TO: Rel = Rel("points_to");
-    pub(crate) const HAS: Rel = Rel("has");
-    pub(crate) const CREATURE: &'static str = "creature";
-    pub(crate) const ON_BATTLEFIELD: &'static str = "on_battlefield";
-    pub(crate) const TAPPED: &'static str = "tapped";
-    pub(crate) const SUMMONING_SICK: &'static str = "summoning_sick";
+    pub(crate) const HAS: Rel = vocabulary::datalog::constants::HAS;
+    pub(crate) const CREATURE: &'static str = vocabulary::datalog::constants::CREATURE;
+    pub(crate) const ON_BATTLEFIELD: &'static str = vocabulary::datalog::constants::ON_BATTLEFIELD;
+    pub(crate) const TAPPED: &'static str = vocabulary::datalog::constants::TAPPED;
+    pub(crate) const SUMMONING_SICK: &'static str = vocabulary::datalog::constants::SUMMONING_SICK;
     pub(crate) const LAND: &'static str = "Land";
 }
 

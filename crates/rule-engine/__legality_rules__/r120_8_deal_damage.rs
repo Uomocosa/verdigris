@@ -6,7 +6,7 @@ use crate::legality::prelude::*;
 /// that source deal that damage to a different object or player, have no event to replace,
 /// so they have no effect.
 pub fn r120_8_deal_damage() -> Vec<rules::Restriction> {
-    vec![forbid(DealDamage::AMOUNT.is(rules::exactly(0))).citing(deal_damage::ZERO_DAMAGE)]
+    vec![forbid(DealDamage::AMOUNT.is_amount(rules::exactly(0))).citing(deal_damage::ZERO_DAMAGE)]
 }
 
 #[cfg(test)]

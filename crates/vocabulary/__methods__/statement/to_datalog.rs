@@ -21,6 +21,7 @@ pub fn to_datalog(
     let subject = scope.subject();
     let player = scope.player();
     let condition = (!statement.condition.clone()).to_datalog(scope)?;
+    let mut rules = scope.take_rules();
     let mut body = Vec::with_capacity(condition.len().saturating_add(2));
     body.push(Literal::Pos(Atom {
         rel: CANDIDATE,
@@ -31,13 +32,14 @@ pub fn to_datalog(
         rel: WAIVED,
         terms: vec![event, subject, player, card],
     }));
-    Ok(vec![Rule {
+    rules.push(Rule {
         head: Atom {
             rel: VIOLATES,
             terms: vec![event, subject, player, card],
         },
         body,
-    }])
+    });
+    Ok(rules)
 }
 
 #[cfg(test)]
@@ -60,7 +62,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let restriction = rules::RestrictionId::rule("120.8/zero-damage")
-            .restriction(!rules::ArgId("amount").is(rules::exactly(0)));
+            .restriction(!rules::ArgId("amount").is_amount(rules::exactly(0)));
         let mut scope = Scope::new("120.3/deal-damage");
         let event = Term::Val(Value::Sym("120.3/deal-damage"));
         let card = Term::Val(Value::Sym("120.8/zero-damage"));
