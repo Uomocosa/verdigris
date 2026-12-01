@@ -1,13 +1,13 @@
+use crate::terms;
 use bevy::prelude::{Entity, Message};
 use verdigris_event_derive::EventArgs;
 
-use crate::actions;
 use crate::cards;
 use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
-pub const SACRIFICE: actions::ChoiceId = actions::ChoiceId("701.21a/sacrifice");
+pub const SACRIFICE: terms::ChoiceId = terms::ChoiceId("701.21a/sacrifice");
 pub const NOT_A_PERMANENT: rules::RestrictionId = rules::RestrictionId::rule("701.21a/permanent");
 
 #[derive(Message, Debug, Clone, PartialEq, Eq)]

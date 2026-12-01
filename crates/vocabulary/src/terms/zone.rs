@@ -1,8 +1,8 @@
+use crate::terms;
 use bevy::prelude::Component;
 
 use crate::effects;
 use crate::rules;
-use crate::zones;
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Zone {
@@ -14,15 +14,15 @@ pub enum Zone {
     Stack,
 }
 
-impl From<zones::SharedZone> for Zone {
-    fn from(_: zones::SharedZone) -> Self {
+impl From<terms::SharedZone> for Zone {
+    fn from(_: terms::SharedZone) -> Self {
         Self::Stack
     }
 }
 
 #[rustfmt::skip]
-impl PartialEq<zones::SharedZone> for Zone {
-    fn eq(&self, other: &zones::SharedZone) -> bool { *self == Self::from(*other) }
+impl PartialEq<terms::SharedZone> for Zone {
+    fn eq(&self, other: &terms::SharedZone) -> bool { *self == Self::from(*other) }
 }
 
 #[rustfmt::skip]
@@ -35,7 +35,7 @@ impl Zone {
 mod tests {
     use crate::effects;
     use crate::rules;
-    use crate::zones::SharedZone;
+    use crate::terms::SharedZone;
     use crate::{BATTLEFIELD, STACK, YOU};
 
     use super::Zone;

@@ -1,11 +1,10 @@
+use crate::logic;
+use crate::terms;
 use bevy::prelude::Component;
 
 use crate::cards;
 use crate::rules;
 use crate::rules::traits::entity_component::EntityComponent;
-use crate::terms;
-use crate::turns;
-use crate::zones;
 
 #[must_use]
 pub fn has<C: Component>() -> rules::Condition {
@@ -102,20 +101,20 @@ pub fn is(role: impl Into<rules::ArgRef>) -> rules::Condition {
 }
 
 #[must_use]
-pub fn in_zone(zone: zones::Zone, role: impl Into<rules::ArgRef>) -> rules::Condition {
+pub fn in_zone(zone: terms::Zone, role: impl Into<rules::ArgRef>) -> rules::Condition {
     rules::Condition::InZone(zone, role.into())
 }
 
 #[must_use]
-pub const fn step_is(step: turns::Step) -> rules::Condition {
+pub const fn step_is(step: logic::Step) -> rules::Condition {
     rules::Condition::StepIs(step)
 }
 
 #[must_use]
 pub fn main_phase() -> rules::Condition {
     rules::Condition::Any(vec![
-        rules::Condition::StepIs(turns::Step::PrecombatMain),
-        rules::Condition::StepIs(turns::Step::PostcombatMain),
+        rules::Condition::StepIs(logic::Step::PrecombatMain),
+        rules::Condition::StepIs(logic::Step::PostcombatMain),
     ])
 }
 

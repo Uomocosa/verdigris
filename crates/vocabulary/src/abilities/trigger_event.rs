@@ -1,15 +1,15 @@
+use crate::logic;
 use atomic_delegate_macros::atomic_delegates;
 
 use crate::abilities;
 use crate::effects;
 use crate::rules;
-use crate::turns;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TriggerEvent {
     CastSpell(effects::Filter),
     Enters(effects::Filter),
-    BeginningOfStep(turns::Step, rules::Players),
+    BeginningOfStep(logic::Step, rules::Players),
     BeginningOfNextCleanup,
     Attacks,
     AttacksAlone,

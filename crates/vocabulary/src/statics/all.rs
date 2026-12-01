@@ -1,11 +1,10 @@
+use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 
 use crate::abilities;
 use crate::effects;
 use crate::rules;
-use crate::terms;
-use crate::zones;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deref)]
 pub struct All(pub effects::Filter);
@@ -90,7 +89,7 @@ impl All {
     pub fn perform<E: rules::traits::event::Event>(&self) -> abilities::Continuous {}
 
     #[must_use]
-    pub fn play_lands_from(&self, zone: zones::Zone) -> abilities::Continuous {}
+    pub fn play_lands_from(&self, zone: terms::Zone) -> abilities::Continuous {}
 
     #[must_use]
     pub fn no_maximum_hand_size(&self) -> abilities::Continuous {}

@@ -1,17 +1,17 @@
+use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
 use crate::rules;
-use crate::zones;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ZoneRef {
-    pub zone: zones::Zone,
+    pub zone: terms::Zone,
     pub of: rules::Players,
 }
 
 #[atomic_delegates]
-impl From<zones::Zone> for ZoneRef {
-    fn from(zone: zones::Zone) -> Self {}
+impl From<terms::Zone> for ZoneRef {
+    fn from(zone: terms::Zone) -> Self {}
 }
 
 #[atomic_delegates]

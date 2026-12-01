@@ -1,8 +1,8 @@
 use crate::cards;
 use crate::effects;
+use crate::logic;
 use crate::rules;
 use crate::terms;
-use crate::turns;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum EffectKind {
@@ -30,7 +30,7 @@ pub enum EffectKind {
     DoublePower,
     GainKeyword(terms::Keyword),
     BecomeColor(Vec<cards::Color>),
-    AdditionalPhase(turns::Phase),
+    AdditionalPhase(logic::Phase),
     ExtraTurn,
     WinTheGame,
     DestroyAll(effects::Filter),

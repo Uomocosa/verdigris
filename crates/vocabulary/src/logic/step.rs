@@ -1,4 +1,4 @@
-use crate::turns;
+use crate::logic;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Step {
@@ -25,44 +25,44 @@ impl Step {
 
 impl Step {
     #[must_use]
-    pub const fn phase(self) -> turns::Phase {
+    pub const fn phase(self) -> logic::Phase {
         match self {
-            Self::Untap | Self::Upkeep | Self::Draw => turns::Phase::Beginning,
-            Self::PrecombatMain => turns::Phase::PrecombatMain,
+            Self::Untap | Self::Upkeep | Self::Draw => logic::Phase::Beginning,
+            Self::PrecombatMain => logic::Phase::PrecombatMain,
             Self::BeginningOfCombat
             | Self::DeclareAttackers
             | Self::DeclareBlockers
             | Self::CombatDamage
             | Self::SecondCombatDamage
-            | Self::EndOfCombat => turns::Phase::Combat,
-            Self::PostcombatMain => turns::Phase::PostcombatMain,
-            Self::End | Self::Cleanup => turns::Phase::Ending,
+            | Self::EndOfCombat => logic::Phase::Combat,
+            Self::PostcombatMain => logic::Phase::PostcombatMain,
+            Self::End | Self::Cleanup => logic::Phase::Ending,
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::turns;
+    use crate::logic;
 
     use super::Step;
 
     #[test]
     fn test_usage() {
         let phases = [
-            (Step::Untap, turns::Phase::Beginning),
-            (Step::Upkeep, turns::Phase::Beginning),
-            (Step::Draw, turns::Phase::Beginning),
-            (Step::PrecombatMain, turns::Phase::PrecombatMain),
-            (Step::BeginningOfCombat, turns::Phase::Combat),
-            (Step::DeclareAttackers, turns::Phase::Combat),
-            (Step::DeclareBlockers, turns::Phase::Combat),
-            (Step::CombatDamage, turns::Phase::Combat),
-            (Step::SecondCombatDamage, turns::Phase::Combat),
-            (Step::EndOfCombat, turns::Phase::Combat),
-            (Step::PostcombatMain, turns::Phase::PostcombatMain),
-            (Step::End, turns::Phase::Ending),
-            (Step::Cleanup, turns::Phase::Ending),
+            (Step::Untap, logic::Phase::Beginning),
+            (Step::Upkeep, logic::Phase::Beginning),
+            (Step::Draw, logic::Phase::Beginning),
+            (Step::PrecombatMain, logic::Phase::PrecombatMain),
+            (Step::BeginningOfCombat, logic::Phase::Combat),
+            (Step::DeclareAttackers, logic::Phase::Combat),
+            (Step::DeclareBlockers, logic::Phase::Combat),
+            (Step::CombatDamage, logic::Phase::Combat),
+            (Step::SecondCombatDamage, logic::Phase::Combat),
+            (Step::EndOfCombat, logic::Phase::Combat),
+            (Step::PostcombatMain, logic::Phase::PostcombatMain),
+            (Step::End, logic::Phase::Ending),
+            (Step::Cleanup, logic::Phase::Ending),
         ];
 
         for (step, phase) in phases {

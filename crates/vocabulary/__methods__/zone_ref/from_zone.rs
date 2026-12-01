@@ -1,8 +1,8 @@
 use crate::effects;
 use crate::rules;
-use crate::zones;
+use crate::terms;
 
-pub const fn from_zone(zone: zones::Zone) -> effects::ZoneRef {
+pub const fn from_zone(zone: terms::Zone) -> effects::ZoneRef {
     effects::ZoneRef {
         zone,
         of: rules::Players::All,

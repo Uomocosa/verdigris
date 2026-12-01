@@ -1,8 +1,8 @@
 use crate::cards;
 use crate::effects;
 use crate::effects::traits::gets::Gets;
+use crate::logic;
 use crate::terms;
-use crate::turns;
 
 #[must_use]
 pub fn destroy(target: impl Into<effects::Target>) -> effects::Effect {
@@ -126,7 +126,7 @@ pub fn become_color(color: cards::Color) -> effects::Effect {
 }
 
 #[must_use]
-pub const fn additional_phase(phase: turns::Phase) -> effects::Effect {
+pub const fn additional_phase(phase: logic::Phase) -> effects::Effect {
     effects::Effect {
         kind: effects::EffectKind::AdditionalPhase(phase),
         follow_ups: [None, None, None, None],

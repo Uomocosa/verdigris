@@ -1,3 +1,4 @@
+use crate::terms;
 use derive_more::Deref;
 
 use crate::abilities;
@@ -6,8 +7,6 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::statics;
-use crate::terms;
-use crate::zones;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
 pub struct Filter(rules::Condition);
@@ -91,7 +90,7 @@ impl Filter {
     }
 
     #[must_use]
-    pub fn from_in_zone(zone: zones::Zone, role: impl Into<rules::ArgRef>) -> Self {
+    pub fn from_in_zone(zone: terms::Zone, role: impl Into<rules::ArgRef>) -> Self {
         Self(rules::in_zone(zone, role))
     }
 

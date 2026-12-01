@@ -1,11 +1,11 @@
+use crate::logic;
 use derive_more::Deref;
 
 use crate::abilities;
 use crate::rules;
-use crate::turns;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
-pub struct BeginningOf(pub turns::Step);
+pub struct BeginningOf(pub logic::Step);
 
 #[rustfmt::skip]
 impl BeginningOf {
@@ -17,21 +17,23 @@ impl BeginningOf {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::logic;
+
     use crate::UPKEEP;
     use crate::YOU;
     use crate::abilities;
     use crate::rules;
-    use crate::turns;
 
     use super::BeginningOf;
 
     #[test]
     fn test_usage() {
-        let beginning = BeginningOf(turns::Step::Upkeep);
-        assert_eq!(*beginning, turns::Step::Upkeep);
+        let beginning = BeginningOf(logic::Step::Upkeep);
+        assert_eq!(*beginning, logic::Step::Upkeep);
         assert_eq!(
-            turns::beginning_of(UPKEEP).of(YOU),
-            abilities::TriggerEvent::BeginningOfStep(turns::Step::Upkeep, rules::Players::You)
+            card_text::beginning_of(UPKEEP).of(YOU),
+            abilities::TriggerEvent::BeginningOfStep(logic::Step::Upkeep, rules::Players::You)
         );
     }
 }

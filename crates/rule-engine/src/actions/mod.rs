@@ -19,7 +19,7 @@ pub use choice::Choice;
 pub use count::Count;
 pub use pending_choice::PendingChoice;
 pub use pick_choice::PickChoice;
-pub use vocabulary::actions::ChoiceId;
+pub use vocabulary::terms::ChoiceId;
 
 #[path = "__bevy_systems__/mod.rs"]
 pub mod bevy_systems;

@@ -3,9 +3,9 @@ use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::statics;
-use crate::zones;
+use crate::terms;
 
-pub fn play_lands_from(all: &statics::All, zone: zones::Zone) -> abilities::Continuous {
+pub fn play_lands_from(all: &statics::All, zone: terms::Zone) -> abilities::Continuous {
     abilities::Continuous {
         filter: all.into(),
         as_long_as: None,

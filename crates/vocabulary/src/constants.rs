@@ -1,30 +1,29 @@
+use crate::logic;
 use crate::rules;
 use crate::terms;
-use crate::turns;
-use crate::zones;
 
 pub const YOU: rules::You = rules::You;
 pub const OPPONENT: rules::Players = rules::Players::Opponents;
 
-pub const HAND: zones::Zone = zones::Zone::Hand;
-pub const BATTLEFIELD: zones::Zone = zones::Zone::Battlefield;
-pub const GRAVEYARD: zones::Zone = zones::Zone::Graveyard;
-pub const LIBRARY: zones::Zone = zones::Zone::Library;
-pub const EXILE: zones::Zone = zones::Zone::Exile;
-pub const STACK: zones::SharedZone = zones::SharedZone::Stack;
+pub const HAND: terms::Zone = terms::Zone::Hand;
+pub const BATTLEFIELD: terms::Zone = terms::Zone::Battlefield;
+pub const GRAVEYARD: terms::Zone = terms::Zone::Graveyard;
+pub const LIBRARY: terms::Zone = terms::Zone::Library;
+pub const EXILE: terms::Zone = terms::Zone::Exile;
+pub const STACK: terms::SharedZone = terms::SharedZone::Stack;
 
-pub const UNTAP: turns::Step = turns::Step::Untap;
-pub const UPKEEP: turns::Step = turns::Step::Upkeep;
-pub const DRAW: turns::Step = turns::Step::Draw;
-pub const MAIN_1: turns::Step = turns::Step::PrecombatMain;
-pub const BEGINNING_OF_COMBAT: turns::Step = turns::Step::BeginningOfCombat;
-pub const DECLARE_ATTACKERS: turns::Step = turns::Step::DeclareAttackers;
-pub const DECLARE_BLOCKERS: turns::Step = turns::Step::DeclareBlockers;
-pub const COMBAT_DAMAGE: turns::Step = turns::Step::CombatDamage;
-pub const END_OF_COMBAT: turns::Step = turns::Step::EndOfCombat;
-pub const MAIN_2: turns::Step = turns::Step::PostcombatMain;
-pub const END: turns::Step = turns::Step::End;
-pub const CLEANUP: turns::Step = turns::Step::Cleanup;
+pub const UNTAP: logic::Step = logic::Step::Untap;
+pub const UPKEEP: logic::Step = logic::Step::Upkeep;
+pub const DRAW: logic::Step = logic::Step::Draw;
+pub const MAIN_1: logic::Step = logic::Step::PrecombatMain;
+pub const BEGINNING_OF_COMBAT: logic::Step = logic::Step::BeginningOfCombat;
+pub const DECLARE_ATTACKERS: logic::Step = logic::Step::DeclareAttackers;
+pub const DECLARE_BLOCKERS: logic::Step = logic::Step::DeclareBlockers;
+pub const COMBAT_DAMAGE: logic::Step = logic::Step::CombatDamage;
+pub const END_OF_COMBAT: logic::Step = logic::Step::EndOfCombat;
+pub const MAIN_2: logic::Step = logic::Step::PostcombatMain;
+pub const END: logic::Step = logic::Step::End;
+pub const CLEANUP: logic::Step = logic::Step::Cleanup;
 
 /// The source of “it” in printed text such as “it gets +2/+0”: the ability's own source.
 pub const THIS: rules::This = rules::This;

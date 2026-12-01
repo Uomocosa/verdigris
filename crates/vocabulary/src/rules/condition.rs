@@ -1,10 +1,9 @@
+use crate::logic;
+use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
 use crate::cards;
 use crate::rules;
-use crate::terms;
-use crate::turns;
-use crate::zones;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Condition {
@@ -29,8 +28,8 @@ pub enum Condition {
     Any(Vec<Self>),
     Not(Box<Self>),
     True,
-    InZone(zones::Zone, rules::ArgRef),
-    StepIs(turns::Step),
+    InZone(terms::Zone, rules::ArgRef),
+    StepIs(logic::Step),
     StackEmpty,
     ActivePlayer(rules::ArgRef),
     HasPriority(rules::ArgRef),
