@@ -171,3 +171,16 @@
   test (896 -> 264 lines).
 - Gate: fmt/check-crate/clippy/lint green; `just t r305` (23), `r508` (28),
   `compare_rule_sets` (2), `assert_translation_matches` (1) all passed.
+
+### Job Q2 — Cast + DeclareBlocker equivalence tests use the shared checker
+
+- Rewrote all 11 Cast tests in `r601_2a_cast.rs` (833 -> 572 lines) and all 5
+  DeclareBlocker tests in `r509_1a_declare_blockers.rs` (455 -> 326 lines) to call
+  `assert_translation_matches` (expected_violates 5 for Cast, 3 for Blocker), the
+  way `r305_1_play.rs` does. Same test names, same setups, same asserted verdicts
+  (presence/absence of VIOLATES tuples per restriction); no test needed data the
+  checker does not return, so none left behind. Checker untouched.
+- One deliberate strengthening (same as Q1): tests that previously did not assert
+  the translated violates count now pin it via the checker (Cast 5 / Blocker 3).
+- Gate: `just fmt`, `just check-crate verdigris-rule-engine`, `just clippy`,
+  `just lint` green; `just t r601_2a` (21 passed), `just t r509_1a` (20 passed).

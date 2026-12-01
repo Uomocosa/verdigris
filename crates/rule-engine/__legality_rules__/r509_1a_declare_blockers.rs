@@ -88,6 +88,7 @@ mod tests {
     use crate::events;
     use crate::keywords;
     use crate::legality;
+    use crate::legality_rules;
     use crate::players;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
@@ -117,52 +118,23 @@ mod tests {
                 blocker: *bears,
                 attacker: *rats,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::DeclareBlocker>();
-            let (card, holder) =
-                legality::DatalogLegality::event_refs::<events::DeclareBlocker>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
-            );
-            assert_eq!(
-                translated.iter().filter(|rule| *rule.head.rel == "violates").count(),
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
                 3,
-                "one translated violates rule per DeclareBlocker restriction"
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(rats.to_bits()),
                         Value::Sym(events::declare_blocker::UNTAPPED.card),
                     ]
-                ),
+                )),
                 "a tapped creature cannot block"
             );
         })
@@ -183,47 +155,23 @@ mod tests {
                 blocker: *land,
                 attacker: *rats,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::DeclareBlocker>();
-            let (card, holder) =
-                legality::DatalogLegality::event_refs::<events::DeclareBlocker>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                3,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(land.to_bits()),
                         Value::Entity(rats.to_bits()),
                         Value::Sym(events::declare_blocker::CREATURE.card),
                     ]
-                ),
+                )),
                 "a non-creature permanent cannot block"
             );
         })
@@ -244,59 +192,35 @@ mod tests {
                 blocker: *bears,
                 attacker: *rats,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::DeclareBlocker>();
-            let (card, holder) =
-                legality::DatalogLegality::event_refs::<events::DeclareBlocker>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                3,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(rats.to_bits()),
                         Value::Sym(events::declare_blocker::CONTROLS.card),
                     ]
-                ),
+                )),
                 "a card that is not on the battlefield cannot block"
             );
             assert!(
-                !derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(rats.to_bits()),
                         Value::Sym(events::declare_blocker::UNTAPPED.card),
                     ]
-                ),
+                )),
                 "an untapped card in hand passes the UNTAPPED restriction"
             );
         })
@@ -319,47 +243,23 @@ mod tests {
                 blocker: *sentry,
                 attacker: *rats,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::DeclareBlocker>();
-            let (card, holder) =
-                legality::DatalogLegality::event_refs::<events::DeclareBlocker>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                3,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                !derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(sentry.to_bits()),
                         Value::Entity(rats.to_bits()),
                         Value::Sym(events::declare_blocker::UNTAPPED.card),
                     ]
-                ),
+                )),
                 "a creature that waives UNTAPPED can block while tapped"
             );
         })
@@ -382,52 +282,23 @@ mod tests {
                 blocker: *bears,
                 attacker: *drake,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::DeclareBlocker>();
-            let (card, holder) =
-                legality::DatalogLegality::event_refs::<events::DeclareBlocker>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
-            );
-            assert_eq!(
-                translated.iter().filter(|rule| *rule.head.rel == "violates").count(),
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
                 3,
-                "one translated violates rule per DeclareBlocker restriction"
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(drake.to_bits()),
                         Value::Sym(keywords::flying::BLOCKERS.card),
                     ]
-                ),
+                )),
                 "a creature without flying or reach cannot block a flyer"
             );
             for id in [
@@ -436,15 +307,15 @@ mod tests {
                 events::declare_blocker::UNTAPPED.card,
             ] {
                 assert!(
-                    !derived.contains(
-                        &legality::DatalogLegality::VIOLATES,
-                        &[
+                    !verdicts.contains(&(
+                        legality::DatalogLegality::VIOLATES,
+                        vec![
                             Value::Sym(*events::DeclareBlocker::ID),
                             Value::Entity(bears.to_bits()),
                             Value::Entity(drake.to_bits()),
                             Value::Sym(id),
                         ]
-                    ),
+                    )),
                     "an untapped creature on the battlefield passes the base restriction {id}"
                 );
             }

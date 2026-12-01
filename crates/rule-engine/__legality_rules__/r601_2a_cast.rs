@@ -119,6 +119,7 @@ mod tests {
     use crate::HAND;
     use crate::events;
     use crate::legality;
+    use crate::legality_rules;
     use crate::mana;
     use crate::players;
     use crate::testing::AMBUSH_VIPER;
@@ -147,53 +148,21 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::Cast>();
-            let (card, holder) = legality::DatalogLegality::event_refs::<events::Cast>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
-            );
-            assert_eq!(
-                translated.iter().filter(|rule| *rule.head.rel == "violates").count(),
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
                 5,
-                "one translated violates rule per Cast restriction"
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                derived.iter().filter(|(rel, _)| *rel == legality::DatalogLegality::VIOLATES).all(
+                verdicts.iter().filter(|(rel, _)| *rel == legality::DatalogLegality::VIOLATES).all(
                     |(_, tuple)| {
                         tuple[1] != Value::Entity(divination.to_bits())
                             || tuple[2] != Value::Entity(p1.to_bits())
                     }
                 ),
-                "a sorcery in hand on your own main phase with priority is castable: {:?}",
-                derived
-                    .iter()
-                    .filter(|(rel, _)| *rel == legality::DatalogLegality::VIOLATES)
-                    .collect::<Vec<_>>()
+                "a sorcery in hand on your own main phase with priority is castable: {verdicts:?}"
             );
         })
         .unwrap();
@@ -213,46 +182,23 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::Cast>();
-            let (card, holder) = legality::DatalogLegality::event_refs::<events::Cast>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                5,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
                         Value::Entity(p1.to_bits()),
                         Value::Sym(events::cast::PRIORITY.card),
                     ]
-                ),
+                )),
                 "casting without priority violates PRIORITY"
             );
         })
@@ -272,47 +218,24 @@ mod tests {
                 spell: *theirs,
                 caster: viewer,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::Cast>();
-            let (card, holder) = legality::DatalogLegality::event_refs::<events::Cast>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                5,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             for id in [events::cast::FROM_HAND.card, events::cast::OWNS.card] {
                 assert!(
-                    derived.contains(
-                        &legality::DatalogLegality::VIOLATES,
-                        &[
+                    verdicts.contains(&(
+                        legality::DatalogLegality::VIOLATES,
+                        vec![
                             Value::Sym(*events::Cast::ID),
                             Value::Entity(theirs.to_bits()),
                             Value::Entity(p1.to_bits()),
                             Value::Sym(id),
                         ]
-                    ),
+                    )),
                     "an opponent's battlefield card is neither in hand nor owned ({id})"
                 );
             }
@@ -332,58 +255,35 @@ mod tests {
                 spell: *bears,
                 caster: viewer,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::Cast>();
-            let (card, holder) = legality::DatalogLegality::event_refs::<events::Cast>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                5,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(p1.to_bits()),
                         Value::Sym(events::cast::FROM_HAND.card),
                     ]
-                ),
+                )),
                 "a creature on the battlefield is not in hand"
             );
             assert!(
-                !derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(p1.to_bits()),
                         Value::Sym(events::cast::OWNS.card),
                     ]
-                ),
+                )),
                 "a creature its player owns passes OWNS"
             );
         })
@@ -402,58 +302,35 @@ mod tests {
                 spell: *forest,
                 caster: viewer,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::Cast>();
-            let (card, holder) = legality::DatalogLegality::event_refs::<events::Cast>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                5,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(forest.to_bits()),
                         Value::Entity(p1.to_bits()),
                         Value::Sym(events::cast::NOT_A_LAND.card),
                     ]
-                ),
+                )),
                 "a land cannot be cast as a spell"
             );
             assert!(
-                !derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(forest.to_bits()),
                         Value::Entity(p1.to_bits()),
                         Value::Sym(events::cast::TIMING.card),
                     ]
-                ),
+                )),
                 "timing is about instants versus sorceries, not about lands"
             );
         })
@@ -474,46 +351,23 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::Cast>();
-            let (card, holder) = legality::DatalogLegality::event_refs::<events::Cast>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                5,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
                         Value::Entity(p1.to_bits()),
                         Value::Sym(events::cast::TIMING.card),
                     ]
-                ),
+                )),
                 "a sorcery cannot be cast on an opponent's turn"
             );
         })
@@ -535,46 +389,23 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::Cast>();
-            let (card, holder) = legality::DatalogLegality::event_refs::<events::Cast>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                5,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
                         Value::Entity(p1.to_bits()),
                         Value::Sym(events::cast::TIMING.card),
                     ]
-                ),
+                )),
                 "a sorcery cannot be cast during combat"
             );
         })
@@ -598,46 +429,23 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::Cast>();
-            let (card, holder) = legality::DatalogLegality::event_refs::<events::Cast>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                5,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
                         Value::Entity(p1.to_bits()),
                         Value::Sym(events::cast::TIMING.card),
                     ]
-                ),
+                )),
                 "a sorcery cannot be cast while the stack is not empty"
             );
         })
@@ -657,46 +465,23 @@ mod tests {
                 spell: *bolt,
                 caster: viewer,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::Cast>();
-            let (card, holder) = legality::DatalogLegality::event_refs::<events::Cast>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                5,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                !derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(bolt.to_bits()),
                         Value::Entity(p1.to_bits()),
                         Value::Sym(events::cast::TIMING.card),
                     ]
-                ),
+                )),
                 "an instant can be cast any time its caster has priority"
             );
         })
@@ -720,46 +505,23 @@ mod tests {
                 spell: *ambush_viper,
                 caster: viewer,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::Cast>();
-            let (card, holder) = legality::DatalogLegality::event_refs::<events::Cast>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                5,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                !derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(ambush_viper.to_bits()),
                         Value::Entity(p1.to_bits()),
                         Value::Sym(events::cast::TIMING.card),
                     ]
-                ),
+                )),
                 "flash waives TIMING on an opponent's turn"
             );
         })
@@ -783,46 +545,23 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let candidate = legality::DatalogLegality::candidate_for::<events::Cast>();
-            let (card, holder) = legality::DatalogLegality::event_refs::<events::Cast>().unwrap();
-            let mut translated = Vec::new();
-            let mut next_hold = 0;
-            assert!(
-                legality::DatalogLegality::registry_rules(
-                    answers,
-                    &event,
-                    &candidate.head,
-                    &card,
-                    &holder,
-                    &mut translated,
-                    &mut next_hold,
-                )
-                .unwrap()
+            let verdicts = legality_rules::assert_translation_matches::assert_translation_matches(
+                answers,
+                &event,
+                viewer,
+                expected(),
+                5,
             );
-            assert_eq!(
-                legality::DatalogLegality::compare_rule_sets(
-                    answers,
-                    &event,
-                    viewer,
-                    expected(),
-                    translated
-                ),
-                Ok(())
-            );
-            let program = legality::DatalogLegality::build_program(answers, &event).unwrap();
-            let derived = program
-                .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))
-                .unwrap();
             assert!(
-                !derived.contains(
-                    &legality::DatalogLegality::VIOLATES,
-                    &[
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
                         Value::Entity(p1.to_bits()),
                         Value::Sym(events::cast::TIMING.card),
                     ]
-                ),
+                )),
                 "Leyline of Anticipation waives TIMING on an opponent's turn"
             );
         })
