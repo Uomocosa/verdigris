@@ -214,3 +214,49 @@
 - Gate: `just fmt`, clippy `-D warnings`, `just t legality/event/candidate/r508/r509/r701_21a`
   green. `just lint` fails ONLY on pre-existing "lele.toml is out of sync" (another worker's
   rollout) — left uncommitted per job spec.
+
+## 2026-12-01
+
+### Agreed with the user
+
+- Vocabulary → Datalog surface: hand-written `ToDatalog` impls in `vocabulary`, the only
+  legality builder is `forbid(<Condition>).citing(<RestrictionId>)`, and `vocabulary` may depend
+  on `frogmyr`.
+- `Scope` owns variable naming (`C`, `P`, stable arg vars); `canonicalize` renames variables by
+  first appearance (head then body) to `V0, V1, …` and sorts rules via `Rule`'s derived `Ord`.
+- Lint is deferred to the end of the job and `--no-verify` is allowed when tests pass
+  (user rule 2026-12-01). `lele.toml` was not changed.
+
+### Changed
+
+- `d48e5bae` — C1: `frogmyr::traits::to_datalog::ToDatalog`, `frogmyr::Scope`
+  (`new/event/subject/player/arg/fresh_holds/canonicalize`), `EngineError::Untranslatable`,
+  the `frogmyr` path dependency in `vocabulary`, and `From<RestrictionId> for frogmyr::Value`
+  (`Value::Sym(id.card)`).
+- (this commit) — C2: `EventId` graduated from `rules::__basic__::newtypes` to
+  `rules/event_id.rs` with `From<EventId> for Value`; `rules::Forbidden` plus the `forbid`
+  builder, whose `citing(id)` stores `id.restriction(!condition)`; and the
+  `vocabulary::datalog` constants (`CANDIDATE`, `VIOLATES`, `WAIVED`, `CARD_VAR`, `PLAYER_VAR`,
+  `HOLDS_PREFIX`).
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared): `Cargo.toml` (frogmyr dep), `src/rules/event_id.rs` (new),
+  `src/rules/__basic__/newtypes.rs` (EventId removed), `src/rules/mod.rs` (same `rules::EventId`
+  path re-exported from the new file, plus `Forbidden`/`forbid`), `src/rules/forbidden.rs` (new),
+  `src/rules/__basic__/condition_builders.rs` (`forbid`), `src/datalog/{mod.rs,constants.rs}`
+  (new), `src/lib.rs` (`pub mod datalog`) and `src/rules/restriction_id.rs` (the `From` impl).
+  No other crate needed an import fix: `rules::EventId` still resolves.
+- `Cargo.lock` — the new `vocabulary → frogmyr` edge.
+
+### Heads-up for other branches
+
+- `forbid(c).citing(id)` stores `!c` as the restriction condition (the production verdict is
+  unchanged); `citing` is `fn`, not the planned `const fn`, because `!Condition` is a non-const
+  trait call. `Condition::bind` is not called.
+- New public names: `rules::Forbidden`, `rules::forbid`, `vocabulary::datalog::*`,
+  `frogmyr::traits::to_datalog::ToDatalog`, `frogmyr::Scope`. Golden rules must be passed
+  through `Scope::canonicalize` before comparison (variables become `V0, V1, …`, rules sorted).
+- J1 is IR-only: no Datalog rule for 120.8 existed before and no old translator or rule-engine
+  file was touched. `just lint` still fails on the pre-existing `lele.toml is out of sync`
+  config check; this job did not change that config.

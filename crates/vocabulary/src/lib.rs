@@ -3,6 +3,7 @@ pub mod actions;
 pub mod cards;
 pub mod counters;
 pub mod damage;
+pub mod datalog;
 pub mod effects;
 pub mod keywords;
 pub mod players;
