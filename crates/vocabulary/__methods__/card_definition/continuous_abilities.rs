@@ -1,11 +1,11 @@
-use crate::abilities;
 use crate::cards;
+use crate::terms;
 
 pub fn continuous_abilities(
     definition: &cards::CardDefinition,
-) -> impl Iterator<Item = &abilities::Continuous> {
+) -> impl Iterator<Item = &terms::Continuous> {
     definition.text.iter().filter_map(|ability| match ability {
-        abilities::Ability::Static(abilities::StaticAbility::Continuous(continuous)) => {
+        terms::Ability::Static(terms::StaticAbility::Continuous(continuous)) => {
             Some(continuous.as_ref())
         }
         _ => None,
@@ -14,11 +14,11 @@ pub fn continuous_abilities(
 
 #[cfg(test)]
 mod tests {
-    use crate::abilities;
+    use crate::card_text;
+    use crate::terms;
+
     use crate::cards;
     use crate::creature;
-    use crate::statics;
-    use crate::terms;
 
     use super::continuous_abilities;
 
@@ -26,7 +26,7 @@ mod tests {
     fn test_usage() {
         let vigilant =
             terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
-        let continuous = statics::all(creature()).gain(vigilant);
+        let continuous = card_text::all(creature()).gain(vigilant);
         let definition = cards::creature(
             "Grizzly Bears",
             cards::Cost {
@@ -39,7 +39,7 @@ mod tests {
                 toughness: 2,
             },
         )
-        .abilities([abilities::Ability::from(continuous.clone())]);
+        .abilities([terms::Ability::from(continuous.clone())]);
         assert_eq!(
             continuous_abilities(&definition).cloned().collect::<Vec<_>>(),
             [continuous]

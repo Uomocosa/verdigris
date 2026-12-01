@@ -1,13 +1,13 @@
 use vocabulary::THIS;
-use vocabulary::abilities;
 use vocabulary::effects;
 use vocabulary::rules;
+use vocabulary::terms;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::alt;
 use winnow::token::literal;
 
-pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<abilities::TriggerEvent>> {
+pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> {
     alt((
         literal("another creature enters").map(|_| vec![effects::another_creature().enters()]),
         literal("~ deals combat damage to a player")
@@ -23,8 +23,9 @@ pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<abilities::TriggerEven
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::terms;
+
     use vocabulary::THIS;
-    use vocabulary::abilities;
     use vocabulary::effects;
     use vocabulary::rules;
 
@@ -34,7 +35,7 @@ mod tests {
     fn test_usage() {
         let mut input = "~ dies";
         let parsed = trigger_event(&mut input).expect("dies parses");
-        assert_eq!(parsed, [abilities::TriggerEvent::Dies]);
+        assert_eq!(parsed, [terms::TriggerEvent::Dies]);
         let mut input = "~ deals combat damage to a player";
         let parsed = trigger_event(&mut input).expect("combat damage parses");
         assert_eq!(
@@ -43,7 +44,7 @@ mod tests {
         );
         assert_eq!(
             effects::another_creature().enters(),
-            abilities::TriggerEvent::Enters(effects::another_creature())
+            terms::TriggerEvent::Enters(effects::another_creature())
         );
     }
 

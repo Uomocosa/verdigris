@@ -1,10 +1,10 @@
-use crate::abilities;
 use crate::cards;
 use crate::effects;
+use crate::terms;
 
 pub fn spell_ability(definition: &cards::CardDefinition) -> Option<&effects::Effect> {
     definition.text.iter().find_map(|ability| match ability {
-        abilities::Ability::Spell(effect) => Some(effect),
+        terms::Ability::Spell(effect) => Some(effect),
         _ => None,
     })
 }

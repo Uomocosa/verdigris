@@ -1,14 +1,10 @@
-use crate::abilities;
 use crate::effects;
 use crate::rules;
 use crate::rules::traits::event::Event;
-use crate::statics;
+use crate::terms;
 
-pub fn cant<E: Event>(
-    all: &statics::All,
-    holder: impl Into<rules::ArgRef>,
-) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn cant<E: Event>(all: &terms::All, holder: impl Into<rules::ArgRef>) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
         modification: effects::Modification::Rule(rules::RuleChange {
@@ -28,18 +24,19 @@ pub fn cant<E: Event>(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::PLAYER;
     use crate::rules::traits::event::Event;
-    use crate::statics;
 
     use super::cant;
 
     #[test]
     fn test_usage() {
-        let ability = cant::<events::Draw>(&statics::all(PLAYER), events::Draw::PLAYER);
+        let ability = cant::<events::Draw>(&card_text::all(PLAYER), events::Draw::PLAYER);
         assert_eq!(
             ability.filter,
             effects::Filter::player() & effects::Filter::controlled_by(PLAYER)

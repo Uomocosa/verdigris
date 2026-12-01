@@ -1,10 +1,10 @@
-use crate::abilities;
 use crate::effects;
 use crate::rules;
+use crate::terms;
 
-pub fn with_card(ability: abilities::Ability, card: &'static str) -> abilities::Ability {
+pub fn with_card(ability: terms::Ability, card: &'static str) -> terms::Ability {
     match ability {
-        abilities::Ability::Static(abilities::StaticAbility::Continuous(mut continuous)) => {
+        terms::Ability::Static(terms::StaticAbility::Continuous(mut continuous)) => {
             if let effects::Modification::Rule(rules::RuleChange {
                 change: rules::Change::Restrict { restriction, .. },
                 ..
@@ -13,7 +13,7 @@ pub fn with_card(ability: abilities::Ability, card: &'static str) -> abilities::
             {
                 restriction.id.card = card;
             }
-            abilities::Ability::Static(abilities::StaticAbility::Continuous(continuous))
+            terms::Ability::Static(terms::StaticAbility::Continuous(continuous))
         }
         other => other,
     }
@@ -21,23 +21,24 @@ pub fn with_card(ability: abilities::Ability, card: &'static str) -> abilities::
 
 #[cfg(test)]
 mod tests {
-    use crate::abilities;
+    use crate::card_text;
+    use crate::terms;
+
     use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::PLAYER;
     use crate::rules::traits::event::Event;
-    use crate::statics;
 
     use super::with_card;
 
     #[test]
     fn test_usage() {
-        let ability = statics::all(PLAYER).cant::<events::Draw>(events::Draw::PLAYER);
-        let stamped = with_card(abilities::Ability::from(ability.clone()), "test_card");
+        let ability = card_text::all(PLAYER).cant::<events::Draw>(events::Draw::PLAYER);
+        let stamped = with_card(terms::Ability::from(ability.clone()), "test_card");
         assert_eq!(
             stamped,
-            abilities::Ability::from(abilities::Continuous {
+            terms::Ability::from(terms::Continuous {
                 filter: ability.filter,
                 modification: effects::Modification::Rule(rules::RuleChange {
                     target: rules::Target::event::<events::Draw>(),

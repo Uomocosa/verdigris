@@ -1,10 +1,11 @@
 use crate::THIS;
-use crate::abilities;
 use crate::card;
+use crate::card_text;
 use crate::cards;
 use crate::cost;
 use crate::effects;
 use crate::pt;
+use crate::terms;
 use crate::testing;
 
 pub const KNIGHT_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
@@ -12,8 +13,8 @@ pub const KNIGHT_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Knight", cost![W], pt!(2, 2));
-            abilities::at(
-                abilities::TriggerEvent::beginning_of_next_cleanup(),
+            card_text::at(
+                terms::TriggerEvent::beginning_of_next_cleanup(),
                 effects::exile(THIS),
             ),
         }

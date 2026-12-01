@@ -1,13 +1,13 @@
-use crate::abilities;
 use crate::effects;
+use crate::logic;
 use crate::rules;
-use crate::statics;
+use crate::terms;
 
 pub fn instead<E: rules::traits::event::Event>(
-    would: statics::Would<E>,
+    would: logic::Would<E>,
     then: impl Into<rules::Then>,
-) -> abilities::Continuous {
-    abilities::Continuous {
+) -> terms::Continuous {
+    terms::Continuous {
         filter: would.filter,
         as_long_as: None,
         modification: effects::Modification::Rule(rules::RuleChange {
@@ -26,15 +26,15 @@ mod tests {
     use crate::creature;
     use crate::effects;
     use crate::events;
+    use crate::logic;
     use crate::rules;
-    use crate::statics;
 
     use super::instead;
 
     #[test]
     fn test_usage() {
         let ability = instead(
-            statics::Would::<events::DrawFromEmptyLibrary>::of(creature()),
+            logic::Would::<events::DrawFromEmptyLibrary>::of(creature()),
             vec![rules::EventTemplate::WinGame {
                 who: events::DrawFromEmptyLibrary::PLAYER.into(),
             }],
@@ -58,7 +58,7 @@ mod tests {
     #[test]
     fn bare_template_is_not_optional() {
         let ability = instead(
-            statics::Would::<events::DrawFromEmptyLibrary>::of(creature()),
+            logic::Would::<events::DrawFromEmptyLibrary>::of(creature()),
             rules::EventTemplate::WinGame {
                 who: events::DrawFromEmptyLibrary::PLAYER.into(),
             },

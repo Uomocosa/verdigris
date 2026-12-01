@@ -1,9 +1,9 @@
-use crate::abilities;
 use crate::cards;
+use crate::terms;
 
 pub fn abilities<const N: usize>(
     mut definition: cards::CardDefinition,
-    list: [abilities::Ability; N],
+    list: [terms::Ability; N],
 ) -> cards::CardDefinition {
     definition.text.extend(list);
     definition
@@ -11,13 +11,13 @@ pub fn abilities<const N: usize>(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::terms;
+
     use crate::YOU;
-    use crate::abilities;
     use crate::another_creature;
     use crate::cards;
     use crate::creature;
-    use crate::statics;
-    use crate::terms;
 
     use super::abilities as apply_abilities;
 
@@ -25,7 +25,7 @@ mod tests {
     fn test_usage() {
         let vigilant =
             terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
-        let triggered = abilities::whenever(another_creature().enters(), YOU.gain_life(1));
+        let triggered = card_text::whenever(another_creature().enters(), YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",
             cards::Cost {
@@ -38,13 +38,13 @@ mod tests {
                 toughness: 2,
             },
         );
-        let static_ability = statics::all(creature()).gain(vigilant.clone());
+        let static_ability = card_text::all(creature()).gain(vigilant.clone());
         let definition = apply_abilities(
             definition,
             [
-                abilities::Ability::from(vigilant.clone()),
-                abilities::Ability::from(triggered.clone()),
-                abilities::Ability::from(static_ability.clone()),
+                terms::Ability::from(vigilant.clone()),
+                terms::Ability::from(triggered.clone()),
+                terms::Ability::from(static_ability.clone()),
             ],
         );
         assert_eq!(definition.keywords().collect::<Vec<_>>(), vec![vigilant]);

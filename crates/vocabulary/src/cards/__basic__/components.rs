@@ -1,7 +1,7 @@
+use crate::terms;
 use bevy::prelude::Component;
 use derive_more::Deref;
 
-use crate::abilities;
 use crate::cards;
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -35,7 +35,7 @@ pub struct HadFirstStrikeAsDamageBegan;
 pub struct EffectivePT(pub cards::PowerToughness);
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
-pub struct TriggeredEnters(pub abilities::TriggeredAbility);
+pub struct TriggeredEnters(pub terms::TriggeredAbility);
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
-pub struct TriggeredAtStep(pub abilities::TriggeredAbility);
+pub struct TriggeredAtStep(pub terms::TriggeredAbility);

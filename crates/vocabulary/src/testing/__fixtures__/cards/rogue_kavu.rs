@@ -1,6 +1,6 @@
 use crate::THIS;
-use crate::abilities;
 use crate::card;
+use crate::card_text;
 use crate::cards;
 use crate::cost;
 use crate::pt;
@@ -11,7 +11,7 @@ pub const ROGUE_KAVU: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Rogue Kavu", cost![1, R], pt!(1, 1));
-            abilities::whenever(THIS.attacks_alone(), THIS.get(pt!(+2, +0))),
+            card_text::whenever(THIS.attacks_alone(), THIS.get(pt!(+2, +0))),
         }
     },
 };

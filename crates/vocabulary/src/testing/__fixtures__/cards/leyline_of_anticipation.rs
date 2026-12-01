@@ -1,8 +1,7 @@
-use crate::abilities;
 use crate::card;
+use crate::card_text;
 use crate::cards;
 use crate::cost;
-use crate::statics;
 use crate::testing;
 
 pub const LEYLINE_OF_ANTICIPATION: testing::ReferenceCard = testing::ReferenceCard {
@@ -10,8 +9,8 @@ pub const LEYLINE_OF_ANTICIPATION: testing::ReferenceCard = testing::ReferenceCa
     definition: || {
         card! {
             cards::CardDefinition::from_enchantment("Leyline of Anticipation", cost![2, U, U]);
-            abilities::begin_the_game_with_it_on_the_battlefield(),
-            statics::you().cast_spells_as_though_they_had_flash(),
+            card_text::begin_the_game_with_it_on_the_battlefield(),
+            card_text::you().cast_spells_as_though_they_had_flash(),
         }
     },
 };

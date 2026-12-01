@@ -1,4 +1,3 @@
-pub mod abilities;
 pub mod card_text;
 pub mod cards;
 pub mod effects;
@@ -6,7 +5,6 @@ pub mod events;
 pub mod keywords;
 pub mod logic;
 pub mod rules;
-pub mod statics;
 pub mod terms;
 
 mod constants;

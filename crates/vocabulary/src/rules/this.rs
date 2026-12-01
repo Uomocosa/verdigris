@@ -1,4 +1,3 @@
-use crate::abilities;
 use crate::effects;
 use crate::effects::traits::gets::Gets;
 use crate::rules::traits::dealt::Dealt;
@@ -10,29 +9,29 @@ pub struct This;
 #[rustfmt::skip]
 impl This {
     #[must_use]
-    pub const fn dies(self) -> abilities::TriggerEvent { abilities::TriggerEvent::Dies }
+    pub const fn dies(self) -> terms::TriggerEvent { terms::TriggerEvent::Dies }
     #[must_use]
-    pub const fn attacks(self) -> abilities::TriggerEvent { abilities::TriggerEvent::Attacks }
+    pub const fn attacks(self) -> terms::TriggerEvent { terms::TriggerEvent::Attacks }
     #[must_use]
-    pub const fn attacks_alone(self) -> abilities::TriggerEvent {
-        abilities::TriggerEvent::AttacksAlone
+    pub const fn attacks_alone(self) -> terms::TriggerEvent {
+        terms::TriggerEvent::AttacksAlone
     }
     #[must_use]
-    pub const fn attacks_and_isnt_blocked(self) -> abilities::TriggerEvent {
-        abilities::TriggerEvent::AttacksAndIsntBlocked
+    pub const fn attacks_and_isnt_blocked(self) -> terms::TriggerEvent {
+        terms::TriggerEvent::AttacksAndIsntBlocked
     }
     #[must_use]
-    pub const fn blocks(self) -> abilities::TriggerEvent { abilities::TriggerEvent::Blocks }
+    pub const fn blocks(self) -> terms::TriggerEvent { terms::TriggerEvent::Blocks }
     #[must_use]
     pub fn blocks_a_creature_with(
         self,
         keyword: impl Into<terms::KeywordId>,
-    ) -> abilities::TriggerEvent {
-        abilities::TriggerEvent::BlocksACreatureWith(effects::Filter::has_keyword(keyword.into()))
+    ) -> terms::TriggerEvent {
+        terms::TriggerEvent::BlocksACreatureWith(effects::Filter::has_keyword(keyword.into()))
     }
     #[must_use]
-    pub const fn becomes_blocked(self) -> abilities::TriggerEvent {
-        abilities::TriggerEvent::BecomesBlocked
+    pub const fn becomes_blocked(self) -> terms::TriggerEvent {
+        terms::TriggerEvent::BecomesBlocked
     }
     #[must_use]
     pub fn deals<D: Dealt>(self, dealt: D) -> D::Builder { dealt.build() }
@@ -44,40 +43,37 @@ impl This {
 
 #[cfg(test)]
 mod tests {
-    use crate::abilities;
+    use crate::terms;
+
     use crate::effects;
     use crate::rules;
     use crate::rules::PLAYER;
-    use crate::terms;
 
     use super::This;
 
     #[test]
     fn test_usage() {
-        assert_eq!(This.dies(), abilities::TriggerEvent::Dies);
-        assert_eq!(This.attacks(), abilities::TriggerEvent::Attacks);
-        assert_eq!(This.attacks_alone(), abilities::TriggerEvent::AttacksAlone);
+        assert_eq!(This.dies(), terms::TriggerEvent::Dies);
+        assert_eq!(This.attacks(), terms::TriggerEvent::Attacks);
+        assert_eq!(This.attacks_alone(), terms::TriggerEvent::AttacksAlone);
         assert_eq!(
             This.attacks_and_isnt_blocked(),
-            abilities::TriggerEvent::AttacksAndIsntBlocked
+            terms::TriggerEvent::AttacksAndIsntBlocked
         );
-        assert_eq!(This.blocks(), abilities::TriggerEvent::Blocks);
+        assert_eq!(This.blocks(), terms::TriggerEvent::Blocks);
         assert_eq!(
             This.blocks_a_creature_with(terms::Keyword::from_plain(
                 terms::KeywordId("702.9/flying"),
                 |_| Vec::new(),
             )),
-            abilities::TriggerEvent::BlocksACreatureWith(effects::Filter::has_keyword(
+            terms::TriggerEvent::BlocksACreatureWith(effects::Filter::has_keyword(
                 terms::KeywordId("702.9/flying")
             )),
         );
-        assert_eq!(
-            This.becomes_blocked(),
-            abilities::TriggerEvent::BecomesBlocked
-        );
+        assert_eq!(This.becomes_blocked(), terms::TriggerEvent::BecomesBlocked);
         assert_eq!(
             This.deals(rules::COMBAT_DAMAGE).to(rules::a(PLAYER)),
-            abilities::TriggerEvent::DealsDamage {
+            terms::TriggerEvent::DealsDamage {
                 combat: true,
                 to: rules::Players::All,
             }

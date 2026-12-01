@@ -1,11 +1,9 @@
 use crate::terms;
 use derive_more::Deref;
 
-use crate::abilities;
 use crate::cards;
 use crate::events;
 use crate::rules;
-use crate::statics;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
 pub struct Filter(rules::Condition);
@@ -21,8 +19,8 @@ impl From<rules::You> for Filter {
 }
 
 #[rustfmt::skip]
-impl From<&statics::All> for Filter {
-    fn from(all: &statics::All) -> Self { (**all).clone() }
+impl From<&terms::All> for Filter {
+    fn from(all: &terms::All) -> Self { (**all).clone() }
 }
 
 #[rustfmt::skip]
@@ -146,13 +144,13 @@ impl Filter {
     }
 
     #[must_use]
-    pub const fn enters(self) -> abilities::TriggerEvent { abilities::TriggerEvent::Enters(self) }
+    pub const fn enters(self) -> terms::TriggerEvent { terms::TriggerEvent::Enters(self) }
     #[must_use]
-    pub const fn attacks(self) -> abilities::TriggerEvent {
-        abilities::TriggerEvent::CreatureAttacks(self)
+    pub const fn attacks(self) -> terms::TriggerEvent {
+        terms::TriggerEvent::CreatureAttacks(self)
     }
     #[must_use]
-    pub const fn cast(self) -> abilities::TriggerEvent { abilities::TriggerEvent::CastSpell(self) }
+    pub const fn cast(self) -> terms::TriggerEvent { terms::TriggerEvent::CastSpell(self) }
 }
 
 impl Filter {
@@ -182,7 +180,8 @@ impl Filter {
 
 #[cfg(test)]
 mod tests {
-    use crate::abilities;
+    use crate::terms;
+
     use crate::cards;
     use crate::effects;
     use crate::rules;
@@ -204,11 +203,11 @@ mod tests {
         assert_ne!(effects::Filter::card(), effects::Filter::token());
         assert_eq!(
             effects::Filter::permanent().attacks(),
-            abilities::TriggerEvent::CreatureAttacks(effects::Filter::permanent())
+            terms::TriggerEvent::CreatureAttacks(effects::Filter::permanent())
         );
         assert_eq!(
             effects::Filter::spell().cast(),
-            abilities::TriggerEvent::CastSpell(effects::Filter::spell())
+            terms::TriggerEvent::CastSpell(effects::Filter::spell())
         );
         assert_eq!(
             effects::Filter::owned_by(rules::Players::You),

@@ -1,7 +1,7 @@
 use crate::PLAYER;
 use crate::THIS;
-use crate::abilities;
 use crate::card;
+use crate::card_text;
 use crate::cards;
 use crate::cost;
 use crate::effects;
@@ -14,7 +14,7 @@ pub const SCROLL_THIEF: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Scroll Thief", cost![2, U], pt!(1, 3));
-            abilities::whenever(
+            card_text::whenever(
                 THIS.deals(rules::COMBAT_DAMAGE).to(rules::a(PLAYER)),
                 effects::draw(1),
             ),

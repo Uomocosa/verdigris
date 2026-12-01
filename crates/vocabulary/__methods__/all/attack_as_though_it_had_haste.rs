@@ -1,11 +1,10 @@
-use crate::abilities;
 use crate::effects;
 use crate::events;
 use crate::rules;
-use crate::statics;
+use crate::terms;
 
-pub fn attack_as_though_it_had_haste(all: &statics::All) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn attack_as_though_it_had_haste(all: &terms::All) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
         modification: effects::Modification::Rule(rules::RuleChange {
@@ -19,17 +18,18 @@ pub fn attack_as_though_it_had_haste(all: &statics::All) -> abilities::Continuou
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::creature;
     use crate::effects;
     use crate::events;
     use crate::rules;
-    use crate::statics;
 
     use super::attack_as_though_it_had_haste;
 
     #[test]
     fn test_usage() {
-        let ability = attack_as_though_it_had_haste(&statics::all(creature()));
+        let ability = attack_as_though_it_had_haste(&card_text::all(creature()));
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,

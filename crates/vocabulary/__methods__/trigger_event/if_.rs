@@ -1,11 +1,8 @@
-use crate::abilities;
 use crate::rules;
+use crate::terms;
 
-pub const fn if_(
-    event: abilities::TriggerEvent,
-    condition: rules::Condition,
-) -> abilities::Trigger {
-    abilities::Trigger {
+pub const fn if_(event: terms::TriggerEvent, condition: rules::Condition) -> terms::Trigger {
+    terms::Trigger {
         event,
         intervening_if: Some(condition),
     }
@@ -13,9 +10,10 @@ pub const fn if_(
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::UPKEEP;
     use crate::YOU;
-    use crate::abilities;
     use crate::rules;
 
     use super::if_;
@@ -24,11 +22,11 @@ mod tests {
     fn test_usage() {
         assert_eq!(
             if_(
-                abilities::TriggerEvent::BeginningOfStep(UPKEEP, YOU.into()),
+                terms::TriggerEvent::BeginningOfStep(UPKEEP, YOU.into()),
                 rules::life().of(YOU).is(rules::Value(40).or_more())
             ),
-            abilities::Trigger {
-                event: abilities::TriggerEvent::BeginningOfStep(UPKEEP, YOU.into()),
+            terms::Trigger {
+                event: terms::TriggerEvent::BeginningOfStep(UPKEEP, YOU.into()),
                 intervening_if: Some(rules::life().of(YOU).is(rules::Value(40).or_more())),
             }
         );

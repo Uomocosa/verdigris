@@ -1,11 +1,8 @@
-use crate::abilities;
 use crate::rules;
+use crate::terms;
 
-pub fn to(
-    deals: abilities::DealsDamage,
-    recipient: impl Into<rules::An>,
-) -> abilities::TriggerEvent {
-    abilities::TriggerEvent::DealsDamage {
+pub fn to(deals: terms::DealsDamage, recipient: impl Into<rules::An>) -> terms::TriggerEvent {
+    terms::TriggerEvent::DealsDamage {
         combat: *deals,
         to: *recipient.into(),
     }
@@ -13,7 +10,8 @@ pub fn to(
 
 #[cfg(test)]
 mod tests {
-    use crate::abilities;
+    use crate::terms;
+
     use crate::rules;
     use crate::rules::PLAYER;
 
@@ -22,8 +20,8 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(
-            to(abilities::DealsDamage(true), rules::a(PLAYER)),
-            abilities::TriggerEvent::DealsDamage {
+            to(terms::DealsDamage(true), rules::a(PLAYER)),
+            terms::TriggerEvent::DealsDamage {
                 combat: true,
                 to: rules::Players::All,
             }

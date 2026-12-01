@@ -1,10 +1,9 @@
-use crate::abilities;
 use crate::effects;
 use crate::rules;
-use crate::statics;
+use crate::terms;
 
-pub fn can_block_an_additional_creature(all: &statics::All) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn can_block_an_additional_creature(all: &terms::All) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
         modification: effects::Modification::Rule(rules::RuleChange {
@@ -16,16 +15,17 @@ pub fn can_block_an_additional_creature(all: &statics::All) -> abilities::Contin
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::creature;
     use crate::effects;
     use crate::rules;
-    use crate::statics;
 
     use super::can_block_an_additional_creature;
 
     #[test]
     fn test_usage() {
-        let ability = can_block_an_additional_creature(&statics::all(creature()));
+        let ability = can_block_an_additional_creature(&card_text::all(creature()));
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,

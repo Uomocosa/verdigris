@@ -1,33 +1,32 @@
+use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::From;
 
-use crate::abilities;
 use crate::effects;
-use crate::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq, From)]
 pub enum Ability {
     Spell(effects::Effect),
-    Triggered(abilities::TriggeredAbility),
-    Static(abilities::StaticAbility),
-    Activated(abilities::ActivatedAbility),
+    Triggered(terms::TriggeredAbility),
+    Static(terms::StaticAbility),
+    Activated(terms::ActivatedAbility),
 }
 
 impl From<terms::Keyword> for Ability {
     fn from(keyword: terms::Keyword) -> Self {
-        Self::Static(abilities::StaticAbility::Keyword(keyword))
+        Self::Static(terms::StaticAbility::Keyword(keyword))
     }
 }
 
-impl From<abilities::Continuous> for Ability {
-    fn from(ability: abilities::Continuous) -> Self {
-        Self::Static(abilities::StaticAbility::Continuous(Box::new(ability)))
+impl From<terms::Continuous> for Ability {
+    fn from(ability: terms::Continuous) -> Self {
+        Self::Static(terms::StaticAbility::Continuous(Box::new(ability)))
     }
 }
 
-impl From<abilities::Replacement> for Ability {
-    fn from(replacement: abilities::Replacement) -> Self {
-        Self::Static(abilities::StaticAbility::Replacement(replacement))
+impl From<terms::Replacement> for Ability {
+    fn from(replacement: terms::Replacement) -> Self {
+        Self::Static(terms::StaticAbility::Replacement(replacement))
     }
 }
 
@@ -39,22 +38,22 @@ impl Ability {
 
 #[cfg(test)]
 mod tests {
-    use crate::abilities;
+    use crate::card_text;
+    use crate::terms;
+
     use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::PLAYER;
-    use crate::statics;
 
     use super::Ability;
 
     #[test]
     fn test_usage() {
         let stamped =
-            Ability::from(statics::all(PLAYER).cant::<events::Draw>(events::Draw::PLAYER))
+            Ability::from(card_text::all(PLAYER).cant::<events::Draw>(events::Draw::PLAYER))
                 .with_card("test_card");
-        let abilities::Ability::Static(abilities::StaticAbility::Continuous(continuous)) = stamped
-        else {
+        let terms::Ability::Static(terms::StaticAbility::Continuous(continuous)) = stamped else {
             panic!("with_card keeps a continuous ability");
         };
         let effects::Modification::Rule(rules::RuleChange {

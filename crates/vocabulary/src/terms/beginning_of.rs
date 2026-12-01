@@ -1,7 +1,7 @@
 use crate::logic;
+use crate::terms;
 use derive_more::Deref;
 
-use crate::abilities;
 use crate::rules;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
@@ -10,19 +10,20 @@ pub struct BeginningOf(pub logic::Step);
 #[rustfmt::skip]
 impl BeginningOf {
     #[must_use]
-    pub fn of(self, players: impl Into<rules::Players>) -> abilities::TriggerEvent {
-        abilities::TriggerEvent::BeginningOfStep(*self, players.into())
+    pub fn of(self, players: impl Into<rules::Players>) -> terms::TriggerEvent {
+        terms::TriggerEvent::BeginningOfStep(*self, players.into())
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::card_text;
     use crate::logic;
 
     use crate::UPKEEP;
     use crate::YOU;
-    use crate::abilities;
     use crate::rules;
 
     use super::BeginningOf;
@@ -33,7 +34,7 @@ mod tests {
         assert_eq!(*beginning, logic::Step::Upkeep);
         assert_eq!(
             card_text::beginning_of(UPKEEP).of(YOU),
-            abilities::TriggerEvent::BeginningOfStep(logic::Step::Upkeep, rules::Players::You)
+            terms::TriggerEvent::BeginningOfStep(logic::Step::Upkeep, rules::Players::You)
         );
     }
 }

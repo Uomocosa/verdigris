@@ -7,15 +7,13 @@ pub trait Dealt {
 
 #[cfg(test)]
 mod tests {
-    use crate::abilities;
+    use crate::terms;
+
     use crate::rules;
     use crate::rules::traits::dealt::Dealt;
 
     #[test]
     fn test_usage() {
-        assert_eq!(
-            rules::COMBAT_DAMAGE.build(),
-            abilities::DealsDamage::from(true)
-        );
+        assert_eq!(rules::COMBAT_DAMAGE.build(), terms::DealsDamage::from(true));
     }
 }

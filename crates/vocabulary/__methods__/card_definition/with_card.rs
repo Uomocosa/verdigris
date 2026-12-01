@@ -1,6 +1,6 @@
+use crate::terms;
 use std::collections::HashSet;
 
-use crate::abilities;
 use crate::cards;
 use crate::effects;
 use crate::rules;
@@ -8,13 +8,12 @@ use crate::rules;
 pub fn with_card(definition: cards::CardDefinition, module: &'static str) -> cards::CardDefinition {
     let card = module.rsplit("::").next().map_or(module, |card| card);
     let mut definition = definition;
-    let stamped_text: Vec<abilities::Ability> =
+    let stamped_text: Vec<terms::Ability> =
         definition.text.drain(..).map(|ability| ability.with_card(card)).collect();
     definition.text = stamped_text;
     let mut stamped = HashSet::new();
     for ability in &definition.text {
-        if let abilities::Ability::Static(abilities::StaticAbility::Continuous(continuous)) =
-            ability
+        if let terms::Ability::Static(terms::StaticAbility::Continuous(continuous)) = ability
             && let effects::Modification::Rule(rules::RuleChange {
                 change: rules::Change::Restrict { restriction, .. },
                 ..
@@ -34,14 +33,15 @@ pub fn with_card(definition: cards::CardDefinition, module: &'static str) -> car
 
 #[cfg(test)]
 mod tests {
-    use crate::abilities;
+    use crate::card_text;
+    use crate::terms;
+
     use crate::cards;
     use crate::creature;
     use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::traits::event::Event;
-    use crate::statics;
 
     use super::with_card;
 
@@ -60,11 +60,11 @@ mod tests {
                 },
             )
             .abilities([
-                abilities::Ability::from(
-                    statics::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
+                terms::Ability::from(
+                    card_text::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
                 ),
-                abilities::Ability::from(
-                    statics::all(creature())
+                terms::Ability::from(
+                    card_text::all(creature())
                         .restriction::<events::Draw>(events::Draw::PLAYER, rules::Condition::True),
                 ),
             ]),

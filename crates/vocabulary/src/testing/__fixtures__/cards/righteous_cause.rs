@@ -1,6 +1,6 @@
 use crate::YOU;
-use crate::abilities;
 use crate::card;
+use crate::card_text;
 use crate::cards;
 use crate::cost;
 use crate::effects;
@@ -11,7 +11,7 @@ pub const RIGHTEOUS_CAUSE: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::CardDefinition::from_enchantment("Righteous Cause", cost![3, W, W]);
-            abilities::whenever(effects::creature().attacks(), YOU.gain_life(1)),
+            card_text::whenever(effects::creature().attacks(), YOU.gain_life(1)),
         }
     },
 };

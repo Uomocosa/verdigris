@@ -1,27 +1,29 @@
-use crate::abilities;
 use crate::cards;
+use crate::terms;
 
 pub fn activated_abilities(
     definition: &cards::CardDefinition,
-) -> impl Iterator<Item = &abilities::ActivatedAbility> {
+) -> impl Iterator<Item = &terms::ActivatedAbility> {
     definition.text.iter().filter_map(|ability| match ability {
-        abilities::Ability::Activated(activated) => Some(activated),
+        terms::Ability::Activated(activated) => Some(activated),
         _ => None,
     })
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::abilities;
+    use crate::card_text;
+    use crate::terms;
+
     use crate::cards;
 
     use super::activated_abilities;
 
     #[test]
     fn test_usage() {
-        let ability = abilities::tap_add(cards::ManaType::Colorless);
+        let ability = card_text::tap_add(cards::ManaType::Colorless);
         let definition =
-            cards::land("Reliquary Tower", []).abilities([abilities::Ability::from(ability)]);
+            cards::land("Reliquary Tower", []).abilities([terms::Ability::from(ability)]);
         assert_eq!(
             activated_abilities(&definition).copied().collect::<Vec<_>>(),
             [ability]

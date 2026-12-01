@@ -1,12 +1,10 @@
-use crate::abilities;
 use crate::effects;
 use crate::events;
 use crate::rules;
-use crate::statics;
 use crate::terms;
 
-pub fn play_lands_from(all: &statics::All, zone: terms::Zone) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn play_lands_from(all: &terms::All, zone: terms::Zone) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
         modification: effects::Modification::Rule(rules::RuleChange {
@@ -21,18 +19,19 @@ pub fn play_lands_from(all: &statics::All, zone: terms::Zone) -> abilities::Cont
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::GRAVEYARD;
     use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::PLAYER;
-    use crate::statics;
 
     use super::play_lands_from;
 
     #[test]
     fn test_usage() {
-        let ability = play_lands_from(&statics::all(PLAYER), GRAVEYARD);
+        let ability = play_lands_from(&card_text::all(PLAYER), GRAVEYARD);
         assert_eq!(
             ability.filter,
             effects::Filter::player() & effects::Filter::controlled_by(PLAYER)

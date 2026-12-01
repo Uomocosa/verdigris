@@ -1,12 +1,12 @@
-use crate::abilities;
 use crate::cards;
 use crate::effects;
+use crate::terms;
 
 pub fn spell(
     mut definition: cards::CardDefinition,
     effect: effects::Effect,
 ) -> cards::CardDefinition {
-    definition.text.push(abilities::Ability::Spell(effect));
+    definition.text.push(terms::Ability::Spell(effect));
     definition
 }
 

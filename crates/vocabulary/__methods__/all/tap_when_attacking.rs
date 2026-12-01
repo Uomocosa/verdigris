@@ -1,12 +1,11 @@
-use crate::abilities;
 use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::rules::traits::event::Event;
-use crate::statics;
+use crate::terms;
 
-pub fn tap_when_attacking(all: &statics::All) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn tap_when_attacking(all: &terms::All) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
         modification: effects::Modification::Rule(rules::RuleChange {
@@ -20,18 +19,19 @@ pub fn tap_when_attacking(all: &statics::All) -> abilities::Continuous {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::creature;
     use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::traits::event::Event;
-    use crate::statics;
 
     use super::tap_when_attacking;
 
     #[test]
     fn test_usage() {
-        let ability = tap_when_attacking(&statics::all(creature()));
+        let ability = tap_when_attacking(&card_text::all(creature()));
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,

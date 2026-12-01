@@ -1,6 +1,6 @@
 use crate::THIS;
-use crate::abilities;
 use crate::card;
+use crate::card_text;
 use crate::cards;
 use crate::cost;
 use crate::effects;
@@ -12,7 +12,7 @@ pub const SPORE_CRAWLER: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Spore Crawler", cost![2, G], pt!(3, 2));
-            abilities::when(THIS.dies(), effects::draw(1)),
+            card_text::when(THIS.dies(), effects::draw(1)),
         }
     },
 };

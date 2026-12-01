@@ -1,10 +1,10 @@
+use crate::card_text;
+use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Component;
 
-use crate::abilities;
 use crate::cards;
 use crate::effects;
-use crate::terms;
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct CardDefinition {
@@ -12,7 +12,7 @@ pub struct CardDefinition {
     pub cost: cards::Cost,
     pub type_line: cards::TypeLine,
     pub power_toughness: Option<cards::PowerToughness>,
-    pub text: Vec<abilities::Ability>,
+    pub text: Vec<terms::Ability>,
 }
 
 impl CardDefinition {
@@ -50,13 +50,13 @@ impl CardDefinition {
 #[atomic_delegates]
 impl CardDefinition {
     #[must_use]
-    pub fn abilities<const N: usize>(self, list: [abilities::Ability; N]) -> Self {}
+    pub fn abilities<const N: usize>(self, list: [terms::Ability; N]) -> Self {}
 
     #[must_use]
     pub fn spell(self, effect: effects::Effect) -> Self {}
 
     #[must_use]
-    pub fn triggered(self, ability: abilities::TriggeredAbility) -> Self {}
+    pub fn triggered(self, ability: terms::TriggeredAbility) -> Self {}
 
     #[must_use]
     pub fn colors(&self) -> Vec<cards::Color> {}
@@ -64,11 +64,11 @@ impl CardDefinition {
     #[must_use]
     pub fn spell_ability(&self) -> Option<&effects::Effect> {}
 
-    pub fn triggered_abilities(&self) -> impl Iterator<Item = &abilities::TriggeredAbility> {}
+    pub fn triggered_abilities(&self) -> impl Iterator<Item = &terms::TriggeredAbility> {}
 
-    pub fn activated_abilities(&self) -> impl Iterator<Item = &abilities::ActivatedAbility> {}
+    pub fn activated_abilities(&self) -> impl Iterator<Item = &terms::ActivatedAbility> {}
 
-    pub fn continuous_abilities(&self) -> impl Iterator<Item = &abilities::Continuous> {}
+    pub fn continuous_abilities(&self) -> impl Iterator<Item = &terms::Continuous> {}
 
     pub fn keywords(&self) -> impl Iterator<Item = terms::Keyword> + '_ {}
 
@@ -94,19 +94,19 @@ impl CardDefinition {
     pub fn has_keyword(&self, keyword: &terms::Keyword) -> bool { self.keywords().any(|candidate| candidate == *keyword) }
 
     #[must_use]
-    pub fn at(self, trigger: impl Into<abilities::Trigger>, effect: effects::Effect) -> Self { self.whenever(trigger, effect) }
+    pub fn at(self, trigger: impl Into<terms::Trigger>, effect: effects::Effect) -> Self { self.whenever(trigger, effect) }
 
     #[must_use]
-    pub fn when(self, trigger: impl Into<abilities::Trigger>, effect: effects::Effect) -> Self { self.whenever(trigger, effect) }
+    pub fn when(self, trigger: impl Into<terms::Trigger>, effect: effects::Effect) -> Self { self.whenever(trigger, effect) }
 
     #[must_use]
-    pub fn whenever(self, trigger: impl Into<abilities::Trigger>, effect: effects::Effect) -> Self { self.triggered(abilities::whenever(trigger, effect)) }
+    pub fn whenever(self, trigger: impl Into<terms::Trigger>, effect: effects::Effect) -> Self { self.triggered(card_text::whenever(trigger, effect)) }
 }
 
 impl CardDefinition {
     #[must_use]
     pub fn keyword(mut self, keyword: terms::Keyword) -> Self {
-        self.text.push(abilities::Ability::from(keyword));
+        self.text.push(terms::Ability::from(keyword));
         self
     }
 
@@ -124,22 +124,20 @@ impl CardDefinition {
 
     #[must_use]
     pub fn with_enters_tapped(mut self) -> Self {
-        self.text.push(abilities::Ability::from(
-            abilities::Replacement::EntersTapped,
-        ));
+        self.text.push(terms::Ability::from(terms::Replacement::EntersTapped));
         self
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::abilities;
+    use crate::card_text;
+    use crate::terms;
+
     use crate::cards;
     use crate::creature;
     use crate::effects;
     use crate::events;
-    use crate::statics;
-    use crate::terms;
 
     #[test]
     fn test_usage() {
@@ -197,8 +195,8 @@ mod tests {
             },
         )
         .abilities([
-            abilities::Ability::from(vigilant.clone()),
-            abilities::Ability::from(statics::all(creature()).gain(vigilant.clone())),
+            terms::Ability::from(vigilant.clone()),
+            terms::Ability::from(card_text::all(creature()).gain(vigilant.clone())),
         ]);
         assert_eq!(
             definition.keywords().collect::<Vec<_>>(),
@@ -253,11 +251,11 @@ mod tests {
             },
         )
         .abilities([
-            abilities::Ability::from(
-                statics::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
+            terms::Ability::from(
+                card_text::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
             ),
-            abilities::Ability::from(
-                statics::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
+            terms::Ability::from(
+                card_text::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
             ),
         ])
         .with_card("card_definition::tests");

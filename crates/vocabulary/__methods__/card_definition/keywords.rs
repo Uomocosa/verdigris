@@ -1,12 +1,9 @@
-use crate::abilities;
 use crate::cards;
 use crate::terms;
 
 pub fn keywords(definition: &cards::CardDefinition) -> impl Iterator<Item = terms::Keyword> + '_ {
     definition.text.iter().filter_map(|ability| match ability {
-        abilities::Ability::Static(abilities::StaticAbility::Keyword(keyword)) => {
-            Some(keyword.clone())
-        }
+        terms::Ability::Static(terms::StaticAbility::Keyword(keyword)) => Some(keyword.clone()),
         _ => None,
     })
 }

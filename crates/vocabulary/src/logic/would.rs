@@ -1,8 +1,8 @@
+use crate::terms;
 use std::marker::PhantomData;
 
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::abilities;
 use crate::effects;
 use crate::events;
 use crate::rules;
@@ -46,7 +46,7 @@ impl<E: rules::traits::event::Event> Would<E> {
 #[atomic_delegates]
 impl<E: rules::traits::event::Event> Would<E> {
     #[must_use]
-    pub fn instead(self, then: impl Into<rules::Then>) -> abilities::Continuous {}
+    pub fn instead(self, then: impl Into<rules::Then>) -> terms::Continuous {}
 }
 
 impl Would<events::DealDamage> {
@@ -59,17 +59,19 @@ impl Would<events::DealDamage> {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::logic;
+
     use crate::OPPONENT;
     use crate::creature;
     use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::traits::event::Event;
-    use crate::statics;
 
     #[test]
     fn test_usage() {
-        let pending: statics::Would<events::Draw> = statics::Would::of(creature());
+        let pending: logic::Would<events::Draw> = logic::Would::of(creature());
         assert_eq!(pending.filter, creature());
         assert_eq!(pending.holder, rules::ArgRef::Arg(events::Draw::PLAYER));
         assert_eq!(pending.when, rules::Condition::True);
@@ -88,7 +90,7 @@ mod tests {
             events::DealDamage::HOLDER,
             rules::ArgRef::Arg(events::DealDamage::SOURCE)
         );
-        let ability = statics::if_a(creature())
+        let ability = card_text::if_a(creature())
             .would::<events::DealDamage>()
             .by(events::DealDamage::RECIPIENT)
             .instead(vec![rules::EventTemplate::GainLife {
@@ -106,7 +108,7 @@ mod tests {
 
     #[test]
     fn to_adds_the_recipient_conjunct() {
-        let pending = statics::if_a(creature()).would::<events::DealDamage>();
+        let pending = card_text::if_a(creature()).would::<events::DealDamage>();
         assert_eq!(pending.when, rules::Condition::True);
         let aimed = pending.to(rules::an(OPPONENT));
         assert_eq!(

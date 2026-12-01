@@ -1,12 +1,11 @@
-use crate::abilities;
 use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::rules::traits::event::Event;
-use crate::statics;
+use crate::terms;
 
-pub fn cant_win_the_game(all: &statics::All) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn cant_win_the_game(all: &terms::All) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
         modification: effects::Modification::Rule(rules::RuleChange {
@@ -26,18 +25,19 @@ pub fn cant_win_the_game(all: &statics::All) -> abilities::Continuous {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::PLAYER;
     use crate::rules::traits::event::Event;
-    use crate::statics;
 
     use super::cant_win_the_game;
 
     #[test]
     fn test_usage() {
-        let ability = cant_win_the_game(&statics::all(PLAYER));
+        let ability = cant_win_the_game(&card_text::all(PLAYER));
         assert_eq!(
             ability.filter,
             effects::Filter::player() & effects::Filter::controlled_by(PLAYER)

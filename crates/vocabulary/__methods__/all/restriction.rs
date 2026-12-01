@@ -1,15 +1,14 @@
-use crate::abilities;
 use crate::effects;
 use crate::rules;
 use crate::rules::traits::event::Event;
-use crate::statics;
+use crate::terms;
 
 pub fn restriction<E: Event>(
-    all: &statics::All,
+    all: &terms::All,
     holder: impl Into<rules::ArgRef>,
     requirement: rules::Condition,
-) -> abilities::Continuous {
-    abilities::Continuous {
+) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
         modification: effects::Modification::Rule(rules::RuleChange {
@@ -29,19 +28,20 @@ pub fn restriction<E: Event>(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::creature;
     use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::traits::event::Event;
-    use crate::statics;
 
     use super::restriction;
 
     #[test]
     fn test_usage() {
         let ability = restriction::<events::Attack>(
-            &statics::all(creature()),
+            &card_text::all(creature()),
             events::Attack::ATTACKER,
             rules::Condition::True,
         );

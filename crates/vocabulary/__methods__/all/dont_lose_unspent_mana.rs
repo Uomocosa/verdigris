@@ -1,11 +1,10 @@
-use crate::abilities;
 use crate::effects;
 use crate::events;
 use crate::rules;
-use crate::statics;
+use crate::terms;
 
-pub fn dont_lose_unspent_mana(all: &statics::All) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn dont_lose_unspent_mana(all: &terms::All) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
         modification: effects::Modification::Rule(rules::RuleChange {
@@ -19,17 +18,18 @@ pub fn dont_lose_unspent_mana(all: &statics::All) -> abilities::Continuous {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::PLAYER;
-    use crate::statics;
 
     use super::dont_lose_unspent_mana;
 
     #[test]
     fn test_usage() {
-        let ability = dont_lose_unspent_mana(&statics::all(PLAYER));
+        let ability = dont_lose_unspent_mana(&card_text::all(PLAYER));
         assert_eq!(
             ability.filter,
             effects::Filter::player() & effects::Filter::controlled_by(PLAYER)

@@ -1,5 +1,5 @@
-use vocabulary::abilities;
 use vocabulary::cards;
+use vocabulary::terms;
 
 use crate::grammar;
 use crate::parse_error::ParseError;
@@ -77,7 +77,7 @@ pub fn parse_card(card: &scryfall::OracleCard) -> Result<cards::CardDefinition, 
                     }
                 }
             }
-            parsed.sort_by_key(|ability| !matches!(ability, abilities::Ability::Activated(_)));
+            parsed.sort_by_key(|ability| !matches!(ability, terms::Ability::Activated(_)));
             let mut definition = shell;
             for ability in parsed {
                 definition.text.push(ability);

@@ -18,20 +18,20 @@ impl Continuous {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::terms;
+
     use crate::YOU;
-    use crate::abilities;
     use crate::cards;
     use crate::effects;
     use crate::rules;
-    use crate::statics;
-    use crate::terms;
 
     #[test]
     fn test_usage() {
         let filter = effects::Filter::card_type(cards::CardType::Creature);
         let vigilant =
             terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
-        let ability = statics::all(filter.clone())
+        let ability = card_text::all(filter.clone())
             .gain(vigilant.clone())
             .as_long_as(rules::life().of(YOU).is(rules::Value(30).or_more()));
         assert_eq!(ability.filter, filter);
@@ -40,8 +40,8 @@ mod tests {
             Some(rules::life().of(YOU).is(rules::Value(30).or_more()))
         );
         assert_eq!(
-            statics::all(filter.clone()).gain(vigilant),
-            abilities::Continuous {
+            card_text::all(filter.clone()).gain(vigilant),
+            terms::Continuous {
                 filter,
                 modification: ability.modification,
                 as_long_as: None,

@@ -1,7 +1,7 @@
-use crate::abilities;
 use crate::effects;
 use crate::effects::traits::gets::Gets;
 use crate::rules;
+use crate::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct You;
@@ -23,8 +23,8 @@ impl You {
         rules::EventTemplate::WinGame { who: rules::YOU }
     }
     #[must_use]
-    pub const fn gains_life(self) -> abilities::TriggerEvent {
-        abilities::TriggerEvent::GainLife(rules::Players::You)
+    pub const fn gains_life(self) -> terms::TriggerEvent {
+        terms::TriggerEvent::GainLife(rules::Players::You)
     }
     #[must_use]
     pub fn get(self, got: impl Gets) -> effects::Effect { self.do_(effects::get(got)) }
@@ -65,7 +65,7 @@ mod tests {
         assert_eq!(You.mill(5).kind, effects::EffectKind::Mill(5));
         assert_eq!(
             You.gains_life(),
-            crate::abilities::TriggerEvent::GainLife(rules::Players::You)
+            crate::terms::TriggerEvent::GainLife(rules::Players::You)
         );
         assert_eq!(
             You.win_the_game(),

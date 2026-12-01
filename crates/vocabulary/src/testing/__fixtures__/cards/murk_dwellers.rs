@@ -1,6 +1,6 @@
 use crate::THIS;
-use crate::abilities;
 use crate::card;
+use crate::card_text;
 use crate::cards;
 use crate::cost;
 use crate::pt;
@@ -11,7 +11,7 @@ pub const MURK_DWELLERS: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Murk Dwellers", cost![3, B], pt!(2, 2));
-            abilities::whenever(THIS.attacks_and_isnt_blocked(), THIS.get(pt!(+2, +0)).until_end_of_combat()),
+            card_text::whenever(THIS.attacks_and_isnt_blocked(), THIS.get(pt!(+2, +0)).until_end_of_combat()),
         }
     },
 };
