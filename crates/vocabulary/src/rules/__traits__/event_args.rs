@@ -19,11 +19,12 @@ pub trait EventArgs {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::rules;
     use bevy::prelude::Entity;
 
     use crate::events;
-    use crate::players;
     use crate::rules::traits::event_args::EventArgs;
 
     #[test]
@@ -44,7 +45,7 @@ mod tests {
             ]
         );
         let spell = Entity::from_raw_u32(1).unwrap();
-        let caster = players::PlayerId(Entity::from_raw_u32(2).unwrap());
+        let caster = terms::PlayerId(Entity::from_raw_u32(2).unwrap());
         assert_eq!(
             events::Cast::kinds(),
             &[rules::ArgKind::Entity, rules::ArgKind::Player]

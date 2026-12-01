@@ -24,17 +24,18 @@ pub trait Event: EventArgs + Clone + Send + Sync + 'static {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::rules;
     use crate::rules::traits::event_args::EventArgs;
     use bevy::prelude::Entity;
 
     use crate::events;
-    use crate::players;
     use crate::rules::traits::event::Event;
 
     #[test]
     fn test_usage() {
-        let player = players::PlayerId(Entity::PLACEHOLDER);
+        let player = terms::PlayerId(Entity::PLACEHOLDER);
         let event = events::LoseGame { player };
         assert_eq!(
             event.arg(events::LoseGame::PLAYER),

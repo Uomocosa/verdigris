@@ -6,13 +6,14 @@ pub trait EntityComponent: Component {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::cards;
-    use crate::players;
     use crate::rules::traits::entity_component::EntityComponent;
 
     #[test]
     fn test_usage() {
-        let owner = cards::Owner(players::PlayerId(bevy::prelude::Entity::PLACEHOLDER));
+        let owner = cards::Owner(terms::PlayerId(bevy::prelude::Entity::PLACEHOLDER));
         assert_eq!(owner.targets(), vec![bevy::prelude::Entity::PLACEHOLDER]);
     }
 }

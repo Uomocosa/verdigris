@@ -1,8 +1,8 @@
+use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
-use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
@@ -20,7 +20,7 @@ pub struct Play {
     #[arg]
     pub card: Entity,
     #[arg]
-    pub player: players::PlayerId,
+    pub player: terms::PlayerId,
 }
 
 impl Event for Play {

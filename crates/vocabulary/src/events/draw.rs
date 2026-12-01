@@ -1,13 +1,13 @@
+use crate::terms;
 use verdigris_event_derive::EventArgs;
 
-use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct Draw {
     #[arg]
-    pub player: players::PlayerId,
+    pub player: terms::PlayerId,
     #[arg]
     pub amount: u32,
     #[arg]
@@ -21,7 +21,8 @@ impl Event for Draw {
 
 #[cfg(test)]
 mod tests {
-    use crate::players;
+    use crate::terms;
+
     use crate::rules;
     use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
@@ -32,7 +33,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let player = players::PlayerId(Entity::PLACEHOLDER);
+        let player = terms::PlayerId(Entity::PLACEHOLDER);
         let event = Draw {
             player,
             amount: 2,

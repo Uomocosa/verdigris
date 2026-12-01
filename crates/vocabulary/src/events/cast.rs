@@ -1,8 +1,8 @@
+use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
-use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
@@ -17,7 +17,7 @@ pub struct Cast {
     #[arg]
     pub spell: Entity,
     #[arg]
-    pub caster: players::PlayerId,
+    pub caster: terms::PlayerId,
 }
 
 impl Event for Cast {

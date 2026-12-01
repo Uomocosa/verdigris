@@ -4,7 +4,6 @@ use derive_more::Deref;
 use crate::abilities;
 use crate::cards;
 use crate::events;
-use crate::players;
 use crate::rules;
 use crate::statics;
 
@@ -64,7 +63,7 @@ impl Filter {
 
     #[must_use]
     pub fn player() -> Self {
-        Self(rules::has::<players::Player>())
+        Self(rules::has::<terms::Player>())
     }
 
     #[must_use]

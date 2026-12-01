@@ -1,13 +1,13 @@
+use crate::terms;
 use verdigris_event_derive::EventArgs;
 
-use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct WinGame {
     #[arg]
-    pub player: players::PlayerId,
+    pub player: terms::PlayerId,
 }
 
 #[rustfmt::skip]
@@ -18,7 +18,8 @@ impl Event for WinGame {
 
 #[cfg(test)]
 mod tests {
-    use crate::players;
+    use crate::terms;
+
     use crate::rules;
     use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
@@ -29,7 +30,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let player = players::PlayerId(Entity::PLACEHOLDER);
+        let player = terms::PlayerId(Entity::PLACEHOLDER);
         let event = WinGame { player };
         assert_eq!(
             event.arg(WinGame::PLAYER),

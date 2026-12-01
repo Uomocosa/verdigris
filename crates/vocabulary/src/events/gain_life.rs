@@ -1,13 +1,13 @@
+use crate::terms;
 use verdigris_event_derive::EventArgs;
 
-use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct GainLife {
     #[arg]
-    pub player: players::PlayerId,
+    pub player: terms::PlayerId,
     #[arg]
     pub amount: u32,
 }
@@ -19,7 +19,8 @@ impl Event for GainLife {
 
 #[cfg(test)]
 mod tests {
-    use crate::players;
+    use crate::terms;
+
     use crate::rules;
     use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
@@ -30,7 +31,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let player = players::PlayerId(Entity::PLACEHOLDER);
+        let player = terms::PlayerId(Entity::PLACEHOLDER);
         let event = GainLife { player, amount: 2 };
         assert_eq!(
             event.arg(GainLife::PLAYER),

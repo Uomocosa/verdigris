@@ -1,16 +1,15 @@
+use crate::terms;
 use bevy::prelude::Resource;
 use derive_more::{Deref, From};
 
-use crate::players;
-
 #[derive(Resource, Debug, Clone, PartialEq, Eq, Deref, From)]
-pub struct TurnOrder(Vec<players::PlayerId>);
+pub struct TurnOrder(Vec<terms::PlayerId>);
 
 impl TurnOrder {
     pub fn starting_from(
         &self,
-        first: players::PlayerId,
-    ) -> impl Iterator<Item = players::PlayerId> + '_ {
+        first: terms::PlayerId,
+    ) -> impl Iterator<Item = terms::PlayerId> + '_ {
         let start = self.iter().position(|player| *player == first).unwrap_or(0);
         self.iter().copied().cycle().skip(start).take(self.len())
     }
@@ -18,18 +17,19 @@ impl TurnOrder {
 
 #[cfg(test)]
 mod tests {
-    use crate::players;
+    use crate::terms;
+
     use bevy::prelude::Entity;
 
     use super::TurnOrder;
 
     #[test]
     fn test_usage() {
-        let player = players::PlayerId(Entity::from_raw_u32(1).unwrap());
-        let second = players::PlayerId(Entity::from_raw_u32(2).unwrap());
-        let third = players::PlayerId(Entity::from_raw_u32(3).unwrap());
-        let fourth = players::PlayerId(Entity::from_raw_u32(4).unwrap());
-        let outsider = players::PlayerId(Entity::from_raw_u32(5).unwrap());
+        let player = terms::PlayerId(Entity::from_raw_u32(1).unwrap());
+        let second = terms::PlayerId(Entity::from_raw_u32(2).unwrap());
+        let third = terms::PlayerId(Entity::from_raw_u32(3).unwrap());
+        let fourth = terms::PlayerId(Entity::from_raw_u32(4).unwrap());
+        let outsider = terms::PlayerId(Entity::from_raw_u32(5).unwrap());
         let order = TurnOrder::from(vec![player, second, third, fourth]);
 
         assert_eq!(

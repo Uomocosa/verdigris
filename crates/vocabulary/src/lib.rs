@@ -5,7 +5,6 @@ pub mod effects;
 pub mod events;
 pub mod keywords;
 pub mod logic;
-pub mod players;
 pub mod rules;
 pub mod statics;
 pub mod terms;

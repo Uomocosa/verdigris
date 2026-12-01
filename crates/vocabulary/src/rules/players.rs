@@ -1,5 +1,5 @@
-use crate::players;
 use crate::rules;
+use crate::terms;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Players {
@@ -22,9 +22,9 @@ impl Players {
     #[must_use]
     pub fn resolve(
         self,
-        you: Option<players::PlayerId>,
-        in_game: &[players::PlayerId],
-    ) -> Vec<players::PlayerId> {
+        you: Option<terms::PlayerId>,
+        in_game: &[terms::PlayerId],
+    ) -> Vec<terms::PlayerId> {
         match (self, you) {
             (Self::You, Some(player)) => vec![player],
             (Self::Opponents, Some(player)) => {
@@ -38,15 +38,16 @@ impl Players {
 
 #[cfg(test)]
 mod tests {
-    use crate::players;
+    use crate::terms;
+
     use bevy::prelude::Entity;
 
     use super::Players;
 
     #[test]
     fn test_usage() {
-        let first = players::PlayerId(Entity::from_raw_u32(1).unwrap());
-        let second = players::PlayerId(Entity::from_raw_u32(2).unwrap());
+        let first = terms::PlayerId(Entity::from_raw_u32(1).unwrap());
+        let second = terms::PlayerId(Entity::from_raw_u32(2).unwrap());
         let in_game = vec![first, second];
         assert_eq!(Players::You.resolve(Some(first), &in_game), vec![first]);
         assert_eq!(

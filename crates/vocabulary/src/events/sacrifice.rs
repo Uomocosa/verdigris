@@ -3,7 +3,6 @@ use bevy::prelude::{Entity, Message};
 use verdigris_event_derive::EventArgs;
 
 use crate::cards;
-use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
@@ -12,7 +11,7 @@ pub const NOT_A_PERMANENT: rules::RestrictionId = rules::RestrictionId::rule("70
 
 #[derive(Message, Debug, Clone, PartialEq, Eq)]
 pub struct SacrificeRequest {
-    pub player: players::PlayerId,
+    pub player: terms::PlayerId,
     pub count: u32,
     pub cause: rules::EventId,
 }

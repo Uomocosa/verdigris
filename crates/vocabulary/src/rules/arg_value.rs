@@ -1,15 +1,15 @@
+use crate::terms;
 use bevy::prelude::Entity;
 use derive_more::From;
 
 use crate::cards;
-use crate::players;
 use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash, From)]
 pub enum ArgValue {
     Entity(Entity),
     Entities(Vec<Entity>),
-    Player(players::PlayerId),
+    Player(terms::PlayerId),
     Amount(u32),
     Event(rules::EventId),
 }
@@ -37,7 +37,7 @@ impl ArgValue {
     }
 
     #[must_use]
-    pub const fn player(&self) -> Option<players::PlayerId> {
+    pub const fn player(&self) -> Option<terms::PlayerId> {
         match self {
             Self::Player(player) => Some(*player),
             _ => None,
@@ -74,7 +74,8 @@ impl ArgValue {
 
 #[cfg(test)]
 mod tests {
-    use crate::players;
+    use crate::terms;
+
     use crate::rules;
     use bevy::prelude::Entity;
 
@@ -83,7 +84,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let entity = Entity::PLACEHOLDER;
-        let player = players::PlayerId(Entity::from_raw_u32(1).unwrap());
+        let player = terms::PlayerId(Entity::from_raw_u32(1).unwrap());
         let event = rules::EventId("601.2a/cast");
         assert_eq!(ArgValue::Entity(entity).entity(), Some(entity));
         assert_eq!(ArgValue::Entity(entity).kind(), rules::ArgKind::Entity);

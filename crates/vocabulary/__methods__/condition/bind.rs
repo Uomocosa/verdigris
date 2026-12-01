@@ -42,18 +42,19 @@ pub fn bind<E: EventArgs>(condition: &rules::Condition, event: &E) -> rules::Con
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::rules;
     use bevy::prelude::Entity;
 
     use crate::events;
-    use crate::players;
 
     use super::bind;
 
     #[test]
     fn test_usage() {
         let draw_two = events::Draw {
-            player: players::PlayerId(Entity::PLACEHOLDER),
+            player: terms::PlayerId(Entity::PLACEHOLDER),
             amount: 2,
             cause: rules::EventId("608.2/resolve"),
         };
@@ -64,7 +65,7 @@ mod tests {
     #[test]
     fn bind_rewrites_event_field_against_the_event_amount() {
         let draw_two = events::Draw {
-            player: players::PlayerId(Entity::PLACEHOLDER),
+            player: terms::PlayerId(Entity::PLACEHOLDER),
             amount: 2,
             cause: rules::EventId("608.2/resolve"),
         };
@@ -83,7 +84,7 @@ mod tests {
             bind(
                 &missing,
                 &events::WinGame {
-                    player: players::PlayerId(Entity::PLACEHOLDER)
+                    player: terms::PlayerId(Entity::PLACEHOLDER)
                 },
             ),
             !rules::Condition::True

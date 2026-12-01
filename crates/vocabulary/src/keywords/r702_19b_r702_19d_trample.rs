@@ -1,6 +1,5 @@
 use crate::effects;
 use crate::events;
-use crate::players;
 use crate::rules;
 use crate::terms;
 
@@ -33,7 +32,7 @@ fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
         target: rules::Target::Restriction(events::assign_combat_damage::ONLY_BLOCKERS),
         change: rules::Change::Allow {
             holder: events::AssignCombatDamage::SOURCE.into(),
-            when: rules::has::<players::Player>().of(events::AssignCombatDamage::TARGET),
+            when: rules::has::<terms::Player>().of(events::AssignCombatDamage::TARGET),
         },
     })]
 }

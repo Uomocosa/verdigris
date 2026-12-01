@@ -1,14 +1,14 @@
 use crate::logic;
+use crate::terms;
 use verdigris_event_derive::EventArgs;
 
-use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct AddPhase {
     #[arg]
-    pub player: players::PlayerId,
+    pub player: terms::PlayerId,
     pub phase: logic::Phase,
 }
 
@@ -19,9 +19,10 @@ impl Event for AddPhase {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::logic;
 
-    use crate::players;
     use crate::rules;
     use crate::rules::traits::event::Event;
     use bevy::prelude::Entity;
@@ -32,7 +33,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let player = players::PlayerId(Entity::PLACEHOLDER);
+        let player = terms::PlayerId(Entity::PLACEHOLDER);
         let event = AddPhase {
             player,
             phase: logic::Phase::Beginning,

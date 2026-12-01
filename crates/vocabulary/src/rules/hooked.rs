@@ -1,11 +1,11 @@
-use crate::players;
 use crate::rules;
 use crate::rules::traits::hook_event::HookEvent;
+use crate::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Hooked<E: HookEvent> {
     pub hook: E,
-    pub player: players::PlayerId,
+    pub player: terms::PlayerId,
 }
 
 #[rustfmt::skip]
@@ -41,7 +41,8 @@ impl<E: HookEvent> Hooked<E> {
 
 #[cfg(test)]
 mod tests {
-    use crate::players;
+    use crate::terms;
+
     use crate::rules;
     use crate::rules::traits::hook_event::HookEvent;
     use bevy::prelude::Entity;
@@ -56,7 +57,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let card = cards::CardId(Entity::PLACEHOLDER);
-        let player = players::PlayerId(Entity::from_raw_u32(1).unwrap());
+        let player = terms::PlayerId(Entity::from_raw_u32(1).unwrap());
         let hooked = Hooked {
             hook: events::OpeningHandAction { card },
             player,
