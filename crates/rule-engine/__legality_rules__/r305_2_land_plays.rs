@@ -17,7 +17,7 @@ use vocabulary::rules::traits::event::Event;
 #[cfg(test)]
 const PLAY: &str = events::Play::ID.0;
 #[cfg(test)]
-const LAND_PLAYS: &str = events::play::LAND_PLAYS.card;
+const LAND_PLAYS: &str = events::play::NO_LAND_PLAYS_LEFT.card;
 
 /// 305.2. A player can normally play one land during their turn; however, continuous effects
 /// may increase this number.
@@ -33,7 +33,10 @@ const LAND_PLAYS: &str = events::play::LAND_PLAYS.card;
 /// play this turn is equal to or less than the number of lands they have already played this
 /// turn. Ignore any part of an effect that instructs a player to do so.
 pub fn r305_2_land_plays() -> Vec<rules::Restriction> {
-    vec![events::play::LAND_PLAYS.restriction(rules::land_play_available(events::Play::PLAYER))]
+    vec![
+        events::play::NO_LAND_PLAYS_LEFT
+            .restriction(rules::land_play_available(events::Play::PLAYER)),
+    ]
 }
 
 #[cfg(test)]

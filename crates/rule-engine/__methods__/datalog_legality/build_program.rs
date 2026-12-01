@@ -138,7 +138,7 @@ mod tests {
                     Value::Sym(*events::Play::ID),
                     Value::Entity(card.to_bits()),
                     Value::Entity(p1.to_bits()),
-                    Value::Sym(events::play::LAND_CARD.card),
+                    Value::Sym(events::play::NOT_A_LAND_CARD.card),
                 ]
             };
             assert!(
@@ -153,7 +153,7 @@ mod tests {
                 Value::Sym(*events::Play::ID),
                 Value::Entity(forest.to_bits()),
                 Value::Entity(p1.to_bits()),
-                Value::Sym(events::play::PRIORITY.card),
+                Value::Sym(events::play::NO_PRIORITY.card),
             ];
             assert!(
                 !derived.contains(&legality::DatalogLegality::VIOLATES, &priority),
@@ -186,14 +186,14 @@ mod tests {
                 }
             }
             let expected: BTreeSet<&str> = BTreeSet::from([
-                events::play::PRIORITY.card,
-                events::play::LAND_CARD.card,
-                events::play::FROM_HAND.card,
-                events::play::MAIN_PHASE.card,
-                events::play::EMPTY_STACK.card,
-                events::play::OWNS.card,
-                events::play::OWN_TURN.card,
-                events::play::LAND_PLAYS.card,
+                events::play::NO_PRIORITY.card,
+                events::play::NOT_A_LAND_CARD.card,
+                events::play::NOT_IN_HAND.card,
+                events::play::NOT_MAIN_PHASE.card,
+                events::play::STACK_NOT_EMPTY.card,
+                events::play::NOT_OWNED.card,
+                events::play::NOT_OWN_TURN.card,
+                events::play::NO_LAND_PLAYS_LEFT.card,
             ]);
             assert_eq!(written, expected);
         })
@@ -255,7 +255,7 @@ mod tests {
                 Value::Sym(*events::Cast::ID),
                 Value::Entity(spell.to_bits()),
                 Value::Entity(p1.to_bits()),
-                Value::Sym(events::cast::TIMING.card),
+                Value::Sym(events::cast::SORCERY_TIMING.card),
             ];
             assert!(
                 !derived.contains(&legality::DatalogLegality::VIOLATES, &timing),
@@ -288,11 +288,11 @@ mod tests {
                 }
             }
             let expected: BTreeSet<&str> = BTreeSet::from([
-                events::cast::PRIORITY.card,
-                events::cast::FROM_HAND.card,
-                events::cast::OWNS.card,
+                events::cast::NO_PRIORITY.card,
+                events::cast::NOT_IN_HAND.card,
+                events::cast::NOT_OWNED.card,
                 events::cast::NOT_A_LAND.card,
-                events::cast::TIMING.card,
+                events::cast::SORCERY_TIMING.card,
             ]);
             assert_eq!(written, expected);
         })

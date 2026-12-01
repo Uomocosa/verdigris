@@ -10,7 +10,7 @@ pub fn play_lands_from(all: &statics::All, zone: zones::Zone) -> abilities::Cont
         filter: all.into(),
         as_long_as: None,
         modification: effects::Modification::Rule(rules::RuleChange {
-            target: rules::Target::Restriction(events::play::FROM_HAND),
+            target: rules::Target::Restriction(events::play::NOT_IN_HAND),
             change: rules::Change::Allow {
                 holder: events::Play::PLAYER.into(),
                 when: rules::in_zone(zone, events::Play::PLAYER).of(events::Play::CARD),
@@ -40,7 +40,7 @@ mod tests {
         assert_eq!(
             ability.modification,
             effects::Modification::Rule(rules::RuleChange {
-                target: rules::Target::Restriction(events::play::FROM_HAND),
+                target: rules::Target::Restriction(events::play::NOT_IN_HAND),
                 change: rules::Change::Allow {
                     holder: events::Play::PLAYER.into(),
                     when: rules::in_zone(GRAVEYARD, events::Play::PLAYER).of(events::Play::CARD),

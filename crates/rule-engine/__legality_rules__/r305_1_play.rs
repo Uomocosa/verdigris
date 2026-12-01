@@ -33,17 +33,17 @@ use vocabulary::rules::traits::event::Event;
 #[cfg(test)]
 const PLAY: &str = events::Play::ID.0;
 #[cfg(test)]
-const PRIORITY: &str = events::play::PRIORITY.card;
+const PRIORITY: &str = events::play::NO_PRIORITY.card;
 #[cfg(test)]
-const LAND_CARD: &str = events::play::LAND_CARD.card;
+const LAND_CARD: &str = events::play::NOT_A_LAND_CARD.card;
 #[cfg(test)]
-const FROM_HAND: &str = events::play::FROM_HAND.card;
+const FROM_HAND: &str = events::play::NOT_IN_HAND.card;
 #[cfg(test)]
-const MAIN_PHASE: &str = events::play::MAIN_PHASE.card;
+const MAIN_PHASE: &str = events::play::NOT_MAIN_PHASE.card;
 #[cfg(test)]
-const EMPTY_STACK: &str = events::play::EMPTY_STACK.card;
+const EMPTY_STACK: &str = events::play::STACK_NOT_EMPTY.card;
 #[cfg(test)]
-const OWNS: &str = events::play::OWNS.card;
+const OWNS: &str = events::play::NOT_OWNED.card;
 #[cfg(test)]
 const LAND: &str = "Land";
 #[cfg(test)]
@@ -67,14 +67,14 @@ const POSTCOMBAT_MAIN: &str = "PostcombatMain";
 /// copy and recorded here for a later decision.
 pub fn r305_1_play() -> Vec<rules::Restriction> {
     vec![
-        events::play::PRIORITY.restriction(rules::has_priority(events::Play::PLAYER)),
-        events::play::LAND_CARD
+        events::play::NO_PRIORITY.restriction(rules::has_priority(events::Play::PLAYER)),
+        events::play::NOT_A_LAND_CARD
             .restriction(rules::card_type(cards::CardType::Land).of(events::Play::CARD)),
-        events::play::FROM_HAND
+        events::play::NOT_IN_HAND
             .restriction(rules::in_zone(HAND_ZONE, events::Play::PLAYER).of(events::Play::CARD)),
-        events::play::MAIN_PHASE.restriction(rules::main_phase()),
-        events::play::EMPTY_STACK.restriction(rules::stack_empty()),
-        events::play::OWNS.restriction(
+        events::play::NOT_MAIN_PHASE.restriction(rules::main_phase()),
+        events::play::STACK_NOT_EMPTY.restriction(rules::stack_empty()),
+        events::play::NOT_OWNED.restriction(
             rules::points_to::<cards::Owner>(events::Play::PLAYER).of(events::Play::CARD),
         ),
     ]
@@ -162,7 +162,7 @@ mod tests {
                         Value::Sym(*events::Play::ID),
                         Value::Entity(forest.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::play::PRIORITY.card),
+                        Value::Sym(events::play::NO_PRIORITY.card),
                     ]
                 )),
                 "the player with priority passes PRIORITY"
@@ -174,7 +174,7 @@ mod tests {
                         Value::Sym(*events::Play::ID),
                         Value::Entity(forest.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::play::LAND_PLAYS.card),
+                        Value::Sym(events::play::NO_LAND_PLAYS_LEFT.card),
                     ]
                 )),
                 "the first land of the turn passes LAND_PLAYS"
@@ -212,7 +212,7 @@ mod tests {
                         Value::Sym(*events::Play::ID),
                         Value::Entity(forest.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::play::MAIN_PHASE.card),
+                        Value::Sym(events::play::NOT_MAIN_PHASE.card),
                     ]
                 )),
                 "combat is not a main phase"
@@ -224,7 +224,7 @@ mod tests {
                         Value::Sym(*events::Play::ID),
                         Value::Entity(forest.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::play::EMPTY_STACK.card),
+                        Value::Sym(events::play::STACK_NOT_EMPTY.card),
                     ]
                 )),
                 "a spell on the stack empties nothing"
@@ -255,9 +255,9 @@ mod tests {
                 8,
             );
             for id in [
-                events::play::OWN_TURN.card,
-                events::play::PRIORITY.card,
-                events::play::LAND_CARD.card,
+                events::play::NOT_OWN_TURN.card,
+                events::play::NO_PRIORITY.card,
+                events::play::NOT_A_LAND_CARD.card,
             ] {
                 assert!(
                     verdicts.contains(&(
@@ -296,7 +296,7 @@ mod tests {
                 expected_play(),
                 8,
             );
-            for id in [events::play::FROM_HAND.card, events::play::OWNS.card] {
+            for id in [events::play::NOT_IN_HAND.card, events::play::NOT_OWNED.card] {
                 assert!(
                     verdicts.contains(&(
                         legality::DatalogLegality::VIOLATES,
@@ -317,7 +317,7 @@ mod tests {
                         Value::Sym(*events::Play::ID),
                         Value::Entity(theirs.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::play::LAND_CARD.card),
+                        Value::Sym(events::play::NOT_A_LAND_CARD.card),
                     ]
                 )),
                 "an opponent's land is still a land"
@@ -353,7 +353,7 @@ mod tests {
                             Value::Sym(*events::Play::ID),
                             Value::Entity(land.to_bits()),
                             Value::Entity(p1.to_bits()),
-                            Value::Sym(events::play::FROM_HAND.card),
+                            Value::Sym(events::play::NOT_IN_HAND.card),
                         ]
                     )),
                 "a land on the battlefield is not in hand"
@@ -366,7 +366,7 @@ mod tests {
                             Value::Sym(*events::Play::ID),
                             Value::Entity(land.to_bits()),
                             Value::Entity(p1.to_bits()),
-                            Value::Sym(events::play::OWNS.card),
+                            Value::Sym(events::play::NOT_OWNED.card),
                         ]
                     )),
                 "a land its player owns passes OWNS"
@@ -402,7 +402,7 @@ mod tests {
                             Value::Sym(*events::Play::ID),
                             Value::Entity(second.to_bits()),
                             Value::Entity(p1.to_bits()),
-                            Value::Sym(events::play::LAND_PLAYS.card),
+                            Value::Sym(events::play::NO_LAND_PLAYS_LEFT.card),
                         ]
                     )),
                 "the second land of the turn uses up the one land play"
@@ -442,7 +442,7 @@ mod tests {
                             Value::Sym(*events::Play::ID),
                             Value::Entity(third.to_bits()),
                             Value::Entity(p1.to_bits()),
-                            Value::Sym(events::play::LAND_PLAYS.card),
+                            Value::Sym(events::play::NO_LAND_PLAYS_LEFT.card),
                         ]
                     )),
                 "Azusa's two additional land plays cover the third land"

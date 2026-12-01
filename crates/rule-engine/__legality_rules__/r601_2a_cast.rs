@@ -35,15 +35,15 @@ use vocabulary::rules::traits::event::Event;
 #[cfg(test)]
 const CAST: &str = events::Cast::ID.0;
 #[cfg(test)]
-const PRIORITY: &str = events::cast::PRIORITY.card;
+const PRIORITY: &str = events::cast::NO_PRIORITY.card;
 #[cfg(test)]
-const FROM_HAND: &str = events::cast::FROM_HAND.card;
+const FROM_HAND: &str = events::cast::NOT_IN_HAND.card;
 #[cfg(test)]
-const OWNS: &str = events::cast::OWNS.card;
+const OWNS: &str = events::cast::NOT_OWNED.card;
 #[cfg(test)]
 const NOT_A_LAND: &str = events::cast::NOT_A_LAND.card;
 #[cfg(test)]
-const TIMING: &str = events::cast::TIMING.card;
+const TIMING: &str = events::cast::SORCERY_TIMING.card;
 #[cfg(test)]
 const LAND: &str = "Land";
 #[cfg(test)]
@@ -79,16 +79,16 @@ const POSTCOMBAT_MAIN: &str = "PostcombatMain";
 /// is kept for parity with the vocabulary copy and recorded here for a later decision.
 pub fn r601_2a_cast() -> Vec<rules::Restriction> {
     vec![
-        events::cast::PRIORITY.restriction(rules::has_priority(events::Cast::CASTER)),
-        events::cast::FROM_HAND
+        events::cast::NO_PRIORITY.restriction(rules::has_priority(events::Cast::CASTER)),
+        events::cast::NOT_IN_HAND
             .restriction(rules::in_zone(HAND_ZONE, events::Cast::CASTER).of(events::Cast::SPELL)),
-        events::cast::OWNS.restriction(
+        events::cast::NOT_OWNED.restriction(
             rules::points_to::<cards::Owner>(events::Cast::CASTER).of(events::Cast::SPELL),
         ),
         events::cast::NOT_A_LAND
             .restriction((!rules::card_type(cards::CardType::Land)).of(events::Cast::SPELL))
             .unwaivable(),
-        events::cast::TIMING.restriction(
+        events::cast::SORCERY_TIMING.restriction(
             rules::card_type(cards::CardType::Instant).of(events::Cast::SPELL)
                 | (rules::main_phase()
                     & rules::stack_empty()
@@ -196,7 +196,7 @@ mod tests {
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::cast::PRIORITY.card),
+                        Value::Sym(events::cast::NO_PRIORITY.card),
                     ]
                 )),
                 "casting without priority violates PRIORITY"
@@ -225,7 +225,7 @@ mod tests {
                 expected(),
                 5,
             );
-            for id in [events::cast::FROM_HAND.card, events::cast::OWNS.card] {
+            for id in [events::cast::NOT_IN_HAND.card, events::cast::NOT_OWNED.card] {
                 assert!(
                     verdicts.contains(&(
                         legality::DatalogLegality::VIOLATES,
@@ -269,7 +269,7 @@ mod tests {
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::cast::FROM_HAND.card),
+                        Value::Sym(events::cast::NOT_IN_HAND.card),
                     ]
                 )),
                 "a creature on the battlefield is not in hand"
@@ -281,7 +281,7 @@ mod tests {
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(bears.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::cast::OWNS.card),
+                        Value::Sym(events::cast::NOT_OWNED.card),
                     ]
                 )),
                 "a creature its player owns passes OWNS"
@@ -328,7 +328,7 @@ mod tests {
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(forest.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::cast::TIMING.card),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
                     ]
                 )),
                 "timing is about instants versus sorceries, not about lands"
@@ -365,7 +365,7 @@ mod tests {
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::cast::TIMING.card),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
                     ]
                 )),
                 "a sorcery cannot be cast on an opponent's turn"
@@ -403,7 +403,7 @@ mod tests {
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::cast::TIMING.card),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
                     ]
                 )),
                 "a sorcery cannot be cast during combat"
@@ -443,7 +443,7 @@ mod tests {
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::cast::TIMING.card),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
                     ]
                 )),
                 "a sorcery cannot be cast while the stack is not empty"
@@ -479,7 +479,7 @@ mod tests {
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(bolt.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::cast::TIMING.card),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
                     ]
                 )),
                 "an instant can be cast any time its caster has priority"
@@ -519,7 +519,7 @@ mod tests {
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(ambush_viper.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::cast::TIMING.card),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
                     ]
                 )),
                 "flash waives TIMING on an opponent's turn"
@@ -559,7 +559,7 @@ mod tests {
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
                         Value::Entity(p1.to_bits()),
-                        Value::Sym(events::cast::TIMING.card),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
                     ]
                 )),
                 "Leyline of Anticipation waives TIMING on an opponent's turn"

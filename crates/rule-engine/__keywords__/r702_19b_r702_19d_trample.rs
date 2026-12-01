@@ -27,7 +27,7 @@ pub const ID: keywords::KeywordId = keywords::KeywordId("702.19/trample");
 
 fn abilities() -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
-        target: rules::Target::Restriction(events::assign_combat_damage::ONLY_BLOCKERS),
+        target: rules::Target::Restriction(events::assign_combat_damage::NOT_A_BLOCKER),
         change: rules::Change::Allow {
             holder: events::AssignCombatDamage::SOURCE.into(),
             when: rules::has::<players::Player>().of(events::AssignCombatDamage::TARGET),

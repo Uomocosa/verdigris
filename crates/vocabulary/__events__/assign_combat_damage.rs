@@ -4,7 +4,7 @@ use verdigris_event_derive::EventArgs;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
-pub const ONLY_BLOCKERS: rules::RestrictionId = rules::RestrictionId::rule("510.1c/only-blockers");
+pub const NOT_A_BLOCKER: rules::RestrictionId = rules::RestrictionId::rule("510.1c/not-a-blocker");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct AssignCombatDamage {
@@ -69,7 +69,7 @@ mod tests {
     #[test]
     fn restriction_rule_numbers_occur_in_comprehensive_rules() {
         const RULES_TEXT: &str = include_str!("../../../docs/MagicCompRules-20250919.txt");
-        for id in [super::ONLY_BLOCKERS] {
+        for id in [super::NOT_A_BLOCKER] {
             let id = id.to_string();
             if id.starts_with("test/") || id.starts_with("statics/") || id.starts_with("glossary/")
             {

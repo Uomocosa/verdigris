@@ -9,7 +9,7 @@ pub fn cast_spells_as_though_they_had_flash(all: &statics::All) -> abilities::Co
         filter: all.into(),
         as_long_as: None,
         modification: effects::Modification::Rule(rules::RuleChange {
-            target: rules::Target::Restriction(events::cast::TIMING),
+            target: rules::Target::Restriction(events::cast::SORCERY_TIMING),
             change: rules::Change::AsThough {
                 holder: events::Cast::CASTER.into(),
             },
@@ -37,7 +37,7 @@ mod tests {
         assert_eq!(
             ability.modification,
             effects::Modification::Rule(rules::RuleChange {
-                target: rules::Target::Restriction(events::cast::TIMING),
+                target: rules::Target::Restriction(events::cast::SORCERY_TIMING),
                 change: rules::Change::AsThough {
                     holder: events::Cast::CASTER.into(),
                 },

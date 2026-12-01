@@ -25,10 +25,12 @@ mod tests {
     #[test]
     fn test_usage() {
         let through_lookup = hook_restrictions_for::<events::OpeningHandAction>();
-        let expected = [events::opening_hand_action::FROM_OPENING_HAND.restriction(
-            rules::in_zone(HAND, rules::Hooked::<events::OpeningHandAction>::PLAYER)
-                .of(rules::Hooked::<events::OpeningHandAction>::CARD),
-        )];
+        let expected = [
+            events::opening_hand_action::NOT_IN_OPENING_HAND.restriction(
+                rules::in_zone(HAND, rules::Hooked::<events::OpeningHandAction>::PLAYER)
+                    .of(rules::Hooked::<events::OpeningHandAction>::CARD),
+            ),
+        ];
         assert_eq!(through_lookup.len(), expected.len());
         for (left, right) in through_lookup.iter().zip(expected.iter()) {
             assert_eq!(left.id, right.id);

@@ -5,14 +5,17 @@ use crate::players;
 use crate::rules;
 use crate::rules::traits::event::Event;
 
-pub const PRIORITY: rules::RestrictionId = rules::RestrictionId::rule("305.1/priority");
-pub const FROM_HAND: rules::RestrictionId = rules::RestrictionId::rule("305.1/from-hand");
-pub const LAND_CARD: rules::RestrictionId = rules::RestrictionId::rule("305.1/land-card");
-pub const MAIN_PHASE: rules::RestrictionId = rules::RestrictionId::rule("305.1/main-phase");
-pub const EMPTY_STACK: rules::RestrictionId = rules::RestrictionId::rule("305.1/empty-stack");
-pub const OWNS: rules::RestrictionId = rules::RestrictionId::rule("305.1/owns");
-pub const OWN_TURN: rules::RestrictionId = rules::RestrictionId::rule("305.3/own-turn");
-pub const LAND_PLAYS: rules::RestrictionId = rules::RestrictionId::rule("305.2/land-plays");
+pub const NO_PRIORITY: rules::RestrictionId = rules::RestrictionId::rule("305.1/no-priority");
+pub const NOT_IN_HAND: rules::RestrictionId = rules::RestrictionId::rule("305.1/not-in-hand");
+pub const NOT_A_LAND_CARD: rules::RestrictionId =
+    rules::RestrictionId::rule("305.1/not-a-land-card");
+pub const NOT_MAIN_PHASE: rules::RestrictionId = rules::RestrictionId::rule("305.1/not-main-phase");
+pub const STACK_NOT_EMPTY: rules::RestrictionId =
+    rules::RestrictionId::rule("305.1/stack-not-empty");
+pub const NOT_OWNED: rules::RestrictionId = rules::RestrictionId::rule("305.1/not-owned");
+pub const NOT_OWN_TURN: rules::RestrictionId = rules::RestrictionId::rule("305.3/not-own-turn");
+pub const NO_LAND_PLAYS_LEFT: rules::RestrictionId =
+    rules::RestrictionId::rule("305.2/no-land-plays-left");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct Play {
@@ -46,14 +49,14 @@ mod tests {
     fn restriction_rule_numbers_occur_in_comprehensive_rules() {
         const RULES_TEXT: &str = include_str!("../../../docs/MagicCompRules-20250919.txt");
         for id in [
-            super::PRIORITY,
-            super::FROM_HAND,
-            super::LAND_CARD,
-            super::MAIN_PHASE,
-            super::EMPTY_STACK,
-            super::OWNS,
-            super::OWN_TURN,
-            super::LAND_PLAYS,
+            super::NO_PRIORITY,
+            super::NOT_IN_HAND,
+            super::NOT_A_LAND_CARD,
+            super::NOT_MAIN_PHASE,
+            super::STACK_NOT_EMPTY,
+            super::NOT_OWNED,
+            super::NOT_OWN_TURN,
+            super::NO_LAND_PLAYS_LEFT,
         ] {
             let id = id.to_string();
             if id.starts_with("test/") || id.starts_with("statics/") || id.starts_with("glossary/")

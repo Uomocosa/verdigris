@@ -15,13 +15,15 @@ use vocabulary::rules::traits::event::Event;
 #[cfg(test)]
 const PLAY: &str = events::Play::ID.0;
 #[cfg(test)]
-const OWN_TURN: &str = events::play::OWN_TURN.card;
+const OWN_TURN: &str = events::play::NOT_OWN_TURN.card;
 
 /// 305.3. A player can’t play a land, for any reason, if it isn’t their turn. Ignore any part
 /// of an effect that instructs a player to do so.
 pub fn r305_3_own_turn() -> Vec<rules::Restriction> {
     vec![
-        events::play::OWN_TURN.restriction(rules::active_player(events::Play::PLAYER)).unwaivable(),
+        events::play::NOT_OWN_TURN
+            .restriction(rules::active_player(events::Play::PLAYER))
+            .unwaivable(),
     ]
 }
 

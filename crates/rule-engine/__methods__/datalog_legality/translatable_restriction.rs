@@ -172,7 +172,7 @@ mod tests {
             legality::DatalogLegality::candidate_for::<events::AssignCombatDamage>().head;
         let through_lookup =
             legality::DatalogLegality::restrictions_for::<events::AssignCombatDamage>();
-        let expected = [events::assign_combat_damage::ONLY_BLOCKERS.restriction(
+        let expected = [events::assign_combat_damage::NOT_A_BLOCKER.restriction(
             rules::points_to::<cards::Blocking>(events::AssignCombatDamage::SOURCE)
                 .of(events::AssignCombatDamage::TARGET),
         )];
@@ -229,7 +229,7 @@ mod tests {
                         Value::Sym(*events::AssignCombatDamage::ID),
                         Value::Entity(target.to_bits()),
                         Value::Entity(source.to_bits()),
-                        Value::Sym(events::assign_combat_damage::ONLY_BLOCKERS.card),
+                        Value::Sym(events::assign_combat_damage::NOT_A_BLOCKER.card),
                     ],
                 )
             };
@@ -345,10 +345,12 @@ mod tests {
                 .head;
         let through_lookup =
             legality::DatalogLegality::hook_restrictions_for::<events::OpeningHandAction>();
-        let expected = [events::opening_hand_action::FROM_OPENING_HAND.restriction(
-            rules::in_zone(HAND, rules::Hooked::<events::OpeningHandAction>::PLAYER)
-                .of(rules::Hooked::<events::OpeningHandAction>::CARD),
-        )];
+        let expected = [
+            events::opening_hand_action::NOT_IN_OPENING_HAND.restriction(
+                rules::in_zone(HAND, rules::Hooked::<events::OpeningHandAction>::PLAYER)
+                    .of(rules::Hooked::<events::OpeningHandAction>::CARD),
+            ),
+        ];
         assert_eq!(through_lookup.len(), expected.len());
         for (left, right) in through_lookup.iter().zip(expected.iter()) {
             assert_eq!(left.id, right.id);

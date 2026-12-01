@@ -172,7 +172,7 @@ mod tests {
                 cards::Owner(first),
             ))
             .id();
-        let land_card = rules::Why::Restriction(events::play::LAND_CARD);
+        let land_card = rules::Why::Restriction(events::play::NOT_A_LAND_CARD);
         app.world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 for (card, expected) in [
@@ -212,10 +212,10 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let first = players::PlayerId(*p1);
             let actual = DatalogLegality::legal_actions(answers, first).unwrap();
-            let land_card = rules::Why::Restriction(events::play::LAND_CARD);
-            let from_hand_play = rules::Why::Restriction(events::play::FROM_HAND);
+            let land_card = rules::Why::Restriction(events::play::NOT_A_LAND_CARD);
+            let from_hand_play = rules::Why::Restriction(events::play::NOT_IN_HAND);
             let not_a_land = rules::Why::Restriction(events::cast::NOT_A_LAND);
-            let from_hand_cast = rules::Why::Restriction(events::cast::FROM_HAND);
+            let from_hand_cast = rules::Why::Restriction(events::cast::NOT_IN_HAND);
             let illegal_bears_play = rules::Legality::Illegal(vec![land_card]);
             let illegal_bolt_play = rules::Legality::Illegal(vec![land_card, from_hand_play]);
             let illegal_forest_cast = rules::Legality::Illegal(vec![not_a_land]);
@@ -281,8 +281,8 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::play::FROM_HAND),
-                        rules::Why::Restriction(events::play::LAND_PLAYS),
+                        rules::Why::Restriction(events::play::NOT_IN_HAND),
+                        rules::Why::Restriction(events::play::NO_LAND_PLAYS_LEFT),
                     ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -328,8 +328,8 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::play::FROM_HAND),
-                        rules::Why::Restriction(events::play::LAND_PLAYS),
+                        rules::Why::Restriction(events::play::NOT_IN_HAND),
+                        rules::Why::Restriction(events::play::NO_LAND_PLAYS_LEFT),
                     ]))
                 );
                 assert_eq!(
@@ -343,7 +343,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::play::LAND_PLAYS
+                        events::play::NO_LAND_PLAYS_LEFT
                     )]))
                 );
                 assert_eq!(
@@ -357,8 +357,8 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::play::LAND_CARD),
-                        rules::Why::Restriction(events::play::LAND_PLAYS),
+                        rules::Why::Restriction(events::play::NOT_A_LAND_CARD),
+                        rules::Why::Restriction(events::play::NO_LAND_PLAYS_LEFT),
                     ]))
                 );
                 let hidden = (*forest_2, players::PlayerId(*p2));
@@ -424,8 +424,8 @@ mod tests {
                         )
                         .unwrap(),
                         Some(rules::Legality::Illegal(vec![
-                            rules::Why::Restriction(events::play::FROM_HAND),
-                            rules::Why::Restriction(events::play::LAND_PLAYS),
+                            rules::Why::Restriction(events::play::NOT_IN_HAND),
+                            rules::Why::Restriction(events::play::NO_LAND_PLAYS_LEFT),
                         ]))
                     );
                 }
@@ -440,7 +440,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::play::LAND_PLAYS
+                        events::play::NO_LAND_PLAYS_LEFT
                     )]))
                 );
                 assert_eq!(
@@ -454,9 +454,9 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::play::LAND_CARD),
-                        rules::Why::Restriction(events::play::FROM_HAND),
-                        rules::Why::Restriction(events::play::LAND_PLAYS),
+                        rules::Why::Restriction(events::play::NOT_A_LAND_CARD),
+                        rules::Why::Restriction(events::play::NOT_IN_HAND),
+                        rules::Why::Restriction(events::play::NO_LAND_PLAYS_LEFT),
                     ]))
                 );
                 assert_eq!(
@@ -512,7 +512,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::play::OWN_TURN
+                        events::play::NOT_OWN_TURN
                     )]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -581,7 +581,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::play::LAND_CARD
+                        events::play::NOT_A_LAND_CARD
                     )]))
                 );
                 assert_eq!(
@@ -595,8 +595,8 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::play::LAND_CARD),
-                        rules::Why::Restriction(events::play::FROM_HAND),
+                        rules::Why::Restriction(events::play::NOT_A_LAND_CARD),
+                        rules::Why::Restriction(events::play::NOT_IN_HAND),
                     ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -649,7 +649,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::play::FROM_HAND
+                        events::play::NOT_IN_HAND
                     )]))
                 );
                 assert_eq!(
@@ -663,8 +663,8 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::play::LAND_CARD),
-                        rules::Why::Restriction(events::play::FROM_HAND),
+                        rules::Why::Restriction(events::play::NOT_A_LAND_CARD),
+                        rules::Why::Restriction(events::play::NOT_IN_HAND),
                     ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -720,8 +720,8 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::play::LAND_CARD),
-                        rules::Why::Restriction(events::play::FROM_HAND),
+                        rules::Why::Restriction(events::play::NOT_A_LAND_CARD),
+                        rules::Why::Restriction(events::play::NOT_IN_HAND),
                     ]))
                 );
                 assert_eq!(
@@ -735,7 +735,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::play::LAND_CARD
+                        events::play::NOT_A_LAND_CARD
                     )]))
                 );
                 assert_eq!(
@@ -749,8 +749,8 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::play::FROM_HAND),
-                        rules::Why::Restriction(events::play::OWNS),
+                        rules::Why::Restriction(events::play::NOT_IN_HAND),
+                        rules::Why::Restriction(events::play::NOT_OWNED),
                     ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -808,9 +808,9 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::play::FROM_HAND),
-                        rules::Why::Restriction(events::play::MAIN_PHASE),
-                        rules::Why::Restriction(events::play::OWNS),
+                        rules::Why::Restriction(events::play::NOT_IN_HAND),
+                        rules::Why::Restriction(events::play::NOT_MAIN_PHASE),
+                        rules::Why::Restriction(events::play::NOT_OWNED),
                     ]))
                 );
                 assert_eq!(
@@ -824,10 +824,10 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::play::LAND_CARD),
-                        rules::Why::Restriction(events::play::FROM_HAND),
-                        rules::Why::Restriction(events::play::MAIN_PHASE),
-                        rules::Why::Restriction(events::play::OWNS),
+                        rules::Why::Restriction(events::play::NOT_A_LAND_CARD),
+                        rules::Why::Restriction(events::play::NOT_IN_HAND),
+                        rules::Why::Restriction(events::play::NOT_MAIN_PHASE),
+                        rules::Why::Restriction(events::play::NOT_OWNED),
                     ]))
                 );
                 assert_eq!(
@@ -841,10 +841,10 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::play::LAND_CARD),
-                        rules::Why::Restriction(events::play::FROM_HAND),
-                        rules::Why::Restriction(events::play::MAIN_PHASE),
-                        rules::Why::Restriction(events::play::OWNS),
+                        rules::Why::Restriction(events::play::NOT_A_LAND_CARD),
+                        rules::Why::Restriction(events::play::NOT_IN_HAND),
+                        rules::Why::Restriction(events::play::NOT_MAIN_PHASE),
+                        rules::Why::Restriction(events::play::NOT_OWNED),
                     ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -930,7 +930,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::cast::FROM_HAND
+                        events::cast::NOT_IN_HAND
                     )]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -975,7 +975,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::cast::TIMING
+                        events::cast::SORCERY_TIMING
                     )]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -1024,7 +1024,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::cast::FROM_HAND
+                        events::cast::NOT_IN_HAND
                     )]))
                 );
                 assert_eq!(
@@ -1038,7 +1038,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::cast::TIMING
+                        events::cast::SORCERY_TIMING
                     )]))
                 );
                 assert_eq!(
@@ -1091,7 +1091,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::cast::PRIORITY),
+                        rules::Why::Restriction(events::cast::NO_PRIORITY),
                         rules::Why::Restriction(events::cast::NOT_A_LAND),
                     ]))
                 );
@@ -1136,8 +1136,8 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::cast::PRIORITY),
-                        rules::Why::Restriction(events::cast::TIMING),
+                        rules::Why::Restriction(events::cast::NO_PRIORITY),
+                        rules::Why::Restriction(events::cast::SORCERY_TIMING),
                     ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -1189,7 +1189,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::cast::FROM_HAND
+                        events::cast::NOT_IN_HAND
                     )]))
                 );
                 assert_eq!(
@@ -1203,7 +1203,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::cast::FROM_HAND
+                        events::cast::NOT_IN_HAND
                     )]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -1254,7 +1254,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::cast::FROM_HAND
+                        events::cast::NOT_IN_HAND
                     )]))
                 );
                 assert_eq!(
@@ -1268,7 +1268,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::cast::FROM_HAND
+                        events::cast::NOT_IN_HAND
                     )]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -1339,7 +1339,7 @@ mod tests {
                         )
                         .unwrap(),
                         Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                            events::cast::FROM_HAND
+                            events::cast::NOT_IN_HAND
                         )]))
                     );
                 }
@@ -1354,8 +1354,8 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::cast::FROM_HAND),
-                        rules::Why::Restriction(events::cast::OWNS),
+                        rules::Why::Restriction(events::cast::NOT_IN_HAND),
+                        rules::Why::Restriction(events::cast::NOT_OWNED),
                     ]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -1403,9 +1403,9 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::cast::FROM_HAND),
-                        rules::Why::Restriction(events::cast::OWNS),
-                        rules::Why::Restriction(events::cast::TIMING),
+                        rules::Why::Restriction(events::cast::NOT_IN_HAND),
+                        rules::Why::Restriction(events::cast::NOT_OWNED),
+                        rules::Why::Restriction(events::cast::SORCERY_TIMING),
                     ]))
                 );
                 assert_eq!(
@@ -1419,7 +1419,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::cast::TIMING
+                        events::cast::SORCERY_TIMING
                     )]))
                 );
                 legality::DatalogLegality::visible_entities(answers, holder).len()
@@ -1464,8 +1464,8 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::cast::PRIORITY),
-                        rules::Why::Restriction(events::cast::FROM_HAND),
+                        rules::Why::Restriction(events::cast::NO_PRIORITY),
+                        rules::Why::Restriction(events::cast::NOT_IN_HAND),
                     ]))
                 );
                 assert_eq!(
@@ -1479,7 +1479,7 @@ mod tests {
                     )
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![
-                        rules::Why::Restriction(events::cast::PRIORITY),
+                        rules::Why::Restriction(events::cast::NO_PRIORITY),
                         rules::Why::Restriction(events::cast::NOT_A_LAND),
                     ]))
                 );

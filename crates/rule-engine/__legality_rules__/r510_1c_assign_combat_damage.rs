@@ -17,7 +17,7 @@ use crate::rules;
 /// each `RequiredCombatDamage` choice, not through this restriction.
 pub fn r510_1c_assign_combat_damage() -> Vec<rules::Restriction> {
     vec![
-        events::assign_combat_damage::ONLY_BLOCKERS.restriction(
+        events::assign_combat_damage::NOT_A_BLOCKER.restriction(
             rules::points_to::<cards::Blocking>(events::AssignCombatDamage::SOURCE)
                 .of(events::AssignCombatDamage::TARGET),
         ),
