@@ -173,7 +173,7 @@ mod tests {
         let through_lookup =
             legality::DatalogLegality::restrictions_for::<events::AssignCombatDamage>();
         let expected = [events::assign_combat_damage::NOT_A_BLOCKER.restriction(
-            rules::points_to::<cards::Blocking>(events::AssignCombatDamage::SOURCE)
+            !!rules::points_to::<cards::Blocking>(events::AssignCombatDamage::SOURCE)
                 .of(events::AssignCombatDamage::TARGET),
         )];
         assert_eq!(through_lookup.len(), expected.len());
@@ -308,7 +308,7 @@ mod tests {
             legality::DatalogLegality::candidate_for::<events::Sacrifice>().head;
         let through_lookup = legality::DatalogLegality::restrictions_for::<events::Sacrifice>();
         let expected = [events::sacrifice::NOT_A_PERMANENT
-            .restriction(rules::has::<cards::OnBattlefield>().of(events::Sacrifice::PERMANENT))];
+            .restriction(!!rules::has::<cards::OnBattlefield>().of(events::Sacrifice::PERMANENT))];
         assert_eq!(through_lookup.len(), expected.len());
         for (left, right) in through_lookup.iter().zip(expected.iter()) {
             assert_eq!(left.id, right.id);

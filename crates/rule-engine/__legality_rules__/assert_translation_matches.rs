@@ -53,6 +53,94 @@ pub fn assert_new_translation_matches_old<E: Event>(
 }
 
 #[cfg(test)]
+pub fn assert_old_translation_matches_new<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+    viewer: players::PlayerId,
+    card: rules::ArgRef,
+    holder: rules::ArgRef,
+    expected_violates: usize,
+) -> Vec<(Rel, Vec<Value>)> {
+    let candidate = legality::DatalogLegality::candidate_for::<E>();
+    let mut old_rules = Vec::new();
+    let mut next_hold = 0;
+    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+        let mut scratch = Vec::new();
+        let root = legality::DatalogLegality::translate_holds(
+            &restriction.condition.bind(event),
+            &card,
+            &holder,
+            legality::DatalogLegality::CARD_VAR,
+            &candidate.head,
+            &mut scratch,
+            &mut next_hold,
+        )
+        .unwrap();
+        old_rules.append(&mut scratch);
+        let mut body = vec![
+            frogmyr::Literal::Pos(candidate.head.clone()),
+            frogmyr::Literal::Neg(root),
+        ];
+        if !restriction.unwaivable {
+            body.push(frogmyr::Literal::Neg(frogmyr::Atom {
+                rel: legality::DatalogLegality::WAIVED,
+                terms: vec![
+                    frogmyr::Term::Val(Value::Sym(*E::ID)),
+                    frogmyr::Term::Var(legality::DatalogLegality::CARD_VAR),
+                    frogmyr::Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    frogmyr::Term::Val(Value::Sym(restriction.id.card)),
+                ],
+            }));
+        }
+        old_rules.push(frogmyr::Rule {
+            head: frogmyr::Atom {
+                rel: legality::DatalogLegality::VIOLATES,
+                terms: vec![
+                    frogmyr::Term::Val(Value::Sym(*E::ID)),
+                    frogmyr::Term::Var(legality::DatalogLegality::CARD_VAR),
+                    frogmyr::Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    frogmyr::Term::Val(Value::Sym(restriction.id.card)),
+                ],
+            },
+            body,
+        });
+    }
+    let new_rules =
+        translate_restrictions(&legality::DatalogLegality::restrictions_for::<E>(), *E::ID);
+    assert_eq!(
+        new_rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
+        expected_violates,
+        "one translated violates rule per restriction"
+    );
+    assert_eq!(
+        legality::DatalogLegality::compare_rule_sets(
+            answers,
+            event,
+            viewer,
+            old_rules,
+            new_rules.clone(),
+        ),
+        Ok(()),
+        "the new translation must agree with the production translator"
+    );
+    let facts = legality::DatalogLegality::project_facts(answers, viewer);
+    let mut program_rules = vec![candidate];
+    program_rules.extend(new_rules);
+    frogmyr::Program {
+        rules: program_rules,
+    }
+    .canonical()
+    .evaluate(&facts)
+    .unwrap()
+    .iter()
+    .filter(|(rel, _)| {
+        *rel == legality::DatalogLegality::VIOLATES || *rel == legality::DatalogLegality::WAIVED
+    })
+    .map(|(rel, tuple)| (rel, tuple.to_vec()))
+    .collect()
+}
+
+#[cfg(test)]
 fn assert_translation_matches_verdicts<E: Event>(
     answers: &rules::Rules,
     event: &E,

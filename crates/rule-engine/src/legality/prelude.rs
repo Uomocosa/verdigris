@@ -5,6 +5,7 @@ pub use crate::events::Attack;
 pub use crate::events::Cast;
 pub use crate::events::DealDamage;
 pub use crate::events::DeclareBlocker;
+pub use crate::events::OpeningHandAction;
 pub use crate::events::Play;
 pub use crate::events::Sacrifice;
 pub use crate::events::assign_combat_damage;
