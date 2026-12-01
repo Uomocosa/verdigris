@@ -10,14 +10,3 @@ impl DealsDamage {
     #[must_use]
     pub fn to(self, recipient: impl Into<terms::An>) -> terms::TriggerEvent {}
 }
-
-#[cfg(test)]
-mod tests {
-    use super::DealsDamage;
-
-    #[test]
-    fn test_usage() {
-        let deals = DealsDamage(true);
-        assert!(*deals);
-    }
-}

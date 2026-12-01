@@ -1,6 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
-use vocabulary::terms;
+use vocabulary::logic;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::{alt, cut_err, eof, terminated};
@@ -17,21 +17,21 @@ impl StaticLine {
 
 #[rustfmt::skip]
 impl StaticLine {
-    pub(crate) fn ability(&self) -> Result<terms::Ability, usize> { terminated(Self::line, eof).parse(self.as_str()).map_err(|error| error.offset()) }
+    pub(crate) fn ability(&self) -> Result<logic::Ability, usize> { terminated(Self::line, eof).parse(self.as_str()).map_err(|error| error.offset()) }
 }
 
 impl StaticLine {
-    pub(crate) fn opening_hand(input: &mut &str) -> ModalResult<terms::Ability> {
+    pub(crate) fn opening_hand(input: &mut &str) -> ModalResult<logic::Ability> {
         literal("If ").parse_next(input)?;
         cut_err(Self::opening_hand_rest).parse_next(input)
     }
 
-    pub(crate) fn mana(input: &mut &str) -> ModalResult<terms::Ability> {
+    pub(crate) fn mana(input: &mut &str) -> ModalResult<logic::Ability> {
         literal("{T}: ").parse_next(input)?;
         cut_err(Self::mana_rest).parse_next(input)
     }
 
-    pub(crate) fn static_phrase(input: &mut &str) -> ModalResult<terms::Ability> {
+    pub(crate) fn static_phrase(input: &mut &str) -> ModalResult<logic::Ability> {
         alt((literal("You "), literal("Players "))).parse_next(input)?;
         cut_err(Self::static_rest).parse_next(input)
     }
@@ -39,13 +39,13 @@ impl StaticLine {
 
 #[atomic_delegates]
 impl StaticLine {
-    pub(crate) fn line(input: &mut &str) -> ModalResult<terms::Ability> {}
+    pub(crate) fn line(input: &mut &str) -> ModalResult<logic::Ability> {}
 
-    pub(crate) fn opening_hand_rest(input: &mut &str) -> ModalResult<terms::Ability> {}
+    pub(crate) fn opening_hand_rest(input: &mut &str) -> ModalResult<logic::Ability> {}
 
-    pub(crate) fn mana_rest(input: &mut &str) -> ModalResult<terms::Ability> {}
+    pub(crate) fn mana_rest(input: &mut &str) -> ModalResult<logic::Ability> {}
 
-    pub(crate) fn static_rest(input: &mut &str) -> ModalResult<terms::Ability> {}
+    pub(crate) fn static_rest(input: &mut &str) -> ModalResult<logic::Ability> {}
 }
 
 #[cfg(test)]
@@ -53,7 +53,6 @@ mod tests {
     use vocabulary::logic;
 
     use vocabulary::card_text;
-    use vocabulary::terms;
 
     use crate::grammar;
 
@@ -69,7 +68,7 @@ mod tests {
         );
         assert_eq!(
             line.ability().expect("azusa parses"),
-            terms::Ability::from(card_text::you().play_additional_lands(2))
+            logic::Ability::from(card_text::you().play_additional_lands(2))
         );
     }
 
@@ -82,29 +81,29 @@ mod tests {
         };
         assert_eq!(
             parsed("You may play lands from your graveyard."),
-            terms::Ability::from(card_text::you().play_lands_from(vocabulary::GRAVEYARD))
+            logic::Ability::from(card_text::you().play_lands_from(vocabulary::GRAVEYARD))
         );
         assert_eq!(
             parsed("Players don't lose unspent mana as steps and phases end."),
-            terms::Ability::from(card_text::all(vocabulary::PLAYER).dont_lose_unspent_mana())
+            logic::Ability::from(card_text::all(vocabulary::PLAYER).dont_lose_unspent_mana())
         );
         assert_eq!(
             parsed("You have no maximum hand size."),
-            terms::Ability::from(card_text::you().no_maximum_hand_size())
+            logic::Ability::from(card_text::you().no_maximum_hand_size())
         );
         assert_eq!(
             parsed("You may cast spells as though they had flash."),
-            terms::Ability::from(card_text::you().cast_spells_as_though_they_had_flash())
+            logic::Ability::from(card_text::you().cast_spells_as_though_they_had_flash())
         );
         assert_eq!(
             parsed("{T}: Add {C}."),
-            terms::Ability::from(card_text::tap_add(logic::ManaType::Colorless))
+            logic::Ability::from(card_text::tap_add(logic::ManaType::Colorless))
         );
         assert_eq!(
             parsed(
                 "If this card is in your opening hand, you may begin the game with it on the battlefield."
             ),
-            terms::Ability::from(card_text::begin_the_game_with_it_on_the_battlefield())
+            logic::Ability::from(card_text::begin_the_game_with_it_on_the_battlefield())
         );
     }
 

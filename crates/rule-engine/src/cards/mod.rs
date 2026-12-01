@@ -24,7 +24,7 @@ pub use vocabulary::logic::BlockedBy;
 pub use vocabulary::logic::Cost;
 pub use vocabulary::terms::PowerToughness;
 
-pub use vocabulary::terms::CardDefinition;
+pub use vocabulary::logic::CardDefinition;
 
 mod characteristics;
 pub use characteristics::Characteristics;
@@ -36,4 +36,4 @@ pub use mana_pool::ManaPool;
 
 pub use vocabulary::logic::ManaType;
 
-pub use vocabulary::terms::TypeLine;
+pub use vocabulary::logic::TypeLine;

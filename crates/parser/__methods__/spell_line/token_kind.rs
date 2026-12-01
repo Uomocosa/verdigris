@@ -1,19 +1,19 @@
-use vocabulary::terms;
+use vocabulary::logic;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::token::literal;
 
-pub fn token_kind(input: &mut &str) -> ModalResult<terms::TokenDefinition> {
+pub fn token_kind(input: &mut &str) -> ModalResult<logic::TokenDefinition> {
     literal("1/1 white Soldier creature tokens.")
         .map(|_| {
-            let soldier: fn() -> vocabulary::terms::CardDefinition = || {
+            let soldier: fn() -> vocabulary::logic::CardDefinition = || {
                 vocabulary::card_text::cards::creature(
                     "Soldier",
                     vocabulary::cost![W],
                     vocabulary::pt!(1, 1),
                 )
             };
-            terms::TokenDefinition::from(soldier)
+            logic::TokenDefinition::from(soldier)
         })
         .parse_next(input)
 }
@@ -21,7 +21,7 @@ pub fn token_kind(input: &mut &str) -> ModalResult<terms::TokenDefinition> {
 #[cfg(test)]
 mod tests {
     use vocabulary::card_text;
-    use vocabulary::terms;
+    use vocabulary::logic;
 
     use super::token_kind;
 
@@ -29,7 +29,7 @@ mod tests {
     fn test_usage() {
         let mut input = "1/1 white Soldier creature tokens.";
         let parsed = token_kind(&mut input).expect("soldier tokens parse");
-        let soldier: fn() -> vocabulary::terms::CardDefinition = || {
+        let soldier: fn() -> vocabulary::logic::CardDefinition = || {
             vocabulary::card_text::cards::creature(
                 "Soldier",
                 vocabulary::cost![W],
@@ -38,7 +38,7 @@ mod tests {
         };
         assert_eq!(
             card_text::creates(2, parsed),
-            card_text::creates(2, terms::TokenDefinition::from(soldier))
+            card_text::creates(2, logic::TokenDefinition::from(soldier))
         );
     }
 

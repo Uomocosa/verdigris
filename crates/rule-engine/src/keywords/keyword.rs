@@ -1,4 +1,4 @@
-pub use vocabulary::terms::Keyword;
+pub use vocabulary::logic::Keyword;
 
 #[cfg(test)]
 mod tests {

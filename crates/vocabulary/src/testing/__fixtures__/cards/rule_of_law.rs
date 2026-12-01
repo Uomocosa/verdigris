@@ -3,7 +3,7 @@ pub const RULE_OF_LAW: testing::ReferenceCard = testing::ReferenceCard {
     name: "Rule of Law",
     definition: || {
         card! {
-            terms::CardDefinition::from_enchantment("Rule of Law", cost![2, W]);
+            logic::CardDefinition::from_enchantment("Rule of Law", cost![2, W]);
             card_text::all(PLAYER).restriction::<events::Cast>(
                 events::Cast::CASTER,
                 !card_text::happened(

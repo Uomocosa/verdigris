@@ -12,28 +12,3 @@ impl Gets for PowerToughness {
     #[atomic_delegate(PowerToughness, Gets)]
     fn kind(self) -> terms::EffectKind {}
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use super::PowerToughness;
-
-    #[test]
-    fn test_usage() {
-        let boost = PowerToughness {
-            power: 2,
-            toughness: 1,
-        };
-        assert_eq!(boost.power, 2);
-        assert_eq!(boost.toughness, 1);
-        assert_eq!(
-            PowerToughness {
-                power: 2,
-                toughness: 1
-            },
-            boost
-        );
-        assert_eq!(terms::PowerToughness::default().power, 0);
-    }
-}

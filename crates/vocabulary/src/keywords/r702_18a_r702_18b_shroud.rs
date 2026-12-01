@@ -11,14 +11,14 @@ use crate::terms;
 ///
 /// Multiple instances of shroud on the same permanent or player are redundant.
 #[must_use]
-pub fn r702_18a_r702_18b_shroud() -> terms::Keyword {
-    terms::Keyword::from_plain(ID, abilities)
+pub fn r702_18a_r702_18b_shroud() -> logic::Keyword {
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.18/shroud");
 pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("702.18a/shroud");
 
-fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![terms::Modification::Rule(terms::RuleChange {
         target: terms::Target::event::<events::BecomeTarget>(),
         change: terms::Change::Restrict {

@@ -57,7 +57,7 @@ pub use vocabulary::logic::limit;
 pub use vocabulary::terms::MaximumHandSize;
 pub use vocabulary::terms::maximum_hand_size;
 
-pub use vocabulary::terms::ComponentRef;
+pub use vocabulary::logic::ComponentRef;
 
 pub use vocabulary::logic::Condition;
 

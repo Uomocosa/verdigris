@@ -1,10 +1,11 @@
+use crate::logic;
 use crate::terms;
 
 pub fn triggered_abilities(
-    definition: &terms::CardDefinition,
+    definition: &logic::CardDefinition,
 ) -> impl Iterator<Item = &terms::TriggeredAbility> {
     definition.text.iter().filter_map(|ability| match ability {
-        terms::Ability::Triggered(triggered) => Some(triggered),
+        logic::Ability::Triggered(triggered) => Some(triggered),
         _ => None,
     })
 }

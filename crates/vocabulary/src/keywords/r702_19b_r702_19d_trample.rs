@@ -1,5 +1,6 @@
 use crate::card_text;
 use crate::events;
+use crate::logic;
 use crate::terms;
 
 /// 702.19b
@@ -20,13 +21,13 @@ use crate::terms;
 /// creatures blocking it when damage is assigned, its damage is assigned to the defending player
 /// and/or planeswalker as though all blocking creatures have been assigned lethal damage.
 #[must_use]
-pub fn r702_19b_r702_19d_trample() -> terms::Keyword {
-    terms::Keyword::from_plain(ID, abilities)
+pub fn r702_19b_r702_19d_trample() -> logic::Keyword {
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.19/trample");
 
-fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![terms::Modification::Rule(terms::RuleChange {
         target: terms::Target::Restriction(events::assign_combat_damage::ONLY_BLOCKERS),
         change: terms::Change::Allow {

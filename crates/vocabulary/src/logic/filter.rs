@@ -98,7 +98,7 @@ impl Filter {
 
     #[must_use]
     pub fn card() -> Self {
-        Self(card_text::has::<terms::CardDefinition>()) & !Self::token()
+        Self(card_text::has::<logic::CardDefinition>()) & !Self::token()
     }
 
     #[must_use]

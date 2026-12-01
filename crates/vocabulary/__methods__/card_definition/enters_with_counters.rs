@@ -1,10 +1,11 @@
+use crate::logic;
 use crate::terms;
 
 pub fn enters_with_counters(
-    definition: &terms::CardDefinition,
+    definition: &logic::CardDefinition,
 ) -> impl Iterator<Item = terms::CounterAmount> + '_ {
     definition.text.iter().filter_map(|ability| {
-        let terms::Ability::Static(terms::StaticAbility::Replacement(
+        let logic::Ability::Static(terms::StaticAbility::Replacement(
             terms::Replacement::EntersWithCounters(amount),
         )) = ability
         else {
@@ -39,7 +40,7 @@ mod tests {
                 toughness: 0,
             },
         )
-        .abilities([terms::Ability::from(card_text::enters_with(
+        .abilities([logic::Ability::from(card_text::enters_with(
             2 * PLUS_ONE_PLUS_ONE,
         ))]);
         assert_eq!(

@@ -1,7 +1,7 @@
 use crate::card_text;
-use crate::terms;
+use crate::logic;
 
-pub const ALL: &[fn() -> terms::Keyword] = &[
+pub const ALL: &[fn() -> logic::Keyword] = &[
     card_text::deathtouch,
     card_text::defender,
     card_text::double_strike,

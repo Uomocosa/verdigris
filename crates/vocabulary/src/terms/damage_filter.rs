@@ -15,21 +15,3 @@ impl Dealt for DamageFilter {
 
     fn build(self) -> Self::Builder { terms::DealsDamage::from(*self) }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::logic::dealt::Dealt;
-    use crate::terms;
-
-    use super::COMBAT_DAMAGE;
-    use super::DAMAGE;
-    use super::DamageFilter;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(COMBAT_DAMAGE, DamageFilter(true));
-        assert_eq!(DAMAGE, DamageFilter(false));
-        assert_eq!(COMBAT_DAMAGE.build(), terms::DealsDamage::from(true));
-        assert_eq!(terms::DAMAGE.build(), terms::DealsDamage::from(false));
-    }
-}

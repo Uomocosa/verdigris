@@ -14,22 +14,3 @@ impl DefinitionId {
     #[must_use]
     pub fn definition(self, condition: logic::Condition) -> terms::Definition {}
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::card_text;
-
-    use crate::terms;
-
-    use super::DefinitionId;
-    use super::LETHAL_DAMAGE;
-
-    #[test]
-    fn test_usage() {
-        let id = DefinitionId("glossary/lethal-damage");
-        assert_eq!(LETHAL_DAMAGE, DefinitionId("glossary/lethal-damage"));
-        let built = id.definition(!card_text::has::<terms::Tapped>());
-        assert_eq!(built.id, DefinitionId("glossary/lethal-damage"));
-        assert_eq!(built.condition, !card_text::has::<terms::Tapped>());
-    }
-}

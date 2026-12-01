@@ -14,7 +14,7 @@ use crate::rules;
 use crate::stack;
 use crate::turns;
 use crate::zones;
-use vocabulary::terms;
+use vocabulary::logic;
 
 type EffectMessageWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g, 'h> = (
     MessageWriter<'a, effects::PowerToughnessModified>,
@@ -336,7 +336,7 @@ fn request_modify_power_toughness(
 fn request_gain_keyword(
     effect_messages: &mut ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_, '_>>,
     target: Option<Entity>,
-    keyword: terms::Keyword,
+    keyword: logic::Keyword,
 ) {
     if let Some(target) = target {
         effect_messages.p1().write(effects::KeywordGranted { target, keyword });

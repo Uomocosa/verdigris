@@ -49,6 +49,7 @@ mod tests {
     use crate::keywords;
     use crate::rules;
     use crate::testing;
+    use vocabulary::logic;
     use vocabulary::logic::event::Event;
     use vocabulary::terms;
 
@@ -102,7 +103,7 @@ mod tests {
     #[test]
     fn every_keyword_targets_something_real() {
         let registry = rules::RuleRegistry::engine();
-        let mut all_keywords: Vec<terms::Keyword> =
+        let mut all_keywords: Vec<logic::Keyword> =
             terms::ALL.iter().copied().map(|build| build()).collect();
         all_keywords.push(keywords::enchant(effects::creature()));
         for keyword in all_keywords {

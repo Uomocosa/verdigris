@@ -1,15 +1,15 @@
 use vocabulary::card_text;
-use vocabulary::terms;
+use vocabulary::logic;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::token::literal;
 
-pub fn opening_hand_rest(input: &mut &str) -> ModalResult<terms::Ability> {
+pub fn opening_hand_rest(input: &mut &str) -> ModalResult<logic::Ability> {
     literal(
         "this card is in your opening hand, you may begin the game with it on the battlefield.",
     )
     .parse_next(input)?;
-    Ok(terms::Ability::from(
+    Ok(logic::Ability::from(
         card_text::begin_the_game_with_it_on_the_battlefield(),
     ))
 }
@@ -17,7 +17,7 @@ pub fn opening_hand_rest(input: &mut &str) -> ModalResult<terms::Ability> {
 #[cfg(test)]
 mod tests {
     use vocabulary::card_text;
-    use vocabulary::terms;
+    use vocabulary::logic;
 
     use super::opening_hand_rest;
 
@@ -28,7 +28,7 @@ mod tests {
         let parsed = opening_hand_rest(&mut input).expect("leyline opening hand parses");
         assert_eq!(
             parsed,
-            terms::Ability::from(card_text::begin_the_game_with_it_on_the_battlefield())
+            logic::Ability::from(card_text::begin_the_game_with_it_on_the_battlefield())
         );
     }
 }

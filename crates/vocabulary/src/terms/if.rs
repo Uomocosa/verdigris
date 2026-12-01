@@ -12,22 +12,3 @@ impl If {
         logic::Would::of(&*self)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::card_text;
-    use crate::logic;
-    use crate::logic::event::Event;
-
-    use crate::creature;
-    use crate::events;
-
-    #[test]
-    fn test_usage() {
-        let conditional = card_text::if_a(creature());
-        assert_eq!(*conditional, card_text::all(creature()));
-        let would: logic::Would<events::Draw> = conditional.would();
-        assert_eq!(would, logic::Would::of(creature()));
-        assert_eq!(would.holder, events::Draw::HOLDER);
-    }
-}

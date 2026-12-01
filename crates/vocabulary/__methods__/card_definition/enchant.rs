@@ -1,7 +1,7 @@
 use crate::logic;
 use crate::terms;
 
-pub fn enchant(definition: &terms::CardDefinition) -> Option<logic::Filter> {
+pub fn enchant(definition: &logic::CardDefinition) -> Option<logic::Filter> {
     definition
         .keywords()
         .find_map(|keyword| keyword.params::<terms::EnchantFilter>().map(logic::Filter::from))
@@ -18,12 +18,12 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let aura = terms::Keyword::from_params(
+        let aura = logic::Keyword::from_params(
             terms::KeywordId("test/enchant"),
             terms::EnchantFilter(creature()),
             |_| Vec::new(),
         );
-        let definition = terms::CardDefinition::from_enchantment(
+        let definition = logic::CardDefinition::from_enchantment(
             "Holy Strength",
             logic::Cost {
                 white: 1,

@@ -15,13 +15,13 @@ use crate::terms;
 /// Damage dealt by a source with lifelink causes that source’s controller to gain that much life,
 /// in addition to the damage’s other results.
 #[must_use]
-pub fn r702_15b_lifelink() -> terms::Keyword {
-    terms::Keyword::from_plain(ID, abilities)
+pub fn r702_15b_lifelink() -> logic::Keyword {
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.15/lifelink");
 
-fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![terms::Modification::Rule(terms::RuleChange {
         target: terms::Target::event::<events::DealDamage>(),
         change: terms::Change::Hook {

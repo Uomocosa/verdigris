@@ -8,14 +8,14 @@ use crate::terms;
 /// “Hexproof” on a permanent means “This permanent can’t be the target of spells or abilities your
 /// opponents control.”
 #[must_use]
-pub fn r702_11b_hexproof() -> terms::Keyword {
-    terms::Keyword::from_plain(ID, abilities)
+pub fn r702_11b_hexproof() -> logic::Keyword {
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.11/hexproof");
 pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("702.11b/hexproof");
 
-fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![terms::Modification::Rule(terms::RuleChange {
         target: terms::Target::event::<events::BecomeTarget>(),
         change: terms::Change::Restrict {

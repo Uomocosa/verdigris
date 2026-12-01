@@ -1,6 +1,7 @@
 use crate::logic;
+use crate::logic::{Keyword, TokenDefinition};
 use crate::terms;
-use crate::terms::{CounterAmount, Keyword, TokenDefinition};
+use crate::terms::CounterAmount;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum EffectKind {

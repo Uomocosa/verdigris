@@ -7,13 +7,13 @@ use crate::terms;
 ///
 /// Vigilance is a static ability that modifies the rules for the declare attackers step.
 #[must_use]
-pub fn r702_20a_vigilance() -> terms::Keyword {
-    terms::Keyword::from_plain(ID, abilities)
+pub fn r702_20a_vigilance() -> logic::Keyword {
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.20/vigilance");
 
-fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![terms::Modification::Rule(terms::RuleChange {
         target: terms::Target::event::<events::Tap>(),
         change: terms::Change::Skip {

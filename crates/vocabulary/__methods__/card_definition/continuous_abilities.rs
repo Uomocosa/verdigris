@@ -1,10 +1,11 @@
+use crate::logic;
 use crate::terms;
 
 pub fn continuous_abilities(
-    definition: &terms::CardDefinition,
+    definition: &logic::CardDefinition,
 ) -> impl Iterator<Item = &terms::Continuous> {
     definition.text.iter().filter_map(|ability| match ability {
-        terms::Ability::Static(terms::StaticAbility::Continuous(continuous)) => {
+        logic::Ability::Static(terms::StaticAbility::Continuous(continuous)) => {
             Some(continuous.as_ref())
         }
         _ => None,
@@ -26,7 +27,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let vigilant =
-            terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
+            logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
         let continuous = card_text::all(creature()).gain(vigilant);
         let definition = cards::creature(
             "Grizzly Bears",
@@ -40,7 +41,7 @@ mod tests {
                 toughness: 2,
             },
         )
-        .abilities([terms::Ability::from(continuous.clone())]);
+        .abilities([logic::Ability::from(continuous.clone())]);
         assert_eq!(
             continuous_abilities(&definition).cloned().collect::<Vec<_>>(),
             [continuous]

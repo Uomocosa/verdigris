@@ -8,9 +8,9 @@ use bevy::prelude::Component;
 pub struct CardDefinition {
     pub name: terms::CardName,
     pub cost: logic::Cost,
-    pub type_line: terms::TypeLine,
+    pub type_line: logic::TypeLine,
     pub power_toughness: Option<terms::PowerToughness>,
-    pub text: Vec<terms::Ability>,
+    pub text: Vec<logic::Ability>,
 }
 
 impl CardDefinition {
@@ -19,7 +19,7 @@ impl CardDefinition {
         Self {
             name: name.into(),
             cost,
-            type_line: terms::TypeLine {
+            type_line: logic::TypeLine {
                 supertypes: Vec::new(),
                 types: vec![terms::CardType::Artifact],
                 subtypes: Vec::new(),
@@ -34,7 +34,7 @@ impl CardDefinition {
         Self {
             name: name.into(),
             cost,
-            type_line: terms::TypeLine {
+            type_line: logic::TypeLine {
                 supertypes: Vec::new(),
                 types: vec![terms::CardType::Enchantment],
                 subtypes: Vec::new(),
@@ -48,7 +48,7 @@ impl CardDefinition {
 #[atomic_delegates]
 impl CardDefinition {
     #[must_use]
-    pub fn abilities<const N: usize>(self, list: [terms::Ability; N]) -> Self {}
+    pub fn abilities<const N: usize>(self, list: [logic::Ability; N]) -> Self {}
 
     #[must_use]
     pub fn spell(self, effect: logic::Effect) -> Self {}
@@ -68,7 +68,7 @@ impl CardDefinition {
 
     pub fn continuous_abilities(&self) -> impl Iterator<Item = &terms::Continuous> {}
 
-    pub fn keywords(&self) -> impl Iterator<Item = terms::Keyword> + '_ {}
+    pub fn keywords(&self) -> impl Iterator<Item = logic::Keyword> + '_ {}
 
     #[must_use]
     pub fn has_mana_ability(&self) -> bool {}
@@ -89,7 +89,7 @@ impl CardDefinition {
 #[rustfmt::skip]
 impl CardDefinition {
     #[must_use]
-    pub fn has_keyword(&self, keyword: &terms::Keyword) -> bool { self.keywords().any(|candidate| candidate == *keyword) }
+    pub fn has_keyword(&self, keyword: &logic::Keyword) -> bool { self.keywords().any(|candidate| candidate == *keyword) }
 
     #[must_use]
     pub fn at(self, trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> Self { self.whenever(trigger, effect) }
@@ -103,8 +103,8 @@ impl CardDefinition {
 
 impl CardDefinition {
     #[must_use]
-    pub fn keyword(mut self, keyword: terms::Keyword) -> Self {
-        self.text.push(terms::Ability::from(keyword));
+    pub fn keyword(mut self, keyword: logic::Keyword) -> Self {
+        self.text.push(logic::Ability::from(keyword));
         self
     }
 
@@ -122,7 +122,7 @@ impl CardDefinition {
 
     #[must_use]
     pub fn with_enters_tapped(mut self) -> Self {
-        self.text.push(terms::Ability::from(terms::Replacement::EntersTapped));
+        self.text.push(logic::Ability::from(terms::Replacement::EntersTapped));
         self
     }
 }
@@ -155,7 +155,7 @@ mod tests {
         assert_eq!(bears.type_line.types, vec![terms::CardType::Creature]);
         assert_eq!(bears.colors(), vec![terms::Color::Green]);
         let indestructible =
-            terms::Keyword::from_plain(terms::KeywordId("test/indestructible"), |_| Vec::new());
+            logic::Keyword::from_plain(terms::KeywordId("test/indestructible"), |_| Vec::new());
         let myr = cards::artifact_creature(
             "Darksteel Myr",
             logic::Cost {
@@ -180,7 +180,7 @@ mod tests {
     #[test]
     fn card_macro_lists_one_ability_per_line() {
         let vigilant =
-            terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
+            logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
         let definition = cards::creature(
             "Grizzly Bears",
             logic::Cost {
@@ -194,8 +194,8 @@ mod tests {
             },
         )
         .abilities([
-            terms::Ability::from(vigilant.clone()),
-            terms::Ability::from(card_text::all(creature()).gain(vigilant.clone())),
+            logic::Ability::from(vigilant.clone()),
+            logic::Ability::from(card_text::all(creature()).gain(vigilant.clone())),
         ]);
         assert_eq!(
             definition.keywords().collect::<Vec<_>>(),
@@ -250,10 +250,10 @@ mod tests {
             },
         )
         .abilities([
-            terms::Ability::from(
+            logic::Ability::from(
                 card_text::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
             ),
-            terms::Ability::from(
+            logic::Ability::from(
                 card_text::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
             ),
         ])

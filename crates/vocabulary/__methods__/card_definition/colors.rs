@@ -1,6 +1,7 @@
+use crate::logic;
 use crate::terms;
 
-pub fn colors(definition: &terms::CardDefinition) -> Vec<terms::Color> {
+pub fn colors(definition: &logic::CardDefinition) -> Vec<terms::Color> {
     let mana_symbols_by_color = [
         (definition.cost.white, terms::Color::White),
         (definition.cost.blue, terms::Color::Blue),

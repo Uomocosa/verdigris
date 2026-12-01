@@ -1,5 +1,5 @@
+use crate::logic::Keyword;
 use crate::terms;
-use crate::terms::Keyword;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Layered {

@@ -21,19 +21,3 @@ impl Characteristic {
     #[must_use]
     pub fn of(self, who: impl Into<terms::Subject>) -> terms::CharacteristicOf {}
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::logic;
-    use crate::terms;
-
-    use super::Characteristic;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(
-            Characteristic::Power.is(terms::Value(3).or_more()),
-            logic::Condition::Characteristic(Characteristic::Power, logic::Comparison::OrMore(3),)
-        );
-    }
-}

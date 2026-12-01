@@ -5,7 +5,7 @@ use bevy::prelude::Component;
 
 #[must_use]
 pub fn has<C: Component>() -> logic::Condition {
-    logic::Condition::Has(terms::ComponentRef::of::<C>())
+    logic::Condition::Has(logic::ComponentRef::of::<C>())
 }
 
 #[must_use]
@@ -89,7 +89,7 @@ pub const fn less_than(threshold: i32) -> logic::Comparison {
 
 #[must_use]
 pub fn points_to<C: EntityComponent>(role: impl Into<terms::ArgRef>) -> logic::Condition {
-    logic::Condition::PointsTo(terms::ComponentRef::relation::<C>(), role.into())
+    logic::Condition::PointsTo(logic::ComponentRef::relation::<C>(), role.into())
 }
 
 #[must_use]

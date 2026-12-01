@@ -5,11 +5,11 @@ pub fn creature(
     name: impl Into<terms::CardName>,
     cost: logic::Cost,
     power_toughness: terms::PowerToughness,
-) -> terms::CardDefinition {
-    terms::CardDefinition {
+) -> logic::CardDefinition {
+    logic::CardDefinition {
         name: name.into(),
         cost,
-        type_line: terms::TypeLine {
+        type_line: logic::TypeLine {
             supertypes: Vec::new(),
             types: vec![terms::CardType::Creature],
             subtypes: Vec::new(),
@@ -23,11 +23,11 @@ pub fn artifact_creature(
     name: impl Into<terms::CardName>,
     cost: logic::Cost,
     power_toughness: terms::PowerToughness,
-) -> terms::CardDefinition {
-    terms::CardDefinition {
+) -> logic::CardDefinition {
+    logic::CardDefinition {
         name: name.into(),
         cost,
-        type_line: terms::TypeLine {
+        type_line: logic::TypeLine {
             supertypes: Vec::new(),
             types: vec![terms::CardType::Artifact, terms::CardType::Creature],
             subtypes: Vec::new(),
@@ -37,11 +37,11 @@ pub fn artifact_creature(
     }
 }
 
-pub fn instant(name: impl Into<terms::CardName>, cost: logic::Cost) -> terms::CardDefinition {
-    terms::CardDefinition {
+pub fn instant(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::CardDefinition {
+    logic::CardDefinition {
         name: name.into(),
         cost,
-        type_line: terms::TypeLine {
+        type_line: logic::TypeLine {
             supertypes: Vec::new(),
             types: vec![terms::CardType::Instant],
             subtypes: Vec::new(),
@@ -51,11 +51,11 @@ pub fn instant(name: impl Into<terms::CardName>, cost: logic::Cost) -> terms::Ca
     }
 }
 
-pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Cost) -> terms::CardDefinition {
-    terms::CardDefinition {
+pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::CardDefinition {
+    logic::CardDefinition {
         name: name.into(),
         cost,
-        type_line: terms::TypeLine {
+        type_line: logic::TypeLine {
             supertypes: Vec::new(),
             types: vec![terms::CardType::Sorcery],
             subtypes: Vec::new(),
@@ -68,11 +68,11 @@ pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Cost) -> terms::Ca
 pub fn land(
     name: impl Into<terms::CardName>,
     land_subtypes: impl IntoIterator<Item = logic::LandType>,
-) -> terms::CardDefinition {
-    terms::CardDefinition {
+) -> logic::CardDefinition {
+    logic::CardDefinition {
         name: name.into(),
         cost: logic::Cost::default(),
-        type_line: terms::TypeLine {
+        type_line: logic::TypeLine {
             supertypes: Vec::new(),
             types: vec![terms::CardType::Land],
             subtypes: land_subtypes.into_iter().map(logic::LandType::subtype).collect(),

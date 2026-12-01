@@ -40,7 +40,7 @@ impl Target {
     #[must_use]
     pub fn get(self, got: impl Gets) -> logic::Effect { self.do_(card_text::get(got)) }
     #[must_use]
-    pub fn gain(self, kw: terms::Keyword) -> logic::Effect { self.do_(card_text::gain(kw)) }
+    pub fn gain(self, kw: logic::Keyword) -> logic::Effect { self.do_(card_text::gain(kw)) }
     #[must_use]
     pub fn become_color(self, color: terms::Color) -> logic::Effect {
         self.do_(card_text::become_color(color))
@@ -64,6 +64,7 @@ impl Target {
 #[cfg(test)]
 mod tests {
     use crate::PLAYER;
+    use crate::logic;
     use crate::terms;
 
     use crate::card_text;
@@ -110,7 +111,7 @@ mod tests {
         );
         let grown = card_text::target(1, creature()).get(3 * POISON);
         assert_eq!(grown.kind, terms::EffectKind::Poison(3 * POISON));
-        let granted = card_text::target(1, creature()).gain(terms::Keyword::from_plain(
+        let granted = card_text::target(1, creature()).gain(logic::Keyword::from_plain(
             terms::KeywordId("test/hexproof"),
             |_| Vec::new(),
         ));

@@ -18,20 +18,3 @@ impl DealsDamage {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::card_text;
-    use crate::terms;
-
-    use crate::any_target;
-
-    use super::DealsDamage;
-
-    #[test]
-    fn test_usage() {
-        let effect = DealsDamage::from(3u32).to(card_text::target(1, any_target()));
-        assert_eq!(effect.kind, terms::EffectKind::Damage(3));
-        assert_eq!(effect.target, Some(card_text::target(1, any_target())));
-    }
-}

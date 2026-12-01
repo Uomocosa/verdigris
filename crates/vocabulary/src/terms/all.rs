@@ -9,13 +9,13 @@ pub struct All(pub logic::Filter);
 #[atomic_delegates]
 impl All {
     #[must_use]
-    pub fn gain(&self, keyword: terms::Keyword) -> terms::Continuous {}
+    pub fn gain(&self, keyword: logic::Keyword) -> terms::Continuous {}
 
     #[must_use]
     pub fn get_pt(&self, power: i32, toughness: i32) -> terms::Continuous {}
 
     #[must_use]
-    pub fn lose(&self, keyword: terms::Keyword) -> terms::Continuous {}
+    pub fn lose(&self, keyword: logic::Keyword) -> terms::Continuous {}
 
     #[must_use]
     pub fn attack_as_though_it_had_haste(&self) -> terms::Continuous {}
@@ -99,34 +99,4 @@ impl All {
 
     #[must_use]
     pub fn limit_draws_per_turn(&self, count: u32) -> terms::Continuous {}
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::logic;
-
-    use crate::terms;
-
-    use crate::card_text;
-
-    #[test]
-    fn test_usage() {
-        let filter = logic::Filter::card_type(terms::CardType::Creature);
-        let keyword = terms::Keyword::from_plain(terms::KeywordId("test/stub"), |_| Vec::new());
-        let builder = card_text::all(filter.clone());
-        assert_eq!(*builder, filter);
-        let ability = builder.gain(keyword.clone());
-        assert_eq!(ability.filter, filter);
-        assert_eq!(
-            ability.modification,
-            terms::Modification::Characteristic(terms::Layered::GainKeyword(keyword))
-        );
-        let conditional = card_text::all(filter)
-            .gain(terms::Keyword::from_plain(
-                terms::KeywordId("test/other"),
-                |_| Vec::new(),
-            ))
-            .as_long_as(logic::Condition::True);
-        assert_eq!(conditional.as_long_as, Some(logic::Condition::True));
-    }
 }

@@ -29,7 +29,7 @@ const LAND_WORDS: &[(&str, logic::LandType)] = &[
 pub fn card_shell(
     card: &scryfall::OracleCard,
     cost: logic::Cost,
-) -> Result<terms::CardDefinition, ParseError> {
+) -> Result<logic::CardDefinition, ParseError> {
     let header = |field: &'static str, text: String| ParseError::Header {
         card: card.name.clone(),
         field,
@@ -99,9 +99,9 @@ pub fn card_shell(
     } else if types == [terms::CardType::Land] {
         cards::land(card.name.clone(), land_types)
     } else if types == [terms::CardType::Artifact] {
-        terms::CardDefinition::from_artifact(card.name.clone(), cost)
+        logic::CardDefinition::from_artifact(card.name.clone(), cost)
     } else if types == [terms::CardType::Enchantment] {
-        terms::CardDefinition::from_enchantment(card.name.clone(), cost)
+        logic::CardDefinition::from_enchantment(card.name.clone(), cost)
     } else {
         return Err(header("type_line", card.type_line.clone()));
     };

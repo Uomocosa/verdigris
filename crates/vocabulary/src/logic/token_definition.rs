@@ -1,10 +1,10 @@
-use crate::terms;
+use crate::logic;
 use std::hash::{Hash, Hasher};
 
 use derive_more::{Deref, From};
 
 #[derive(Clone, Copy, Debug, Deref, From)]
-pub struct TokenDefinition(fn() -> terms::CardDefinition);
+pub struct TokenDefinition(fn() -> logic::CardDefinition);
 
 #[rustfmt::skip]
 impl PartialEq for TokenDefinition {
@@ -21,7 +21,7 @@ impl Hash for TokenDefinition {
 #[rustfmt::skip]
 impl TokenDefinition {
     #[must_use]
-    pub fn definition(self) -> terms::CardDefinition { (*self)() }
+    pub fn definition(self) -> logic::CardDefinition { (*self)() }
 }
 
 #[cfg(test)]
@@ -33,10 +33,10 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let soldier: fn() -> terms::CardDefinition = || terms::CardDefinition {
+        let soldier: fn() -> logic::CardDefinition = || logic::CardDefinition {
             name: terms::CardName::from("Soldier"),
             cost: logic::Cost::default(),
-            type_line: terms::TypeLine::default(),
+            type_line: logic::TypeLine::default(),
             power_toughness: None,
             text: Vec::new(),
         };

@@ -6,7 +6,7 @@ use winnow::Parser;
 use winnow::combinator::{alt, cut_err};
 use winnow::token::literal;
 
-pub fn mana_rest(input: &mut &str) -> ModalResult<terms::Ability> {
+pub fn mana_rest(input: &mut &str) -> ModalResult<logic::Ability> {
     literal("Add ").parse_next(input)?;
     let produces = cut_err(alt((
         literal("{W}").map(|_| logic::ManaType::Color(terms::Color::White)),
@@ -18,7 +18,7 @@ pub fn mana_rest(input: &mut &str) -> ModalResult<terms::Ability> {
     )))
     .parse_next(input)?;
     cut_err(literal(".")).parse_next(input)?;
-    Ok(terms::Ability::from(card_text::tap_add(produces)))
+    Ok(logic::Ability::from(card_text::tap_add(produces)))
 }
 
 #[cfg(test)]
@@ -26,7 +26,6 @@ mod tests {
     use vocabulary::logic;
 
     use vocabulary::card_text;
-    use vocabulary::terms;
 
     use super::mana_rest;
 
@@ -36,7 +35,7 @@ mod tests {
         let parsed = mana_rest(&mut input).expect("reliquary tower mana parses");
         assert_eq!(
             parsed,
-            terms::Ability::from(card_text::tap_add(logic::ManaType::Colorless))
+            logic::Ability::from(card_text::tap_add(logic::ManaType::Colorless))
         );
     }
 }

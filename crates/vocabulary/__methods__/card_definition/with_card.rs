@@ -1,15 +1,16 @@
+use crate::logic;
 use crate::terms;
 use std::collections::HashSet;
 
-pub fn with_card(definition: terms::CardDefinition, module: &'static str) -> terms::CardDefinition {
+pub fn with_card(definition: logic::CardDefinition, module: &'static str) -> logic::CardDefinition {
     let card = module.rsplit("::").next().map_or(module, |card| card);
     let mut definition = definition;
-    let stamped_text: Vec<terms::Ability> =
+    let stamped_text: Vec<logic::Ability> =
         definition.text.drain(..).map(|ability| ability.with_card(card)).collect();
     definition.text = stamped_text;
     let mut stamped = HashSet::new();
     for ability in &definition.text {
-        if let terms::Ability::Static(terms::StaticAbility::Continuous(continuous)) = ability
+        if let logic::Ability::Static(terms::StaticAbility::Continuous(continuous)) = ability
             && let terms::Modification::Rule(terms::RuleChange {
                 change: terms::Change::Restrict { restriction, .. },
                 ..
@@ -57,10 +58,10 @@ mod tests {
                 },
             )
             .abilities([
-                terms::Ability::from(
+                logic::Ability::from(
                     card_text::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
                 ),
-                terms::Ability::from(
+                logic::Ability::from(
                     card_text::all(creature())
                         .restriction::<events::Draw>(events::Draw::PLAYER, logic::Condition::True),
                 ),

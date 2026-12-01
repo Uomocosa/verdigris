@@ -16,8 +16,8 @@ use crate::terms;
 ///
 /// Multiple instances of shadow on the same creature are redundant.
 #[must_use]
-pub fn r702_28a_r702_28b_r702_28c_shadow() -> terms::Keyword {
-    terms::Keyword::from_plain(ID, abilities)
+pub fn r702_28a_r702_28b_r702_28c_shadow() -> logic::Keyword {
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.28/shadow");
@@ -26,7 +26,7 @@ pub const CANT_BE_BLOCKED_WITHOUT_SHADOW: logic::RestrictionId =
 pub const CANT_BLOCK_WITHOUT_SHADOW: logic::RestrictionId =
     logic::RestrictionId::rule("702.28b/attackers");
 
-fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
         terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::event::<events::DeclareBlocker>(),

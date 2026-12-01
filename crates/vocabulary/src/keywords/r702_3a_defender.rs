@@ -6,14 +6,14 @@ use crate::terms;
 ///
 /// Defender is a static ability.
 #[must_use]
-pub fn r702_3a_defender() -> terms::Keyword {
-    terms::Keyword::from_plain(ID, abilities)
+pub fn r702_3a_defender() -> logic::Keyword {
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.3/defender");
 pub const CANT_ATTACK: logic::RestrictionId = logic::RestrictionId::rule("702.3b/defender");
 
-fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![terms::Modification::Rule(terms::RuleChange {
         target: terms::Target::event::<events::Attack>(),
         change: terms::Change::Restrict {

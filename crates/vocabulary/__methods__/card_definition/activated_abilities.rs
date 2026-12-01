@@ -1,10 +1,11 @@
+use crate::logic;
 use crate::terms;
 
 pub fn activated_abilities(
-    definition: &terms::CardDefinition,
+    definition: &logic::CardDefinition,
 ) -> impl Iterator<Item = &terms::ActivatedAbility> {
     definition.text.iter().filter_map(|ability| match ability {
-        terms::Ability::Activated(activated) => Some(activated),
+        logic::Ability::Activated(activated) => Some(activated),
         _ => None,
     })
 }
@@ -23,7 +24,7 @@ mod tests {
     fn test_usage() {
         let ability = card_text::tap_add(logic::ManaType::Colorless);
         let definition =
-            cards::land("Reliquary Tower", []).abilities([terms::Ability::from(ability)]);
+            cards::land("Reliquary Tower", []).abilities([logic::Ability::from(ability)]);
         assert_eq!(
             activated_abilities(&definition).copied().collect::<Vec<_>>(),
             [ability]

@@ -4,9 +4,9 @@ use atomic_delegate_macros::atomic_delegates;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Condition {
-    Has(terms::ComponentRef),
+    Has(logic::ComponentRef),
     HasKeyword(terms::KeywordId),
-    PointsTo(terms::ComponentRef, terms::ArgRef),
+    PointsTo(logic::ComponentRef, terms::ArgRef),
     Is(terms::ArgRef),
     CardType(terms::CardType),
     Color(terms::Color),
@@ -104,7 +104,7 @@ mod tests {
         let tapped = card_text::has::<terms::Tapped>();
         assert_eq!(
             tapped,
-            logic::Condition::Has(terms::ComponentRef::of::<terms::Tapped>())
+            logic::Condition::Has(logic::ComponentRef::of::<terms::Tapped>())
         );
         let combined = tapped.clone() & Condition::True;
         assert_eq!(combined, Condition::All(vec![tapped, Condition::True]));

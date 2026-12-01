@@ -1,6 +1,7 @@
+use crate::logic;
 use crate::terms;
 
-pub fn has_mana_ability(definition: &terms::CardDefinition) -> bool {
+pub fn has_mana_ability(definition: &logic::CardDefinition) -> bool {
     definition.type_line.land_types().next().is_some()
         || definition
             .activated_abilities()
@@ -22,7 +23,7 @@ mod tests {
         let forest =
             cards::land("Forest", [logic::LandType::Forest]).supertype(terms::Supertype::Basic);
         assert!(has_mana_ability(&forest));
-        let tower = cards::land("Reliquary Tower", []).abilities([terms::Ability::from(
+        let tower = cards::land("Reliquary Tower", []).abilities([logic::Ability::from(
             card_text::tap_add(logic::ManaType::Colorless),
         )]);
         assert!(has_mana_ability(&tower));

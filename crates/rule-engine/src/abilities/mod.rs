@@ -1,9 +1,10 @@
 pub use vocabulary::card_text::{
     at, begin_the_game_with_it_on_the_battlefield, opening_hand_action, tap_add, when, whenever,
 };
+pub use vocabulary::logic::Ability;
 pub use vocabulary::terms::{
-    Ability, ActivatedAbility, ActivationCost, Continuous, DealsDamage, Replacement, StaticAbility,
-    Trigger, TriggerEvent, TriggeredAbility,
+    ActivatedAbility, ActivationCost, Continuous, DealsDamage, Replacement, StaticAbility, Trigger,
+    TriggerEvent, TriggeredAbility,
 };
 
 #[path = "__traits__/mod.rs"]

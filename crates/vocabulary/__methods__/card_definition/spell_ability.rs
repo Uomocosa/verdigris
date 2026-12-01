@@ -1,9 +1,8 @@
 use crate::logic;
-use crate::terms;
 
-pub fn spell_ability(definition: &terms::CardDefinition) -> Option<&logic::Effect> {
+pub fn spell_ability(definition: &logic::CardDefinition) -> Option<&logic::Effect> {
     definition.text.iter().find_map(|ability| match ability {
-        terms::Ability::Spell(effect) => Some(effect),
+        logic::Ability::Spell(effect) => Some(effect),
         _ => None,
     })
 }

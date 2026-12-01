@@ -11,8 +11,8 @@ pub enum Ability {
     Activated(terms::ActivatedAbility),
 }
 
-impl From<terms::Keyword> for Ability {
-    fn from(keyword: terms::Keyword) -> Self {
+impl From<logic::Keyword> for Ability {
+    fn from(keyword: logic::Keyword) -> Self {
         Self::Static(terms::StaticAbility::Keyword(keyword))
     }
 }
@@ -38,6 +38,7 @@ impl Ability {
 #[cfg(test)]
 mod tests {
     use crate::PLAYER;
+    use crate::logic;
     use crate::terms;
 
     use crate::card_text;
@@ -51,7 +52,7 @@ mod tests {
         let stamped =
             Ability::from(card_text::all(PLAYER).cant::<events::Draw>(events::Draw::PLAYER))
                 .with_card("test_card");
-        let terms::Ability::Static(terms::StaticAbility::Continuous(continuous)) = stamped else {
+        let logic::Ability::Static(terms::StaticAbility::Continuous(continuous)) = stamped else {
             panic!("with_card keeps a continuous ability");
         };
         let terms::Modification::Rule(terms::RuleChange {

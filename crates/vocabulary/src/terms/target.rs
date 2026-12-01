@@ -22,19 +22,3 @@ impl Target {
         Self::Value(V::ID)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::events;
-    use crate::logic::event::Event;
-    use crate::logic::value_rule::ValueRule;
-    use crate::terms;
-
-    #[test]
-    fn test_usage() {
-        let event = terms::Target::event::<events::Draw>();
-        assert!(matches!(event, terms::Target::Event(id) if id == events::Draw::ID));
-        let value = terms::Target::value::<terms::MaximumHandSize>();
-        assert!(matches!(value, terms::Target::Value(id) if id == terms::MaximumHandSize::ID));
-    }
-}

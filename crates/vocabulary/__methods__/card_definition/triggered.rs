@@ -1,10 +1,11 @@
+use crate::logic;
 use crate::terms;
 
 pub fn triggered(
-    mut definition: terms::CardDefinition,
+    mut definition: logic::CardDefinition,
     ability: terms::TriggeredAbility,
-) -> terms::CardDefinition {
-    definition.text.push(terms::Ability::Triggered(ability));
+) -> logic::CardDefinition {
+    definition.text.push(logic::Ability::Triggered(ability));
     definition
 }
 

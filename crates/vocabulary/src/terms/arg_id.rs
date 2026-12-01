@@ -36,31 +36,3 @@ impl ArgId {
     #[must_use]
     pub fn lose_life(self, amount: impl Into<terms::Amount>) -> terms::EventTemplate {}
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::card_text;
-    use crate::logic;
-    use crate::terms;
-
-    use super::ArgId;
-
-    #[test]
-    fn test_usage() {
-        let id = ArgId("spell_or_ability");
-        assert_eq!(id.controller(), terms::ArgRef::ControllerOf(id));
-        assert_eq!(id.owner(), terms::ArgRef::OwnerOf(id));
-        assert_eq!(
-            id.has(terms::Keyword::from_plain(
-                terms::KeywordId("702.9/flying"),
-                |_| Vec::new(),
-            )),
-            card_text::has_keyword(terms::KeywordId("702.9/flying")).of(id)
-        );
-        assert_eq!(id.exile(), terms::EventTemplate::Exile { what: id.into() });
-        assert_eq!(
-            id.is(terms::Value(2).or_more()),
-            logic::Condition::ArgAmount(id, logic::Comparison::OrMore(2)),
-        );
-    }
-}

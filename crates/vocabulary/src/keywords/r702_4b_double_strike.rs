@@ -14,13 +14,13 @@ use crate::{ASSIGNS_AGAIN, FIRST_COMBAT_DAMAGE_STEP};
 /// attackers and blockers that currently have double strike. After that step, the phase proceeds to
 /// the end of combat step.
 #[must_use]
-pub fn r702_4b_double_strike() -> terms::Keyword {
-    terms::Keyword::from_plain(ID, abilities)
+pub fn r702_4b_double_strike() -> logic::Keyword {
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.4/double-strike");
 
-fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
         terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::Definition(FIRST_COMBAT_DAMAGE_STEP),

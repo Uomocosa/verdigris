@@ -13,8 +13,9 @@ pub use beginning_of::BeginningOf;
 pub use priority::Priority;
 pub use turn_state::TurnState;
 pub use turn_view::TurnView;
+pub use vocabulary::logic::TurnOrder;
 pub use vocabulary::logic::{Phase, Step};
-pub use vocabulary::terms::{Turn, TurnOrder};
+pub use vocabulary::terms::Turn;
 
 mod beginning_of;
 mod priority;

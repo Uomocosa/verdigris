@@ -1,11 +1,10 @@
 use crate::logic;
-use crate::terms;
 
 pub fn spell(
-    mut definition: terms::CardDefinition,
+    mut definition: logic::CardDefinition,
     effect: logic::Effect,
-) -> terms::CardDefinition {
-    definition.text.push(terms::Ability::Spell(effect));
+) -> logic::CardDefinition {
+    definition.text.push(logic::Ability::Spell(effect));
     definition
 }
 

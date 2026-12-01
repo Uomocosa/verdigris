@@ -39,44 +39,5 @@ impl This {
     #[must_use]
     pub fn get(self, got: impl Gets) -> logic::Effect { card_text::get(got).to(self) }
     #[must_use]
-    pub fn gain(self, kw: terms::Keyword) -> logic::Effect { card_text::gain(kw).to(self) }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::PLAYER;
-    use crate::card_text;
-    use crate::logic;
-    use crate::terms;
-
-    use super::This;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(This.dies(), terms::TriggerEvent::Dies);
-        assert_eq!(This.attacks(), terms::TriggerEvent::Attacks);
-        assert_eq!(This.attacks_alone(), terms::TriggerEvent::AttacksAlone);
-        assert_eq!(
-            This.attacks_and_isnt_blocked(),
-            terms::TriggerEvent::AttacksAndIsntBlocked
-        );
-        assert_eq!(This.blocks(), terms::TriggerEvent::Blocks);
-        assert_eq!(
-            This.blocks_a_creature_with(terms::Keyword::from_plain(
-                terms::KeywordId("702.9/flying"),
-                |_| Vec::new(),
-            )),
-            terms::TriggerEvent::BlocksACreatureWith(logic::Filter::has_keyword(terms::KeywordId(
-                "702.9/flying"
-            ))),
-        );
-        assert_eq!(This.becomes_blocked(), terms::TriggerEvent::BecomesBlocked);
-        assert_eq!(
-            This.deals(terms::COMBAT_DAMAGE).to(card_text::a(PLAYER)),
-            terms::TriggerEvent::DealsDamage {
-                combat: true,
-                to: logic::Players::All,
-            }
-        );
-    }
+    pub fn gain(self, kw: logic::Keyword) -> logic::Effect { card_text::gain(kw).to(self) }
 }

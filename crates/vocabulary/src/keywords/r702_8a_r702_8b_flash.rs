@@ -1,4 +1,5 @@
 use crate::events;
+use crate::logic;
 use crate::terms;
 
 /// 702.8a
@@ -10,13 +11,13 @@ use crate::terms;
 ///
 /// Multiple instances of flash on the same object are redundant.
 #[must_use]
-pub fn r702_8a_r702_8b_flash() -> terms::Keyword {
-    terms::Keyword::from_plain(ID, abilities)
+pub fn r702_8a_r702_8b_flash() -> logic::Keyword {
+    logic::Keyword::from_plain(ID, abilities)
 }
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.8/flash");
 
-fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![terms::Modification::Rule(terms::RuleChange {
         target: terms::Target::Restriction(events::cast::TIMING),
         change: terms::Change::AsThough {

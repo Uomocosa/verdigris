@@ -1,9 +1,9 @@
 use crate::logic;
 use crate::terms;
 
-pub fn with_card(ability: terms::Ability, card: &'static str) -> terms::Ability {
+pub fn with_card(ability: logic::Ability, card: &'static str) -> logic::Ability {
     match ability {
-        terms::Ability::Static(terms::StaticAbility::Continuous(mut continuous)) => {
+        logic::Ability::Static(terms::StaticAbility::Continuous(mut continuous)) => {
             if let terms::Modification::Rule(terms::RuleChange {
                 change: terms::Change::Restrict { restriction, .. },
                 ..
@@ -12,7 +12,7 @@ pub fn with_card(ability: terms::Ability, card: &'static str) -> terms::Ability 
             {
                 restriction.id.card = card;
             }
-            terms::Ability::Static(terms::StaticAbility::Continuous(continuous))
+            logic::Ability::Static(terms::StaticAbility::Continuous(continuous))
         }
         other => other,
     }
@@ -34,10 +34,10 @@ mod tests {
     #[test]
     fn test_usage() {
         let ability = card_text::all(PLAYER).cant::<events::Draw>(events::Draw::PLAYER);
-        let stamped = with_card(terms::Ability::from(ability.clone()), "test_card");
+        let stamped = with_card(logic::Ability::from(ability.clone()), "test_card");
         assert_eq!(
             stamped,
-            terms::Ability::from(terms::Continuous {
+            logic::Ability::from(terms::Continuous {
                 filter: ability.filter,
                 modification: terms::Modification::Rule(terms::RuleChange {
                     target: terms::Target::event::<events::Draw>(),

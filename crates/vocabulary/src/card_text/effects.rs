@@ -102,7 +102,7 @@ pub const fn discard(count: u32) -> logic::Effect {
 }
 
 #[must_use]
-pub const fn gain(keyword: terms::Keyword) -> logic::Effect {
+pub const fn gain(keyword: logic::Keyword) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::GainKeyword(keyword),
         follow_ups: [None, None, None, None],
@@ -220,7 +220,7 @@ pub fn target(count: u32, filter: impl Into<logic::Filter>) -> logic::Target {
 }
 
 #[must_use]
-pub const fn creates(count: u32, definition: terms::TokenDefinition) -> logic::Effect {
+pub const fn creates(count: u32, definition: logic::TokenDefinition) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::CreateTokens { count, definition },
         follow_ups: [None, None, None, None],

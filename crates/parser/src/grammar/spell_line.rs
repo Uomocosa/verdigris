@@ -1,7 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 use vocabulary::logic;
-use vocabulary::terms;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::ascii::digit1;
@@ -82,7 +81,7 @@ impl SpellLine {
 
     pub(crate) fn create_rest(input: &mut &str) -> ModalResult<logic::Effect> {}
 
-    pub(crate) fn token_kind(input: &mut &str) -> ModalResult<terms::TokenDefinition> {}
+    pub(crate) fn token_kind(input: &mut &str) -> ModalResult<logic::TokenDefinition> {}
 
     pub(crate) fn number(input: &mut &str) -> ModalResult<u32> {}
 
