@@ -2,7 +2,6 @@ use crate::terms;
 use std::collections::HashSet;
 
 use crate::cards;
-use crate::effects;
 use crate::rules;
 
 pub fn with_card(definition: cards::CardDefinition, module: &'static str) -> cards::CardDefinition {
@@ -14,7 +13,7 @@ pub fn with_card(definition: cards::CardDefinition, module: &'static str) -> car
     let mut stamped = HashSet::new();
     for ability in &definition.text {
         if let terms::Ability::Static(terms::StaticAbility::Continuous(continuous)) = ability
-            && let effects::Modification::Rule(rules::RuleChange {
+            && let terms::Modification::Rule(rules::RuleChange {
                 change: rules::Change::Restrict { restriction, .. },
                 ..
             }) = &continuous.modification
@@ -33,12 +32,12 @@ pub fn with_card(definition: cards::CardDefinition, module: &'static str) -> car
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
     use crate::terms;
+
+    use crate::card_text;
 
     use crate::cards;
     use crate::creature;
-    use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::traits::event::Event;
@@ -72,7 +71,7 @@ mod tests {
         );
         let mut stamped = definition.continuous_abilities().filter_map(|continuous| {
             match &continuous.modification {
-                effects::Modification::Rule(rules::RuleChange {
+                terms::Modification::Rule(rules::RuleChange {
                     change: rules::Change::Restrict { restriction, .. },
                     ..
                 }) => Some(restriction.id),

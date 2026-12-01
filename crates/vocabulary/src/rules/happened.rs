@@ -15,16 +15,17 @@ impl Happened {
 
 #[cfg(test)]
 mod tests {
-    use crate::effects;
+    use crate::card_text;
+
     use crate::rules;
 
     #[test]
     fn test_usage() {
-        let happened = rules::happened(effects::creature().died());
-        assert_eq!(*happened, effects::creature().died());
+        let happened = rules::happened(card_text::creature().died());
+        assert_eq!(*happened, card_text::creature().died());
         assert_eq!(
             happened.this_turn(),
-            rules::Condition::Happened(effects::creature().died(), rules::Window::ThisTurn,)
+            rules::Condition::Happened(card_text::creature().died(), rules::Window::ThisTurn,)
         );
     }
 }

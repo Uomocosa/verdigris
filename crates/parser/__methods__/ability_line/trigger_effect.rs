@@ -1,11 +1,11 @@
-use vocabulary::effects;
+use vocabulary::logic;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::alt;
 
 use crate::grammar;
 
-pub fn trigger_effect(input: &mut &str) -> ModalResult<effects::Effect> {
+pub fn trigger_effect(input: &mut &str) -> ModalResult<logic::Effect> {
     alt((
         grammar::ability_line::AbilityLine::draw_phrase,
         grammar::ability_line::AbilityLine::gain_life_phrase,
@@ -15,7 +15,7 @@ pub fn trigger_effect(input: &mut &str) -> ModalResult<effects::Effect> {
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::effects;
+    use vocabulary::card_text;
 
     use super::trigger_effect;
 
@@ -26,7 +26,7 @@ mod tests {
         assert_eq!(parsed, vocabulary::YOU.gain_life(1));
         let mut input = "draw a card.";
         let parsed = trigger_effect(&mut input).expect("draw parses");
-        assert_eq!(parsed, effects::draw(1));
+        assert_eq!(parsed, card_text::draw(1));
     }
 
     #[test]

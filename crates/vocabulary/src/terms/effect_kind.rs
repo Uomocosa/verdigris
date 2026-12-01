@@ -1,8 +1,7 @@
 use crate::cards;
-use crate::effects;
 use crate::logic;
 use crate::rules;
-use crate::terms;
+use crate::terms::{CounterAmount, Keyword, TokenDefinition};
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum EffectKind {
@@ -13,12 +12,12 @@ pub enum EffectKind {
     Counter,
     CreateTokens {
         count: u32,
-        definition: effects::TokenDefinition,
+        definition: TokenDefinition,
     },
     Draw(u32),
     Mill(u32),
     LoseLife(u32),
-    Poison(terms::CounterAmount),
+    Poison(CounterAmount),
     GainLife(u32),
     SetLifeTotal(u32),
     Discard(u32),
@@ -28,36 +27,15 @@ pub enum EffectKind {
         toughness: i32,
     },
     DoublePower,
-    GainKeyword(terms::Keyword),
+    GainKeyword(Keyword),
     BecomeColor(Vec<cards::Color>),
     AdditionalPhase(logic::Phase),
     ExtraTurn,
     WinTheGame,
-    DestroyAll(effects::Filter),
+    DestroyAll(logic::Filter),
     Conditional {
         when: rules::Condition,
         then: Box<Self>,
         otherwise: Box<Self>,
     },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum Layered {
-    ModifyPT { power: i32, toughness: i32 },
-    GainKeyword(terms::Keyword),
-    LoseKeyword(terms::Keyword),
-    BecomeColor(Vec<cards::Color>),
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub enum Modification {
-    Characteristic(Layered),
-    Rule(rules::RuleChange),
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Duration {
-    UntilEndOfTurn,
-    UntilEndOfCombat,
-    WhileSourceOnBattlefield,
 }

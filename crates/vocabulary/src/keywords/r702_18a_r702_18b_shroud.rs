@@ -1,4 +1,3 @@
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::terms;
@@ -19,8 +18,8 @@ pub fn r702_18a_r702_18b_shroud() -> terms::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.18/shroud");
 pub const CANT_BE_TARGETED: rules::RestrictionId = rules::RestrictionId::rule("702.18a/shroud");
 
-fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
-    vec![effects::Modification::Rule(rules::RuleChange {
+fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+    vec![terms::Modification::Rule(rules::RuleChange {
         target: rules::Target::event::<events::BecomeTarget>(),
         change: rules::Change::Restrict {
             holder: events::BecomeTarget::TARGET.into(),
@@ -31,7 +30,8 @@ fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
 
 #[cfg(test)]
 mod tests {
-    use crate::effects;
+    use crate::terms;
+
     use crate::events;
     use crate::rules;
 
@@ -44,7 +44,7 @@ mod tests {
         );
         assert_eq!(
             super::abilities(&super::r702_18a_r702_18b_shroud()),
-            vec![effects::Modification::Rule(rules::RuleChange {
+            vec![terms::Modification::Rule(rules::RuleChange {
                 target: rules::Target::event::<events::BecomeTarget>(),
                 change: rules::Change::Restrict {
                     holder: events::BecomeTarget::TARGET.into(),

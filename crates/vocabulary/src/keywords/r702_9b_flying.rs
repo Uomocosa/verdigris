@@ -1,4 +1,3 @@
-use crate::effects;
 use crate::events;
 use crate::keywords;
 use crate::rules;
@@ -17,8 +16,8 @@ pub fn r702_9b_flying() -> terms::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.9/flying");
 pub const BLOCKERS: rules::RestrictionId = rules::RestrictionId::rule("702.9b/blockers");
 
-fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
-    vec![effects::Modification::Rule(rules::RuleChange {
+fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+    vec![terms::Modification::Rule(rules::RuleChange {
         target: rules::Target::event::<events::DeclareBlocker>(),
         change: rules::Change::Restrict {
             holder: events::DeclareBlocker::ATTACKER.into(),
@@ -33,7 +32,8 @@ fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
 
 #[cfg(test)]
 mod tests {
-    use crate::effects;
+    use crate::terms;
+
     use crate::events;
     use crate::keywords;
     use crate::rules;
@@ -47,7 +47,7 @@ mod tests {
         );
         assert_eq!(
             super::abilities(&super::r702_9b_flying()),
-            vec![effects::Modification::Rule(rules::RuleChange {
+            vec![terms::Modification::Rule(rules::RuleChange {
                 target: rules::Target::event::<events::DeclareBlocker>(),
                 change: rules::Change::Restrict {
                     holder: events::DeclareBlocker::ATTACKER.into(),

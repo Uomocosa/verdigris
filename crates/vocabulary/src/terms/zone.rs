@@ -1,7 +1,6 @@
 use crate::terms;
 use bevy::prelude::Component;
 
-use crate::effects;
 use crate::rules;
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -28,12 +27,13 @@ impl PartialEq<terms::SharedZone> for Zone {
 #[rustfmt::skip]
 impl Zone {
     #[must_use]
-    pub fn of(self, player: impl Into<rules::Players>) -> effects::ZoneRef { effects::ZoneRef::from(self).of(player.into()) }
+    pub fn of(self, player: impl Into<rules::Players>) -> terms::ZoneRef { terms::ZoneRef::from(self).of(player.into()) }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::effects;
+    use crate::terms;
+
     use crate::rules;
     use crate::terms::SharedZone;
     use crate::{BATTLEFIELD, STACK, YOU};
@@ -44,7 +44,7 @@ mod tests {
     fn test_usage() {
         assert_eq!(
             BATTLEFIELD.of(YOU),
-            effects::ZoneRef {
+            terms::ZoneRef {
                 zone: Zone::Battlefield,
                 of: rules::Players::You,
             }

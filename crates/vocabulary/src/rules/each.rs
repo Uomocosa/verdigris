@@ -1,7 +1,8 @@
+use crate::card_text;
+use crate::logic;
+use crate::logic::Gets;
 use derive_more::Deref;
 
-use crate::effects;
-use crate::effects::traits::gets::Gets;
 use crate::rules;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
@@ -10,28 +11,28 @@ pub struct Each(pub rules::Players);
 #[rustfmt::skip]
 impl Each {
     #[must_use]
-    pub fn draw(self, count: u32) -> effects::Effect { self.do_(effects::draw(count)) }
+    pub fn draw(self, count: u32) -> logic::Effect { self.do_(card_text::draw(count)) }
     #[must_use]
-    pub fn discard(self, count: u32) -> effects::Effect { self.do_(effects::discard(count)) }
+    pub fn discard(self, count: u32) -> logic::Effect { self.do_(card_text::discard(count)) }
     #[must_use]
-    pub fn gain_life(self, life: u32) -> effects::Effect { self.do_(effects::gain_life(life)) }
+    pub fn gain_life(self, life: u32) -> logic::Effect { self.do_(card_text::gain_life(life)) }
     #[must_use]
-    pub fn lose_life(self, life: u32) -> effects::Effect { self.do_(effects::lose_life(life)) }
+    pub fn lose_life(self, life: u32) -> logic::Effect { self.do_(card_text::lose_life(life)) }
     #[must_use]
-    pub fn mill(self, count: u32) -> effects::Effect { self.do_(effects::mill(count)) }
+    pub fn mill(self, count: u32) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]
-    pub fn win_the_game(self) -> effects::Effect { self.do_(effects::win_the_game()) }
+    pub fn win_the_game(self) -> logic::Effect { self.do_(card_text::win_the_game()) }
     #[must_use]
-    pub fn get(self, got: impl Gets) -> effects::Effect { self.do_(effects::get(got)) }
+    pub fn get(self, got: impl Gets) -> logic::Effect { self.do_(card_text::get(got)) }
 }
 
 impl Each {
     #[must_use]
-    pub fn do_(self, effect: effects::Effect) -> effects::Effect {
+    pub fn do_(self, effect: logic::Effect) -> logic::Effect {
         if effect.affected.is_some() {
             effect
         } else {
-            effects::Effect {
+            logic::Effect {
                 affected: Some(self.into()),
                 ..effect
             }
@@ -41,8 +42,10 @@ impl Each {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::terms;
+
     use crate::OPPONENT;
-    use crate::effects;
     use crate::rules;
 
     use super::Each;
@@ -50,19 +53,19 @@ mod tests {
     #[test]
     fn test_usage() {
         let effect = rules::each(OPPONENT).draw(1);
-        assert_eq!(effect.kind, effects::EffectKind::Draw(1));
+        assert_eq!(effect.kind, terms::EffectKind::Draw(1));
         assert_eq!(
             effect.affected,
             Some(rules::Subject::Each(rules::Players::Opponents))
         );
         assert_eq!(effect.target, None);
         let each = Each(rules::Players::All);
-        assert_eq!(each.discard(2).kind, effects::EffectKind::Discard(2));
-        assert_eq!(each.gain_life(1).kind, effects::EffectKind::GainLife(1));
-        assert_eq!(each.lose_life(2).kind, effects::EffectKind::LoseLife(2));
-        assert_eq!(each.mill(5).kind, effects::EffectKind::Mill(5));
-        assert_eq!(each.win_the_game().kind, effects::EffectKind::WinTheGame);
-        let chained = effects::draw(1) & effects::lose_life(1);
+        assert_eq!(each.discard(2).kind, terms::EffectKind::Discard(2));
+        assert_eq!(each.gain_life(1).kind, terms::EffectKind::GainLife(1));
+        assert_eq!(each.lose_life(2).kind, terms::EffectKind::LoseLife(2));
+        assert_eq!(each.mill(5).kind, terms::EffectKind::Mill(5));
+        assert_eq!(each.win_the_game().kind, terms::EffectKind::WinTheGame);
+        let chained = card_text::draw(1) & card_text::lose_life(1);
         let done = each.do_(chained);
         assert_eq!(
             done.affected,

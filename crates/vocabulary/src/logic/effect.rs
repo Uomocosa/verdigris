@@ -1,15 +1,16 @@
+use crate::logic;
+use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::effects;
 use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Effect {
-    pub kind: effects::EffectKind,
-    pub follow_ups: [Option<effects::EffectKind>; 4],
-    pub target: Option<effects::Target>,
+    pub kind: terms::EffectKind,
+    pub follow_ups: [Option<terms::EffectKind>; 4],
+    pub target: Option<logic::Target>,
     pub affected: Option<rules::Subject>,
-    pub duration: effects::Duration,
+    pub duration: terms::Duration,
 }
 
 impl std::ops::BitAnd for Effect {
@@ -69,14 +70,14 @@ impl std::ops::BitAnd for Effect {
 #[atomic_delegates]
 impl Effect {
     #[must_use]
-    pub fn to(self, target: impl Into<effects::Target>) -> Self {}
+    pub fn to(self, target: impl Into<logic::Target>) -> Self {}
 
     #[must_use]
     pub fn until_end_of_combat(self) -> Self {}
 }
 
 impl Effect {
-    pub(crate) fn assert_chain_has_room(follow_ups: &[Option<effects::EffectKind>; 4]) {
+    pub(crate) fn assert_chain_has_room(follow_ups: &[Option<terms::EffectKind>; 4]) {
         let is_full = matches!(follow_ups, [Some(_), Some(_), Some(_), Some(_)]);
         assert!(
             !is_full,
@@ -87,41 +88,40 @@ impl Effect {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::terms;
+
     use crate::POISON;
     use crate::THIS;
     use crate::any_target;
-    use crate::effects;
     use crate::rules;
 
     #[test]
     fn test_usage() {
-        let effect = THIS.deals(rules::damage(3)).to(effects::target(1, any_target()));
-        assert_eq!(effect.kind, effects::EffectKind::Damage(3));
-        assert_eq!(effect.target, Some(effects::target(1, any_target())));
-        let sequence = effects::draw(2) & effects::lose_life(2);
-        assert_eq!(sequence.kind, effects::EffectKind::Draw(2));
-        assert_eq!(
-            sequence.follow_ups[0],
-            Some(effects::EffectKind::LoseLife(2))
-        );
-        let longer = sequence & effects::get(3 * POISON);
+        let effect = THIS.deals(rules::damage(3)).to(card_text::target(1, any_target()));
+        assert_eq!(effect.kind, terms::EffectKind::Damage(3));
+        assert_eq!(effect.target, Some(card_text::target(1, any_target())));
+        let sequence = card_text::draw(2) & card_text::lose_life(2);
+        assert_eq!(sequence.kind, terms::EffectKind::Draw(2));
+        assert_eq!(sequence.follow_ups[0], Some(terms::EffectKind::LoseLife(2)));
+        let longer = sequence & card_text::get(3 * POISON);
         assert_eq!(
             longer.follow_ups[1],
-            Some(effects::EffectKind::Poison(3 * POISON))
+            Some(terms::EffectKind::Poison(3 * POISON))
         );
-        let full = longer & effects::gain_life(1) & effects::discard(1);
-        assert_eq!(full.follow_ups[2], Some(effects::EffectKind::GainLife(1)));
-        assert_eq!(full.follow_ups[3], Some(effects::EffectKind::Discard(1)));
+        let full = longer & card_text::gain_life(1) & card_text::discard(1);
+        assert_eq!(full.follow_ups[2], Some(terms::EffectKind::GainLife(1)));
+        assert_eq!(full.follow_ups[3], Some(terms::EffectKind::Discard(1)));
     }
 
     #[test]
     #[should_panic(expected = "an Effect chain holds at most 4 follow-up effects")]
     fn a_fifth_follow_up_overflows_the_chain() {
-        let _ = effects::draw(1)
-            & effects::lose_life(1)
-            & effects::gain_life(1)
-            & effects::mill(1)
-            & effects::discard(1)
-            & effects::get(1 * POISON);
+        let _ = card_text::draw(1)
+            & card_text::lose_life(1)
+            & card_text::gain_life(1)
+            & card_text::mill(1)
+            & card_text::discard(1)
+            & card_text::get(1 * POISON);
     }
 }

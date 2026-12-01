@@ -1,5 +1,5 @@
 use vocabulary::THIS;
-use vocabulary::effects;
+use vocabulary::card_text;
 use vocabulary::rules;
 use vocabulary::terms;
 use winnow::ModalResult;
@@ -9,7 +9,7 @@ use winnow::token::literal;
 
 pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> {
     alt((
-        literal("another creature enters").map(|_| vec![effects::another_creature().enters()]),
+        literal("another creature enters").map(|_| vec![card_text::another_creature().enters()]),
         literal("~ deals combat damage to a player")
             .map(|_| vec![THIS.deals(rules::COMBAT_DAMAGE).to(rules::a(rules::PLAYER))]),
         literal("~ dies").map(|_| vec![THIS.dies()]),
@@ -23,10 +23,11 @@ pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> 
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::card_text;
+
     use vocabulary::terms;
 
     use vocabulary::THIS;
-    use vocabulary::effects;
     use vocabulary::rules;
 
     use super::trigger_event;
@@ -43,8 +44,8 @@ mod tests {
             [THIS.deals(rules::COMBAT_DAMAGE).to(rules::a(rules::PLAYER))]
         );
         assert_eq!(
-            effects::another_creature().enters(),
-            terms::TriggerEvent::Enters(effects::another_creature())
+            card_text::another_creature().enters(),
+            terms::TriggerEvent::Enters(card_text::another_creature())
         );
     }
 

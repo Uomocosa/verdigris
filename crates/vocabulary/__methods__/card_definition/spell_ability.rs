@@ -1,8 +1,8 @@
 use crate::cards;
-use crate::effects;
+use crate::logic;
 use crate::terms;
 
-pub fn spell_ability(definition: &cards::CardDefinition) -> Option<&effects::Effect> {
+pub fn spell_ability(definition: &cards::CardDefinition) -> Option<&logic::Effect> {
     definition.text.iter().find_map(|ability| match ability {
         terms::Ability::Spell(effect) => Some(effect),
         _ => None,
@@ -11,9 +11,10 @@ pub fn spell_ability(definition: &cards::CardDefinition) -> Option<&effects::Eff
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::cards;
     use crate::creature;
-    use crate::effects;
 
     use super::spell_ability;
 
@@ -27,10 +28,10 @@ mod tests {
                 ..cards::Cost::default()
             },
         )
-        .spell(effects::destroy(effects::target(1, creature())));
+        .spell(card_text::destroy(card_text::target(1, creature())));
         assert_eq!(
             spell_ability(&definition),
-            Some(&effects::destroy(effects::target(1, creature())))
+            Some(&card_text::destroy(card_text::target(1, creature())))
         );
     }
 }

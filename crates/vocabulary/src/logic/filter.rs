@@ -180,40 +180,42 @@ impl Filter {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::logic;
+
     use crate::terms;
 
     use crate::cards;
-    use crate::effects;
     use crate::rules;
 
     #[test]
     fn test_usage() {
         let filter =
-            effects::Filter::permanent() & effects::Filter::card_type(cards::CardType::Creature);
+            logic::Filter::permanent() & logic::Filter::card_type(cards::CardType::Creature);
         assert_eq!(
             filter,
-            effects::Filter::permanent() & effects::Filter::card_type(cards::CardType::Creature)
+            logic::Filter::permanent() & logic::Filter::card_type(cards::CardType::Creature)
         );
         assert_eq!(
-            effects::Filter::from(rules::Players::You),
-            effects::Filter::player() & effects::Filter::controlled_by(rules::Players::You)
+            logic::Filter::from(rules::Players::You),
+            logic::Filter::player() & logic::Filter::controlled_by(rules::Players::You)
         );
-        assert_eq!(!effects::Filter::token(), !effects::Filter::token());
-        assert_eq!(effects::Filter::card(), effects::Filter::card());
-        assert_ne!(effects::Filter::card(), effects::Filter::token());
+        assert_eq!(!logic::Filter::token(), !logic::Filter::token());
+        assert_eq!(logic::Filter::card(), logic::Filter::card());
+        assert_ne!(logic::Filter::card(), logic::Filter::token());
         assert_eq!(
-            effects::Filter::permanent().attacks(),
-            terms::TriggerEvent::CreatureAttacks(effects::Filter::permanent())
-        );
-        assert_eq!(
-            effects::Filter::spell().cast(),
-            terms::TriggerEvent::CastSpell(effects::Filter::spell())
+            logic::Filter::permanent().attacks(),
+            terms::TriggerEvent::CreatureAttacks(logic::Filter::permanent())
         );
         assert_eq!(
-            effects::Filter::owned_by(rules::Players::You),
-            effects::Filter::owned_by(rules::Players::You)
+            logic::Filter::spell().cast(),
+            terms::TriggerEvent::CastSpell(logic::Filter::spell())
         );
-        let died = effects::creature().died();
+        assert_eq!(
+            logic::Filter::owned_by(rules::Players::You),
+            logic::Filter::owned_by(rules::Players::You)
+        );
+        let died = card_text::creature().died();
         let rules::EventPattern::Died { subject } = &died else {
             panic!("died builds a Died pattern");
         };

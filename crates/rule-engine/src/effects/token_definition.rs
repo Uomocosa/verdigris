@@ -1,4 +1,4 @@
-pub use vocabulary::effects::TokenDefinition;
+pub use vocabulary::terms::TokenDefinition;
 
 #[cfg(test)]
 mod tests {

@@ -1,4 +1,3 @@
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::terms;
@@ -16,8 +15,8 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.12/indestructible");
 pub const CANT_BE_DESTROYED: rules::RestrictionId =
     rules::RestrictionId::rule("702.12b/indestructible");
 
-fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
-    vec![effects::Modification::Rule(rules::RuleChange {
+fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+    vec![terms::Modification::Rule(rules::RuleChange {
         target: rules::Target::event::<events::Destroy>(),
         change: rules::Change::Restrict {
             holder: events::Destroy::PERMANENT.into(),

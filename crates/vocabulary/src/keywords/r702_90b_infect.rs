@@ -2,7 +2,6 @@ use crate::DAMAGE_MARKED;
 use crate::LOSES_LIFE;
 use crate::MINUS_ONE_MINUS_ONE;
 use crate::POISON;
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::terms;
@@ -30,9 +29,9 @@ pub fn r702_90b_infect() -> terms::Keyword {
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.90/infect");
 
-fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
     vec![
-        effects::Modification::Rule(rules::RuleChange {
+        terms::Modification::Rule(rules::RuleChange {
             target: rules::Target::Result(LOSES_LIFE),
             change: rules::Change::Instead {
                 holder: events::DealDamage::SOURCE.into(),
@@ -44,7 +43,7 @@ fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
                 }]),
             },
         }),
-        effects::Modification::Rule(rules::RuleChange {
+        terms::Modification::Rule(rules::RuleChange {
             target: rules::Target::Result(DAMAGE_MARKED),
             change: rules::Change::Instead {
                 holder: events::DealDamage::SOURCE.into(),

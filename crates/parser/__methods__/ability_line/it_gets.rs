@@ -1,6 +1,6 @@
 use vocabulary::THIS;
 use vocabulary::cards;
-use vocabulary::effects;
+use vocabulary::logic;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::cut_err;
@@ -8,7 +8,7 @@ use winnow::token::literal;
 
 use crate::grammar;
 
-pub fn it_gets(input: &mut &str) -> ModalResult<effects::Effect> {
+pub fn it_gets(input: &mut &str) -> ModalResult<logic::Effect> {
     literal("it gets ").parse_next(input)?;
     let power = cut_err(grammar::spell_line::SpellLine::signed).parse_next(input)?;
     cut_err(literal("/")).parse_next(input)?;

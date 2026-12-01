@@ -1,10 +1,10 @@
 use crate::cards;
-use crate::effects;
+use crate::logic;
 use crate::terms;
 
 pub fn spell(
     mut definition: cards::CardDefinition,
-    effect: effects::Effect,
+    effect: logic::Effect,
 ) -> cards::CardDefinition {
     definition.text.push(terms::Ability::Spell(effect));
     definition
@@ -12,9 +12,10 @@ pub fn spell(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::cards;
     use crate::creature;
-    use crate::effects;
 
     use super::spell;
 
@@ -28,10 +29,13 @@ mod tests {
                 ..cards::Cost::default()
             },
         );
-        let spell = spell(definition, effects::destroy(effects::target(1, creature())));
+        let spell = spell(
+            definition,
+            card_text::destroy(card_text::target(1, creature())),
+        );
         assert_eq!(
             spell.spell_ability(),
-            Some(&effects::destroy(effects::target(1, creature())))
+            Some(&card_text::destroy(card_text::target(1, creature())))
         );
     }
 }

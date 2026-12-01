@@ -1,11 +1,10 @@
-use crate::effects;
 use crate::terms;
 
 pub fn get_pt(all: &terms::All, power: i32, toughness: i32) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: effects::Modification::Characteristic(effects::Layered::ModifyPT {
+        modification: terms::Modification::Characteristic(terms::Layered::ModifyPT {
             power,
             toughness,
         }),
@@ -14,10 +13,11 @@ pub fn get_pt(all: &terms::All, power: i32, toughness: i32) -> terms::Continuous
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::card_text;
 
     use crate::creature;
-    use crate::effects;
 
     use super::get_pt;
 
@@ -27,7 +27,7 @@ mod tests {
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,
-            effects::Modification::Characteristic(effects::Layered::ModifyPT {
+            terms::Modification::Characteristic(terms::Layered::ModifyPT {
                 power: 1,
                 toughness: 1,
             })

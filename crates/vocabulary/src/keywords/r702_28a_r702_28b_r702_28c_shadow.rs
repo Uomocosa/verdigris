@@ -1,4 +1,3 @@
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::terms;
@@ -26,9 +25,9 @@ pub const CANT_BE_BLOCKED_WITHOUT_SHADOW: rules::RestrictionId =
 pub const CANT_BLOCK_WITHOUT_SHADOW: rules::RestrictionId =
     rules::RestrictionId::rule("702.28b/attackers");
 
-fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
     vec![
-        effects::Modification::Rule(rules::RuleChange {
+        terms::Modification::Rule(rules::RuleChange {
             target: rules::Target::event::<events::DeclareBlocker>(),
             change: rules::Change::Restrict {
                 holder: events::DeclareBlocker::ATTACKER.into(),
@@ -36,7 +35,7 @@ fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
                     .restriction(rules::has_keyword(ID).of(events::DeclareBlocker::BLOCKER)),
             },
         }),
-        effects::Modification::Rule(rules::RuleChange {
+        terms::Modification::Rule(rules::RuleChange {
             target: rules::Target::event::<events::DeclareBlocker>(),
             change: rules::Change::Restrict {
                 holder: events::DeclareBlocker::BLOCKER.into(),
@@ -49,7 +48,8 @@ fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
 
 #[cfg(test)]
 mod tests {
-    use crate::effects;
+    use crate::terms;
+
     use crate::events;
     use crate::rules;
 
@@ -63,7 +63,7 @@ mod tests {
         assert_eq!(
             super::abilities(&super::r702_28a_r702_28b_r702_28c_shadow()),
             vec![
-                effects::Modification::Rule(rules::RuleChange {
+                terms::Modification::Rule(rules::RuleChange {
                     target: rules::Target::event::<events::DeclareBlocker>(),
                     change: rules::Change::Restrict {
                         holder: events::DeclareBlocker::ATTACKER.into(),
@@ -72,7 +72,7 @@ mod tests {
                         ),
                     },
                 }),
-                effects::Modification::Rule(rules::RuleChange {
+                terms::Modification::Rule(rules::RuleChange {
                     target: rules::Target::event::<events::DeclareBlocker>(),
                     change: rules::Change::Restrict {
                         holder: events::DeclareBlocker::BLOCKER.into(),

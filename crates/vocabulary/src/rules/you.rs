@@ -1,5 +1,6 @@
-use crate::effects;
-use crate::effects::traits::gets::Gets;
+use crate::card_text;
+use crate::logic;
+use crate::logic::Gets;
 use crate::rules;
 use crate::terms;
 
@@ -9,15 +10,15 @@ pub struct You;
 #[rustfmt::skip]
 impl You {
     #[must_use]
-    pub fn draw(self, count: u32) -> effects::Effect { self.do_(effects::draw(count)) }
+    pub fn draw(self, count: u32) -> logic::Effect { self.do_(card_text::draw(count)) }
     #[must_use]
-    pub fn discard(self, count: u32) -> effects::Effect { self.do_(effects::discard(count)) }
+    pub fn discard(self, count: u32) -> logic::Effect { self.do_(card_text::discard(count)) }
     #[must_use]
-    pub fn gain_life(self, life: u32) -> effects::Effect { self.do_(effects::gain_life(life)) }
+    pub fn gain_life(self, life: u32) -> logic::Effect { self.do_(card_text::gain_life(life)) }
     #[must_use]
-    pub fn lose_life(self, life: u32) -> effects::Effect { self.do_(effects::lose_life(life)) }
+    pub fn lose_life(self, life: u32) -> logic::Effect { self.do_(card_text::lose_life(life)) }
     #[must_use]
-    pub fn mill(self, count: u32) -> effects::Effect { self.do_(effects::mill(count)) }
+    pub fn mill(self, count: u32) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]
     pub const fn win_the_game(self) -> rules::EventTemplate {
         rules::EventTemplate::WinGame { who: rules::YOU }
@@ -27,16 +28,16 @@ impl You {
         terms::TriggerEvent::GainLife(rules::Players::You)
     }
     #[must_use]
-    pub fn get(self, got: impl Gets) -> effects::Effect { self.do_(effects::get(got)) }
+    pub fn get(self, got: impl Gets) -> logic::Effect { self.do_(card_text::get(got)) }
 }
 
 impl You {
     #[must_use]
-    pub fn do_(self, effect: effects::Effect) -> effects::Effect {
+    pub fn do_(self, effect: logic::Effect) -> logic::Effect {
         if effect.affected.is_some() {
             effect
         } else {
-            effects::Effect {
+            logic::Effect {
                 affected: Some(self.into()),
                 ..effect
             }
@@ -46,9 +47,11 @@ impl You {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::terms;
+
     use crate::POISON;
     use crate::YOU;
-    use crate::effects;
     use crate::rules;
 
     use super::You;
@@ -56,13 +59,13 @@ mod tests {
     #[test]
     fn test_usage() {
         let effect = YOU.draw(2);
-        assert_eq!(effect.kind, effects::EffectKind::Draw(2));
+        assert_eq!(effect.kind, terms::EffectKind::Draw(2));
         assert_eq!(effect.affected, Some(rules::Subject::One(rules::YOU)));
         assert_eq!(effect.target, None);
-        assert_eq!(You.discard(2).kind, effects::EffectKind::Discard(2));
-        assert_eq!(You.gain_life(1).kind, effects::EffectKind::GainLife(1));
-        assert_eq!(You.lose_life(2).kind, effects::EffectKind::LoseLife(2));
-        assert_eq!(You.mill(5).kind, effects::EffectKind::Mill(5));
+        assert_eq!(You.discard(2).kind, terms::EffectKind::Discard(2));
+        assert_eq!(You.gain_life(1).kind, terms::EffectKind::GainLife(1));
+        assert_eq!(You.lose_life(2).kind, terms::EffectKind::LoseLife(2));
+        assert_eq!(You.mill(5).kind, terms::EffectKind::Mill(5));
         assert_eq!(
             You.gains_life(),
             crate::terms::TriggerEvent::GainLife(rules::Players::You)
@@ -73,9 +76,9 @@ mod tests {
         );
         assert_eq!(
             YOU.get(3 * POISON).kind,
-            effects::EffectKind::Poison(3 * POISON)
+            terms::EffectKind::Poison(3 * POISON)
         );
-        let chained = effects::draw(1) & effects::lose_life(1);
+        let chained = card_text::draw(1) & card_text::lose_life(1);
         let done = YOU.do_(chained);
         assert_eq!(done.affected, Some(rules::Subject::One(rules::YOU)));
         let kept = YOU.do_(YOU.draw(1));

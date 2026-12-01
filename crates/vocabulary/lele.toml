@@ -75,7 +75,7 @@ path = "src/keywords"
 reason = "Every keyword file starts with a doc comment quoting the Comprehensive Rules text it implements; that quotation is the keyword's specification next to its builder, and VRDG003 enforces the stricter verdigris version (the quoted text checked word-for-word against the rule text), outside the single constants.rs comment exception."
 replaced_by = "rule_doc_text"
 [[rules.lint.no_comments.exempt]]
-path = "src/effects/__basic__/filter_builders.rs"
+path = "src/card_text/filters.rs"
 reason = "F2 user decision: each vocabulary fn keeps the CR citation its constants.rs const had (109.2, 115.5/115.2, 105.1/202.2); the citations moved with the vocabulary from constants.rs, where doc comments are allowed, to the builders file."
 
 # LELECORE017 · A `__methods__/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…

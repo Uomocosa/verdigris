@@ -1,11 +1,10 @@
-use crate::effects;
 use crate::rules;
 use crate::terms;
 
 pub fn with_card(ability: terms::Ability, card: &'static str) -> terms::Ability {
     match ability {
         terms::Ability::Static(terms::StaticAbility::Continuous(mut continuous)) => {
-            if let effects::Modification::Rule(rules::RuleChange {
+            if let terms::Modification::Rule(rules::RuleChange {
                 change: rules::Change::Restrict { restriction, .. },
                 ..
             }) = &mut continuous.modification
@@ -21,10 +20,10 @@ pub fn with_card(ability: terms::Ability, card: &'static str) -> terms::Ability 
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
     use crate::terms;
 
-    use crate::effects;
+    use crate::card_text;
+
     use crate::events;
     use crate::rules;
     use crate::rules::PLAYER;
@@ -40,7 +39,7 @@ mod tests {
             stamped,
             terms::Ability::from(terms::Continuous {
                 filter: ability.filter,
-                modification: effects::Modification::Rule(rules::RuleChange {
+                modification: terms::Modification::Rule(rules::RuleChange {
                     target: rules::Target::event::<events::Draw>(),
                     change: rules::Change::Restrict {
                         holder: events::Draw::PLAYER.into(),

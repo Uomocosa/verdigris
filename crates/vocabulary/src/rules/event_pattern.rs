@@ -1,4 +1,4 @@
-use crate::effects;
+use crate::logic;
 use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -7,7 +7,7 @@ pub enum EventPattern {
         caster: rules::Players,
     },
     Died {
-        subject: Box<effects::Filter>,
+        subject: Box<logic::Filter>,
     },
     Count {
         of: Box<Self>,
@@ -41,7 +41,8 @@ impl EventPattern {
 
 #[cfg(test)]
 mod tests {
-    use crate::effects;
+    use crate::card_text;
+
     use crate::rules;
 
     use super::EventPattern;
@@ -58,7 +59,7 @@ mod tests {
                 comparison: rules::Comparison::OrMore(2),
             }
         );
-        let died = effects::creature().died();
+        let died = card_text::creature().died();
         let EventPattern::Died { subject } = &died else {
             panic!("died builds a Died pattern");
         };

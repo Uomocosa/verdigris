@@ -1,5 +1,4 @@
 use crate::FIRST_COMBAT_DAMAGE_STEP;
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::terms;
@@ -21,8 +20,8 @@ pub fn r702_7b_first_strike() -> terms::Keyword {
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.7/first-strike");
 
-fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
-    vec![effects::Modification::Rule(rules::RuleChange {
+fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+    vec![terms::Modification::Rule(rules::RuleChange {
         target: rules::Target::Definition(FIRST_COMBAT_DAMAGE_STEP),
         change: rules::Change::Allow {
             holder: events::JoinCombatDamageStep::CREATURE.into(),

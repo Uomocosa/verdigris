@@ -1,34 +1,34 @@
 use crate::card_text;
 use crate::creature;
-use crate::effects;
+use crate::logic;
 use crate::rules;
 use crate::terms;
 
 #[must_use]
-pub fn all(filter: impl Into<effects::Filter>) -> terms::All {
+pub fn all(filter: impl Into<logic::Filter>) -> terms::All {
     terms::All(filter.into())
 }
 
 #[must_use]
 pub fn you() -> terms::All {
-    card_text::all(effects::Filter::player() & effects::Filter::controlled_by(rules::Players::You))
+    card_text::all(logic::Filter::player() & logic::Filter::controlled_by(rules::Players::You))
 }
 
 #[must_use]
 pub fn each_opponent() -> terms::All {
     card_text::all(
-        effects::Filter::player() & effects::Filter::controlled_by(rules::Players::Opponents),
+        logic::Filter::player() & logic::Filter::controlled_by(rules::Players::Opponents),
     )
 }
 
 #[must_use]
 pub fn this() -> terms::All {
-    card_text::all(creature() & effects::Filter::source())
+    card_text::all(creature() & logic::Filter::source())
 }
 
 #[must_use]
 pub fn enchanted() -> terms::All {
-    card_text::all(creature() & effects::Filter::enchanted())
+    card_text::all(creature() & logic::Filter::enchanted())
 }
 
 #[must_use]
@@ -42,7 +42,7 @@ pub const fn enters_with(amount: terms::CounterAmount) -> terms::Replacement {
 }
 
 #[must_use]
-pub fn if_a(filter: impl Into<effects::Filter>) -> terms::If {
+pub fn if_a(filter: impl Into<logic::Filter>) -> terms::If {
     terms::If(all(filter.into()))
 }
 
@@ -53,7 +53,7 @@ pub fn if_you() -> terms::If {
 
 #[must_use]
 pub fn if_a_player() -> terms::If {
-    terms::If(all(effects::Filter::player()))
+    terms::If(all(logic::Filter::player()))
 }
 
 #[must_use]

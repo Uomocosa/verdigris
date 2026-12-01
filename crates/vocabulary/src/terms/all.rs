@@ -1,12 +1,12 @@
+use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 
-use crate::effects;
 use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deref)]
-pub struct All(pub effects::Filter);
+pub struct All(pub logic::Filter);
 
 #[atomic_delegates]
 impl All {
@@ -105,16 +105,17 @@ impl All {
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::terms;
+
     use crate::card_text;
 
     use crate::cards;
-    use crate::effects;
     use crate::rules;
-    use crate::terms;
 
     #[test]
     fn test_usage() {
-        let filter = effects::Filter::card_type(cards::CardType::Creature);
+        let filter = logic::Filter::card_type(cards::CardType::Creature);
         let keyword = terms::Keyword::from_plain(terms::KeywordId("test/stub"), |_| Vec::new());
         let builder = card_text::all(filter.clone());
         assert_eq!(*builder, filter);
@@ -122,7 +123,7 @@ mod tests {
         assert_eq!(ability.filter, filter);
         assert_eq!(
             ability.modification,
-            effects::Modification::Characteristic(effects::Layered::GainKeyword(keyword))
+            terms::Modification::Characteristic(terms::Layered::GainKeyword(keyword))
         );
         let conditional = card_text::all(filter)
             .gain(terms::Keyword::from_plain(

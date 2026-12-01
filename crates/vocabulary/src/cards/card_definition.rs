@@ -1,10 +1,10 @@
 use crate::card_text;
+use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Component;
 
 use crate::cards;
-use crate::effects;
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct CardDefinition {
@@ -53,7 +53,7 @@ impl CardDefinition {
     pub fn abilities<const N: usize>(self, list: [terms::Ability; N]) -> Self {}
 
     #[must_use]
-    pub fn spell(self, effect: effects::Effect) -> Self {}
+    pub fn spell(self, effect: logic::Effect) -> Self {}
 
     #[must_use]
     pub fn triggered(self, ability: terms::TriggeredAbility) -> Self {}
@@ -62,7 +62,7 @@ impl CardDefinition {
     pub fn colors(&self) -> Vec<cards::Color> {}
 
     #[must_use]
-    pub fn spell_ability(&self) -> Option<&effects::Effect> {}
+    pub fn spell_ability(&self) -> Option<&logic::Effect> {}
 
     pub fn triggered_abilities(&self) -> impl Iterator<Item = &terms::TriggeredAbility> {}
 
@@ -85,7 +85,7 @@ impl CardDefinition {
     pub fn with_card(self, module: &'static str) -> Self {}
 
     #[must_use]
-    pub fn enchant(&self) -> Option<effects::Filter> {}
+    pub fn enchant(&self) -> Option<logic::Filter> {}
 }
 
 #[rustfmt::skip]
@@ -94,13 +94,13 @@ impl CardDefinition {
     pub fn has_keyword(&self, keyword: &terms::Keyword) -> bool { self.keywords().any(|candidate| candidate == *keyword) }
 
     #[must_use]
-    pub fn at(self, trigger: impl Into<terms::Trigger>, effect: effects::Effect) -> Self { self.whenever(trigger, effect) }
+    pub fn at(self, trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> Self { self.whenever(trigger, effect) }
 
     #[must_use]
-    pub fn when(self, trigger: impl Into<terms::Trigger>, effect: effects::Effect) -> Self { self.whenever(trigger, effect) }
+    pub fn when(self, trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> Self { self.whenever(trigger, effect) }
 
     #[must_use]
-    pub fn whenever(self, trigger: impl Into<terms::Trigger>, effect: effects::Effect) -> Self { self.triggered(card_text::whenever(trigger, effect)) }
+    pub fn whenever(self, trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> Self { self.triggered(card_text::whenever(trigger, effect)) }
 }
 
 impl CardDefinition {
@@ -136,7 +136,6 @@ mod tests {
 
     use crate::cards;
     use crate::creature;
-    use crate::effects;
     use crate::events;
 
     #[test]
@@ -171,10 +170,10 @@ mod tests {
         .keyword(indestructible.clone());
         assert_eq!(myr.keywords().collect::<Vec<_>>(), vec![indestructible]);
         let spell = cards::instant("Murder", cards::Cost::default())
-            .spell(effects::destroy(effects::target(1, creature())));
+            .spell(card_text::destroy(card_text::target(1, creature())));
         assert_eq!(
             spell.spell_ability(),
-            Some(&effects::destroy(effects::target(1, creature())))
+            Some(&card_text::destroy(card_text::target(1, creature())))
         );
     }
 
@@ -207,7 +206,7 @@ mod tests {
         assert_eq!(continuous.len(), 1);
         assert_eq!(
             continuous[0].modification,
-            effects::Modification::Characteristic(effects::Layered::GainKeyword(vigilant))
+            terms::Modification::Characteristic(terms::Layered::GainKeyword(vigilant))
         );
     }
 

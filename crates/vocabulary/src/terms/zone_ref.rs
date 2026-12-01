@@ -22,20 +22,21 @@ impl ZoneRef {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::HAND;
     use crate::YOU;
-    use crate::effects;
     use crate::rules;
 
     #[test]
     fn test_usage() {
-        let hand = effects::ZoneRef {
+        let hand = terms::ZoneRef {
             zone: HAND,
             of: rules::Players::All,
         };
         assert_eq!(
             hand.of(YOU),
-            effects::ZoneRef {
+            terms::ZoneRef {
                 zone: HAND,
                 of: rules::Players::You,
             }

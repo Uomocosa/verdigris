@@ -1,4 +1,3 @@
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::rules::traits::event::Event;
@@ -8,7 +7,7 @@ pub fn cant_win_the_game(all: &terms::All) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: effects::Modification::Rule(rules::RuleChange {
+        modification: terms::Modification::Rule(rules::RuleChange {
             target: rules::Target::event::<events::WinGame>(),
             change: rules::Change::Restrict {
                 holder: events::WinGame::PLAYER.into(),
@@ -25,9 +24,11 @@ pub fn cant_win_the_game(all: &terms::All) -> terms::Continuous {
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::terms;
+
     use crate::card_text;
 
-    use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::PLAYER;
@@ -40,11 +41,11 @@ mod tests {
         let ability = cant_win_the_game(&card_text::all(PLAYER));
         assert_eq!(
             ability.filter,
-            effects::Filter::player() & effects::Filter::controlled_by(PLAYER)
+            logic::Filter::player() & logic::Filter::controlled_by(PLAYER)
         );
         assert_eq!(
             ability.modification,
-            effects::Modification::Rule(rules::RuleChange {
+            terms::Modification::Rule(rules::RuleChange {
                 target: rules::Target::event::<events::WinGame>(),
                 change: rules::Change::Restrict {
                     holder: events::WinGame::PLAYER.into(),

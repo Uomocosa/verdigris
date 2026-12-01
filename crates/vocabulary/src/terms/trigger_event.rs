@@ -2,21 +2,20 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::effects;
 use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TriggerEvent {
-    CastSpell(effects::Filter),
-    Enters(effects::Filter),
+    CastSpell(logic::Filter),
+    Enters(logic::Filter),
     BeginningOfStep(logic::Step, rules::Players),
     BeginningOfNextCleanup,
     Attacks,
     AttacksAlone,
     AttacksAndIsntBlocked,
-    CreatureAttacks(effects::Filter),
+    CreatureAttacks(logic::Filter),
     Blocks,
-    BlocksACreatureWith(effects::Filter),
+    BlocksACreatureWith(logic::Filter),
     BecomesBlocked,
     GainLife(rules::Players),
     DealsDamage { combat: bool, to: rules::Players },
@@ -38,11 +37,12 @@ impl TriggerEvent {
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+
     use crate::terms;
 
     use crate::UPKEEP;
     use crate::YOU;
-    use crate::effects;
     use crate::rules;
     use crate::rules::PLAYER;
 
@@ -73,16 +73,16 @@ mod tests {
             }
         );
         assert_eq!(
-            effects::creature().attacks(),
-            terms::TriggerEvent::CreatureAttacks(effects::creature())
+            card_text::creature().attacks(),
+            terms::TriggerEvent::CreatureAttacks(card_text::creature())
         );
         assert_eq!(
             crate::THIS.attacks_and_isnt_blocked(),
             terms::TriggerEvent::AttacksAndIsntBlocked
         );
         assert_eq!(
-            effects::creature_spell().cast(),
-            terms::TriggerEvent::CastSpell(effects::creature_spell())
+            card_text::creature_spell().cast(),
+            terms::TriggerEvent::CastSpell(card_text::creature_spell())
         );
     }
 }

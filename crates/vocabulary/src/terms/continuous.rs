@@ -1,12 +1,13 @@
+use crate::logic;
+use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::effects;
 use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Continuous {
-    pub filter: effects::Filter,
-    pub modification: effects::Modification,
+    pub filter: logic::Filter,
+    pub modification: terms::Modification,
     pub as_long_as: Option<rules::Condition>,
 }
 
@@ -18,17 +19,18 @@ impl Continuous {
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+
     use crate::card_text;
     use crate::terms;
 
     use crate::YOU;
     use crate::cards;
-    use crate::effects;
     use crate::rules;
 
     #[test]
     fn test_usage() {
-        let filter = effects::Filter::card_type(cards::CardType::Creature);
+        let filter = logic::Filter::card_type(cards::CardType::Creature);
         let vigilant =
             terms::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
         let ability = card_text::all(filter.clone())

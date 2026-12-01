@@ -1,21 +1,20 @@
-use crate::effects;
 use crate::terms;
 
 pub fn gain(all: &terms::All, keyword: terms::Keyword) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: effects::Modification::Characteristic(effects::Layered::GainKeyword(keyword)),
+        modification: terms::Modification::Characteristic(terms::Layered::GainKeyword(keyword)),
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::card_text;
 
     use crate::creature;
-    use crate::effects;
-    use crate::terms;
 
     use super::gain;
 
@@ -27,7 +26,7 @@ mod tests {
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,
-            effects::Modification::Characteristic(effects::Layered::GainKeyword(keyword))
+            terms::Modification::Characteristic(terms::Layered::GainKeyword(keyword))
         );
     }
 }

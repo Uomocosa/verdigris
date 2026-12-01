@@ -1,9 +1,9 @@
-use crate::effects;
 use crate::keywords;
+use crate::logic;
 use crate::terms;
 
 #[must_use]
-pub fn enchant(filter: effects::Filter) -> terms::Keyword {
+pub fn enchant(filter: logic::Filter) -> terms::Keyword {
     keywords::enchant::r702_5a_enchant(filter)
 }
 

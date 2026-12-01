@@ -1,13 +1,13 @@
 use crate::cards;
-use crate::effects;
 use crate::events;
+use crate::logic;
 use crate::rules;
 use crate::terms;
 
 #[must_use]
 pub fn whenever(
     trigger: impl Into<terms::Trigger>,
-    effect: effects::Effect,
+    effect: logic::Effect,
 ) -> terms::TriggeredAbility {
     let trigger = trigger.into();
     terms::TriggeredAbility {
@@ -18,15 +18,12 @@ pub fn whenever(
 }
 
 #[must_use]
-pub fn at(trigger: impl Into<terms::Trigger>, effect: effects::Effect) -> terms::TriggeredAbility {
+pub fn at(trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> terms::TriggeredAbility {
     whenever(trigger, effect)
 }
 
 #[must_use]
-pub fn when(
-    trigger: impl Into<terms::Trigger>,
-    effect: effects::Effect,
-) -> terms::TriggeredAbility {
+pub fn when(trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> terms::TriggeredAbility {
     whenever(trigger, effect)
 }
 

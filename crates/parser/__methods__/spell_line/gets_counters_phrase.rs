@@ -1,5 +1,6 @@
 use vocabulary::POISON;
-use vocabulary::effects;
+use vocabulary::card_text;
+use vocabulary::logic;
 use vocabulary::terms;
 use winnow::ModalResult;
 use winnow::Parser;
@@ -7,11 +8,11 @@ use winnow::token::literal;
 
 use crate::grammar;
 
-pub fn gets_counters_phrase(input: &mut &str) -> ModalResult<effects::Effect> {
+pub fn gets_counters_phrase(input: &mut &str) -> ModalResult<logic::Effect> {
     literal("gets ").parse_next(input)?;
     let count = grammar::spell_line::SpellLine::number.parse_next(input)?;
     literal(" poison counters").parse_next(input)?;
-    Ok(effects::get(terms::CounterAmount {
+    Ok(card_text::get(terms::CounterAmount {
         count,
         kind: POISON,
     }))
@@ -19,8 +20,9 @@ pub fn gets_counters_phrase(input: &mut &str) -> ModalResult<effects::Effect> {
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::card_text;
+
     use vocabulary::POISON;
-    use vocabulary::effects;
     use vocabulary::terms;
 
     use super::gets_counters_phrase;
@@ -31,7 +33,7 @@ mod tests {
         let parsed = gets_counters_phrase(&mut input).expect("caress tail parses");
         assert_eq!(
             parsed,
-            effects::get(terms::CounterAmount {
+            card_text::get(terms::CounterAmount {
                 count: 3,
                 kind: POISON,
             })

@@ -1,4 +1,3 @@
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::terms;
@@ -15,8 +14,8 @@ pub fn r702_2c_deathtouch() -> terms::Keyword {
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.2/deathtouch");
 
-fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
-    vec![effects::Modification::Rule(rules::RuleChange {
+fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+    vec![terms::Modification::Rule(rules::RuleChange {
         target: rules::Target::Definition(rules::LETHAL_DAMAGE),
         change: rules::Change::Allow {
             holder: events::AssignCombatDamage::SOURCE.into(),

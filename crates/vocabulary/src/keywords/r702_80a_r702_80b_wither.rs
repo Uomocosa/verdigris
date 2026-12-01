@@ -1,6 +1,5 @@
 use crate::DAMAGE_MARKED;
 use crate::MINUS_ONE_MINUS_ONE;
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::terms;
@@ -29,8 +28,8 @@ pub fn r702_80a_r702_80b_wither() -> terms::Keyword {
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.80/wither");
 
-fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
-    vec![effects::Modification::Rule(rules::RuleChange {
+fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
+    vec![terms::Modification::Rule(rules::RuleChange {
         target: rules::Target::Result(DAMAGE_MARKED),
         change: rules::Change::Instead {
             holder: events::DealDamage::SOURCE.into(),

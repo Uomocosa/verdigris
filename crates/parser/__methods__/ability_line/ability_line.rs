@@ -38,7 +38,6 @@ mod tests {
     use vocabulary::card_text;
 
     use vocabulary::THIS;
-    use vocabulary::effects;
 
     use super::ability_line;
 
@@ -46,7 +45,7 @@ mod tests {
     fn test_usage() {
         let mut input = "When ~ dies, draw a card.";
         let parsed = ability_line(&mut input).expect("spore crawler parses");
-        assert_eq!(parsed, [card_text::when(THIS.dies(), effects::draw(1))]);
+        assert_eq!(parsed, [card_text::when(THIS.dies(), card_text::draw(1))]);
     }
 
     #[test]
@@ -56,7 +55,7 @@ mod tests {
         assert_eq!(
             parsed,
             [card_text::whenever(
-                effects::another_creature().enters(),
+                card_text::another_creature().enters(),
                 vocabulary::YOU.gain_life(1)
             )]
         );

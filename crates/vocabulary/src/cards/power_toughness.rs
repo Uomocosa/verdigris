@@ -1,7 +1,6 @@
+use crate::logic::Gets;
+use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
-
-use crate::effects;
-use crate::effects::traits::gets::Gets;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct PowerToughness {
@@ -11,7 +10,7 @@ pub struct PowerToughness {
 
 impl Gets for PowerToughness {
     #[atomic_delegate(PowerToughness, Gets)]
-    fn kind(self) -> effects::EffectKind {}
+    fn kind(self) -> terms::EffectKind {}
 }
 
 #[cfg(test)]

@@ -1,4 +1,3 @@
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::terms;
@@ -7,7 +6,7 @@ pub fn play_lands_from(all: &terms::All, zone: terms::Zone) -> terms::Continuous
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: effects::Modification::Rule(rules::RuleChange {
+        modification: terms::Modification::Rule(rules::RuleChange {
             target: rules::Target::Restriction(events::play::FROM_HAND),
             change: rules::Change::Allow {
                 holder: events::Play::PLAYER.into(),
@@ -19,10 +18,12 @@ pub fn play_lands_from(all: &terms::All, zone: terms::Zone) -> terms::Continuous
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::terms;
+
     use crate::card_text;
 
     use crate::GRAVEYARD;
-    use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::PLAYER;
@@ -34,11 +35,11 @@ mod tests {
         let ability = play_lands_from(&card_text::all(PLAYER), GRAVEYARD);
         assert_eq!(
             ability.filter,
-            effects::Filter::player() & effects::Filter::controlled_by(PLAYER)
+            logic::Filter::player() & logic::Filter::controlled_by(PLAYER)
         );
         assert_eq!(
             ability.modification,
-            effects::Modification::Rule(rules::RuleChange {
+            terms::Modification::Rule(rules::RuleChange {
                 target: rules::Target::Restriction(events::play::FROM_HAND),
                 change: rules::Change::Allow {
                     holder: events::Play::PLAYER.into(),

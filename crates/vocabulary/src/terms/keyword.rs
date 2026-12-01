@@ -1,23 +1,22 @@
+use crate::terms;
 use std::sync::Arc;
 
 use atomic_delegate_macros::atomic_delegate;
 
-use crate::effects;
 use crate::logic::keyword_params::KeywordParams;
-use crate::terms;
 
 #[derive(Clone)]
 pub struct Keyword {
     pub id: terms::KeywordId,
     pub(crate) params: Arc<dyn KeywordParams>,
-    pub(crate) abilities: fn(&Self) -> Vec<effects::Modification>,
+    pub(crate) abilities: fn(&Self) -> Vec<terms::Modification>,
 }
 
 impl Keyword {
     #[must_use]
     pub fn from_plain(
         id: terms::KeywordId,
-        abilities: fn(&Self) -> Vec<effects::Modification>,
+        abilities: fn(&Self) -> Vec<terms::Modification>,
     ) -> Self {
         Self {
             id,
@@ -30,7 +29,7 @@ impl Keyword {
     pub fn from_params<P>(
         id: terms::KeywordId,
         params: P,
-        abilities: fn(&Self) -> Vec<effects::Modification>,
+        abilities: fn(&Self) -> Vec<terms::Modification>,
     ) -> Self
     where
         P: KeywordParams + Clone,
@@ -65,7 +64,7 @@ impl std::fmt::Debug for Keyword {
 #[rustfmt::skip]
 impl Keyword {
     #[must_use]
-    pub fn abilities(&self) -> Vec<effects::Modification> { (self.abilities)(self) }
+    pub fn abilities(&self) -> Vec<terms::Modification> { (self.abilities)(self) }
 
     #[must_use]
     pub fn params<P: 'static>(&self) -> Option<&P> { self.params.as_any().downcast_ref::<P>() }

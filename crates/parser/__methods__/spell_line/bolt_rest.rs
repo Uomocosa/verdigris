@@ -1,4 +1,5 @@
-use vocabulary::effects;
+use vocabulary::card_text;
+use vocabulary::logic;
 use vocabulary::rules;
 use winnow::ModalResult;
 use winnow::Parser;
@@ -6,18 +7,19 @@ use winnow::token::literal;
 
 use crate::grammar;
 
-pub fn bolt_rest(input: &mut &str) -> ModalResult<effects::Effect> {
+pub fn bolt_rest(input: &mut &str) -> ModalResult<logic::Effect> {
     literal(" deals ").parse_next(input)?;
     let amount = grammar::spell_line::SpellLine::number.parse_next(input)?;
     literal(" damage to ").parse_next(input)?;
     let filter = grammar::spell_line::SpellLine::spell_filter.parse_next(input)?;
     literal(".").parse_next(input)?;
-    Ok(rules::This.deals(rules::damage(amount)).to(effects::target(1, filter)))
+    Ok(rules::This.deals(rules::damage(amount)).to(card_text::target(1, filter)))
 }
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::effects;
+    use vocabulary::card_text;
+
     use vocabulary::rules;
 
     use super::bolt_rest;
@@ -28,7 +30,7 @@ mod tests {
         let parsed = bolt_rest(&mut input).expect("bolt rest parses");
         assert_eq!(
             parsed,
-            rules::This.deals(rules::damage(3)).to(effects::target(1, effects::any_target()))
+            rules::This.deals(rules::damage(3)).to(card_text::target(1, card_text::any_target()))
         );
     }
 }

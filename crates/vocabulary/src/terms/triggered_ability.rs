@@ -1,4 +1,4 @@
-use crate::effects;
+use crate::logic;
 use crate::rules;
 use crate::terms::TriggerEvent;
 
@@ -6,5 +6,5 @@ use crate::terms::TriggerEvent;
 pub struct TriggeredAbility {
     pub event: TriggerEvent,
     pub intervening_if: Option<rules::Condition>,
-    pub effect: effects::Effect,
+    pub effect: logic::Effect,
 }

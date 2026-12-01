@@ -1,15 +1,15 @@
+use crate::logic;
 use crate::terms;
 use std::marker::PhantomData;
 
 use atomic_delegate_macros::atomic_delegates;
 
-use crate::effects;
 use crate::events;
 use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Would<E: rules::traits::event::Event> {
-    pub filter: effects::Filter,
+    pub filter: logic::Filter,
     pub holder: rules::ArgRef,
     pub when: rules::Condition,
     pub event: PhantomData<E>,
@@ -17,7 +17,7 @@ pub struct Would<E: rules::traits::event::Event> {
 
 impl<E: rules::traits::event::Event> Would<E> {
     #[must_use]
-    pub fn of(filter: impl Into<effects::Filter>) -> Self {
+    pub fn of(filter: impl Into<logic::Filter>) -> Self {
         Self {
             filter: filter.into(),
             holder: E::HOLDER,
@@ -59,12 +59,13 @@ impl Would<events::DealDamage> {
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::card_text;
     use crate::logic;
 
     use crate::OPPONENT;
     use crate::creature;
-    use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::traits::event::Event;
@@ -99,7 +100,7 @@ mod tests {
             }]);
         assert!(matches!(
             ability.modification,
-            effects::Modification::Rule(rules::RuleChange {
+            terms::Modification::Rule(rules::RuleChange {
                 change: rules::Change::Instead { holder, .. },
                 ..
             }) if holder == events::DealDamage::RECIPIENT.into()

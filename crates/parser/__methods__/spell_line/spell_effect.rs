@@ -1,11 +1,11 @@
-use vocabulary::effects;
+use vocabulary::logic;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::alt;
 
 use crate::grammar;
 
-pub fn spell_effect(input: &mut &str) -> ModalResult<effects::Effect> {
+pub fn spell_effect(input: &mut &str) -> ModalResult<logic::Effect> {
     alt((
         grammar::spell_line::SpellLine::bolt,
         grammar::spell_line::SpellLine::destroy,
@@ -19,7 +19,7 @@ pub fn spell_effect(input: &mut &str) -> ModalResult<effects::Effect> {
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::effects;
+    use vocabulary::card_text;
 
     use super::spell_effect;
 
@@ -27,6 +27,6 @@ mod tests {
     fn test_usage() {
         let mut input = "Draw two cards.";
         let parsed = spell_effect(&mut input).expect("draw dispatches");
-        assert_eq!(parsed, effects::draw(2));
+        assert_eq!(parsed, card_text::draw(2));
     }
 }

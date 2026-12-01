@@ -1,4 +1,3 @@
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::terms;
@@ -21,16 +20,16 @@ pub fn r702_4b_double_strike() -> terms::Keyword {
 
 pub const ID: terms::KeywordId = terms::KeywordId("702.4/double-strike");
 
-fn abilities(_: &terms::Keyword) -> Vec<effects::Modification> {
+fn abilities(_: &terms::Keyword) -> Vec<terms::Modification> {
     vec![
-        effects::Modification::Rule(rules::RuleChange {
+        terms::Modification::Rule(rules::RuleChange {
             target: rules::Target::Definition(FIRST_COMBAT_DAMAGE_STEP),
             change: rules::Change::Allow {
                 holder: events::JoinCombatDamageStep::CREATURE.into(),
                 when: rules::Condition::True,
             },
         }),
-        effects::Modification::Rule(rules::RuleChange {
+        terms::Modification::Rule(rules::RuleChange {
             target: rules::Target::Definition(ASSIGNS_AGAIN),
             change: rules::Change::Allow {
                 holder: events::JoinCombatDamageStep::CREATURE.into(),

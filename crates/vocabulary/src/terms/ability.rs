@@ -1,12 +1,11 @@
+use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::From;
 
-use crate::effects;
-
 #[derive(Debug, Clone, PartialEq, Eq, From)]
 pub enum Ability {
-    Spell(effects::Effect),
+    Spell(logic::Effect),
     Triggered(terms::TriggeredAbility),
     Static(terms::StaticAbility),
     Activated(terms::ActivatedAbility),
@@ -38,10 +37,10 @@ impl Ability {
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
     use crate::terms;
 
-    use crate::effects;
+    use crate::card_text;
+
     use crate::events;
     use crate::rules;
     use crate::rules::PLAYER;
@@ -56,7 +55,7 @@ mod tests {
         let terms::Ability::Static(terms::StaticAbility::Continuous(continuous)) = stamped else {
             panic!("with_card keeps a continuous ability");
         };
-        let effects::Modification::Rule(rules::RuleChange {
+        let terms::Modification::Rule(rules::RuleChange {
             change: rules::Change::Restrict { restriction, .. },
             ..
         }) = &continuous.modification

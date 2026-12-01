@@ -1,6 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
-use vocabulary::effects;
+use vocabulary::logic;
+use vocabulary::terms;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::ascii::digit1;
@@ -18,36 +19,36 @@ impl SpellLine {
 
 #[rustfmt::skip]
 impl SpellLine {
-    pub(crate) fn effect(&self) -> Result<effects::Effect, usize> { terminated(Self::spell_effect, eof).parse(self.as_str()).map_err(|error| error.offset()) }
+    pub(crate) fn effect(&self) -> Result<logic::Effect, usize> { terminated(Self::spell_effect, eof).parse(self.as_str()).map_err(|error| error.offset()) }
 }
 
 impl SpellLine {
-    pub(crate) fn bolt(input: &mut &str) -> ModalResult<effects::Effect> {
+    pub(crate) fn bolt(input: &mut &str) -> ModalResult<logic::Effect> {
         literal("~").parse_next(input)?;
         cut_err(Self::bolt_rest).parse_next(input)
     }
 
-    pub(crate) fn destroy(input: &mut &str) -> ModalResult<effects::Effect> {
+    pub(crate) fn destroy(input: &mut &str) -> ModalResult<logic::Effect> {
         literal("Destroy").parse_next(input)?;
         cut_err(Self::destroy_rest).parse_next(input)
     }
 
-    pub(crate) fn counter(input: &mut &str) -> ModalResult<effects::Effect> {
+    pub(crate) fn counter(input: &mut &str) -> ModalResult<logic::Effect> {
         literal("Counter").parse_next(input)?;
         cut_err(Self::counter_rest).parse_next(input)
     }
 
-    pub(crate) fn draw(input: &mut &str) -> ModalResult<effects::Effect> {
+    pub(crate) fn draw(input: &mut &str) -> ModalResult<logic::Effect> {
         literal("Draw").parse_next(input)?;
         cut_err(Self::draw_rest).parse_next(input)
     }
 
-    pub(crate) fn targeted(input: &mut &str) -> ModalResult<effects::Effect> {
+    pub(crate) fn targeted(input: &mut &str) -> ModalResult<logic::Effect> {
         literal("Target").parse_next(input)?;
         cut_err(Self::targeted_rest).parse_next(input)
     }
 
-    pub(crate) fn create(input: &mut &str) -> ModalResult<effects::Effect> {
+    pub(crate) fn create(input: &mut &str) -> ModalResult<logic::Effect> {
         literal("Create").parse_next(input)?;
         cut_err(Self::create_rest).parse_next(input)
     }
@@ -65,38 +66,39 @@ impl SpellLine {
 
 #[atomic_delegates]
 impl SpellLine {
-    pub(crate) fn spell_effect(input: &mut &str) -> ModalResult<effects::Effect> {}
+    pub(crate) fn spell_effect(input: &mut &str) -> ModalResult<logic::Effect> {}
 
-    pub(crate) fn bolt_rest(input: &mut &str) -> ModalResult<effects::Effect> {}
+    pub(crate) fn bolt_rest(input: &mut &str) -> ModalResult<logic::Effect> {}
 
-    pub(crate) fn destroy_rest(input: &mut &str) -> ModalResult<effects::Effect> {}
+    pub(crate) fn destroy_rest(input: &mut &str) -> ModalResult<logic::Effect> {}
 
-    pub(crate) fn counter_rest(input: &mut &str) -> ModalResult<effects::Effect> {}
+    pub(crate) fn counter_rest(input: &mut &str) -> ModalResult<logic::Effect> {}
 
-    pub(crate) fn draw_rest(input: &mut &str) -> ModalResult<effects::Effect> {}
+    pub(crate) fn draw_rest(input: &mut &str) -> ModalResult<logic::Effect> {}
 
-    pub(crate) fn targeted_rest(input: &mut &str) -> ModalResult<effects::Effect> {}
+    pub(crate) fn targeted_rest(input: &mut &str) -> ModalResult<logic::Effect> {}
 
-    pub(crate) fn spell_filter(input: &mut &str) -> ModalResult<effects::Filter> {}
+    pub(crate) fn spell_filter(input: &mut &str) -> ModalResult<logic::Filter> {}
 
-    pub(crate) fn create_rest(input: &mut &str) -> ModalResult<effects::Effect> {}
+    pub(crate) fn create_rest(input: &mut &str) -> ModalResult<logic::Effect> {}
 
-    pub(crate) fn token_kind(input: &mut &str) -> ModalResult<effects::TokenDefinition> {}
+    pub(crate) fn token_kind(input: &mut &str) -> ModalResult<terms::TokenDefinition> {}
 
     pub(crate) fn number(input: &mut &str) -> ModalResult<u32> {}
 
     pub(crate) fn word_number(input: &mut &str) -> ModalResult<u32> {}
 
-    pub(crate) fn loses_life_phrase(input: &mut &str) -> ModalResult<effects::Effect> {}
+    pub(crate) fn loses_life_phrase(input: &mut &str) -> ModalResult<logic::Effect> {}
 
-    pub(crate) fn gets_counters_phrase(input: &mut &str) -> ModalResult<effects::Effect> {}
+    pub(crate) fn gets_counters_phrase(input: &mut &str) -> ModalResult<logic::Effect> {}
 }
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::card_text;
+
     use vocabulary::POISON;
     use vocabulary::cards;
-    use vocabulary::effects;
     use vocabulary::rules;
     use vocabulary::terms;
 
@@ -106,7 +108,10 @@ mod tests {
     fn test_usage() {
         let line = grammar::spell_line::SpellLine::from_card_line("Divination", "Draw two cards.");
         assert_eq!(line.as_str(), "Draw two cards.");
-        assert_eq!(line.effect().expect("divination parses"), effects::draw(2));
+        assert_eq!(
+            line.effect().expect("divination parses"),
+            card_text::draw(2)
+        );
     }
 
     #[test]
@@ -121,35 +126,35 @@ mod tests {
                 "Lightning Bolt",
                 "Lightning Bolt deals 3 damage to any target."
             ),
-            rules::This.deals(rules::damage(3)).to(effects::target(1, effects::any_target()))
+            rules::This.deals(rules::damage(3)).to(card_text::target(1, card_text::any_target()))
         );
         assert_eq!(
             parsed("Murder", "Destroy target creature."),
-            effects::destroy(effects::target(1, effects::creature()))
+            card_text::destroy(card_text::target(1, card_text::creature()))
         );
         assert_eq!(
             parsed("Doom Blade", "Destroy target nonblack creature."),
-            effects::destroy(effects::target(1, effects::nonblack_creature()))
+            card_text::destroy(card_text::target(1, card_text::nonblack_creature()))
         );
         assert_eq!(
             parsed("Demystify", "Destroy target enchantment."),
-            effects::destroy(effects::target(1, effects::enchantment()))
+            card_text::destroy(card_text::target(1, card_text::enchantment()))
         );
         assert_eq!(
             parsed("Cancel", "Counter target spell."),
-            effects::counter(effects::target(1, effects::spell()))
+            card_text::counter(card_text::target(1, card_text::spell()))
         );
         assert_eq!(
             parsed("Negate", "Counter target noncreature spell."),
-            effects::counter(effects::target(1, effects::noncreature_spell()))
+            card_text::counter(card_text::target(1, card_text::noncreature_spell()))
         );
         assert_eq!(
             parsed("Essence Scatter", "Counter target creature spell."),
-            effects::counter(effects::target(1, effects::creature_spell()))
+            card_text::counter(card_text::target(1, card_text::creature_spell()))
         );
         assert_eq!(
             parsed("Dispel", "Counter target instant spell."),
-            effects::counter(effects::target(1, effects::instant_spell()))
+            card_text::counter(card_text::target(1, card_text::instant_spell()))
         );
     }
 
@@ -160,31 +165,31 @@ mod tests {
                 .effect()
                 .expect("the spell line parses")
         };
-        assert_eq!(parsed("Divination", "Draw two cards."), effects::draw(2));
+        assert_eq!(parsed("Divination", "Draw two cards."), card_text::draw(2));
         assert_eq!(
             parsed("Mind Rot", "Target player discards two cards."),
-            effects::target(1, rules::PLAYER).discard(2)
+            card_text::target(1, rules::PLAYER).discard(2)
         );
         assert_eq!(
             parsed("Tome Scour", "Target player mills five cards."),
-            effects::target(1, rules::PLAYER).mill(5)
+            card_text::target(1, rules::PLAYER).mill(5)
         );
         assert_eq!(
             parsed(
                 "Sign in Blood",
                 "Target player draws two cards and loses 2 life."
             ),
-            effects::target(1, rules::PLAYER).do_(effects::draw(2) & effects::lose_life(2))
+            card_text::target(1, rules::PLAYER).do_(card_text::draw(2) & card_text::lose_life(2))
         );
         assert_eq!(
             parsed(
                 "Caress of Phyrexia",
                 "Target player draws three cards, loses 3 life, and gets three poison counters."
             ),
-            effects::target(1, rules::PLAYER).do_(
-                effects::draw(3)
-                    & effects::lose_life(3)
-                    & effects::get(terms::CounterAmount {
+            card_text::target(1, rules::PLAYER).do_(
+                card_text::draw(3)
+                    & card_text::lose_life(3)
+                    & card_text::get(terms::CounterAmount {
                         count: 3,
                         kind: POISON,
                     })
@@ -192,7 +197,7 @@ mod tests {
         );
         assert_eq!(
             parsed("Disfigure", "Target creature gets -2/-2 until end of turn."),
-            effects::target(1, effects::creature()).get(cards::PowerToughness {
+            card_text::target(1, card_text::creature()).get(cards::PowerToughness {
                 power: -2,
                 toughness: -2
             })
@@ -202,7 +207,7 @@ mod tests {
                 "Giant Growth",
                 "Target creature gets +3/+3 until end of turn."
             ),
-            effects::target(1, effects::creature()).get(cards::PowerToughness {
+            card_text::target(1, card_text::creature()).get(cards::PowerToughness {
                 power: 3,
                 toughness: 3
             })

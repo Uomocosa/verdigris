@@ -1,5 +1,6 @@
-use crate::effects;
-use crate::effects::traits::gets::Gets;
+use crate::card_text;
+use crate::logic;
+use crate::logic::Gets;
 use crate::rules::traits::dealt::Dealt;
 use crate::terms;
 
@@ -27,7 +28,7 @@ impl This {
         self,
         keyword: impl Into<terms::KeywordId>,
     ) -> terms::TriggerEvent {
-        terms::TriggerEvent::BlocksACreatureWith(effects::Filter::has_keyword(keyword.into()))
+        terms::TriggerEvent::BlocksACreatureWith(logic::Filter::has_keyword(keyword.into()))
     }
     #[must_use]
     pub const fn becomes_blocked(self) -> terms::TriggerEvent {
@@ -36,16 +37,17 @@ impl This {
     #[must_use]
     pub fn deals<D: Dealt>(self, dealt: D) -> D::Builder { dealt.build() }
     #[must_use]
-    pub fn get(self, got: impl Gets) -> effects::Effect { effects::get(got).to(self) }
+    pub fn get(self, got: impl Gets) -> logic::Effect { card_text::get(got).to(self) }
     #[must_use]
-    pub fn gain(self, kw: terms::Keyword) -> effects::Effect { effects::gain(kw).to(self) }
+    pub fn gain(self, kw: terms::Keyword) -> logic::Effect { card_text::gain(kw).to(self) }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+
     use crate::terms;
 
-    use crate::effects;
     use crate::rules;
     use crate::rules::PLAYER;
 
@@ -66,9 +68,9 @@ mod tests {
                 terms::KeywordId("702.9/flying"),
                 |_| Vec::new(),
             )),
-            terms::TriggerEvent::BlocksACreatureWith(effects::Filter::has_keyword(
-                terms::KeywordId("702.9/flying")
-            )),
+            terms::TriggerEvent::BlocksACreatureWith(logic::Filter::has_keyword(terms::KeywordId(
+                "702.9/flying"
+            ))),
         );
         assert_eq!(This.becomes_blocked(), terms::TriggerEvent::BecomesBlocked);
         assert_eq!(

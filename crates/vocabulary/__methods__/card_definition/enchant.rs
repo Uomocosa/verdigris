@@ -1,11 +1,11 @@
 use crate::cards;
-use crate::effects;
+use crate::logic;
 use crate::terms;
 
-pub fn enchant(definition: &cards::CardDefinition) -> Option<effects::Filter> {
+pub fn enchant(definition: &cards::CardDefinition) -> Option<logic::Filter> {
     definition
         .keywords()
-        .find_map(|keyword| keyword.params::<terms::EnchantFilter>().map(effects::Filter::from))
+        .find_map(|keyword| keyword.params::<terms::EnchantFilter>().map(logic::Filter::from))
 }
 
 #[cfg(test)]

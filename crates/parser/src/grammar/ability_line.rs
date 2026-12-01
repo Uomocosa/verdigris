@@ -25,15 +25,15 @@ impl AbilityLine {
 
     pub(crate) fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> {}
 
-    pub(crate) fn this_effect(input: &mut &str) -> ModalResult<vocabulary::effects::Effect> {}
+    pub(crate) fn this_effect(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
 
-    pub(crate) fn trigger_effect(input: &mut &str) -> ModalResult<vocabulary::effects::Effect> {}
+    pub(crate) fn trigger_effect(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
 
-    pub(crate) fn draw_phrase(input: &mut &str) -> ModalResult<vocabulary::effects::Effect> {}
+    pub(crate) fn draw_phrase(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
 
-    pub(crate) fn gain_life_phrase(input: &mut &str) -> ModalResult<vocabulary::effects::Effect> {}
+    pub(crate) fn gain_life_phrase(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
 
-    pub(crate) fn it_gets(input: &mut &str) -> ModalResult<vocabulary::effects::Effect> {}
+    pub(crate) fn it_gets(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
 }
 
 #[cfg(test)]
@@ -41,7 +41,6 @@ mod tests {
     use vocabulary::card_text;
 
     use vocabulary::THIS;
-    use vocabulary::effects;
 
     use crate::grammar;
 
@@ -54,7 +53,7 @@ mod tests {
         assert_eq!(line.as_str(), "When ~ dies, draw a card.");
         assert_eq!(
             line.abilities().expect("spore crawler parses"),
-            [card_text::when(THIS.dies(), effects::draw(1))]
+            [card_text::when(THIS.dies(), card_text::draw(1))]
         );
     }
 
