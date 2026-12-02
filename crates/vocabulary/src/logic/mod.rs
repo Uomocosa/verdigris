@@ -50,7 +50,7 @@ pub use ability::Ability;
 pub use arg_value::ArgValue;
 pub use blocked_by::BlockedBy;
 pub use blocking::Blocking;
-pub use cant_restriction::{CantCreatureRestriction, CantRestriction};
+pub use cant_restriction::CantRestriction;
 pub use card_definition::CardDefinition;
 pub use comparison::Comparison;
 pub use component_ref::ComponentRef;

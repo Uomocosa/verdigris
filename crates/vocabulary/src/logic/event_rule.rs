@@ -58,7 +58,7 @@ mod tests {
     use crate::THIS;
     use crate::card_text;
     use crate::card_text::{
-        attack, block, blocked, creatures, destroyed, spells_or_abilities, targeted,
+        attack, block, blocked, creature, destroyed, spells_or_abilities, targeted, with,
     };
     use crate::events;
     use crate::keywords;
@@ -137,35 +137,34 @@ mod tests {
 
         let built = THIS
             .cant_be(blocked())
-            .except_by(creatures().with(keywords::flying().id).or_with(keywords::reach().id))
+            .except_by(creature() & (with(keywords::flying()) | with(keywords::reach())))
             .per(keywords::flying::BLOCKERS);
         let written = THIS
             .as_::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
             .forbid(
-                !(events::DeclareBlocker::BLOCKER.has(keywords::flying().id)
-                    | events::DeclareBlocker::BLOCKER.has(keywords::reach().id)),
+                !(creature() & (with(keywords::flying()) | with(keywords::reach())))
+                    .of(events::DeclareBlocker::BLOCKER),
             )
             .citing(keywords::flying::BLOCKERS);
         assert_eq!(built, written);
 
         let built = THIS
             .cant_be(blocked())
-            .by(creatures().without(keywords::shadow().id))
+            .by(creature() & !with(keywords::shadow()))
             .per(keywords::shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW);
         let written = THIS
             .as_::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
-            .forbid(!events::DeclareBlocker::BLOCKER.has(keywords::shadow().id))
+            .forbid((creature() & !with(keywords::shadow())).of(events::DeclareBlocker::BLOCKER))
             .citing(keywords::shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW);
         assert_eq!(built, written);
 
         let built = THIS
             .cant(block())
-            .creatures()
-            .without(keywords::shadow().id)
+            .by(creature() & !with(keywords::shadow()))
             .per(keywords::shadow::CANT_BLOCK_WITHOUT_SHADOW);
         let written = THIS
             .as_::<events::DeclareBlocker>(events::DeclareBlocker::BLOCKER)
-            .forbid(!events::DeclareBlocker::ATTACKER.has(keywords::shadow().id))
+            .forbid((creature() & !with(keywords::shadow())).of(events::DeclareBlocker::ATTACKER))
             .citing(keywords::shadow::CANT_BLOCK_WITHOUT_SHADOW);
         assert_eq!(built, written);
     }

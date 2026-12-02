@@ -11,6 +11,12 @@ pub fn creature() -> logic::Filter {
     logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Creature)
 }
 
+/// The objects that have this keyword (CR 702.1).
+#[must_use]
+pub fn with(keyword: impl Into<terms::KeywordId>) -> logic::Filter {
+    logic::Filter::has_keyword(keyword.into())
+}
+
 #[must_use]
 pub const fn artifact() -> logic::Filter {
     logic::Filter::card_type(terms::CardType::Artifact)

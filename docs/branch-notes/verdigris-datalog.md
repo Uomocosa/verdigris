@@ -86,3 +86,21 @@
 
 ### Heads-up for other branches
 - `vocabulary::keywords::r702_*()` fns and `keywords::<kw>::ID` are gone: call `keywords::<kw>()` / `.id`.
+
+## 2026-12-02 — restrictions take a Filter; Datalog negation fix
+
+### Agreed with the user
+- verdigris-style §8 "Filter everywhere"; D2: the keyword filter is `with(keyword)` (`creature() & with(flying())`).
+
+### Changed
+- `refactor(vocabulary)!: restrictions take a Filter; fix negated filters in Datalog`:
+  - New `card_text::with(impl Into<KeywordId>) -> Filter`. Flying, reach-check, shadow, horsemanship now `creature() & with(..)`. Deleted `card_text::CreatureFilter`, `card_text::creatures()`, `logic::CantCreatureRestriction`, `CantRestriction::creatures()`, `RestrictionFilter::{CreaturesWith, CreaturesWithout}` (only `OpponentControls` and `Matching(Filter)` remain).
+  - **Bug fix (Datalog):** `!(filter).of(role)` was translated by negating each literal of a multi-literal condition and AND-ing them (`!(creature & (flying|reach))` became `!on_battlefield & !creature & !(flying|reach)`), and the helper rule fallback left the player var unbound. New `Condition::distribute_of` pushes `Of(role, ..)` through `All`/`Any`/`Not` before De Morgan in `Statement::to_datalog`; `not_to_datalog` negates directly only single-literal conditions, else one `holds` helper.
+  - **Bug fix (Datalog):** `Condition::Color` was untranslatable in the vocabulary keyword path, so fear/intimidate restrictions never reached Datalog. Added `datalog::constants::COLOR` + `Symbols::color` + the `supported` arm.
+  - Red first: new golden `fear_translation_forbids_every_blocker_that_is_not_an_artifact_or_black_creature` failed with "cannot translate Condition::Color". Golden flying/shadow/hexproof translations updated (same verdicts; hexproof now one helper instead of three). 1512 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared): removals listed above; `crates/rule-engine/__legality_rules__/*` tests.
+
+### Heads-up for other branches
+- `creatures().with(..)`, `.creatures().without(..)`, `CreatureFilter`, `CantCreatureRestriction` are gone: write `.by(creature() & !with(kw()))` / `.except_by(creature() & with(kw()))`.

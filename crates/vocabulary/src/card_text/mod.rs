@@ -30,6 +30,7 @@ pub use filters::{
     another_creature, any_target, artifact, attacking, black, blocking_or_blocked_by, card,
     controlled_by, creature, creature_spell, enchantment, enchantment_spell, instant_spell,
     nonblack_creature, noncreature_spell, owned_by, player, sharing_a_color_with, spell, token,
+    with,
 };
 pub use keywords::{
     deathtouch, defender, double_strike, enchant, fear, first_strike, flash, flying, haste,
@@ -39,8 +40,7 @@ pub use keywords::{
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};
 pub use restrictions::{
-    CreatureFilter, SpellsOrAbilities, attack, block, blocked, creatures, destroyed,
-    spells_or_abilities, targeted,
+    SpellsOrAbilities, attack, block, blocked, destroyed, spells_or_abilities, targeted,
 };
 pub use rules::may;
 pub use statics::{

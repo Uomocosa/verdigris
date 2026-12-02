@@ -44,6 +44,13 @@ pub fn supported(
                 Term::Val(Value::Sym(datalog::Symbols::card_type(*card_type))),
             ],
         )),
+        logic::Condition::Color(color) => Some(atom(
+            datalog::constants::COLOR,
+            vec![
+                subject,
+                Term::Val(Value::Sym(datalog::Symbols::color(*color))),
+            ],
+        )),
         logic::Condition::StepIs(step) => Some(atom(
             datalog::constants::STEP,
             vec![Term::Val(Value::Sym(datalog::Symbols::step(*step)))],

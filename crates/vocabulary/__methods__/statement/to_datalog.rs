@@ -17,7 +17,8 @@ pub fn to_datalog(
     scope: &mut Scope,
 ) -> Result<Vec<Rule>, EngineError> {
     fn recursion(condition: &logic::Condition) -> Option<Vec<Vec<logic::Condition>>> {
-        let condition = match condition {
+        let condition = condition.distribute_of();
+        let condition = match &condition {
             logic::Condition::Not(inner) => match inner.as_ref() {
                 logic::Condition::Not(nested) => return recursion(nested),
                 logic::Condition::All(children) => {

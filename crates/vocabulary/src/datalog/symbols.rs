@@ -18,6 +18,17 @@ impl Symbols {
     }
 
     #[must_use]
+    pub const fn color(color: terms::Color) -> &'static str {
+        match color {
+            terms::Color::White => "White",
+            terms::Color::Blue => "Blue",
+            terms::Color::Black => "Black",
+            terms::Color::Red => "Red",
+            terms::Color::Green => "Green",
+        }
+    }
+
+    #[must_use]
     pub const fn zone(zone: terms::Zone) -> &'static str {
         match zone {
             terms::Zone::Library => "Library",
@@ -60,6 +71,7 @@ mod tests {
     fn test_usage() {
         assert_eq!(Symbols::card_type(terms::CardType::Land), "Land");
         assert_eq!(Symbols::card_type(terms::CardType::Instant), "Instant");
+        assert_eq!(Symbols::color(terms::Color::Black), "Black");
         assert_eq!(Symbols::zone(terms::Zone::Hand), "Hand");
         assert_eq!(Symbols::step(logic::Step::PrecombatMain), "PrecombatMain");
         assert_eq!(Symbols::step(logic::Step::PostcombatMain), "PostcombatMain");

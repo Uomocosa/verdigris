@@ -8,7 +8,6 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
     match condition {
         logic::Condition::PointsTo(_, _) => error("Condition::PointsTo"),
         logic::Condition::Is(_) => error("Condition::Is"),
-        logic::Condition::Color(_) => error("Condition::Color"),
         logic::Condition::Subtype(_) => error("Condition::Subtype"),
         logic::Condition::Supertype(_) => error("Condition::Supertype"),
         logic::Condition::Spell => error("Condition::Spell"),
@@ -33,6 +32,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         | logic::Condition::All(_)
         | logic::Condition::Any(_)
         | logic::Condition::Not(_)
+        | logic::Condition::Color(_)
         | logic::Condition::ArgAmount(_, _)
         | logic::Condition::InZone(_, _)
         | logic::Condition::StackEmpty
@@ -45,8 +45,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
-    use crate::terms;
+    use crate::logic;
 
     use super::unsupported;
 
@@ -55,9 +54,9 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(
-            unsupported(&card_text::color(terms::Color::Black)),
+            unsupported(&logic::Condition::Enchanted),
             Err(EngineError::Untranslatable {
-                what: "Condition::Color",
+                what: "Condition::Enchanted",
             })
         );
     }

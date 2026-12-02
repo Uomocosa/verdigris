@@ -127,6 +127,10 @@ impl Condition {
 
     pub(crate) fn supported(&self, scope: &mut Scope, subject: Term) -> Option<Vec<Literal>> {}
 
+    /// Push `Of(role, ..)` through `All`, `Any` and `Not`, so negation can reach each atom.
+    #[must_use]
+    pub(crate) fn distribute_of(&self) -> Self {}
+
     pub(crate) fn unsupported(&self) -> Result<Vec<Literal>, EngineError> {}
 }
 

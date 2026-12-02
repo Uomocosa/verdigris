@@ -97,16 +97,20 @@ mod tests {
                     target: terms::Target::event::<events::DeclareBlocker>(),
                     change: terms::Change::Restrict {
                         holder: events::DeclareBlocker::ATTACKER.into(),
-                        restriction: shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW
-                            .restriction(!(!events::DeclareBlocker::BLOCKER.has(shadow().id))),
+                        restriction: shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW.restriction(
+                            !(creature() & !card_text::with(shadow()))
+                                .of(events::DeclareBlocker::BLOCKER)
+                        ),
                     },
                 }),
                 terms::Modification::Rule(terms::RuleChange {
                     target: terms::Target::event::<events::DeclareBlocker>(),
                     change: terms::Change::Restrict {
                         holder: events::DeclareBlocker::BLOCKER.into(),
-                        restriction: shadow::CANT_BLOCK_WITHOUT_SHADOW
-                            .restriction(!(!events::DeclareBlocker::ATTACKER.has(shadow().id))),
+                        restriction: shadow::CANT_BLOCK_WITHOUT_SHADOW.restriction(
+                            !(creature() & !card_text::with(shadow()))
+                                .of(events::DeclareBlocker::ATTACKER)
+                        ),
                     },
                 }),
             ]
@@ -149,9 +153,8 @@ mod tests {
                 change: terms::Change::Restrict {
                     holder: events::DeclareBlocker::ATTACKER.into(),
                     restriction: horsemanship::BLOCKERS.restriction(
-                        !(!logic::Condition::Any(vec![
-                            events::DeclareBlocker::BLOCKER.has(horsemanship().id)
-                        ]))
+                        !(!(creature() & card_text::with(horsemanship()))
+                            .of(events::DeclareBlocker::BLOCKER))
                     ),
                 },
             })]
@@ -206,8 +209,8 @@ mod tests {
                 change: terms::Change::Restrict {
                     holder: events::DeclareBlocker::ATTACKER.into(),
                     restriction: flying::BLOCKERS.restriction(
-                        !(!(events::DeclareBlocker::BLOCKER.has(flying().id)
-                            | events::DeclareBlocker::BLOCKER.has(reach().id)))
+                        !(!(creature() & (card_text::with(flying()) | card_text::with(reach())))
+                            .of(events::DeclareBlocker::BLOCKER))
                     ),
                 },
             })]

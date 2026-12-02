@@ -1,6 +1,5 @@
 use crate::events;
 use crate::logic;
-use crate::terms;
 
 #[must_use]
 pub const fn attack() -> logic::CantRestriction {
@@ -43,41 +42,8 @@ pub const fn targeted() -> logic::CantRestriction {
 }
 
 #[must_use]
-pub const fn creatures() -> CreatureFilter {
-    CreatureFilter {
-        keywords: Vec::new(),
-        without: None,
-    }
-}
-
-#[must_use]
 pub const fn spells_or_abilities() -> SpellsOrAbilities {
     SpellsOrAbilities
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct CreatureFilter {
-    pub(crate) keywords: Vec<terms::KeywordId>,
-    pub(crate) without: Option<terms::KeywordId>,
-}
-
-impl CreatureFilter {
-    #[must_use]
-    pub fn with(mut self, keyword: impl Into<terms::KeywordId>) -> Self {
-        self.keywords.push(keyword.into());
-        self
-    }
-
-    #[must_use]
-    pub fn or_with(self, keyword: impl Into<terms::KeywordId>) -> Self {
-        self.with(keyword)
-    }
-
-    #[must_use]
-    pub fn without(mut self, keyword: impl Into<terms::KeywordId>) -> Self {
-        self.without = Some(keyword.into());
-        self
-    }
 }
 
 pub struct SpellsOrAbilities;

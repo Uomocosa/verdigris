@@ -12,6 +12,7 @@ pub const PLAYER_VAR: &str = "P";
 pub const HOLDS_PREFIX: &str = "holds_";
 
 pub const CARD_TYPE: frogmyr::Rel = frogmyr::Rel("card_type");
+pub const COLOR: frogmyr::Rel = frogmyr::Rel("color");
 pub const IN_ZONE: frogmyr::Rel = frogmyr::Rel("in_zone");
 pub const OWNER: frogmyr::Rel = frogmyr::Rel("owner");
 pub const BLOCKING: frogmyr::Rel = frogmyr::Rel("blocking");

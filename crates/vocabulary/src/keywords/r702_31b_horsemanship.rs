@@ -18,6 +18,8 @@ pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.31b/b
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        THIS.cant_be(card_text::blocked()).except_by(card_text::creatures().with(ID)).per(BLOCKERS),
+        THIS.cant_be(card_text::blocked())
+            .except_by(card_text::creature() & card_text::with(horsemanship()))
+            .per(BLOCKERS),
     ]
 }
