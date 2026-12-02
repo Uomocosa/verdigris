@@ -289,18 +289,15 @@ reason = "An object's colors are a set (CR 105.2, 105.2b multicolored): one mark
 
 # LELE045 · Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
 [lele.rules.lint.no_tests]
-folders = []
 
 # LELE046 · Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a…
 [lele.rules.lint.docs]
-folders = []
 
 # LELE047 · `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and…
 [lele.rules.lint.dependency_allowlist]
 
 # LELE048 · A type whose only user (workspace-wide) is one same-crate type lives in that user's file; a…
 [lele.rules.lint.companion_colocation]
-folders = []
 
 # LELETEST001 · No `#[cfg(test)]` inside `__basic__/` containers.
 [lele.rules.lint.no_dunder_tests]
