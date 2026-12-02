@@ -25,13 +25,14 @@ impl RestrictionFilter {
                     | card_text::is(other.controller()))
                 .of(subject))
             }
-            Self::Matching(filter) => filter.clone().of(other),
+            Self::Matching(filter) => filter.clone().of(other).substitute_this(subject),
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::THIS;
     use crate::card_text;
     use crate::events;
     use crate::keywords;
@@ -76,9 +77,7 @@ mod tests {
                 .of(events::DeclareBlocker::BLOCKER)
         );
         let intimidating = RestrictionFilter::from(
-            card_text::creature()
-                & (card_text::artifact()
-                    | card_text::sharing_a_color_with(events::DeclareBlocker::ATTACKER)),
+            card_text::creature() & (card_text::artifact() | card_text::sharing_a_color_with(THIS)),
         );
         assert_eq!(
             intimidating.condition(

@@ -104,3 +104,14 @@
 
 ### Heads-up for other branches
 - `creatures().with(..)`, `.creatures().without(..)`, `CreatureFilter`, `CantCreatureRestriction` are gone: write `.by(creature() & !with(kw()))` / `.except_by(creature() & with(kw()))`.
+
+## 2026-12-02 — THIS inside a restriction filter
+
+### Agreed with the user
+- D3: `sharing_a_color_with(THIS)` in a restriction means the event's own subject.
+
+### Changed
+- `feat(vocabulary): THIS in a restriction filter is the restricted object` — new `Condition::substitute_this(subject)` (pub(crate)), applied by `RestrictionFilter::Matching` so `THIS` becomes the event subject role; intimidate now reads `creature() & (artifact() | sharing_a_color_with(THIS))`. Same translated rules; 1513 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared, additive).

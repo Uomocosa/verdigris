@@ -1,6 +1,7 @@
 mod bind;
 mod distribute_of;
 mod not_to_datalog;
+mod substitute_this;
 mod supported;
 mod to_datalog;
 mod to_datalog_as;
@@ -9,6 +10,7 @@ mod unsupported;
 pub use bind::bind;
 pub use distribute_of::distribute_of;
 pub use not_to_datalog::not_to_datalog;
+pub use substitute_this::substitute_this;
 pub use supported::supported;
 pub use to_datalog::to_datalog;
 pub use to_datalog_as::to_datalog_as;

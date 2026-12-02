@@ -1,6 +1,5 @@
 use crate::THIS;
 use crate::card_text;
-use crate::events;
 use crate::logic;
 use crate::terms;
 
@@ -27,8 +26,7 @@ fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
         THIS.cant_be(card_text::blocked())
             .except_by(
                 card_text::creature()
-                    & (card_text::artifact()
-                        | card_text::sharing_a_color_with(events::DeclareBlocker::ATTACKER)),
+                    & (card_text::artifact() | card_text::sharing_a_color_with(THIS)),
             )
             .per(BLOCKERS),
     ]
