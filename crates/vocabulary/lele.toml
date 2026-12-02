@@ -123,7 +123,7 @@ workspace = true
 [rules.lint.delegate_macro]
 workspace = true
 
-# LELE033 · A `[[lele.project.boundary]]` folder may not use any path from its `cannot_use` list.
+# LELE033 · A `[[boundary]]` folder may not use any path from its `cannot_use` list.
 [rules.lint.boundary_imports]
 workspace = true
 
@@ -131,7 +131,7 @@ workspace = true
 [rules.lint.error_message_omits_source]
 workspace = true
 
-# LELE044 · A `[[lele.project.flat_dir]]` dir holds only files, no subdirectories.
+# LELE044 · A `[[flat_dir]]` dir holds only files, no subdirectories.
 [rules.lint.flat_dir]
 workspace = true
 
