@@ -38,15 +38,3 @@ fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
         }),
     ]
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn test_usage() {
-        assert_eq!(super::r702_4b_double_strike().id, super::ID);
-        assert_eq!(
-            super::r702_4b_double_strike().abilities(),
-            super::abilities(&super::r702_4b_double_strike())
-        );
-    }
-}

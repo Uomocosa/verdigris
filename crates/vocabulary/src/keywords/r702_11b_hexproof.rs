@@ -28,36 +28,3 @@ fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
             .citing(CANT_BE_TARGETED),
     ]
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::card_text;
-    use crate::events;
-    use crate::terms;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(super::r702_11b_hexproof().id, super::ID);
-        assert_eq!(
-            super::r702_11b_hexproof().abilities(),
-            super::abilities(&super::r702_11b_hexproof())
-        );
-        assert_eq!(
-            super::abilities(&super::r702_11b_hexproof()),
-            vec![terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::event::<events::BecomeTarget>(),
-                change: terms::Change::Restrict {
-                    holder: events::BecomeTarget::TARGET.into(),
-                    restriction: super::CANT_BE_TARGETED.restriction(
-                        !(!(card_text::points_to::<terms::Controller>(
-                            events::BecomeTarget::SPELL_OR_ABILITY.controller()
-                        ) | card_text::is(
-                            events::BecomeTarget::SPELL_OR_ABILITY.controller()
-                        ))
-                        .of(events::BecomeTarget::TARGET))
-                    ),
-                },
-            })]
-        );
-    }
-}

@@ -42,15 +42,3 @@ fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
         },
     })]
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn test_usage() {
-        assert_eq!(super::r702_80a_r702_80b_wither().id, super::ID);
-        assert_eq!(
-            super::r702_80a_r702_80b_wither().abilities(),
-            super::abilities(&super::r702_80a_r702_80b_wither())
-        );
-    }
-}

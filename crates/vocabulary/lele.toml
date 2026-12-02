@@ -86,9 +86,6 @@ replaced_by = "rule_doc_text"
 [[rules.lint.no_comments.exempt]]
 path = "src/card_text/filters.rs"
 reason = "F2 user decision: each vocabulary fn keeps the CR citation its constants.rs const had (109.2, 115.5/115.2, 105.1/202.2); the citations moved with the vocabulary from constants.rs, where doc comments are allowed, to the builders file."
-[[rules.lint.no_comments.exempt]]
-path = "src/events"
-reason = "Events get their `///` docs after the merge with the branch that rewrites every event file; the existing doc on SacrificeRequest predates that merge and no event file may be touched here."
 
 # LELECORE017 · A `__methods__/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
 [rules.lint.methods_are_delegates]
@@ -141,12 +138,12 @@ workspace = true
 # LELE045 · Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
 [rules.lint.no_tests]
 workspace = true
-folders = ["src/terms", "src/card_text"]
+folders = ["src/terms", "src/card_text", "src/events", "src/keywords"]
 
 # LELE046 · Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a…
 [rules.lint.docs]
 workspace = true
-folders = ["src/terms", "src/logic"]
+folders = ["src/terms", "src/logic", "src/events"]
 
 # LELE047 · `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and…
 [rules.lint.dependency_allowlist]

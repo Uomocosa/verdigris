@@ -26,29 +26,3 @@ fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
         },
     })]
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use crate::events;
-    use crate::keywords;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(super::r702_17b_reach().id, super::ID);
-        assert_eq!(
-            super::r702_17b_reach().abilities(),
-            super::abilities(&super::r702_17b_reach())
-        );
-        assert_eq!(
-            super::abilities(&super::r702_17b_reach()),
-            vec![terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::Restriction(keywords::flying::BLOCKERS),
-                change: terms::Change::AsThough {
-                    holder: events::DeclareBlocker::BLOCKER.into(),
-                },
-            })]
-        );
-    }
-}

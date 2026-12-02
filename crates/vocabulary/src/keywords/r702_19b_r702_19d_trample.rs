@@ -36,15 +36,3 @@ fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
         },
     })]
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn test_usage() {
-        assert_eq!(super::r702_19b_r702_19d_trample().id, super::ID);
-        assert_eq!(
-            super::r702_19b_r702_19d_trample().abilities(),
-            super::abilities(&super::r702_19b_r702_19d_trample())
-        );
-    }
-}

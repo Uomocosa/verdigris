@@ -21,29 +21,3 @@ fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
         },
     })]
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::events;
-    use crate::logic;
-    use crate::logic::event::Event;
-    use crate::terms;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(super::r702_20a_vigilance().id, super::ID);
-        assert_eq!(
-            super::r702_20a_vigilance().abilities(),
-            super::abilities(&super::r702_20a_vigilance())
-        );
-        assert_eq!(
-            super::abilities(&super::r702_20a_vigilance()),
-            vec![terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::event::<events::Tap>(),
-                change: terms::Change::Skip {
-                    when: logic::Condition::CausedBy(events::Attack::ID),
-                },
-            })]
-        );
-    }
-}

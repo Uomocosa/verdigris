@@ -1,5 +1,8 @@
 pub mod arg_id_tests;
 pub mod assert_translation_matches;
+pub mod event_args_tests;
+pub mod event_restriction_ids_tests;
+pub mod keyword_abilities_tests;
 pub mod keyword_translation_tests;
 pub mod r103_6_opening_hand_action;
 pub mod r120_8_deal_damage;

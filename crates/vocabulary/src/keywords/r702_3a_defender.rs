@@ -22,29 +22,3 @@ fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
             .citing(CANT_ATTACK),
     ]
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::events;
-    use crate::logic;
-    use crate::terms;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(super::r702_3a_defender().id, super::ID);
-        assert_eq!(
-            super::r702_3a_defender().abilities(),
-            super::abilities(&super::r702_3a_defender())
-        );
-        assert_eq!(
-            super::abilities(&super::r702_3a_defender()),
-            vec![terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::event::<events::Attack>(),
-                change: terms::Change::Restrict {
-                    holder: events::Attack::ATTACKER.into(),
-                    restriction: super::CANT_ATTACK.restriction(!logic::Condition::True),
-                },
-            })]
-        );
-    }
-}

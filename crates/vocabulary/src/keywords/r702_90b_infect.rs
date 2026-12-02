@@ -57,15 +57,3 @@ fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
         }),
     ]
 }
-
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn test_usage() {
-        assert_eq!(super::r702_90b_infect().id, super::ID);
-        assert_eq!(
-            super::r702_90b_infect().abilities(),
-            super::abilities(&super::r702_90b_infect())
-        );
-    }
-}

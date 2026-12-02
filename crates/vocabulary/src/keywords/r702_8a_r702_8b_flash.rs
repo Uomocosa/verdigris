@@ -25,28 +25,3 @@ fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
         },
     })]
 }
-
-#[cfg(test)]
-mod tests {
-    use crate::terms;
-
-    use crate::events;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(super::r702_8a_r702_8b_flash().id, super::ID);
-        assert_eq!(
-            super::r702_8a_r702_8b_flash().abilities(),
-            super::abilities(&super::r702_8a_r702_8b_flash())
-        );
-        assert_eq!(
-            super::abilities(&super::r702_8a_r702_8b_flash()),
-            vec![terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::Restriction(events::cast::SORCERY_TIMING),
-                change: terms::Change::AsThough {
-                    holder: events::Cast::SPELL.into(),
-                },
-            })]
-        );
-    }
-}
