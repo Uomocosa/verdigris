@@ -655,3 +655,7 @@
   lines — all exit 0.
 - Gate: `just ci 2>&1` green — `cargo build --workspace --all-targets --all-features` finished,
   `prek run --all-files` passed `just fmt`, `just clippy` and `just lint`.
+
+## 2026-12-02
+
+- Docs: lint rules are opt-in, none locked (linter `5c3a18b`); `CLAUDE.md`/`AGENTS.md` line replaced.
