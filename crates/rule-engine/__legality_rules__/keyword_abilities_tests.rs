@@ -4,8 +4,8 @@ mod tests {
     use vocabulary::card_text;
     use vocabulary::creature;
     use vocabulary::keywords::{
-        defender, enchant, flash, flying, haste, hexproof, indestructible, reach, shadow, shroud,
-        vigilance,
+        defender, enchant, flash, flying, haste, hexproof, horsemanship, indestructible, reach,
+        shadow, shroud, vigilance,
     };
     use vocabulary::logic;
     use vocabulary::logic::event::Event;
@@ -138,6 +138,24 @@ mod tests {
                 target: terms::Target::Restriction(events::cast::SORCERY_TIMING),
                 change: terms::Change::AsThough {
                     holder: events::Cast::SPELL.into(),
+                },
+            })]
+        );
+    }
+    #[test]
+    fn horsemanship_ability_matches_its_definition() {
+        assert_eq!(horsemanship::r702_31b_horsemanship().id, horsemanship::ID);
+        assert_eq!(
+            horsemanship::r702_31b_horsemanship().abilities(),
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::DeclareBlocker>(),
+                change: terms::Change::Restrict {
+                    holder: events::DeclareBlocker::ATTACKER.into(),
+                    restriction: horsemanship::BLOCKERS.restriction(
+                        !(!logic::Condition::Any(vec![
+                            events::DeclareBlocker::BLOCKER.has(horsemanship::ID)
+                        ]))
+                    ),
                 },
             })]
         );

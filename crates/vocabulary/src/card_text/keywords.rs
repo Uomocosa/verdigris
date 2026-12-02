@@ -32,6 +32,11 @@ pub fn flying() -> logic::Keyword {
 }
 
 #[must_use]
+pub fn horsemanship() -> logic::Keyword {
+    keywords::horsemanship::r702_31b_horsemanship()
+}
+
+#[must_use]
 pub fn reach() -> logic::Keyword {
     keywords::reach::r702_17b_reach()
 }

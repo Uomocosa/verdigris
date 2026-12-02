@@ -58,6 +58,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::WALKING_CORPSE,
     testing::WATCHWOLF,
     testing::WAYLAY,
+    testing::WEI_ELITE_COMPANIONS,
 ];
 
 #[cfg(test)]

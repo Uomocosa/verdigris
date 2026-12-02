@@ -56,6 +56,7 @@ mod upwelling;
 mod walking_corpse;
 mod watchwolf;
 mod waylay;
+mod wei_elite_companions;
 
 pub use ajanis_pridemate::AJANIS_PRIDEMATE;
 pub use azusa_lost_but_seeking::AZUSA_LOST_BUT_SEEKING;
@@ -115,6 +116,7 @@ pub use upwelling::UPWELLING;
 pub use walking_corpse::WALKING_CORPSE;
 pub use watchwolf::WATCHWOLF;
 pub use waylay::{KNIGHT_TOKEN, WAYLAY};
+pub use wei_elite_companions::WEI_ELITE_COMPANIONS;
 
 mod all_cards;
 pub use all_cards::REFERENCE_CARDS;
