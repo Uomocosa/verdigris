@@ -27,14 +27,14 @@ pub use effects::{
     takes_an_extra_turn, target, win_the_game,
 };
 pub use filters::{
-    another_creature, any_target, attacking, blocking_or_blocked_by, card, controlled_by, creature,
-    creature_spell, enchantment, enchantment_spell, instant_spell, nonblack_creature,
-    noncreature_spell, owned_by, player, spell, token,
+    another_creature, any_target, artifact, attacking, black, blocking_or_blocked_by, card,
+    controlled_by, creature, creature_spell, enchantment, enchantment_spell, instant_spell,
+    nonblack_creature, noncreature_spell, owned_by, player, spell, token,
 };
 pub use keywords::{
-    deathtouch, defender, double_strike, enchant, first_strike, flash, flying, haste, hexproof,
-    horsemanship, indestructible, infect, lifelink, reach, shadow, shroud, trample, vigilance,
-    wither,
+    deathtouch, defender, double_strike, enchant, fear, first_strike, flash, flying, haste,
+    hexproof, horsemanship, indestructible, infect, lifelink, reach, shadow, shroud, trample,
+    vigilance, wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};

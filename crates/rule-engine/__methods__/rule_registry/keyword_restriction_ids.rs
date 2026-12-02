@@ -21,7 +21,7 @@ pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
 #[cfg(test)]
 mod tests {
     use crate::keywords;
-    use vocabulary::keywords::horsemanship;
+    use vocabulary::keywords::{fear, horsemanship};
 
     use super::keyword_restriction_ids;
 
@@ -30,6 +30,7 @@ mod tests {
         let ids = keyword_restriction_ids();
         assert!(ids.contains(&keywords::flying::BLOCKERS));
         assert!(ids.contains(&horsemanship::BLOCKERS));
+        assert!(ids.contains(&fear::BLOCKERS));
         assert!(ids.contains(&keywords::defender::CANT_ATTACK));
         assert!(ids.contains(&keywords::hexproof::CANT_BE_TARGETED));
         assert!(ids.contains(&keywords::shroud::CANT_BE_TARGETED));

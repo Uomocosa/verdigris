@@ -4,8 +4,8 @@ mod tests {
     use vocabulary::card_text;
     use vocabulary::creature;
     use vocabulary::keywords::{
-        defender, enchant, flash, flying, haste, hexproof, horsemanship, indestructible, reach,
-        shadow, shroud, vigilance,
+        defender, enchant, fear, flash, flying, haste, hexproof, horsemanship, indestructible,
+        reach, shadow, shroud, vigilance,
     };
     use vocabulary::logic;
     use vocabulary::logic::event::Event;
@@ -155,6 +155,24 @@ mod tests {
                         !(!logic::Condition::Any(vec![
                             events::DeclareBlocker::BLOCKER.has(horsemanship::ID)
                         ]))
+                    ),
+                },
+            })]
+        );
+    }
+    #[test]
+    fn fear_ability_matches_its_definition() {
+        assert_eq!(fear::r702_36b_fear().id, fear::ID);
+        assert_eq!(
+            fear::r702_36b_fear().abilities(),
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::DeclareBlocker>(),
+                change: terms::Change::Restrict {
+                    holder: events::DeclareBlocker::ATTACKER.into(),
+                    restriction: fear::BLOCKERS.restriction(
+                        !(!((card_text::creature()
+                            & (card_text::artifact() | card_text::black()))
+                        .of(events::DeclareBlocker::BLOCKER)))
                     ),
                 },
             })]

@@ -12,6 +12,16 @@ pub fn creature() -> logic::Filter {
 }
 
 #[must_use]
+pub const fn artifact() -> logic::Filter {
+    logic::Filter::card_type(terms::CardType::Artifact)
+}
+
+#[must_use]
+pub const fn black() -> logic::Filter {
+    logic::Filter::color(terms::Color::Black)
+}
+
+#[must_use]
 pub fn enchantment() -> logic::Filter {
     logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Enchantment)
 }

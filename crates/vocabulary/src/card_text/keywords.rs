@@ -37,6 +37,11 @@ pub fn horsemanship() -> logic::Keyword {
 }
 
 #[must_use]
+pub fn fear() -> logic::Keyword {
+    keywords::fear::r702_36b_fear()
+}
+
+#[must_use]
 pub fn reach() -> logic::Keyword {
     keywords::reach::r702_17b_reach()
 }

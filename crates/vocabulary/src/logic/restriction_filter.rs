@@ -8,12 +8,19 @@ pub enum RestrictionFilter {
     CreaturesWith(Vec<terms::KeywordId>),
     CreaturesWithout(terms::KeywordId),
     OpponentControls,
+    Matching(logic::Filter),
 }
 
 impl From<card_text::CreatureFilter> for RestrictionFilter {
     fn from(filter: card_text::CreatureFilter) -> Self {
         let card_text::CreatureFilter { keywords, without } = filter;
         without.map_or(Self::CreaturesWith(keywords), Self::CreaturesWithout)
+    }
+}
+
+impl From<logic::Filter> for RestrictionFilter {
+    fn from(filter: logic::Filter) -> Self {
+        Self::Matching(filter)
     }
 }
 
@@ -31,6 +38,7 @@ impl RestrictionFilter {
                     | card_text::is(other.controller()))
                 .of(subject))
             }
+            Self::Matching(filter) => filter.clone().of(other),
         }
     }
 }
@@ -66,6 +74,17 @@ mod tests {
                 events::BecomeTarget::SPELL_OR_ABILITY.controller(),
             ) | card_text::is(events::BecomeTarget::SPELL_OR_ABILITY.controller()))
             .of(events::BecomeTarget::TARGET)
+        );
+        let matching = RestrictionFilter::from(
+            card_text::creature() & (card_text::artifact() | card_text::black()),
+        );
+        assert_eq!(
+            matching.condition(
+                events::DeclareBlocker::ATTACKER,
+                events::DeclareBlocker::BLOCKER
+            ),
+            (card_text::creature() & (card_text::artifact() | card_text::black()))
+                .of(events::DeclareBlocker::BLOCKER)
         );
     }
 }
