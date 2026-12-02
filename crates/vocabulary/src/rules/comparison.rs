@@ -12,6 +12,20 @@ pub enum Comparison {
     LessThan(i32),
 }
 
+impl ToDatalog for Comparison {
+    type Output = CmpOp;
+
+    fn to_datalog(&self, _scope: &mut Scope) -> Result<Self::Output, EngineError> {
+        match self {
+            Self::OrMore(_) => Ok(CmpOp::Ge),
+            Self::OrLess(_) => Ok(CmpOp::Le),
+            Self::Exactly(_) => Ok(CmpOp::Eq),
+            Self::GreaterThan(_) => Ok(CmpOp::Gt),
+            Self::LessThan(_) => Ok(CmpOp::Lt),
+        }
+    }
+}
+
 impl Comparison {
     #[must_use]
     pub const fn holds(self, value: i32) -> bool {
@@ -44,20 +58,6 @@ impl Comparison {
             Self::GreaterThan(_) => CmpOp::Le,
             Self::LessThan(_) => CmpOp::Ge,
         }
-    }
-}
-
-impl ToDatalog for Comparison {
-    type Output = CmpOp;
-
-    fn to_datalog(&self, _scope: &mut Scope) -> Result<Self::Output, EngineError> {
-        Ok(match *self {
-            Self::OrMore(_) => CmpOp::Ge,
-            Self::OrLess(_) => CmpOp::Le,
-            Self::Exactly(_) => CmpOp::Eq,
-            Self::GreaterThan(_) => CmpOp::Gt,
-            Self::LessThan(_) => CmpOp::Lt,
-        })
     }
 }
 

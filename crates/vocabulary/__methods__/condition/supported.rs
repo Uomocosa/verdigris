@@ -8,7 +8,7 @@ use crate::cards;
 use crate::datalog;
 use crate::rules;
 
-pub fn translate(
+pub fn supported(
     condition: &rules::Condition,
     scope: &mut Scope,
     subject: Term,
@@ -113,14 +113,14 @@ mod tests {
     use crate::turns;
     use crate::zones;
 
-    use super::translate;
+    use super::supported;
 
     #[test]
     fn test_usage() {
         let mut scope = Scope::new("305.1/play");
-        scope.bind(events::Play::PLAYER.0, Term::Var("P"));
+        scope.bind(*events::Play::PLAYER, Term::Var("P"));
         let subject = scope.subject();
-        let priority = translate(
+        let priority = supported(
             &rules::has_priority(events::Play::PLAYER),
             &mut scope,
             subject,
@@ -133,7 +133,7 @@ mod tests {
                 terms: vec![Term::Var("P")],
             })]
         );
-        let card_type = translate(
+        let card_type = supported(
             &rules::card_type(cards::CardType::Land),
             &mut scope,
             Term::Var("C"),
@@ -151,7 +151,7 @@ mod tests {
     #[test]
     fn atoms_use_the_projected_relation_names() {
         let mut scope = Scope::new("305.1/play");
-        scope.bind(events::Play::PLAYER.0, Term::Var("P"));
+        scope.bind(*events::Play::PLAYER, Term::Var("P"));
         let subject = scope.subject();
         for (condition, relation) in [
             (rules::stack_empty(), Rel("stack_empty")),
@@ -162,36 +162,36 @@ mod tests {
                 Rel("land_play_available"),
             ),
         ] {
-            let literals = translate(&condition, &mut scope, subject).unwrap();
+            let literals = supported(&condition, &mut scope, subject).unwrap();
             let Literal::Pos(atom) = &literals[0] else {
                 panic!("a translated atom must be positive: {literals:?}");
             };
             assert_eq!(atom.rel, relation);
         }
-        let in_zone = translate(
+        let in_zone = supported(
             &rules::in_zone(zones::Zone::Hand, events::Play::PLAYER),
             &mut scope,
             subject,
         )
         .unwrap();
         assert_eq!(in_zone.len(), 1);
-        let owner = translate(
+        let owner = supported(
             &rules::points_to::<cards::Owner>(events::Play::PLAYER),
             &mut scope,
             subject,
         )
         .unwrap();
         assert_eq!(owner.len(), 1);
-        assert!(translate(&rules::Condition::True, &mut scope, subject).is_none());
+        assert!(supported(&rules::Condition::True, &mut scope, subject).is_none());
     }
 
     #[test]
     fn controller_of_an_event_player_is_the_viewer_fact() {
         let mut scope = Scope::new("508.1a/attack");
-        scope.bind(events::Attack::ATTACKER.0, Term::Var("C"));
+        scope.bind(*events::Attack::ATTACKER, Term::Var("C"));
         let subject = scope.subject();
         assert_eq!(
-            translate(
+            supported(
                 &rules::points_to::<cards::Controller>(events::Attack::PLAYER),
                 &mut scope,
                 subject

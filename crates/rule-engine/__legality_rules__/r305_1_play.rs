@@ -27,6 +27,7 @@ pub fn r305_1_play() -> Vec<rules::Restriction> {
 #[cfg(test)]
 mod tests {
     use frogmyr::Value;
+    use vocabulary::rules::traits::event::Event;
 
     use crate::BATTLEFIELD;
     use crate::events;

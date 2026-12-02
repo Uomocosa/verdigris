@@ -35,6 +35,7 @@ pub fn r509_1a_declare_blockers() -> Vec<rules::Restriction> {
 #[cfg(test)]
 mod tests {
     use frogmyr::Value;
+    use vocabulary::rules::traits::event::Event;
 
     use crate::BATTLEFIELD;
     use crate::HAND;

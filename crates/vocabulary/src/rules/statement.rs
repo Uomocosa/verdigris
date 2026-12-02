@@ -19,17 +19,17 @@ impl Statement<rules::DefinitionId> {
     pub fn lethal_damage() -> Self {}
 }
 
-#[atomic_delegates]
-impl<Id> Statement<Id> {
-    #[must_use]
-    pub fn unwaivable(self) -> Self {}
-}
-
 impl ToDatalog for Statement<rules::RestrictionId> {
     type Output = Vec<frogmyr::Rule>;
 
     #[atomic_delegate(Statement, ToDatalog)]
     fn to_datalog(&self, scope: &mut Scope) -> Result<Self::Output, EngineError> {}
+}
+
+#[atomic_delegates]
+impl<Id> Statement<Id> {
+    #[must_use]
+    pub fn unwaivable(self) -> Self {}
 }
 
 #[cfg(test)]

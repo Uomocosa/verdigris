@@ -6,9 +6,7 @@ use frogmyr::Scope;
 use frogmyr::Term;
 use frogmyr::Value;
 
-use crate::datalog::constants::CANDIDATE;
-use crate::datalog::constants::VIOLATES;
-use crate::datalog::constants::WAIVED;
+use crate::datalog;
 use crate::rules;
 
 const MAX_DISJUNCTS: usize = 16;
@@ -70,15 +68,15 @@ pub fn to_datalog(
     let subject = scope.subject();
     let player = scope.player();
     let head = Atom {
-        rel: VIOLATES,
+        rel: datalog::constants::VIOLATES,
         terms: vec![event, subject, player, card],
     };
     let candidate = Literal::Pos(Atom {
-        rel: CANDIDATE,
+        rel: datalog::constants::CANDIDATE,
         terms: vec![event, subject, player],
     });
     let waived = Literal::Neg(Atom {
-        rel: WAIVED,
+        rel: datalog::constants::WAIVED,
         terms: vec![event, subject, player, card],
     });
     let forbidden = !statement.condition.clone();
@@ -165,8 +163,8 @@ mod tests {
             & !(rules::main_phase() & rules::stack_empty() & events::Cast::CASTER.is_active());
         let restriction = rules::forbid(condition).citing(events::cast::SORCERY_TIMING);
         let mut scope = Scope::new(*events::Cast::ID);
-        scope.bind(events::Cast::SPELL.0, Term::Var("C"));
-        scope.bind(events::Cast::CASTER.0, Term::Var("P"));
+        scope.bind(*events::Cast::SPELL, Term::Var("C"));
+        scope.bind(*events::Cast::CASTER, Term::Var("P"));
         let event = Term::Val(Value::Sym(*events::Cast::ID));
         let card = Term::Val(Value::from(events::cast::SORCERY_TIMING));
         let translated = to_datalog(&restriction, &mut scope).unwrap();
@@ -226,7 +224,7 @@ mod tests {
     #[test]
     fn unwaivable_restrictions_have_no_waiver_literal() {
         let restriction = rules::RestrictionId::rule("305.3/not-own-turn")
-            .restriction(!rules::card_type(crate::cards::CardType::Land))
+            .restriction(!rules::card_type(cards::CardType::Land))
             .unwaivable();
         let mut scope = Scope::new("305.1/play");
         let rules = to_datalog(&restriction, &mut scope).unwrap();

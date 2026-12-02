@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 
-use crate::Atom;
-use crate::Literal;
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::Rel;
 use crate::Rule;
 use crate::Term;
@@ -25,21 +25,6 @@ impl Scope {
     }
 
     #[must_use]
-    pub const fn event(&self) -> &'static str {
-        self.event
-    }
-
-    #[must_use]
-    pub const fn subject(&self) -> Term {
-        Term::Var("C")
-    }
-
-    #[must_use]
-    pub const fn player(&self) -> Term {
-        Term::Var("P")
-    }
-
-    #[must_use]
     pub fn arg(&mut self, id: &'static str) -> Term {
         let next = self.args.len();
         *self
@@ -48,109 +33,32 @@ impl Scope {
             .or_insert_with(|| Term::Var(Box::leak(format!("V{next}").into_boxed_str())))
     }
 
-    pub fn bind(&mut self, id: &'static str, variable: Term) {
-        self.args.insert(id, variable);
-    }
-
     #[must_use]
     pub fn fresh_holds(&mut self) -> Rel {
         let name: &'static str = Box::leak(format!("holds_{}", self.next_hold).into_boxed_str());
         self.next_hold = self.next_hold.saturating_add(1);
         Rel(name)
     }
+}
 
-    pub fn push_rule(&mut self, rule: Rule) {
-        self.helper_rules.push(rule);
-    }
-
+#[rustfmt::skip]
+impl Scope {
     #[must_use]
-    pub fn take_rules(&mut self) -> Vec<Rule> {
-        std::mem::take(&mut self.helper_rules)
-    }
-
+    pub const fn event(&self) -> &'static str { self.event }
     #[must_use]
-    pub fn canonicalize(&self, rules: Vec<Rule>) -> Vec<Rule> {
-        let mut renamed: HashMap<&'static str, &'static str> = HashMap::new();
-        let mut next: usize = 0;
-        {
-            let mut visit = |term: &Term| {
-                if let Term::Var(name) = term
-                    && let std::collections::hash_map::Entry::Vacant(entry) = renamed.entry(*name)
-                {
-                    let value: &'static str = Box::leak(format!("V{next}").into_boxed_str());
-                    entry.insert(value);
-                    next = next.saturating_add(1);
-                }
-            };
-            for rule in &rules {
-                for term in &rule.head.terms {
-                    visit(term);
-                }
-                for literal in &rule.body {
-                    match literal {
-                        Literal::Pos(atom) | Literal::Neg(atom) => {
-                            for term in &atom.terms {
-                                visit(term);
-                            }
-                        }
-                        Literal::Cmp(left, _, right) => {
-                            visit(left);
-                            visit(right);
-                        }
-                        Literal::Count { output, body } => {
-                            visit(&Term::Var(output));
-                            for atom in body {
-                                for term in &atom.terms {
-                                    visit(term);
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        let map_term = |term: &Term| match term {
-            Term::Var(name) => Term::Var(renamed.get(name).copied().unwrap_or(*name)),
-            Term::Val(value) => Term::Val(*value),
-        };
-        let mut canonical = Vec::with_capacity(rules.len());
-        for rule in rules {
-            let head = Atom {
-                rel: rule.head.rel,
-                terms: rule.head.terms.iter().map(&map_term).collect(),
-            };
-            let body = rule
-                .body
-                .into_iter()
-                .map(|literal| match literal {
-                    Literal::Pos(atom) => Literal::Pos(Atom {
-                        rel: atom.rel,
-                        terms: atom.terms.iter().map(&map_term).collect(),
-                    }),
-                    Literal::Neg(atom) => Literal::Neg(Atom {
-                        rel: atom.rel,
-                        terms: atom.terms.iter().map(&map_term).collect(),
-                    }),
-                    Literal::Cmp(left, op, right) => {
-                        Literal::Cmp(map_term(&left), op, map_term(&right))
-                    }
-                    Literal::Count { output, body } => Literal::Count {
-                        output: renamed.get(output).copied().unwrap_or(output),
-                        body: body
-                            .into_iter()
-                            .map(|atom| Atom {
-                                rel: atom.rel,
-                                terms: atom.terms.iter().map(&map_term).collect(),
-                            })
-                            .collect(),
-                    },
-                })
-                .collect();
-            canonical.push(Rule { head, body });
-        }
-        canonical.sort();
-        canonical
-    }
+    pub const fn subject(&self) -> Term { Term::Var("C") }
+    #[must_use]
+    pub const fn player(&self) -> Term { Term::Var("P") }
+    pub fn bind(&mut self, id: &'static str, variable: Term) { self.args.insert(id, variable); }
+    pub fn push_rule(&mut self, rule: Rule) { self.helper_rules.push(rule); }
+    #[must_use]
+    pub fn take_rules(&mut self) -> Vec<Rule> { std::mem::take(&mut self.helper_rules) }
+}
+
+#[atomic_delegates]
+impl Scope {
+    #[must_use]
+    pub fn canonicalize(&self, rules: Vec<Rule>) -> Vec<Rule> {}
 }
 
 #[cfg(test)]

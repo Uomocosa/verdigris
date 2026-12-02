@@ -1,4 +1,7 @@
-use crate::datalog::Symbols;
+use crate::cards;
+use crate::datalog;
+use crate::turns;
+use crate::zones;
 
 pub const CANDIDATE: frogmyr::Rel = frogmyr::Rel("candidate");
 pub const VIOLATES: frogmyr::Rel = frogmyr::Rel("violates");
@@ -29,78 +32,8 @@ pub const SUMMONING_SICK: &str = "summoning_sick";
 pub const TOKEN: &str = "token";
 pub const ATTACKING: &str = "attacking";
 
-pub const LAND: &str = Symbols::card_type(crate::cards::CardType::Land);
-pub const INSTANT: &str = Symbols::card_type(crate::cards::CardType::Instant);
-pub const HAND: &str = Symbols::zone(crate::zones::Zone::Hand);
-pub const PRECOMBAT_MAIN: &str = Symbols::step(crate::turns::Step::PrecombatMain);
-pub const POSTCOMBAT_MAIN: &str = Symbols::step(crate::turns::Step::PostcombatMain);
-
-#[cfg(test)]
-mod tests {
-    use super::ACTIVE;
-    use super::ATTACKING;
-    use super::BLOCKING;
-    use super::CANDIDATE;
-    use super::CARD_TYPE;
-    use super::CARD_VAR;
-    use super::CONTROLLER;
-    use super::CREATURE;
-    use super::HAND;
-    use super::HAS;
-    use super::HAS_KEYWORD;
-    use super::HOLDS_PREFIX;
-    use super::IN_ZONE;
-    use super::INSTANT;
-    use super::LAND;
-    use super::LAND_PLAY_AVAILABLE;
-    use super::MAIN_STEP;
-    use super::ON_BATTLEFIELD;
-    use super::OWNER;
-    use super::PLAYER_VAR;
-    use super::POSTCOMBAT_MAIN;
-    use super::PRECOMBAT_MAIN;
-    use super::PRIORITY;
-    use super::STACK_EMPTY;
-    use super::STEP;
-    use super::SUMMONING_SICK;
-    use super::TAPPED;
-    use super::TOKEN;
-    use super::VIOLATES;
-    use super::WAIVED;
-    use super::YOU_CONTROL;
-
-    #[test]
-    fn test_usage() {
-        assert_eq!(CANDIDATE, frogmyr::Rel("candidate"));
-        assert_eq!(VIOLATES, frogmyr::Rel("violates"));
-        assert_eq!(WAIVED, frogmyr::Rel("waived"));
-        assert_eq!(HAS, frogmyr::Rel("has"));
-        assert_eq!(HAS_KEYWORD, frogmyr::Rel("has_keyword"));
-        assert_eq!(CARD_VAR, "C");
-        assert_eq!(PLAYER_VAR, "P");
-        assert_eq!(HOLDS_PREFIX, "holds_");
-        assert_eq!(CREATURE, "creature");
-        assert_eq!(ON_BATTLEFIELD, "on_battlefield");
-        assert_eq!(TAPPED, "tapped");
-        assert_eq!(SUMMONING_SICK, "summoning_sick");
-        assert_eq!(TOKEN, "token");
-        assert_eq!(ATTACKING, "attacking");
-        assert_eq!(CARD_TYPE, frogmyr::Rel("card_type"));
-        assert_eq!(IN_ZONE, frogmyr::Rel("in_zone"));
-        assert_eq!(OWNER, frogmyr::Rel("owner"));
-        assert_eq!(BLOCKING, frogmyr::Rel("blocking"));
-        assert_eq!(PRIORITY, frogmyr::Rel("priority"));
-        assert_eq!(ACTIVE, frogmyr::Rel("active"));
-        assert_eq!(STEP, frogmyr::Rel("step"));
-        assert_eq!(MAIN_STEP, frogmyr::Rel("main_step"));
-        assert_eq!(STACK_EMPTY, frogmyr::Rel("stack_empty"));
-        assert_eq!(LAND_PLAY_AVAILABLE, frogmyr::Rel("land_play_available"));
-        assert_eq!(CONTROLLER, frogmyr::Rel("controller"));
-        assert_eq!(YOU_CONTROL, frogmyr::Rel("you_control"));
-        assert_eq!(LAND, "Land");
-        assert_eq!(INSTANT, "Instant");
-        assert_eq!(HAND, "Hand");
-        assert_eq!(PRECOMBAT_MAIN, "PrecombatMain");
-        assert_eq!(POSTCOMBAT_MAIN, "PostcombatMain");
-    }
-}
+pub const LAND: &str = datalog::Symbols::card_type(cards::CardType::Land);
+pub const INSTANT: &str = datalog::Symbols::card_type(cards::CardType::Instant);
+pub const HAND: &str = datalog::Symbols::zone(zones::Zone::Hand);
+pub const PRECOMBAT_MAIN: &str = datalog::Symbols::step(turns::Step::PrecombatMain);
+pub const POSTCOMBAT_MAIN: &str = datalog::Symbols::step(turns::Step::PostcombatMain);

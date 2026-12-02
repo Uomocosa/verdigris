@@ -3,7 +3,6 @@ use atomic_delegate_macros::atomic_delegates;
 use crate::effects;
 use crate::rules;
 
-/// An event rule with the condition it forbids, waiting for a restriction id.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ForbiddenEventRule {
     pub(crate) event: rules::EventId,

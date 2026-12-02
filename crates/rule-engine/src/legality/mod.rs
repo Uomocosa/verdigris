@@ -1,10 +1,12 @@
 pub(crate) mod assert_datalog;
+pub(crate) mod bind_event_arguments;
 mod candidate;
 mod datalog_legality;
 pub(crate) mod holds_cache;
 pub mod prelude;
 pub(crate) mod relations;
 mod ruleset;
+pub(crate) mod translate_restrictions;
 mod translation_error;
 mod verdict_difference;
 

@@ -12,6 +12,7 @@ pub fn r120_8_deal_damage() -> Vec<rules::Restriction> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use vocabulary::rules::traits::event::Event;
 
     #[test]
     fn test_usage() {

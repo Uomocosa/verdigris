@@ -6,7 +6,6 @@ use frogmyr::traits::to_datalog::ToDatalog;
 use crate::keywords;
 use crate::rules;
 
-/// A rule change paired with the keyword whose ability owns it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct KeywordRuleChange {
     pub keyword: keywords::KeywordId,
@@ -59,7 +58,7 @@ mod tests {
         };
         let keyed = KeywordRuleChange::new(FLYING, change);
         let mut scope = Scope::new(*events::Attack::ID);
-        scope.bind(events::Attack::ATTACKER.0, Term::Var("P"));
+        scope.bind(*events::Attack::ATTACKER, Term::Var("P"));
         let translated = ToDatalog::to_datalog(&keyed, &mut scope);
         let event = Term::Val(Value::from(*events::Attack::ID));
         let card = Term::Val(Value::from(rules::RestrictionId::rule("702.3b/defender")));

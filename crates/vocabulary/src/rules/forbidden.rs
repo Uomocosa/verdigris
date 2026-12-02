@@ -1,13 +1,16 @@
+use derive_more::Deref;
+
 use crate::rules;
 
-pub struct Forbidden {
-    pub(crate) condition: rules::Condition,
-}
+#[derive(Deref)]
+pub struct Forbidden(pub(crate) rules::Condition);
 
 impl Forbidden {
     #[must_use]
-    #[rustfmt::skip]
-    pub fn citing(self, id: rules::RestrictionId) -> rules::Restriction { id.restriction(!self.condition) }
+    pub fn citing(self, id: rules::RestrictionId) -> rules::Restriction {
+        let Self(condition) = self;
+        id.restriction(!condition)
+    }
 }
 
 #[cfg(test)]

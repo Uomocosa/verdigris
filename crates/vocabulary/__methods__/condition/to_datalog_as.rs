@@ -11,10 +11,6 @@ use frogmyr::traits::to_datalog::ToDatalog;
 use crate::datalog;
 use crate::rules;
 
-use super::not;
-use super::supported;
-use super::unsupported;
-
 pub fn to_datalog_as(
     condition: &rules::Condition,
     scope: &mut Scope,
@@ -27,7 +23,7 @@ pub fn to_datalog_as(
             terms,
         })
     };
-    if let Some(atoms) = supported::translate(condition, scope, subject) {
+    if let Some(atoms) = condition.supported(scope, subject) {
         return Ok(atoms);
     }
     match condition {
@@ -72,14 +68,14 @@ pub fn to_datalog_as(
             }
             Ok(vec![Literal::Pos(head)])
         }
-        rules::Condition::Not(inner) => not::not_to_datalog(inner, scope, subject),
+        rules::Condition::Not(inner) => inner.not_to_datalog(scope, subject),
         rules::Condition::True => Ok(Vec::new()),
         rules::Condition::ArgAmount(arg, comparison) => Ok(vec![Literal::Cmp(
             scope.arg(**arg),
             comparison.to_datalog(scope)?,
             Term::Val(Value::Int(comparison.threshold())),
         )]),
-        _other => unsupported::unsupported(condition),
+        _other => condition.unsupported(),
     }
 }
 
@@ -106,7 +102,7 @@ mod tests {
     fn test_usage() {
         let mut scope = Scope::new("508.1a/attack");
         let has = rules::has::<cards::Tapped>().of(events::Attack::ATTACKER);
-        scope.bind(events::Attack::ATTACKER.0, Term::Var("C"));
+        scope.bind(*events::Attack::ATTACKER, Term::Var("C"));
         let subject = scope.subject();
         assert_eq!(
             to_datalog_as(&has, &mut scope, subject),
@@ -120,7 +116,7 @@ mod tests {
     #[test]
     fn negated_component_and_of_flip_the_atom() {
         let mut scope = Scope::new("508.1a/attack");
-        scope.bind(events::Attack::ATTACKER.0, Term::Var("C"));
+        scope.bind(*events::Attack::ATTACKER, Term::Var("C"));
         let subject = scope.subject();
         let negated = !rules::has::<cards::Creature>().of(events::Attack::ATTACKER);
         assert_eq!(

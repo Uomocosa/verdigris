@@ -31,6 +31,7 @@ mod tests {
     use crate::events::BecomeTarget;
     use crate::legality::prelude::*;
     use crate::rules;
+    use vocabulary::rules::traits::event::Event;
 
     use super::CANT_BE_TARGETED;
     use super::ID;

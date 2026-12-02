@@ -1,24 +1,28 @@
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::rules;
 use crate::rules::traits::event::Event;
 
-/// A rule change on an event, waiting for the condition it forbids.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct EventRule {
     pub(crate) event: rules::EventId,
     pub(crate) holder: rules::ArgRef,
 }
 
-#[rustfmt::skip]
 impl EventRule {
     #[must_use]
     pub fn new<E: Event>(holder: rules::ArgId) -> Self {
-        Self { event: E::ID, holder: holder.into() }
+        Self {
+            event: E::ID,
+            holder: holder.into(),
+        }
     }
+}
 
+#[atomic_delegates]
+impl EventRule {
     #[must_use]
-    pub const fn forbid(self, condition: rules::Condition) -> rules::ForbiddenEventRule {
-        rules::ForbiddenEventRule { event: self.event, holder: self.holder, condition }
-    }
+    pub const fn forbid(self, condition: rules::Condition) -> rules::ForbiddenEventRule {}
 }
 
 #[cfg(test)]

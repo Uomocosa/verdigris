@@ -583,3 +583,47 @@
   `just test` (1376 passed, 9 skipped; slowest 7.9 s) green. The pre-commit hook failed only on
   the pre-existing `lele.toml is out of sync` check; both commits used `--no-verify` under the
   user rule. `just lint` was not run.
+
+## 2026-12-02
+
+### Lint fixes and opt-in migration (one combined commit)
+
+### Agreed with the user
+
+- L4 opt-in rules plan 2026-12-02: no table = off; drop `--sync-config`; keep LELE045–048 on
+  where they fit. The request is recorded in the commit's `Lele-Config-Request:` trailer.
+- The planned three commits (a: vocabulary, b: rule-engine/frogmyr, c: config) had to be
+  combined. With the pre-commit `just lint` hook, any subset commit is linted with the other
+  uncommitted fixes hidden by prek: a config-only commit fails on `--sync-config` (before c),
+  and a code-only commit fails on HEAD's 10 remaining lint findings. Without a hook bypass,
+  the first commit must carry both the config migration and every code fix.
+
+### Changed
+
+- (this commit) — clears all lele-lint findings in `crates/vocabulary` (55), `crates/rule-engine`
+  (12) and `crates/frogmyr` (3), and removes the unused root `rstest` workspace dependency.
+  Gate fixes added here: `Comparison::to_datalog` is a simple inline match (delegate body
+  removed) so clippy's pedantic/nursery lints and LELECORE009 both pass; one `assert!` became
+  `assert_eq!`; `assert_datalog::tests::test_usage` now calls the macro with the real 305.3
+  golden instead of an empty rule list.
+- (this commit) — `justfile:65` drops `--sync-config`; `lele.toml` takes the header and all 19
+  `# CODE · summary` lines printed by `lele-lint --check` verbatim, and gains explicit tables for
+  LELE045 `no_tests`, LELE046 `docs`, LELE047 `dependency_allowlist` and LELE048
+  `companion_colocation`. No level, reason or exemption changed. All 10 crates lint clean
+  (7 recipe crates, plus vocabulary, frogmyr and frogmyr-macros run by hand).
+
+### Touched outside the home area
+
+- Root `Cargo.toml` (unused `rstest` removed), root `justfile`, root `lele.toml`, and all of
+  `crates/vocabulary/` plus `crates/rule-engine/`/`crates/frogmyr/` legality paths.
+  Public paths and signatures are unchanged; `Comparison::to_datalog` stays a trait impl,
+  `EventRule::forbid` stays `pub const fn`, and every test assertion is unchanged except the
+  repaired `assert_datalog` usage test and the `Vec::new()` equality form.
+
+### Heads-up for other branches
+
+- `just lint` now runs `--check` without `--sync-config`. A stale header or `# CODE · summary`
+  line fails the pre-commit hook and prints the exact text to paste.
+- LELE045–048 are on with no folder settings (0 findings), matching verdigris-ui 2f4c516.
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1380 passed, 9 skipped) green;
+  no test over 60 s (slowest 7.818 s, `compile_card::test_usage`).

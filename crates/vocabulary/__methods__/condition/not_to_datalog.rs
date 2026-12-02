@@ -36,7 +36,7 @@ pub fn not_to_datalog(
             Ok(literals)
         }
         _ => {
-            if let Some(atoms) = super::supported::translate(inner, scope, subject) {
+            if let Some(atoms) = inner.supported(scope, subject) {
                 return negative(atoms);
             }
             match inner {
@@ -69,7 +69,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut scope = Scope::new("305.1/play");
-        scope.bind(events::Play::PLAYER.0, Term::Var("P"));
+        scope.bind(*events::Play::PLAYER, Term::Var("P"));
         let subject = scope.subject();
         let negated = not_to_datalog(
             &rules::has_priority(events::Play::PLAYER),

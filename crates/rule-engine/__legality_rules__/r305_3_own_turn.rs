@@ -9,6 +9,7 @@ pub fn r305_3_own_turn() -> Vec<rules::Restriction> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use vocabulary::rules::traits::event::Event;
 
     #[test]
     fn test_usage() {

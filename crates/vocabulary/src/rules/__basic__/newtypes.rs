@@ -10,3 +10,12 @@ pub struct RuleId(pub &'static str);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
 pub struct An(pub rules::Players);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
+pub struct EventId(pub &'static str);
+
+impl From<EventId> for frogmyr::Value {
+    fn from(id: EventId) -> Self {
+        Self::Sym(*id)
+    }
+}

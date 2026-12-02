@@ -1,9 +1,8 @@
 use std::any::TypeId;
 
+use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Component, Entity, EntityRef};
 
-use crate::cards;
-use crate::datalog;
 use crate::rules::traits::entity_component::EntityComponent;
 
 type ReadTargets = for<'a> fn(&'a EntityRef<'a>) -> Option<Vec<Entity>>;
@@ -33,33 +32,6 @@ impl ComponentRef {
             target: Some(|entity| entity.get::<C>().map(C::targets)),
         }
     }
-
-    #[must_use]
-    pub fn datalog_symbol(self) -> Option<&'static str> {
-        [
-            (
-                TypeId::of::<cards::Creature>(),
-                datalog::constants::CREATURE,
-            ),
-            (
-                TypeId::of::<cards::OnBattlefield>(),
-                datalog::constants::ON_BATTLEFIELD,
-            ),
-            (TypeId::of::<cards::Tapped>(), datalog::constants::TAPPED),
-            (
-                TypeId::of::<cards::SummoningSick>(),
-                datalog::constants::SUMMONING_SICK,
-            ),
-            (TypeId::of::<cards::Token>(), datalog::constants::TOKEN),
-            (
-                TypeId::of::<cards::Attacking>(),
-                datalog::constants::ATTACKING,
-            ),
-        ]
-        .into_iter()
-        .find(|(type_id, _)| *type_id == self.type_id)
-        .map(|(_, symbol)| symbol)
-    }
 }
 
 #[rustfmt::skip]
@@ -77,6 +49,12 @@ impl std::hash::Hash for ComponentRef {
 #[rustfmt::skip]
 impl std::fmt::Debug for ComponentRef {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(formatter, "{}", self.name) }
+}
+
+#[atomic_delegates]
+impl ComponentRef {
+    #[must_use]
+    pub fn datalog_symbol(self) -> Option<&'static str> {}
 }
 
 #[cfg(test)]

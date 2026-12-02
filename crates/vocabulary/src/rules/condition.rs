@@ -85,6 +85,13 @@ impl std::ops::BitOr for Condition {
     }
 }
 
+impl ToDatalog for Condition {
+    type Output = Vec<Literal>;
+
+    #[atomic_delegate(Condition, ToDatalog)]
+    fn to_datalog(&self, scope: &mut Scope) -> Result<Self::Output, EngineError> {}
+}
+
 #[atomic_delegates]
 impl Condition {
     #[must_use]
@@ -100,13 +107,6 @@ impl Condition {
     pub fn to_datalog_holds(&self, scope: &mut Scope, subject: Term) -> Result<Atom, EngineError> {}
 }
 
-impl ToDatalog for Condition {
-    type Output = Vec<Literal>;
-
-    #[atomic_delegate(Condition, ToDatalog)]
-    fn to_datalog(&self, scope: &mut Scope) -> Result<Self::Output, EngineError> {}
-}
-
 impl Condition {
     #[must_use]
     pub fn of(self, who: impl Into<rules::Subject>) -> Self {
@@ -116,6 +116,20 @@ impl Condition {
             rules::Subject::An(set) => Self::AnyPlayer(set, Box::new(self)),
         }
     }
+}
+
+#[atomic_delegates]
+impl Condition {
+    pub(crate) fn not_to_datalog(
+        &self,
+        scope: &mut Scope,
+        subject: Term,
+    ) -> Result<Vec<Literal>, EngineError> {
+    }
+
+    pub(crate) fn supported(&self, scope: &mut Scope, subject: Term) -> Option<Vec<Literal>> {}
+
+    pub(crate) fn unsupported(&self) -> Result<Vec<Literal>, EngineError> {}
 }
 
 #[cfg(test)]

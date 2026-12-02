@@ -199,5 +199,5 @@ pub fn a(players: impl Into<rules::Players>) -> rules::An {
 
 #[must_use]
 pub const fn forbid(condition: rules::Condition) -> rules::Forbidden {
-    rules::Forbidden { condition }
+    rules::Forbidden(condition)
 }

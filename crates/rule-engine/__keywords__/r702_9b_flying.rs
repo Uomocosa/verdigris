@@ -33,6 +33,7 @@ mod tests {
     use frogmyr::Scope;
     use frogmyr::Value;
     use frogmyr::traits::to_datalog::ToDatalog;
+    use vocabulary::rules::traits::event::Event;
 
     use crate::BATTLEFIELD;
     use crate::effects;
@@ -108,7 +109,7 @@ mod tests {
             let viewer = players::PlayerId(*p2);
             let facts = legality::DatalogLegality::project_facts(answers, viewer);
             let mut scope = Scope::new(*events::DeclareBlocker::ID);
-            crate::legality::assert_datalog::bind_event_arguments(
+            crate::legality::bind_event_arguments::bind_event_arguments(
                 *events::DeclareBlocker::ID,
                 &mut scope,
             );

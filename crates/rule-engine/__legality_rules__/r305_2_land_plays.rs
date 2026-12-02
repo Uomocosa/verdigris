@@ -20,6 +20,7 @@ pub fn r305_2_land_plays() -> Vec<rules::Restriction> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use vocabulary::rules::traits::event::Event;
 
     #[test]
     fn test_usage() {

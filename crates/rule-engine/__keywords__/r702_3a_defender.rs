@@ -27,6 +27,7 @@ mod tests {
     use crate::events;
     use crate::legality::prelude::*;
     use crate::rules;
+    use vocabulary::rules::traits::event::Event;
 
     use super::CANT_ATTACK;
     use super::ID;

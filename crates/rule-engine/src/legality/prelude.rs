@@ -20,16 +20,14 @@ pub use crate::rules;
 pub use crate::rules::{main_phase, stack_empty};
 pub use frogmyr::Scope;
 pub use frogmyr::rules;
-pub use frogmyr::traits::to_datalog::ToDatalog;
 pub use vocabulary::datalog::constants::*;
 pub use vocabulary::rules::forbid;
-pub use vocabulary::rules::traits::event::Event;
 
 #[cfg(test)]
 pub(crate) use crate::legality::assert_datalog::assert_datalog;
 #[cfg(test)]
-pub(crate) use crate::legality::assert_datalog::translate_restrictions;
-#[cfg(test)]
 pub(crate) use crate::legality::relations::*;
+#[cfg(test)]
+pub(crate) use crate::legality::translate_restrictions::translate_restrictions;
 
 // no test_usage necessary

@@ -28,6 +28,7 @@ fn abilities() -> Vec<effects::Modification> {
 mod tests {
     use crate::events::Destroy;
     use crate::legality::prelude::*;
+    use vocabulary::rules::traits::event::Event;
 
     use super::CANT_BE_DESTROYED;
     use super::ID;

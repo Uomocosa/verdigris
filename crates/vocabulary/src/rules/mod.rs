@@ -11,7 +11,7 @@ pub use basic::condition_builders::{
 pub use basic::constants::PLAYER;
 pub use basic::enums::{Amount, ArgKind, Change, EventTemplate, Legality, Why, Window, may};
 pub use basic::messages::ReplacedAttempt;
-pub use basic::newtypes::{An, ResultId, RuleId};
+pub use basic::newtypes::{An, EventId, ResultId, RuleId};
 pub use basic::structs::{ReplacementInstance, RuleChange};
 pub use basic::type_aliases::{Definition, Restriction};
 
@@ -80,9 +80,6 @@ pub use statement::Statement;
 
 mod definition_id;
 pub use definition_id::{DefinitionId, LETHAL_DAMAGE};
-
-mod event_id;
-pub use event_id::EventId;
 
 mod forbidden;
 pub use forbidden::Forbidden;

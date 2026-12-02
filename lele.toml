@@ -1,8 +1,9 @@
 # CRITICAL (agents): never change this file unless the user asked for that change in this
-# conversation. A lint error is fixed in the code, not here. The [lele.rules.*] tables are
-# kept in sync by `lele-lint --sync-config` (and `lele-bevy-lint --sync-config`): it adds
-# new rules and refreshes the `# CODE · summary` lines; it never changes a level, reason
-# or exemption.
+# conversation. A lint error is fixed in the code, not here. Workspace layout: the root
+# `lele.toml` holds the shared workspace.rules tables; each member crate's own `lele.toml`
+# holds `[package]` plus per-rule entries (`workspace = true` inherits the shared table)
+# and that crate's facts. A rule runs only if its table is listed; `lele-lint --check`
+# validates this file.
 
 [lele.project]
 e2e_test_dirs = ["crates/parser/tests"]
@@ -60,7 +61,7 @@ declared_dishonest = ["std::time::SystemTime::now", "std::time::Instant::now", "
 [verdigris.lint]
 comprehensive_rules = "docs/MagicCompRules-20250919.txt"
 
-# LELECORE001 · locked · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs`…
+# LELECORE001 · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds…
 [lele.rules.lint.atomic_file]
 
 [[lele.rules.lint.atomic_file.exempt]]
@@ -71,10 +72,10 @@ reason = "Trait file named after the trait (KeywordParams), not a method file of
 path = "crates/vocabulary/src/rules/__traits__/value_rule.rs"
 reason = "Trait file named after the trait (ValueRule), not a method file of Value; Value carries comparison thresholds for Condition (C1: Comparison carries its value)."
 
-# LELECORE002 · locked · File and folder names are snake_case.
+# LELECORE002 · File and folder names are snake_case.
 [lele.rules.lint.snake_case_files]
 
-# LELECORE003 · locked · A `<type>_<method>.rs` file must sit in the same folder as `<type>.rs`.
+# LELECORE003 · A `<type>_<method>.rs` file must sit in the same folder as `<type>.rs`.
 [lele.rules.lint.method_file_co_location]
 
 [[lele.rules.lint.method_file_co_location.exempt]]
@@ -85,17 +86,17 @@ reason = "Trait file named after the trait (KeywordParams), not a method file of
 path = "crates/vocabulary/src/rules/__traits__/value_rule.rs"
 reason = "Trait file named after the trait (ValueRule), not a method file of Value; it lives with the other rules traits."
 
-# LELECORE004 · locked · Unit tests live in the same file as the code (no `tests/` folders under `src/`, no…
+# LELECORE004 · Unit tests live in the same file as the code (no `tests/` folders under `src/`, no `*_tests.rs`…
 [lele.rules.lint.test_inline]
 
-# LELECORE005 · locked · No private `fn` in `src/`: a helper is a `pub(crate)` method or associated fn of the type it…
+# LELECORE005 · No private `fn` in `src/`: a helper is a `pub(crate)` method or associated fn of the type it…
 [lele.rules.lint.helpers_are_methods]
 
 [[lele.rules.lint.helpers_are_methods.exempt]]
 path = "crates/rule-engine/__rules__"
 reason = "A rule file keeps the small helpers its Bevy system needs as module-private fns; there is no owner type to turn them into methods, and a helper type or a __methods__ body would break the one-system-per-rule-file convention."
 
-# LELECORE006 · locked · Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with…
+# LELECORE006 · Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with…
 [lele.rules.lint.test_usage]
 
 [[lele.rules.lint.test_usage.exempt]]
@@ -111,19 +112,19 @@ reason = "A test card is only its printed definition; a test_usage would repeat 
 path = "crates/vocabulary/src/testing/__fixtures__/cards"
 reason = "A test card is only its printed definition; a test_usage would repeat it. The registry test walks every reference card and the parser tests use them."
 
-# LELECORE007 · locked · A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value…
+# LELECORE007 · A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that…
 [lele.rules.lint.test_usage_shape]
 
-# LELECORE008 · locked · No positional field access (`.0`, `.1`).
+# LELECORE008 · No positional field access (`.0`, `.1`).
 [lele.rules.lint.no_positional]
 
-# LELECORE009 · locked · Each hand-written method of an impl block (inherent or trait; `impl Default` and methods…
+# LELECORE009 · Each hand-written method of an impl block (inherent or trait; `impl Default` and methods listed in…
 [lele.rules.lint.atomic_delegates]
 
-# LELECORE010 · locked · A struct with one field is a tuple newtype deriving `Deref`; two or more fields are named.
+# LELECORE010 · A struct with one field is a tuple newtype deriving `Deref`; two or more fields are named.
 [lele.rules.lint.single_field_newtype]
 
-# LELECORE011 · locked · No `#[allow(...)]`/`#[expect(...)]` unless whitelisted in `lele.toml` with the exact lint,…
+# LELECORE011 · No `#[allow(...)]`/`#[expect(...)]` unless whitelisted in `lele.toml` with the exact lint, file and…
 [lele.rules.lint.no_allow_attributes]
 
 [[lele.rules.lint.no_allow_attributes.exempt]]
@@ -131,16 +132,16 @@ allow = "clippy::panic_in_result_fn"
 file = "crates/rule-engine/src/lib.rs"
 reason = "test-only: #[test] fns return Result<(), testing::TestError> so lookups use `?`; clippy's allow-panic-in-tests does not exempt assert! in Result fns. Production code keeps the lint."
 
-# LELECORE012 · locked · `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13…
+# LELECORE012 · `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13…
 [lele.rules.lint.clippy_config_cargo]
 
-# LELECORE013 · locked · `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests`…
+# LELECORE013 · `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and…
 [lele.rules.lint.clippy_config_clippy]
 
-# LELECORE014 · locked · Every `#[atomic_delegates]` shell has a body at `__methods__/<type>/<method>.rs` with…
+# LELECORE014 · Every `#[atomic_delegates]` shell has a body at `__methods__/<type>/<method>.rs` with…
 [lele.rules.lint.methods_layout]
 
-# LELECORE015 · locked · No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and a…
+# LELECORE015 · No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and under a…
 [lele.rules.lint.no_comments]
 
 [[lele.rules.lint.no_comments.exempt]]
@@ -152,7 +153,7 @@ replaced_by = "rule_comments"
 path = "crates/vocabulary/src/effects/__basic__/filter_builders.rs"
 reason = "F2 user decision: each vocabulary fn keeps the CR citation its constants.rs const had (109.2, 115.5/115.2, 105.1/202.2); the citations moved with the vocabulary from constants.rs, where doc comments are allowed, to the builders file."
 
-# LELECORE016 · locked · A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the…
+# LELECORE016 · A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first…
 [lele.rules.lint.no_free_functions]
 
 [[lele.rules.lint.no_free_functions.exempt]]
@@ -163,13 +164,13 @@ reason = "CR 400.7 zone-move primitive called by every zone-change rule; neither
 path = "crates/rule-engine/__rules__"
 reason = "A rule file holds exactly one pub fn Bevy system named after the CR rule; the system takes Bevy system parameters and has no owner type to become a method of, so it stays a free function by convention."
 
-# LELECORE017 · locked · A `__methods__/<type>/<method>.rs` file holds only `use` lines, private `const`s, its…
+# LELECORE017 · A `__methods__/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
 [lele.rules.lint.methods_are_delegates]
 
-# LELECORE018 · locked · A dunder folder or file (`__basic__/`) is declared `#[path = "__basic__/mod.rs"] mod basic;`…
+# LELECORE018 · A dunder folder or file (`__basic__/`) is declared `#[path = "__basic__/mod.rs"] mod basic;` under…
 [lele.rules.lint.dunder_module_name]
 
-# LELECORE019 · locked · A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`,…
+# LELECORE019 · A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a…
 [lele.rules.lint.no_stringified_errors]
 
 # LELE004 · A method file is a private module: declared with `mod`, never `pub mod` or `pub use`.
@@ -256,6 +257,18 @@ reason = "An object's colors are a set (CR 105.2, 105.2b multicolored): one mark
 
 # LELE044 · A `[[lele.project.flat_dir]]` dir holds only files, no subdirectories.
 [lele.rules.lint.flat_dir]
+
+# LELE045 · Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
+[lele.rules.lint.no_tests]
+
+# LELE046 · Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a…
+[lele.rules.lint.docs]
+
+# LELE047 · `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and…
+[lele.rules.lint.dependency_allowlist]
+
+# LELE048 · A type whose only user (workspace-wide) is one same-crate type lives in that user's file; a…
+[lele.rules.lint.companion_colocation]
 
 # LELETEST001 · No `#[cfg(test)]` inside `__basic__/` containers.
 [lele.rules.lint.no_dunder_tests]

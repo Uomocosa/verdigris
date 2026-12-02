@@ -39,6 +39,7 @@ mod tests {
     use crate::events;
     use crate::legality::prelude::*;
     use crate::rules;
+    use vocabulary::rules::traits::event::Event;
 
     use super::CANT_BE_BLOCKED_WITHOUT_SHADOW;
     use super::CANT_BLOCK_WITHOUT_SHADOW;
