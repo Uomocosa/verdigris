@@ -1,4 +1,4 @@
-use crate::events;
+use crate::THIS;
 use crate::logic;
 use crate::terms;
 use crate::{ASSIGNS_AGAIN, FIRST_COMBAT_DAMAGE_STEP};
@@ -22,19 +22,7 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.4/double-strike");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::Definition(FIRST_COMBAT_DAMAGE_STEP),
-            change: terms::Change::Allow {
-                holder: events::JoinCombatDamageStep::CREATURE.into(),
-                when: logic::Condition::True,
-            },
-        }),
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::Definition(ASSIGNS_AGAIN),
-            change: terms::Change::Allow {
-                holder: events::JoinCombatDamageStep::CREATURE.into(),
-                when: logic::Condition::True,
-            },
-        }),
+        THIS.joins(FIRST_COMBAT_DAMAGE_STEP),
+        THIS.joins(ASSIGNS_AGAIN),
     ]
 }

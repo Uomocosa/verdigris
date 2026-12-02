@@ -1,3 +1,4 @@
+use crate::THIS;
 use crate::card_text;
 use crate::events;
 use crate::logic;
@@ -28,11 +29,9 @@ pub fn r702_19b_r702_19d_trample() -> logic::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.19/trample");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::Restriction(events::assign_combat_damage::NOT_A_BLOCKER),
-        change: terms::Change::Allow {
-            holder: events::AssignCombatDamage::SOURCE.into(),
-            when: card_text::has::<terms::Player>().of(events::AssignCombatDamage::TARGET),
-        },
-    })]
+    vec![
+        THIS.may(&card_text::assign_combat_damage())
+            .past(events::assign_combat_damage::NOT_A_BLOCKER)
+            .if_target_is::<terms::Player>(),
+    ]
 }

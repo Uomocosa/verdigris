@@ -134,6 +134,7 @@ pub use controller::Controller;
 pub use count::Count;
 pub use counter_amount::CounterAmount;
 pub use counter_id::CounterId;
+pub use counter_id::CounterTemplate;
 pub use creature::Creature;
 pub use current_markers::CurrentMarkers;
 pub use current_markers::CurrentMarkersItem;

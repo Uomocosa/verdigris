@@ -1,3 +1,5 @@
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::card_text;
 use crate::logic;
 use crate::logic::dealt::Dealt;
@@ -44,4 +46,32 @@ impl This {
     pub fn get(self, got: impl logic::Gets) -> logic::Effect { card_text::get(got).to(self) }
     #[must_use]
     pub fn gain(self, kw: logic::Keyword) -> logic::Effect { card_text::gain(kw).to(self) }
+    #[must_use]
+    pub const fn cant_be(self, restriction: logic::CantRestriction) -> logic::CantRestriction { self.cant(restriction) }
+    #[must_use]
+    pub const fn ignores(self, restriction: logic::RestrictionId) -> logic::IgnoresRestriction { logic::IgnoresRestriction { restriction } }
+    #[must_use]
+    pub const fn counts_as(self, definition: terms::DefinitionId) -> logic::CountsAsDefinition { logic::CountsAsDefinition { definition } }
+    #[must_use]
+    pub const fn whenever(self, hook: logic::DamageHook) -> logic::DamageHook { hook }
+    #[must_use]
+    pub const fn instead_of(self, result: terms::ResultId) -> logic::InsteadOf { logic::InsteadOf { result } }
+    #[must_use]
+    pub fn doesnt(self, verb: impl Into<logic::EventVerb>) -> logic::SkipEvent { logic::SkipEvent::of(verb.into()) }
+}
+
+impl This {
+    #[must_use]
+    pub const fn cant(self, restriction: logic::CantRestriction) -> logic::CantRestriction {
+        let _ = self;
+        restriction
+    }
+}
+
+#[atomic_delegates]
+impl This {
+    #[must_use]
+    pub fn joins(self, definition: terms::DefinitionId) -> terms::Modification {}
+    #[must_use]
+    pub const fn may(self, verb: &logic::CantRestriction) -> logic::MayPermission {}
 }

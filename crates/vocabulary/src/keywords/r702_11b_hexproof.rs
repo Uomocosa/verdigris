@@ -1,6 +1,5 @@
 use crate::THIS;
 use crate::card_text;
-use crate::events;
 use crate::logic;
 use crate::terms;
 
@@ -18,13 +17,8 @@ pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("7
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        THIS.as_::<events::BecomeTarget>(events::BecomeTarget::TARGET)
-            .forbid(
-                !(card_text::points_to::<terms::Controller>(
-                    events::BecomeTarget::SPELL_OR_ABILITY.controller(),
-                ) | card_text::is(events::BecomeTarget::SPELL_OR_ABILITY.controller()))
-                .of(events::BecomeTarget::TARGET),
-            )
-            .citing(CANT_BE_TARGETED),
+        THIS.cant_be(card_text::targeted())
+            .by(card_text::spells_or_abilities().your_opponents_control())
+            .per(CANT_BE_TARGETED),
     ]
 }

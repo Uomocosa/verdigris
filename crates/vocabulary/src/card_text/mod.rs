@@ -5,6 +5,9 @@ pub mod effects;
 pub mod filters;
 pub mod keywords;
 pub mod macros;
+pub mod permissions;
+pub mod replacements;
+pub mod restrictions;
 pub mod rules;
 pub mod statics;
 pub mod turns;
@@ -31,6 +34,12 @@ pub use filters::{
 pub use keywords::{
     deathtouch, defender, double_strike, enchant, first_strike, flash, flying, haste, hexproof,
     indestructible, infect, lifelink, reach, shadow, shroud, trample, vigilance, wither,
+};
+pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
+pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};
+pub use restrictions::{
+    CreatureFilter, SpellsOrAbilities, attack, block, blocked, creatures, destroyed,
+    spells_or_abilities, targeted,
 };
 pub use rules::may;
 pub use statics::{
