@@ -1,6 +1,7 @@
 use crate::DAMAGE_MARKED;
 use crate::MINUS_ONE_MINUS_ONE;
-use crate::events;
+use crate::THIS;
+use crate::card_text;
 use crate::logic;
 use crate::terms;
 
@@ -29,16 +30,9 @@ pub fn r702_80a_r702_80b_wither() -> logic::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.80/wither");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::Result(DAMAGE_MARKED),
-        change: terms::Change::Instead {
-            holder: events::DealDamage::SOURCE.into(),
-            when: logic::Condition::True,
-            then: terms::Then::Events(vec![terms::EventTemplate::PutCounters {
-                who: events::DealDamage::RECIPIENT.into(),
-                kind: MINUS_ONE_MINUS_ONE,
-                amount: terms::Amount::FromArg(events::DealDamage::AMOUNT),
-            }]),
-        },
-    })]
+    vec![
+        THIS.instead_of(DAMAGE_MARKED).puts(
+            MINUS_ONE_MINUS_ONE.counters(card_text::damage_amount()).on(card_text::recipient()),
+        ),
+    ]
 }

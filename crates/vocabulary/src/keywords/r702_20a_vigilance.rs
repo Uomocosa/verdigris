@@ -1,6 +1,6 @@
-use crate::events;
+use crate::THIS;
+use crate::card_text;
 use crate::logic;
-use crate::logic::event::Event;
 use crate::terms;
 
 /// 702.20a
@@ -14,10 +14,5 @@ pub fn r702_20a_vigilance() -> logic::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.20/vigilance");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::event::<events::Tap>(),
-        change: terms::Change::Skip {
-            when: logic::Condition::CausedBy(events::Attack::ID),
-        },
-    })]
+    vec![THIS.doesnt(card_text::tap()).when_caused_by(card_text::attack())]
 }

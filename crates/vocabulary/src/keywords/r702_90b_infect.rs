@@ -2,7 +2,8 @@ use crate::DAMAGE_MARKED;
 use crate::LOSES_LIFE;
 use crate::MINUS_ONE_MINUS_ONE;
 use crate::POISON;
-use crate::events;
+use crate::THIS;
+use crate::card_text;
 use crate::logic;
 use crate::terms;
 
@@ -31,29 +32,10 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.90/infect");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::Result(LOSES_LIFE),
-            change: terms::Change::Instead {
-                holder: events::DealDamage::SOURCE.into(),
-                when: logic::Condition::True,
-                then: terms::Then::Events(vec![terms::EventTemplate::PutCounters {
-                    who: events::DealDamage::RECIPIENT.into(),
-                    kind: POISON,
-                    amount: terms::Amount::FromArg(events::DealDamage::AMOUNT),
-                }]),
-            },
-        }),
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::Result(DAMAGE_MARKED),
-            change: terms::Change::Instead {
-                holder: events::DealDamage::SOURCE.into(),
-                when: logic::Condition::True,
-                then: terms::Then::Events(vec![terms::EventTemplate::PutCounters {
-                    who: events::DealDamage::RECIPIENT.into(),
-                    kind: MINUS_ONE_MINUS_ONE,
-                    amount: terms::Amount::FromArg(events::DealDamage::AMOUNT),
-                }]),
-            },
-        }),
+        THIS.instead_of(LOSES_LIFE)
+            .puts(POISON.counters(card_text::damage_amount()).on(card_text::recipient())),
+        THIS.instead_of(DAMAGE_MARKED).puts(
+            MINUS_ONE_MINUS_ONE.counters(card_text::damage_amount()).on(card_text::recipient()),
+        ),
     ]
 }

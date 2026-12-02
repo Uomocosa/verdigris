@@ -106,3 +106,44 @@ the same `terms::Modification` values (Datalog unchanged). Full details in
   in the already-long J1 test.
 - `This::joins` / `This::may` are `#[atomic_delegates]` shells with bodies in
   `__methods__/this/{joins,may}.rs`; `just sync-methods` regenerated the index.
+
+## 2026-12-02
+
+### Agreed with the user
+
+Job J3 of the keyword-syntax Option A plan: add rules-wording builders for `whenever` /
+`instead_of` / `doesnt` so lifelink, wither, infect and vigilance read like the Comprehensive Rules
+and produce byte-for-byte the same `terms::Modification` values (Datalog unchanged). Full details
+in `.local-run/orchestrator/2026-12-02-keyword-option-a/report-j3.md`.
+
+### Changed
+
+- `feat(vocabulary): rules-wording builders for replacement keywords` — the four keyword files now
+  use the new wording; the old hand-built `Modification` literals remain as equality asserts in
+  `logic/replacement.rs::test_usage` (five lines: one lifelink, one wither, two infect, one
+  vigilance).
+- New API: `This::{whenever, instead_of, doesnt}`; `card_text::{deals_damage, damage_amount,
+  recipient, its_controller, tap}`; `logic::{DamageHook, InsteadOf, SkipEvent, EventVerb}`;
+  `terms::{ArgRef::gains_life, CounterId::counters, CounterTemplate::on}`. J1's `card_text::attack()`
+  is reused as the vigilance cause verb via `From<CantRestriction> for EventVerb`; no duplicate
+  attack verb was added.
+- Existing constants (`DAMAGE_MARKED`, `LOSES_LIFE`, `MINUS_ONE_MINUS_ONE`, `POISON`, every `ID`)
+  are unchanged and still referenced.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/**` and `crates/vocabulary/__methods__/**` only — the shared crate, as
+  directed by the job leash. No `lele.toml`, config, hook or justfile change. This branch note is
+  the only file outside that leash.
+
+### Heads-up for other branches
+
+- Additive API only; no Datalog, generator, rule-engine, config or test-fixture change.
+- Keyword files must import `crate::card_text` and qualify each verb (`card_text::tap()`, etc.)
+  for LELE016, as in J1/J2.
+- `EventVerb` holds only an `EventId`, so `when_caused_by` accepts either J1's `CantRestriction`
+  verb or a `tap()`-style verb; it discards the verb's roles. `its_controller()` is specific to
+  the deal-damage source's controller; `damage_amount()` and `recipient()` likewise name the
+  `DealDamage` event's arguments.
+- LELECORE009 moved `ArgRef::gains_life` and `CounterId::counters` into
+  `__methods__/{arg_ref,counter_id}/`; `just sync-methods` regenerated the index.

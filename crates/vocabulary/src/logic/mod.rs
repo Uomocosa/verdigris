@@ -34,6 +34,7 @@ pub mod mana_type;
 pub mod permission;
 pub mod phase;
 pub mod players;
+pub mod replacement;
 pub mod restriction_filter;
 pub mod restriction_id;
 pub mod step;
@@ -83,6 +84,7 @@ pub use permission::{
 };
 pub use phase::Phase;
 pub use players::Players;
+pub use replacement::{DamageHook, EventVerb, InsteadOf, SkipEvent};
 pub use restriction_filter::RestrictionFilter;
 pub use restriction_id::RestrictionId;
 pub use step::Step;

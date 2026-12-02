@@ -1,4 +1,5 @@
-use crate::events;
+use crate::THIS;
+use crate::card_text;
 use crate::logic;
 use crate::terms;
 
@@ -22,15 +23,8 @@ pub fn r702_15b_lifelink() -> logic::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.15/lifelink");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::event::<events::DealDamage>(),
-        change: terms::Change::Hook {
-            holder: events::DealDamage::SOURCE.into(),
-            when: logic::Condition::True,
-            then: terms::Then::Events(vec![terms::EventTemplate::GainLife {
-                who: events::DealDamage::SOURCE.controller(),
-                amount: terms::Amount::FromArg(events::DealDamage::AMOUNT),
-            }]),
-        },
-    })]
+    vec![
+        THIS.whenever(card_text::deals_damage())
+            .also(card_text::its_controller().gains_life(card_text::damage_amount())),
+    ]
 }
