@@ -86,5 +86,20 @@ mod tests {
             (card_text::creature() & (card_text::artifact() | card_text::black()))
                 .of(events::DeclareBlocker::BLOCKER)
         );
+        let intimidating = RestrictionFilter::from(
+            card_text::creature()
+                & (card_text::artifact()
+                    | card_text::sharing_a_color_with(events::DeclareBlocker::ATTACKER)),
+        );
+        assert_eq!(
+            intimidating.condition(
+                events::DeclareBlocker::ATTACKER,
+                events::DeclareBlocker::BLOCKER
+            ),
+            (card_text::creature()
+                & (card_text::artifact()
+                    | card_text::sharing_a_color_with(events::DeclareBlocker::ATTACKER)))
+            .of(events::DeclareBlocker::BLOCKER)
+        );
     }
 }

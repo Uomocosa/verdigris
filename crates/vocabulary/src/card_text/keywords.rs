@@ -42,6 +42,11 @@ pub fn fear() -> logic::Keyword {
 }
 
 #[must_use]
+pub fn intimidate() -> logic::Keyword {
+    keywords::intimidate::r702_13b_intimidate()
+}
+
+#[must_use]
 pub fn reach() -> logic::Keyword {
     keywords::reach::r702_17b_reach()
 }

@@ -120,6 +120,24 @@ impl Filter {
     pub const fn has_keyword(id: terms::KeywordId) -> Self {
         Self(card_text::has_keyword(id))
     }
+
+    /// The objects that share at least one color with the referenced object (CR 105.1).
+    #[must_use]
+    pub fn sharing_a_color_with(who: impl Into<terms::ArgRef>) -> Self {
+        let who = who.into();
+        Self(logic::Condition::Any(
+            [
+                terms::Color::White,
+                terms::Color::Blue,
+                terms::Color::Black,
+                terms::Color::Red,
+                terms::Color::Green,
+            ]
+            .into_iter()
+            .map(|color| logic::Condition::Color(color) & logic::Condition::Color(color).of(who))
+            .collect(),
+        ))
+    }
 }
 
 #[rustfmt::skip]
@@ -185,6 +203,7 @@ impl Filter {
 #[cfg(test)]
 mod tests {
     use crate::card_text;
+    use crate::events;
     use crate::logic;
 
     use crate::terms;
@@ -223,6 +242,24 @@ mod tests {
         assert_eq!(
             ***subject,
             logic::Condition::All(vec![card_text::card_type(terms::CardType::Creature)]),
+        );
+        let attacker = events::DeclareBlocker::ATTACKER;
+        assert_eq!(
+            *logic::Filter::sharing_a_color_with(attacker),
+            logic::Condition::Any(
+                [
+                    terms::Color::White,
+                    terms::Color::Blue,
+                    terms::Color::Black,
+                    terms::Color::Red,
+                    terms::Color::Green,
+                ]
+                .into_iter()
+                .map(|color| {
+                    logic::Condition::Color(color) & logic::Condition::Color(color).of(attacker)
+                })
+                .collect()
+            )
         );
     }
 }

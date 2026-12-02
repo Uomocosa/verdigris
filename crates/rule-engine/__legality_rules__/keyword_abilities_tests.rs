@@ -5,7 +5,7 @@ mod tests {
     use vocabulary::creature;
     use vocabulary::keywords::{
         defender, enchant, fear, flash, flying, haste, hexproof, horsemanship, indestructible,
-        reach, shadow, shroud, vigilance,
+        intimidate, reach, shadow, shroud, vigilance,
     };
     use vocabulary::logic;
     use vocabulary::logic::event::Event;
@@ -172,6 +172,27 @@ mod tests {
                     restriction: fear::BLOCKERS.restriction(
                         !(!((card_text::creature()
                             & (card_text::artifact() | card_text::black()))
+                        .of(events::DeclareBlocker::BLOCKER)))
+                    ),
+                },
+            })]
+        );
+    }
+    #[test]
+    fn intimidate_ability_matches_its_definition() {
+        assert_eq!(intimidate::r702_13b_intimidate().id, intimidate::ID);
+        assert_eq!(
+            intimidate::r702_13b_intimidate().abilities(),
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::DeclareBlocker>(),
+                change: terms::Change::Restrict {
+                    holder: events::DeclareBlocker::ATTACKER.into(),
+                    restriction: intimidate::BLOCKERS.restriction(
+                        !(!((card_text::creature()
+                            & (card_text::artifact()
+                                | card_text::sharing_a_color_with(
+                                    events::DeclareBlocker::ATTACKER
+                                )))
                         .of(events::DeclareBlocker::BLOCKER)))
                     ),
                 },

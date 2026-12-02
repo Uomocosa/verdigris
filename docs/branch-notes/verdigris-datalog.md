@@ -46,3 +46,28 @@
 - New public items: `vocabulary::keywords::r702_36b_fear` (+ alias `vocabulary::keywords::fear`), `r702_36b_fear::{ID, BLOCKERS}`, `vocabulary::card_text::{fear, artifact, black}`, `vocabulary::logic::RestrictionFilter::Matching`, `impl From<vocabulary::logic::Filter> for vocabulary::logic::RestrictionFilter`, and `vocabulary::testing::RAZORTOOTH_RATS`.
 - `crates/rule-engine/src/keywords/mod.rs` and `src/prelude/mod.rs` were NOT edited (outside the leash), so rule-engine code must use the fully qualified `vocabulary::keywords::fear` path until that branch adds the re-export.
 - `vocabulary::testing::RAZORTOOTH_RATS` is a new shared reference card (Razortooth Rats, {2}{B}, 2/1, Creature — Rat, fear). The parser's GREEN list and oracle JSON were not touched.
+
+## 2026-12-02
+
+### Agreed with the user
+- Editing job from the orchestrator: add `intimidate` (CR 702.13) to `vocabulary`, wire it wherever flying/shadow are wired, add a red-first test that proves a block is rejected in a real game, run the gate, and make one commit on `verdigris-datalog`.
+- Syntax decided with the user: `EventRule`/`THIS.as_::<E>` is deprecated and was not used. Intimidate uses the rules-wording builder `THIS.cant_be(blocked()).except_by(...).per(...)`; the feasibility report's `EventRule` sketch was treated as a hint only.
+- Filter design decided with the user: general `logic::Filter` operands compose with `&` `|` `!`, through the existing `logic::RestrictionFilter::Matching` variant added for fear; no per-quality builder methods were added to `CreatureFilter`.
+- Literal `THIS` (= `ArgRef::SourceOf(AbilityContext::SPELL_OR_ABILITY)`, `crates/vocabulary/src/terms/arg_ref.rs:23-25`) is not handled by the legality translators (`__methods__/datalog_legality/translate_condition.rs:59-83`, `translate_holds.rs:66-83`). The filter therefore names the event subject `events::DeclareBlocker::ATTACKER` — the creature with intimidate — using existing pieces only. No new terms variant or engine concept, no rule/config change, and the behaviour is exactly CR 702.13b.
+
+### Changed
+- `feat(vocabulary): 702.13b intimidate` (this commit) — new keyword file `crates/vocabulary/src/keywords/r702_13b_intimidate.rs` (`THIS.cant_be(blocked()).except_by(creature() & (artifact() | sharing_a_color_with(DeclareBlocker::ATTACKER))).per(BLOCKERS)`), registration in `keywords/mod.rs`, `card_text/keywords.rs`, `card_text/mod.rs`, `terms/keyword_all.rs`; general filter helper `sharing_a_color_with` (Any over the five colors, each `color(c)` on the filtered object and on the referenced object); real reference card `SPECTRAL_RIDER` (Spectral Rider, {W}{W}, 2/2, Spirit Knight, intimidate) in the shared vocabulary fixtures; red-first real-game test in `__rules__/r509_1a_declare_blockers.rs`, definition test in `__legality_rules__/keyword_abilities_tests.rs`, condition assertion in `restriction_filter.rs::test_usage` and `filter.rs::test_usage`, and one more assertion in `keyword_restriction_ids.rs::test_usage`. The real-game test first failed with `last_rejection() == None` while the keyword used a placeholder filter that let every creature block; after the real filter it passes, including the `LegalActions.blocks` Datalog assertion and `assert_legal_actions_agree()`. All 1074 vocabulary + rule-engine tests pass (2 skipped).
+
+### Touched outside the home area
+- `crates/vocabulary/src/**` — shared bottom data layer, no branch owns it; all edits are additive (keyword file and aliases, the `Filter` helper and card-text alias, `ALL`, reference card and its re-exports).
+- `crates/rule-engine/__rules__/r509_1a_declare_blockers.rs` — test added to the CR 509.1a file (leash-granted).
+- `crates/rule-engine/__legality_rules__/keyword_abilities_tests.rs` — definition test added (leash-granted).
+- `crates/rule-engine/__methods__/rule_registry/keyword_restriction_ids.rs` — assertion added; no production change needed because the ID set is derived from `terms::ALL`.
+- `docs/branch-notes/verdigris-datalog.md` — this entry.
+- No new fixture card under `crates/rule-engine/src/testing/__fixtures__/cards/`: the test uses the shared vocabulary reference card through `testing::Card::from_reference`, matching the fear and horsemanship tests.
+
+### Heads-up for other branches
+- `vocabulary::terms::ALL` now includes `card_text::intimidate`; every consumer of `ALL` (rule registry, restriction-ID set, keyword target checks) picks it up automatically.
+- New public items: `vocabulary::keywords::r702_13b_intimidate` (+ alias `vocabulary::keywords::intimidate`), `r702_13b_intimidate::{ID, BLOCKERS}`, `vocabulary::card_text::intimidate`, `vocabulary::card_text::sharing_a_color_with`, `vocabulary::logic::Filter::sharing_a_color_with`, and `vocabulary::testing::SPECTRAL_RIDER`.
+- `crates/rule-engine/src/keywords/mod.rs` and `src/prelude/mod.rs` were NOT edited (outside the leash), so rule-engine code must use the fully qualified `vocabulary::keywords::intimidate` path until that branch adds the re-export.
+- `vocabulary::testing::SPECTRAL_RIDER` is a new shared reference card (Spectral Rider, {W}{W}, 2/2, Creature — Spirit Knight, intimidate). The parser's GREEN list and oracle JSON were not touched.

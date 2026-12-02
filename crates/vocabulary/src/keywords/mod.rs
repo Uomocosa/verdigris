@@ -1,6 +1,7 @@
 pub mod r702_10a_haste;
 pub mod r702_11b_hexproof;
 pub mod r702_12b_indestructible;
+pub mod r702_13b_intimidate;
 pub mod r702_15b_lifelink;
 pub mod r702_17b_reach;
 pub mod r702_18a_r702_18b_shroud;
@@ -29,6 +30,7 @@ pub use r702_9b_flying as flying;
 pub use r702_10a_haste as haste;
 pub use r702_11b_hexproof as hexproof;
 pub use r702_12b_indestructible as indestructible;
+pub use r702_13b_intimidate as intimidate;
 pub use r702_15b_lifelink as lifelink;
 pub use r702_17b_reach as reach;
 pub use r702_18a_r702_18b_shroud as shroud;
