@@ -55,8 +55,13 @@ impl ForbiddenEventRule {
 
 #[cfg(test)]
 mod tests {
+    use crate::THIS;
     use crate::card_text;
+    use crate::card_text::{
+        attack, block, blocked, creatures, destroyed, spells_or_abilities, targeted,
+    };
     use crate::events;
+    use crate::keywords;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::terms;
@@ -93,5 +98,75 @@ mod tests {
                 },
             })
         );
+
+        let built = THIS.cant(attack()).per(keywords::defender::CANT_ATTACK);
+        let written = THIS
+            .as_::<events::Attack>(events::Attack::ATTACKER)
+            .forbid(card_text::always())
+            .citing(keywords::defender::CANT_ATTACK);
+        assert_eq!(built, written);
+
+        let built = THIS.cant_be(destroyed()).per(keywords::indestructible::CANT_BE_DESTROYED);
+        let written = THIS
+            .as_::<events::Destroy>(events::Destroy::PERMANENT)
+            .forbid(card_text::always())
+            .citing(keywords::indestructible::CANT_BE_DESTROYED);
+        assert_eq!(built, written);
+
+        let built = THIS.cant_be(targeted()).per(keywords::shroud::CANT_BE_TARGETED);
+        let written = THIS
+            .as_::<events::BecomeTarget>(events::BecomeTarget::TARGET)
+            .forbid(card_text::always())
+            .citing(keywords::shroud::CANT_BE_TARGETED);
+        assert_eq!(built, written);
+
+        let built = THIS
+            .cant_be(targeted())
+            .by(spells_or_abilities().your_opponents_control())
+            .per(keywords::hexproof::CANT_BE_TARGETED);
+        let written = THIS
+            .as_::<events::BecomeTarget>(events::BecomeTarget::TARGET)
+            .forbid(
+                !(card_text::points_to::<terms::Controller>(
+                    events::BecomeTarget::SPELL_OR_ABILITY.controller(),
+                ) | card_text::is(events::BecomeTarget::SPELL_OR_ABILITY.controller()))
+                .of(events::BecomeTarget::TARGET),
+            )
+            .citing(keywords::hexproof::CANT_BE_TARGETED);
+        assert_eq!(built, written);
+
+        let built = THIS
+            .cant_be(blocked())
+            .except_by(creatures().with(keywords::flying::ID).or_with(keywords::reach::ID))
+            .per(keywords::flying::BLOCKERS);
+        let written = THIS
+            .as_::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
+            .forbid(
+                !(events::DeclareBlocker::BLOCKER.has(keywords::flying::ID)
+                    | events::DeclareBlocker::BLOCKER.has(keywords::reach::ID)),
+            )
+            .citing(keywords::flying::BLOCKERS);
+        assert_eq!(built, written);
+
+        let built = THIS
+            .cant_be(blocked())
+            .by(creatures().without(keywords::shadow::ID))
+            .per(keywords::shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW);
+        let written = THIS
+            .as_::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
+            .forbid(!events::DeclareBlocker::BLOCKER.has(keywords::shadow::ID))
+            .citing(keywords::shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW);
+        assert_eq!(built, written);
+
+        let built = THIS
+            .cant(block())
+            .creatures()
+            .without(keywords::shadow::ID)
+            .per(keywords::shadow::CANT_BLOCK_WITHOUT_SHADOW);
+        let written = THIS
+            .as_::<events::DeclareBlocker>(events::DeclareBlocker::BLOCKER)
+            .forbid(!events::DeclareBlocker::ATTACKER.has(keywords::shadow::ID))
+            .citing(keywords::shadow::CANT_BLOCK_WITHOUT_SHADOW);
+        assert_eq!(built, written);
     }
 }

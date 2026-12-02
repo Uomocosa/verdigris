@@ -1,6 +1,7 @@
 pub mod ability;
 pub mod all;
 pub mod arg_id;
+pub mod cant_restriction;
 pub mod card_definition;
 pub mod characteristic;
 pub mod component_ref;

@@ -44,4 +44,14 @@ impl This {
     pub fn get(self, got: impl logic::Gets) -> logic::Effect { card_text::get(got).to(self) }
     #[must_use]
     pub fn gain(self, kw: logic::Keyword) -> logic::Effect { card_text::gain(kw).to(self) }
+    #[must_use]
+    pub const fn cant_be(self, restriction: logic::CantRestriction) -> logic::CantRestriction { self.cant(restriction) }
+}
+
+impl This {
+    #[must_use]
+    pub const fn cant(self, restriction: logic::CantRestriction) -> logic::CantRestriction {
+        let _ = self;
+        restriction
+    }
 }

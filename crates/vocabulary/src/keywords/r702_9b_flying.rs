@@ -1,5 +1,5 @@
 use crate::THIS;
-use crate::events;
+use crate::card_text;
 use crate::keywords;
 use crate::logic;
 use crate::terms;
@@ -19,11 +19,8 @@ pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.9b/bl
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        THIS.as_::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
-            .forbid(
-                !(events::DeclareBlocker::BLOCKER.has(keywords::flying::ID)
-                    | events::DeclareBlocker::BLOCKER.has(keywords::reach::ID)),
-            )
-            .citing(BLOCKERS),
+        THIS.cant_be(card_text::blocked())
+            .except_by(card_text::creatures().with(ID).or_with(keywords::reach::ID))
+            .per(BLOCKERS),
     ]
 }
