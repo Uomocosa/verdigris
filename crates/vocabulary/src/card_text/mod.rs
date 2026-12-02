@@ -28,14 +28,15 @@ pub use effects::{
 };
 pub use filters::{
     another_creature, any_target, artifact, attacking, black, blocking_or_blocked_by, card,
-    controlled_by, creature, creature_spell, enchantment, enchantment_spell, instant_spell,
+    controlled_by, creature, creature_spell, enchantment, enchantment_spell, instant_spell, land,
     nonblack_creature, noncreature_spell, owned_by, player, sharing_a_color_with, spell, token,
     with,
 };
 pub use keywords::{
-    deathtouch, defender, double_strike, enchant, fear, first_strike, flash, flying, haste,
-    hexproof, horsemanship, indestructible, infect, intimidate, lifelink, reach, shadow, shroud,
-    trample, vigilance, wither,
+    deathtouch, defender, double_strike, enchant, fear, first_strike, flash, flying, forestwalk,
+    haste, hexproof, horsemanship, indestructible, infect, intimidate, islandwalk, landwalk,
+    lifelink, mountainwalk, plainswalk, reach, shadow, shroud, swampwalk, trample, vigilance,
+    wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};

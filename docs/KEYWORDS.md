@@ -1,7 +1,7 @@
 # Keywords (CR 702)
 
 `[x]` done in `crates/vocabulary/src/keywords/`; `[ ]` not yet. Notes come from the 2026-12-02 feasibility survey.
-Done: 21 / 187.
+Done: 22 / 187.
 
 
 - [x] 702.2 Deathtouch
@@ -16,7 +16,7 @@ Done: 21 / 187.
 - [x] 702.11 Hexproof
 - [x] 702.12 Indestructible
 - [x] 702.13 Intimidate
-- [ ] 702.14 Landwalk — next: `controls(Filter)`, defending player, `Subtype` in Datalog
+- [x] 702.14 Landwalk
 - [x] 702.15 Lifelink
 - [ ] 702.16 Protection — needs damage prevention, enchant/equip legality
 - [x] 702.17 Reach

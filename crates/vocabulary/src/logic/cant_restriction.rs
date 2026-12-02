@@ -34,6 +34,13 @@ impl CantRestriction {
         self
     }
 
+    /// Forbid the event while the condition holds (`THIS` is the restricted object).
+    #[must_use]
+    pub fn as_long_as(mut self, condition: &logic::Condition) -> Self {
+        self.condition = condition.substitute_this(self.subject);
+        self
+    }
+
     /// Forbid the event unless the filter holds of the other role.
     #[must_use]
     pub fn except_by(mut self, filter: impl Into<logic::RestrictionFilter>) -> Self {

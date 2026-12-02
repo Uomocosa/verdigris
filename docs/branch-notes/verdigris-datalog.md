@@ -152,3 +152,17 @@
 
 ### Heads-up for other branches
 - `cards::Attacking` is no longer a unit struct: build it as `Attacking(player)`; `With<Attacking>`/`has::<Attacking>()` are unchanged.
+
+## 2026-12-02 — 702.14c landwalk
+
+### Agreed with the user
+- `landwalk(Filter)` (CR 702.14a: any land type/card type/supertype mix); `swampwalk()` = `landwalk(land() & subtype(SWAMP))`; uses `DEFENDING_PLAYER.controls(..)`.
+
+### Changed
+- `feat(vocabulary): 702.14c landwalk` — `keywords/r702_14c_landwalk.rs` (`THIS.cant_be(blocked()).as_long_as(&DEFENDING_PLAYER.controls(land)).per(BLOCKERS)`), `terms::LandwalkFilter`, `CantRestriction::as_long_as`, `card_text::{land, swampwalk, islandwalk, forestwalk, mountainwalk, plainswalk}` (all five in `terms::ALL`), fixtures `BOG_WRAITH`, `SWAMP`.
+  - Rule-engine Datalog: `translate_holds` gained a `CountOf(_, 1 or more)` arm via new `DatalogLegality::count_holds` (one helper rule over a fresh object, with the `attacking_player`/`controller` join for "controlled by the defending player"). Red first: the new game test failed with `Untranslatable(CountOf(..))` from `legal_actions`.
+  - Test `a_creature_with_swampwalk_cannot_be_blocked_while_the_defending_player_controls_a_swamp` (Bog Wraith vs Grizzly Bears): with a Swamp the block is illegal in `LegalActions` and rejected; without one the block succeeds; `assert_legal_actions_agree` both times. 1518 tests pass.
+- Note: all landwalks share one keyword id, so `with(swampwalk())` matches any landwalk (fine until a card asks for "creatures with swampwalk").
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared); `crates/rule-engine/__rules__/r509_1a_declare_blockers.rs` (test), `src/legality/datalog_legality.rs` + `__methods__/datalog_legality/{translate_holds,count_holds}.rs` (home area).

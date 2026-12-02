@@ -18,6 +18,11 @@ pub fn with(keyword: impl Into<terms::KeywordId>) -> logic::Filter {
 }
 
 #[must_use]
+pub fn land() -> logic::Filter {
+    logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Land)
+}
+
+#[must_use]
 pub const fn artifact() -> logic::Filter {
     logic::Filter::card_type(terms::CardType::Artifact)
 }
