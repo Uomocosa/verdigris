@@ -5,4 +5,10 @@ use crate::terms;
 pub enum Modification {
     Characteristic(terms::Layered),
     Rule(terms::RuleChange),
+    Triggered(Box<terms::TriggeredAbility>),
+}
+
+#[rustfmt::skip]
+impl From<terms::TriggeredAbility> for Modification {
+    fn from(ability: terms::TriggeredAbility) -> Self { Self::Triggered(Box::new(ability)) }
 }

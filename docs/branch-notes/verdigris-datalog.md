@@ -177,3 +177,14 @@
 
 ### Heads-up for other branches
 - `card_text::{card_type, subtype, supertype, color}` are Filters now; use `card_text::conditions::x` (or `rules::x`) where a bare Condition is needed. Filters still deref to their Condition.
+
+## 2026-12-02 — keyword triggers (1/3): Modification::Triggered
+
+### Agreed with the user
+- Plan: keywords can carry triggered abilities; characteristics pick them up; trigger rules read characteristics; prowess first (`YOU.cast(spell() & !card_type(CREATURE))`).
+
+### Changed
+- `feat(vocabulary): Modification::Triggered` — new variant `Triggered(Box<TriggeredAbility>)` + `From<TriggeredAbility>`; `Hash` derived on `TriggeredAbility`, `logic::Effect`, `logic::Target` (needed by `Modification: Hash`). Rule-registry matches treat it as "not a rule change". No behaviour change; 1519 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared); `crates/rule-engine/src/rules/rule_registry.rs`, `__methods__/rule_registry/keyword_restriction_ids.rs` (one match arm each).
