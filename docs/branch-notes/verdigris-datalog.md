@@ -228,3 +228,14 @@
 
 ### Heads-up for other branches
 - `push_checked` takes a new `object` argument; `PendingTrigger`/`TriggeredAbilityOnStack` have a new `object` field.
+
+## 2026-12-02 — exalted (2/3): provided(condition)
+
+### Changed
+- `feat(vocabulary): provided(condition) trigger condition` — `TriggerEvent::provided(Condition) -> Trigger`; `Trigger` and `TriggeredAbility` gained `provided: Option<Condition>`. `TriggerQueue::push_checked` checks `provided` and `intervening_if` when the event happens; only `intervening_if` goes onto the stack and is re-checked at resolution (CR 603.4), so `provided` is the CR 603.2 trigger condition. No card uses it yet (exalted next); 1522 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared); `crates/rule-engine/src/stack/trigger_queue.rs`.
+
+### Heads-up for other branches
+- `Trigger`/`TriggeredAbility` struct literals need `provided: None`.

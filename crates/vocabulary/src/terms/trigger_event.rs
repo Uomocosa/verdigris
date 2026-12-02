@@ -32,4 +32,9 @@ impl TriggerEvent {
 impl TriggerEvent {
     #[must_use]
     pub const fn if_(self, condition: logic::Condition) -> terms::Trigger {}
+
+    /// Trigger only if the condition holds when the event happens (CR 603.2); unlike `if_`,
+    /// it is not checked again as the ability resolves.
+    #[must_use]
+    pub const fn provided(self, condition: logic::Condition) -> terms::Trigger {}
 }

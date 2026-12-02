@@ -4,6 +4,7 @@ use crate::terms;
 pub const fn if_(event: terms::TriggerEvent, condition: logic::Condition) -> terms::Trigger {
     terms::Trigger {
         event,
+        provided: None,
         intervening_if: Some(condition),
     }
 }
@@ -27,6 +28,7 @@ mod tests {
             ),
             terms::Trigger {
                 event: terms::TriggerEvent::BeginningOfStep(UPKEEP, YOU.into()),
+                provided: None,
                 intervening_if: Some(card_text::life().of(YOU).is(terms::Value(40).or_more())),
             }
         );

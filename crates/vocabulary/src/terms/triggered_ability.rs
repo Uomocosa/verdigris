@@ -8,6 +8,7 @@ use crate::terms;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TriggeredAbility {
     pub event: terms::TriggerEvent,
+    pub provided: Option<logic::Condition>,
     pub intervening_if: Option<logic::Condition>,
     pub effect: logic::Effect,
 }
