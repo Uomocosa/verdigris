@@ -41,7 +41,6 @@ mod tests {
             BeginTheGameOnTheBattlefield::HOLDER,
             terms::ArgRef::Arg(BeginTheGameOnTheBattlefield::CARD)
         );
-        assert_eq!(BeginTheGameOnTheBattlefield::restrictions(), Vec::new());
         assert_eq!(
             BeginTheGameOnTheBattlefield::args(),
             &[BeginTheGameOnTheBattlefield::CARD,]

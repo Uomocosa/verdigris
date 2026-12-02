@@ -1,7 +1,7 @@
 use crate::logic;
 use crate::logic::event::Event;
 use crate::terms;
-use atomic_delegate_macros::atomic_delegate;
+
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
@@ -16,25 +16,24 @@ pub struct Sacrifice {
     pub permanent: Entity,
     #[arg]
     pub cause: terms::EventId,
+    #[arg]
+    pub player: terms::PlayerId,
 }
 
 impl Event for Sacrifice {
     const ID: terms::EventId = terms::EventId("701.21a/sacrifice");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PERMANENT);
-
-    #[atomic_delegate(Sacrifice, Event)]
-    fn restrictions() -> Vec<terms::Restriction> {}
 }
 
 #[cfg(test)]
 mod tests {
-    use super::Sacrifice;
-    use crate::card_text;
-    use crate::events::sacrifice::NOT_A_PERMANENT;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
+
+    use super::Sacrifice;
+
     use bevy::prelude::Entity;
 
     #[test]
@@ -43,6 +42,7 @@ mod tests {
         let event = Sacrifice {
             permanent,
             cause: terms::EventId("608.2/resolve"),
+            player: terms::PlayerId(Entity::PLACEHOLDER),
         };
         assert_eq!(
             event.arg(Sacrifice::PERMANENT),
@@ -54,16 +54,9 @@ mod tests {
         );
         assert_eq!(Sacrifice::ID, terms::EventId("701.21a/sacrifice"));
         assert_eq!(Sacrifice::HOLDER, terms::ArgRef::Arg(Sacrifice::PERMANENT));
-        let restrictions = Sacrifice::restrictions();
-        assert_eq!(restrictions.len(), 1);
-        assert_eq!(restrictions[0].id, NOT_A_PERMANENT);
-        assert_eq!(
-            restrictions[0].condition,
-            card_text::has::<terms::OnBattlefield>().of(Sacrifice::PERMANENT)
-        );
         assert_eq!(
             Sacrifice::args(),
-            &[Sacrifice::PERMANENT, Sacrifice::CAUSE,]
+            &[Sacrifice::PERMANENT, Sacrifice::CAUSE, Sacrifice::PLAYER,]
         );
     }
 }

@@ -1,5 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
+
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
@@ -18,11 +19,13 @@ impl Event for Destroy {
 
 #[cfg(test)]
 mod tests {
-    use super::Destroy;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
+
+    use super::Destroy;
+
     use bevy::prelude::Entity;
 
     #[test]
@@ -44,7 +47,6 @@ mod tests {
         );
         assert_eq!(Destroy::ID, terms::EventId("701.8a/destroy"));
         assert_eq!(Destroy::HOLDER, terms::ArgRef::Arg(Destroy::PERMANENT));
-        assert_eq!(Destroy::restrictions(), Vec::new());
         assert_eq!(Destroy::args(), &[Destroy::PERMANENT, Destroy::CAUSE,]);
     }
 }

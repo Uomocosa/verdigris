@@ -19,7 +19,7 @@ pub fn compile_card_restrictions<E: Event>(
     next_hold: &mut usize,
     inputs: &mut Vec<(rules::Target, rules::Change)>,
     restriction_ids: &mut Vec<rules::RestrictionId>,
-) {
+) -> Result<(), legality::TranslationError> {
     for change in answers.changes(source, rules::Target::event::<E>()) {
         let rules::Change::Restrict {
             holder: change_holder,
@@ -34,7 +34,7 @@ pub fn compile_card_restrictions<E: Event>(
         };
         let mut scratch = Vec::new();
         let mut scratch_next = *next_hold;
-        let Ok(root) = legality::DatalogLegality::translate_holds(
+        let root = legality::DatalogLegality::translate_holds(
             &legality::DatalogLegality::bind_legality_shape(&restriction.condition),
             card,
             holder,
@@ -42,9 +42,7 @@ pub fn compile_card_restrictions<E: Event>(
             candidate,
             &mut scratch,
             &mut scratch_next,
-        ) else {
-            continue;
-        };
+        )?;
         for rule in &mut scratch {
             legality::DatalogLegality::scope_rule(rule, scope, source);
         }
@@ -83,6 +81,7 @@ pub fn compile_card_restrictions<E: Event>(
             rule
         });
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -126,7 +125,8 @@ mod tests {
                 &mut next_hold,
                 &mut inputs,
                 &mut restriction_ids,
-            );
+            )
+            .unwrap();
             assert!(
                 compiled.iter().any(|rule| *rule.head.rel == "violates"),
                 "the drake's flying is the only card restriction on this pair"

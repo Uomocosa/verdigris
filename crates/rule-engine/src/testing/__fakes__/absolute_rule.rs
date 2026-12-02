@@ -1,5 +1,4 @@
 use crate::players;
-use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
 
 use crate::rules;
@@ -37,9 +36,6 @@ impl vocabulary::logic::event_args::EventArgs for AbsoluteRule {
 impl Event for AbsoluteRule {
     const ID: rules::EventId = rules::EventId("test/absolute");
     const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PLAYER);
-
-    #[atomic_delegate(AbsoluteRule, Event)]
-    fn restrictions() -> Vec<rules::Restriction> {}
 }
 
 impl AbsoluteRule {
@@ -54,6 +50,7 @@ impl AbsoluteRule {
 
 #[cfg(test)]
 mod tests {
+    use crate::legality;
     use crate::rules;
     use crate::testing;
     use vocabulary::logic::event::Event;
@@ -68,7 +65,7 @@ mod tests {
             AbsoluteRule::HOLDER,
             rules::ArgRef::Arg(AbsoluteRule::PLAYER)
         );
-        let restrictions = AbsoluteRule::restrictions();
+        let restrictions = legality::DatalogLegality::restrictions_for::<AbsoluteRule>();
         assert_eq!(restrictions.len(), 1);
         assert_eq!(restrictions[0].id, testing::UNTAPPED);
         assert!(restrictions[0].unwaivable);

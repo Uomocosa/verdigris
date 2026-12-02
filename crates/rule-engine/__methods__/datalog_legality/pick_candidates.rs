@@ -78,6 +78,7 @@ pub fn pick_candidates(
                 &events::Sacrifice {
                     permanent: Entity::from_bits(*candidate),
                     cause: *cause,
+                    player: pick.player,
                 },
             ));
         }

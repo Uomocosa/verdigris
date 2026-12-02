@@ -193,8 +193,8 @@ mod tests {
         assert!(expanded.contains("pub const SOURCE"));
         assert!(expanded.contains("pub const AMOUNT"));
         assert!(!expanded.contains("OTHER_FIELD"));
-        assert!(expanded.contains("crate :: rules :: ArgId"));
-        assert!(expanded.contains("crate :: rules :: ArgValue :: from"));
+        assert!(expanded.contains("crate :: terms :: ArgId"));
+        assert!(expanded.contains("crate :: logic :: ArgValue :: from"));
         assert!(expanded.contains("Self :: SOURCE"));
         assert!(expanded.contains("fn args"));
         assert!(expanded.contains("fn arg"));

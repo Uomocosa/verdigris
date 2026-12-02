@@ -50,7 +50,6 @@ mod tests {
             PutCounters::HOLDER,
             terms::ArgRef::Arg(PutCounters::RECIPIENT)
         );
-        assert_eq!(PutCounters::restrictions(), Vec::new());
         assert_eq!(
             PutCounters::args(),
             &[PutCounters::RECIPIENT, PutCounters::AMOUNT,]

@@ -26,7 +26,7 @@ pub fn pair_facts_for<E: Event>(
             Term::Var(legality::DatalogLegality::PLAYER_VAR),
         ],
     };
-    for restriction in E::restrictions() {
+    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
         if !restriction.unwaivable
             && legality::DatalogLegality::untranslated_waiver(
                 answers,

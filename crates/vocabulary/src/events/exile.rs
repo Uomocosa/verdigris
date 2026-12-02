@@ -1,5 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
+
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
@@ -18,11 +19,13 @@ impl Event for Exile {
 
 #[cfg(test)]
 mod tests {
-    use super::Exile;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
+
+    use super::Exile;
+
     use bevy::prelude::Entity;
 
     #[test]
@@ -42,7 +45,6 @@ mod tests {
         );
         assert_eq!(Exile::ID, terms::EventId("701.13a/exile"));
         assert_eq!(Exile::HOLDER, terms::ArgRef::Arg(Exile::OBJECT));
-        assert_eq!(Exile::restrictions(), Vec::new());
         assert_eq!(Exile::args(), &[Exile::OBJECT, Exile::CAUSE,]);
     }
 }

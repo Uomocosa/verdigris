@@ -68,7 +68,7 @@ pub fn waiver_rules<E: Event>(
                     Some(condition) => {
                         let mut scratch = Vec::new();
                         let mut scratch_next = *next_hold;
-                        let root = match legality::DatalogLegality::translate_holds(
+                        let root = legality::DatalogLegality::translate_holds(
                             &condition.bind(event),
                             card,
                             holder,
@@ -76,16 +76,7 @@ pub fn waiver_rules<E: Event>(
                             candidate,
                             &mut scratch,
                             &mut scratch_next,
-                        ) {
-                            Ok(root) => root,
-                            Err(
-                                legality::TranslationError::Untranslatable(_)
-                                | legality::TranslationError::TooManyConditions(_),
-                            ) => {
-                                continue;
-                            }
-                            Err(engine) => return Err(engine),
-                        };
+                        )?;
                         for held in &mut scratch {
                             legality::DatalogLegality::scope_rule(held, scope, source);
                         }
@@ -127,6 +118,7 @@ mod tests {
     use vocabulary::logic::event::Event;
 
     use super::waiver_rules;
+    use crate::legality;
     use crate::testing;
 
     #[test]
@@ -136,7 +128,10 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let event = events::Attack { attacker: *bears };
+            let event = events::Attack {
+                attacker: *bears,
+                player: p1.id,
+            };
             let mut added = Vec::new();
             let mut next_hold = 0;
             waiver_rules(
@@ -158,7 +153,7 @@ mod tests {
             );
             assert_eq!(next_hold, 0, "an unconditional waiver adds no holds rules");
             assert_eq!(
-                events::Attack::restrictions().len(),
+                legality::DatalogLegality::restrictions_for::<events::Attack>().len(),
                 4,
                 "Attack gained a restriction; this waiver may need another id"
             );

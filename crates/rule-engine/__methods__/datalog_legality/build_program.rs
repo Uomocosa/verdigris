@@ -22,7 +22,7 @@ pub fn build_program<E: Event>(
         .iter()
         .next()
         .filter(|ruleset| ruleset.revision > 0)
-        .and_then(|ruleset| ruleset.program_for(*E::ID));
+        .map(|ruleset| ruleset.program_for(*E::ID));
     if let Some(program) = cached {
         return Ok(program);
     }
@@ -100,21 +100,25 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TYPHOID_RATS;
+    use crate::testing::TestCard;
+    use crate::testing::TestResult;
     use frogmyr::Term;
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() {
-        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST, GRIZZLY_BEARS]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        game.tick();
         game.read_rules(|answers, _legal| {
             let event = events::Play {
                 card: *forest,
                 player: players::PlayerId(*p1),
             };
             let program = build_program(answers, &event).unwrap();
-            assert_eq!(program.rules.len(), 10);
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
@@ -122,14 +126,38 @@ mod tests {
                 "one violates rule per restriction plus the card-side veto"
             );
             assert_eq!(
-                program.rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
-                0,
-                "base restrictions are hand-written; holds rules come only from card text"
-            );
-            assert_eq!(
-                events::Play::restrictions().len(),
+                legality::DatalogLegality::restrictions_for::<events::Play>().len(),
                 8,
                 "Play gained a restriction; the program must cover it"
+            );
+            let viewer = players::PlayerId(*p1);
+            let facts = legality::DatalogLegality::project_facts(answers, viewer);
+            let derived = program.evaluate(&facts).unwrap();
+            let land_card = |card: &TestCard| {
+                vec![
+                    Value::Sym(*events::Play::ID),
+                    Value::Entity(card.to_bits()),
+                    Value::Entity(p1.to_bits()),
+                    Value::Sym(events::play::NOT_A_LAND_CARD.card),
+                ]
+            };
+            assert!(
+                derived.contains(&legality::DatalogLegality::VIOLATES, &land_card(&bears)),
+                "a non-land card cannot be played as a land"
+            );
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &land_card(&forest)),
+                "a land passes the LAND_CARD restriction"
+            );
+            let priority = vec![
+                Value::Sym(*events::Play::ID),
+                Value::Entity(forest.to_bits()),
+                Value::Entity(p1.to_bits()),
+                Value::Sym(events::play::NO_PRIORITY.card),
+            ];
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &priority),
+                "the player with priority passes the PRIORITY restriction"
             );
         })
         .unwrap();
@@ -157,10 +185,16 @@ mod tests {
                     written.insert(*id);
                 }
             }
-            let expected: BTreeSet<&str> = events::Play::restrictions()
-                .iter()
-                .map(|restriction| restriction.id.card)
-                .collect();
+            let expected: BTreeSet<&str> = BTreeSet::from([
+                events::play::NO_PRIORITY.card,
+                events::play::NOT_A_LAND_CARD.card,
+                events::play::NOT_IN_HAND.card,
+                events::play::NOT_MAIN_PHASE.card,
+                events::play::STACK_NOT_EMPTY.card,
+                events::play::NOT_OWNED.card,
+                events::play::NOT_OWN_TURN.card,
+                events::play::NO_LAND_PLAYS_LEFT.card,
+            ]);
             assert_eq!(written, expected);
         })
         .unwrap();
@@ -186,6 +220,7 @@ mod tests {
     fn test_usage_cast() {
         let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
         let [spell] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
+        game.tick();
         game.read_rules(|answers, _legal| {
             let event = events::Cast {
                 spell: *spell,
@@ -193,15 +228,38 @@ mod tests {
             };
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
-                events::Cast::restrictions().len(),
+                legality::DatalogLegality::restrictions_for::<events::Cast>().len(),
                 5,
-                "Cast gained a restriction; the program must cover it"
+                "Cast has one SORCERY_TIMING restriction; the program must cover it"
             );
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
-                8,
-                "one violates rule per restriction plus the card-side veto; timing needs three"
+                6,
+                "one violates rule per restriction plus the card-side veto"
+            );
+            let viewer = players::PlayerId(*p1);
+            let facts = legality::DatalogLegality::project_facts(answers, viewer);
+            let derived = program.evaluate(&facts).unwrap();
+            let not_a_land = vec![
+                Value::Sym(*events::Cast::ID),
+                Value::Entity(spell.to_bits()),
+                Value::Entity(p1.to_bits()),
+                Value::Sym(events::cast::NOT_A_LAND.card),
+            ];
+            assert!(
+                derived.contains(&legality::DatalogLegality::VIOLATES, &not_a_land),
+                "a land cannot be cast as a spell"
+            );
+            let timing = vec![
+                Value::Sym(*events::Cast::ID),
+                Value::Entity(spell.to_bits()),
+                Value::Entity(p1.to_bits()),
+                Value::Sym(events::cast::SORCERY_TIMING.card),
+            ];
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &timing),
+                "timing is about instants versus sorceries, not about lands"
             );
         })
         .unwrap();
@@ -229,10 +287,13 @@ mod tests {
                     written.insert(*id);
                 }
             }
-            let expected: BTreeSet<&str> = events::Cast::restrictions()
-                .iter()
-                .map(|restriction| restriction.id.card)
-                .collect();
+            let expected: BTreeSet<&str> = BTreeSet::from([
+                events::cast::NO_PRIORITY.card,
+                events::cast::NOT_IN_HAND.card,
+                events::cast::NOT_OWNED.card,
+                events::cast::NOT_A_LAND.card,
+                events::cast::SORCERY_TIMING.card,
+            ]);
             assert_eq!(written, expected);
         })
         .unwrap();
@@ -254,33 +315,64 @@ mod tests {
         .unwrap();
     }
     #[test]
-    fn test_usage_attack() {
-        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+    fn test_usage_attack() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS, FOREST]), P2]);
         let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [land] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST).unwrap();
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let event = events::Attack {
                 attacker: *attacker,
+                player: p1.id,
             };
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
-                events::Attack::restrictions().len(),
+                legality::DatalogLegality::restrictions_for::<events::Attack>().len(),
                 4,
                 "Attack gained a restriction; the program must cover it"
             );
-            assert_eq!(program.rules.len(), 6);
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
                 5,
                 "one violates rule per restriction plus the card-side veto"
             );
-            assert_eq!(
-                program.rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
-                0,
-                "base restrictions are hand-written; holds rules come only from card text"
+            let viewer = players::PlayerId(*p1);
+            let facts = legality::DatalogLegality::project_facts(answers, viewer);
+            let derived = program.evaluate(&facts).unwrap();
+            let creature = vec![
+                Value::Sym(*events::Attack::ID),
+                Value::Entity(land.to_bits()),
+                Value::Entity(p1.to_bits()),
+                Value::Sym(events::attack::NOT_A_CREATURE.card),
+            ];
+            assert!(
+                derived.contains(&legality::DatalogLegality::VIOLATES, &creature),
+                "a non-creature permanent cannot attack"
+            );
+            let bears_creature = vec![
+                Value::Sym(*events::Attack::ID),
+                Value::Entity(attacker.to_bits()),
+                Value::Entity(p1.to_bits()),
+                Value::Sym(events::attack::NOT_A_CREATURE.card),
+            ];
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &bears_creature),
+                "a creature passes the CREATURE restriction"
+            );
+            let bears_untapped = vec![
+                Value::Sym(*events::Attack::ID),
+                Value::Entity(attacker.to_bits()),
+                Value::Entity(p1.to_bits()),
+                Value::Sym(events::attack::TAPPED.card),
+            ];
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &bears_untapped),
+                "an untapped creature passes the UNTAPPED restriction"
             );
         })
         .unwrap();
+        Ok(())
     }
     #[test]
     fn attack_restrictions_match_the_hand_written_rules() {
@@ -289,6 +381,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let event = events::Attack {
                 attacker: *attacker,
+                player: p1.id,
             };
             let program = build_program(answers, &event).unwrap();
             let mut written = BTreeSet::new();
@@ -307,10 +400,12 @@ mod tests {
                     written.insert(*id);
                 }
             }
-            let expected: BTreeSet<&str> = events::Attack::restrictions()
-                .iter()
-                .map(|restriction| restriction.id.card)
-                .collect();
+            let expected: BTreeSet<&str> = BTreeSet::from([
+                events::attack::NOT_A_CREATURE.card,
+                events::attack::NOT_CONTROLLED.card,
+                events::attack::TAPPED.card,
+                events::attack::SUMMONING_SICK.card,
+            ]);
             assert_eq!(written, expected);
         })
         .unwrap();
@@ -323,6 +418,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let event = events::Attack {
                 attacker: *attacker,
+                player: p1.id,
             };
             assert_eq!(
                 build_program(answers, &event).unwrap(),
@@ -332,38 +428,87 @@ mod tests {
         .unwrap();
     }
     #[test]
-    fn test_usage_declare_blocker() {
+    fn test_usage_declare_blocker() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([GRIZZLY_BEARS]),
-            P2.battlefield([GRIZZLY_BEARS]),
+            P1.battlefield([TYPHOID_RATS]),
+            P2.battlefield([GRIZZLY_BEARS, FOREST]).battlefield_tapped([TYPHOID_RATS]),
         ]);
-        let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
-        let [blocker] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS)?;
+        let [blocker] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [land] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [tapped] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS)?;
+        game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let event = events::DeclareBlocker {
                 blocker: *blocker,
                 attacker: *attacker,
+                player: p2.id,
             };
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
-                events::DeclareBlocker::restrictions().len(),
+                legality::DatalogLegality::restrictions_for::<events::DeclareBlocker>().len(),
                 3,
                 "DeclareBlocker gained a restriction; the program must cover it"
             );
-            assert_eq!(program.rules.len(), 5);
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
                 4,
                 "one violates rule per restriction plus the card-side veto"
             );
-            assert_eq!(
-                program.rules.iter().filter(|rule| rule.head.rel.starts_with("holds_")).count(),
-                0,
-                "base restrictions are hand-written; holds rules come only from card text"
+            let viewer = players::PlayerId(*p2);
+            let facts = legality::DatalogLegality::project_facts(answers, viewer);
+            let derived = program.evaluate(&facts).unwrap();
+            let creature = vec![
+                Value::Sym(*events::DeclareBlocker::ID),
+                Value::Entity(land.to_bits()),
+                Value::Entity(attacker.to_bits()),
+                Value::Sym(events::declare_blocker::NOT_A_CREATURE.card),
+            ];
+            assert!(
+                derived.contains(&legality::DatalogLegality::VIOLATES, &creature),
+                "a non-creature permanent cannot block"
+            );
+            let bears_creature = vec![
+                Value::Sym(*events::DeclareBlocker::ID),
+                Value::Entity(blocker.to_bits()),
+                Value::Entity(attacker.to_bits()),
+                Value::Sym(events::declare_blocker::NOT_A_CREATURE.card),
+            ];
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &bears_creature),
+                "a creature passes the CREATURE restriction"
+            );
+            let bears_untapped = vec![
+                Value::Sym(*events::DeclareBlocker::ID),
+                Value::Entity(blocker.to_bits()),
+                Value::Entity(attacker.to_bits()),
+                Value::Sym(events::declare_blocker::TAPPED.card),
+            ];
+            assert!(
+                !derived.contains(&legality::DatalogLegality::VIOLATES, &bears_untapped),
+                "an untapped creature passes the UNTAPPED restriction"
+            );
+            let event = events::DeclareBlocker {
+                blocker: *tapped,
+                attacker: *attacker,
+                player: p2.id,
+            };
+            let program = build_program(answers, &event).unwrap();
+            let derived = program.evaluate(&facts).unwrap();
+            let tapped_untapped = vec![
+                Value::Sym(*events::DeclareBlocker::ID),
+                Value::Entity(tapped.to_bits()),
+                Value::Entity(attacker.to_bits()),
+                Value::Sym(events::declare_blocker::TAPPED.card),
+            ];
+            assert!(
+                derived.contains(&legality::DatalogLegality::VIOLATES, &tapped_untapped),
+                "a tapped creature cannot block"
             );
         })
         .unwrap();
+        Ok(())
     }
     #[test]
     fn declare_blocker_restrictions_match_the_hand_written_rules() {
@@ -377,6 +522,7 @@ mod tests {
             let event = events::DeclareBlocker {
                 blocker: *blocker,
                 attacker: *attacker,
+                player: p2.id,
             };
             let program = build_program(answers, &event).unwrap();
             let mut written = BTreeSet::new();
@@ -395,10 +541,11 @@ mod tests {
                     written.insert(*id);
                 }
             }
-            let expected: BTreeSet<&str> = events::DeclareBlocker::restrictions()
-                .iter()
-                .map(|restriction| restriction.id.card)
-                .collect();
+            let expected: BTreeSet<&str> = BTreeSet::from([
+                events::declare_blocker::NOT_A_CREATURE.card,
+                events::declare_blocker::NOT_CONTROLLED.card,
+                events::declare_blocker::TAPPED.card,
+            ]);
             assert_eq!(written, expected);
         })
         .unwrap();
@@ -416,6 +563,7 @@ mod tests {
             let event = events::DeclareBlocker {
                 blocker: *blocker,
                 attacker: *attacker,
+                player: p2.id,
             };
             assert_eq!(
                 build_program(answers, &event).unwrap(),
@@ -452,10 +600,7 @@ mod tests {
                     written.insert(*id);
                 }
             }
-            let expected: BTreeSet<&str> = events::Discard::restrictions()
-                .iter()
-                .map(|restriction| restriction.id.card)
-                .collect();
+            let expected: BTreeSet<&str> = BTreeSet::new();
             assert_eq!(
                 written, expected,
                 "Discard has no base restrictions, only card-side vetoes"
@@ -491,10 +636,7 @@ mod tests {
                     written.insert(*id);
                 }
             }
-            let expected: BTreeSet<&str> = events::BecomeTarget::restrictions()
-                .iter()
-                .map(|restriction| restriction.id.card)
-                .collect();
+            let expected: BTreeSet<&str> = BTreeSet::new();
             assert_eq!(
                 written, expected,
                 "BecomeTarget has no base restrictions, only card-side vetoes"

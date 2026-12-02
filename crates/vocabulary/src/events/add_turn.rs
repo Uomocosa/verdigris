@@ -1,5 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
+
 use verdigris_event_derive::EventArgs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
@@ -17,11 +18,13 @@ impl Event for AddTurn {
 
 #[cfg(test)]
 mod tests {
-    use super::AddTurn;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
+
+    use super::AddTurn;
+
     use bevy::prelude::Entity;
 
     #[test]
@@ -41,7 +44,6 @@ mod tests {
         );
         assert_eq!(AddTurn::ID, terms::EventId("500.7/add-turn"));
         assert_eq!(AddTurn::HOLDER, terms::ArgRef::Arg(AddTurn::PLAYER));
-        assert_eq!(AddTurn::restrictions(), Vec::new());
         assert_eq!(event.cause, terms::EventId("608.2/resolve"));
         assert_eq!(AddTurn::args(), &[AddTurn::PLAYER, AddTurn::CAUSE]);
     }

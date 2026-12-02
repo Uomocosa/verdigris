@@ -1,5 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
+
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
@@ -18,11 +19,13 @@ impl Event for Tap {
 
 #[cfg(test)]
 mod tests {
-    use super::Tap;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
+
+    use super::Tap;
+
     use bevy::prelude::Entity;
 
     #[test]
@@ -44,7 +47,6 @@ mod tests {
         );
         assert_eq!(Tap::ID, terms::EventId("701.26a/tap"));
         assert_eq!(Tap::HOLDER, terms::ArgRef::Arg(Tap::PERMANENT));
-        assert_eq!(Tap::restrictions(), Vec::new());
         assert_eq!(Tap::args(), &[Tap::PERMANENT, Tap::CAUSE,]);
     }
 }

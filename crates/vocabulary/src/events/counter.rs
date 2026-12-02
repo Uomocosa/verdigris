@@ -1,5 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
+
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
@@ -18,11 +19,13 @@ impl Event for Counter {
 
 #[cfg(test)]
 mod tests {
-    use super::Counter;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
+
+    use super::Counter;
+
     use bevy::prelude::Entity;
 
     #[test]
@@ -42,7 +45,6 @@ mod tests {
         );
         assert_eq!(Counter::ID, terms::EventId("701.6a/counter"));
         assert_eq!(Counter::HOLDER, terms::ArgRef::Arg(Counter::SPELL));
-        assert_eq!(Counter::restrictions(), Vec::new());
         assert_eq!(Counter::args(), &[Counter::SPELL, Counter::CAUSE,]);
     }
 }

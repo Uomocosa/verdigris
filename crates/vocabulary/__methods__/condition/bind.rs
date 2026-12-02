@@ -42,14 +42,13 @@ pub fn bind<E: EventArgs>(condition: &logic::Condition, event: &E) -> logic::Con
 
 #[cfg(test)]
 mod tests {
+    use crate::events;
     use crate::logic;
     use crate::terms;
 
-    use bevy::prelude::Entity;
-
-    use crate::events;
-
     use super::bind;
+
+    use bevy::prelude::Entity;
 
     #[test]
     fn test_usage() {
@@ -58,7 +57,7 @@ mod tests {
             amount: 2,
             cause: terms::EventId("608.2/resolve"),
         };
-        let at_least_two = events::Draw::AMOUNT.is(terms::Value(2).or_more());
+        let at_least_two = events::Draw::AMOUNT.is_amount(terms::Value(2).or_more());
         assert_eq!(bind(&at_least_two, &draw_two), logic::Condition::True);
     }
 
@@ -69,17 +68,17 @@ mod tests {
             amount: 2,
             cause: terms::EventId("608.2/resolve"),
         };
-        let at_least_three = events::Draw::AMOUNT.is(terms::Value(3).or_more());
+        let at_least_three = events::Draw::AMOUNT.is_amount(terms::Value(3).or_more());
         assert_eq!(bind(&at_least_three, &draw_two), !logic::Condition::True);
         let nested = logic::Condition::All(vec![
-            events::Draw::AMOUNT.is(terms::Value(2).or_more()),
+            events::Draw::AMOUNT.is_amount(terms::Value(2).or_more()),
             logic::Condition::True,
         ]);
         assert_eq!(
             bind(&nested, &draw_two),
             logic::Condition::All(vec![logic::Condition::True, logic::Condition::True])
         );
-        let missing = events::Draw::AMOUNT.is(terms::Value(1).or_more());
+        let missing = events::Draw::AMOUNT.is_amount(terms::Value(1).or_more());
         assert_eq!(
             bind(
                 &missing,

@@ -5,7 +5,7 @@
 [package]
 
 
-depends_on = ["event-derive"]
+depends_on = ["event-derive", "frogmyr"]
 
 
 [[boundary]]

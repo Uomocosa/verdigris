@@ -16,7 +16,6 @@ pub fn translate_subject_condition(
 ) -> Result<Option<Vec<Literal>>, legality::TranslationError> {
     let term = Term::Var(subject);
     let n = Term::Var("N");
-    let player_term = Term::Var(legality::DatalogLegality::PLAYER_VAR);
     let positive = |relation: frogmyr::Rel, name: &'static str| {
         vec![Literal::Pos(Atom {
             rel: relation,
@@ -94,24 +93,9 @@ pub fn translate_subject_condition(
             frogmyr::Rel("supertype"),
             legality::DatalogLegality::supertype_name(*supertype),
         ))),
-        rules::Condition::PointsTo(component, reference)
-            if *component == rules::ComponentRef::relation::<cards::Controller>()
-                && let Some(held) = holder
-                && matches!(
-                    reference,
-                    rules::ArgRef::ControllerOf(id) if rules::ArgRef::Arg(*id) == held
-                ) =>
-        {
-            let mut joined = vec![Literal::Pos(Atom {
-                rel: legality::DatalogLegality::CONTROLLER,
-                terms: vec![term, Term::Var("W")],
-            })];
-            joined.push(Literal::Pos(Atom {
-                rel: legality::DatalogLegality::CONTROLLER,
-                terms: vec![player_term, Term::Var("W")],
-            }));
-            Ok(Some(joined))
-        }
+        rules::Condition::PointsTo(..) => Ok(
+            legality::DatalogLegality::translate_points_to_subject(condition, holder, subject),
+        ),
         _ => Ok(None),
     }
 }

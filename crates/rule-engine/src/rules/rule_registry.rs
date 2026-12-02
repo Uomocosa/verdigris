@@ -47,10 +47,10 @@ mod tests {
     use crate::effects;
     use crate::events;
     use crate::keywords;
+    use crate::legality;
     use crate::rules;
     use crate::testing;
     use vocabulary::logic;
-    use vocabulary::logic::event::Event;
     use vocabulary::terms;
 
     #[test]
@@ -234,9 +234,9 @@ mod tests {
             },
             effects::Modification::Characteristic(_) => None,
         });
-        for restriction in events::DeclareBlocker::restrictions()
+        for restriction in legality::DatalogLegality::restrictions_for::<events::DeclareBlocker>()
             .into_iter()
-            .chain(Attack::restrictions())
+            .chain(legality::DatalogLegality::restrictions_for::<Attack>())
             .chain(keyword_restrictions)
         {
             let id = restriction.id.to_string();

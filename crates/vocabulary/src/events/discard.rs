@@ -44,7 +44,6 @@ mod tests {
         );
         assert_eq!(Discard::ID, terms::EventId("701.9a/discard"));
         assert_eq!(Discard::HOLDER, Discard::CARDS.owner());
-        assert_eq!(Discard::restrictions(), Vec::new());
         assert_eq!(Discard::args(), &[Discard::CARDS, Discard::CAUSE,]);
     }
 }

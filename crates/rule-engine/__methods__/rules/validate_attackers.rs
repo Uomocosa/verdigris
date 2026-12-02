@@ -47,6 +47,7 @@ pub fn validate_attackers(
             answers,
             &events::Attack {
                 attacker: *attacker,
+                player,
             },
             player,
             &mut failure,
@@ -76,6 +77,7 @@ pub fn validate_attackers(
                 answers,
                 &events::Attack {
                     attacker: candidate.id(),
+                    player,
                 },
                 player,
                 &mut failure,

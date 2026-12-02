@@ -1,7 +1,9 @@
 use crate::card_text;
 use crate::logic;
+use crate::logic::entity_component::EntityComponent;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
+use bevy::prelude::Component;
 use derive_more::Deref;
 
 /// The name of one slot in an event's argument list.
@@ -27,7 +29,46 @@ impl ArgId {
     }
 
     #[must_use]
-    pub const fn is(self, comparison: logic::Comparison) -> logic::Condition {
+    pub fn is<C: Component>(self) -> logic::Condition {
+        card_text::has::<C>().of(self)
+    }
+
+    #[must_use]
+    pub fn is_a(self, card_type: terms::CardType) -> logic::Condition {
+        card_text::card_type(card_type).of(self)
+    }
+
+    #[must_use]
+    pub fn is_in(self, zone: terms::Zone, owner: impl Into<terms::ArgRef>) -> logic::Condition {
+        card_text::in_zone(zone, owner).of(self)
+    }
+
+    #[must_use]
+    pub fn is_owned_by(self, owner: impl Into<terms::ArgRef>) -> logic::Condition {
+        card_text::points_to::<terms::Owner>(owner).of(self)
+    }
+
+    #[must_use]
+    pub fn is_controlled_by(self, controller: impl Into<terms::ArgRef>) -> logic::Condition {
+        card_text::points_to::<terms::Controller>(controller).of(self)
+    }
+
+    #[must_use]
+    pub fn points_to<C: EntityComponent>(self, target: impl Into<terms::ArgRef>) -> logic::Condition {
+        card_text::points_to::<C>(target).of(self)
+    }
+
+    #[must_use]
+    pub fn has_priority(self) -> logic::Condition { card_text::has_priority(self) }
+
+    #[must_use]
+    pub fn is_active(self) -> logic::Condition { card_text::active_player(self) }
+
+    #[must_use]
+    pub fn can_play_a_land(self) -> logic::Condition { card_text::land_play_available(self) }
+
+    #[must_use]
+    pub const fn is_amount(self, comparison: logic::Comparison) -> logic::Condition {
         logic::Condition::ArgAmount(self, comparison)
     }
 }

@@ -39,7 +39,7 @@ mod tests {
     fn test_usage() {
         let mut host = EngineHost::new_two_player();
         let [player, _] = host.players;
-        let cards = CardSnapshot::from_zone(&mut host.game, player, HAND);
+        let cards = CardSnapshot::from_zone(&mut host.game, player, HAND, player);
         let forest = cards.iter().find(|card| card.is_land).expect("a Forest");
         let bears = cards.iter().find(|card| !card.is_land).expect("Grizzly Bears");
 

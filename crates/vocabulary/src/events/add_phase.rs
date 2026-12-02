@@ -1,6 +1,7 @@
 use crate::logic;
 use crate::logic::event::Event;
 use crate::terms;
+
 use verdigris_event_derive::EventArgs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
@@ -22,9 +23,9 @@ mod tests {
     use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use bevy::prelude::Entity;
-
     use super::AddPhase;
+
+    use bevy::prelude::Entity;
 
     #[test]
     fn test_usage() {
@@ -43,7 +44,6 @@ mod tests {
         );
         assert_eq!(AddPhase::ID, terms::EventId("500.8/add-phase"));
         assert_eq!(AddPhase::HOLDER, terms::ArgRef::Arg(AddPhase::PLAYER));
-        assert_eq!(AddPhase::restrictions(), Vec::new());
         assert_eq!(event.phase, logic::Phase::Beginning);
         assert_eq!(AddPhase::args(), &[AddPhase::PLAYER]);
     }

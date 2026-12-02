@@ -41,7 +41,6 @@ mod tests {
             EnterTheBattlefield::HOLDER,
             terms::ArgRef::Arg(EnterTheBattlefield::PERMANENT)
         );
-        assert_eq!(EnterTheBattlefield::restrictions(), Vec::new());
         assert_eq!(
             EnterTheBattlefield::args(),
             &[EnterTheBattlefield::PERMANENT,]

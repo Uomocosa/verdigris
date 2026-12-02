@@ -45,7 +45,6 @@ mod tests {
             LoseUnspentMana::HOLDER,
             terms::ArgRef::Arg(LoseUnspentMana::PLAYER)
         );
-        assert_eq!(LoseUnspentMana::restrictions(), Vec::new());
         assert_eq!(LoseUnspentMana::args(), &[LoseUnspentMana::PLAYER]);
     }
 }

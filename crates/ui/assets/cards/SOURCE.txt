@@ -1,0 +1,4 @@
+Card images from Scryfall (https://scryfall.com), unofficial Fan Content under the Wizards of the Coast Fan Content Policy.
+<snake_name>__normal.jpg = full card (hand/graveyard); <snake_name>__art_crop.jpg = art only (battlefield).
+Forest: MDD 301, art by Samuele Bandini. Grizzly Bears: 10E 268, art by D. J. Cleland-Hura.
+card_back.jpg: standard Magic card back, from backs.scryfall.io.

@@ -48,7 +48,6 @@ mod tests {
             BecomeTarget::HOLDER,
             terms::ArgRef::Arg(BecomeTarget::TARGET)
         );
-        assert_eq!(BecomeTarget::restrictions(), Vec::new());
         assert_eq!(
             BecomeTarget::args(),
             &[BecomeTarget::TARGET, BecomeTarget::SPELL_OR_ABILITY,]

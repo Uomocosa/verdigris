@@ -20,7 +20,7 @@ fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
         target: terms::Target::Definition(terms::LETHAL_DAMAGE),
         change: terms::Change::Allow {
             holder: events::AssignCombatDamage::SOURCE.into(),
-            when: events::AssignCombatDamage::AMOUNT.is(card_text::greater_than(0)),
+            when: events::AssignCombatDamage::AMOUNT.is_amount(card_text::greater_than(0)),
         },
     })]
 }

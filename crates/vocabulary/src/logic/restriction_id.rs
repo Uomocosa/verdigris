@@ -22,6 +22,12 @@ impl RestrictionId {
     pub const fn rule(id: &'static str) -> Self {}
 }
 
+impl From<RestrictionId> for frogmyr::Value {
+    fn from(id: RestrictionId) -> Self {
+        Self::Sym(id.card)
+    }
+}
+
 impl Display for RestrictionId {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if self.kind.is_empty() {
@@ -56,6 +62,10 @@ mod tests {
         assert_eq!(built.id, RestrictionId::rule("509.1a/untapped"));
         assert_eq!(built.condition, !card_text::has::<terms::Tapped>());
         assert_eq!(id.to_string(), "509.1a/untapped");
+        assert_eq!(
+            frogmyr::Value::from(id),
+            frogmyr::Value::Sym("509.1a/untapped")
+        );
     }
 
     #[test]

@@ -1,4 +1,4 @@
-use crate::card_text;
+use crate::THIS;
 use crate::events;
 use crate::logic;
 use crate::terms;
@@ -28,31 +28,19 @@ pub const CANT_BLOCK_WITHOUT_SHADOW: logic::RestrictionId =
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::event::<events::DeclareBlocker>(),
-            change: terms::Change::Restrict {
-                holder: events::DeclareBlocker::ATTACKER.into(),
-                restriction: CANT_BE_BLOCKED_WITHOUT_SHADOW
-                    .restriction(card_text::has_keyword(ID).of(events::DeclareBlocker::BLOCKER)),
-            },
-        }),
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::event::<events::DeclareBlocker>(),
-            change: terms::Change::Restrict {
-                holder: events::DeclareBlocker::BLOCKER.into(),
-                restriction: CANT_BLOCK_WITHOUT_SHADOW
-                    .restriction(card_text::has_keyword(ID).of(events::DeclareBlocker::ATTACKER)),
-            },
-        }),
+        THIS.as_::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
+            .forbid(!events::DeclareBlocker::BLOCKER.has(ID))
+            .citing(CANT_BE_BLOCKED_WITHOUT_SHADOW),
+        THIS.as_::<events::DeclareBlocker>(events::DeclareBlocker::BLOCKER)
+            .forbid(!events::DeclareBlocker::ATTACKER.has(ID))
+            .citing(CANT_BLOCK_WITHOUT_SHADOW),
     ]
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
-    use crate::terms;
-
     use crate::events;
+    use crate::terms;
 
     #[test]
     fn test_usage() {
@@ -68,18 +56,16 @@ mod tests {
                     target: terms::Target::event::<events::DeclareBlocker>(),
                     change: terms::Change::Restrict {
                         holder: events::DeclareBlocker::ATTACKER.into(),
-                        restriction: super::CANT_BE_BLOCKED_WITHOUT_SHADOW.restriction(
-                            card_text::has_keyword(super::ID).of(events::DeclareBlocker::BLOCKER),
-                        ),
+                        restriction: super::CANT_BE_BLOCKED_WITHOUT_SHADOW
+                            .restriction(!(!events::DeclareBlocker::BLOCKER.has(super::ID))),
                     },
                 }),
                 terms::Modification::Rule(terms::RuleChange {
                     target: terms::Target::event::<events::DeclareBlocker>(),
                     change: terms::Change::Restrict {
                         holder: events::DeclareBlocker::BLOCKER.into(),
-                        restriction: super::CANT_BLOCK_WITHOUT_SHADOW.restriction(
-                            card_text::has_keyword(super::ID).of(events::DeclareBlocker::ATTACKER),
-                        ),
+                        restriction: super::CANT_BLOCK_WITHOUT_SHADOW
+                            .restriction(!(!events::DeclareBlocker::ATTACKER.has(super::ID))),
                     },
                 }),
             ]

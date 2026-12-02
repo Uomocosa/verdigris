@@ -1,5 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
+
 use verdigris_event_derive::EventArgs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
@@ -21,9 +22,9 @@ mod tests {
     use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use bevy::prelude::Entity;
-
     use super::WinGame;
+
+    use bevy::prelude::Entity;
 
     #[test]
     fn test_usage() {
@@ -39,7 +40,6 @@ mod tests {
         );
         assert_eq!(WinGame::ID, terms::EventId("104.2/win-game"));
         assert_eq!(WinGame::HOLDER, terms::ArgRef::Arg(WinGame::PLAYER));
-        assert_eq!(WinGame::restrictions(), Vec::new());
         assert_eq!(WinGame::args(), &[WinGame::PLAYER]);
     }
 }

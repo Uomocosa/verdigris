@@ -1,5 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
+
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
@@ -21,11 +22,9 @@ mod tests {
     use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use bevy::prelude::Entity;
-
-    use crate::events;
-
     use super::DeclareAttackers;
+
+    use bevy::prelude::Entity;
 
     #[test]
     fn test_usage() {
@@ -37,10 +36,6 @@ mod tests {
             DeclareAttackers::HOLDER,
             terms::ArgRef::Arg(DeclareAttackers::ATTACKERS)
         );
-        assert_eq!(
-            DeclareAttackers::restrictions(),
-            Vec::<terms::Restriction>::new()
-        );
         assert_eq!(DeclareAttackers::args(), &[DeclareAttackers::ATTACKERS,]);
         let attackers = vec![Entity::PLACEHOLDER];
         let event = DeclareAttackers {
@@ -49,11 +44,6 @@ mod tests {
         assert_eq!(
             event.arg(DeclareAttackers::ATTACKERS),
             Some(logic::ArgValue::Entities(attackers))
-        );
-        assert_eq!(
-            events::Attack::restrictions().len(),
-            4,
-            "per-creature legality lives on Attack",
         );
     }
 }

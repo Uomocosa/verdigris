@@ -27,6 +27,7 @@ impl Candidate {
 mod tests {
     use crate::events;
     use crate::legality::Candidate;
+    use crate::players;
 
     #[test]
     fn test_usage() {
@@ -34,6 +35,7 @@ mod tests {
         let event = events::DeclareBlocker {
             blocker: card,
             attacker: card,
+            player: players::PlayerId(card),
         };
         let candidate = Candidate::from_event(&event).unwrap();
         assert_eq!(candidate.into_event(), Some(event));

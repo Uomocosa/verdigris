@@ -1,0 +1,64 @@
+use crate::logic;
+
+use frogmyr::EngineError;
+use frogmyr::Literal;
+
+pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineError> {
+    let error = |what| Err(EngineError::Untranslatable { what });
+    match condition {
+        logic::Condition::PointsTo(_, _) => error("Condition::PointsTo"),
+        logic::Condition::Is(_) => error("Condition::Is"),
+        logic::Condition::Color(_) => error("Condition::Color"),
+        logic::Condition::Subtype(_) => error("Condition::Subtype"),
+        logic::Condition::Supertype(_) => error("Condition::Supertype"),
+        logic::Condition::Spell => error("Condition::Spell"),
+        logic::Condition::ControlledBy(_) => error("Condition::ControlledBy"),
+        logic::Condition::OwnedBy(_) => error("Condition::OwnedBy"),
+        logic::Condition::Enchanted => error("Condition::Enchanted"),
+        logic::Condition::Characteristic(_, _) => error("Condition::Characteristic"),
+        logic::Condition::PlayerValue(_, _) => error("Condition::PlayerValue"),
+        logic::Condition::Each(_, _) => error("Condition::Each"),
+        logic::Condition::AnyPlayer(_, _) => error("Condition::AnyPlayer"),
+        logic::Condition::StepIs(_) => error("Condition::StepIs"),
+        logic::Condition::ArgAtLeastRemainingToughness(_) => {
+            error("Condition::ArgAtLeastRemainingToughness")
+        }
+        logic::Condition::Count(_, _) => error("Condition::Count"),
+        logic::Condition::CausedBy(_) => error("Condition::CausedBy"),
+        logic::Condition::Happened(_, _) => error("Condition::Happened"),
+        logic::Condition::True
+        | logic::Condition::Has(_)
+        | logic::Condition::HasKeyword(_)
+        | logic::Condition::Of(_, _)
+        | logic::Condition::All(_)
+        | logic::Condition::Any(_)
+        | logic::Condition::Not(_)
+        | logic::Condition::ArgAmount(_, _)
+        | logic::Condition::InZone(_, _)
+        | logic::Condition::StackEmpty
+        | logic::Condition::ActivePlayer(_)
+        | logic::Condition::HasPriority(_)
+        | logic::Condition::CardType(_)
+        | logic::Condition::LandPlayAvailable(_) => error("Condition::unreachable"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::card_text;
+    use crate::terms;
+
+    use super::unsupported;
+
+    use frogmyr::EngineError;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(
+            unsupported(&card_text::color(terms::Color::Black)),
+            Err(EngineError::Untranslatable {
+                what: "Condition::Color",
+            })
+        );
+    }
+}

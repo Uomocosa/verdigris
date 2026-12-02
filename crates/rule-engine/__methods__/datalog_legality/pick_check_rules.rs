@@ -1,7 +1,5 @@
 use bevy::prelude::Entity;
 use frogmyr::Rule;
-use frogmyr::Term;
-use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
 use crate::actions;
@@ -65,26 +63,6 @@ pub fn pick_check_rules<E: Event>(
             };
             if written.contains(&restriction.id) {
                 continue;
-            }
-            if !program_rules.iter().any(|rule| {
-                *rule.head.rel == *legality::DatalogLegality::VIOLATES
-                    && rule.head.terms.first() == Some(&Term::Val(Value::Sym(*E::ID)))
-                    && rule.head.terms.last() == Some(&Term::Val(Value::Sym(restriction.id.card)))
-            }) {
-                if legality::DatalogLegality::translatable_restriction(
-                    &event,
-                    restriction,
-                    card,
-                    holder,
-                    &candidate,
-                ) {
-                    return Err(legality::TranslationError::TooManyConditions(
-                        legality::DatalogLegality::HOLDS_NAMES.len(),
-                    ));
-                }
-                return Err(legality::TranslationError::Untranslatable(
-                    restriction.condition.clone(),
-                ));
             }
             written.push(restriction.id);
         }

@@ -2,7 +2,6 @@ use crate::players;
 use bevy::prelude::Entity;
 
 use crate::rules;
-use crate::testing;
 use vocabulary::logic::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -37,9 +36,6 @@ impl vocabulary::logic::event_args::EventArgs for RestrictedRule {
 impl Event for RestrictedRule {
     const ID: rules::EventId = rules::EventId("test/restriction");
     const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PLAYER);
-    fn restrictions() -> Vec<rules::Restriction> {
-        vec![testing::UNTAPPED.restriction(rules::always())]
-    }
 }
 
 impl RestrictedRule {
@@ -54,6 +50,7 @@ impl RestrictedRule {
 
 #[cfg(test)]
 mod tests {
+    use crate::legality;
     use crate::rules;
     use crate::testing;
     use vocabulary::logic::event::Event;
@@ -68,7 +65,7 @@ mod tests {
             RestrictedRule::HOLDER,
             rules::ArgRef::Arg(RestrictedRule::PLAYER)
         );
-        let restrictions = RestrictedRule::restrictions();
+        let restrictions = legality::DatalogLegality::restrictions_for::<RestrictedRule>();
         assert_eq!(restrictions.len(), 1);
         assert_eq!(restrictions[0].id, testing::UNTAPPED);
         assert_eq!(restrictions[0].condition, rules::Condition::True);

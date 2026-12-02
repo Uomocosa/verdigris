@@ -1,16 +1,13 @@
 use crate::logic;
 use crate::logic::event_args::EventArgs;
 use crate::terms;
+
 use bevy::prelude::Entity;
 
 /// A named game event that spell and ability rules can refer to.
 pub trait Event: EventArgs + Clone + Send + Sync + 'static {
     const ID: terms::EventId;
     const HOLDER: terms::ArgRef;
-    #[must_use]
-    fn restrictions() -> Vec<terms::Restriction> {
-        Vec::new()
-    }
     #[must_use]
     fn affected(&self) -> Vec<Entity> {
         Self::args()
@@ -25,14 +22,13 @@ pub trait Event: EventArgs + Clone + Send + Sync + 'static {
 
 #[cfg(test)]
 mod tests {
+    use crate::events;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
 
     use bevy::prelude::Entity;
-
-    use crate::events;
 
     #[test]
     fn test_usage() {

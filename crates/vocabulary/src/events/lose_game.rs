@@ -1,5 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
+
 use verdigris_event_derive::EventArgs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
@@ -21,9 +22,9 @@ mod tests {
     use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use bevy::prelude::Entity;
-
     use super::LoseGame;
+
+    use bevy::prelude::Entity;
 
     #[test]
     fn test_usage() {
@@ -39,7 +40,6 @@ mod tests {
         );
         assert_eq!(LoseGame::ID, terms::EventId("104.3/lose-game"));
         assert_eq!(LoseGame::HOLDER, terms::ArgRef::Arg(LoseGame::PLAYER));
-        assert_eq!(LoseGame::restrictions(), Vec::new());
         assert_eq!(LoseGame::args(), &[LoseGame::PLAYER]);
     }
 }

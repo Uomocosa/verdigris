@@ -1,11 +1,11 @@
 use crate::logic;
 use crate::logic::event::Event;
 use crate::terms;
-use atomic_delegate_macros::atomic_delegate;
+
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
-pub const NONZERO_DAMAGE: logic::RestrictionId = logic::RestrictionId::rule("120.8/nonzero");
+pub const ZERO_DAMAGE: logic::RestrictionId = logic::RestrictionId::rule("120.8/zero-damage");
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct DealDamage {
@@ -23,9 +23,6 @@ impl Event for DealDamage {
 
     #[rustfmt::skip]
     fn affected(&self) -> Vec<Entity> { vec![self.recipient] }
-
-    #[atomic_delegate(DealDamage, Event)]
-    fn restrictions() -> Vec<terms::Restriction> {}
 }
 
 #[cfg(test)]
@@ -35,9 +32,9 @@ mod tests {
     use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use bevy::prelude::Entity;
-
     use super::DealDamage;
+
+    use bevy::prelude::Entity;
 
     #[test]
     fn test_usage() {
@@ -54,13 +51,6 @@ mod tests {
         );
         assert_eq!(DealDamage::ID, terms::EventId("120.3/deal-damage"));
         assert_eq!(DealDamage::HOLDER, terms::ArgRef::Arg(DealDamage::SOURCE));
-        let restrictions = DealDamage::restrictions();
-        assert_eq!(restrictions.len(), 1);
-        assert_eq!(restrictions[0].id, super::NONZERO_DAMAGE);
-        assert_eq!(
-            restrictions[0].condition,
-            DealDamage::AMOUNT.is(terms::Value(1).or_more())
-        );
         assert_eq!(
             event.arg(DealDamage::SOURCE),
             Some(logic::ArgValue::Entity(source))
@@ -82,8 +72,8 @@ mod tests {
     #[test]
     fn restriction_rule_numbers_occur_in_comprehensive_rules() {
         const RULES_TEXT: &str = include_str!("../../../../docs/MagicCompRules-20250919.txt");
-        for restriction in DealDamage::restrictions() {
-            let id = restriction.id.to_string();
+        for id in [super::ZERO_DAMAGE] {
+            let id = id.to_string();
             if id.starts_with("test/") || id.starts_with("statics/") || id.starts_with("glossary/")
             {
                 continue;
@@ -92,8 +82,7 @@ mod tests {
             assert!(
                 RULES_TEXT.lines().any(|line| line.starts_with(&format!("{rule_number} "))
                     || line.starts_with(&format!("{rule_number}."))),
-                "restriction {:?} rule number not found in Comprehensive Rules",
-                restriction.id,
+                "restriction {id:?} rule number not found in Comprehensive Rules",
             );
         }
     }

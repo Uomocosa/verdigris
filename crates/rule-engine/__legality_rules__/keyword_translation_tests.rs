@@ -1,0 +1,206 @@
+#[cfg(test)]
+mod tests {
+    use frogmyr::Facts;
+    use frogmyr::Program;
+    use frogmyr::Scope;
+    use frogmyr::Value;
+    use frogmyr::traits::to_datalog::ToDatalog;
+    use vocabulary::keywords::{defender, flying, hexproof, indestructible, shadow, shroud};
+    use vocabulary::logic::Event;
+    use vocabulary::logic::KeywordRuleChange;
+    use vocabulary::terms::Modification;
+
+    use crate::BATTLEFIELD;
+    use crate::events;
+    use crate::events::Attack;
+    use crate::events::BecomeTarget;
+    use crate::events::DeclareBlocker;
+    use crate::events::Destroy;
+    use crate::legality;
+    use crate::legality::bind_event_arguments;
+    use crate::legality::prelude::*;
+    use crate::players;
+    use crate::testing::GIANT_SPIDER;
+    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use crate::testing::TestResult;
+    use crate::testing::WIND_DRAKE;
+    use crate::turns;
+
+    const HEXPROOF: &str = "702.11/hexproof";
+    const INDESTRUCTIBLE: &str = "702.12/indestructible";
+    const SHROUD: &str = "702.18/shroud";
+    const SHADOW: &str = "702.28/shadow";
+    const DEFENDER: &str = "702.3/defender";
+    const FLYING: &str = "702.9/flying";
+    const REACH: &str = "702.17/reach";
+
+    #[test]
+    fn hexproof_translation_matches_the_rule() {
+        let expected = rules![
+            violates(BecomeTarget::ID, C, P, hexproof::CANT_BE_TARGETED)
+                <- candidate(BecomeTarget::ID, C, P), has_keyword(C, HEXPROOF),
+                   !holds_0(C, P),
+                   !waived(BecomeTarget::ID, C, P, hexproof::CANT_BE_TARGETED);
+            holds_0(C, P) <- holds_1(C, P);
+            holds_1(C, P) <- controller(C, W), controller(P, W);
+            holds_0(C, P) <- holds_2(C, P);
+            holds_2(C, P) <- controller(P, C)
+        ];
+        assert_datalog!(keyword: hexproof::ID, hexproof::r702_11b_hexproof().abilities(), expected);
+    }
+
+    #[test]
+    fn indestructible_translation_matches_the_rule() {
+        let expected = rules![
+            violates(Destroy::ID, C, P, indestructible::CANT_BE_DESTROYED)
+                <- candidate(Destroy::ID, C, P), has_keyword(C, INDESTRUCTIBLE),
+                   !waived(Destroy::ID, C, P, indestructible::CANT_BE_DESTROYED)
+        ];
+        assert_datalog!(
+            keyword: indestructible::ID,
+            indestructible::r702_12b_indestructible().abilities(),
+            expected
+        );
+    }
+
+    #[test]
+    fn shroud_translation_matches_the_rule() {
+        let expected = rules![
+            violates(BecomeTarget::ID, C, P, shroud::CANT_BE_TARGETED)
+                <- candidate(BecomeTarget::ID, C, P), has_keyword(C, SHROUD),
+                   !waived(BecomeTarget::ID, C, P, shroud::CANT_BE_TARGETED)
+        ];
+        assert_datalog!(
+            keyword: shroud::ID,
+            shroud::r702_18a_r702_18b_shroud().abilities(),
+            expected
+        );
+    }
+
+    #[test]
+    fn shadow_translation_matches_the_rule() {
+        let expected = rules![
+            violates(DeclareBlocker::ID, C, P, shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW)
+                <- candidate(DeclareBlocker::ID, C, P), has_keyword(P, SHADOW),
+                   !has_keyword(C, SHADOW),
+                   !waived(DeclareBlocker::ID, C, P, shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW);
+            violates(DeclareBlocker::ID, C, P, shadow::CANT_BLOCK_WITHOUT_SHADOW)
+                <- candidate(DeclareBlocker::ID, C, P), has_keyword(C, SHADOW),
+                   !has_keyword(P, SHADOW),
+                   !waived(DeclareBlocker::ID, C, P, shadow::CANT_BLOCK_WITHOUT_SHADOW)
+        ];
+        assert_datalog!(
+            keyword: shadow::ID,
+            shadow::r702_28a_r702_28b_r702_28c_shadow().abilities(),
+            expected
+        );
+    }
+
+    #[test]
+    fn defender_translation_matches_the_rule() {
+        let expected = rules![
+            violates(Attack::ID, C, P, defender::CANT_ATTACK)
+                <- candidate(Attack::ID, C, P), has_keyword(C, DEFENDER),
+                   !waived(Attack::ID, C, P, defender::CANT_ATTACK)
+        ];
+        assert_datalog!(
+            keyword: defender::ID,
+            defender::r702_3a_defender().abilities(),
+            expected
+        );
+    }
+
+    #[test]
+    fn flying_translation_matches_the_rule() {
+        let expected = rules![
+            violates(DeclareBlocker::ID, C, P, flying::BLOCKERS)
+                <- candidate(DeclareBlocker::ID, C, P), has_keyword(P, FLYING),
+                   !has_keyword(C, FLYING), !has_keyword(C, REACH),
+                   !waived(DeclareBlocker::ID, C, P, flying::BLOCKERS)
+        ];
+        assert_datalog!(keyword: flying::ID, flying::r702_9b_flying().abilities(), expected);
+    }
+
+    #[test]
+    fn flying_translation_verdicts_match_the_production_rule() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([WIND_DRAKE]),
+            P2.battlefield([GRIZZLY_BEARS, GIANT_SPIDER]),
+        ]);
+        let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [spider] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GIANT_SPIDER)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([drake]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p2);
+            let facts = legality::DatalogLegality::project_facts(answers, viewer);
+            let mut scope = Scope::new(*events::DeclareBlocker::ID);
+            bind_event_arguments::bind_event_arguments(*events::DeclareBlocker::ID, &mut scope);
+            let translated: Vec<frogmyr::Rule> = flying::r702_9b_flying()
+                .abilities()
+                .into_iter()
+                .flat_map(|modification| {
+                    let Modification::Rule(change) = modification else {
+                        panic!("flying is a rule change");
+                    };
+                    let keyed = KeywordRuleChange::new(flying::ID, change);
+                    ToDatalog::to_datalog(&keyed, &mut scope).unwrap()
+                })
+                .collect();
+            let candidate = legality::DatalogLegality::candidate_for::<events::DeclareBlocker>();
+            let new_program = Program {
+                rules: std::iter::once(candidate).chain(translated).collect(),
+            };
+            let verdicts_for = |program: &Program, blocker| {
+                let event = events::DeclareBlocker {
+                    blocker,
+                    attacker: *drake,
+                    player: viewer,
+                };
+                let old_program =
+                    legality::DatalogLegality::build_program(answers, &event).unwrap();
+                [&old_program, program]
+                    .into_iter()
+                    .map(|candidate_program| {
+                        let derived: Facts = candidate_program.evaluate(&facts).unwrap();
+                        derived
+                            .iter()
+                            .filter(|(rel, tuple)| {
+                                *rel == legality::DatalogLegality::VIOLATES
+                                    && tuple.last() == Some(&Value::from(flying::BLOCKERS))
+                            })
+                            .map(|(_, tuple)| tuple[1])
+                            .collect::<Vec<_>>()
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let mut observed = Vec::new();
+            for blocker in [*bears, *spider] {
+                let verdicts = verdicts_for(&new_program, blocker);
+                assert_eq!(verdicts[0], verdicts[1], "new and old verdicts must agree");
+                observed.push((
+                    blocker,
+                    verdicts[1].contains(&Value::Entity(blocker.to_bits())),
+                ));
+            }
+            assert_eq!(
+                observed,
+                vec![(*bears, true), (*spider, false)],
+                "a non-flyer cannot block a flyer; reach can"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+}

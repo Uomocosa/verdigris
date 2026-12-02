@@ -4,6 +4,8 @@ pub enum PreviewBoardState {
     CanAttack,
     PendingDiscard,
     GameOver,
+    GroupedLands,
+    OpponentPermanents,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -15,6 +17,7 @@ pub enum ActionBarPreviewState {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CardPreviewState {
     UntappedForest,
+    UntappedGrizzlyBears,
     TappedGrizzlyBears,
 }
 
@@ -22,10 +25,4 @@ pub enum CardPreviewState {
 pub enum PlayerAreaPreviewState {
     OpeningSeat,
     DamagedSeatWithTappedCreature,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ZoneRowPreviewState {
-    EmptyBattlefield,
-    PopulatedHand,
 }

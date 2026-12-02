@@ -67,6 +67,7 @@ fn ask_which_creature(
                 sacrifices.write(Attempt(events::Sacrifice {
                     permanent,
                     cause: request.cause,
+                    player: request.player,
                 }));
             }
             continue;
@@ -93,6 +94,7 @@ fn sacrifice_chosen_creature(
             sacrifices.write(Attempt(events::Sacrifice {
                 permanent,
                 cause: events::Sacrifice::ID,
+                player: choice.player,
             }));
         }
     }

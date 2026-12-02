@@ -91,6 +91,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::ORDER_TRIGGERS;
     use crate::actions;
+    use crate::events;
     use crate::pt;
     use crate::rules;
     use crate::stack;
@@ -156,10 +157,16 @@ mod tests {
             game.last_rejection(),
             Some(&actions::Rejected::CannotAttack {
                 attackers: vec![marauder.into()],
-                why: vec![actions::DeclarationWhy {
-                    creature: Some(marauder.into()),
-                    why: rules::Why::NotYours,
-                }],
+                why: vec![
+                    actions::DeclarationWhy {
+                        creature: Some(marauder.into()),
+                        why: rules::Why::NotYours,
+                    },
+                    actions::DeclarationWhy {
+                        creature: Some(marauder.into()),
+                        why: rules::Why::Restriction(events::attack::NOT_CONTROLLED),
+                    },
+                ],
             })
         );
         assert_eq!(game.trigger_sources().len(), 0);

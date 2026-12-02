@@ -1,0 +1,67 @@
+use crate::logic;
+use crate::terms;
+
+pub struct Symbols;
+
+impl Symbols {
+    #[must_use]
+    pub const fn card_type(card: terms::CardType) -> &'static str {
+        match card {
+            terms::CardType::Creature => "Creature",
+            terms::CardType::Instant => "Instant",
+            terms::CardType::Sorcery => "Sorcery",
+            terms::CardType::Land => "Land",
+            terms::CardType::Artifact => "Artifact",
+            terms::CardType::Enchantment => "Enchantment",
+            terms::CardType::Planeswalker => "Planeswalker",
+        }
+    }
+
+    #[must_use]
+    pub const fn zone(zone: terms::Zone) -> &'static str {
+        match zone {
+            terms::Zone::Library => "Library",
+            terms::Zone::Hand => "Hand",
+            terms::Zone::Battlefield => "Battlefield",
+            terms::Zone::Graveyard => "Graveyard",
+            terms::Zone::Exile => "Exile",
+            terms::Zone::Stack => "Stack",
+        }
+    }
+
+    #[must_use]
+    pub const fn step(step: logic::Step) -> &'static str {
+        match step {
+            logic::Step::Untap => "Untap",
+            logic::Step::Upkeep => "Upkeep",
+            logic::Step::Draw => "Draw",
+            logic::Step::PrecombatMain => "PrecombatMain",
+            logic::Step::BeginningOfCombat => "BeginningOfCombat",
+            logic::Step::DeclareAttackers => "DeclareAttackers",
+            logic::Step::DeclareBlockers => "DeclareBlockers",
+            logic::Step::CombatDamage => "CombatDamage",
+            logic::Step::SecondCombatDamage => "SecondCombatDamage",
+            logic::Step::EndOfCombat => "EndOfCombat",
+            logic::Step::PostcombatMain => "PostcombatMain",
+            logic::Step::End => "End",
+            logic::Step::Cleanup => "Cleanup",
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::terms;
+
+    use super::Symbols;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(Symbols::card_type(terms::CardType::Land), "Land");
+        assert_eq!(Symbols::card_type(terms::CardType::Instant), "Instant");
+        assert_eq!(Symbols::zone(terms::Zone::Hand), "Hand");
+        assert_eq!(Symbols::step(logic::Step::PrecombatMain), "PrecombatMain");
+        assert_eq!(Symbols::step(logic::Step::PostcombatMain), "PostcombatMain");
+    }
+}

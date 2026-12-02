@@ -1,5 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
+
 use verdigris_event_derive::EventArgs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
@@ -19,11 +20,13 @@ impl Event for Draw {
 
 #[cfg(test)]
 mod tests {
-    use super::Draw;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
+
+    use super::Draw;
+
     use bevy::prelude::Entity;
 
     #[test]
@@ -48,7 +51,6 @@ mod tests {
         );
         assert_eq!(Draw::ID, terms::EventId("121.1/draw"));
         assert_eq!(Draw::HOLDER, terms::ArgRef::Arg(Draw::PLAYER));
-        assert_eq!(Draw::restrictions(), Vec::new());
         assert_eq!(Draw::args(), &[Draw::PLAYER, Draw::AMOUNT, Draw::CAUSE,]);
     }
 }

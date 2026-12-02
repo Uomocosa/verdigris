@@ -48,7 +48,6 @@ mod tests {
             RegenerationApplied::HOLDER,
             terms::ArgRef::Arg(RegenerationApplied::PERMANENT)
         );
-        assert_eq!(RegenerationApplied::restrictions(), Vec::new());
         assert_eq!(
             RegenerationApplied::args(),
             &[RegenerationApplied::PERMANENT, RegenerationApplied::CAUSE,]

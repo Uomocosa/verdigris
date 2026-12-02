@@ -1,3 +1,5 @@
+use crate::THIS;
+use crate::card_text;
 use crate::events;
 use crate::logic;
 use crate::terms;
@@ -14,21 +16,18 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.3/defender");
 pub const CANT_ATTACK: logic::RestrictionId = logic::RestrictionId::rule("702.3b/defender");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::event::<events::Attack>(),
-        change: terms::Change::Restrict {
-            holder: events::Attack::ATTACKER.into(),
-            restriction: CANT_ATTACK.restriction(!logic::Condition::True),
-        },
-    })]
+    vec![
+        THIS.as_::<events::Attack>(events::Attack::ATTACKER)
+            .forbid(card_text::always())
+            .citing(CANT_ATTACK),
+    ]
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::events;
     use crate::logic;
     use crate::terms;
-
-    use crate::events;
 
     #[test]
     fn test_usage() {
@@ -43,7 +42,7 @@ mod tests {
                 target: terms::Target::event::<events::Attack>(),
                 change: terms::Change::Restrict {
                     holder: events::Attack::ATTACKER.into(),
-                    restriction: super::CANT_ATTACK.restriction(!logic::Condition::True,),
+                    restriction: super::CANT_ATTACK.restriction(!logic::Condition::True),
                 },
             })]
         );

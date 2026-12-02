@@ -8,9 +8,10 @@ pub use crate::logic;
 pub use crate::logic::{
     Ability, ArgValue, BlockedBy, Blocking, CardDefinition, Comparison, ComponentRef, Condition,
     Cost, Counters, Damage, Dealt, Each, Effect, EffectiveColors, EntityComponent, Event,
-    EventArgs, EventPattern, Filter, Gets, HookEvent, Hooked, Keyword, KeywordParams, LandType,
-    LandsPlayedThisTurn, Limit, ManaType, Phase, Players, RestrictionId, Step, TokenDefinition,
-    TurnOrder, TypeLine, ValueRule, Would, You,
+    EventArgs, EventPattern, EventRule, Filter, Forbidden, ForbiddenEventRule, Gets, HookEvent,
+    Hooked, Keyword, KeywordParams, KeywordRuleChange, LandType, LandsPlayedThisTurn, Limit,
+    ManaType, Phase, Players, RestrictionId, Step, TokenDefinition, TurnOrder, TypeLine, ValueRule,
+    Would, You,
 };
 pub use crate::terms;
 pub use crate::terms::{

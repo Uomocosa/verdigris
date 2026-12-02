@@ -1,4 +1,4 @@
-use crate::card_text;
+use crate::THIS;
 use crate::events;
 use crate::keywords;
 use crate::logic;
@@ -18,26 +18,21 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.9/flying");
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.9b/blockers");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::event::<events::DeclareBlocker>(),
-        change: terms::Change::Restrict {
-            holder: events::DeclareBlocker::ATTACKER.into(),
-            restriction: BLOCKERS.restriction(
-                (card_text::has_keyword(keywords::flying::ID)
-                    | card_text::has_keyword(keywords::reach::ID))
-                .of(events::DeclareBlocker::BLOCKER),
-            ),
-        },
-    })]
+    vec![
+        THIS.as_::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
+            .forbid(
+                !(events::DeclareBlocker::BLOCKER.has(keywords::flying::ID)
+                    | events::DeclareBlocker::BLOCKER.has(keywords::reach::ID)),
+            )
+            .citing(BLOCKERS),
+    ]
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::card_text;
-    use crate::terms;
-
     use crate::events;
     use crate::keywords;
+    use crate::terms;
 
     #[test]
     fn test_usage() {
@@ -53,9 +48,8 @@ mod tests {
                 change: terms::Change::Restrict {
                     holder: events::DeclareBlocker::ATTACKER.into(),
                     restriction: super::BLOCKERS.restriction(
-                        (card_text::has_keyword(keywords::flying::ID)
-                            | card_text::has_keyword(keywords::reach::ID))
-                        .of(events::DeclareBlocker::BLOCKER),
+                        !(!(events::DeclareBlocker::BLOCKER.has(keywords::flying::ID)
+                            | events::DeclareBlocker::BLOCKER.has(keywords::reach::ID)))
                     ),
                 },
             })]

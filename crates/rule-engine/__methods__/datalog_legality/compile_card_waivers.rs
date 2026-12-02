@@ -18,8 +18,8 @@ pub fn compile_card_waivers<E: Event>(
     compiled: &mut Vec<Rule>,
     next_hold: &mut usize,
     inputs: &mut Vec<(rules::Target, rules::Change)>,
-) {
-    for id in E::restrictions()
+) -> Result<(), legality::TranslationError> {
+    for id in legality::DatalogLegality::restrictions_for::<E>()
         .iter()
         .filter(|restriction| !restriction.unwaivable)
         .map(|restriction| restriction.id)
@@ -65,7 +65,7 @@ pub fn compile_card_waivers<E: Event>(
                     };
                     let mut scratch = Vec::new();
                     let mut scratch_next = *next_hold;
-                    let Ok(root) = legality::DatalogLegality::translate_holds(
+                    let root = legality::DatalogLegality::translate_holds(
                         &legality::DatalogLegality::bind_legality_shape(&when),
                         card,
                         holder,
@@ -73,9 +73,7 @@ pub fn compile_card_waivers<E: Event>(
                         candidate,
                         &mut scratch,
                         &mut scratch_next,
-                    ) else {
-                        continue;
-                    };
+                    )?;
                     for rule in &mut scratch {
                         legality::DatalogLegality::scope_rule(rule, scope, source);
                     }
@@ -104,6 +102,7 @@ pub fn compile_card_waivers<E: Event>(
             }
         }
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -144,7 +143,8 @@ mod tests {
                 &mut compiled,
                 &mut next_hold,
                 &mut inputs,
-            );
+            )
+            .unwrap();
             assert_eq!(
                 compiled.iter().filter(|rule| *rule.head.rel == "waived").count(),
                 1,

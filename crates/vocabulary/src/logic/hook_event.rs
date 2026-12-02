@@ -4,20 +4,15 @@ use crate::terms;
 pub trait HookEvent: Clone + Send + Sync + 'static {
     const ID: terms::EventId;
     fn card(&self) -> terms::CardId;
-    #[must_use]
-    fn restrictions() -> Vec<terms::Restriction> {
-        Vec::new()
-    }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::events;
     use crate::logic::hook_event::HookEvent;
     use crate::terms;
 
     use bevy::prelude::Entity;
-
-    use crate::events;
 
     #[test]
     fn test_usage() {
@@ -28,6 +23,5 @@ mod tests {
             terms::EventId("103.6/opening-hand-action")
         );
         assert_eq!(hook.card(), card);
-        assert_eq!(events::OpeningHandAction::restrictions().len(), 1);
     }
 }

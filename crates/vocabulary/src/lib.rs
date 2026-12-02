@@ -1,4 +1,5 @@
 pub mod card_text;
+pub mod datalog;
 pub mod events;
 pub mod keywords;
 pub mod logic;

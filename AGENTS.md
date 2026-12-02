@@ -8,8 +8,9 @@ The rules text lives in `docs/MagicCompRules-20250919.txt`.
 ## Parallel branches
 
 Several branches work on verdigris at once, one per domain, each in its own clone. Read
-`docs/WORKFLOW.md` before changing anything: it says which paths your branch
-(`git branch --show-current`) may write, and how legality bugs and merges to `main` work.
+`docs/WORKFLOW.md` before changing anything: it lists each branch's home area
+(`git branch --show-current`) and how merges to `main` work.
+Every commit-sized job appends to `docs/branch-notes/<branch>.md` (sections in `docs/branch-notes/README.md`).
 Crate folders may have their own `AGENTS.md` with extra rules for that crate.
 
 ## Build, lint, and test
@@ -74,3 +75,14 @@ Before writing or reviewing card definitions or adding domain items, read
 `.opencode/skills/verdigris-style/references/RATIONALE.md` and `.opencode/skills/verdigris-style/references/SMELLS.md` (verdigris-specific; they extend the fleet
 lele-syntax-rs RATIONALE/SMELLS).
 Card modelling follows the printed card and the Comprehensive Rules; see RATIONALE "CardDefinition mirrors the printed card" and SMELLS "Field or ability variant with no CR counterpart".
+
+## lele.toml is user policy
+
+**CRITICAL: NEVER change a repo's `lele.toml` unless the user specifically requested that change in this conversation.**
+
+- A lint error is fixed in the code, not in the config. If a rule looks wrong, or two rules seem to contradict each other, stop and show the user both diagnostics.
+- Do not add an exemption, a `level = "off"`, or a `reason` on your own initiative.
+- When the user does ask, make exactly that change, and put their request in the commit trailer `Lele-Config-Request: <their words>`. The `lele-config-guard` commit-msg hook rejects a `lele.toml` change that has no trailer.
+- Every rule is opt-in: a rule runs only if its table is listed in `lele.toml`; turning one off or exempting a path needs a `reason`. `lele-lint --check` validates the file.
+- Every lint run prints a "lele.toml relaxes rules" banner. Mention any new line in it to the user.
+- Fixture configs under `lele-lint-test-crates/`, `rule_examples/`, `interactions/` and `tests/fixtures/` are test data. Linter work may edit them.

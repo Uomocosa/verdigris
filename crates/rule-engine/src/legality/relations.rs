@@ -20,6 +20,7 @@ relations! {
     has_keyword(Entity, Sym);
     characteristic(Entity, Sym, Int);
     points_to(Entity, Sym, Entity);
+    blocking(Entity, Entity);
     has(Entity, Sym);
     subtype(Entity, Sym);
     supertype(Entity, Sym);
@@ -245,6 +246,11 @@ mod tests {
                 Rel("points_to"),
                 vec![Value::Entity(7), Value::Sym("s"), Value::Entity(7)]
             )
+        );
+        super::__frogmyr_relation_blocking!(2);
+        assert_eq!(
+            blocking(7, 8),
+            (Rel("blocking"), vec![Value::Entity(7), Value::Entity(8)])
         );
         super::__frogmyr_relation_has!(2);
         assert_eq!(

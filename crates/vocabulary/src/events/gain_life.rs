@@ -1,5 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
+
 use verdigris_event_derive::EventArgs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
@@ -22,9 +23,9 @@ mod tests {
     use crate::logic::event_args::EventArgs;
     use crate::terms;
 
-    use bevy::prelude::Entity;
-
     use super::GainLife;
+
+    use bevy::prelude::Entity;
 
     #[test]
     fn test_usage() {
@@ -40,7 +41,6 @@ mod tests {
         );
         assert_eq!(GainLife::ID, terms::EventId("119.3/gain-life"));
         assert_eq!(GainLife::HOLDER, terms::ArgRef::Arg(GainLife::PLAYER));
-        assert_eq!(GainLife::restrictions(), Vec::new());
         assert_eq!(GainLife::args(), &[GainLife::PLAYER, GainLife::AMOUNT,]);
     }
 }

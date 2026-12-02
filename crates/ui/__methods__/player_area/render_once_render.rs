@@ -1,55 +1,109 @@
-use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px, rgb};
-use verdigris_rule_engine::{BATTLEFIELD, HAND};
+use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px};
 
-use crate::views::{CountStack, LIFE_BADGE_BACKGROUND, PlayerArea, ZoneRow};
+use crate::BoardLayout;
+use crate::layout;
+use crate::views::{HandFan, PlayerArea};
 
-pub fn render_once_render(
-    view: PlayerArea,
-    _window: &mut Window,
-    _cx: &mut App,
-) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(8.0))
-        .child(
-            div()
+pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -> impl IntoElement {
+    let viewport = window.viewport_size();
+    let layout = BoardLayout::from_viewport(f32::from(viewport.width), f32::from(viewport.height));
+    let rows = view.battlefield_rows(&layout);
+    let hidden_hand = if view.is_opponent {
+        view.hidden_hand_strip()
+    } else {
+        div().into_any_element()
+    };
+    let life_badge = view.life_badge();
+    let piles = view.piles(layout.pile_height);
+    let PlayerArea {
+        player,
+        hand,
+        is_opponent,
+        on_card_click,
+        on_hover,
+        ..
+    } = view;
+    if is_opponent {
+        div()
+            .flex()
+            .flex_1()
+            .flex_col()
+            .gap(px(4.0))
+            .overflow_hidden()
+            .child(
+                div()
+                    .flex()
+                    .flex_row()
+                    .items_center()
+                    .gap_2()
+                    .child(life_badge)
+                    .child(hidden_hand)
+                    .child(div().flex_1())
+                    .child(piles),
+            )
+            .child(div().flex_1())
+            .children(rows)
+            .into_any_element()
+    } else {
+        let resolver = on_card_click.clone();
+        let hover = on_hover.clone();
+        let hand_fan =
+            window.use_keyed_state(("hand-fan", player.to_bits()), cx, move |_, _| HandFan {
+                cards: Vec::new(),
+                offset: 0,
+                player,
+                on_card_click: resolver,
+                hovered: None,
+                on_hover: hover,
+                entering: Vec::new(),
+                visible_max: layout.hand_visible_max,
+                fan_width: layout.fan_width,
+            });
+        hand_fan.update(cx, |fan, cx| {
+            fan.player = player;
+            fan.on_card_click = on_card_click;
+            fan.on_hover = on_hover;
+            fan.visible_max = layout.hand_visible_max;
+            if fan.cards != hand {
+                fan.retarget(hand);
+                cx.notify();
+            }
+        });
+        let fan_spot = div().flex().flex_1().flex_row().justify_center().child(hand_fan);
+        match layout.orientation {
+            layout::Orientation::Landscape => div()
                 .flex()
-                .flex_row()
-                .items_center()
-                .gap_2()
+                .flex_1()
+                .flex_col()
+                .gap(px(4.0))
+                .overflow_hidden()
+                .children(rows)
+                .child(div().flex_1())
                 .child(
                     div()
-                        .rounded(px(12.0))
-                        .bg(rgb(LIFE_BADGE_BACKGROUND))
-                        .px_3()
-                        .py_1()
-                        .text_sm()
-                        .child(format!("{} · {} life", view.label, view.life)),
+                        .flex()
+                        .flex_row()
+                        .items_start()
+                        .gap_2()
+                        .child(div().flex().flex_col().gap_2().child(life_badge).child(piles))
+                        .child(fan_spot),
                 )
-                .child(CountStack {
-                    label: "Library".to_owned(),
-                    count: view.library_count,
-                })
-                .child(CountStack {
-                    label: "Graveyard".to_owned(),
-                    count: view.graveyard_count,
-                }),
-        )
-        .child(ZoneRow {
-            label: "Battlefield".to_owned(),
-            cards: view.battlefield,
-            player: view.player,
-            zone: BATTLEFIELD,
-            on_card_click: view.on_card_click.clone(),
-        })
-        .child(ZoneRow {
-            label: "Hand".to_owned(),
-            cards: view.hand,
-            player: view.player,
-            zone: HAND,
-            on_card_click: view.on_card_click,
-        })
+                .into_any_element(),
+            layout::Orientation::Portrait => div()
+                .flex()
+                .flex_1()
+                .flex_col()
+                .gap(px(4.0))
+                .overflow_hidden()
+                .children(rows)
+                .child(div().flex_1())
+                .child(
+                    div().flex().flex_row().items_center().gap_2().child(life_badge).child(piles),
+                )
+                .child(fan_spot)
+                .into_any_element(),
+        }
+    }
 }
 
 // no test_usage necessary

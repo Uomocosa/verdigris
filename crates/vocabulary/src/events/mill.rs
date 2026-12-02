@@ -1,5 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
+
 use verdigris_event_derive::EventArgs;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
@@ -19,11 +20,13 @@ impl Event for Mill {
 
 #[cfg(test)]
 mod tests {
-    use super::Mill;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
+
+    use super::Mill;
+
     use bevy::prelude::Entity;
 
     #[test]
@@ -48,7 +51,6 @@ mod tests {
         );
         assert_eq!(Mill::ID, terms::EventId("701.17a/mill"));
         assert_eq!(Mill::HOLDER, terms::ArgRef::Arg(Mill::PLAYER));
-        assert_eq!(Mill::restrictions(), Vec::new());
         assert_eq!(Mill::args(), &[Mill::PLAYER, Mill::AMOUNT, Mill::CAUSE,]);
     }
 }

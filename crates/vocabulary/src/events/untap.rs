@@ -1,5 +1,6 @@
 use crate::logic::event::Event;
 use crate::terms;
+
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
@@ -18,11 +19,13 @@ impl Event for Untap {
 
 #[cfg(test)]
 mod tests {
-    use super::Untap;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
     use crate::terms;
+
+    use super::Untap;
+
     use bevy::prelude::Entity;
 
     #[test]
@@ -42,7 +45,6 @@ mod tests {
         );
         assert_eq!(Untap::ID, terms::EventId("701.26b/untap"));
         assert_eq!(Untap::HOLDER, terms::ArgRef::Arg(Untap::PERMANENT));
-        assert_eq!(Untap::restrictions(), Vec::new());
         assert_eq!(Untap::args(), &[Untap::PERMANENT, Untap::CAUSE,]);
     }
 }

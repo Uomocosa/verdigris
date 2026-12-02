@@ -29,7 +29,7 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.19/trample");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::Restriction(events::assign_combat_damage::ONLY_BLOCKERS),
+        target: terms::Target::Restriction(events::assign_combat_damage::NOT_A_BLOCKER),
         change: terms::Change::Allow {
             holder: events::AssignCombatDamage::SOURCE.into(),
             when: card_text::has::<terms::Player>().of(events::AssignCombatDamage::TARGET),

@@ -1,6 +1,7 @@
 use crate::logic::entity_component::EntityComponent;
 use std::any::TypeId;
 
+use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Component, Entity, EntityRef};
 
 type ReadTargets = for<'a> fn(&'a EntityRef<'a>) -> Option<Vec<Entity>>;
@@ -50,6 +51,12 @@ impl std::fmt::Debug for ComponentRef {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(formatter, "{}", self.name) }
 }
 
+#[atomic_delegates]
+impl ComponentRef {
+    #[must_use]
+    pub fn datalog_symbol(self) -> Option<&'static str> {}
+}
+
 #[cfg(test)]
 mod tests {
     use crate::terms;
@@ -65,5 +72,30 @@ mod tests {
         let owner = ComponentRef::relation::<terms::Owner>();
         assert!(owner.target.is_some());
         assert_eq!(format!("{tapped:?}"), tapped.name);
+        assert_eq!(
+            ComponentRef::of::<terms::Creature>().datalog_symbol(),
+            Some("creature")
+        );
+        assert_eq!(
+            ComponentRef::of::<terms::OnBattlefield>().datalog_symbol(),
+            Some("on_battlefield")
+        );
+        assert_eq!(
+            ComponentRef::of::<terms::Tapped>().datalog_symbol(),
+            Some("tapped")
+        );
+        assert_eq!(
+            ComponentRef::of::<terms::SummoningSick>().datalog_symbol(),
+            Some("summoning_sick")
+        );
+        assert_eq!(
+            ComponentRef::of::<terms::Token>().datalog_symbol(),
+            Some("token")
+        );
+        assert_eq!(
+            ComponentRef::of::<terms::Attacking>().datalog_symbol(),
+            Some("attacking")
+        );
+        assert_eq!(ComponentRef::of::<terms::Owner>().datalog_symbol(), None);
     }
 }

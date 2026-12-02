@@ -25,7 +25,6 @@ impl<E: HookEvent> Hooked<E> {
 impl<E: HookEvent> logic::event::Event for Hooked<E> {
     const ID: terms::EventId = E::ID;
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::CARD);
-    fn restrictions() -> Vec<terms::Restriction> { E::restrictions() }
 }
 
 impl<E: HookEvent> Hooked<E> {
@@ -42,17 +41,15 @@ impl<E: HookEvent> Hooked<E> {
 
 #[cfg(test)]
 mod tests {
+    use crate::events;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
-    use crate::logic::hook_event::HookEvent;
     use crate::terms;
 
-    use bevy::prelude::Entity;
-
-    use crate::events;
-
     use super::Hooked;
+
+    use bevy::prelude::Entity;
 
     #[test]
     fn test_usage() {
@@ -92,10 +89,6 @@ mod tests {
         assert_eq!(
             Hooked::<events::OpeningHandAction>::HOLDER,
             terms::ArgRef::Arg(Hooked::<events::OpeningHandAction>::CARD)
-        );
-        assert_eq!(
-            Hooked::<events::OpeningHandAction>::restrictions(),
-            events::OpeningHandAction::restrictions()
         );
     }
 }

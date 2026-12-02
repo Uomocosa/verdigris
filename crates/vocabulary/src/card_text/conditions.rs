@@ -191,3 +191,8 @@ pub fn an(players: impl Into<logic::Players>) -> terms::An {
 pub fn a(players: impl Into<logic::Players>) -> terms::An {
     terms::An(players.into())
 }
+
+#[must_use]
+pub const fn forbid(condition: logic::Condition) -> logic::Forbidden {
+    logic::Forbidden(condition)
+}

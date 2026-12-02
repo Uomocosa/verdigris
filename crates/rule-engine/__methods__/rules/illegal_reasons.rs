@@ -1,3 +1,4 @@
+use crate::legality;
 use crate::rules;
 use vocabulary::logic::event::Event;
 
@@ -17,7 +18,7 @@ pub fn illegal_reasons<E: Event>(answers: &rules::Rules, event: &E) -> Vec<rules
             _ => None,
         })
         .collect();
-    let mut reasons: Vec<rules::Why> = E::restrictions()
+    let mut reasons: Vec<rules::Why> = legality::DatalogLegality::restrictions_for::<E>()
         .into_iter()
         .chain(added)
         .filter(|restriction| !waived(restriction))
@@ -587,7 +588,7 @@ mod tests {
                 let one = events::DealDamage { amount: 1, ..zero };
                 assert_eq!(
                     illegal_reasons(&answers, &zero),
-                    vec![rules::Why::Restriction(events::deal_damage::NONZERO_DAMAGE)]
+                    vec![rules::Why::Restriction(events::deal_damage::ZERO_DAMAGE)]
                 );
                 assert_eq!(illegal_reasons(&answers, &one), Vec::new());
             })

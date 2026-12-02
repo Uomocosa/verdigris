@@ -133,7 +133,7 @@ mod tests {
         assert!(legal.actions.iter().any(|(action, legality)| *action
             == actions::Action::Play(bears.into())
             && matches!(legality, rules::Legality::Illegal(reasons)
-                if reasons.contains(&rules::Why::Restriction(events::play::LAND_CARD)))));
+                if reasons.contains(&rules::Why::Restriction(events::play::NOT_A_LAND_CARD)))));
         assert!(
             legal.actions.contains(&(actions::Action::Cast(bears.into()), rules::Legality::Legal))
         );
@@ -178,7 +178,7 @@ mod tests {
                         &mut failure,
                     ),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
-                        events::play::LAND_PLAYS
+                        events::play::NO_LAND_PLAYS_LEFT
                     )])),
                 );
             })
@@ -188,11 +188,11 @@ mod tests {
         assert!(legal.actions.iter().any(|(action, legality)| *action
             == actions::Action::Play(forest_2.into())
             && matches!(legality, rules::Legality::Illegal(reasons)
-                if reasons.contains(&rules::Why::Restriction(events::play::LAND_PLAYS)))));
+                if reasons.contains(&rules::Why::Restriction(events::play::NO_LAND_PLAYS_LEFT)))));
         assert!(legal.actions.iter().any(|(action, legality)| *action
             == actions::Action::Play(bears.into())
             && matches!(legality, rules::Legality::Illegal(reasons)
-                if reasons.contains(&rules::Why::Restriction(events::play::LAND_CARD)))));
+                if reasons.contains(&rules::Why::Restriction(events::play::NOT_A_LAND_CARD)))));
         assert!(
             legal.actions.contains(&(actions::Action::Cast(bears.into()), rules::Legality::Legal))
         );

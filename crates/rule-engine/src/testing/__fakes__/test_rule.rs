@@ -1,5 +1,4 @@
 use crate::players;
-use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
 
 use crate::rules;
@@ -39,9 +38,6 @@ impl vocabulary::logic::event_args::EventArgs for TestRule {
 impl Event for TestRule {
     const ID: rules::EventId = rules::EventId("test/legality");
     const HOLDER: rules::ArgRef = rules::ArgRef::Arg(Self::PLAYER);
-
-    #[atomic_delegate(TestRule, Event)]
-    fn restrictions() -> Vec<rules::Restriction> {}
 }
 
 impl TestRule {
@@ -57,6 +53,7 @@ impl TestRule {
 #[cfg(test)]
 mod tests {
     use crate::cards;
+    use crate::legality;
     use crate::rules;
     use vocabulary::logic::event::Event;
     use vocabulary::logic::event_args::EventArgs;
@@ -68,7 +65,7 @@ mod tests {
     fn test_usage() {
         assert_eq!(TestRule::ID, rules::EventId("test/legality"));
         assert_eq!(TestRule::HOLDER, rules::ArgRef::Arg(TestRule::PLAYER));
-        let restrictions = TestRule::restrictions();
+        let restrictions = legality::DatalogLegality::restrictions_for::<TestRule>();
         assert_eq!(restrictions.len(), 1);
         assert_eq!(restrictions[0].id, UNTAPPED);
         assert_eq!(

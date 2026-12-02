@@ -50,6 +50,7 @@ pub fn push_assignment_whys(
                 &events::DeclareBlocker {
                     blocker: assignment.blocker,
                     attacker: assignment.attacker,
+                    player,
                 },
                 player,
                 failure,

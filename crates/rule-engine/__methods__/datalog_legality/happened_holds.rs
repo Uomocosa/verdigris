@@ -20,7 +20,7 @@ pub fn happened_holds(
             condition.clone(),
         ));
     };
-    let head = legality::DatalogLegality::holds_head(*next_hold)?;
+    let head = legality::DatalogLegality::holds_head(*next_hold);
     *next_hold = next_hold.saturating_add(1);
     let vars =
         |names: &[&'static str]| names.iter().map(|name| Term::Var(name)).collect::<Vec<Term>>();
@@ -136,7 +136,7 @@ mod tests {
             rules::happened(rules::cast_by(PLAYER).count().is(rules::Value(2).or_more()))
                 .this_turn();
         let root = happened_holds(&condition, &candidate, &mut holds, &mut next_hold).unwrap();
-        assert_eq!(root, legality::DatalogLegality::holds_head(0).unwrap());
+        assert_eq!(root, legality::DatalogLegality::holds_head(0));
         assert_eq!(next_hold, 1);
         assert_eq!(holds.len(), 1);
         let count = Literal::Count {
@@ -190,7 +190,7 @@ mod tests {
         let mut next_hold = 0;
         let condition = rules::happened(effects::creature().died()).this_turn();
         let root = happened_holds(&condition, &candidate, &mut holds, &mut next_hold).unwrap();
-        assert_eq!(root, legality::DatalogLegality::holds_head(0).unwrap());
+        assert_eq!(root, legality::DatalogLegality::holds_head(0));
         assert_eq!(holds.len(), 1);
         assert!(holds[0].body.contains(&Literal::Pos(Atom {
             rel: legality::DatalogLegality::DID_PUT_INTO_GRAVEYARD,

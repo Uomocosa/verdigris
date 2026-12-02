@@ -14,9 +14,9 @@ pub use abilities::{
 };
 pub use conditions::{
     a, active_player, always, an, card_type, cards_in_hand, cards_in_library, cast_by, color,
-    count, counters, damage, each, enchanted, exactly, greater_than, happened, has, has_keyword,
-    has_priority, in_zone, is, land_play_available, less_than, life, main_phase, never, points_to,
-    power, stack_empty, step_is, subtype, supertype, toughness,
+    count, counters, damage, each, enchanted, exactly, forbid, greater_than, happened, has,
+    has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
+    never, points_to, power, stack_empty, step_is, subtype, supertype, toughness,
 };
 pub use effects::{
     additional_phase, become_color, counter, creates, destroy, destroy_all, discard, double_power,

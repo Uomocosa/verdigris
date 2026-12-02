@@ -19,7 +19,7 @@ pub const ID: terms::KeywordId = terms::KeywordId("702.8/flash");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::Restriction(events::cast::TIMING),
+        target: terms::Target::Restriction(events::cast::SORCERY_TIMING),
         change: terms::Change::AsThough {
             holder: events::Cast::SPELL.into(),
         },
@@ -42,7 +42,7 @@ mod tests {
         assert_eq!(
             super::abilities(&super::r702_8a_r702_8b_flash()),
             vec![terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::Restriction(events::cast::TIMING),
+                target: terms::Target::Restriction(events::cast::SORCERY_TIMING),
                 change: terms::Change::AsThough {
                     holder: events::Cast::SPELL.into(),
                 },

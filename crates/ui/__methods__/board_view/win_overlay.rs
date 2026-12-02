@@ -15,10 +15,12 @@ pub fn win_overlay(board: &BoardSnapshot) -> Option<AnyElement> {
             .justify_center()
             .gap_2()
             .bg(rgba(WIN_OVERLAY))
-            .child(div().text_3xl().text_color(rgb(WIN_TEXT)).child(format!(
-                "Player {} wins",
-                BoardView::label_for(board, winner)
-            )))
+            .child(
+                div()
+                    .text_3xl()
+                    .text_color(rgb(WIN_TEXT))
+                    .child(format!("{} wins", BoardView::label_for(board, winner))),
+            )
             .child(div().text_sm().text_color(rgb(TEXT)).child("New game to play again"))
             .into_any_element(),
     )
