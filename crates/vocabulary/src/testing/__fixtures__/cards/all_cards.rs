@@ -47,6 +47,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::SEA_KINGS_BLESSING,
     testing::SIGN_IN_BLOOD,
     testing::SOUL_WARDEN,
+    testing::MONASTERY_SWIFTSPEAR,
     testing::SPECTRAL_RIDER,
     testing::SWAMP,
     testing::SPIKE_FEEDER,

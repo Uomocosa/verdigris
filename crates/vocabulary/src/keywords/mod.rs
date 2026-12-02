@@ -1,3 +1,4 @@
+pub mod r702_108a_prowess;
 pub mod r702_10a_haste;
 pub mod r702_11b_hexproof;
 pub mod r702_12b_indestructible;
@@ -65,3 +66,5 @@ pub use r702_80a_r702_80b_wither as wither;
 pub use r702_80a_r702_80b_wither::wither;
 pub use r702_90b_infect as infect;
 pub use r702_90b_infect::infect;
+pub use r702_108a_prowess as prowess;
+pub use r702_108a_prowess::prowess;

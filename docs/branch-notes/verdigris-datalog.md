@@ -205,3 +205,12 @@
 
 ### Touched outside the home area
 - `crates/rule-engine/__rules__/` (7 trigger rule files, loop source only), `src/cards/characteristics.rs`, `__methods__/characteristics/`, `__methods__/rules/characteristics.rs`.
+
+## 2026-12-02 — keyword triggers (3/3): 702.108a prowess
+
+### Changed
+- `feat(vocabulary): 702.108a prowess` — `keywords/r702_108a_prowess.rs`: `whenever(YOU.cast(spell() & !card_type(CREATURE)), THIS.get(pt!(+1, +1)))` as `Modification::Triggered`; registered in `keywords/mod.rs`, `card_text`, `terms::ALL`; fixture `MONASTERY_SWIFTSPEAR` ({R}, 1/2 Human Monk, haste, prowess).
+- Test `prowess_pumps_until_end_of_turn_when_its_controller_casts_a_noncreature_spell` (r601_2i): Lightning Bolt triggers it (2/3), Grizzly Bears does not, back to 1/2 next turn. Red check: with `.with_keyword_triggers()` removed the trigger count stays 0 and the test fails. 1521 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared); `crates/rule-engine/__rules__/r601_2i_cast_triggers.rs` (test).

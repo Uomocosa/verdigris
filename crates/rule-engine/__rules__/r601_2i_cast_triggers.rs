@@ -66,6 +66,7 @@ mod tests {
     use crate::HAND;
     use crate::actions;
     use crate::mana;
+    use crate::pt;
     use crate::testing::*;
     use crate::turns;
 
@@ -140,6 +141,39 @@ mod tests {
         ));
         assert_eq!(game.trigger_sources().len(), 0);
         assert!(game.player(p1).cards_in(HAND).has(HOLY_STRENGTH));
+        Ok(())
+    }
+
+    #[test]
+    fn prowess_pumps_until_end_of_turn_when_its_controller_casts_a_noncreature_spell() -> TestResult
+    {
+        const MONASTERY_SWIFTSPEAR: Card =
+            Card::from_reference(vocabulary::testing::MONASTERY_SWIFTSPEAR);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([MONASTERY_SWIFTSPEAR])
+                .hand([LIGHTNING_BOLT, GRIZZLY_BEARS])
+                .mana_pool(mana![R, 1, G]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [swiftspear] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MONASTERY_SWIFTSPEAR)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [my_bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [their_bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast(bolt).targeting(their_bears)])?;
+        assert_eq!(game.trigger_sources().len(), 1);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.pt(swiftspear), Some(pt!(2, 3)));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        game.play([p1.cast(my_bears)])?;
+        assert_eq!(game.trigger_sources().len(), 0);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.pt(swiftspear), Some(pt!(2, 3)));
+
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        assert_eq!(game.pt(swiftspear), Some(pt!(1, 2)));
         Ok(())
     }
 }

@@ -1,7 +1,7 @@
 # Keywords (CR 702)
 
 `[x]` done in `crates/vocabulary/src/keywords/`; `[ ]` not yet. Notes come from the 2026-12-02 feasibility survey.
-Done: 22 / 187.
+Done: 23 / 187.
 
 
 - [x] 702.2 Deathtouch
@@ -110,7 +110,7 @@ Done: 22 / 187.
 - [ ] 702.105 Dethrone — needs keyword triggers (`Modification::Triggered`), "most life" comparison, put counters
 - [ ] 702.106 Hidden Agenda
 - [ ] 702.107 Outlast
-- [ ] 702.108 Prowess — needs keyword triggers (`Modification::Triggered`)
+- [x] 702.108 Prowess
 - [ ] 702.109 Dash
 - [ ] 702.110 Exploit
 - [ ] 702.111 Menace — needs `count(Filter)` + Datalog aggregate

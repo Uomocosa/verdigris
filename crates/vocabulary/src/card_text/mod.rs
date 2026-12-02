@@ -35,8 +35,8 @@ pub use filters::{
 pub use keywords::{
     deathtouch, defender, double_strike, enchant, fear, first_strike, flash, flying, forestwalk,
     haste, hexproof, horsemanship, indestructible, infect, intimidate, islandwalk, landwalk,
-    lifelink, mountainwalk, plainswalk, reach, shadow, shroud, swampwalk, trample, vigilance,
-    wither,
+    lifelink, mountainwalk, plainswalk, prowess, reach, shadow, shroud, swampwalk, trample,
+    vigilance, wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};
