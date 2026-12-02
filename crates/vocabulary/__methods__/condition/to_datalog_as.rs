@@ -69,6 +69,13 @@ pub fn to_datalog_as(
             }
             Ok(vec![Literal::Pos(head)])
         }
+        logic::Condition::CountOf(filter, comparison) => match comparison {
+            logic::Comparison::OrMore(1) | logic::Comparison::GreaterThan(0) => {
+                let object = scope.fresh_var();
+                filter.to_datalog_as(scope, object)
+            }
+            _ => unsupported("Condition::CountOf"),
+        },
         logic::Condition::Not(inner) => inner.not_to_datalog(scope, subject),
         logic::Condition::True => Ok(Vec::new()),
         logic::Condition::ArgAmount(arg, comparison) => Ok(vec![Literal::Cmp(
@@ -84,6 +91,7 @@ pub fn to_datalog_as(
 mod tests {
     use crate::card_text;
     use crate::events;
+    use crate::logic;
     use crate::terms;
 
     use super::to_datalog_as;
@@ -109,6 +117,21 @@ mod tests {
             Ok(vec![Literal::Pos(Atom {
                 rel: Rel("has"),
                 terms: vec![Term::Var("C"), Term::Val(Value::Sym("tapped"))],
+            })])
+        );
+    }
+
+    #[test]
+    fn at_least_one_matching_object_is_a_join_over_a_fresh_variable() {
+        let mut scope = Scope::new("509.1a/declare-blocker");
+        let subject = scope.subject();
+        let swamp = card_text::count(logic::Filter::card_type(terms::CardType::Land))
+            .is(terms::Value(1).or_more());
+        assert_eq!(
+            to_datalog_as(&swamp, &mut scope, subject),
+            Ok(vec![Literal::Pos(Atom {
+                rel: Rel("card_type"),
+                terms: vec![Term::Var("V0"), Term::Val(Value::Sym("Land"))],
             })])
         );
     }

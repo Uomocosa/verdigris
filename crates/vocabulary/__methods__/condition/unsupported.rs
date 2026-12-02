@@ -21,6 +21,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
             error("Condition::ArgAtLeastRemainingToughness")
         }
         logic::Condition::Count(_, _) => error("Condition::Count"),
+        logic::Condition::CountOf(_, _) => error("Condition::CountOf"),
         logic::Condition::CausedBy(_) => error("Condition::CausedBy"),
         logic::Condition::Happened(_, _) => error("Condition::Happened"),
         logic::Condition::True

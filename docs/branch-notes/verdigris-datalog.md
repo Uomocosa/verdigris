@@ -120,3 +120,17 @@
 
 ### Changed
 - `feat(vocabulary): translate Subtype and Supertype to Datalog` — `datalog::constants::{SUBTYPE, SUPERTYPE}`, `Symbols::supertype`, `supported` arms (same relation names as the rule-engine translator). Red first: `supported::test_usage` asserted `None` before. Prepares landwalk (`land() & subtype(SWAMP)`).
+
+## 2026-12-02 — count(Filter) and controls(Filter)
+
+### Agreed with the user
+- Landwalk decision B: `controls(filter)` is shorthand for `count(permanent() & controlled by X & filter).is(1 or more)`; one new concept (count over a Filter).
+
+### Changed
+- `feat(vocabulary): count(Filter) and ArgRef::controls` — `terms::Count` is now an enum (`Arg(ArgId)` | `Matching(Filter)`), `card_text::count(impl Into<Count>)`; new `Condition::CountOf(Box<Condition>, Comparison)`; engine eval counts every entity the filter matches (`rules/eval.rs`); vocabulary Datalog translates `1 or more` as a join over `Scope::fresh_var()` (frogmyr), other comparisons stay untranslatable for now (menace needs an aggregate). `ArgRef::controls(filter)`; `Filter::from_condition` (pub(crate)). 1515 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared), `crates/rule-engine/__methods__/rules/eval.rs` (new match arm + test asserts).
+
+### Heads-up for other branches
+- `terms::Count` changed from a tuple struct to an enum; `count(ArgId)` still works unchanged.

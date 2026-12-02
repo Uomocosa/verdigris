@@ -85,6 +85,14 @@ pub fn eval<E: EventArgs>(
                 .single()
                 .is_ok_and(|state| state.priority.holder.is_some_and(|id| *id == holder))
         }),
+        rules::Condition::CountOf(filter, comparison) => {
+            let matching = answers
+                .entities
+                .iter()
+                .filter(|candidate| eval(answers, filter, event, Some(candidate.id())))
+                .count();
+            i32::try_from(matching).is_ok_and(|narrow| comparison.holds(narrow))
+        }
         rules::Condition::ArgAmount(id, comparison) | rules::Condition::Count(id, comparison) => {
             amount(id).is_some_and(|value| {
                 i32::try_from(value).is_ok_and(|narrow| comparison.holds(narrow))
@@ -136,6 +144,20 @@ mod tests {
                 assert!(eval(
                     &answers,
                     &rules::has::<cards::Tapped>().of(TestRule::ATTACKER),
+                    &tapped,
+                    None,
+                ));
+                assert!(eval(
+                    &answers,
+                    &rules::count(effects::Filter::card_type(cards::CardType::Creature))
+                        .is(rules::exactly(25)),
+                    &tapped,
+                    None,
+                ));
+                assert!(!eval(
+                    &answers,
+                    &rules::count(effects::Filter::card_type(cards::CardType::Creature))
+                        .is(rules::exactly(24)),
                     &tapped,
                     None,
                 ));

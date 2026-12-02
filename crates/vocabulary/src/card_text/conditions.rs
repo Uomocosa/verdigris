@@ -161,8 +161,8 @@ pub fn land_play_available(who: impl Into<terms::ArgRef>) -> logic::Condition {
 }
 
 #[must_use]
-pub const fn count(id: terms::ArgId) -> terms::Count {
-    terms::Count(id)
+pub fn count(what: impl Into<terms::Count>) -> terms::Count {
+    what.into()
 }
 
 #[must_use]

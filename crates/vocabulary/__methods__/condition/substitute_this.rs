@@ -17,6 +17,9 @@ pub fn substitute_this(condition: &logic::Condition, subject: terms::ArgId) -> l
         logic::Condition::Any(children) => logic::Condition::Any(
             children.iter().map(|child| child.substitute_this(subject)).collect(),
         ),
+        logic::Condition::CountOf(inner, comparison) => {
+            logic::Condition::CountOf(recurse(inner), *comparison)
+        }
         other => other.clone(),
     }
 }

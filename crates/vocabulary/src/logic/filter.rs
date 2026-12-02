@@ -30,6 +30,12 @@ impl From<&terms::EnchantFilter> for Filter {
 }
 
 impl Filter {
+    /// Wrap a condition asked of each object as a filter.
+    #[must_use]
+    pub(crate) const fn from_condition(condition: logic::Condition) -> Self {
+        Self(condition)
+    }
+
     #[must_use]
     pub const fn card_type(card: terms::CardType) -> Self {
         Self(card_text::card_type(card))

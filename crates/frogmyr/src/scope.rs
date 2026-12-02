@@ -34,6 +34,12 @@ impl Scope {
     }
 
     #[must_use]
+    pub fn fresh_var(&mut self) -> Term {
+        let id: &'static str = Box::leak(format!("_object_{}", self.args.len()).into_boxed_str());
+        self.arg(id)
+    }
+
+    #[must_use]
     pub fn fresh_holds(&mut self) -> Rel {
         let name: &'static str = Box::leak(format!("holds_{}", self.next_hold).into_boxed_str());
         self.next_hold = self.next_hold.saturating_add(1);
@@ -78,6 +84,7 @@ mod tests {
         let mut scope = Scope::new("120.3/deal-damage");
         assert_eq!(scope.event(), "120.3/deal-damage");
         assert_eq!(scope.subject(), Term::Var("C"));
+        assert_ne!(scope.fresh_var(), scope.fresh_var());
         assert_eq!(scope.player(), Term::Var("P"));
         let amount = scope.arg("amount");
         let again = scope.arg("amount");

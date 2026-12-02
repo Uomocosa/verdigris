@@ -1,4 +1,5 @@
 use crate::events;
+use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
@@ -29,4 +30,8 @@ impl ArgRef {
     /// Gain the given amount of life.
     #[must_use]
     pub fn gains_life(self, amount: impl Into<terms::Amount>) -> terms::EventTemplate {}
+
+    /// This player controls at least one permanent matching the filter (CR 108.4).
+    #[must_use]
+    pub fn controls(self, filter: logic::Filter) -> logic::Condition {}
 }

@@ -42,6 +42,8 @@ pub enum Condition {
     ArgAmount(terms::ArgId, logic::Comparison),
     ArgAtLeastRemainingToughness(terms::ArgId),
     Count(terms::ArgId, logic::Comparison),
+    /// The number of objects matching the filter (a `logic::Filter`'s condition).
+    CountOf(Box<Self>, logic::Comparison),
     CausedBy(terms::EventId),
     Happened(logic::EventPattern, terms::Window),
     LandPlayAvailable(terms::ArgRef),
