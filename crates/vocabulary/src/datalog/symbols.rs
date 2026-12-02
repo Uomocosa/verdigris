@@ -29,6 +29,17 @@ impl Symbols {
     }
 
     #[must_use]
+    pub const fn supertype(supertype: terms::Supertype) -> &'static str {
+        match supertype {
+            terms::Supertype::Basic => "Basic",
+            terms::Supertype::Legendary => "Legendary",
+            terms::Supertype::Ongoing => "Ongoing",
+            terms::Supertype::Snow => "Snow",
+            terms::Supertype::World => "World",
+        }
+    }
+
+    #[must_use]
     pub const fn zone(zone: terms::Zone) -> &'static str {
         match zone {
             terms::Zone::Library => "Library",
@@ -72,6 +83,7 @@ mod tests {
         assert_eq!(Symbols::card_type(terms::CardType::Land), "Land");
         assert_eq!(Symbols::card_type(terms::CardType::Instant), "Instant");
         assert_eq!(Symbols::color(terms::Color::Black), "Black");
+        assert_eq!(Symbols::supertype(terms::Supertype::Basic), "Basic");
         assert_eq!(Symbols::zone(terms::Zone::Hand), "Hand");
         assert_eq!(Symbols::step(logic::Step::PrecombatMain), "PrecombatMain");
         assert_eq!(Symbols::step(logic::Step::PostcombatMain), "PostcombatMain");

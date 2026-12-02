@@ -8,8 +8,6 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
     match condition {
         logic::Condition::PointsTo(_, _) => error("Condition::PointsTo"),
         logic::Condition::Is(_) => error("Condition::Is"),
-        logic::Condition::Subtype(_) => error("Condition::Subtype"),
-        logic::Condition::Supertype(_) => error("Condition::Supertype"),
         logic::Condition::Spell => error("Condition::Spell"),
         logic::Condition::ControlledBy(_) => error("Condition::ControlledBy"),
         logic::Condition::OwnedBy(_) => error("Condition::OwnedBy"),
@@ -33,6 +31,8 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         | logic::Condition::Any(_)
         | logic::Condition::Not(_)
         | logic::Condition::Color(_)
+        | logic::Condition::Subtype(_)
+        | logic::Condition::Supertype(_)
         | logic::Condition::ArgAmount(_, _)
         | logic::Condition::InZone(_, _)
         | logic::Condition::StackEmpty

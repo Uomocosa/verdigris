@@ -51,6 +51,17 @@ pub fn supported(
                 Term::Val(Value::Sym(datalog::Symbols::color(*color))),
             ],
         )),
+        logic::Condition::Subtype(subtype) => Some(atom(
+            datalog::constants::SUBTYPE,
+            vec![subject, Term::Val(Value::Sym(**subtype))],
+        )),
+        logic::Condition::Supertype(supertype) => Some(atom(
+            datalog::constants::SUPERTYPE,
+            vec![
+                subject,
+                Term::Val(Value::Sym(datalog::Symbols::supertype(*supertype))),
+            ],
+        )),
         logic::Condition::StepIs(step) => Some(atom(
             datalog::constants::STEP,
             vec![Term::Val(Value::Sym(datalog::Symbols::step(*step)))],
@@ -106,6 +117,7 @@ pub fn supported(
 
 #[cfg(test)]
 mod tests {
+    use crate::SWAMP;
     use crate::card_text;
     use crate::datalog;
     use crate::events;
@@ -151,6 +163,26 @@ mod tests {
                 rel: Rel("card_type"),
                 terms: vec![Term::Var("C"), Term::Val(Value::Sym("Land"))],
             })]
+        );
+        let swamp = supported(&card_text::subtype(SWAMP), &mut scope, Term::Var("C"));
+        assert_eq!(
+            swamp,
+            Some(vec![Literal::Pos(Atom {
+                rel: Rel("subtype"),
+                terms: vec![Term::Var("C"), Term::Val(Value::Sym("205.3i/swamp"))],
+            })])
+        );
+        let basic = supported(
+            &card_text::supertype(terms::Supertype::Basic),
+            &mut scope,
+            Term::Var("C"),
+        );
+        assert_eq!(
+            basic,
+            Some(vec![Literal::Pos(Atom {
+                rel: Rel("supertype"),
+                terms: vec![Term::Var("C"), Term::Val(Value::Sym("Basic"))],
+            })])
         );
     }
 

@@ -13,6 +13,8 @@ pub const HOLDS_PREFIX: &str = "holds_";
 
 pub const CARD_TYPE: frogmyr::Rel = frogmyr::Rel("card_type");
 pub const COLOR: frogmyr::Rel = frogmyr::Rel("color");
+pub const SUBTYPE: frogmyr::Rel = frogmyr::Rel("subtype");
+pub const SUPERTYPE: frogmyr::Rel = frogmyr::Rel("supertype");
 pub const IN_ZONE: frogmyr::Rel = frogmyr::Rel("in_zone");
 pub const OWNER: frogmyr::Rel = frogmyr::Rel("owner");
 pub const BLOCKING: frogmyr::Rel = frogmyr::Rel("blocking");

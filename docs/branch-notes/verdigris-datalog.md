@@ -115,3 +115,8 @@
 
 ### Touched outside the home area
 - `crates/vocabulary/**` (shared, additive).
+
+## 2026-12-02 — Subtype/Supertype in the vocabulary Datalog path
+
+### Changed
+- `feat(vocabulary): translate Subtype and Supertype to Datalog` — `datalog::constants::{SUBTYPE, SUPERTYPE}`, `Symbols::supertype`, `supported` arms (same relation names as the rule-engine translator). Red first: `supported::test_usage` asserted `None` before. Prepares landwalk (`land() & subtype(SWAMP)`).
