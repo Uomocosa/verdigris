@@ -134,3 +134,21 @@
 
 ### Heads-up for other branches
 - `terms::Count` changed from a tuple struct to an enum; `count(ArgId)` still works unchanged.
+
+## 2026-12-02 — DEFENDING_PLAYER
+
+### Agreed with the user
+- Decision A: a general `DEFENDING_PLAYER` = the player the source creature is attacking (CR 506.2, multiplayer-correct), reusable by afflict/annihilator later.
+
+### Changed
+- `feat: DEFENDING_PLAYER, the player a creature is attacking`:
+  - `terms::Attacking` now holds the attacked player (`Attacking(PlayerId)`, `Deref`); inserted by `r508_1k_becomes_attacking` from the Attack event.
+  - New `ArgRef::DefendingPlayerOf(ArgId)` and `terms::arg_ref::DEFENDING_PLAYER` (of the ability's source). Engine `resolve` reads the creature's `Attacking` target (through a triggered ability's source). `substitute_this` turns `DEFENDING_PLAYER` into `DefendingPlayerOf(subject)` inside restrictions, also inside `PointsTo`/`Is`/`CountOf`.
+  - Datalog: new fact `attacking_player(Attacker, Player)` (`has_facts`), and "controlled by the defending player of X" translates to `attacking_player(X, D), controller(C, D)`.
+  - 1517 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared); `crates/rule-engine/__rules__/r508_1k_becomes_attacking.rs` (insert carries the player), `__methods__/rules/{resolve,affected_player}.rs`, `__methods__/datalog_legality/has_facts.rs`.
+
+### Heads-up for other branches
+- `cards::Attacking` is no longer a unit struct: build it as `Attacking(player)`; `With<Attacking>`/`has::<Attacking>()` are unchanged.

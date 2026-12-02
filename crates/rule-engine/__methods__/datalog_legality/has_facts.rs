@@ -54,7 +54,14 @@ pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 ],
             );
         }
-        if found.get::<cards::Attacking>().is_some() {
+        if let Some(cards::Attacking(player)) = found.get::<cards::Attacking>() {
+            let _ = facts.add(
+                vocabulary::datalog::constants::ATTACKING_PLAYER,
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Entity(player.to_bits()),
+                ],
+            );
             let _ = facts.add(
                 legality::DatalogLegality::HAS,
                 vec![

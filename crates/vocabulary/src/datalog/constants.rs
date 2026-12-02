@@ -25,6 +25,7 @@ pub const MAIN_STEP: frogmyr::Rel = frogmyr::Rel("main_step");
 pub const STACK_EMPTY: frogmyr::Rel = frogmyr::Rel("stack_empty");
 pub const LAND_PLAY_AVAILABLE: frogmyr::Rel = frogmyr::Rel("land_play_available");
 pub const CONTROLLER: frogmyr::Rel = frogmyr::Rel("controller");
+pub const ATTACKING_PLAYER: frogmyr::Rel = frogmyr::Rel("attacking_player");
 pub const YOU_CONTROL: frogmyr::Rel = frogmyr::Rel("you_control");
 
 pub const CREATURE: &str = "creature";

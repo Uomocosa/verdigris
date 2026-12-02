@@ -10,10 +10,22 @@ pub enum ArgRef {
     ControllerOf(terms::ArgId),
     OwnerOf(terms::ArgId),
     SourceOf(terms::ArgId),
+    DefendingPlayerOf(terms::ArgId),
 }
 
 /// The controller of the spell or ability being written.
 pub const YOU: terms::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controller();
+
+/// The defending player of the source of the spell or ability being written.
+///
+/// # See also
+///
+/// 506.2. During the combat phase, the active player is the attacking player; creatures that player
+/// controls may attack. During the combat phase of a two-player game, the nonactive player is the
+/// defending player; that player, planeswalkers they control, and battles they protect may be
+/// attacked.
+pub const DEFENDING_PLAYER: terms::ArgRef =
+    terms::ArgRef::DefendingPlayerOf(events::AbilityContext::SPELL_OR_ABILITY);
 
 #[rustfmt::skip]
 impl From<terms::ArgId> for ArgRef {

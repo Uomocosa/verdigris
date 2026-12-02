@@ -13,7 +13,8 @@ pub fn resolve<E: EventArgs>(
         rules::ArgRef::Arg(id) => return event.arg(id),
         rules::ArgRef::ControllerOf(id)
         | rules::ArgRef::OwnerOf(id)
-        | rules::ArgRef::SourceOf(id) => id,
+        | rules::ArgRef::SourceOf(id)
+        | rules::ArgRef::DefendingPlayerOf(id) => id,
     };
     let entity = match event.arg(id)? {
         rules::ArgValue::Entity(entity) => entity,
@@ -32,6 +33,9 @@ pub fn resolve<E: EventArgs>(
                         rules::ArgRef::OwnerOf(_) => {
                             found.get::<cards::Owner>().map(|owner| ***owner)
                         }
+                        rules::ArgRef::DefendingPlayerOf(_) => {
+                            found.get::<cards::Attacking>().map(|attacking| ***attacking)
+                        }
                         rules::ArgRef::Arg(_) | rules::ArgRef::SourceOf(_) => None,
                     }
                 }
@@ -47,6 +51,16 @@ pub fn resolve<E: EventArgs>(
     if found.get::<players::Player>().is_some() {
         return Some(rules::ArgValue::Player(players::PlayerId(entity)));
     }
+    if let rules::ArgRef::DefendingPlayerOf(_) = reference {
+        let source =
+            found.get::<stack::TriggeredAbilityOnStack>().map_or(entity, |ability| ability.source);
+        return answers
+            .entities
+            .get(source)
+            .ok()?
+            .get::<cards::Attacking>()
+            .map(|attacking| rules::ArgValue::Player(**attacking));
+    }
     if let rules::ArgRef::SourceOf(_) = reference {
         return Some(rules::ArgValue::Entity(
             found.get::<stack::TriggeredAbilityOnStack>().map_or(entity, |ability| ability.source),
@@ -60,7 +74,9 @@ pub fn resolve<E: EventArgs>(
         rules::ArgRef::OwnerOf(_) => {
             found.get::<cards::Owner>().map(|owner| rules::ArgValue::Player(**owner))
         }
-        rules::ArgRef::Arg(_) | rules::ArgRef::SourceOf(_) => None,
+        rules::ArgRef::Arg(_)
+        | rules::ArgRef::SourceOf(_)
+        | rules::ArgRef::DefendingPlayerOf(_) => None,
     }
 }
 

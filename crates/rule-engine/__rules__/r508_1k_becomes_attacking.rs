@@ -14,7 +14,7 @@ pub fn r508_1k_becomes_attacking(
     mut commands: Commands,
 ) {
     for declared in declared.read() {
-        commands.entity(declared.attacker).insert(cards::Attacking);
+        commands.entity(declared.attacker).insert(cards::Attacking(declared.player));
         did_declare.write(Did(events::Attack {
             attacker: declared.attacker,
             player: declared.player,
