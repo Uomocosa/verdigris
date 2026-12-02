@@ -10,7 +10,6 @@ pub enum TriggerEvent {
     BeginningOfStep(logic::Step, logic::Players),
     BeginningOfNextCleanup,
     Attacks,
-    AttacksAlone,
     AttacksAndIsntBlocked,
     CreatureAttacks(logic::Filter),
     Blocks,

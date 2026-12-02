@@ -249,3 +249,14 @@
 
 ### Touched outside the home area
 - `crates/vocabulary/**` (shared); `crates/rule-engine/__rules__/r608_2_r608_2c_resolve.rs` (candidate list), `__rules__/r506_5_r508_1m_r508_2a_r508_3a_attack_triggers.rs` (test).
+
+## 2026-12-02 — cleanup: attacks alone is a provided() condition
+
+### Changed
+- `refactor: attacks alone is a provided() trigger condition` — removed `TriggerEvent::AttacksAlone` and its engine special case in `r506_5…attack_triggers`; `THIS.attacks_alone()` (Rogue Kavu's Oracle wording) now builds `THIS.attacks().provided(count(attacking() & creature()).is(exactly(1)))` and returns a `terms::Trigger` (body in `__methods__/this/attacks_alone.rs`). Rogue Kavu's two existing tests unchanged and green; 1525 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared); `crates/rule-engine/__rules__/{r506_5…attack_triggers,r603_4_intervening_if}.rs`, `__methods__/characteristics/write_triggered_markers.rs` (match arms).
+
+### Heads-up for other branches
+- `TriggerEvent::AttacksAlone` is gone; `THIS.attacks_alone()` returns `Trigger`, not `TriggerEvent`.

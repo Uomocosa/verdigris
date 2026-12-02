@@ -48,7 +48,6 @@ pub fn r506_5_r508_1m_r508_2a_r508_3a_attack_triggers(
     answers: rules::Rules,
 ) {
     let attacks: Vec<events::Attack> = declared.read().map(|attack| **attack).collect();
-    let attacks_alone = attacks.len() == 1;
     let mut creature_attack_triggers: Vec<(Entity, effects::Filter, abilities::TriggeredAbility)> =
         Vec::new();
     for (source, _) in &creature_attack_sources {
@@ -62,12 +61,7 @@ pub fn r506_5_r508_1m_r508_2a_r508_3a_attack_triggers(
         let attacker = attack.attacker;
         if let Ok((_, _)) = attackers.get(attacker) {
             for ability in &answers.characteristics(attacker).triggered_abilities {
-                let triggers = match ability.event {
-                    abilities::TriggerEvent::Attacks => true,
-                    abilities::TriggerEvent::AttacksAlone => attacks_alone,
-                    _ => false,
-                };
-                if !triggers {
+                if ability.event != abilities::TriggerEvent::Attacks {
                     continue;
                 }
                 queue.push_checked(attacker, Some(attacker), ability.clone(), &answers);
