@@ -24,11 +24,11 @@ use crate::terms;
 /// Damage dealt to a creature by a source with wither and/or infect causes that source’s controller
 /// to put that many -1/-1 counters on that creature.
 #[must_use]
-pub fn r702_90b_infect() -> logic::Keyword {
+pub fn infect() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: terms::KeywordId = terms::KeywordId("702.90/infect");
+const ID: terms::KeywordId = terms::KeywordId("702.90/infect");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![

@@ -22,11 +22,11 @@ use crate::terms;
 /// creatures blocking it when damage is assigned, its damage is assigned to the defending player
 /// and/or planeswalker as though all blocking creatures have been assigned lethal damage.
 #[must_use]
-pub fn r702_19b_r702_19d_trample() -> logic::Keyword {
+pub fn trample() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: terms::KeywordId = terms::KeywordId("702.19/trample");
+const ID: terms::KeywordId = terms::KeywordId("702.19/trample");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![

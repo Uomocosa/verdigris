@@ -13,9 +13,9 @@ mod tests {
 
     #[test]
     fn haste_ability_matches_its_definition() {
-        assert_eq!(haste::r702_10a_haste().id, haste::ID);
+        assert_eq!(haste().id, terms::KeywordId("702.10/haste"));
         assert_eq!(
-            haste::r702_10a_haste().abilities(),
+            haste::haste().abilities(),
             vec![terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::Restriction(events::attack::SUMMONING_SICK),
                 change: terms::Change::AsThough {
@@ -26,9 +26,9 @@ mod tests {
     }
     #[test]
     fn hexproof_ability_matches_its_definition() {
-        assert_eq!(hexproof::r702_11b_hexproof().id, hexproof::ID);
+        assert_eq!(hexproof().id, terms::KeywordId("702.11/hexproof"));
         assert_eq!(
-            hexproof::r702_11b_hexproof().abilities(),
+            hexproof::hexproof().abilities(),
             vec![terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::event::<events::BecomeTarget>(),
                 change: terms::Change::Restrict {
@@ -47,12 +47,9 @@ mod tests {
     }
     #[test]
     fn indestructible_ability_matches_its_definition() {
+        assert_eq!(indestructible::indestructible().id, indestructible().id);
         assert_eq!(
-            indestructible::r702_12b_indestructible().id,
-            indestructible::ID
-        );
-        assert_eq!(
-            indestructible::r702_12b_indestructible().abilities(),
+            indestructible::indestructible().abilities(),
             vec![terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::event::<events::Destroy>(),
                 change: terms::Change::Restrict {
@@ -65,9 +62,9 @@ mod tests {
     }
     #[test]
     fn reach_ability_matches_its_definition() {
-        assert_eq!(reach::r702_17b_reach().id, reach::ID);
+        assert_eq!(reach().id, terms::KeywordId("702.17/reach"));
         assert_eq!(
-            reach::r702_17b_reach().abilities(),
+            reach::reach().abilities(),
             vec![terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::Restriction(flying::BLOCKERS),
                 change: terms::Change::AsThough {
@@ -78,9 +75,9 @@ mod tests {
     }
     #[test]
     fn shroud_ability_matches_its_definition() {
-        assert_eq!(shroud::r702_18a_r702_18b_shroud().id, shroud::ID);
+        assert_eq!(shroud().id, terms::KeywordId("702.18/shroud"));
         assert_eq!(
-            shroud::r702_18a_r702_18b_shroud().abilities(),
+            shroud::shroud().abilities(),
             vec![terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::event::<events::BecomeTarget>(),
                 change: terms::Change::Restrict {
@@ -92,16 +89,16 @@ mod tests {
     }
     #[test]
     fn shadow_ability_matches_its_definition() {
-        assert_eq!(shadow::r702_28a_r702_28b_r702_28c_shadow().id, shadow::ID);
+        assert_eq!(shadow().id, terms::KeywordId("702.28/shadow"));
         assert_eq!(
-            shadow::r702_28a_r702_28b_r702_28c_shadow().abilities(),
+            shadow::shadow().abilities(),
             vec![
                 terms::Modification::Rule(terms::RuleChange {
                     target: terms::Target::event::<events::DeclareBlocker>(),
                     change: terms::Change::Restrict {
                         holder: events::DeclareBlocker::ATTACKER.into(),
                         restriction: shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW
-                            .restriction(!(!events::DeclareBlocker::BLOCKER.has(shadow::ID))),
+                            .restriction(!(!events::DeclareBlocker::BLOCKER.has(shadow().id))),
                     },
                 }),
                 terms::Modification::Rule(terms::RuleChange {
@@ -109,7 +106,7 @@ mod tests {
                     change: terms::Change::Restrict {
                         holder: events::DeclareBlocker::BLOCKER.into(),
                         restriction: shadow::CANT_BLOCK_WITHOUT_SHADOW
-                            .restriction(!(!events::DeclareBlocker::ATTACKER.has(shadow::ID))),
+                            .restriction(!(!events::DeclareBlocker::ATTACKER.has(shadow().id))),
                     },
                 }),
             ]
@@ -117,9 +114,9 @@ mod tests {
     }
     #[test]
     fn defender_ability_matches_its_definition() {
-        assert_eq!(defender::r702_3a_defender().id, defender::ID);
+        assert_eq!(defender().id, terms::KeywordId("702.3/defender"));
         assert_eq!(
-            defender::r702_3a_defender().abilities(),
+            defender::defender().abilities(),
             vec![terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::event::<events::Attack>(),
                 change: terms::Change::Restrict {
@@ -131,9 +128,9 @@ mod tests {
     }
     #[test]
     fn flash_ability_matches_its_definition() {
-        assert_eq!(flash::r702_8a_r702_8b_flash().id, flash::ID);
+        assert_eq!(flash().id, terms::KeywordId("702.8/flash"));
         assert_eq!(
-            flash::r702_8a_r702_8b_flash().abilities(),
+            flash::flash().abilities(),
             vec![terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::Restriction(events::cast::SORCERY_TIMING),
                 change: terms::Change::AsThough {
@@ -144,16 +141,16 @@ mod tests {
     }
     #[test]
     fn horsemanship_ability_matches_its_definition() {
-        assert_eq!(horsemanship::r702_31b_horsemanship().id, horsemanship::ID);
+        assert_eq!(horsemanship().id, terms::KeywordId("702.31/horsemanship"));
         assert_eq!(
-            horsemanship::r702_31b_horsemanship().abilities(),
+            horsemanship::horsemanship().abilities(),
             vec![terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::event::<events::DeclareBlocker>(),
                 change: terms::Change::Restrict {
                     holder: events::DeclareBlocker::ATTACKER.into(),
                     restriction: horsemanship::BLOCKERS.restriction(
                         !(!logic::Condition::Any(vec![
-                            events::DeclareBlocker::BLOCKER.has(horsemanship::ID)
+                            events::DeclareBlocker::BLOCKER.has(horsemanship().id)
                         ]))
                     ),
                 },
@@ -162,9 +159,9 @@ mod tests {
     }
     #[test]
     fn fear_ability_matches_its_definition() {
-        assert_eq!(fear::r702_36b_fear().id, fear::ID);
+        assert_eq!(fear().id, terms::KeywordId("702.36/fear"));
         assert_eq!(
-            fear::r702_36b_fear().abilities(),
+            fear::fear().abilities(),
             vec![terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::event::<events::DeclareBlocker>(),
                 change: terms::Change::Restrict {
@@ -180,9 +177,9 @@ mod tests {
     }
     #[test]
     fn intimidate_ability_matches_its_definition() {
-        assert_eq!(intimidate::r702_13b_intimidate().id, intimidate::ID);
+        assert_eq!(intimidate().id, terms::KeywordId("702.13/intimidate"));
         assert_eq!(
-            intimidate::r702_13b_intimidate().abilities(),
+            intimidate::intimidate().abilities(),
             vec![terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::event::<events::DeclareBlocker>(),
                 change: terms::Change::Restrict {
@@ -201,16 +198,16 @@ mod tests {
     }
     #[test]
     fn flying_ability_matches_its_definition() {
-        assert_eq!(flying::r702_9b_flying().id, flying::ID);
+        assert_eq!(flying().id, terms::KeywordId("702.9/flying"));
         assert_eq!(
-            flying::r702_9b_flying().abilities(),
+            flying::flying().abilities(),
             vec![terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::event::<events::DeclareBlocker>(),
                 change: terms::Change::Restrict {
                     holder: events::DeclareBlocker::ATTACKER.into(),
                     restriction: flying::BLOCKERS.restriction(
-                        !(!(events::DeclareBlocker::BLOCKER.has(flying::ID)
-                            | events::DeclareBlocker::BLOCKER.has(reach::ID)))
+                        !(!(events::DeclareBlocker::BLOCKER.has(flying().id)
+                            | events::DeclareBlocker::BLOCKER.has(reach().id)))
                     ),
                 },
             })]
@@ -218,8 +215,8 @@ mod tests {
     }
     #[test]
     fn enchant_ability_matches_its_definition() {
-        let keyword = enchant::r702_5a_enchant(creature());
-        assert_eq!(keyword.id, enchant::ID);
+        let keyword = enchant::enchant(creature());
+        assert_eq!(keyword.id, terms::KeywordId("702.5/enchant"));
         assert_eq!(
             keyword.params::<terms::EnchantFilter>(),
             Some(&terms::EnchantFilter(creature()))
@@ -228,9 +225,9 @@ mod tests {
     }
     #[test]
     fn vigilance_ability_matches_its_definition() {
-        assert_eq!(vigilance::r702_20a_vigilance().id, vigilance::ID);
+        assert_eq!(vigilance().id, terms::KeywordId("702.20/vigilance"));
         assert_eq!(
-            vigilance::r702_20a_vigilance().abilities(),
+            vigilance::vigilance().abilities(),
             vec![terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::event::<events::Tap>(),
                 change: terms::Change::Skip {

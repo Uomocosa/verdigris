@@ -98,11 +98,11 @@ mod tests {
             events::DeclareBlocker::ATTACKER,
             events::DeclareBlocker::BLOCKER,
         )
-        .by(card_text::creatures().without(keywords::shadow::ID))
+        .by(card_text::creatures().without(keywords::shadow().id))
         .per(id);
         let written =
             logic::EventRule::new::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
-                .forbid(!events::DeclareBlocker::BLOCKER.has(keywords::shadow::ID))
+                .forbid(!events::DeclareBlocker::BLOCKER.has(keywords::shadow().id))
                 .citing(id);
         assert_eq!(built, written);
 
@@ -110,7 +110,7 @@ mod tests {
             events::DeclareBlocker::ATTACKER,
             events::DeclareBlocker::BLOCKER,
         );
-        let built = restriction.creatures().without(keywords::shadow::ID).per(id);
+        let built = restriction.creatures().without(keywords::shadow().id).per(id);
         assert_eq!(built, written);
     }
 }

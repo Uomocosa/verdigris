@@ -40,15 +40,15 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(eval_has_keyword(
                     &answers,
-                    keywords::flying::ID,
+                    keywords::flying().id,
                     Some(*drake)
                 ));
                 assert!(!eval_has_keyword(
                     &answers,
-                    keywords::flying::ID,
+                    keywords::flying().id,
                     Some(*bears)
                 ));
-                assert!(!eval_has_keyword(&answers, keywords::flying::ID, None));
+                assert!(!eval_has_keyword(&answers, keywords::flying().id, None));
             })
             .unwrap();
         Ok(())

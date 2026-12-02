@@ -99,7 +99,7 @@ mod tests {
                         .characteristics(*bears)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::flying::ID)
+                        .any(|keyword| keyword.id == keywords::flying().id)
                 );
             })
             .unwrap();
@@ -143,7 +143,7 @@ mod tests {
                         .characteristics(*bears)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::flying::ID)
+                        .any(|keyword| keyword.id == keywords::flying().id)
                 );
             })
             .unwrap();
@@ -170,7 +170,7 @@ mod tests {
                         .characteristics(*bears)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::flying::ID)
+                        .any(|keyword| keyword.id == keywords::flying().id)
                 );
             })
             .unwrap();
@@ -183,7 +183,7 @@ mod tests {
                         .characteristics(*bears)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::flying::ID)
+                        .any(|keyword| keyword.id == keywords::flying().id)
                 );
             })
             .unwrap();
@@ -220,7 +220,7 @@ mod tests {
                         .characteristics(*bears)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::flying::ID)
+                        .any(|keyword| keyword.id == keywords::flying().id)
                 );
             })
             .unwrap();

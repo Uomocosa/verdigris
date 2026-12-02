@@ -40,7 +40,7 @@ pub fn r120_3e_damage_to_a_creature(
                 .entity(event.recipient)
                 .insert(damage::Damage(marked.saturating_add(event.amount)));
             if answers.eval(
-                &rules::has_keyword(keywords::deathtouch::ID).of(events::DealDamage::SOURCE),
+                &rules::has_keyword(keywords::deathtouch().id).of(events::DealDamage::SOURCE),
                 &**event,
                 None,
             ) {

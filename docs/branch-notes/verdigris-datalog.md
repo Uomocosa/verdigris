@@ -71,3 +71,18 @@
 - New public items: `vocabulary::keywords::r702_13b_intimidate` (+ alias `vocabulary::keywords::intimidate`), `r702_13b_intimidate::{ID, BLOCKERS}`, `vocabulary::card_text::intimidate`, `vocabulary::card_text::sharing_a_color_with`, `vocabulary::logic::Filter::sharing_a_color_with`, and `vocabulary::testing::SPECTRAL_RIDER`.
 - `crates/rule-engine/src/keywords/mod.rs` and `src/prelude/mod.rs` were NOT edited (outside the leash), so rule-engine code must use the fully qualified `vocabulary::keywords::intimidate` path until that branch adds the re-export.
 - `vocabulary::testing::SPECTRAL_RIDER` is a new shared reference card (Spectral Rider, {W}{W}, 2/2, Creature — Spirit Knight, intimidate). The parser's GREEN list and oracle JSON were not touched.
+
+## 2026-12-02 — keyword fns take the keyword's name
+
+### Agreed with the user
+- verdigris-style §9: a keyword file `r<cr>_<name>.rs` exports `pub fn <name>()`; its `ID` is private; callers write `flying()` / `flying().id`, never `flying::ID` or `r702_9b_flying()`.
+- D1: keep the module alias (`pub use r702_9b_flying as flying;`) next to the fn re-export (`pub use r702_9b_flying::flying;`) so restriction IDs stay `keywords::flying::BLOCKERS`.
+
+### Changed
+- `refactor(vocabulary): keyword fns named after the keyword` — 21 keyword fns renamed, `ID` private, every `<kw>::ID` → `<kw>().id`, `card_text/keywords.rs` wrappers → one `pub use`, rule-engine `keywords/mod.rs` re-exports `vocabulary::keywords::{..}`. Tautological `x().id == x().id` asserts now compare with the literal `KeywordId`. Behaviour unchanged: 1511 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/src/**`, `crates/rule-engine/**` call sites (mechanical rename only).
+
+### Heads-up for other branches
+- `vocabulary::keywords::r702_*()` fns and `keywords::<kw>::ID` are gone: call `keywords::<kw>()` / `.id`.

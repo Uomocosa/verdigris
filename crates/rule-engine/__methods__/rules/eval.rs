@@ -179,7 +179,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let awake_and_airborne = (!rules::has::<cards::Tapped>()
-                    & rules::has_keyword(keywords::flying::ID))
+                    & rules::has_keyword(keywords::flying().id))
                 .of(TestRule::ATTACKER);
                 assert!(eval(&answers, &awake_and_airborne, &attack, None));
             })
@@ -200,7 +200,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let awake_and_airborne = (!rules::has::<cards::Tapped>()
-                    & rules::has_keyword(keywords::flying::ID))
+                    & rules::has_keyword(keywords::flying().id))
                 .of(TestRule::ATTACKER);
                 assert!(!eval(&answers, &awake_and_airborne, &attack, None));
             })
@@ -228,7 +228,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let tapped_or_flying = (rules::has::<cards::Tapped>()
-                    | rules::has_keyword(keywords::flying::ID))
+                    | rules::has_keyword(keywords::flying().id))
                 .of(TestRule::ATTACKER);
                 assert!(!eval(&answers, &tapped_or_flying, &rest, None));
                 assert!(eval(&answers, &tapped_or_flying, &tap, None));
@@ -286,7 +286,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let attacker_flies =
-                    rules::has_keyword(keywords::flying::ID).of(events::DeclareBlocker::ATTACKER);
+                    rules::has_keyword(keywords::flying().id).of(events::DeclareBlocker::ATTACKER);
                 assert!(eval(&answers, &attacker_flies, &bears_blocked, None));
                 assert!(!eval(&answers, &attacker_flies, &drake_blocked, None));
             })
@@ -306,7 +306,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let missing = rules::has_keyword(keywords::flying::ID).of(rules::ArgId("missing"));
+                let missing = rules::has_keyword(keywords::flying().id).of(rules::ArgId("missing"));
                 assert!(!eval(&answers, &missing, &attack, None));
             })
             .unwrap();
@@ -702,8 +702,8 @@ mod tests {
     #[test]
     fn operators_flatten_nested_combinators() {
         let tapped = rules::has::<cards::Tapped>();
-        let flying = rules::has_keyword(keywords::flying::ID);
-        let reach = rules::has_keyword(keywords::reach::ID);
+        let flying = rules::has_keyword(keywords::flying().id);
+        let reach = rules::has_keyword(keywords::reach().id);
         let anded = tapped.clone() & flying.clone() & reach.clone();
         assert_eq!(
             anded,
@@ -720,6 +720,6 @@ mod tests {
             tapped.clone() & rules::Condition::True,
             rules::Condition::All(vec![tapped, rules::Condition::True])
         );
-        assert_eq!(reach, rules::has_keyword(keywords::reach::ID));
+        assert_eq!(reach, rules::has_keyword(keywords::reach().id));
     }
 }

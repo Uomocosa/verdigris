@@ -49,7 +49,7 @@ mod tests {
             holds_0(C, P) <- holds_2(C, P);
             holds_2(C, P) <- controller(P, C)
         ];
-        assert_datalog!(keyword: hexproof::ID, hexproof::r702_11b_hexproof().abilities(), expected);
+        assert_datalog!(keyword: hexproof().id, hexproof::hexproof().abilities(), expected);
     }
 
     #[test]
@@ -60,8 +60,8 @@ mod tests {
                    !waived(Destroy::ID, C, P, indestructible::CANT_BE_DESTROYED)
         ];
         assert_datalog!(
-            keyword: indestructible::ID,
-            indestructible::r702_12b_indestructible().abilities(),
+            keyword: indestructible().id,
+            indestructible::indestructible().abilities(),
             expected
         );
     }
@@ -74,8 +74,8 @@ mod tests {
                    !waived(BecomeTarget::ID, C, P, shroud::CANT_BE_TARGETED)
         ];
         assert_datalog!(
-            keyword: shroud::ID,
-            shroud::r702_18a_r702_18b_shroud().abilities(),
+            keyword: shroud().id,
+            shroud::shroud().abilities(),
             expected
         );
     }
@@ -93,8 +93,8 @@ mod tests {
                    !waived(DeclareBlocker::ID, C, P, shadow::CANT_BLOCK_WITHOUT_SHADOW)
         ];
         assert_datalog!(
-            keyword: shadow::ID,
-            shadow::r702_28a_r702_28b_r702_28c_shadow().abilities(),
+            keyword: shadow().id,
+            shadow::shadow().abilities(),
             expected
         );
     }
@@ -107,8 +107,8 @@ mod tests {
                    !waived(Attack::ID, C, P, defender::CANT_ATTACK)
         ];
         assert_datalog!(
-            keyword: defender::ID,
-            defender::r702_3a_defender().abilities(),
+            keyword: defender().id,
+            defender::defender().abilities(),
             expected
         );
     }
@@ -121,7 +121,7 @@ mod tests {
                    !has_keyword(C, FLYING), !has_keyword(C, REACH),
                    !waived(DeclareBlocker::ID, C, P, flying::BLOCKERS)
         ];
-        assert_datalog!(keyword: flying::ID, flying::r702_9b_flying().abilities(), expected);
+        assert_datalog!(keyword: flying().id, flying::flying().abilities(), expected);
     }
 
     #[test]
@@ -147,14 +147,14 @@ mod tests {
             let facts = legality::DatalogLegality::project_facts(answers, viewer);
             let mut scope = Scope::new(*events::DeclareBlocker::ID);
             bind_event_arguments::bind_event_arguments(*events::DeclareBlocker::ID, &mut scope);
-            let translated: Vec<frogmyr::Rule> = flying::r702_9b_flying()
+            let translated: Vec<frogmyr::Rule> = flying::flying()
                 .abilities()
                 .into_iter()
                 .flat_map(|modification| {
                     let Modification::Rule(change) = modification else {
                         panic!("flying is a rule change");
                     };
-                    let keyed = KeywordRuleChange::new(flying::ID, change);
+                    let keyed = KeywordRuleChange::new(flying().id, change);
                     ToDatalog::to_datalog(&keyed, &mut scope).unwrap()
                 })
                 .collect();

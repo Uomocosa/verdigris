@@ -15,11 +15,11 @@ use crate::terms;
 ///
 /// 702.13c Multiple instances of intimidate on the same creature are redundant.
 #[must_use]
-pub fn r702_13b_intimidate() -> logic::Keyword {
+pub fn intimidate() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: terms::KeywordId = terms::KeywordId("702.13/intimidate");
+const ID: terms::KeywordId = terms::KeywordId("702.13/intimidate");
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.13b/blockers");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {

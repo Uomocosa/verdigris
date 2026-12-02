@@ -23,10 +23,10 @@ mod tests {
             events::DeclareBlocker::ATTACKER,
             events::DeclareBlocker::BLOCKER,
         );
-        let built = creatures(restriction).without(keywords::shadow::ID).per(id);
+        let built = creatures(restriction).without(keywords::shadow().id).per(id);
         let written =
             logic::EventRule::new::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
-                .forbid(!events::DeclareBlocker::BLOCKER.has(keywords::shadow::ID))
+                .forbid(!events::DeclareBlocker::BLOCKER.has(keywords::shadow().id))
                 .citing(id);
         assert_eq!(built, written);
     }

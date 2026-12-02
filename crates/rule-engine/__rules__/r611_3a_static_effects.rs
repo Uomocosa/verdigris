@@ -251,14 +251,14 @@ mod tests {
                         .characteristics(*bears)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance::ID)
+                        .any(|keyword| keyword.id == keywords::vigilance().id)
                 );
                 assert!(
                     !answers
                         .characteristics(*foe)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance::ID)
+                        .any(|keyword| keyword.id == keywords::vigilance().id)
                 );
             })
             .unwrap();
@@ -273,7 +273,7 @@ mod tests {
                             .characteristics(*soldier)
                             .keywords
                             .iter()
-                            .any(|keyword| keyword.id == keywords::vigilance::ID)
+                            .any(|keyword| keyword.id == keywords::vigilance().id)
                     );
                 })
                 .unwrap();
@@ -305,7 +305,7 @@ mod tests {
                         .characteristics(*foe)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance::ID)
+                        .any(|keyword| keyword.id == keywords::vigilance().id)
                 );
             })
             .unwrap();
@@ -394,7 +394,7 @@ mod tests {
                         .characteristics(*sovereign)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance::ID)
+                        .any(|keyword| keyword.id == keywords::vigilance().id)
                 );
             })
             .unwrap();
@@ -417,7 +417,7 @@ mod tests {
                         .characteristics(*sovereign)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance::ID)
+                        .any(|keyword| keyword.id == keywords::vigilance().id)
                 );
             })
             .unwrap();
@@ -452,7 +452,7 @@ mod tests {
                         .characteristics(*bears)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance::ID)
+                        .any(|keyword| keyword.id == keywords::vigilance().id)
                 );
             })
             .unwrap();
@@ -469,7 +469,7 @@ mod tests {
                         .characteristics(*bears)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::vigilance::ID)
+                        .any(|keyword| keyword.id == keywords::vigilance().id)
                 );
             })
             .unwrap();
@@ -621,7 +621,7 @@ mod tests {
                         .characteristics(*serra)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::flying::ID)
+                        .any(|keyword| keyword.id == keywords::flying().id)
                 );
             })
             .unwrap();
@@ -639,7 +639,7 @@ mod tests {
                         .characteristics(*serra)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::flying::ID)
+                        .any(|keyword| keyword.id == keywords::flying().id)
                 );
             })
             .unwrap();
@@ -664,7 +664,7 @@ mod tests {
                         .characteristics(*hound_on_battlefield)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::haste::ID)
+                        .any(|keyword| keyword.id == keywords::haste().id)
                 );
             })
             .unwrap();
@@ -692,7 +692,7 @@ mod tests {
                         .characteristics(*resting)
                         .keywords
                         .iter()
-                        .any(|keyword| keyword.id == keywords::haste::ID)
+                        .any(|keyword| keyword.id == keywords::haste().id)
                 );
             })
             .unwrap();

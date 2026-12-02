@@ -137,35 +137,35 @@ mod tests {
 
         let built = THIS
             .cant_be(blocked())
-            .except_by(creatures().with(keywords::flying::ID).or_with(keywords::reach::ID))
+            .except_by(creatures().with(keywords::flying().id).or_with(keywords::reach().id))
             .per(keywords::flying::BLOCKERS);
         let written = THIS
             .as_::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
             .forbid(
-                !(events::DeclareBlocker::BLOCKER.has(keywords::flying::ID)
-                    | events::DeclareBlocker::BLOCKER.has(keywords::reach::ID)),
+                !(events::DeclareBlocker::BLOCKER.has(keywords::flying().id)
+                    | events::DeclareBlocker::BLOCKER.has(keywords::reach().id)),
             )
             .citing(keywords::flying::BLOCKERS);
         assert_eq!(built, written);
 
         let built = THIS
             .cant_be(blocked())
-            .by(creatures().without(keywords::shadow::ID))
+            .by(creatures().without(keywords::shadow().id))
             .per(keywords::shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW);
         let written = THIS
             .as_::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
-            .forbid(!events::DeclareBlocker::BLOCKER.has(keywords::shadow::ID))
+            .forbid(!events::DeclareBlocker::BLOCKER.has(keywords::shadow().id))
             .citing(keywords::shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW);
         assert_eq!(built, written);
 
         let built = THIS
             .cant(block())
             .creatures()
-            .without(keywords::shadow::ID)
+            .without(keywords::shadow().id)
             .per(keywords::shadow::CANT_BLOCK_WITHOUT_SHADOW);
         let written = THIS
             .as_::<events::DeclareBlocker>(events::DeclareBlocker::BLOCKER)
-            .forbid(!events::DeclareBlocker::ATTACKER.has(keywords::shadow::ID))
+            .forbid(!events::DeclareBlocker::ATTACKER.has(keywords::shadow().id))
             .citing(keywords::shadow::CANT_BLOCK_WITHOUT_SHADOW);
         assert_eq!(built, written);
     }

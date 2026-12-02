@@ -9,11 +9,11 @@ use crate::terms;
 /// considered to be lethal damage for the purposes of determining if a proposed combat damage
 /// assignment is valid, regardless of that creature’s toughness. See rules 510.1c–d.
 #[must_use]
-pub fn r702_2c_deathtouch() -> logic::Keyword {
+pub fn deathtouch() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: terms::KeywordId = terms::KeywordId("702.2/deathtouch");
+const ID: terms::KeywordId = terms::KeywordId("702.2/deathtouch");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![

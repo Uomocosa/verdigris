@@ -8,11 +8,11 @@ use crate::terms;
 /// A creature with fear can’t be blocked except by artifact creatures and/or black creatures. (See
 /// rule 509, “Declare Blockers Step.”)
 #[must_use]
-pub fn r702_36b_fear() -> logic::Keyword {
+pub fn fear() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: terms::KeywordId = terms::KeywordId("702.36/fear");
+const ID: terms::KeywordId = terms::KeywordId("702.36/fear");
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.36b/blockers");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {

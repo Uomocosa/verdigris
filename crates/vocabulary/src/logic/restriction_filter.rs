@@ -55,15 +55,15 @@ mod tests {
     #[test]
     fn test_usage() {
         let filter = RestrictionFilter::from(
-            card_text::creatures().with(keywords::flying::ID).or_with(keywords::reach::ID),
+            card_text::creatures().with(keywords::flying().id).or_with(keywords::reach().id),
         );
         assert_eq!(
             filter.condition(
                 events::DeclareBlocker::ATTACKER,
                 events::DeclareBlocker::BLOCKER
             ),
-            events::DeclareBlocker::BLOCKER.has(keywords::flying::ID)
-                | events::DeclareBlocker::BLOCKER.has(keywords::reach::ID)
+            events::DeclareBlocker::BLOCKER.has(keywords::flying().id)
+                | events::DeclareBlocker::BLOCKER.has(keywords::reach().id)
         );
         assert_eq!(
             RestrictionFilter::OpponentControls.condition(
