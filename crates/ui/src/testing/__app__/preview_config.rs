@@ -8,7 +8,8 @@ pub fn preview_config(width: u32, height: u32) -> Config {
         out_dir: PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("ui_preview"),
         width,
         height,
-        warmup_frames: 1,
+        warmup_frames: 8,
+        lead_in_frames: 4,
         ..Config::default()
     }
 }

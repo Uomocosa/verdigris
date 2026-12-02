@@ -19,6 +19,18 @@ pub fn card_snapshot_for_preview(state: testing::CardPreviewState) -> CardSnapsh
                 .expect("a Forest in the opening hand")
                 .clone()
         }
+        testing::CardPreviewState::UntappedGrizzlyBears => {
+            let (game, players) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+            let mut host = EngineHost { game, players };
+            host.snapshot()
+                .players
+                .first()
+                .expect("two players")
+                .battlefield
+                .first()
+                .expect("an untapped Grizzly Bears")
+                .clone()
+        }
         testing::CardPreviewState::TappedGrizzlyBears => {
             let (game, players) = MockGame::new([P1.battlefield_tapped([GRIZZLY_BEARS]), P2]);
             let mut host = EngineHost { game, players };
@@ -44,6 +56,9 @@ mod tests {
         let forest = card_snapshot_for_preview(CardPreviewState::UntappedForest);
         assert_eq!(forest.name, "Forest");
         assert!(!forest.tapped);
+        let untapped_bears = card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
+        assert_eq!(untapped_bears.name, "Grizzly Bears");
+        assert!(!untapped_bears.tapped);
         let bears = card_snapshot_for_preview(CardPreviewState::TappedGrizzlyBears);
         assert_eq!(bears.name, "Grizzly Bears");
         assert!(bears.tapped);

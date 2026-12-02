@@ -4,13 +4,15 @@ use gpui::{Context, IntoElement, Render, Window};
 use verdigris_rule_engine::actions;
 use verdigris_rule_engine::testing;
 
+use crate::layout;
 use crate::views::{self, CardClickResolver, CardClickTarget};
-use crate::{BoardSnapshot, EngineHost, PlayerSnapshot};
+use crate::{BoardLayout, BoardSnapshot, CardSnapshot, EngineHost, PlayerSnapshot};
 
 pub struct BoardView {
     pub engine: EngineHost,
     pub snapshot: BoardSnapshot,
     pub toast: Option<String>,
+    pub hovered: Option<Entity>,
 }
 
 impl From<EngineHost> for BoardView {
@@ -20,6 +22,7 @@ impl From<EngineHost> for BoardView {
             engine,
             snapshot,
             toast: None,
+            hovered: None,
         }
     }
 }
@@ -94,11 +97,45 @@ impl BoardView {
     pub(crate) fn attack_action(board: &BoardSnapshot) -> Option<actions::Action> {}
     pub(crate) fn choice_label(board: &BoardSnapshot) -> Option<String> {}
     pub(crate) fn label_for(board: &BoardSnapshot, entity: Entity) -> String {}
+    pub(crate) fn hovered_card(&self) -> Option<CardSnapshot> {}
+    pub(crate) fn inspect_panel(card: &CardSnapshot) -> gpui::AnyElement {}
+    pub(crate) fn inspect_overlay(
+        card: &CardSnapshot,
+        orientation: layout::Orientation,
+        on_hover: &views::HoverResolver,
+    ) -> gpui::AnyElement {
+    }
+    pub(crate) fn scaled_areas(
+        board: &BoardSnapshot,
+        layout: &BoardLayout,
+        available_width: f32,
+        viewport_height: f32,
+        on_card_click: &views::CardClickResolver,
+        on_hover: &views::HoverResolver,
+    ) -> (views::PlayerArea, views::PlayerArea) {
+    }
+    pub(crate) fn shared_tile_scale(
+        opponent: &views::PlayerArea,
+        mine: &views::PlayerArea,
+        layout: &BoardLayout,
+        available_width: f32,
+        viewport_height: f32,
+    ) -> f32 {
+    }
     pub(crate) fn player_area(
         board: &BoardSnapshot,
         player: &PlayerSnapshot,
         on_card_click: CardClickResolver,
+        on_hover: views::HoverResolver,
+        tile_scale: f32,
+        is_opponent: bool,
     ) -> views::PlayerArea {
+    }
+    pub(crate) fn phase_bar(
+        board: &BoardSnapshot,
+        toast: Option<String>,
+        action_bar: views::ActionBar,
+    ) -> gpui::AnyElement {
     }
     pub(crate) fn win_overlay(board: &BoardSnapshot) -> Option<gpui::AnyElement> {}
 }
@@ -106,32 +143,149 @@ impl BoardView {
 #[cfg(test)]
 mod tests {
     use gpui::{App, AppContext as _, IntoElement as _};
+    use lele_gpui_preview::scene::{GpuiScene, GpuiState, GpuiTimeline};
     use lele_preview_core::scene::Kind;
 
     use crate::testing;
     use crate::testing::{PreviewBoardState, PreviewElement};
+    use crate::views;
     use crate::{BoardView, EngineHost};
 
     #[test]
     fn board_view_ui_png_preview() {
         let config = testing::preview_config(1280, 800);
-        let elements = [
+        let elements: Vec<PreviewElement> = [
             (PreviewBoardState::Opening, "opening board"),
             (PreviewBoardState::CanAttack, "attack available"),
             (PreviewBoardState::PendingDiscard, "pending discard"),
             (PreviewBoardState::GameOver, "game over"),
+            (PreviewBoardState::GroupedLands, "grouped lands"),
+            (PreviewBoardState::OpponentPermanents, "opponent permanents"),
         ]
         .into_iter()
         .map(|(state, label)| PreviewElement {
             label: label.to_owned(),
             build: Box::new(move |cx: &mut App| {
-                let view: gpui::AnyView = cx.new(|_| testing::board_view_for_preview(state)).into();
+                let mut engine = testing::engine_for_preview(state);
+                let snapshot = engine.snapshot();
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered: None,
+                    })
+                    .into();
                 view.into_any_element()
             }),
         })
+        .chain([PreviewElement {
+            label: "hovered field creature".to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(PreviewBoardState::GroupedLands);
+                let snapshot = engine.snapshot();
+                let hovered = snapshot
+                    .players
+                    .first()
+                    .and_then(|player| {
+                        player.battlefield.iter().find(|card| card.name == "Grizzly Bears")
+                    })
+                    .map(|card| card.entity);
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered,
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        }])
         .collect();
         let scene = testing::preview_scene("board_view", Kind::App, elements);
         scene.run(&config).expect("board view PNG previews");
+    }
+
+    #[test]
+    fn board_view_portrait_png_preview() {
+        let config = testing::preview_config(800, 1280);
+        let elements: Vec<PreviewElement> = [
+            (PreviewBoardState::Opening, "opening board"),
+            (PreviewBoardState::CanAttack, "attack available"),
+            (PreviewBoardState::PendingDiscard, "pending discard"),
+            (PreviewBoardState::GameOver, "game over"),
+            (PreviewBoardState::GroupedLands, "grouped lands"),
+            (PreviewBoardState::OpponentPermanents, "opponent permanents"),
+        ]
+        .into_iter()
+        .map(|(state, label)| PreviewElement {
+            label: label.to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(state);
+                let snapshot = engine.snapshot();
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered: None,
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        })
+        .chain([PreviewElement {
+            label: "hovered field creature".to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let mut engine = testing::engine_for_preview(PreviewBoardState::GroupedLands);
+                let snapshot = engine.snapshot();
+                let hovered = snapshot
+                    .players
+                    .first()
+                    .and_then(|player| {
+                        player.battlefield.iter().find(|card| card.name == "Grizzly Bears")
+                    })
+                    .map(|card| card.entity);
+                let view: gpui::AnyView = cx
+                    .new(|_| BoardView {
+                        engine,
+                        snapshot,
+                        toast: None,
+                        hovered,
+                    })
+                    .into();
+                view.into_any_element()
+            }),
+        }])
+        .collect();
+        let scene = testing::preview_scene("board_view_portrait", Kind::App, elements);
+        scene.run(&config).expect("board view PNG previews");
+    }
+
+    #[test]
+    fn board_view_ui_mp4_preview() {
+        let config = testing::preview_config(1280, 800);
+        testing::PreviewPointer::reset_field_hover();
+        let hover = GpuiScene {
+            name: "board_view_hover".to_owned(),
+            kind: Kind::App,
+            build: |_window: &mut gpui::Window, cx: &mut App| {
+                views::Fonts::register(cx);
+                cx.new(|_| testing::board_view_for_preview(PreviewBoardState::GroupedLands)).into()
+            },
+            states: vec![GpuiState {
+                label: "hover a field creature".to_owned(),
+                apply: testing::PreviewHandFan::rest,
+            }],
+            timeline: Some(GpuiTimeline {
+                label: "hover a field creature".to_owned(),
+                frames: 30,
+                fps: 30,
+                apply: testing::PreviewPointer::apply,
+            }),
+        };
+        hover.run(&config).expect("board view hover MP4 preview");
     }
 
     #[test]

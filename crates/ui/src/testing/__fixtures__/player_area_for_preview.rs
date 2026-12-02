@@ -9,9 +9,13 @@ pub fn player_area_for_preview(snapshot: &PlayerSnapshot) -> views::PlayerArea {
         life: snapshot.life,
         library_count: snapshot.library.len(),
         graveyard_count: snapshot.graveyard.len(),
+        graveyard_top: snapshot.graveyard.last().cloned(),
         battlefield: snapshot.battlefield.clone(),
         hand: snapshot.hand.clone(),
+        is_opponent: false,
         on_card_click: None,
+        on_hover: None,
+        tile_scale: 1.0,
     }
 }
 
@@ -28,5 +32,6 @@ mod tests {
         assert_eq!(view.life, 20);
         assert_eq!(view.hand.len(), 7);
         assert_eq!(view.library_count, snapshot.library.len());
+        assert!(!view.is_opponent);
     }
 }

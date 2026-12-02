@@ -1,15 +1,59 @@
 use atomic_delegate_macros::atomic_delegates;
-use gpui::{App, IntoElement, RenderOnce, Window};
+use gpui::{
+    AnyElement, App, IntoElement, ObjectFit, RenderOnce, Styled, StyledImage as _, Window, div,
+    img, px, rgb,
+};
+
+use crate::CardSnapshot;
+use crate::views;
+
+const CARD_BACK_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/card_back.jpg");
 
 #[derive(IntoElement)]
 pub struct CountStack {
     pub label: String,
     pub count: usize,
+    pub top: Option<CardSnapshot>,
+    pub card_height: f32,
+    pub on_hover: Option<views::HoverResolver>,
 }
 
 #[atomic_delegates]
 impl RenderOnce for CountStack {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {}
+}
+
+#[atomic_delegates]
+impl CountStack {
+    pub(crate) fn count_badge(&self) -> AnyElement {}
+
+    pub(crate) fn top_card_pile(
+        &self,
+        card: &CardSnapshot,
+        card_width: f32,
+        corner_radius: f32,
+        pad: f32,
+        underlayers: usize,
+    ) -> AnyElement {
+    }
+}
+
+impl CountStack {
+    pub(crate) fn back_layer(corner_radius: f32) -> AnyElement {
+        if std::path::Path::new(CARD_BACK_PATH).exists() {
+            img(std::path::Path::new(CARD_BACK_PATH))
+                .object_fit(ObjectFit::Cover)
+                .size_full()
+                .rounded(px(corner_radius))
+                .into_any_element()
+        } else {
+            div()
+                .size_full()
+                .rounded(px(corner_radius))
+                .bg(rgb(views::CARD_BACK_TINT))
+                .into_any_element()
+        }
+    }
 }
 
 #[cfg(test)]
@@ -19,20 +63,54 @@ mod tests {
 
     use crate::testing;
     use crate::testing::PreviewElement;
+    use crate::views::PILE_CARD_HEIGHT;
 
     use super::CountStack;
 
     #[test]
     fn count_stack_ui_png_preview() {
-        let config = testing::preview_config(960, 540);
-        let elements = vec![PreviewElement {
+        let config = testing::preview_config(480, 300);
+        let library = PreviewElement {
             label: "Library 20".to_owned(),
             build: Box::new(|_cx: &mut App| {
-                testing::count_stack_for_preview("Library", 20).into_any_element()
+                CountStack {
+                    label: "Library".to_owned(),
+                    count: 20,
+                    top: None,
+                    card_height: PILE_CARD_HEIGHT,
+                    on_hover: None,
+                }
+                .into_any_element()
             }),
-        }];
-        let scene = testing::preview_scene("count_stack", Kind::Component, elements);
-        scene.run(&config).expect("count stack PNG preview");
+        };
+        let graveyard = PreviewElement {
+            label: "Graveyard with top card".to_owned(),
+            build: Box::new(|_cx: &mut App| {
+                let top = testing::card_snapshot_for_preview(
+                    testing::CardPreviewState::UntappedGrizzlyBears,
+                );
+                CountStack {
+                    label: "Graveyard".to_owned(),
+                    count: 3,
+                    top: Some(top),
+                    card_height: PILE_CARD_HEIGHT,
+                    on_hover: None,
+                }
+                .into_any_element()
+            }),
+        };
+        let empty = PreviewElement {
+            label: "Empty graveyard".to_owned(),
+            build: Box::new(|_cx: &mut App| {
+                testing::count_stack_for_preview("Graveyard", 0).into_any_element()
+            }),
+        };
+        let scene = testing::preview_scene(
+            "count_stack",
+            Kind::Component,
+            vec![library, graveyard, empty],
+        );
+        scene.run(&config).expect("count stack PNG previews");
     }
 
     #[test]
@@ -40,8 +118,12 @@ mod tests {
         let stack = CountStack {
             label: "Library".to_owned(),
             count: 20,
+            top: None,
+            card_height: PILE_CARD_HEIGHT,
+            on_hover: None,
         };
         assert_eq!(stack.label, "Library");
         assert_eq!(stack.count, 20);
+        assert!(stack.top.is_none());
     }
 }

@@ -6,7 +6,7 @@ pub fn animated_card_view_for_preview() -> views::CardView {
     let mut card =
         testing::card_snapshot_for_preview(testing::CardPreviewState::TappedGrizzlyBears);
     card.tapped = testing::PreviewCardTap::is_tapped();
-    testing::card_view_for_preview(card, false)
+    testing::card_view_for_preview(card, views::CardFace::Full, false)
 }
 
 #[cfg(test)]
