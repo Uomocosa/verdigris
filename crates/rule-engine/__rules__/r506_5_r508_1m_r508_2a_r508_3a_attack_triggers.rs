@@ -263,4 +263,51 @@ mod tests {
         assert_eq!(game.life(p1), 21);
         Ok(())
     }
+
+    #[test]
+    fn exalted_pumps_a_creature_that_attacks_alone_once_per_instance() -> TestResult {
+        const AKRASAN_SQUIRE: Card = Card::from_reference(vocabulary::testing::AKRASAN_SQUIRE);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([AKRASAN_SQUIRE, AKRASAN_SQUIRE, GRIZZLY_BEARS, GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [bears_1, bears_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears_1]),
+        ])?;
+        if let Some(actions::Choice::Pick(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        {
+            assert_eq!(choice.id, ORDER_TRIGGERS);
+            let instances: Vec<Entity> = choice.fixed().unwrap().iter().copied().collect();
+            assert_eq!(instances.len(), 2);
+            game.play([p1.order_triggers([instances[0], instances[1]])])?;
+        }
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.pt(bears_1), Some(pt!(4, 4)));
+        assert_eq!(game.pt(bears_2), Some(pt!(2, 2)));
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([AKRASAN_SQUIRE, GRIZZLY_BEARS, GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [bears_1, bears_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears_1, bears_2]),
+        ])?;
+        let no_triggers: [Entity; 0] = [];
+        assert_eq!(game.trigger_sources(), no_triggers);
+        assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.pt(bears_1), Some(pt!(2, 2)));
+        assert_eq!(game.pt(bears_2), Some(pt!(2, 2)));
+        Ok(())
+    }
 }

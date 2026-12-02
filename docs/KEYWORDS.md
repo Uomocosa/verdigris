@@ -1,7 +1,7 @@
 # Keywords (CR 702)
 
 `[x]` done in `crates/vocabulary/src/keywords/`; `[ ]` not yet. Notes come from the 2026-12-02 feasibility survey.
-Done: 23 / 187.
+Done: 24 / 187.
 
 
 - [x] 702.2 Deathtouch
@@ -85,7 +85,7 @@ Done: 23 / 187.
 - [x] 702.80 Wither
 - [ ] 702.81 Retrace
 - [ ] 702.82 Devour
-- [ ] 702.83 Exalted — needs keyword triggers (`Modification::Triggered`), `count(attacking() & creature())`, `THAT_CREATURE`
+- [x] 702.83 Exalted
 - [ ] 702.84 Unearth
 - [ ] 702.85 Cascade
 - [ ] 702.86 Annihilator — needs keyword triggers (`Modification::Triggered`), number N, defending player sacrifices

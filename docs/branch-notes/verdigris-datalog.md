@@ -239,3 +239,13 @@
 
 ### Heads-up for other branches
 - `Trigger`/`TriggeredAbility` struct literals need `provided: None`.
+
+## 2026-12-02 — exalted (3/3): 702.83a exalted
+
+### Changed
+- `feat(vocabulary): 702.83a exalted` — `keywords/r702_83a_exalted.rs`: `whenever((creature() & controlled_by(YOU)).attacks().provided(count(attacking() & creature()).is(exactly(1))), THAT_CREATURE.get(pt!(+1, +1)))`; new `ArgRef::get(got)` (targets `creature() & is(reference)`, like `THIS.get`); fixture `AKRASAN_SQUIRE` ({W}, 1/1 Human Soldier, exalted); registered in `keywords`, `card_text`, `terms::ALL`.
+  - Engine fix: `r608_2_r608_2c_resolve::self_target_on_battlefield` only tried the ability's source for an untargeted "it gets" effect; it now also tries the trigger's object (`TriggeredAbilityOnStack.object`), so `THAT_CREATURE` effects land.
+  - Test `exalted_pumps_a_creature_that_attacks_alone_once_per_instance` (r506_5): two Squires, Grizzly Bears attacks alone → 4/4 (702.83b, one trigger per instance), the other Bears stays 2/2; one Squire, two attackers → no trigger, no pending order, both 2/2. Red checks: without the resolve fix the Bears stayed 2/2; with `provided` ignored the two-attacker case asked to order two triggers. 1524 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared); `crates/rule-engine/__rules__/r608_2_r608_2c_resolve.rs` (candidate list), `__rules__/r506_5_r508_1m_r508_2a_r508_3a_attack_triggers.rs` (test).

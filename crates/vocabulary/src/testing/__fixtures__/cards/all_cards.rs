@@ -18,6 +18,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::ENCHANTRESS_PRESENCE,
     testing::ENDLESS_ONE,
     testing::ESSENCE_SCATTER,
+    testing::AKRASAN_SQUIRE,
     testing::BOG_WRAITH,
     testing::FOREST,
     testing::GIANT_GROWTH,

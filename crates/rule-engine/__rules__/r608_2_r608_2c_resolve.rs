@@ -181,20 +181,15 @@ fn self_target_on_battlefield(
     zones: &zones::ZoneLookup,
     answers: &rules::Rules,
 ) -> Option<Entity> {
-    let source = lookups.abilities.get(spell).ok().map(|ability| ability.source)?;
+    let ability = lookups.abilities.get(spell).ok()?;
     let target = effect.target.as_ref()?;
     let context = events::AbilityContext {
         spell_or_ability: spell,
     };
-    if !answers.eval(&target.filter, &context, Some(source)) {
-        return None;
-    }
-    let zone = lookups.in_zone.get(source).ok().copied()?;
-    if zones.contains(BATTLEFIELD, *zone) {
-        Some(source)
-    } else {
-        None
-    }
+    [Some(ability.source), ability.object].into_iter().flatten().find(|candidate| {
+        answers.eval(&target.filter, &context, Some(*candidate))
+            && lookups.in_zone.get(*candidate).is_ok_and(|zone| zones.contains(BATTLEFIELD, **zone))
+    })
 }
 
 fn effect_of(lookups: &stack::ResolutionLookups<'_, '_>, spell: Entity) -> Option<effects::Effect> {

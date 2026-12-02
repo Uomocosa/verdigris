@@ -48,6 +48,10 @@ impl ArgRef {
     #[must_use]
     pub fn gains_life(self, amount: impl Into<terms::Amount>) -> terms::EventTemplate {}
 
+    /// This object gets the change (as `THIS.get(..)`, for an object named by a reference).
+    #[must_use]
+    pub fn get(self, got: impl logic::Gets) -> logic::Effect {}
+
     /// This player controls at least one permanent matching the filter (CR 108.4).
     #[must_use]
     pub fn controls(self, filter: logic::Filter) -> logic::Condition {}

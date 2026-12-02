@@ -1,4 +1,5 @@
 mod ajanis_pridemate;
+mod akrasan_squire;
 mod azusa_lost_but_seeking;
 mod battlegrowth;
 mod blessed_wind;
@@ -64,6 +65,7 @@ mod waylay;
 mod wei_elite_companions;
 
 pub use ajanis_pridemate::AJANIS_PRIDEMATE;
+pub use akrasan_squire::AKRASAN_SQUIRE;
 pub use azusa_lost_but_seeking::AZUSA_LOST_BUT_SEEKING;
 pub use battlegrowth::BATTLEGROWTH;
 pub use blessed_wind::BLESSED_WIND;
