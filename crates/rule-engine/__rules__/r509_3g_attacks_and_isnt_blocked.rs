@@ -60,7 +60,7 @@ pub fn r509_3g_attacks_and_isnt_blocked(
                 ability.event,
                 abilities::TriggerEvent::AttacksAndIsntBlocked
             ) {
-                queue.push_checked(attacker, ability.clone(), &answers);
+                queue.push_checked(attacker, Some(attacker), ability.clone(), &answers);
             }
         }
     }

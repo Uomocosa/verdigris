@@ -39,7 +39,7 @@ pub fn r603_6c_r700_4_leaves_the_battlefield(
             if !matches!(ability.event, abilities::TriggerEvent::Dies) {
                 continue;
             }
-            queue.push_checked(source, ability.clone(), &answers);
+            queue.push_checked(source, Some(source), ability.clone(), &answers);
         }
     }
 }

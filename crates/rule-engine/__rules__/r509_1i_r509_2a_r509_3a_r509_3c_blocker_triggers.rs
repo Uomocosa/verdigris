@@ -44,7 +44,12 @@ pub fn r509_1i_r509_2a_r509_3a_r509_3c_blocker_triggers(
                 if !matches!(ability.event, abilities::TriggerEvent::Blocks) {
                     continue;
                 }
-                queue.push_checked(declared.blocker, ability.clone(), &answers);
+                queue.push_checked(
+                    declared.blocker,
+                    Some(declared.blocker),
+                    ability.clone(),
+                    &answers,
+                );
             }
         }
         if fired.insert(declared.attacker)
@@ -54,7 +59,12 @@ pub fn r509_1i_r509_2a_r509_3a_r509_3c_blocker_triggers(
                 if !matches!(ability.event, abilities::TriggerEvent::BecomesBlocked) {
                     continue;
                 }
-                queue.push_checked(declared.attacker, ability.clone(), &answers);
+                queue.push_checked(
+                    declared.attacker,
+                    Some(declared.attacker),
+                    ability.clone(),
+                    &answers,
+                );
             }
         }
     }

@@ -58,6 +58,7 @@ mod tests {
                         cards::Controller(p2.id),
                         stack::TriggeredAbilityOnStack {
                             source,
+                            object: None,
                             intervening_if: None,
                             effect: effects::draw(1),
                         },

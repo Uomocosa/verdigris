@@ -214,3 +214,17 @@
 
 ### Touched outside the home area
 - `crates/vocabulary/**` (shared); `crates/rule-engine/__rules__/r601_2i_cast_triggers.rs` (test).
+
+## 2026-12-02 — exalted (1/3): THAT_CREATURE
+
+### Agreed with the user
+- Exalted plan: `THAT_CREATURE` (object the trigger was about), `provided(condition)` trigger conditions (checked once, CR 603.2, unlike 603.4 intervening if), exalted with Akrasan Squire.
+
+### Changed
+- `feat: triggers remember the object they were about (THAT_CREATURE)` — `PendingTrigger.object` and `TriggeredAbilityOnStack.object: Option<Entity>`; `TriggerQueue::push_checked(source, object, ability, answers)`; each trigger rule passes its object (cast: the spell; enters: the permanent; attack/creature-attacks: the attacker; blocks a creature: the attacker; blocks/becomes blocked/attacks unblocked/dies/combat damage: the source itself; beginning of step and life gain: none). New `ArgRef::TriggeringObjectOf(ArgId)` + `terms::arg_ref::THAT_CREATURE`, resolved from the ability's `TriggeredAbilityOnStack.object`. No behaviour change (1521 tests); exercised by the exalted test.
+
+### Touched outside the home area
+- `crates/vocabulary/src/terms/arg_ref.rs`; `crates/rule-engine/src/stack/`, all trigger rules under `__rules__/` (one argument each), `__methods__/rules/{resolve,affected_player}.rs`, a test initializer in `__methods__/targeting/is_legal_target.rs`.
+
+### Heads-up for other branches
+- `push_checked` takes a new `object` argument; `PendingTrigger`/`TriggeredAbilityOnStack` have a new `object` field.

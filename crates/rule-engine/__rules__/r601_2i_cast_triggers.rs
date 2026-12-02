@@ -54,7 +54,7 @@ pub fn r601_2i_cast_triggers(
                 spell_or_ability: *source,
             };
             if answers.eval(filter, &context, Some(spell)) {
-                queue.push_checked(*source, ability.clone(), &answers);
+                queue.push_checked(*source, Some(spell), ability.clone(), &answers);
             }
         }
     }

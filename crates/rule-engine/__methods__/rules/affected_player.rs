@@ -10,7 +10,8 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
             | rules::ArgRef::ControllerOf(id)
             | rules::ArgRef::OwnerOf(id)
             | rules::ArgRef::SourceOf(id)
-            | rules::ArgRef::DefendingPlayerOf(id) => id,
+            | rules::ArgRef::DefendingPlayerOf(id)
+            | rules::ArgRef::TriggeringObjectOf(id) => id,
         },
     };
     answers.resolve(rules::ArgRef::ControllerOf(arg), event)?.player()

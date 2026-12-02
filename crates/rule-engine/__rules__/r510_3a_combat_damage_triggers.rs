@@ -37,7 +37,7 @@ pub fn r510_3a_combat_damage_triggers(
             {
                 continue;
             }
-            queue.push_checked(event.source, ability.clone(), &answers);
+            queue.push_checked(event.source, Some(event.source), ability.clone(), &answers);
         }
     }
 }

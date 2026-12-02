@@ -42,7 +42,7 @@ pub fn r603_2_r603_6a_triggered_abilities(
                     spell_or_ability: source,
                 };
                 if answers.eval(filter, &context, Some(permanent)) {
-                    queue.push_checked(source, ability, &answers);
+                    queue.push_checked(source, Some(permanent), ability, &answers);
                 }
             }
         }

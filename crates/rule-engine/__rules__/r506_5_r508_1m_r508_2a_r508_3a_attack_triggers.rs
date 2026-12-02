@@ -70,7 +70,7 @@ pub fn r506_5_r508_1m_r508_2a_r508_3a_attack_triggers(
                 if !triggers {
                     continue;
                 }
-                queue.push_checked(attacker, ability.clone(), &answers);
+                queue.push_checked(attacker, Some(attacker), ability.clone(), &answers);
             }
         }
         for (source, filter, ability) in &creature_attack_triggers {
@@ -78,7 +78,7 @@ pub fn r506_5_r508_1m_r508_2a_r508_3a_attack_triggers(
                 spell_or_ability: *source,
             };
             if answers.eval(filter, &context, Some(attacker)) {
-                queue.push_checked(*source, ability.clone(), &answers);
+                queue.push_checked(*source, Some(attacker), ability.clone(), &answers);
             }
         }
     }

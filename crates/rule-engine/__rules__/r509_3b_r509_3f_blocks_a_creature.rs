@@ -47,7 +47,12 @@ pub fn r509_3b_r509_3f_blocks_a_creature(
                 continue;
             };
             if answers.eval(filter, &context, Some(declared.attacker)) {
-                queue.push_checked(declared.blocker, ability.clone(), &answers);
+                queue.push_checked(
+                    declared.blocker,
+                    Some(declared.attacker),
+                    ability.clone(),
+                    &answers,
+                );
             }
         }
     }

@@ -29,6 +29,7 @@ impl TriggerQueue {
     pub(crate) fn push_checked(
         &mut self,
         source: Entity,
+        object: Option<Entity>,
         ability: abilities::TriggeredAbility,
         answers: &rules::Rules,
     ) {
@@ -42,7 +43,11 @@ impl TriggerQueue {
             )
         });
         if triggers {
-            self.push(stack::PendingTrigger { source, ability });
+            self.push(stack::PendingTrigger {
+                source,
+                object,
+                ability,
+            });
         }
     }
 }
@@ -62,6 +67,7 @@ mod tests {
     fn test_usage() {
         let trigger = stack::PendingTrigger {
             source: Entity::PLACEHOLDER,
+            object: None,
             ability: abilities::TriggeredAbility {
                 event: another_creature().enters(),
                 intervening_if: None,

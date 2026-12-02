@@ -11,10 +11,15 @@ pub enum ArgRef {
     OwnerOf(terms::ArgId),
     SourceOf(terms::ArgId),
     DefendingPlayerOf(terms::ArgId),
+    TriggeringObjectOf(terms::ArgId),
 }
 
 /// The controller of the spell or ability being written.
 pub const YOU: terms::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controller();
+
+/// The object the trigger event of the ability being written was about ("that creature").
+pub const THAT_CREATURE: terms::ArgRef =
+    terms::ArgRef::TriggeringObjectOf(events::AbilityContext::SPELL_OR_ABILITY);
 
 /// The defending player of the source of the spell or ability being written.
 ///

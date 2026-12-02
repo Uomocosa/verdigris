@@ -117,6 +117,7 @@ fn put_on_stack(world: &mut World, instance: Entity) {
         zones::InZone(stack),
         stack::TriggeredAbilityOnStack {
             source: trigger.source,
+            object: trigger.object,
             intervening_if: trigger.ability.intervening_if,
             effect: trigger.ability.effect,
         },

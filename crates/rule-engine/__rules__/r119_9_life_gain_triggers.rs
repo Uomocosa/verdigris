@@ -43,7 +43,7 @@ pub fn r119_9_life_gain_triggers(
         }
     }
     for (source, ability) in triggers {
-        queue.push_checked(source, ability, &answers);
+        queue.push_checked(source, None, ability, &answers);
     }
 }
 
