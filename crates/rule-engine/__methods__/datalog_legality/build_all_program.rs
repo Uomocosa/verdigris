@@ -12,7 +12,7 @@ pub fn build_all_program(
         .iter()
         .next()
         .filter(|ruleset| ruleset.revision > 0)
-        .and_then(legality::Ruleset::program_for_all)
+        .map(legality::Ruleset::program_for_all)
     {
         return Ok(program);
     }
@@ -31,24 +31,22 @@ pub fn build_all_program(
         }
         staged.compile_source(
             id,
-            legality::DatalogLegality::compile_card::<events::Play>(answers, id),
+            legality::DatalogLegality::compile_card::<events::Play>(answers, id)?,
         );
         staged.compile_source(
             id,
-            legality::DatalogLegality::compile_card::<events::Cast>(answers, id),
+            legality::DatalogLegality::compile_card::<events::Cast>(answers, id)?,
         );
         staged.compile_source(
             id,
-            legality::DatalogLegality::compile_card::<events::Attack>(answers, id),
+            legality::DatalogLegality::compile_card::<events::Attack>(answers, id)?,
         );
         staged.compile_source(
             id,
-            legality::DatalogLegality::compile_card::<events::DeclareBlocker>(answers, id),
+            legality::DatalogLegality::compile_card::<events::DeclareBlocker>(answers, id)?,
         );
     }
-    legality::Ruleset::program_for_all(&staged).ok_or(
-        legality::TranslationError::TooManyConditions(legality::DatalogLegality::HOLDS_NAMES.len()),
-    )
+    Ok(legality::Ruleset::program_for_all(&staged))
 }
 
 // no test_usage necessary

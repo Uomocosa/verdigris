@@ -44,7 +44,6 @@ mod tests {
         );
         assert_eq!(Untap::ID, rules::EventId("701.26b/untap"));
         assert_eq!(Untap::HOLDER, rules::ArgRef::Arg(Untap::PERMANENT));
-        assert_eq!(Untap::restrictions(), Vec::new());
         assert_eq!(Untap::args(), &[Untap::PERMANENT, Untap::CAUSE,]);
     }
 }

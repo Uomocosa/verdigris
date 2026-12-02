@@ -196,3 +196,8 @@ pub fn an(players: impl Into<rules::Players>) -> rules::An {
 pub fn a(players: impl Into<rules::Players>) -> rules::An {
     rules::An(players.into())
 }
+
+#[must_use]
+pub const fn forbid(condition: rules::Condition) -> rules::Forbidden {
+    rules::Forbidden(condition)
+}

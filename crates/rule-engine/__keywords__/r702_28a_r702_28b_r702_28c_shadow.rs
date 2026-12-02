@@ -1,3 +1,4 @@
+use crate::THIS;
 use crate::effects;
 use crate::events;
 use crate::keywords;
@@ -23,22 +24,12 @@ pub const CANT_BLOCK_WITHOUT_SHADOW: rules::RestrictionId =
 
 fn abilities() -> Vec<effects::Modification> {
     vec![
-        effects::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<events::DeclareBlocker>(),
-            change: rules::Change::Restrict {
-                holder: events::DeclareBlocker::ATTACKER.into(),
-                restriction: CANT_BE_BLOCKED_WITHOUT_SHADOW
-                    .restriction(rules::has_keyword(ID).of(events::DeclareBlocker::BLOCKER)),
-            },
-        }),
-        effects::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<events::DeclareBlocker>(),
-            change: rules::Change::Restrict {
-                holder: events::DeclareBlocker::BLOCKER.into(),
-                restriction: CANT_BLOCK_WITHOUT_SHADOW
-                    .restriction(rules::has_keyword(ID).of(events::DeclareBlocker::ATTACKER)),
-            },
-        }),
+        THIS.as_::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
+            .forbid(!events::DeclareBlocker::BLOCKER.has(ID))
+            .citing(CANT_BE_BLOCKED_WITHOUT_SHADOW),
+        THIS.as_::<events::DeclareBlocker>(events::DeclareBlocker::BLOCKER)
+            .forbid(!events::DeclareBlocker::ATTACKER.has(ID))
+            .citing(CANT_BLOCK_WITHOUT_SHADOW),
     ]
 }
 
@@ -46,11 +37,19 @@ fn abilities() -> Vec<effects::Modification> {
 mod tests {
     use crate::effects;
     use crate::events;
+    use crate::legality::prelude::*;
     use crate::rules;
+    use vocabulary::rules::traits::event::Event;
+
+    use super::CANT_BE_BLOCKED_WITHOUT_SHADOW;
+    use super::CANT_BLOCK_WITHOUT_SHADOW;
+    use super::ID;
+
+    const SHADOW: &str = "702.28/shadow";
 
     #[test]
     fn test_usage() {
-        assert_eq!(super::r702_28a_r702_28b_r702_28c_shadow().id, super::ID);
+        assert_eq!(super::r702_28a_r702_28b_r702_28c_shadow().id, ID);
         assert_eq!(
             super::r702_28a_r702_28b_r702_28c_shadow().abilities(),
             super::abilities()
@@ -62,21 +61,34 @@ mod tests {
                     target: rules::Target::event::<events::DeclareBlocker>(),
                     change: rules::Change::Restrict {
                         holder: events::DeclareBlocker::ATTACKER.into(),
-                        restriction: super::CANT_BE_BLOCKED_WITHOUT_SHADOW.restriction(
-                            rules::has_keyword(super::ID).of(events::DeclareBlocker::BLOCKER),
-                        ),
+                        restriction: CANT_BE_BLOCKED_WITHOUT_SHADOW
+                            .restriction(!(!events::DeclareBlocker::BLOCKER.has(ID))),
                     },
                 }),
                 effects::Modification::Rule(rules::RuleChange {
                     target: rules::Target::event::<events::DeclareBlocker>(),
                     change: rules::Change::Restrict {
                         holder: events::DeclareBlocker::BLOCKER.into(),
-                        restriction: super::CANT_BLOCK_WITHOUT_SHADOW.restriction(
-                            rules::has_keyword(super::ID).of(events::DeclareBlocker::ATTACKER),
-                        ),
+                        restriction: CANT_BLOCK_WITHOUT_SHADOW
+                            .restriction(!(!events::DeclareBlocker::ATTACKER.has(ID))),
                     },
                 }),
             ]
         );
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let datalog_rules = rules![
+            violates(DeclareBlocker::ID, C, P, CANT_BE_BLOCKED_WITHOUT_SHADOW)
+                <- candidate(DeclareBlocker::ID, C, P), has_keyword(P, SHADOW),
+                   !has_keyword(C, SHADOW),
+                   !waived(DeclareBlocker::ID, C, P, CANT_BE_BLOCKED_WITHOUT_SHADOW);
+            violates(DeclareBlocker::ID, C, P, CANT_BLOCK_WITHOUT_SHADOW)
+                <- candidate(DeclareBlocker::ID, C, P), has_keyword(C, SHADOW),
+                   !has_keyword(P, SHADOW),
+                   !waived(DeclareBlocker::ID, C, P, CANT_BLOCK_WITHOUT_SHADOW)
+        ];
+        assert_datalog!(keyword: ID, super::abilities(), datalog_rules);
     }
 }

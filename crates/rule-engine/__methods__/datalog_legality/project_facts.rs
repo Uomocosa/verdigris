@@ -1,3 +1,4 @@
+use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
@@ -41,6 +42,18 @@ pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts
     for entity in &visible {
         legality::DatalogLegality::entity_facts(answers, &mut facts, *entity);
         legality::DatalogLegality::has_facts(answers, &mut facts, *entity);
+        if answers
+            .entities
+            .get(*entity)
+            .ok()
+            .and_then(|found| found.get::<cards::Controller>())
+            .is_some_and(|controller| **controller == viewer)
+        {
+            let _ = facts.add(
+                legality::DatalogLegality::YOU_CONTROL,
+                vec![Value::Entity(entity.to_bits())],
+            );
+        }
     }
     legality::DatalogLegality::turn_facts(answers, &mut facts);
     legality::DatalogLegality::stack_facts(answers, &mut facts, &players_in_game);
@@ -55,6 +68,7 @@ pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts
             let declare = events::DeclareBlocker {
                 blocker: *blocker,
                 attacker: *attacker,
+                player: viewer,
             };
             legality::DatalogLegality::pair_facts_for(
                 answers,
@@ -127,6 +141,14 @@ mod tests {
             assert!(!facts.contains(
                 &legality::DatalogLegality::HAS,
                 &[Value::Entity(forest.to_bits()), Value::Sym("creature")]
+            ));
+            assert!(facts.contains(
+                &legality::DatalogLegality::YOU_CONTROL,
+                &[Value::Entity(bears.to_bits())]
+            ));
+            assert!(!facts.contains(
+                &legality::DatalogLegality::YOU_CONTROL,
+                &[Value::Entity(forest.to_bits())]
             ));
         })
         .unwrap();

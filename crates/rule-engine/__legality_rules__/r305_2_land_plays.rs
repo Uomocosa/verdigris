@@ -1,14 +1,4 @@
-use frogmyr::rules;
-use vocabulary::rules::traits::event::Event;
-
-use crate::events;
-use crate::legality::relations::__frogmyr_relation_candidate;
-use crate::legality::relations::__frogmyr_relation_land_play_available;
-use crate::legality::relations::__frogmyr_relation_violates;
-use crate::legality::relations::__frogmyr_relation_waived;
-
-const PLAY: &str = events::Play::ID.0;
-const LAND_PLAYS: &str = events::play::LAND_PLAYS.card;
+use crate::legality::prelude::*;
 
 /// 305.2. A player can normally play one land during their turn; however, continuous effects
 /// may increase this number.
@@ -23,8 +13,30 @@ const LAND_PLAYS: &str = events::play::LAND_PLAYS.card;
 /// 305.2b A player can’t play a land, for any reason, if the number of lands the player can
 /// play this turn is equal to or less than the number of lands they have already played this
 /// turn. Ignore any part of an effect that instructs a player to do so.
-pub fn r305_2_land_plays() -> Vec<frogmyr::Rule> {
-    rules![
-        violates(PLAY, C, P, LAND_PLAYS) <- candidate(PLAY, C, P), !land_play_available(P), !waived(PLAY, C, P, LAND_PLAYS)
-    ]
+pub fn r305_2_land_plays() -> Vec<rules::Restriction> {
+    vec![forbid(!Play::PLAYER.can_play_a_land()).citing(play::NO_LAND_PLAYS_LEFT)]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use vocabulary::rules::traits::event::Event;
+
+    #[test]
+    fn test_usage() {
+        let restrictions = r305_2_land_plays();
+        assert_eq!(restrictions.len(), 1);
+        assert_eq!(restrictions[0].id, play::NO_LAND_PLAYS_LEFT);
+        assert_eq!(restrictions[0].condition, !!Play::PLAYER.can_play_a_land());
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let datalog_rules = rules![
+            violates(Play::ID, C, P, play::NO_LAND_PLAYS_LEFT)
+                <- candidate(Play::ID, C, P), !land_play_available(P),
+                   !waived(Play::ID, C, P, play::NO_LAND_PLAYS_LEFT)
+        ];
+        assert_datalog!(r305_2_land_plays(), datalog_rules);
+    }
 }

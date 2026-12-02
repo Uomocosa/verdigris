@@ -55,6 +55,7 @@ pub fn r509_1a_declare_blockers(
             declared.write(Attempt(events::DeclareBlocker {
                 blocker: assignment.blocker,
                 attacker: assignment.attacker,
+                player: action.player,
             }));
         }
     }
@@ -68,6 +69,7 @@ mod tests {
     use crate::cards;
     use crate::events;
     use crate::keywords;
+    use crate::legality_rules;
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
@@ -104,7 +106,7 @@ mod tests {
                 assignments,
                 why: vec![actions::DeclarationWhy {
                     creature: Some(bears.into()),
-                    why: rules::Why::Restriction(events::declare_blocker::UNTAPPED),
+                    why: rules::Why::Restriction(events::declare_blocker::TAPPED),
                 }],
             })
         );
@@ -619,13 +621,36 @@ mod tests {
             game.last_rejection(),
             Some(&actions::Rejected::CannotBlock {
                 assignments,
-                why: vec![actions::DeclarationWhy {
-                    creature: Some(bears_1.into()),
-                    why: rules::Why::NotYours,
-                }],
+                why: vec![
+                    actions::DeclarationWhy {
+                        creature: Some(bears_1.into()),
+                        why: rules::Why::NotYours,
+                    },
+                    actions::DeclarationWhy {
+                        creature: Some(bears_1.into()),
+                        why: rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
+                    },
+                ],
             })
         );
         assert!(!game.is_blocking(bears_1));
+
+        game.read_rules(|answers, _legal| {
+            let event = events::DeclareBlocker {
+                blocker: *bears_1,
+                attacker: *rats,
+                player: p2.id,
+            };
+            let restriction = legality_rules::r509_1a_declare_blockers::r509_1a_declare_blockers()
+                .into_iter()
+                .find(|restriction| restriction.id == events::declare_blocker::NOT_CONTROLLED)
+                .unwrap();
+            assert!(
+                !answers.eval(&restriction.condition.bind(&event), &event, None),
+                "509.1a: the defending player cannot declare a blocker they do not control"
+            );
+        })
+        .unwrap();
         Ok(())
     }
 

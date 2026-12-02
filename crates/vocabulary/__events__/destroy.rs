@@ -46,7 +46,6 @@ mod tests {
         );
         assert_eq!(Destroy::ID, rules::EventId("701.8a/destroy"));
         assert_eq!(Destroy::HOLDER, rules::ArgRef::Arg(Destroy::PERMANENT));
-        assert_eq!(Destroy::restrictions(), Vec::new());
         assert_eq!(Destroy::args(), &[Destroy::PERMANENT, Destroy::CAUSE,]);
     }
 }

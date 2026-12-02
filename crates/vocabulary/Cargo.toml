@@ -15,4 +15,5 @@ testing = []
 atomic-delegate-macros.workspace = true
 bevy.workspace = true
 derive_more = { workspace = true, features = ["deref", "from"] }
+frogmyr = { path = "../frogmyr" }
 verdigris-event-derive.workspace = true

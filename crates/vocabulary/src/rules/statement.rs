@@ -1,4 +1,8 @@
+use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
+use frogmyr::EngineError;
+use frogmyr::Scope;
+use frogmyr::traits::to_datalog::ToDatalog;
 
 use crate::rules;
 
@@ -13,6 +17,13 @@ pub struct Statement<Id> {
 impl Statement<rules::DefinitionId> {
     #[must_use]
     pub fn lethal_damage() -> Self {}
+}
+
+impl ToDatalog for Statement<rules::RestrictionId> {
+    type Output = Vec<frogmyr::Rule>;
+
+    #[atomic_delegate(Statement, ToDatalog)]
+    fn to_datalog(&self, scope: &mut Scope) -> Result<Self::Output, EngineError> {}
 }
 
 #[atomic_delegates]

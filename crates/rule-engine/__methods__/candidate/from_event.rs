@@ -47,19 +47,31 @@ mod tests {
     }
 
     #[test]
-    fn single_argument_attack_keeps_its_attacker() {
+    fn attack_keeps_its_attacker_and_player() {
         let attacker = Entity::from_raw_u32(1).unwrap();
-        let event = events::Attack { attacker };
+        let player = players::PlayerId(Entity::from_raw_u32(2).unwrap());
+        let event = events::Attack { attacker, player };
         let candidate = from_event(&event).unwrap();
         assert_eq!(candidate.event, events::Attack::ID);
-        assert_eq!(candidate.arguments, vec![rules::ArgValue::Entity(attacker)]);
+        assert_eq!(
+            candidate.arguments,
+            vec![
+                rules::ArgValue::Entity(attacker),
+                rules::ArgValue::Player(player),
+            ]
+        );
     }
 
     #[test]
-    fn blocker_and_attacker_stay_in_order() {
+    fn blocker_attacker_and_player_stay_in_order() {
         let blocker = Entity::from_raw_u32(1).unwrap();
         let attacker = Entity::from_raw_u32(2).unwrap();
-        let event = events::DeclareBlocker { blocker, attacker };
+        let player = players::PlayerId(Entity::from_raw_u32(3).unwrap());
+        let event = events::DeclareBlocker {
+            blocker,
+            attacker,
+            player,
+        };
         let candidate = from_event(&event).unwrap();
         assert_eq!(candidate.event, events::DeclareBlocker::ID);
         assert_eq!(
@@ -67,6 +79,7 @@ mod tests {
             vec![
                 rules::ArgValue::Entity(blocker),
                 rules::ArgValue::Entity(attacker),
+                rules::ArgValue::Player(player),
             ]
         );
     }

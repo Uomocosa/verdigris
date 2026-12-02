@@ -3,9 +3,10 @@ mod basic;
 
 pub use basic::condition_builders::{
     a, active_player, always, an, card_type, cards_in_hand, cards_in_library, cast_by, color,
-    controlled_by, count, counters, damage, each, enchanted, exactly, greater_than, happened, has,
-    has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
-    never, owned_by, points_to, power, spell, stack_empty, step_is, subtype, supertype, toughness,
+    controlled_by, count, counters, damage, each, enchanted, exactly, forbid, greater_than,
+    happened, has, has_keyword, has_priority, in_zone, is, land_play_available, less_than, life,
+    main_phase, never, owned_by, points_to, power, spell, stack_empty, step_is, subtype, supertype,
+    toughness,
 };
 pub use basic::constants::PLAYER;
 pub use basic::enums::{Amount, ArgKind, Change, EventTemplate, Legality, Why, Window, may};
@@ -53,6 +54,15 @@ pub use each::Each;
 mod event_pattern;
 pub use event_pattern::EventPattern;
 
+mod event_rule;
+pub use event_rule::EventRule;
+
+mod forbidden_event_rule;
+pub use forbidden_event_rule::ForbiddenEventRule;
+
+mod keyword_rule_change;
+pub use keyword_rule_change::KeywordRuleChange;
+
 mod happened;
 pub use happened::Happened;
 
@@ -70,6 +80,9 @@ pub use statement::Statement;
 
 mod definition_id;
 pub use definition_id::{DefinitionId, LETHAL_DAMAGE};
+
+mod forbidden;
+pub use forbidden::Forbidden;
 
 mod restriction_id;
 pub use restriction_id::RestrictionId;

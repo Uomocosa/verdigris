@@ -50,6 +50,7 @@ impl TestStep {
 
 #[cfg(test)]
 mod tests {
+    use crate::legality;
     use crate::rules;
     use vocabulary::rules::traits::event::Event;
     use vocabulary::rules::traits::event_args::EventArgs;
@@ -77,7 +78,10 @@ mod tests {
         );
         assert_eq!(TestStep::ID, rules::EventId("test/step"));
         assert_eq!(TestStep::HOLDER, rules::ArgRef::Arg(TestStep::CONTROLLER));
-        assert_eq!(TestStep::restrictions(), Vec::new());
+        assert!(
+            legality::DatalogLegality::restrictions_for::<TestStep>().is_empty(),
+            "a step with no CR restriction returns no restrictions"
+        );
         assert_eq!(
             TestStep::args(),
             &[TestStep::PERMANENT, TestStep::CONTROLLER,]

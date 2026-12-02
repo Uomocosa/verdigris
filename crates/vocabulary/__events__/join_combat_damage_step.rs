@@ -41,7 +41,6 @@ mod tests {
             JoinCombatDamageStep::HOLDER,
             rules::ArgRef::Arg(JoinCombatDamageStep::CREATURE)
         );
-        assert_eq!(JoinCombatDamageStep::restrictions(), Vec::new());
         assert_eq!(
             JoinCombatDamageStep::args(),
             &[JoinCombatDamageStep::CREATURE,]

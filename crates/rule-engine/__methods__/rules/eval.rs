@@ -275,10 +275,12 @@ mod tests {
         let bears_blocked = events::DeclareBlocker {
             blocker: *bears,
             attacker: *drake,
+            player: p1.id,
         };
         let drake_blocked = events::DeclareBlocker {
             blocker: *drake,
             attacker: *bears,
+            player: p2.id,
         };
         game.app
             .world_mut()

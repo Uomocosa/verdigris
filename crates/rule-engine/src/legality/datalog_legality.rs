@@ -45,6 +45,14 @@ impl DatalogLegality {
         viewer: players::PlayerId,
     ) -> Result<Vec<(Entity, rules::Legality)>, legality::TranslationError> {
     }
+    pub fn compare_rule_sets<E: vocabulary::rules::traits::event::Event>(
+        answers: &rules::Rules,
+        event: &E,
+        viewer: players::PlayerId,
+        expected: Vec<frogmyr::Rule>,
+        actual: Vec<frogmyr::Rule>,
+    ) -> Result<(), legality::VerdictDifference> {
+    }
 }
 
 #[atomic_delegates]
@@ -97,6 +105,7 @@ impl DatalogLegality {
     ) {
     }
     pub(crate) fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
+    pub(crate) fn blocking_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     #[must_use]
     pub(crate) fn event_reasons<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
@@ -113,7 +122,7 @@ impl DatalogLegality {
     pub(crate) fn compile_card<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
         source: bevy::prelude::Entity,
-    ) -> legality::CompiledCardRules {
+    ) -> Result<legality::CompiledCardRules, legality::TranslationError> {
     }
     pub(crate) fn compile_card_restrictions<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
@@ -125,7 +134,7 @@ impl DatalogLegality {
         next_hold: &mut usize,
         inputs: &mut Vec<(rules::Target, rules::Change)>,
         restriction_ids: &mut Vec<rules::RestrictionId>,
-    ) {
+    ) -> Result<(), legality::TranslationError> {
     }
     pub(crate) fn compile_card_waivers<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
@@ -137,7 +146,7 @@ impl DatalogLegality {
         compiled: &mut Vec<frogmyr::Rule>,
         next_hold: &mut usize,
         inputs: &mut Vec<(rules::Target, rules::Change)>,
-    ) {
+    ) -> Result<(), legality::TranslationError> {
     }
     #[must_use]
     pub(crate) fn source_scope(
@@ -180,6 +189,12 @@ impl DatalogLegality {
     }
     pub(crate) fn registry_base<E: vocabulary::rules::traits::event::Event>() -> Vec<frogmyr::Rule>
     {
+    }
+    pub(crate) fn restrictions_for<E: vocabulary::rules::traits::event::Event>()
+    -> Vec<rules::Restriction> {
+    }
+    pub(crate) fn hook_restrictions_for<E: vocabulary::rules::traits::hook_event::HookEvent>()
+    -> Vec<rules::Restriction> {
     }
     pub(crate) fn registry_rules<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
@@ -242,6 +257,20 @@ impl DatalogLegality {
         subject: &'static str,
     ) -> Result<Option<Vec<frogmyr::Literal>>, legality::TranslationError> {
     }
+    pub(crate) fn translate_points_to_subject(
+        condition: &rules::Condition,
+        holder: Option<rules::ArgRef>,
+        subject: &'static str,
+    ) -> Option<Vec<frogmyr::Literal>> {
+    }
+    pub(crate) fn translate_controller_subject(
+        condition: &rules::Condition,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        id: &rules::ArgId,
+        inner: &rules::Condition,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
     #[must_use]
     pub(crate) fn untranslated_waiver<E: vocabulary::rules::traits::event::Event>(
         answers: &rules::Rules,
@@ -281,7 +310,8 @@ impl DatalogLegality {
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
-    pub(crate) fn holds_head(index: usize) -> Result<frogmyr::Atom, legality::TranslationError> {}
+    pub(crate) fn holds_head(index: usize) -> frogmyr::Atom {}
+    pub(crate) fn holds_name(index: usize) -> frogmyr::Rel {}
     #[must_use]
     pub(crate) fn build_pick_program(
         answers: &rules::Rules,
@@ -318,31 +348,38 @@ impl DatalogLegality {
         next_hold: &mut usize,
     ) -> Result<(), legality::TranslationError> {
     }
+    #[must_use]
+    pub(crate) fn event_refs<E: vocabulary::rules::traits::event::Event>()
+    -> Option<(rules::ArgRef, rules::ArgRef)> {
+    }
 }
 
 impl DatalogLegality {
-    pub(crate) const CARD_VAR: &'static str = "C";
-    pub(crate) const PLAYER_VAR: &'static str = "P";
+    pub(crate) const CARD_VAR: &'static str = vocabulary::datalog::constants::CARD_VAR;
+    pub(crate) const PLAYER_VAR: &'static str = vocabulary::datalog::constants::PLAYER_VAR;
+    pub(crate) const CONTROLLER_VAR: &'static str = "H";
     pub(crate) const OBJECT: Rel = Rel("object");
     pub(crate) const PLAYER_FACT: Rel = Rel("player");
     pub(crate) const PLAY_CANDIDATE: Rel = Rel("play_candidate");
     pub(crate) const ATTACK_CANDIDATE: Rel = Rel("attack_candidate");
     pub(crate) const BLOCK_CANDIDATE: Rel = Rel("block_candidate");
-    pub(crate) const CARD_TYPE: Rel = Rel("card_type");
-    pub(crate) const IN_ZONE: Rel = Rel("in_zone");
-    pub(crate) const OWNER: Rel = Rel("owner");
-    pub(crate) const PRIORITY: Rel = Rel("priority");
-    pub(crate) const ACTIVE: Rel = Rel("active");
-    pub(crate) const STEP: Rel = Rel("step");
-    pub(crate) const MAIN_STEP: Rel = Rel("main_step");
+    pub(crate) const CARD_TYPE: Rel = vocabulary::datalog::constants::CARD_TYPE;
+    pub(crate) const IN_ZONE: Rel = vocabulary::datalog::constants::IN_ZONE;
+    pub(crate) const OWNER: Rel = vocabulary::datalog::constants::OWNER;
+    pub(crate) const BLOCKING: Rel = vocabulary::datalog::constants::BLOCKING;
+    pub(crate) const PRIORITY: Rel = vocabulary::datalog::constants::PRIORITY;
+    pub(crate) const ACTIVE: Rel = vocabulary::datalog::constants::ACTIVE;
+    pub(crate) const STEP: Rel = vocabulary::datalog::constants::STEP;
+    pub(crate) const MAIN_STEP: Rel = vocabulary::datalog::constants::MAIN_STEP;
     pub(crate) const ON_STACK: Rel = Rel("on_stack");
-    pub(crate) const STACK_EMPTY: Rel = Rel("stack_empty");
-    pub(crate) const LAND_PLAY_AVAILABLE: Rel = Rel("land_play_available");
-    pub(crate) const WAIVED: Rel = Rel("waived");
+    pub(crate) const STACK_EMPTY: Rel = vocabulary::datalog::constants::STACK_EMPTY;
+    pub(crate) const LAND_PLAY_AVAILABLE: Rel = vocabulary::datalog::constants::LAND_PLAY_AVAILABLE;
+    pub(crate) const WAIVED: Rel = vocabulary::datalog::constants::WAIVED;
     pub(crate) const VIOLATES: Rel = Rel("violates");
     pub(crate) const ADDED: Rel = Rel("added");
     pub(crate) const SOURCE: Rel = Rel("source");
-    pub(crate) const CONTROLLER: Rel = Rel("controller");
+    pub(crate) const CONTROLLER: Rel = vocabulary::datalog::constants::CONTROLLER;
+    pub(crate) const YOU_CONTROL: Rel = vocabulary::datalog::constants::YOU_CONTROL;
     pub(crate) const OPPONENT: Rel = Rel("opponent");
     pub(crate) const HAPPENED: Rel = Rel("happened");
     pub(crate) const WAS: Rel = Rel("was");
@@ -352,26 +389,15 @@ impl DatalogLegality {
     pub(crate) const DID_ATTACK: Rel = Rel("did_attack");
     pub(crate) const DID_DECLARE_BLOCKER: Rel = Rel("did_declare_blocker");
     pub(crate) const DID_PUT_INTO_GRAVEYARD: Rel = Rel("did_put_into_graveyard");
-    pub(crate) const HAS_KEYWORD: Rel = Rel("has_keyword");
+    pub(crate) const HAS_KEYWORD: Rel = vocabulary::datalog::constants::HAS_KEYWORD;
     pub(crate) const CHARACTERISTIC: Rel = Rel("characteristic");
     pub(crate) const POINTS_TO: Rel = Rel("points_to");
-    pub(crate) const HAS: Rel = Rel("has");
-    pub(crate) const CREATURE: &'static str = "creature";
-    pub(crate) const ON_BATTLEFIELD: &'static str = "on_battlefield";
-    pub(crate) const TAPPED: &'static str = "tapped";
-    pub(crate) const SUMMONING_SICK: &'static str = "summoning_sick";
-    pub(crate) const LAND: &'static str = "Land";
-    pub(crate) const HOLDS_NAMES: [&str; 64] = [
-        "holds_0", "holds_1", "holds_2", "holds_3", "holds_4", "holds_5", "holds_6", "holds_7",
-        "holds_8", "holds_9", "holds_10", "holds_11", "holds_12", "holds_13", "holds_14",
-        "holds_15", "holds_16", "holds_17", "holds_18", "holds_19", "holds_20", "holds_21",
-        "holds_22", "holds_23", "holds_24", "holds_25", "holds_26", "holds_27", "holds_28",
-        "holds_29", "holds_30", "holds_31", "holds_32", "holds_33", "holds_34", "holds_35",
-        "holds_36", "holds_37", "holds_38", "holds_39", "holds_40", "holds_41", "holds_42",
-        "holds_43", "holds_44", "holds_45", "holds_46", "holds_47", "holds_48", "holds_49",
-        "holds_50", "holds_51", "holds_52", "holds_53", "holds_54", "holds_55", "holds_56",
-        "holds_57", "holds_58", "holds_59", "holds_60", "holds_61", "holds_62", "holds_63",
-    ];
+    pub(crate) const HAS: Rel = vocabulary::datalog::constants::HAS;
+    pub(crate) const CREATURE: &'static str = vocabulary::datalog::constants::CREATURE;
+    pub(crate) const ON_BATTLEFIELD: &'static str = vocabulary::datalog::constants::ON_BATTLEFIELD;
+    pub(crate) const TAPPED: &'static str = vocabulary::datalog::constants::TAPPED;
+    pub(crate) const SUMMONING_SICK: &'static str = vocabulary::datalog::constants::SUMMONING_SICK;
+    pub(crate) const LAND: &'static str = vocabulary::datalog::constants::LAND;
 }
 
 impl DatalogLegality {
@@ -407,30 +433,15 @@ impl DatalogLegality {
             cards::Color::Green => "Green",
         }
     }
+}
+
+#[rustfmt::skip]
+impl DatalogLegality {
     #[must_use]
-    pub(crate) const fn zone_name(zone: zones::Zone) -> &'static str {
-        match zone {
-            zones::Zone::Library => "Library",
-            zones::Zone::Hand => "Hand",
-            zones::Zone::Battlefield => "Battlefield",
-            zones::Zone::Graveyard => "Graveyard",
-            zones::Zone::Exile => "Exile",
-            zones::Zone::Stack => "Stack",
-        }
-    }
+    pub(crate) const fn zone_name(zone: zones::Zone) -> &'static str { vocabulary::datalog::Symbols::zone(zone) }
 }
 
 impl DatalogLegality {
-    #[must_use]
-    pub(crate) fn event_refs<E: vocabulary::rules::traits::event::Event>()
-    -> Option<(rules::ArgRef, rules::ArgRef)> {
-        match E::args() {
-            [first, second, ..] => Some((rules::ArgRef::Arg(*first), rules::ArgRef::Arg(*second))),
-            [only] => Some((rules::ArgRef::Arg(*only), rules::ArgRef::Arg(*only))),
-            [] => None,
-        }
-    }
-
     pub(crate) fn controller_facts(
         answers: &rules::Rules,
         facts: &mut Facts,
@@ -447,6 +458,13 @@ impl DatalogLegality {
                 ],
             );
         }
+    }
+}
+
+impl DatalogLegality {
+    pub(crate) fn holds_index(name: frogmyr::Rel) -> Option<usize> {
+        let parsed: usize = name.strip_prefix("holds_")?.parse().ok()?;
+        (Self::holds_name(parsed) == name).then_some(parsed)
     }
 }
 
@@ -471,6 +489,7 @@ mod tests {
         assert_eq!(*legality::DatalogLegality::VIOLATES, "violates");
         assert_eq!(*legality::DatalogLegality::SOURCE, "source");
         assert_eq!(*legality::DatalogLegality::CONTROLLER, "controller");
+        assert_eq!(*legality::DatalogLegality::YOU_CONTROL, "you_control");
         assert_eq!(*legality::DatalogLegality::OPPONENT, "opponent");
         assert_eq!(*legality::DatalogLegality::PLAY_CANDIDATE, "play_candidate");
         assert_eq!(

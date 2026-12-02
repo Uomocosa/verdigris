@@ -1,5 +1,6 @@
 use std::any::TypeId;
 
+use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Component, Entity, EntityRef};
 
 use crate::rules::traits::entity_component::EntityComponent;
@@ -50,6 +51,12 @@ impl std::fmt::Debug for ComponentRef {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { write!(formatter, "{}", self.name) }
 }
 
+#[atomic_delegates]
+impl ComponentRef {
+    #[must_use]
+    pub fn datalog_symbol(self) -> Option<&'static str> {}
+}
+
 #[cfg(test)]
 mod tests {
     use crate::cards;
@@ -65,5 +72,30 @@ mod tests {
         let owner = ComponentRef::relation::<cards::Owner>();
         assert!(owner.target.is_some());
         assert_eq!(format!("{tapped:?}"), tapped.name);
+        assert_eq!(
+            ComponentRef::of::<cards::Creature>().datalog_symbol(),
+            Some("creature")
+        );
+        assert_eq!(
+            ComponentRef::of::<cards::OnBattlefield>().datalog_symbol(),
+            Some("on_battlefield")
+        );
+        assert_eq!(
+            ComponentRef::of::<cards::Tapped>().datalog_symbol(),
+            Some("tapped")
+        );
+        assert_eq!(
+            ComponentRef::of::<cards::SummoningSick>().datalog_symbol(),
+            Some("summoning_sick")
+        );
+        assert_eq!(
+            ComponentRef::of::<cards::Token>().datalog_symbol(),
+            Some("token")
+        );
+        assert_eq!(
+            ComponentRef::of::<cards::Attacking>().datalog_symbol(),
+            Some("attacking")
+        );
+        assert_eq!(ComponentRef::of::<cards::Owner>().datalog_symbol(), None);
     }
 }

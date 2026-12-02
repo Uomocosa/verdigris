@@ -1,3 +1,4 @@
+use crate::THIS;
 use crate::effects;
 use crate::events;
 use crate::keywords;
@@ -16,23 +17,40 @@ pub const CANT_BE_DESTROYED: rules::RestrictionId =
     rules::RestrictionId::rule("702.12b/indestructible");
 
 fn abilities() -> Vec<effects::Modification> {
-    vec![effects::Modification::Rule(rules::RuleChange {
-        target: rules::Target::event::<events::Destroy>(),
-        change: rules::Change::Restrict {
-            holder: events::Destroy::PERMANENT.into(),
-            restriction: CANT_BE_DESTROYED.restriction(!rules::Condition::True),
-        },
-    })]
+    vec![
+        THIS.as_::<events::Destroy>(events::Destroy::PERMANENT)
+            .forbid(rules::always())
+            .citing(CANT_BE_DESTROYED),
+    ]
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::events::Destroy;
+    use crate::legality::prelude::*;
+    use vocabulary::rules::traits::event::Event;
+
+    use super::CANT_BE_DESTROYED;
+    use super::ID;
+
+    const INDESTRUCTIBLE: &str = "702.12/indestructible";
+
     #[test]
     fn test_usage() {
-        assert_eq!(super::r702_12b_indestructible().id, super::ID);
+        assert_eq!(super::r702_12b_indestructible().id, ID);
         assert_eq!(
             super::r702_12b_indestructible().abilities(),
             super::abilities()
         );
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let datalog_rules = rules![
+            violates(Destroy::ID, C, P, CANT_BE_DESTROYED)
+                <- candidate(Destroy::ID, C, P), has_keyword(C, INDESTRUCTIBLE),
+                   !waived(Destroy::ID, C, P, CANT_BE_DESTROYED)
+        ];
+        assert_datalog!(keyword: ID, super::abilities(), datalog_rules);
     }
 }

@@ -1,7 +1,11 @@
+use crate::events;
 use crate::legality;
 use crate::rules;
 use frogmyr::Atom;
+use frogmyr::Literal;
 use frogmyr::Rule;
+use frogmyr::Term;
+use frogmyr::Value;
 use vocabulary::rules::traits::event::Event;
 
 pub fn registry_rules<E: Event>(
@@ -13,12 +17,70 @@ pub fn registry_rules<E: Event>(
     program_rules: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<bool, legality::TranslationError> {
+    if E::ID == events::Attack::ID
+        || E::ID == events::Play::ID
+        || E::ID == events::Cast::ID
+        || E::ID == events::DeclareBlocker::ID
+        || E::ID == events::AssignCombatDamage::ID
+    {
+        for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+            let mut scratch = Vec::new();
+            let mut scratch_next = *next_hold;
+            let root = legality::DatalogLegality::translate_holds(
+                &restriction.condition.bind(event),
+                card,
+                holder,
+                legality::DatalogLegality::CARD_VAR,
+                candidate,
+                &mut scratch,
+                &mut scratch_next,
+            )?;
+            program_rules.append(&mut scratch);
+            *next_hold = scratch_next;
+            let mut body = vec![Literal::Pos(candidate.clone()), Literal::Neg(root)];
+            if !restriction.unwaivable {
+                body.push(Literal::Neg(Atom {
+                    rel: legality::DatalogLegality::WAIVED,
+                    terms: vec![
+                        Term::Val(Value::Sym(*E::ID)),
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Val(Value::Sym(restriction.id.card)),
+                    ],
+                }));
+                legality::DatalogLegality::waiver_rules(
+                    answers,
+                    event,
+                    restriction.id,
+                    candidate,
+                    card,
+                    holder,
+                    *E::ID,
+                    program_rules,
+                    next_hold,
+                )?;
+            }
+            program_rules.push(Rule {
+                head: Atom {
+                    rel: legality::DatalogLegality::VIOLATES,
+                    terms: vec![
+                        Term::Val(Value::Sym(*E::ID)),
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Val(Value::Sym(restriction.id.card)),
+                    ],
+                },
+                body,
+            });
+        }
+        return Ok(true);
+    }
     let base = legality::DatalogLegality::registry_base::<E>();
     if base.is_empty() {
         return Ok(false);
     }
     program_rules.extend(base);
-    for restriction in E::restrictions() {
+    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
         if !restriction.unwaivable {
             legality::DatalogLegality::waiver_rules(
                 answers,
@@ -50,7 +112,6 @@ mod tests {
     use frogmyr::Atom;
     use frogmyr::Rel;
     use frogmyr::Term;
-    use vocabulary::rules::traits::event::Event;
 
     use super::registry_rules;
 
@@ -86,10 +147,13 @@ mod tests {
             );
             assert_eq!(
                 added.iter().filter(|rule| *rule.head.rel == "violates").count(),
-                events::Play::restrictions().len(),
-                "one hand-written violates rule per Play restriction"
+                8,
+                "one translated violates rule per Play restriction"
             );
-            assert!(added.iter().any(|rule| *rule.head.rel == "candidate"));
+            assert!(
+                added.iter().any(|rule| rule.head.rel.starts_with("holds_")),
+                "translated base restrictions produce holds rules"
+            );
         })
         .unwrap();
     }

@@ -42,7 +42,6 @@ mod tests {
         );
         assert_eq!(LoseLife::ID, rules::EventId("119.3/lose-life"));
         assert_eq!(LoseLife::HOLDER, rules::ArgRef::Arg(LoseLife::PLAYER));
-        assert_eq!(LoseLife::restrictions(), Vec::new());
         assert_eq!(LoseLife::args(), &[LoseLife::PLAYER, LoseLife::AMOUNT,]);
     }
 }

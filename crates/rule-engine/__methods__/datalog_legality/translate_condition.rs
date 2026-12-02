@@ -64,6 +64,11 @@ pub fn translate_condition(
             translate_condition(inner, card, holder, legality::DatalogLegality::PLAYER_VAR)
                 .map_err(|_| legality::TranslationError::Untranslatable(condition.clone()))
         }
+        rules::Condition::Of(rules::ArgRef::ControllerOf(id), inner) => {
+            legality::DatalogLegality::translate_controller_subject(
+                condition, card, holder, id, inner,
+            )
+        }
         rules::Condition::True => Ok(Vec::new()),
         rules::Condition::InZone(zone, zone_holder) if is_holder(zone_holder) => Ok(positive(
             legality::DatalogLegality::IN_ZONE,
@@ -182,6 +187,22 @@ mod tests {
                     Term::Var(legality::DatalogLegality::CARD_VAR),
                     Term::Val(Value::Sym("Graveyard")),
                     Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                ],
+            })])
+        );
+        let controlled = rules::Condition::True.of(events::Play::CARD.controller());
+        assert_eq!(
+            translate_condition(
+                &controlled,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Ok(vec![Literal::Pos(Atom {
+                rel: legality::DatalogLegality::CONTROLLER,
+                terms: vec![
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Var(legality::DatalogLegality::CONTROLLER_VAR),
                 ],
             })])
         );

@@ -50,7 +50,6 @@ mod tests {
             PutIntoGraveyard::HOLDER,
             rules::ArgRef::Arg(PutIntoGraveyard::OBJECT)
         );
-        assert_eq!(PutIntoGraveyard::restrictions(), Vec::new());
         assert_eq!(
             PutIntoGraveyard::args(),
             &[PutIntoGraveyard::OBJECT, PutIntoGraveyard::CAUSE,]

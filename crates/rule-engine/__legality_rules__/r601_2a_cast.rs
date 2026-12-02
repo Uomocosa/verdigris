@@ -1,31 +1,5 @@
-use frogmyr::rules;
-use vocabulary::rules::traits::event::Event;
-
-use crate::events;
-use crate::legality::relations::__frogmyr_relation_active;
-use crate::legality::relations::__frogmyr_relation_candidate;
-use crate::legality::relations::__frogmyr_relation_card_type;
-use crate::legality::relations::__frogmyr_relation_in_zone;
-use crate::legality::relations::__frogmyr_relation_object;
-use crate::legality::relations::__frogmyr_relation_owner;
-use crate::legality::relations::__frogmyr_relation_player;
-use crate::legality::relations::__frogmyr_relation_priority;
-use crate::legality::relations::__frogmyr_relation_stack_empty;
-use crate::legality::relations::__frogmyr_relation_step;
-use crate::legality::relations::__frogmyr_relation_violates;
-use crate::legality::relations::__frogmyr_relation_waived;
-
-const CAST: &str = events::Cast::ID.0;
-const PRIORITY: &str = events::cast::PRIORITY.card;
-const FROM_HAND: &str = events::cast::FROM_HAND.card;
-const OWNS: &str = events::cast::OWNS.card;
-const NOT_A_LAND: &str = events::cast::NOT_A_LAND.card;
-const TIMING: &str = events::cast::TIMING.card;
-const LAND: &str = "Land";
-const INSTANT: &str = "Instant";
-const HAND: &str = "Hand";
-const PRECOMBAT_MAIN: &str = "PrecombatMain";
-const POSTCOMBAT_MAIN: &str = "PostcombatMain";
+use crate::HAND as HAND_ZONE;
+use crate::legality::prelude::*;
 
 /// 601.2a To propose the casting of a spell, a player first moves that card (or that copy of a
 /// card) from where it is to the stack. It becomes the topmost object on the stack. It has all
@@ -42,15 +16,489 @@ const POSTCOMBAT_MAIN: &str = "PostcombatMain";
 /// 601.2e The game checks to see if the proposed spell can legally be cast. If the proposed
 /// spell is illegal, the game returns to the moment before the casting of that spell was
 /// proposed (see rule 732, “Handling Illegal Actions”).
-pub fn r601_2a_cast() -> Vec<frogmyr::Rule> {
-    rules![
-        candidate(CAST, C, P) <- object(C), player(P);
-        violates(CAST, C, P, PRIORITY) <- candidate(CAST, C, P), !priority(P), !waived(CAST, C, P, PRIORITY);
-        violates(CAST, C, P, FROM_HAND) <- candidate(CAST, C, P), !in_zone(C, HAND, P), !waived(CAST, C, P, FROM_HAND);
-        violates(CAST, C, P, OWNS) <- candidate(CAST, C, P), !owner(C, P), !waived(CAST, C, P, OWNS);
-        violates(CAST, C, P, NOT_A_LAND) <- candidate(CAST, C, P), card_type(C, LAND);
-        violates(CAST, C, P, TIMING) <- candidate(CAST, C, P), !card_type(C, INSTANT), !step(PRECOMBAT_MAIN), !step(POSTCOMBAT_MAIN), !waived(CAST, C, P, TIMING);
-        violates(CAST, C, P, TIMING) <- candidate(CAST, C, P), !card_type(C, INSTANT), !stack_empty(P), !waived(CAST, C, P, TIMING);
-        violates(CAST, C, P, TIMING) <- candidate(CAST, C, P), !card_type(C, INSTANT), !active(P), !waived(CAST, C, P, TIMING)
+///
+/// # Notes
+///
+/// The `NOT_OWNED` restriction (`owner(C, P)`) is not in the 601.2a text quoted above, which says
+/// only that “a player first moves that card (or that copy of a card) from where it is to the
+/// stack”: a card in a player’s hand is not necessarily owned by that player. The restriction
+/// is kept for parity with the vocabulary copy and recorded here for a later decision.
+pub fn r601_2a_cast() -> Vec<rules::Restriction> {
+    vec![
+        forbid(!Cast::CASTER.has_priority()).citing(cast::NO_PRIORITY),
+        forbid(!Cast::SPELL.is_in(HAND_ZONE, Cast::CASTER)).citing(cast::NOT_IN_HAND),
+        forbid(!Cast::SPELL.is_owned_by(Cast::CASTER)).citing(cast::NOT_OWNED),
+        forbid(Cast::SPELL.is_a(cards::CardType::Land)).citing(cast::NOT_A_LAND).unwaivable(),
+        forbid(
+            !Cast::SPELL.is_a(cards::CardType::Instant)
+                & !(main_phase() & stack_empty() & Cast::CASTER.is_active()),
+        )
+        .citing(cast::SORCERY_TIMING),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use frogmyr::Value;
+    use vocabulary::rules::traits::event::Event;
+
+    use crate::BATTLEFIELD;
+    use crate::events;
+    use crate::legality;
+    use crate::legality_rules;
+    use crate::mana;
+    use crate::players;
+    use crate::testing::AMBUSH_VIPER;
+    use crate::testing::DIVINATION;
+    use crate::testing::FOREST;
+    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::LEYLINE_OF_ANTICIPATION;
+    use crate::testing::LIGHTNING_BOLT;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use crate::testing::TestResult;
+    use crate::turns;
+
+    use super::*;
+
+    #[test]
+    fn test_usage() {
+        let restrictions = r601_2a_cast();
+        assert_eq!(restrictions.len(), 5);
+        assert_eq!(restrictions[0].id, cast::NO_PRIORITY);
+        assert_eq!(restrictions[3].id, cast::NOT_A_LAND);
+        assert!(restrictions[3].unwaivable);
+        assert_eq!(
+            restrictions[3].condition,
+            !Cast::SPELL.is_a(cards::CardType::Land)
+        );
+        assert_eq!(restrictions[4].id, cast::SORCERY_TIMING);
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let datalog_rules = rules![
+            violates(Cast::ID, C, P, cast::NO_PRIORITY)
+                <- candidate(Cast::ID, C, P), !priority(P),
+                   !waived(Cast::ID, C, P, cast::NO_PRIORITY);
+            violates(Cast::ID, C, P, cast::NOT_IN_HAND)
+                <- candidate(Cast::ID, C, P), !in_zone(C, HAND, P),
+                   !waived(Cast::ID, C, P, cast::NOT_IN_HAND);
+            violates(Cast::ID, C, P, cast::NOT_OWNED)
+                <- candidate(Cast::ID, C, P), !owner(C, P),
+                   !waived(Cast::ID, C, P, cast::NOT_OWNED);
+            violates(Cast::ID, C, P, cast::NOT_A_LAND)
+                <- candidate(Cast::ID, C, P), card_type(C, LAND);
+            violates(Cast::ID, C, P, cast::SORCERY_TIMING)
+                <- candidate(Cast::ID, C, P), !card_type(C, INSTANT), !step(PRECOMBAT_MAIN),
+                   !step(POSTCOMBAT_MAIN), !waived(Cast::ID, C, P, cast::SORCERY_TIMING);
+            violates(Cast::ID, C, P, cast::SORCERY_TIMING)
+                <- candidate(Cast::ID, C, P), !card_type(C, INSTANT), !stack_empty(P),
+                   !waived(Cast::ID, C, P, cast::SORCERY_TIMING);
+            violates(Cast::ID, C, P, cast::SORCERY_TIMING)
+                <- candidate(Cast::ID, C, P), !card_type(C, INSTANT), !active(P),
+                   !waived(Cast::ID, C, P, cast::SORCERY_TIMING)
+        ];
+        assert_datalog!(r601_2a_cast(), datalog_rules);
+    }
+    #[test]
+    fn translated_cast_legal_sorcery_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([DIVINATION]), P2]);
+        let [divination] = game.player(p1).cards_in(HAND_ZONE).exactly::<1>(DIVINATION)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Cast {
+                spell: *divination,
+                caster: viewer,
+            };
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 7,
+                );
+            assert!(
+                verdicts.iter().filter(|(rel, _)| *rel == legality::DatalogLegality::VIOLATES).all(
+                    |(_, tuple)| {
+                        tuple[1] != Value::Entity(divination.to_bits())
+                            || tuple[2] != Value::Entity(p1.to_bits())
+                    }
+                ),
+                "a sorcery in hand on your own main phase with priority is castable: {verdicts:?}"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_cast_without_priority_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .turn(2, turns::Step::PrecombatMain)
+            .players([P1.hand([DIVINATION]), P2.hand([FOREST]).active()]);
+        let [divination] = game.player(p1).cards_in(HAND_ZONE).exactly::<1>(DIVINATION)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Cast {
+                spell: *divination,
+                caster: viewer,
+            };
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 7,
+                );
+            assert!(
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Cast::ID),
+                        Value::Entity(divination.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::cast::NO_PRIORITY.card),
+                    ]
+                )),
+                "casting without priority violates PRIORITY"
+            );
+        })
+        .unwrap();
+        let _ = p2;
+        Ok(())
+    }
+
+    #[test]
+    fn translated_cast_opponents_battlefield_card_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([P1, P2.battlefield([FOREST])]);
+        let [theirs] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Cast {
+                spell: *theirs,
+                caster: viewer,
+            };
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 7,
+                );
+            for id in [events::cast::NOT_IN_HAND.card, events::cast::NOT_OWNED.card] {
+                assert!(
+                    verdicts.contains(&(
+                        legality::DatalogLegality::VIOLATES,
+                        vec![
+                            Value::Sym(*events::Cast::ID),
+                            Value::Entity(theirs.to_bits()),
+                            Value::Entity(p1.to_bits()),
+                            Value::Sym(id),
+                        ]
+                    )),
+                    "an opponent's battlefield card is neither in hand nor owned ({id})"
+                );
+            }
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_cast_own_battlefield_card_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Cast {
+                spell: *bears,
+                caster: viewer,
+            };
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 7,
+                );
+            assert!(
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Cast::ID),
+                        Value::Entity(bears.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::cast::NOT_IN_HAND.card),
+                    ]
+                )),
+                "a creature on the battlefield is not in hand"
+            );
+            assert!(
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Cast::ID),
+                        Value::Entity(bears.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::cast::NOT_OWNED.card),
+                    ]
+                )),
+                "a creature its player owns passes OWNS"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_cast_land_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [forest] = game.player(p1).cards_in(HAND_ZONE).exactly::<1>(FOREST)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Cast {
+                spell: *forest,
+                caster: viewer,
+            };
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 7,
+                );
+            assert!(
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Cast::ID),
+                        Value::Entity(forest.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::cast::NOT_A_LAND.card),
+                    ]
+                )),
+                "a land cannot be cast as a spell"
+            );
+            assert!(
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Cast::ID),
+                        Value::Entity(forest.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
+                    ]
+                )),
+                "timing is about instants versus sorceries, not about lands"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_cast_sorcery_on_opponents_turn_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .turn(2, turns::Step::PrecombatMain)
+            .players([P1.hand([DIVINATION]), P2.hand([FOREST]).active()]);
+        let [divination] = game.player(p1).cards_in(HAND_ZONE).exactly::<1>(DIVINATION)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Cast {
+                spell: *divination,
+                caster: viewer,
+            };
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 7,
+                );
+            assert!(
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Cast::ID),
+                        Value::Entity(divination.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
+                    ]
+                )),
+                "a sorcery cannot be cast on an opponent's turn"
+            );
+        })
+        .unwrap();
+        let _ = p2;
+        Ok(())
+    }
+
+    #[test]
+    fn translated_cast_sorcery_during_combat_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::builder()
+            .turn(1, turns::Step::DeclareAttackers)
+            .players([P1.hand([DIVINATION]), P2]);
+        let [divination] = game.player(p1).cards_in(HAND_ZONE).exactly::<1>(DIVINATION)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Cast {
+                spell: *divination,
+                caster: viewer,
+            };
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 7,
+                );
+            assert!(
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Cast::ID),
+                        Value::Entity(divination.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
+                    ]
+                )),
+                "a sorcery cannot be cast during combat"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_cast_sorcery_with_a_non_empty_stack_matches_the_hand_written_rules() -> TestResult
+    {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LIGHTNING_BOLT, DIVINATION]).mana_pool(mana![R, 2, U]),
+            P2,
+        ]);
+        let [bolt] = game.player(p1).cards_in(HAND_ZONE).exactly::<1>(LIGHTNING_BOLT)?;
+        let [divination] = game.player(p1).cards_in(HAND_ZONE).exactly::<1>(DIVINATION)?;
+        game.play([p1.cast(bolt).targeting(p2)])?;
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Cast {
+                spell: *divination,
+                caster: viewer,
+            };
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 7,
+                );
+            assert!(
+                verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Cast::ID),
+                        Value::Entity(divination.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
+                    ]
+                )),
+                "a sorcery cannot be cast while the stack is not empty"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn translated_cast_instant_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]), P2]);
+        let [bolt] = game.player(p1).cards_in(HAND_ZONE).exactly::<1>(LIGHTNING_BOLT)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Cast {
+                spell: *bolt,
+                caster: viewer,
+            };
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 7,
+                );
+            assert!(
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Cast::ID),
+                        Value::Entity(bolt.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
+                    ]
+                )),
+                "an instant can be cast any time its caster has priority"
+            );
+        })
+        .unwrap();
+        let _ = p2;
+        Ok(())
+    }
+
+    #[test]
+    fn translated_cast_flash_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.hand([AMBUSH_VIPER]).mana_pool(mana![1, G]),
+                P2.hand([FOREST]).active(),
+            ]);
+        let [ambush_viper] = game.player(p1).cards_in(HAND_ZONE).exactly::<1>(AMBUSH_VIPER)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Cast {
+                spell: *ambush_viper,
+                caster: viewer,
+            };
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 7,
+                );
+            assert!(
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Cast::ID),
+                        Value::Entity(ambush_viper.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
+                    ]
+                )),
+                "flash waives TIMING on an opponent's turn"
+            );
+        })
+        .unwrap();
+        let _ = p2;
+        Ok(())
+    }
+
+    #[test]
+    fn translated_cast_leyline_matches_the_hand_written_rules() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([LEYLINE_OF_ANTICIPATION]).hand([DIVINATION]).mana_pool(mana![2, U]),
+                P2.hand([FOREST]).active(),
+            ]);
+        let [divination] = game.player(p1).cards_in(HAND_ZONE).exactly::<1>(DIVINATION)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Cast {
+                spell: *divination,
+                caster: viewer,
+            };
+            let verdicts =
+                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                    answers, &event, viewer, 7,
+                );
+            assert!(
+                !verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Cast::ID),
+                        Value::Entity(divination.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::cast::SORCERY_TIMING.card),
+                    ]
+                )),
+                "Leyline of Anticipation waives TIMING on an opponent's turn"
+            );
+        })
+        .unwrap();
+        let _ = p2;
+        Ok(())
+    }
 }

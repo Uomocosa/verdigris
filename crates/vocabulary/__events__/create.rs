@@ -35,7 +35,6 @@ mod tests {
         );
         assert_eq!(Create::ID, rules::EventId("111.1/create"));
         assert_eq!(Create::HOLDER, rules::ArgRef::Arg(Create::TOKEN));
-        assert_eq!(Create::restrictions(), Vec::new());
         assert_eq!(Create::args(), &[Create::TOKEN,]);
     }
 }

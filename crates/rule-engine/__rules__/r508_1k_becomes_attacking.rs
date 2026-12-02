@@ -17,6 +17,7 @@ pub fn r508_1k_becomes_attacking(
         commands.entity(declared.attacker).insert(cards::Attacking);
         did_declare.write(Did(events::Attack {
             attacker: declared.attacker,
+            player: declared.player,
         }));
     }
 }

@@ -1,3 +1,4 @@
+use crate::THIS;
 use crate::effects;
 use crate::events;
 use crate::keywords;
@@ -16,24 +17,30 @@ pub const ID: keywords::KeywordId = keywords::KeywordId("702.18/shroud");
 pub const CANT_BE_TARGETED: rules::RestrictionId = rules::RestrictionId::rule("702.18a/shroud");
 
 fn abilities() -> Vec<effects::Modification> {
-    vec![effects::Modification::Rule(rules::RuleChange {
-        target: rules::Target::event::<events::BecomeTarget>(),
-        change: rules::Change::Restrict {
-            holder: events::BecomeTarget::TARGET.into(),
-            restriction: CANT_BE_TARGETED.restriction(!rules::Condition::True),
-        },
-    })]
+    vec![
+        THIS.as_::<events::BecomeTarget>(events::BecomeTarget::TARGET)
+            .forbid(rules::always())
+            .citing(CANT_BE_TARGETED),
+    ]
 }
 
 #[cfg(test)]
 mod tests {
     use crate::effects;
     use crate::events;
+    use crate::events::BecomeTarget;
+    use crate::legality::prelude::*;
     use crate::rules;
+    use vocabulary::rules::traits::event::Event;
+
+    use super::CANT_BE_TARGETED;
+    use super::ID;
+
+    const SHROUD: &str = "702.18/shroud";
 
     #[test]
     fn test_usage() {
-        assert_eq!(super::r702_18a_r702_18b_shroud().id, super::ID);
+        assert_eq!(super::r702_18a_r702_18b_shroud().id, ID);
         assert_eq!(
             super::r702_18a_r702_18b_shroud().abilities(),
             super::abilities()
@@ -44,9 +51,19 @@ mod tests {
                 target: rules::Target::event::<events::BecomeTarget>(),
                 change: rules::Change::Restrict {
                     holder: events::BecomeTarget::TARGET.into(),
-                    restriction: super::CANT_BE_TARGETED.restriction(!rules::Condition::True),
+                    restriction: CANT_BE_TARGETED.restriction(!rules::Condition::True),
                 },
             })]
         );
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let datalog_rules = rules![
+            violates(BecomeTarget::ID, C, P, CANT_BE_TARGETED)
+                <- candidate(BecomeTarget::ID, C, P), has_keyword(C, SHROUD),
+                   !waived(BecomeTarget::ID, C, P, CANT_BE_TARGETED)
+        ];
+        assert_datalog!(keyword: ID, super::abilities(), datalog_rules);
     }
 }

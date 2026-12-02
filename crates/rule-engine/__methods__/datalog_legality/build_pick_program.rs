@@ -88,6 +88,7 @@ pub fn build_pick_program(
             |target| events::Sacrifice {
                 permanent: target,
                 cause: *cause,
+                player: pick.player,
             },
             &card,
             &holder,

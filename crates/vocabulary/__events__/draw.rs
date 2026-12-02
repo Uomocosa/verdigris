@@ -52,7 +52,6 @@ mod tests {
         );
         assert_eq!(Draw::ID, rules::EventId("121.1/draw"));
         assert_eq!(Draw::HOLDER, rules::ArgRef::Arg(Draw::PLAYER));
-        assert_eq!(Draw::restrictions(), Vec::new());
         assert_eq!(Draw::args(), &[Draw::PLAYER, Draw::AMOUNT, Draw::CAUSE,]);
     }
 }

@@ -66,7 +66,7 @@ mod tests {
             assert!(!untranslated_waiver(
                 answers,
                 &play,
-                events::play::FROM_HAND,
+                events::play::NOT_IN_HAND,
                 &rules::ArgRef::Arg(events::Play::CARD),
                 &rules::ArgRef::Arg(events::Play::PLAYER),
                 &testing::play_candidate(),
@@ -79,7 +79,7 @@ mod tests {
             assert!(untranslated_waiver(
                 answers,
                 &strike,
-                events::assign_combat_damage::ONLY_BLOCKERS,
+                events::assign_combat_damage::NOT_A_BLOCKER,
                 &rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE),
                 &rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE),
                 &testing::play_candidate(),

@@ -2,6 +2,7 @@ use crate::abilities;
 use crate::effects;
 use crate::effects::traits::gets::Gets;
 use crate::keywords;
+use crate::rules;
 use crate::rules::traits::dealt::Dealt;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -11,6 +12,11 @@ pub struct This;
 impl This {
     #[must_use]
     pub const fn dies(self) -> abilities::TriggerEvent { abilities::TriggerEvent::Dies }
+    #[must_use]
+    pub fn as_<E: rules::traits::event::Event>(self, holder: rules::ArgId) -> rules::EventRule {
+        rules::EventRule::new::<E>(holder)
+    }
+
     #[must_use]
     pub const fn attacks(self) -> abilities::TriggerEvent { abilities::TriggerEvent::Attacks }
     #[must_use]

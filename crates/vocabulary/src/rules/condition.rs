@@ -1,4 +1,11 @@
+use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
+use frogmyr::Atom;
+use frogmyr::EngineError;
+use frogmyr::Literal;
+use frogmyr::Scope;
+use frogmyr::Term;
+use frogmyr::traits::to_datalog::ToDatalog;
 
 use crate::cards;
 use crate::keywords;
@@ -78,10 +85,26 @@ impl std::ops::BitOr for Condition {
     }
 }
 
+impl ToDatalog for Condition {
+    type Output = Vec<Literal>;
+
+    #[atomic_delegate(Condition, ToDatalog)]
+    fn to_datalog(&self, scope: &mut Scope) -> Result<Self::Output, EngineError> {}
+}
+
 #[atomic_delegates]
 impl Condition {
     #[must_use]
     pub fn bind<E: rules::traits::event_args::EventArgs>(&self, event: &E) -> Self {}
+
+    pub fn to_datalog_as(
+        &self,
+        scope: &mut Scope,
+        subject: Term,
+    ) -> Result<Vec<Literal>, EngineError> {
+    }
+
+    pub fn to_datalog_holds(&self, scope: &mut Scope, subject: Term) -> Result<Atom, EngineError> {}
 }
 
 impl Condition {
@@ -93,6 +116,20 @@ impl Condition {
             rules::Subject::An(set) => Self::AnyPlayer(set, Box::new(self)),
         }
     }
+}
+
+#[atomic_delegates]
+impl Condition {
+    pub(crate) fn not_to_datalog(
+        &self,
+        scope: &mut Scope,
+        subject: Term,
+    ) -> Result<Vec<Literal>, EngineError> {
+    }
+
+    pub(crate) fn supported(&self, scope: &mut Scope, subject: Term) -> Option<Vec<Literal>> {}
+
+    pub(crate) fn unsupported(&self) -> Result<Vec<Literal>, EngineError> {}
 }
 
 #[cfg(test)]

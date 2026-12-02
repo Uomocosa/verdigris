@@ -47,7 +47,6 @@ mod tests {
             DrawFromEmptyLibrary::HOLDER,
             rules::ArgRef::Arg(DrawFromEmptyLibrary::PLAYER)
         );
-        assert_eq!(DrawFromEmptyLibrary::restrictions(), Vec::new());
         assert_eq!(
             DrawFromEmptyLibrary::args(),
             &[DrawFromEmptyLibrary::PLAYER]

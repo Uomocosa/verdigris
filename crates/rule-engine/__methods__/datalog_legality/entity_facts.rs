@@ -74,6 +74,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
         );
     }
     legality::DatalogLegality::controller_facts(answers, facts, entity);
+    legality::DatalogLegality::blocking_facts(answers, facts, entity);
     if let Ok(found) = answers.entities.get(entity) {
         if found.contains::<cards::OnBattlefield>() {
             for keyword in &answers.characteristics(entity).keywords {

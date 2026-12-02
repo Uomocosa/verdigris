@@ -5,7 +5,7 @@ pub const TEST_RESTLESS_WATCHER: Card = Card {
     definition: || {
         card! {
             cards::creature("Test Restless Watcher", cost![2, U], pt!(2, 2));
-            this().as_though(attack::UNTAPPED, Attack::ATTACKER),
+            this().as_though(attack::TAPPED, Attack::ATTACKER),
         }
     },
 };

@@ -1,0 +1,39 @@
+use crate::cards;
+use crate::datalog;
+use crate::turns;
+use crate::zones;
+
+pub const CANDIDATE: frogmyr::Rel = frogmyr::Rel("candidate");
+pub const VIOLATES: frogmyr::Rel = frogmyr::Rel("violates");
+pub const WAIVED: frogmyr::Rel = frogmyr::Rel("waived");
+pub const HAS: frogmyr::Rel = frogmyr::Rel("has");
+pub const HAS_KEYWORD: frogmyr::Rel = frogmyr::Rel("has_keyword");
+pub const CARD_VAR: &str = "C";
+pub const PLAYER_VAR: &str = "P";
+pub const HOLDS_PREFIX: &str = "holds_";
+
+pub const CARD_TYPE: frogmyr::Rel = frogmyr::Rel("card_type");
+pub const IN_ZONE: frogmyr::Rel = frogmyr::Rel("in_zone");
+pub const OWNER: frogmyr::Rel = frogmyr::Rel("owner");
+pub const BLOCKING: frogmyr::Rel = frogmyr::Rel("blocking");
+pub const PRIORITY: frogmyr::Rel = frogmyr::Rel("priority");
+pub const ACTIVE: frogmyr::Rel = frogmyr::Rel("active");
+pub const STEP: frogmyr::Rel = frogmyr::Rel("step");
+pub const MAIN_STEP: frogmyr::Rel = frogmyr::Rel("main_step");
+pub const STACK_EMPTY: frogmyr::Rel = frogmyr::Rel("stack_empty");
+pub const LAND_PLAY_AVAILABLE: frogmyr::Rel = frogmyr::Rel("land_play_available");
+pub const CONTROLLER: frogmyr::Rel = frogmyr::Rel("controller");
+pub const YOU_CONTROL: frogmyr::Rel = frogmyr::Rel("you_control");
+
+pub const CREATURE: &str = "creature";
+pub const ON_BATTLEFIELD: &str = "on_battlefield";
+pub const TAPPED: &str = "tapped";
+pub const SUMMONING_SICK: &str = "summoning_sick";
+pub const TOKEN: &str = "token";
+pub const ATTACKING: &str = "attacking";
+
+pub const LAND: &str = datalog::Symbols::card_type(cards::CardType::Land);
+pub const INSTANT: &str = datalog::Symbols::card_type(cards::CardType::Instant);
+pub const HAND: &str = datalog::Symbols::zone(zones::Zone::Hand);
+pub const PRECOMBAT_MAIN: &str = datalog::Symbols::step(turns::Step::PrecombatMain);
+pub const POSTCOMBAT_MAIN: &str = datalog::Symbols::step(turns::Step::PostcombatMain);

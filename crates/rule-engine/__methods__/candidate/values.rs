@@ -45,9 +45,17 @@ mod tests {
     }
 
     #[test]
-    fn single_argument_attack_has_no_triple() {
+    fn two_argument_attack_has_a_triple() {
         let attacker = Entity::from_raw_u32(1).unwrap();
-        let candidate = Candidate::from_event(&events::Attack { attacker }).unwrap();
-        assert_eq!(values(&candidate), None);
+        let player = players::PlayerId(Entity::from_raw_u32(2).unwrap());
+        let candidate = Candidate::from_event(&events::Attack { attacker, player }).unwrap();
+        assert_eq!(
+            values(&candidate),
+            Some((
+                Value::Sym(*events::Attack::ID),
+                Value::Entity(attacker.to_bits()),
+                Value::Entity(player.to_bits()),
+            ))
+        );
     }
 }

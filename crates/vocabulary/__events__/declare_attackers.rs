@@ -19,7 +19,6 @@ impl Event for DeclareAttackers {
 mod tests {
     use bevy::prelude::Entity;
 
-    use crate::events;
     use crate::rules;
     use crate::rules::traits::event::Event;
     use crate::rules::traits::event_args::EventArgs;
@@ -36,10 +35,6 @@ mod tests {
             DeclareAttackers::HOLDER,
             rules::ArgRef::Arg(DeclareAttackers::ATTACKERS)
         );
-        assert_eq!(
-            DeclareAttackers::restrictions(),
-            Vec::<rules::Restriction>::new()
-        );
         assert_eq!(DeclareAttackers::args(), &[DeclareAttackers::ATTACKERS,]);
         let attackers = vec![Entity::PLACEHOLDER];
         let event = DeclareAttackers {
@@ -48,11 +43,6 @@ mod tests {
         assert_eq!(
             event.arg(DeclareAttackers::ATTACKERS),
             Some(rules::ArgValue::Entities(attackers))
-        );
-        assert_eq!(
-            events::Attack::restrictions().len(),
-            4,
-            "per-creature legality lives on Attack",
         );
     }
 }

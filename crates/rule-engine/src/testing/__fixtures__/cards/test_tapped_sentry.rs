@@ -5,7 +5,7 @@ pub const TEST_TAPPED_SENTRY: Card = Card {
     definition: || {
         card! {
             cards::creature("Test Tapped Sentry", cost![1, W], pt!(1, 4));
-            this().as_though(declare_blocker::UNTAPPED, DeclareBlocker::BLOCKER),
+            this().as_though(declare_blocker::TAPPED, DeclareBlocker::BLOCKER),
         }
     },
 };

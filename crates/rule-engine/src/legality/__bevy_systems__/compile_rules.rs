@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use bevy::prelude::Commands;
 use bevy::prelude::Entity;
 use bevy::prelude::Query;
+use bevy::prelude::ResMut;
 use bevy::prelude::With;
 
 use crate::events;
@@ -13,6 +14,7 @@ pub fn compile_rules(
     answers: rules::Rules,
     singletons: Query<Entity, With<legality::Ruleset>>,
     mut commands: Commands,
+    mut failure: ResMut<legality::LegalityFailure>,
 ) {
     let Ok(singleton) = singletons.single() else {
         return;
@@ -33,22 +35,21 @@ pub fn compile_rules(
             continue;
         }
         seen.insert(id.to_bits());
-        staged.compile_source(
-            id,
+        for compiled in [
             legality::DatalogLegality::compile_card::<events::Play>(&answers, id),
-        );
-        staged.compile_source(
-            id,
             legality::DatalogLegality::compile_card::<events::Cast>(&answers, id),
-        );
-        staged.compile_source(
-            id,
             legality::DatalogLegality::compile_card::<events::Attack>(&answers, id),
-        );
-        staged.compile_source(
-            id,
             legality::DatalogLegality::compile_card::<events::DeclareBlocker>(&answers, id),
-        );
+        ] {
+            match compiled {
+                Ok(compiled) => staged.compile_source(id, compiled),
+                Err(error) => {
+                    if !failure.contains(&error) {
+                        failure.push(error);
+                    }
+                }
+            }
+        }
     }
     let stored: Vec<u64> = staged.cards.keys().copied().collect();
     for key in stored {

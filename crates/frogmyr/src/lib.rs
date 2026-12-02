@@ -7,7 +7,11 @@ pub(crate) mod compiled_rule;
 mod constants;
 mod facts;
 mod program;
+mod scope;
 pub(crate) mod wired_rule;
+
+#[path = "__traits__/mod.rs"]
+pub mod traits;
 
 pub use basic::atom::Atom;
 pub use basic::cmp_op::CmpOp;
@@ -25,6 +29,7 @@ pub use facts::Facts;
 pub use frogmyr_macros::relations;
 pub use frogmyr_macros::rules;
 pub use program::Program;
+pub use scope::Scope;
 pub(crate) use wired_rule::WiredRule;
 
 #[path = "../__methods__/mod.rs"]

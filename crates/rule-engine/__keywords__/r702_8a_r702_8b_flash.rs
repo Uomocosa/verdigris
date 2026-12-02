@@ -16,7 +16,7 @@ pub const ID: keywords::KeywordId = keywords::KeywordId("702.8/flash");
 
 fn abilities() -> Vec<effects::Modification> {
     vec![effects::Modification::Rule(rules::RuleChange {
-        target: rules::Target::Restriction(events::cast::TIMING),
+        target: rules::Target::Restriction(events::cast::SORCERY_TIMING),
         change: rules::Change::AsThough {
             holder: events::Cast::SPELL.into(),
         },
@@ -39,7 +39,7 @@ mod tests {
         assert_eq!(
             super::abilities(),
             vec![effects::Modification::Rule(rules::RuleChange {
-                target: rules::Target::Restriction(events::cast::TIMING),
+                target: rules::Target::Restriction(events::cast::SORCERY_TIMING),
                 change: rules::Change::AsThough {
                     holder: events::Cast::SPELL.into(),
                 },

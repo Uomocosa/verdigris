@@ -40,12 +40,13 @@ mod tests {
     }
 
     #[test]
-    fn attacker_round_trips_without_a_viewer() {
+    fn attacker_round_trips_with_its_player() {
         let attacker = Entity::from_raw_u32(1).unwrap();
-        let candidate = Candidate::from_event(&events::Attack { attacker }).unwrap();
+        let player = players::PlayerId(Entity::from_raw_u32(2).unwrap());
+        let candidate = Candidate::from_event(&events::Attack { attacker, player }).unwrap();
         assert_eq!(
             into_event::<events::Attack>(&candidate),
-            Some(events::Attack { attacker })
+            Some(events::Attack { attacker, player })
         );
     }
 }

@@ -46,7 +46,6 @@ mod tests {
         );
         assert_eq!(Tap::ID, rules::EventId("701.26a/tap"));
         assert_eq!(Tap::HOLDER, rules::ArgRef::Arg(Tap::PERMANENT));
-        assert_eq!(Tap::restrictions(), Vec::new());
         assert_eq!(Tap::args(), &[Tap::PERMANENT, Tap::CAUSE,]);
     }
 }

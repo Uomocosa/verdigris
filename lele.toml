@@ -138,38 +138,6 @@ reason = "test-only: #[test] fns return Result<(), testing::TestError> so lookup
 # LELECORE014 · Every `#[atomic_delegates]` shell has a body at `__methods__/<type>/<method>.rs` with…
 [lele.rules.lint.methods_layout]
 
-[[lele.rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/assign_combat_damage"
-reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
-
-[[lele.rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/attack"
-reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
-
-[[lele.rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/cast"
-reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
-
-[[lele.rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/deal_damage"
-reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
-
-[[lele.rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/declare_blocker"
-reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
-
-[[lele.rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/opening_hand_action"
-reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
-
-[[lele.rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/play"
-reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/."
-
-[[lele.rules.lint.methods_layout.exempt]]
-path = "crates/vocabulary/__methods__/mod.rs"
-reason = "Events live in __events__/ (crate-root core folder like __rules__/); the rule assumes src/. The index keeps the eight event body dirs above so the event shells resolve; --sync-methods would drop them."
-
 # LELECORE015 · No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and under a…
 [lele.rules.lint.no_comments]
 
