@@ -40,6 +40,14 @@ pub const ASSIGNS_AGAIN: terms::DefinitionId = terms::DefinitionId("510.4/assign
 
 pub const RESOLUTION_CAUSE: terms::EventId = terms::EventId("608.2/resolve");
 
+pub const ARTIFACT: terms::CardType = terms::CardType::Artifact;
+pub const CREATURE: terms::CardType = terms::CardType::Creature;
+pub const ENCHANTMENT: terms::CardType = terms::CardType::Enchantment;
+pub const INSTANT: terms::CardType = terms::CardType::Instant;
+pub const LAND: terms::CardType = terms::CardType::Land;
+pub const PLANESWALKER: terms::CardType = terms::CardType::Planeswalker;
+pub const SORCERY: terms::CardType = terms::CardType::Sorcery;
+
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");

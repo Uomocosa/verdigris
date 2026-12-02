@@ -24,6 +24,10 @@ impl You {
         terms::TriggerEvent::GainLife(logic::Players::You)
     }
     #[must_use]
+    pub fn cast(self, spell: logic::Filter) -> terms::TriggerEvent {
+        (spell & card_text::controlled_by(self)).cast()
+    }
+    #[must_use]
     pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
 }
 
@@ -54,6 +58,7 @@ mod tests {
 
     use crate::card_text;
 
+    use crate::CREATURE;
     use crate::POISON;
     use crate::YOU;
 
@@ -72,6 +77,14 @@ mod tests {
         assert_eq!(You.gain_life(1).kind, terms::EffectKind::GainLife(1));
         assert_eq!(You.lose_life(2).kind, terms::EffectKind::LoseLife(2));
         assert_eq!(You.mill(5).kind, terms::EffectKind::Mill(5));
+        assert_eq!(
+            You.cast(card_text::spell() & !card_text::card_type(CREATURE)),
+            terms::TriggerEvent::CastSpell(
+                card_text::spell()
+                    & !card_text::card_type(terms::CardType::Creature)
+                    & card_text::controlled_by(logic::Players::You)
+            )
+        );
         assert_eq!(
             You.gains_life(),
             crate::terms::TriggerEvent::GainLife(logic::Players::You)

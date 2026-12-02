@@ -188,3 +188,11 @@
 
 ### Touched outside the home area
 - `crates/vocabulary/**` (shared); `crates/rule-engine/src/rules/rule_registry.rs`, `__methods__/rule_registry/keyword_restriction_ids.rs` (one match arm each).
+
+## 2026-12-02 — YOU.cast(filter) and card type constants
+
+### Agreed with the user
+- Prowess reads `YOU.cast(spell() & !card_type(CREATURE))` (not `!creature()`, which per CR 109.2 means a creature permanent and would match creature spells).
+
+### Changed
+- `feat(vocabulary): YOU.cast(filter) and card type constants` — `You::cast(Filter) -> TriggerEvent` (= `(filter & controlled_by(YOU)).cast()`, CR 601.2a: the caster controls the spell); crate constants `ARTIFACT, CREATURE, ENCHANTMENT, INSTANT, LAND, PLANESWALKER, SORCERY` (`terms::CardType`). Extended `you.rs::test_usage`.
