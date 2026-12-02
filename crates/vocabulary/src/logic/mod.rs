@@ -31,6 +31,7 @@ pub mod land_type;
 pub mod lands_played_this_turn;
 pub mod limit;
 pub mod mana_type;
+pub mod permission;
 pub mod phase;
 pub mod players;
 pub mod restriction_filter;
@@ -77,6 +78,9 @@ pub use land_type::LandType;
 pub use lands_played_this_turn::LandsPlayedThisTurn;
 pub use limit::Limit;
 pub use mana_type::ManaType;
+pub use permission::{
+    AssignedDamageAmount, CountsAsDefinition, IgnoresRestriction, MayPastRestriction, MayPermission,
+};
 pub use phase::Phase;
 pub use players::Players;
 pub use restriction_filter::RestrictionFilter;

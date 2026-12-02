@@ -1,4 +1,5 @@
-use crate::events;
+use crate::THIS;
+use crate::card_text;
 use crate::keywords;
 use crate::logic;
 use crate::terms;
@@ -19,10 +20,5 @@ pub fn r702_17b_reach() -> logic::Keyword {
 pub const ID: terms::KeywordId = terms::KeywordId("702.17/reach");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![terms::Modification::Rule(terms::RuleChange {
-        target: terms::Target::Restriction(keywords::flying::BLOCKERS),
-        change: terms::Change::AsThough {
-            holder: events::DeclareBlocker::BLOCKER.into(),
-        },
-    })]
+    vec![THIS.ignores(keywords::flying::BLOCKERS).when(&card_text::block())]
 }

@@ -70,3 +70,39 @@ reported in `.local-run/orchestrator/2026-12-02-keyword-option-a/report-j1.md`.
 - Lint moved `CantCreatureRestriction` into `cant_restriction.rs` (LELE048) and put two method
   bodies in `__methods__/cant_restriction/` (LELECORE009); keyword files must import the `card_text`
   domain and qualify `card_text::attack()` etc. (LELE016).
+
+## 2026-12-02
+
+### Agreed with the user
+
+Job J2 of the keyword-syntax Option A plan: add rules-wording builders for `ignores` / `may` /
+`counts_as` / `joins` so the seven permission keywords read like the CR and produce byte-for-byte
+the same `terms::Modification` values (Datalog unchanged). Full details in
+`.local-run/orchestrator/2026-12-02-keyword-option-a/report-j2.md`.
+
+### Changed
+
+- `feat(vocabulary): rules-wording builders for permission keywords` — haste, reach, flash,
+  trample, deathtouch, first strike and double strike now use the new wording; the old hand-built
+  `Modification` literals remain as equality asserts in `logic/permission.rs::test_usage`.
+- New API: `This::{ignores, counts_as, may, joins}`; `card_text::{casting, assign_combat_damage,
+  assigning_combat_damage}`; `logic::{IgnoresRestriction, CountsAsDefinition, MayPermission,
+  MayPastRestriction, AssignedDamageAmount}`. J1's `card_text::attack()` / `block()` are reused as
+  the haste / reach verbs; `casting()` replaces `cast()` to avoid `logic::Filter::cast` and
+  `card_text::cast_by`.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/**` and `crates/vocabulary/__methods__/**` only — the shared crate, as
+  directed by the job leash. No `lele.toml`, config, hook or justfile change.
+
+### Heads-up for other branches
+
+- Additive API only; all restriction/definition constants and the Datalog translation are unchanged.
+- `ignores(...).when(&verb)` and `may(&verb)` borrow J1's `CantRestriction` verb: clippy's
+  `needless_pass_by_value` forbids taking it by value, so call sites carry an `&`.
+- clippy's `too_many_lines` moved the eight equality asserts out of J1's `event_rule.rs` test into
+  `logic/permission.rs::test_usage`; J3 should put its own oracle asserts in the builder file, not
+  in the already-long J1 test.
+- `This::joins` / `This::may` are `#[atomic_delegates]` shells with bodies in
+  `__methods__/this/{joins,may}.rs`; `just sync-methods` regenerated the index.

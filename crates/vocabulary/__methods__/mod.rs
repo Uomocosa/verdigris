@@ -18,6 +18,7 @@ pub mod power_toughness;
 pub mod restriction_id;
 pub mod statement;
 pub mod subject;
+pub mod this;
 pub mod trigger_event;
 pub mod would;
 pub mod you;

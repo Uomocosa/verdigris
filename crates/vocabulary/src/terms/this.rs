@@ -1,3 +1,5 @@
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::card_text;
 use crate::logic;
 use crate::logic::dealt::Dealt;
@@ -46,6 +48,10 @@ impl This {
     pub fn gain(self, kw: logic::Keyword) -> logic::Effect { card_text::gain(kw).to(self) }
     #[must_use]
     pub const fn cant_be(self, restriction: logic::CantRestriction) -> logic::CantRestriction { self.cant(restriction) }
+    #[must_use]
+    pub const fn ignores(self, restriction: logic::RestrictionId) -> logic::IgnoresRestriction { logic::IgnoresRestriction { restriction } }
+    #[must_use]
+    pub const fn counts_as(self, definition: terms::DefinitionId) -> logic::CountsAsDefinition { logic::CountsAsDefinition { definition } }
 }
 
 impl This {
@@ -54,4 +60,12 @@ impl This {
         let _ = self;
         restriction
     }
+}
+
+#[atomic_delegates]
+impl This {
+    #[must_use]
+    pub fn joins(self, definition: terms::DefinitionId) -> terms::Modification {}
+    #[must_use]
+    pub const fn may(self, verb: &logic::CantRestriction) -> logic::MayPermission {}
 }
