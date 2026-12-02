@@ -627,3 +627,31 @@
 - LELE045–048 are on with no folder settings (0 findings), matching verdigris-ui 2f4c516.
 - Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1380 passed, 9 skipped) green;
   no test over 60 s (slowest 7.818 s, `compile_card::test_usage`).
+
+## 2026-12-02
+
+### Linter header refresh after 4790a66 (one commit)
+
+### Agreed with the user
+
+- Fleet lint-review job: linter commit 4790a66 dropped the `inherit_all` config key and shortened
+  the lele.toml header. Apply exactly the fix printed by `--check`, nothing else; the request is
+  recorded in the commit's `Lele-Config-Request:` trailer.
+
+### Changed
+
+- (this commit) — root `lele.toml`: replaced the old six-line header with the three-line text
+  printed verbatim by `lele-lint --check`. No `inherit_all` line existed in this repo, so none
+  was deleted; no level, reason, exemption, table or code change.
+
+### Touched outside the home area
+
+- Root `lele.toml` and this branch-notes file only. No crate file, public path or signature changed.
+
+### Heads-up for other branches
+
+- Each of the seven `just lint` recipe lines was run on its own, exactly as written: the
+  `--check` line first (failed on the stale header, passed after the fix), then the six crate
+  lines — all exit 0.
+- Gate: `just ci 2>&1` green — `cargo build --workspace --all-targets --all-features` finished,
+  `prek run --all-files` passed `just fmt`, `just clippy` and `just lint`.
