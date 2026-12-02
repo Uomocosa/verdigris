@@ -1,0 +1,142 @@
+use crate::card_text;
+use crate::creature;
+use crate::logic;
+use crate::terms;
+
+/// The objects an effect applies to and how many to choose.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Target {
+    pub count: u32,
+    pub filter: logic::Filter,
+}
+
+impl From<terms::This> for Target {
+    fn from(_: terms::This) -> Self {
+        Self {
+            count: 1,
+            filter: creature() & logic::Filter::source(),
+        }
+    }
+}
+
+#[rustfmt::skip]
+impl Target {
+    #[must_use]
+    pub fn draw(self, count: u32) -> logic::Effect { self.do_(card_text::draw(count)) }
+    #[must_use]
+    pub fn discard(self, count: u32) -> logic::Effect { self.do_(card_text::discard(count)) }
+    #[must_use]
+    pub fn sacrifice(self, count: u32) -> logic::Effect { self.do_(card_text::sacrifice(count)) }
+    #[must_use]
+    pub fn gain_life(self, life: u32) -> logic::Effect { self.do_(card_text::gain_life(life)) }
+    #[must_use]
+    pub fn lose_life(self, life: u32) -> logic::Effect { self.do_(card_text::lose_life(life)) }
+    #[must_use]
+    pub fn mill(self, count: u32) -> logic::Effect { self.do_(card_text::mill(count)) }
+    #[must_use]
+    pub fn win_the_game(self) -> logic::Effect { self.do_(card_text::win_the_game()) }
+    #[must_use]
+    pub fn takes_an_extra_turn(self) -> logic::Effect { self.do_(card_text::takes_an_extra_turn()) }
+    #[must_use]
+    pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
+    #[must_use]
+    pub fn gain(self, kw: logic::Keyword) -> logic::Effect { self.do_(card_text::gain(kw)) }
+    #[must_use]
+    pub fn become_color(self, color: terms::Color) -> logic::Effect {
+        self.do_(card_text::become_color(color))
+    }
+}
+
+impl Target {
+    #[must_use]
+    pub fn do_(self, effect: logic::Effect) -> logic::Effect {
+        if effect.target.is_some() {
+            effect
+        } else {
+            logic::Effect {
+                target: Some(self),
+                ..effect
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::PLAYER;
+    use crate::logic;
+    use crate::terms;
+
+    use crate::card_text;
+
+    use crate::POISON;
+    use crate::creature;
+
+    use super::Target;
+
+    #[test]
+    fn test_usage() {
+        let target = card_text::target(1, PLAYER);
+        let effect = target.clone().discard(2);
+        assert_eq!(effect.kind, terms::EffectKind::Discard(2));
+        assert_eq!(effect.target, Some(target));
+        let sacrificed = card_text::target(1, PLAYER).sacrifice(1);
+        assert_eq!(sacrificed.kind, terms::EffectKind::Sacrifice(1));
+        assert_eq!(sacrificed.target, Some(card_text::target(1, PLAYER)));
+        assert_eq!(effect.affected, None);
+        let drawn = card_text::target(1, PLAYER).draw(3);
+        assert_eq!(drawn.kind, terms::EffectKind::Draw(3));
+        assert_eq!(drawn.target, Some(card_text::target(1, PLAYER)));
+        let gained = card_text::target(1, PLAYER).gain_life(1);
+        assert_eq!(gained.kind, terms::EffectKind::GainLife(1));
+        let lost = card_text::target(1, PLAYER).lose_life(3);
+        assert_eq!(lost.kind, terms::EffectKind::LoseLife(3));
+        let milled = card_text::target(1, PLAYER).mill(5);
+        assert_eq!(milled.kind, terms::EffectKind::Mill(5));
+        let won = card_text::target(1, PLAYER).win_the_game();
+        assert_eq!(won.kind, terms::EffectKind::WinTheGame);
+        let extra = card_text::target(1, PLAYER).takes_an_extra_turn();
+        assert_eq!(extra.kind, terms::EffectKind::ExtraTurn);
+        assert_eq!(extra.target, Some(card_text::target(1, PLAYER)));
+        let pumped = card_text::target(1, creature()).get(terms::PowerToughness {
+            power: 3,
+            toughness: 3,
+        });
+        assert_eq!(
+            pumped.kind,
+            terms::EffectKind::ModifyPowerToughness {
+                power: 3,
+                toughness: 3
+            }
+        );
+        let grown = card_text::target(1, creature()).get(3 * POISON);
+        assert_eq!(grown.kind, terms::EffectKind::Poison(3 * POISON));
+        let granted = card_text::target(1, creature()).gain(logic::Keyword::from_plain(
+            terms::KeywordId("test/hexproof"),
+            |_| Vec::new(),
+        ));
+        assert_eq!(
+            granted.target,
+            Some(Target {
+                count: 1,
+                filter: creature(),
+            })
+        );
+        let recoloured = card_text::target(1, creature()).become_color(terms::Color::Blue);
+        assert_eq!(
+            recoloured.kind,
+            terms::EffectKind::BecomeColor(vec![terms::Color::Blue])
+        );
+        assert_eq!(
+            recoloured.target,
+            Some(Target {
+                count: 1,
+                filter: creature(),
+            })
+        );
+        let chained = card_text::draw(3) & card_text::lose_life(3);
+        let done = card_text::target(1, PLAYER).do_(chained);
+        assert_eq!(done.target, Some(card_text::target(1, PLAYER)));
+        assert_eq!(done.follow_ups[0], Some(terms::EffectKind::LoseLife(3)));
+    }
+}

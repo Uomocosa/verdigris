@@ -1,4 +1,4 @@
-use vocabulary::effects;
+use vocabulary::logic;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::cut_err;
@@ -6,7 +6,7 @@ use winnow::token::literal;
 
 use crate::grammar;
 
-pub fn gain_life_phrase(input: &mut &str) -> ModalResult<effects::Effect> {
+pub fn gain_life_phrase(input: &mut &str) -> ModalResult<logic::Effect> {
     literal("you gain ").parse_next(input)?;
     let life = cut_err(grammar::spell_line::SpellLine::number).parse_next(input)?;
     cut_err(literal(" life.")).parse_next(input)?;

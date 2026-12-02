@@ -1,20 +1,21 @@
-use crate::abilities;
-use crate::cards;
-use crate::effects;
+use crate::logic;
 
 pub fn spell(
-    mut definition: cards::CardDefinition,
-    effect: effects::Effect,
-) -> cards::CardDefinition {
-    definition.text.push(abilities::Ability::Spell(effect));
+    mut definition: logic::CardDefinition,
+    effect: logic::Effect,
+) -> logic::CardDefinition {
+    definition.text.push(logic::Ability::Spell(effect));
     definition
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::card_text::cards;
+    use crate::logic;
+
+    use crate::card_text;
+
     use crate::creature;
-    use crate::effects;
 
     use super::spell;
 
@@ -22,16 +23,19 @@ mod tests {
     fn test_usage() {
         let definition = cards::instant(
             "Murder",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 black: 2,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
         );
-        let spell = spell(definition, effects::destroy(effects::target(1, creature())));
+        let spell = spell(
+            definition,
+            card_text::destroy(card_text::target(1, creature())),
+        );
         assert_eq!(
             spell.spell_ability(),
-            Some(&effects::destroy(effects::target(1, creature())))
+            Some(&card_text::destroy(card_text::target(1, creature())))
         );
     }
 }

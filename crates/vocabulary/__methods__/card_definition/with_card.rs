@@ -1,22 +1,18 @@
+use crate::logic;
+use crate::terms;
 use std::collections::HashSet;
 
-use crate::abilities;
-use crate::cards;
-use crate::effects;
-use crate::rules;
-
-pub fn with_card(definition: cards::CardDefinition, module: &'static str) -> cards::CardDefinition {
+pub fn with_card(definition: logic::CardDefinition, module: &'static str) -> logic::CardDefinition {
     let card = module.rsplit("::").next().map_or(module, |card| card);
     let mut definition = definition;
-    let stamped_text: Vec<abilities::Ability> =
+    let stamped_text: Vec<logic::Ability> =
         definition.text.drain(..).map(|ability| ability.with_card(card)).collect();
     definition.text = stamped_text;
     let mut stamped = HashSet::new();
     for ability in &definition.text {
-        if let abilities::Ability::Static(abilities::StaticAbility::Continuous(continuous)) =
-            ability
-            && let effects::Modification::Rule(rules::RuleChange {
-                change: rules::Change::Restrict { restriction, .. },
+        if let logic::Ability::Static(terms::StaticAbility::Continuous(continuous)) = ability
+            && let terms::Modification::Rule(terms::RuleChange {
+                change: terms::Change::Restrict { restriction, .. },
                 ..
             }) = &continuous.modification
             && restriction.id.card == card
@@ -34,14 +30,16 @@ pub fn with_card(definition: cards::CardDefinition, module: &'static str) -> car
 
 #[cfg(test)]
 mod tests {
-    use crate::abilities;
-    use crate::cards;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::terms;
+
+    use crate::card_text::cards;
+
+    use crate::card_text;
+
     use crate::creature;
-    use crate::effects;
     use crate::events;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-    use crate::statics;
 
     use super::with_card;
 
@@ -50,30 +48,30 @@ mod tests {
         let definition = with_card(
             cards::creature(
                 "Test",
-                cards::Cost {
+                logic::Cost {
                     generic: 2,
-                    ..cards::Cost::default()
+                    ..logic::Cost::default()
                 },
-                cards::PowerToughness {
+                terms::PowerToughness {
                     power: 1,
                     toughness: 1,
                 },
             )
             .abilities([
-                abilities::Ability::from(
-                    statics::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
+                logic::Ability::from(
+                    card_text::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
                 ),
-                abilities::Ability::from(
-                    statics::all(creature())
-                        .restriction::<events::Draw>(events::Draw::PLAYER, rules::Condition::True),
+                logic::Ability::from(
+                    card_text::all(creature())
+                        .restriction::<events::Draw>(events::Draw::PLAYER, logic::Condition::True),
                 ),
             ]),
             "some::test_module",
         );
         let mut stamped = definition.continuous_abilities().filter_map(|continuous| {
             match &continuous.modification {
-                effects::Modification::Rule(rules::RuleChange {
-                    change: rules::Change::Restrict { restriction, .. },
+                terms::Modification::Rule(terms::RuleChange {
+                    change: terms::Change::Restrict { restriction, .. },
                     ..
                 }) => Some(restriction.id),
                 _ => None,
@@ -81,7 +79,7 @@ mod tests {
         });
         assert_eq!(
             stamped.next(),
-            Some(rules::RestrictionId {
+            Some(logic::RestrictionId {
                 card: "test_module",
                 kind: "cant",
                 event: events::Draw::ID,
@@ -89,7 +87,7 @@ mod tests {
         );
         assert_eq!(
             stamped.next(),
-            Some(rules::RestrictionId {
+            Some(logic::RestrictionId {
                 card: "test_module",
                 kind: "restriction",
                 event: events::Draw::ID,

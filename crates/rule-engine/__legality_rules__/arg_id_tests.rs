@@ -1,0 +1,59 @@
+#[cfg(test)]
+mod tests {
+    use vocabulary::card_text;
+    use vocabulary::logic;
+    use vocabulary::terms;
+    use vocabulary::terms::ArgId;
+
+    #[test]
+    fn test_usage() {
+        let id = ArgId("spell_or_ability");
+        assert_eq!(id.controller(), terms::ArgRef::ControllerOf(id));
+        assert_eq!(id.owner(), terms::ArgRef::OwnerOf(id));
+        assert_eq!(
+            id.has(terms::KeywordId("702.9/flying")),
+            card_text::has_keyword(terms::KeywordId("702.9/flying")).of(id)
+        );
+        assert_eq!(id.exile(), terms::EventTemplate::Exile { what: id.into() });
+        assert_eq!(
+            id.is::<terms::Creature>(),
+            card_text::has::<terms::Creature>().of(id)
+        );
+        assert_eq!(
+            id.is_amount(terms::Value(2).or_more()),
+            logic::Condition::ArgAmount(id, logic::Comparison::OrMore(2)),
+        );
+    }
+
+    #[test]
+    fn builders_name_the_condition_on_the_argument() {
+        let card = ArgId("card");
+        let player = ArgId("player");
+        assert_eq!(
+            card.is_a(terms::CardType::Land),
+            card_text::card_type(terms::CardType::Land).of(card)
+        );
+        assert_eq!(
+            card.is_in(terms::Zone::Hand, player),
+            card_text::in_zone(terms::Zone::Hand, player).of(card)
+        );
+        assert_eq!(
+            card.is_owned_by(player),
+            card_text::points_to::<terms::Owner>(player).of(card)
+        );
+        assert_eq!(
+            card.is_controlled_by(player),
+            card_text::points_to::<terms::Controller>(player).of(card)
+        );
+        assert_eq!(
+            card.points_to::<logic::Blocking>(player),
+            card_text::points_to::<logic::Blocking>(player).of(card)
+        );
+        assert_eq!(player.has_priority(), card_text::has_priority(player));
+        assert_eq!(player.is_active(), card_text::active_player(player));
+        assert_eq!(
+            player.can_play_a_land(),
+            card_text::land_play_available(player)
+        );
+    }
+}

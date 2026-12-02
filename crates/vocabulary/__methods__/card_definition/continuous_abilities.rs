@@ -1,11 +1,11 @@
-use crate::abilities;
-use crate::cards;
+use crate::logic;
+use crate::terms;
 
 pub fn continuous_abilities(
-    definition: &cards::CardDefinition,
-) -> impl Iterator<Item = &abilities::Continuous> {
+    definition: &logic::CardDefinition,
+) -> impl Iterator<Item = &terms::Continuous> {
     definition.text.iter().filter_map(|ability| match ability {
-        abilities::Ability::Static(abilities::StaticAbility::Continuous(continuous)) => {
+        logic::Ability::Static(terms::StaticAbility::Continuous(continuous)) => {
             Some(continuous.as_ref())
         }
         _ => None,
@@ -14,32 +14,34 @@ pub fn continuous_abilities(
 
 #[cfg(test)]
 mod tests {
-    use crate::abilities;
-    use crate::cards;
+    use crate::card_text::cards;
+    use crate::logic;
+    use crate::terms;
+
+    use crate::card_text;
+
     use crate::creature;
-    use crate::keywords;
-    use crate::statics;
 
     use super::continuous_abilities;
 
     #[test]
     fn test_usage() {
         let vigilant =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), Vec::new);
-        let continuous = statics::all(creature()).gain(vigilant);
+            logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
+        let continuous = card_text::all(creature()).gain(vigilant);
         let definition = cards::creature(
             "Grizzly Bears",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 2,
                 toughness: 2,
             },
         )
-        .abilities([abilities::Ability::from(continuous.clone())]);
+        .abilities([logic::Ability::from(continuous.clone())]);
         assert_eq!(
             continuous_abilities(&definition).cloned().collect::<Vec<_>>(),
             [continuous]

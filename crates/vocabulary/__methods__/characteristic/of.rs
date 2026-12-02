@@ -1,10 +1,10 @@
-use crate::rules;
+use crate::terms;
 
 pub fn of(
-    characteristic: rules::Characteristic,
-    who: impl Into<rules::Subject>,
-) -> rules::CharacteristicOf {
-    rules::CharacteristicOf {
+    characteristic: terms::Characteristic,
+    who: impl Into<terms::Subject>,
+) -> terms::CharacteristicOf {
+    terms::CharacteristicOf {
         characteristic,
         subject: who.into(),
     }
@@ -12,17 +12,18 @@ pub fn of(
 
 #[cfg(test)]
 mod tests {
+    use crate::terms;
+
     use crate::THIS;
-    use crate::rules;
 
     use super::of;
 
     #[test]
     fn test_usage() {
         assert_eq!(
-            of(rules::Characteristic::Power, THIS),
-            rules::CharacteristicOf {
-                characteristic: rules::Characteristic::Power,
+            of(terms::Characteristic::Power, THIS),
+            terms::CharacteristicOf {
+                characteristic: terms::Characteristic::Power,
                 subject: THIS.into(),
             }
         );

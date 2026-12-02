@@ -1,4 +1,4 @@
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::legality;
 use crate::rules;
@@ -25,7 +25,7 @@ mod tests {
     use crate::legality;
     use crate::players;
     use crate::rules;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::from_event;
 

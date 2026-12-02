@@ -8,9 +8,9 @@ use crate::rules;
 #[cfg(any(test, feature = "testing"))]
 use crate::testing;
 use crate::{ASSIGNS_AGAIN, FIRST_COMBAT_DAMAGE_STEP};
-use vocabulary::rules::traits::event::Event;
-use vocabulary::rules::traits::hook_event::HookEvent;
-use vocabulary::rules::traits::value_rule::ValueRule;
+use vocabulary::logic::event::Event;
+use vocabulary::logic::hook_event::HookEvent;
+use vocabulary::logic::value_rule::ValueRule;
 
 pub fn engine() -> rules::RuleRegistry {
     let mut events = HashSet::<rules::EventId>::new();
@@ -116,8 +116,8 @@ pub fn engine() -> rules::RuleRegistry {
 mod tests {
     use crate::events;
     use crate::rules;
-    use vocabulary::rules::traits::event::Event;
-    use vocabulary::rules::traits::value_rule::ValueRule;
+    use vocabulary::logic::event::Event;
+    use vocabulary::logic::value_rule::ValueRule;
 
     use super::engine;
 

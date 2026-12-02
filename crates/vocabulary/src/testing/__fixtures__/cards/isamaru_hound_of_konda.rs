@@ -1,12 +1,8 @@
-use crate::cards;
-use crate::cost;
-use crate::pt;
-use crate::testing;
-
+use crate::prelude::*;
 pub const ISAMARU_HOUND_OF_KONDA: testing::ReferenceCard = testing::ReferenceCard {
     name: "Isamaru, Hound of Konda",
     definition: || {
         cards::creature("Isamaru, Hound of Konda", cost![W], pt!(2, 2))
-            .supertype(cards::Supertype::Legendary)
+            .supertype(terms::Supertype::Legendary)
     },
 };

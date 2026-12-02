@@ -1,27 +1,26 @@
-pub use vocabulary::rules::An;
-pub use vocabulary::rules::ReplacedAttempt;
-pub use vocabulary::rules::ReplacementInstance;
-pub use vocabulary::rules::RuleChange;
-pub use vocabulary::rules::{
-    Amount, ArgKind, Change, EventId, Legality, ResultId, RuleId, Why, may,
-};
-pub use vocabulary::rules::{Definition, Restriction};
-pub use vocabulary::rules::{
+pub use vocabulary::card_text::conditions::{
     a, active_player, always, an, card_type, cards_in_hand, cards_in_library, cast_by, color,
     controlled_by, count, counters, damage, each, enchanted, exactly, greater_than, happened, has,
     has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
     never, owned_by, points_to, power, spell, stack_empty, step_is, subtype, supertype, toughness,
 };
+pub use vocabulary::card_text::may;
+pub use vocabulary::terms::An;
+pub use vocabulary::terms::ReplacedAttempt;
+pub use vocabulary::terms::ReplacementInstance;
+pub use vocabulary::terms::RuleChange;
+pub use vocabulary::terms::{Amount, ArgKind, Change, EventId, Legality, ResultId, RuleId, Why};
+pub use vocabulary::terms::{Definition, Restriction};
 
-pub use vocabulary::rules::Value;
+pub use vocabulary::terms::Value;
 
-pub use vocabulary::rules::ArgId;
+pub use vocabulary::terms::ArgId;
 
-pub use vocabulary::rules::Comparison;
+pub use vocabulary::logic::Comparison;
 
-pub use vocabulary::rules::{ArgRef, YOU};
+pub use vocabulary::terms::arg_ref::{ArgRef, YOU};
 
-pub use vocabulary::rules::ArgValue;
+pub use vocabulary::logic::ArgValue;
 
 #[path = "__traits__/mod.rs"]
 pub mod traits;
@@ -35,69 +34,69 @@ pub use any_event::AnyEvent;
 mod pending_replacement;
 pub use pending_replacement::PendingReplacement;
 
-pub use vocabulary::rules::EventTemplate;
+pub use vocabulary::terms::EventTemplate;
 
 mod hook_queue;
 pub use hook_queue::HookQueue;
 
-pub use vocabulary::rules::Hooked;
+pub use vocabulary::logic::Hooked;
 
-pub use vocabulary::rules::Statement;
+pub use vocabulary::terms::Statement;
 
-pub use vocabulary::rules::{DefinitionId, LETHAL_DAMAGE};
+pub use vocabulary::terms::{DefinitionId, LETHAL_DAMAGE};
 
-pub use vocabulary::rules::RestrictionId;
+pub use vocabulary::logic::RestrictionId;
 
-pub use vocabulary::rules::LandPlays;
-pub use vocabulary::rules::land_plays;
-pub use vocabulary::rules::{BlocksPerCreature, DrawsPerTurn};
+pub use vocabulary::terms::LandPlays;
+pub use vocabulary::terms::land_plays;
+pub use vocabulary::terms::{BlocksPerCreature, DrawsPerTurn};
 
-pub use vocabulary::rules::Limit;
-pub use vocabulary::rules::limit;
+pub use vocabulary::logic::Limit;
+pub use vocabulary::logic::limit;
 
-pub use vocabulary::rules::MaximumHandSize;
-pub use vocabulary::rules::maximum_hand_size;
+pub use vocabulary::terms::MaximumHandSize;
+pub use vocabulary::terms::maximum_hand_size;
 
-pub use vocabulary::rules::ComponentRef;
+pub use vocabulary::logic::ComponentRef;
 
-pub use vocabulary::rules::Condition;
+pub use vocabulary::logic::Condition;
 
-pub use vocabulary::rules::Count;
+pub use vocabulary::terms::Count;
 
-pub use vocabulary::rules::Damage;
+pub use vocabulary::terms::rule_damage::Damage;
 
-pub use vocabulary::rules::{COMBAT_DAMAGE, DAMAGE, DamageFilter};
+pub use vocabulary::terms::{COMBAT_DAMAGE, DAMAGE, DamageFilter};
 
-pub use vocabulary::rules::Characteristic;
+pub use vocabulary::terms::Characteristic;
 
-pub use vocabulary::rules::CharacteristicOf;
+pub use vocabulary::terms::CharacteristicOf;
 
 mod rules;
 pub use rules::Rules;
 
-pub use vocabulary::rules::Each;
+pub use vocabulary::logic::Each;
 
-pub use vocabulary::rules::You;
+pub use vocabulary::logic::You;
 
-pub use vocabulary::rules::PlayerQuantity;
+pub use vocabulary::terms::PlayerQuantity;
 
-pub use vocabulary::rules::Players;
+pub use vocabulary::logic::Players;
 
-pub use vocabulary::rules::PlayerQuantityOf;
+pub use vocabulary::terms::PlayerQuantityOf;
 
-pub use vocabulary::rules::Subject;
+pub use vocabulary::terms::Subject;
 
-pub use vocabulary::rules::This;
+pub use vocabulary::terms::This;
 
 mod rule_registry;
 pub use rule_registry::RuleRegistry;
 
-pub use vocabulary::rules::Target;
+pub use vocabulary::terms::Target;
 
-pub use vocabulary::rules::Then;
+pub use vocabulary::terms::Then;
 
-pub use vocabulary::rules::EventPattern;
+pub use vocabulary::logic::EventPattern;
 
-pub use vocabulary::rules::Happened;
+pub use vocabulary::terms::Happened;
 
-pub use vocabulary::rules::Window;
+pub use vocabulary::terms::Window;

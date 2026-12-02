@@ -1,7 +1,6 @@
-use crate::cards;
 use crate::datalog;
-use crate::turns;
-use crate::zones;
+use crate::logic;
+use crate::terms;
 
 pub const CANDIDATE: frogmyr::Rel = frogmyr::Rel("candidate");
 pub const VIOLATES: frogmyr::Rel = frogmyr::Rel("violates");
@@ -32,8 +31,8 @@ pub const SUMMONING_SICK: &str = "summoning_sick";
 pub const TOKEN: &str = "token";
 pub const ATTACKING: &str = "attacking";
 
-pub const LAND: &str = datalog::Symbols::card_type(cards::CardType::Land);
-pub const INSTANT: &str = datalog::Symbols::card_type(cards::CardType::Instant);
-pub const HAND: &str = datalog::Symbols::zone(zones::Zone::Hand);
-pub const PRECOMBAT_MAIN: &str = datalog::Symbols::step(turns::Step::PrecombatMain);
-pub const POSTCOMBAT_MAIN: &str = datalog::Symbols::step(turns::Step::PostcombatMain);
+pub const LAND: &str = datalog::Symbols::card_type(terms::CardType::Land);
+pub const INSTANT: &str = datalog::Symbols::card_type(terms::CardType::Instant);
+pub const HAND: &str = datalog::Symbols::zone(terms::Zone::Hand);
+pub const PRECOMBAT_MAIN: &str = datalog::Symbols::step(logic::Step::PrecombatMain);
+pub const POSTCOMBAT_MAIN: &str = datalog::Symbols::step(logic::Step::PostcombatMain);

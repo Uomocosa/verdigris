@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 
 use crate::events;
 use crate::legality;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct Ruleset {
@@ -76,7 +76,7 @@ mod tests {
     use crate::events;
     use crate::legality;
     use crate::legality::Ruleset;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() {

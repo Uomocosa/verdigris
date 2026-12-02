@@ -1,7 +1,5 @@
-use crate::cards;
-use crate::testing;
-
+use crate::prelude::*;
 pub const TUNDRA: testing::ReferenceCard = testing::ReferenceCard {
     name: "Tundra",
-    definition: || cards::land("Tundra", [cards::LandType::Plains, cards::LandType::Island]),
+    definition: || cards::land("Tundra", [logic::LandType::Plains, logic::LandType::Island]),
 };

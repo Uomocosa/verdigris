@@ -2,7 +2,7 @@ use crate::players;
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct RestrictedRule {
@@ -25,7 +25,7 @@ impl RestrictedRule {
 }
 
 #[rustfmt::skip]
-impl vocabulary::rules::traits::event_args::EventArgs for RestrictedRule {
+impl vocabulary::logic::event_args::EventArgs for RestrictedRule {
     fn arg(&self, id: rules::ArgId) -> Option<rules::ArgValue> { self.lookup_arg(id) }
     fn args() -> &'static [rules::ArgId] { &[Self::ATTACKER, Self::PLAYER] }
     fn kinds() -> &'static [rules::ArgKind] { &[rules::ArgKind::Entity, rules::ArgKind::Player] }
@@ -53,8 +53,8 @@ mod tests {
     use crate::legality;
     use crate::rules;
     use crate::testing;
-    use vocabulary::rules::traits::event::Event;
-    use vocabulary::rules::traits::event_args::EventArgs;
+    use vocabulary::logic::event::Event;
+    use vocabulary::logic::event_args::EventArgs;
 
     use super::RestrictedRule;
 

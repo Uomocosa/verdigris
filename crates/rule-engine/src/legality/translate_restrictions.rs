@@ -29,7 +29,7 @@ pub fn translate_restrictions(
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use crate::events;
     use crate::rules;

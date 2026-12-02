@@ -1,3 +1,7 @@
+use crate::datalog;
+use crate::logic;
+use crate::terms;
+
 use frogmyr::Atom;
 use frogmyr::EngineError;
 use frogmyr::Literal;
@@ -6,31 +10,28 @@ use frogmyr::Scope;
 use frogmyr::Term;
 use frogmyr::Value;
 
-use crate::datalog;
-use crate::rules;
-
 const MAX_DISJUNCTS: usize = 16;
 
 pub fn to_datalog(
-    statement: &rules::Statement<rules::RestrictionId>,
+    statement: &terms::Statement<logic::RestrictionId>,
     scope: &mut Scope,
 ) -> Result<Vec<Rule>, EngineError> {
-    fn recursion(condition: &rules::Condition) -> Option<Vec<Vec<rules::Condition>>> {
+    fn recursion(condition: &logic::Condition) -> Option<Vec<Vec<logic::Condition>>> {
         let condition = match condition {
-            rules::Condition::Not(inner) => match inner.as_ref() {
-                rules::Condition::Not(nested) => return recursion(nested),
-                rules::Condition::All(children) => {
-                    rules::Condition::Any(children.iter().map(|child| !child.clone()).collect())
+            logic::Condition::Not(inner) => match inner.as_ref() {
+                logic::Condition::Not(nested) => return recursion(nested),
+                logic::Condition::All(children) => {
+                    logic::Condition::Any(children.iter().map(|child| !child.clone()).collect())
                 }
-                rules::Condition::Any(children) => {
-                    rules::Condition::All(children.iter().map(|child| !child.clone()).collect())
+                logic::Condition::Any(children) => {
+                    logic::Condition::All(children.iter().map(|child| !child.clone()).collect())
                 }
                 atom => return Some(vec![vec![!atom.clone()]]),
             },
             other => other.clone(),
         };
         match &condition {
-            rules::Condition::Any(children) => {
+            logic::Condition::Any(children) => {
                 let mut disjuncts = Vec::new();
                 for child in children {
                     disjuncts.extend(recursion(child)?);
@@ -40,7 +41,7 @@ pub fn to_datalog(
                 }
                 Some(disjuncts)
             }
-            rules::Condition::All(children) => {
+            logic::Condition::All(children) => {
                 let mut combinations = vec![Vec::new()];
                 for child in children {
                     let child_disjuncts = recursion(child)?;
@@ -109,6 +110,17 @@ pub fn to_datalog(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::datalog::constants::CANDIDATE;
+    use crate::datalog::constants::VIOLATES;
+    use crate::datalog::constants::WAIVED;
+    use crate::events;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::terms;
+
+    use super::to_datalog;
+
     use frogmyr::Atom;
     use frogmyr::CmpOp;
     use frogmyr::Literal;
@@ -118,20 +130,10 @@ mod tests {
     use frogmyr::Term;
     use frogmyr::Value;
 
-    use crate::cards;
-    use crate::datalog::constants::CANDIDATE;
-    use crate::datalog::constants::VIOLATES;
-    use crate::datalog::constants::WAIVED;
-    use crate::events;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-
-    use super::to_datalog;
-
     #[test]
     fn test_usage() {
-        let restriction = rules::RestrictionId::rule("120.8/zero-damage")
-            .restriction(!rules::ArgId("amount").is_amount(rules::exactly(0)));
+        let restriction = logic::RestrictionId::rule("120.8/zero-damage")
+            .restriction(!terms::ArgId("amount").is_amount(card_text::exactly(0)));
         let mut scope = Scope::new("120.3/deal-damage");
         let event = Term::Val(Value::Sym("120.3/deal-damage"));
         let card = Term::Val(Value::Sym("120.8/zero-damage"));
@@ -159,9 +161,11 @@ mod tests {
 
     #[test]
     fn sorcery_timing_is_three_disjuncts() {
-        let condition = !events::Cast::SPELL.is_a(cards::CardType::Instant)
-            & !(rules::main_phase() & rules::stack_empty() & events::Cast::CASTER.is_active());
-        let restriction = rules::forbid(condition).citing(events::cast::SORCERY_TIMING);
+        let condition = !events::Cast::SPELL.is_a(terms::CardType::Instant)
+            & !(card_text::main_phase()
+                & card_text::stack_empty()
+                & events::Cast::CASTER.is_active());
+        let restriction = card_text::forbid(condition).citing(events::cast::SORCERY_TIMING);
         let mut scope = Scope::new(*events::Cast::ID);
         scope.bind(*events::Cast::SPELL, Term::Var("C"));
         scope.bind(*events::Cast::CASTER, Term::Var("P"));
@@ -223,8 +227,8 @@ mod tests {
 
     #[test]
     fn unwaivable_restrictions_have_no_waiver_literal() {
-        let restriction = rules::RestrictionId::rule("305.3/not-own-turn")
-            .restriction(!rules::card_type(cards::CardType::Land))
+        let restriction = logic::RestrictionId::rule("305.3/not-own-turn")
+            .restriction(!card_text::card_type(terms::CardType::Land))
             .unwaivable();
         let mut scope = Scope::new("305.1/play");
         let rules = to_datalog(&restriction, &mut scope).unwrap();

@@ -1,7 +1,7 @@
-use crate::keywords;
+use crate::logic;
 
 pub fn debug_fmt(
-    keyword: &keywords::Keyword,
+    keyword: &logic::Keyword,
     formatter: &mut std::fmt::Formatter<'_>,
 ) -> std::fmt::Result {
     formatter

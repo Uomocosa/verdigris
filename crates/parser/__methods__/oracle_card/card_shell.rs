@@ -1,34 +1,41 @@
-use vocabulary::cards;
+use vocabulary::ANGEL;
+use vocabulary::AURA;
+use vocabulary::HUMAN;
+use vocabulary::MONK;
+use vocabulary::WIZARD;
+use vocabulary::card_text::cards;
+use vocabulary::logic;
+use vocabulary::terms;
 
 use crate::ParseError;
 use crate::scryfall;
 
-const KNOWN_SUBTYPES: &[(&str, cards::SubtypeId)] = &[
-    ("Angel", cards::ANGEL),
-    ("Aura", cards::AURA),
-    ("Human", cards::HUMAN),
-    ("Monk", cards::MONK),
-    ("Wizard", cards::WIZARD),
+const KNOWN_SUBTYPES: &[(&str, terms::SubtypeId)] = &[
+    ("Angel", ANGEL),
+    ("Aura", AURA),
+    ("Human", HUMAN),
+    ("Monk", MONK),
+    ("Wizard", WIZARD),
 ];
 
-const LAND_WORDS: &[(&str, cards::LandType)] = &[
-    ("Plains", cards::LandType::Plains),
-    ("Island", cards::LandType::Island),
-    ("Swamp", cards::LandType::Swamp),
-    ("Mountain", cards::LandType::Mountain),
-    ("Forest", cards::LandType::Forest),
+const LAND_WORDS: &[(&str, logic::LandType)] = &[
+    ("Plains", logic::LandType::Plains),
+    ("Island", logic::LandType::Island),
+    ("Swamp", logic::LandType::Swamp),
+    ("Mountain", logic::LandType::Mountain),
+    ("Forest", logic::LandType::Forest),
 ];
 
 pub fn card_shell(
     card: &scryfall::OracleCard,
-    cost: cards::Cost,
-) -> Result<cards::CardDefinition, ParseError> {
+    cost: logic::Cost,
+) -> Result<logic::CardDefinition, ParseError> {
     let header = |field: &'static str, text: String| ParseError::Header {
         card: card.name.clone(),
         field,
         text,
     };
-    let power_toughness = || -> Result<cards::PowerToughness, ParseError> {
+    let power_toughness = || -> Result<terms::PowerToughness, ParseError> {
         let power = card
             .power
             .as_deref()
@@ -41,7 +48,7 @@ pub fn card_shell(
             .unwrap_or("")
             .parse::<i32>()
             .map_err(|_| header("toughness", card.toughness.clone().unwrap_or_default()))?;
-        Ok(cards::PowerToughness { power, toughness })
+        Ok(terms::PowerToughness { power, toughness })
     };
     let (before_dash, after_dash) = match card.type_line.split_once('—') {
         Some((before, after)) => (before, Some(after)),
@@ -51,18 +58,18 @@ pub fn card_shell(
     let mut types = Vec::new();
     for word in before_dash.split_whitespace() {
         match word {
-            "Basic" => supertypes.push(cards::Supertype::Basic),
-            "Legendary" => supertypes.push(cards::Supertype::Legendary),
-            "Snow" => supertypes.push(cards::Supertype::Snow),
-            "World" => supertypes.push(cards::Supertype::World),
-            "Ongoing" => supertypes.push(cards::Supertype::Ongoing),
-            "Creature" => types.push(cards::CardType::Creature),
-            "Instant" => types.push(cards::CardType::Instant),
-            "Sorcery" => types.push(cards::CardType::Sorcery),
-            "Land" => types.push(cards::CardType::Land),
-            "Artifact" => types.push(cards::CardType::Artifact),
-            "Enchantment" => types.push(cards::CardType::Enchantment),
-            "Planeswalker" => types.push(cards::CardType::Planeswalker),
+            "Basic" => supertypes.push(terms::Supertype::Basic),
+            "Legendary" => supertypes.push(terms::Supertype::Legendary),
+            "Snow" => supertypes.push(terms::Supertype::Snow),
+            "World" => supertypes.push(terms::Supertype::World),
+            "Ongoing" => supertypes.push(terms::Supertype::Ongoing),
+            "Creature" => types.push(terms::CardType::Creature),
+            "Instant" => types.push(terms::CardType::Instant),
+            "Sorcery" => types.push(terms::CardType::Sorcery),
+            "Land" => types.push(terms::CardType::Land),
+            "Artifact" => types.push(terms::CardType::Artifact),
+            "Enchantment" => types.push(terms::CardType::Enchantment),
+            "Planeswalker" => types.push(terms::CardType::Planeswalker),
             _ => return Err(header("type_line", card.type_line.clone())),
         }
     }
@@ -81,20 +88,20 @@ pub fn card_shell(
             }
         }
     }
-    let mut definition = if types == [cards::CardType::Creature] {
+    let mut definition = if types == [terms::CardType::Creature] {
         cards::creature(card.name.clone(), cost, power_toughness()?)
-    } else if types == [cards::CardType::Artifact, cards::CardType::Creature] {
+    } else if types == [terms::CardType::Artifact, terms::CardType::Creature] {
         cards::artifact_creature(card.name.clone(), cost, power_toughness()?)
-    } else if types == [cards::CardType::Instant] {
+    } else if types == [terms::CardType::Instant] {
         cards::instant(card.name.clone(), cost)
-    } else if types == [cards::CardType::Sorcery] {
+    } else if types == [terms::CardType::Sorcery] {
         cards::sorcery(card.name.clone(), cost)
-    } else if types == [cards::CardType::Land] {
+    } else if types == [terms::CardType::Land] {
         cards::land(card.name.clone(), land_types)
-    } else if types == [cards::CardType::Artifact] {
-        cards::CardDefinition::from_artifact(card.name.clone(), cost)
-    } else if types == [cards::CardType::Enchantment] {
-        cards::CardDefinition::from_enchantment(card.name.clone(), cost)
+    } else if types == [terms::CardType::Artifact] {
+        logic::CardDefinition::from_artifact(card.name.clone(), cost)
+    } else if types == [terms::CardType::Enchantment] {
+        logic::CardDefinition::from_enchantment(card.name.clone(), cost)
     } else {
         return Err(header("type_line", card.type_line.clone()));
     };
@@ -109,10 +116,9 @@ pub fn card_shell(
 
 #[cfg(test)]
 mod tests {
+    use crate::scryfall;
     use vocabulary::cost;
     use vocabulary::testing;
-
-    use crate::scryfall;
 
     use super::card_shell;
 

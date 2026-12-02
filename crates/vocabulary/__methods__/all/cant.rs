@@ -1,26 +1,21 @@
-use crate::abilities;
-use crate::effects;
-use crate::rules;
-use crate::rules::traits::event::Event;
-use crate::statics;
+use crate::logic;
+use crate::logic::event::Event;
+use crate::terms;
 
-pub fn cant<E: Event>(
-    all: &statics::All,
-    holder: impl Into<rules::ArgRef>,
-) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn cant<E: Event>(all: &terms::All, holder: impl Into<terms::ArgRef>) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: effects::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<E>(),
-            change: rules::Change::Restrict {
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<E>(),
+            change: terms::Change::Restrict {
                 holder: holder.into(),
-                restriction: rules::RestrictionId {
-                    card: rules::RestrictionId::UNSET,
+                restriction: logic::RestrictionId {
+                    card: logic::RestrictionId::UNSET,
                     kind: "cant",
                     event: E::ID,
                 }
-                .restriction(!rules::Condition::True),
+                .restriction(!logic::Condition::True),
             },
         }),
     }
@@ -28,34 +23,36 @@ pub fn cant<E: Event>(
 
 #[cfg(test)]
 mod tests {
-    use crate::effects;
+    use crate::PLAYER;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::terms;
+
+    use crate::card_text;
+
     use crate::events;
-    use crate::rules;
-    use crate::rules::PLAYER;
-    use crate::rules::traits::event::Event;
-    use crate::statics;
 
     use super::cant;
 
     #[test]
     fn test_usage() {
-        let ability = cant::<events::Draw>(&statics::all(PLAYER), events::Draw::PLAYER);
+        let ability = cant::<events::Draw>(&card_text::all(PLAYER), events::Draw::PLAYER);
         assert_eq!(
             ability.filter,
-            effects::Filter::player() & effects::Filter::controlled_by(PLAYER)
+            logic::Filter::player() & logic::Filter::controlled_by(PLAYER)
         );
         assert_eq!(
             ability.modification,
-            effects::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::Draw>(),
-                change: rules::Change::Restrict {
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::Draw>(),
+                change: terms::Change::Restrict {
                     holder: events::Draw::PLAYER.into(),
-                    restriction: rules::RestrictionId {
-                        card: rules::RestrictionId::UNSET,
+                    restriction: logic::RestrictionId {
+                        card: logic::RestrictionId::UNSET,
                         kind: "cant",
                         event: events::Draw::ID,
                     }
-                    .restriction(!rules::Condition::True),
+                    .restriction(!logic::Condition::True),
                 },
             })
         );

@@ -1,11 +1,11 @@
-use vocabulary::effects;
+use vocabulary::logic;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::alt;
 
 use crate::grammar;
 
-pub fn this_effect(input: &mut &str) -> ModalResult<effects::Effect> {
+pub fn this_effect(input: &mut &str) -> ModalResult<logic::Effect> {
     alt((
         grammar::ability_line::AbilityLine::it_gets,
         grammar::ability_line::AbilityLine::draw_phrase,
@@ -16,9 +16,11 @@ pub fn this_effect(input: &mut &str) -> ModalResult<effects::Effect> {
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::terms;
+
+    use vocabulary::card_text;
+
     use vocabulary::THIS;
-    use vocabulary::cards;
-    use vocabulary::effects;
 
     use super::this_effect;
 
@@ -28,13 +30,13 @@ mod tests {
         let parsed = this_effect(&mut input).expect("it gets parses");
         assert_eq!(
             parsed,
-            THIS.get(cards::PowerToughness {
+            THIS.get(terms::PowerToughness {
                 power: 2,
                 toughness: 0
             })
         );
         let mut input = "draw a card.";
         let parsed = this_effect(&mut input).expect("draw parses");
-        assert_eq!(parsed, effects::draw(1));
+        assert_eq!(parsed, card_text::draw(1));
     }
 }

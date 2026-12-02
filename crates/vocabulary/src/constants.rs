@@ -1,41 +1,55 @@
-use crate::counters;
-use crate::rules;
-use crate::turns;
-use crate::zones;
+use crate::logic;
+use crate::terms;
 
-pub const YOU: rules::You = rules::You;
-pub const OPPONENT: rules::Players = rules::Players::Opponents;
+pub const YOU: logic::You = logic::You;
+pub const OPPONENT: logic::Players = logic::Players::Opponents;
+pub const PLAYER: logic::Players = logic::Players::All;
 
-pub const HAND: zones::Zone = zones::Zone::Hand;
-pub const BATTLEFIELD: zones::Zone = zones::Zone::Battlefield;
-pub const GRAVEYARD: zones::Zone = zones::Zone::Graveyard;
-pub const LIBRARY: zones::Zone = zones::Zone::Library;
-pub const EXILE: zones::Zone = zones::Zone::Exile;
-pub const STACK: zones::SharedZone = zones::SharedZone::Stack;
+pub const HAND: terms::Zone = terms::Zone::Hand;
+pub const BATTLEFIELD: terms::Zone = terms::Zone::Battlefield;
+pub const GRAVEYARD: terms::Zone = terms::Zone::Graveyard;
+pub const LIBRARY: terms::Zone = terms::Zone::Library;
+pub const EXILE: terms::Zone = terms::Zone::Exile;
+pub const STACK: terms::SharedZone = terms::SharedZone::Stack;
 
-pub const UNTAP: turns::Step = turns::Step::Untap;
-pub const UPKEEP: turns::Step = turns::Step::Upkeep;
-pub const DRAW: turns::Step = turns::Step::Draw;
-pub const MAIN_1: turns::Step = turns::Step::PrecombatMain;
-pub const BEGINNING_OF_COMBAT: turns::Step = turns::Step::BeginningOfCombat;
-pub const DECLARE_ATTACKERS: turns::Step = turns::Step::DeclareAttackers;
-pub const DECLARE_BLOCKERS: turns::Step = turns::Step::DeclareBlockers;
-pub const COMBAT_DAMAGE: turns::Step = turns::Step::CombatDamage;
-pub const END_OF_COMBAT: turns::Step = turns::Step::EndOfCombat;
-pub const MAIN_2: turns::Step = turns::Step::PostcombatMain;
-pub const END: turns::Step = turns::Step::End;
-pub const CLEANUP: turns::Step = turns::Step::Cleanup;
+pub const UNTAP: logic::Step = logic::Step::Untap;
+pub const UPKEEP: logic::Step = logic::Step::Upkeep;
+pub const DRAW: logic::Step = logic::Step::Draw;
+pub const MAIN_1: logic::Step = logic::Step::PrecombatMain;
+pub const BEGINNING_OF_COMBAT: logic::Step = logic::Step::BeginningOfCombat;
+pub const DECLARE_ATTACKERS: logic::Step = logic::Step::DeclareAttackers;
+pub const DECLARE_BLOCKERS: logic::Step = logic::Step::DeclareBlockers;
+pub const COMBAT_DAMAGE: logic::Step = logic::Step::CombatDamage;
+pub const END_OF_COMBAT: logic::Step = logic::Step::EndOfCombat;
+pub const MAIN_2: logic::Step = logic::Step::PostcombatMain;
+pub const END: logic::Step = logic::Step::End;
+pub const CLEANUP: logic::Step = logic::Step::Cleanup;
 
 /// The source of “it” in printed text such as “it gets +2/+0”: the ability's own source.
-pub const THIS: rules::This = rules::This;
+pub const THIS: terms::This = terms::This;
 
-pub const LOSES_LIFE: rules::ResultId = rules::ResultId("120.3a/loses-life");
+pub const LOSES_LIFE: terms::ResultId = terms::ResultId("120.3a/loses-life");
+pub const DAMAGE_MARKED: terms::ResultId = terms::ResultId("120.3e/damage-marked");
 
-pub const PLUS_ONE_PLUS_ONE: counters::CounterId = counters::CounterId("122.1a/plus-one-plus-one");
-pub const MINUS_ONE_MINUS_ONE: counters::CounterId =
-    counters::CounterId("122.1a/minus-one-minus-one");
+pub const PLUS_ONE_PLUS_ONE: terms::CounterId = terms::CounterId("122.1a/plus-one-plus-one");
+pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus-one-minus-one");
+pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
 
-pub const FIRST_COMBAT_DAMAGE_STEP: rules::DefinitionId = rules::DefinitionId("510.4/first-step");
-pub const ASSIGNS_AGAIN: rules::DefinitionId = rules::DefinitionId("510.4/assigns-again");
+pub const FIRST_COMBAT_DAMAGE_STEP: terms::DefinitionId = terms::DefinitionId("510.4/first-step");
+pub const ASSIGNS_AGAIN: terms::DefinitionId = terms::DefinitionId("510.4/assigns-again");
 
-pub const RESOLUTION_CAUSE: rules::EventId = rules::EventId("608.2/resolve");
+pub const RESOLUTION_CAUSE: terms::EventId = terms::EventId("608.2/resolve");
+
+pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
+pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
+pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
+pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
+pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
+pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
+pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
+pub const MOUNTAIN: terms::SubtypeId = terms::SubtypeId("205.3i/mountain");
+pub const PLAINS: terms::SubtypeId = terms::SubtypeId("205.3i/plains");
+pub const SOLDIER: terms::SubtypeId = terms::SubtypeId("205.3m/soldier");
+pub const SPIRIT: terms::SubtypeId = terms::SubtypeId("205.3m/spirit");
+pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
+pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");

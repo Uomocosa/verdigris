@@ -1,11 +1,10 @@
-use std::path::Path;
+use std::path::PathBuf;
 
 use lele_lint::EntryKind;
 use lele_lint::Project;
 use lele_lint::RuleViolation;
 use lele_lint::config;
 
-use crate::constants;
 use crate::rules;
 use crate::verdigris_linter::VerdigrisLinter;
 
@@ -13,7 +12,8 @@ pub fn rule_check(
     _self: &rules::rule_doc_text::RuleDocText,
     project: &Project,
 ) -> Vec<RuleViolation> {
-    let lele_path = project.config_base().join(config::CONFIG_FILENAME);
+    let dir = rules::verdigris_config::VerdigrisConfig::config_dir_for(&project.config_base());
+    let lele_path = dir.join(config::CONFIG_FILENAME);
     let loaded = match rules::comprehensive_rules::ComprehensiveRules::try_from(lele_path.as_path())
     {
         Ok(loaded) => loaded,
@@ -25,20 +25,47 @@ pub fn rule_check(
             )]);
         }
     };
+    let verdigris = match VerdigrisLinter::load_verdigris_config(
+        project,
+        rules::rule_doc_text::RuleDocText::CODE,
+    ) {
+        Ok(verdigris) => verdigris,
+        Err(violations) => return violations,
+    };
+    let rules_dir = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir);
+    let keywords_dir = VerdigrisLinter::configured_dir(project, &verdigris.keywords_dir);
+    let quoted_dirs: Vec<PathBuf> = verdigris
+        .quoted_dirs
+        .iter()
+        .filter_map(|dir| VerdigrisLinter::configured_dir(project, dir))
+        .collect();
     let mut violations = Vec::new();
     let keyword_files = VerdigrisLinter::keyword_files(project);
     for entry in project.entries.iter().chain(keyword_files.iter()) {
         if entry.kind != EntryKind::File {
             continue;
         }
-        if entry.relative_path.parent().is_none_or(|parent| {
-            parent != Path::new(constants::RULES_ROOT)
-                && parent != Path::new(constants::KEYWORDS_ROOT)
-        }) {
+        let parent = entry.relative_path.parent();
+        let is_quoted = quoted_dirs.iter().any(|dir| parent == Some(dir.as_path()));
+        if rules_dir.as_deref().is_none_or(|dir| parent != Some(dir))
+            && keywords_dir.as_deref().is_none_or(|dir| parent != Some(dir))
+            && !is_quoted
+        {
             continue;
         }
         let is_source = entry.relative_path.extension().is_some_and(|extension| extension == "rs");
         if !is_source {
+            continue;
+        }
+        if is_quoted {
+            let Some(file) = project.parsed_files.get(&entry.relative_path) else {
+                continue;
+            };
+            violations.extend(rules::rule_doc_text::RuleDocText::quoted_file_violations(
+                &loaded.texts,
+                file,
+                &entry.absolute_path,
+            ));
             continue;
         }
         let Some(stem) = entry.relative_path.file_stem().and_then(|stem| stem.to_str()) else {
@@ -50,7 +77,7 @@ pub fn rule_check(
         let Ok(parsed) = rules::rule_file_stem::RuleFileStem::try_from(stem) else {
             continue;
         };
-        let is_keywords = entry.relative_path.parent() == Some(Path::new(constants::KEYWORDS_ROOT));
+        let is_keywords = keywords_dir.as_deref().is_some_and(|dir| parent == Some(dir));
         let doc = if is_keywords {
             let Ok(content) = std::fs::read_to_string(&entry.absolute_path) else {
                 continue;
@@ -99,7 +126,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -130,7 +157,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -176,7 +203,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -207,7 +234,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -235,7 +262,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -264,7 +291,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(
@@ -288,11 +315,106 @@ mod tests {
     }
 
     #[test]
+    fn vocabulary_doc_with_wrong_cr_quote_is_a_violation() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"terms\"]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("rules.txt"),
+            "122.1. A counter is a marker placed on an object or player.\n",
+        )
+        .unwrap();
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            ..Project::default()
+        };
+        project.entries.push(Entry {
+            relative_path: PathBuf::from("terms/counter.rs"),
+            absolute_path: dir.path().join("terms/counter.rs"),
+            kind: EntryKind::File,
+        });
+        project.parsed_files.insert(
+            PathBuf::from("terms/counter.rs"),
+            syn::parse_str("/// 122.1.\n///\n/// A counter is a token.\npub struct Counter;\n")
+                .unwrap(),
+        );
+        let violations = rule_check(&rules::rule_doc_text::RuleDocText, &project);
+        assert_eq!(violations.len(), 1);
+        assert_eq!(violations[0].code, "VRDG003");
+    }
+
+    #[test]
+    fn vocabulary_doc_with_a_matching_cr_quote_is_clean() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"logic\"]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("rules.txt"),
+            "122.1. A counter is a marker placed on an object or player.\n",
+        )
+        .unwrap();
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            ..Project::default()
+        };
+        project.entries.push(Entry {
+            relative_path: PathBuf::from("logic/counter.rs"),
+            absolute_path: dir.path().join("logic/counter.rs"),
+            kind: EntryKind::File,
+        });
+        project.parsed_files.insert(
+            PathBuf::from("logic/counter.rs"),
+            syn::parse_str(
+                "/// 122.1.\n///\n/// A counter is a marker placed on an object or player.\npub struct Counter;\n",
+            )
+            .unwrap(),
+        );
+        let violations = rule_check(&rules::rule_doc_text::RuleDocText, &project);
+        assert_eq!(violations.len(), 0);
+    }
+
+    #[test]
+    fn vocabulary_doc_without_a_rule_number_is_not_checked() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\nquoted_dirs = [\"terms\"]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("rules.txt"),
+            "122.1. A counter is a marker.\n",
+        )
+        .unwrap();
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            ..Project::default()
+        };
+        project.entries.push(Entry {
+            relative_path: PathBuf::from("terms/counter.rs"),
+            absolute_path: dir.path().join("terms/counter.rs"),
+            kind: EntryKind::File,
+        });
+        project.parsed_files.insert(
+            PathBuf::from("terms/counter.rs"),
+            syn::parse_str("/// A counter is a token.\npub struct Counter;\n").unwrap(),
+        );
+        let violations = rule_check(&rules::rule_doc_text::RuleDocText, &project);
+        assert_eq!(violations.len(), 0);
+    }
+
+    #[test]
     fn files_without_the_system_fn_are_skipped() {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\n",
+            "[verdigris.lint]\ncomprehensive_rules = \"rules.txt\"\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
         )
         .unwrap();
         std::fs::write(

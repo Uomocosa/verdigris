@@ -1,0 +1,264 @@
+use crate::card_text;
+use crate::logic;
+use crate::terms;
+use atomic_delegate_macros::atomic_delegates;
+use bevy::prelude::Component;
+
+/// A card's printed parts: name, cost, type line, power and toughness, and text box.
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct CardDefinition {
+    pub name: terms::CardName,
+    pub cost: logic::Cost,
+    pub type_line: logic::TypeLine,
+    pub power_toughness: Option<terms::PowerToughness>,
+    pub text: Vec<logic::Ability>,
+}
+
+impl CardDefinition {
+    #[must_use]
+    pub fn from_artifact(name: impl Into<terms::CardName>, cost: logic::Cost) -> Self {
+        Self {
+            name: name.into(),
+            cost,
+            type_line: logic::TypeLine {
+                supertypes: Vec::new(),
+                types: vec![terms::CardType::Artifact],
+                subtypes: Vec::new(),
+            },
+            power_toughness: None,
+            text: Vec::new(),
+        }
+    }
+
+    #[must_use]
+    pub fn from_enchantment(name: impl Into<terms::CardName>, cost: logic::Cost) -> Self {
+        Self {
+            name: name.into(),
+            cost,
+            type_line: logic::TypeLine {
+                supertypes: Vec::new(),
+                types: vec![terms::CardType::Enchantment],
+                subtypes: Vec::new(),
+            },
+            power_toughness: None,
+            text: Vec::new(),
+        }
+    }
+}
+
+#[atomic_delegates]
+impl CardDefinition {
+    #[must_use]
+    pub fn abilities<const N: usize>(self, list: [logic::Ability; N]) -> Self {}
+
+    #[must_use]
+    pub fn spell(self, effect: logic::Effect) -> Self {}
+
+    #[must_use]
+    pub fn triggered(self, ability: terms::TriggeredAbility) -> Self {}
+
+    #[must_use]
+    pub fn colors(&self) -> Vec<terms::Color> {}
+
+    #[must_use]
+    pub fn spell_ability(&self) -> Option<&logic::Effect> {}
+
+    pub fn triggered_abilities(&self) -> impl Iterator<Item = &terms::TriggeredAbility> {}
+
+    pub fn activated_abilities(&self) -> impl Iterator<Item = &terms::ActivatedAbility> {}
+
+    pub fn continuous_abilities(&self) -> impl Iterator<Item = &terms::Continuous> {}
+
+    pub fn keywords(&self) -> impl Iterator<Item = logic::Keyword> + '_ {}
+
+    #[must_use]
+    pub fn has_mana_ability(&self) -> bool {}
+
+    #[must_use]
+    pub fn enters_tapped(&self) -> bool {}
+
+    #[must_use]
+    pub fn enters_with_counters(&self) -> impl Iterator<Item = terms::CounterAmount> + '_ {}
+
+    #[must_use]
+    pub fn with_card(self, module: &'static str) -> Self {}
+
+    #[must_use]
+    pub fn enchant(&self) -> Option<logic::Filter> {}
+}
+
+#[rustfmt::skip]
+impl CardDefinition {
+    #[must_use]
+    pub fn has_keyword(&self, keyword: &logic::Keyword) -> bool { self.keywords().any(|candidate| candidate == *keyword) }
+
+    #[must_use]
+    pub fn at(self, trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> Self { self.whenever(trigger, effect) }
+
+    #[must_use]
+    pub fn when(self, trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> Self { self.whenever(trigger, effect) }
+
+    #[must_use]
+    pub fn whenever(self, trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> Self { self.triggered(card_text::whenever(trigger, effect)) }
+}
+
+impl CardDefinition {
+    #[must_use]
+    pub fn keyword(mut self, keyword: logic::Keyword) -> Self {
+        self.text.push(logic::Ability::from(keyword));
+        self
+    }
+
+    #[must_use]
+    pub fn supertype(mut self, supertype: terms::Supertype) -> Self {
+        self.type_line.supertypes.push(supertype);
+        self
+    }
+
+    #[must_use]
+    pub fn subtype(mut self, subtype: terms::SubtypeId) -> Self {
+        self.type_line.subtypes.push(subtype);
+        self
+    }
+
+    #[must_use]
+    pub fn with_enters_tapped(mut self) -> Self {
+        self.text.push(logic::Ability::from(terms::Replacement::EntersTapped));
+        self
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::card_text::cards;
+    use crate::logic;
+    use crate::terms;
+
+    use crate::card_text;
+
+    use crate::creature;
+    use crate::events;
+
+    #[test]
+    fn test_usage() {
+        let bears = cards::creature(
+            "Grizzly Bears",
+            logic::Cost {
+                generic: 1,
+                green: 1,
+                ..logic::Cost::default()
+            },
+            terms::PowerToughness {
+                power: 2,
+                toughness: 2,
+            },
+        );
+        assert_eq!(bears.type_line.types, vec![terms::CardType::Creature]);
+        assert_eq!(bears.colors(), vec![terms::Color::Green]);
+        let indestructible =
+            logic::Keyword::from_plain(terms::KeywordId("test/indestructible"), |_| Vec::new());
+        let myr = cards::artifact_creature(
+            "Darksteel Myr",
+            logic::Cost {
+                generic: 3,
+                ..logic::Cost::default()
+            },
+            terms::PowerToughness {
+                power: 0,
+                toughness: 1,
+            },
+        )
+        .keyword(indestructible.clone());
+        assert_eq!(myr.keywords().collect::<Vec<_>>(), vec![indestructible]);
+        let spell = cards::instant("Murder", logic::Cost::default())
+            .spell(card_text::destroy(card_text::target(1, creature())));
+        assert_eq!(
+            spell.spell_ability(),
+            Some(&card_text::destroy(card_text::target(1, creature())))
+        );
+    }
+
+    #[test]
+    fn card_macro_lists_one_ability_per_line() {
+        let vigilant =
+            logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
+        let definition = cards::creature(
+            "Grizzly Bears",
+            logic::Cost {
+                generic: 1,
+                green: 1,
+                ..logic::Cost::default()
+            },
+            terms::PowerToughness {
+                power: 2,
+                toughness: 2,
+            },
+        )
+        .abilities([
+            logic::Ability::from(vigilant.clone()),
+            logic::Ability::from(card_text::all(creature()).gain(vigilant.clone())),
+        ]);
+        assert_eq!(
+            definition.keywords().collect::<Vec<_>>(),
+            vec![vigilant.clone()]
+        );
+        assert_eq!(definition.triggered_abilities().count(), 0);
+        let continuous = definition.continuous_abilities().collect::<Vec<_>>();
+        assert_eq!(continuous.len(), 1);
+        assert_eq!(
+            continuous[0].modification,
+            terms::Modification::Characteristic(terms::Layered::GainKeyword(vigilant))
+        );
+    }
+
+    #[test]
+    fn card_macro_accepts_zero_abilities() {
+        let definition = cards::creature(
+            "Grizzly Bears",
+            logic::Cost {
+                generic: 1,
+                green: 1,
+                ..logic::Cost::default()
+            },
+            terms::PowerToughness {
+                power: 2,
+                toughness: 2,
+            },
+        )
+        .abilities([]);
+        assert_eq!(definition.keywords().count(), 0);
+        assert_eq!(definition.triggered_abilities().count(), 0);
+    }
+
+    #[test]
+    fn card_macro_accepts_an_enters_tapped_replacement() {
+        let definition = cards::land("Gruul Guildgate", []).with_enters_tapped();
+        assert!(definition.enters_tapped());
+    }
+
+    #[test]
+    #[should_panic(expected = "write one RestrictionId by hand")]
+    fn card_macro_rejects_two_cants_on_one_event() {
+        let definition = cards::creature(
+            "Test Double Cant",
+            logic::Cost {
+                generic: 2,
+                ..logic::Cost::default()
+            },
+            terms::PowerToughness {
+                power: 1,
+                toughness: 1,
+            },
+        )
+        .abilities([
+            logic::Ability::from(
+                card_text::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
+            ),
+            logic::Ability::from(
+                card_text::all(creature()).cant::<events::Draw>(events::Draw::PLAYER),
+            ),
+        ])
+        .with_card("card_definition::tests");
+        assert_eq!(definition.continuous_abilities().count(), 2);
+    }
+}

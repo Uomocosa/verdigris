@@ -1,5 +1,5 @@
 use crate::players;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 pub fn affected_by<'w, 's>(
     players: &players::Players<'w, 's>,

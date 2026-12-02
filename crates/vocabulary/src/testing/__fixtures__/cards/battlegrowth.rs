@@ -1,13 +1,8 @@
-use crate::PLUS_ONE_PLUS_ONE;
-use crate::cards;
-use crate::cost;
-use crate::effects;
-use crate::testing;
-
+use crate::prelude::*;
 pub const BATTLEGROWTH: testing::ReferenceCard = testing::ReferenceCard {
     name: "Battlegrowth",
     definition: || {
         cards::instant("Battlegrowth", cost![G])
-            .spell(effects::target(1, effects::creature()).get(1 * PLUS_ONE_PLUS_ONE))
+            .spell(card_text::target(1, card_text::creature()).get(1 * PLUS_ONE_PLUS_ONE))
     },
 };

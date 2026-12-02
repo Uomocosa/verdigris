@@ -1,0 +1,91 @@
+use crate::terms;
+use std::sync::Arc;
+
+use atomic_delegate_macros::atomic_delegate;
+
+use crate::logic::keyword_params::KeywordParams;
+
+/// 702.1.
+///
+/// Most abilities describe exactly what they do in the card’s rules text. Some, though, are very
+/// common or would require too much space to define on the card. In these cases, the object lists
+/// only the name of the ability as a “keyword”; sometimes reminder text summarizes the game rule.
+#[derive(Clone)]
+pub struct Keyword {
+    pub id: terms::KeywordId,
+    pub(crate) params: Arc<dyn KeywordParams>,
+    pub(crate) abilities: fn(&Self) -> Vec<terms::Modification>,
+}
+
+impl Keyword {
+    #[must_use]
+    pub fn from_plain(
+        id: terms::KeywordId,
+        abilities: fn(&Self) -> Vec<terms::Modification>,
+    ) -> Self {
+        Self {
+            id,
+            params: Arc::new(()),
+            abilities,
+        }
+    }
+
+    #[must_use]
+    pub fn from_params<P>(
+        id: terms::KeywordId,
+        params: P,
+        abilities: fn(&Self) -> Vec<terms::Modification>,
+    ) -> Self
+    where
+        P: KeywordParams + Clone,
+    {
+        Self {
+            id,
+            params: Arc::new(params),
+            abilities,
+        }
+    }
+}
+
+#[rustfmt::skip]
+impl PartialEq for Keyword {
+    fn eq(&self, other: &Self) -> bool { self.id == other.id && self.params.dyn_eq(other.params.as_ref()) }
+}
+
+impl Eq for Keyword {}
+
+impl std::hash::Hash for Keyword {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.id.hash(state);
+        self.params.dyn_hash(state);
+    }
+}
+
+impl std::fmt::Debug for Keyword {
+    #[atomic_delegate(Keyword, Debug)]
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {}
+}
+
+#[rustfmt::skip]
+impl Keyword {
+    #[must_use]
+    pub fn abilities(&self) -> Vec<terms::Modification> { (self.abilities)(self) }
+
+    #[must_use]
+    pub fn params<P: 'static>(&self) -> Option<&P> { self.params.as_any().downcast_ref::<P>() }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::terms;
+
+    use super::Keyword;
+
+    #[test]
+    fn test_usage() {
+        let plain = Keyword::from_plain(terms::KeywordId("test/plain"), |_| Vec::new());
+        assert_eq!(plain.id, terms::KeywordId("test/plain"));
+        assert_eq!(plain.abilities(), Vec::new());
+        assert_eq!(plain.params::<()>(), Some(&()));
+    }
+}

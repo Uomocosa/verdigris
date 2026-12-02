@@ -1,17 +1,10 @@
-use crate::YOU;
-use crate::abilities;
-use crate::card;
-use crate::cards;
-use crate::cost;
-use crate::effects;
-use crate::testing;
-
+use crate::prelude::*;
 pub const ENCHANTRESS_PRESENCE: testing::ReferenceCard = testing::ReferenceCard {
     name: "Enchantress's Presence",
     definition: || {
         card! {
-            cards::CardDefinition::from_enchantment("Enchantress's Presence", cost![2, G]);
-            abilities::whenever((effects::enchantment_spell() & effects::controlled_by(YOU)).cast(), effects::draw(1)),
+            logic::CardDefinition::from_enchantment("Enchantress's Presence", cost![2, G]);
+            card_text::whenever((card_text::enchantment_spell() & card_text::controlled_by(YOU)).cast(), card_text::draw(1)),
         }
     },
 };

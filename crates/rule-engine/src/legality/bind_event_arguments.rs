@@ -3,7 +3,7 @@ use frogmyr::Scope;
 #[cfg(test)]
 use frogmyr::Term;
 #[cfg(test)]
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 #[cfg(test)]
 use crate::events;
@@ -69,7 +69,7 @@ pub fn bind_event_arguments(event: &'static str, scope: &mut Scope) {
 mod tests {
     use frogmyr::Scope;
     use frogmyr::Term;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use crate::events;
     use crate::rules;

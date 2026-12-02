@@ -1,17 +1,17 @@
+use vocabulary::PLAYER;
 use vocabulary::THIS;
-use vocabulary::abilities;
-use vocabulary::effects;
-use vocabulary::rules;
+use vocabulary::card_text;
+use vocabulary::terms;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::alt;
 use winnow::token::literal;
 
-pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<abilities::TriggerEvent>> {
+pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> {
     alt((
-        literal("another creature enters").map(|_| vec![effects::another_creature().enters()]),
+        literal("another creature enters").map(|_| vec![card_text::another_creature().enters()]),
         literal("~ deals combat damage to a player")
-            .map(|_| vec![THIS.deals(rules::COMBAT_DAMAGE).to(rules::a(rules::PLAYER))]),
+            .map(|_| vec![THIS.deals(terms::COMBAT_DAMAGE).to(card_text::a(PLAYER))]),
         literal("~ dies").map(|_| vec![THIS.dies()]),
         literal("~ attacks").map(|_| vec![THIS.attacks()]),
         literal("~ blocks or becomes blocked").map(|_| vec![THIS.blocks(), THIS.becomes_blocked()]),
@@ -23,10 +23,11 @@ pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<abilities::TriggerEven
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::PLAYER;
+    use vocabulary::card_text;
+    use vocabulary::terms;
+
     use vocabulary::THIS;
-    use vocabulary::abilities;
-    use vocabulary::effects;
-    use vocabulary::rules;
 
     use super::trigger_event;
 
@@ -34,16 +35,16 @@ mod tests {
     fn test_usage() {
         let mut input = "~ dies";
         let parsed = trigger_event(&mut input).expect("dies parses");
-        assert_eq!(parsed, [abilities::TriggerEvent::Dies]);
+        assert_eq!(parsed, [terms::TriggerEvent::Dies]);
         let mut input = "~ deals combat damage to a player";
         let parsed = trigger_event(&mut input).expect("combat damage parses");
         assert_eq!(
             parsed,
-            [THIS.deals(rules::COMBAT_DAMAGE).to(rules::a(rules::PLAYER))]
+            [THIS.deals(terms::COMBAT_DAMAGE).to(card_text::a(PLAYER))]
         );
         assert_eq!(
-            effects::another_creature().enters(),
-            abilities::TriggerEvent::Enters(effects::another_creature())
+            card_text::another_creature().enters(),
+            terms::TriggerEvent::Enters(card_text::another_creature())
         );
     }
 

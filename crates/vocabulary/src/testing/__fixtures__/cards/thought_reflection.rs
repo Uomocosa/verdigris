@@ -1,24 +1,17 @@
-use crate::card;
-use crate::cards;
-use crate::cost;
-use crate::events;
-use crate::rules;
-use crate::statics;
-use crate::testing;
-
+use crate::prelude::*;
 pub const THOUGHT_REFLECTION: testing::ReferenceCard = testing::ReferenceCard {
     name: "Thought Reflection",
     definition: || {
         card! {
-            cards::CardDefinition::from_enchantment("Thought Reflection", cost![4, U, U]);
-            statics::if_you().would::<events::Draw>().instead(vec![
-                rules::EventTemplate::Draw {
+            logic::CardDefinition::from_enchantment("Thought Reflection", cost![4, U, U]);
+            card_text::if_you().would::<events::Draw>().instead(vec![
+                terms::EventTemplate::Draw {
                     who: events::Draw::PLAYER.into(),
-                    amount: rules::Amount::FromArg(events::Draw::AMOUNT),
+                    amount: terms::Amount::FromArg(events::Draw::AMOUNT),
                 },
-                rules::EventTemplate::Draw {
+                terms::EventTemplate::Draw {
                     who: events::Draw::PLAYER.into(),
-                    amount: rules::Amount::FromArg(events::Draw::AMOUNT),
+                    amount: terms::Amount::FromArg(events::Draw::AMOUNT),
                 },
             ]),
         }

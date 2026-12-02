@@ -1,7 +1,7 @@
 use bevy::prelude::Entity;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::actions;
 use crate::cards;

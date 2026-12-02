@@ -1,5 +1,5 @@
-use vocabulary::rules::traits::event::Event;
-use vocabulary::rules::traits::hook_event::HookEvent;
+use vocabulary::logic::event::Event;
+use vocabulary::logic::hook_event::HookEvent;
 
 #[cfg(any(test, feature = "testing"))]
 use crate::cards;

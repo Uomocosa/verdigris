@@ -1,15 +1,15 @@
+use crate::datalog;
+use crate::logic;
+use crate::terms;
+
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Scope;
 use frogmyr::Term;
 use frogmyr::Value;
 
-use crate::cards;
-use crate::datalog;
-use crate::rules;
-
 pub fn supported(
-    condition: &rules::Condition,
+    condition: &logic::Condition,
     scope: &mut Scope,
     subject: Term,
 ) -> Option<Vec<Literal>> {
@@ -19,36 +19,36 @@ pub fn supported(
             terms,
         })]
     };
-    let mut term = |role: &rules::ArgRef| match role {
-        rules::ArgRef::Arg(id) => scope.arg(**id),
+    let mut term = |role: &terms::ArgRef| match role {
+        terms::ArgRef::Arg(id) => scope.arg(**id),
         _ => subject,
     };
     match condition {
-        rules::Condition::HasPriority(role) => {
+        logic::Condition::HasPriority(role) => {
             Some(atom(datalog::constants::PRIORITY, vec![term(role)]))
         }
-        rules::Condition::ActivePlayer(role) => {
+        logic::Condition::ActivePlayer(role) => {
             Some(atom(datalog::constants::ACTIVE, vec![term(role)]))
         }
-        rules::Condition::LandPlayAvailable(role) => Some(atom(
+        logic::Condition::LandPlayAvailable(role) => Some(atom(
             datalog::constants::LAND_PLAY_AVAILABLE,
             vec![term(role)],
         )),
-        rules::Condition::StackEmpty => {
+        logic::Condition::StackEmpty => {
             Some(atom(datalog::constants::STACK_EMPTY, vec![scope.player()]))
         }
-        rules::Condition::CardType(card_type) => Some(atom(
+        logic::Condition::CardType(card_type) => Some(atom(
             datalog::constants::CARD_TYPE,
             vec![
                 subject,
                 Term::Val(Value::Sym(datalog::Symbols::card_type(*card_type))),
             ],
         )),
-        rules::Condition::StepIs(step) => Some(atom(
+        logic::Condition::StepIs(step) => Some(atom(
             datalog::constants::STEP,
             vec![Term::Val(Value::Sym(datalog::Symbols::step(*step)))],
         )),
-        rules::Condition::InZone(zone, role) => Some(atom(
+        logic::Condition::InZone(zone, role) => Some(atom(
             datalog::constants::IN_ZONE,
             vec![
                 subject,
@@ -56,26 +56,26 @@ pub fn supported(
                 term(role),
             ],
         )),
-        rules::Condition::PointsTo(component, role)
-            if *component == rules::ComponentRef::relation::<cards::Owner>() =>
+        logic::Condition::PointsTo(component, role)
+            if *component == logic::ComponentRef::relation::<terms::Owner>() =>
         {
             Some(atom(datalog::constants::OWNER, vec![subject, term(role)]))
         }
-        rules::Condition::PointsTo(component, role)
-            if *component == rules::ComponentRef::relation::<cards::Blocking>() =>
+        logic::Condition::PointsTo(component, role)
+            if *component == logic::ComponentRef::relation::<logic::Blocking>() =>
         {
             Some(atom(
                 datalog::constants::BLOCKING,
                 vec![subject, term(role)],
             ))
         }
-        rules::Condition::PointsTo(component, rules::ArgRef::Arg(_))
-            if *component == rules::ComponentRef::relation::<cards::Controller>() =>
+        logic::Condition::PointsTo(component, terms::ArgRef::Arg(_))
+            if *component == logic::ComponentRef::relation::<terms::Controller>() =>
         {
             Some(atom(datalog::constants::YOU_CONTROL, vec![subject]))
         }
-        rules::Condition::PointsTo(component, rules::ArgRef::ControllerOf(id))
-            if *component == rules::ComponentRef::relation::<cards::Controller>() =>
+        logic::Condition::PointsTo(component, terms::ArgRef::ControllerOf(id))
+            if *component == logic::ComponentRef::relation::<terms::Controller>() =>
         {
             let controller = Term::Var("W");
             Some(vec![
@@ -89,7 +89,7 @@ pub fn supported(
                 }),
             ])
         }
-        rules::Condition::Is(rules::ArgRef::ControllerOf(id)) => Some(atom(
+        logic::Condition::Is(terms::ArgRef::ControllerOf(id)) => Some(atom(
             datalog::constants::CONTROLLER,
             vec![scope.arg(**id), subject],
         )),
@@ -99,6 +99,14 @@ pub fn supported(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::datalog;
+    use crate::events;
+    use crate::logic;
+    use crate::terms;
+
+    use super::supported;
+
     use frogmyr::Atom;
     use frogmyr::Literal;
     use frogmyr::Rel;
@@ -106,22 +114,13 @@ mod tests {
     use frogmyr::Term;
     use frogmyr::Value;
 
-    use crate::cards;
-    use crate::datalog;
-    use crate::events;
-    use crate::rules;
-    use crate::turns;
-    use crate::zones;
-
-    use super::supported;
-
     #[test]
     fn test_usage() {
         let mut scope = Scope::new("305.1/play");
         scope.bind(*events::Play::PLAYER, Term::Var("P"));
         let subject = scope.subject();
         let priority = supported(
-            &rules::has_priority(events::Play::PLAYER),
+            &card_text::has_priority(events::Play::PLAYER),
             &mut scope,
             subject,
         )
@@ -134,7 +133,7 @@ mod tests {
             })]
         );
         let card_type = supported(
-            &rules::card_type(cards::CardType::Land),
+            &card_text::card_type(terms::CardType::Land),
             &mut scope,
             Term::Var("C"),
         )
@@ -154,11 +153,14 @@ mod tests {
         scope.bind(*events::Play::PLAYER, Term::Var("P"));
         let subject = scope.subject();
         for (condition, relation) in [
-            (rules::stack_empty(), Rel("stack_empty")),
-            (rules::step_is(turns::Step::PrecombatMain), Rel("step")),
-            (rules::active_player(events::Play::PLAYER), Rel("active")),
+            (card_text::stack_empty(), Rel("stack_empty")),
+            (card_text::step_is(logic::Step::PrecombatMain), Rel("step")),
             (
-                rules::land_play_available(events::Play::PLAYER),
+                card_text::active_player(events::Play::PLAYER),
+                Rel("active"),
+            ),
+            (
+                card_text::land_play_available(events::Play::PLAYER),
                 Rel("land_play_available"),
             ),
         ] {
@@ -169,20 +171,20 @@ mod tests {
             assert_eq!(atom.rel, relation);
         }
         let in_zone = supported(
-            &rules::in_zone(zones::Zone::Hand, events::Play::PLAYER),
+            &card_text::in_zone(terms::Zone::Hand, events::Play::PLAYER),
             &mut scope,
             subject,
         )
         .unwrap();
         assert_eq!(in_zone.len(), 1);
         let owner = supported(
-            &rules::points_to::<cards::Owner>(events::Play::PLAYER),
+            &card_text::points_to::<terms::Owner>(events::Play::PLAYER),
             &mut scope,
             subject,
         )
         .unwrap();
         assert_eq!(owner.len(), 1);
-        assert!(supported(&rules::Condition::True, &mut scope, subject).is_none());
+        assert!(supported(&logic::Condition::True, &mut scope, subject).is_none());
     }
 
     #[test]
@@ -192,7 +194,7 @@ mod tests {
         let subject = scope.subject();
         assert_eq!(
             supported(
-                &rules::points_to::<cards::Controller>(events::Attack::PLAYER),
+                &card_text::points_to::<terms::Controller>(events::Attack::PLAYER),
                 &mut scope,
                 subject
             ),

@@ -1,11 +1,11 @@
+use crate::logic;
+
 use frogmyr::EngineError;
 use frogmyr::Literal;
 use frogmyr::Scope;
 
-use crate::rules;
-
 pub fn to_datalog(
-    condition: &rules::Condition,
+    condition: &logic::Condition,
     scope: &mut Scope,
 ) -> Result<Vec<Literal>, EngineError> {
     let subject = scope.subject();
@@ -14,6 +14,12 @@ pub fn to_datalog(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::logic;
+    use crate::terms;
+
+    use super::to_datalog;
+
     use frogmyr::CmpOp;
     use frogmyr::EngineError;
     use frogmyr::Literal;
@@ -21,13 +27,9 @@ mod tests {
     use frogmyr::Term;
     use frogmyr::Value;
 
-    use crate::rules;
-
-    use super::to_datalog;
-
     #[test]
     fn test_usage() {
-        let condition = rules::ArgId("amount").is_amount(rules::exactly(0));
+        let condition = terms::ArgId("amount").is_amount(card_text::exactly(0));
         let mut scope = Scope::new("120.8/zero-damage");
         assert_eq!(
             to_datalog(&condition, &mut scope),
@@ -41,7 +43,7 @@ mod tests {
 
     #[test]
     fn negated_amount_flips_the_comparison() {
-        let condition = !(!rules::ArgId("amount").is_amount(rules::exactly(0)));
+        let condition = !(!terms::ArgId("amount").is_amount(card_text::exactly(0)));
         let mut scope = Scope::new("120.8/zero-damage");
         assert_eq!(
             to_datalog(&condition, &mut scope),
@@ -51,7 +53,7 @@ mod tests {
                 Term::Val(Value::Int(0)),
             )])
         );
-        let negated = !rules::ArgId("amount").is_amount(rules::exactly(0));
+        let negated = !terms::ArgId("amount").is_amount(card_text::exactly(0));
         assert_eq!(
             to_datalog(&negated, &mut scope),
             Ok(vec![Literal::Cmp(
@@ -67,7 +69,7 @@ mod tests {
         let mut scope = Scope::new("test/untranslatable");
         assert_eq!(
             to_datalog(
-                &rules::Condition::Color(crate::cards::Color::Black),
+                &logic::Condition::Color(crate::terms::Color::Black),
                 &mut scope
             ),
             Err(EngineError::Untranslatable {

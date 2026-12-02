@@ -8,13 +8,13 @@ use crate::actions;
 use crate::cards;
 use crate::effects;
 use crate::history;
-use crate::keywords;
 use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
 use crate::zones;
-use vocabulary::rules::traits::value_rule::ValueRule;
+use vocabulary::logic::value_rule::ValueRule;
+use vocabulary::terms;
 
 #[derive(SystemParam, Clone, Copy)]
 pub struct Rules<'w, 's> {
@@ -43,7 +43,7 @@ impl Rules<'_, '_> {
     pub fn characteristics(&self, entity: Entity) -> cards::Characteristics {}
 
     #[must_use]
-    pub fn eval<E: vocabulary::rules::traits::event_args::EventArgs>(
+    pub fn eval<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         condition: &rules::Condition,
         event: &E,
@@ -52,17 +52,17 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn performs<E: vocabulary::rules::traits::event::Event>(&self, event: &E) -> bool {}
+    pub fn performs<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool {}
 
     #[must_use]
-    pub fn replacements<E: vocabulary::rules::traits::event::Event>(
+    pub fn replacements<E: vocabulary::logic::event::Event>(
         &self,
         event: &E,
     ) -> Vec<(rules::ReplacementInstance, rules::Then)> {
     }
 
     #[must_use]
-    pub fn replaced<E: vocabulary::rules::traits::event::Event>(
+    pub fn replaced<E: vocabulary::logic::event::Event>(
         &self,
         result: rules::ResultId,
         event: &E,
@@ -70,11 +70,10 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn hooks<E: vocabulary::rules::traits::event::Event>(&self, event: &E) -> Vec<rules::Then> {
-    }
+    pub fn hooks<E: vocabulary::logic::event::Event>(&self, event: &E) -> Vec<rules::Then> {}
 
     #[must_use]
-    pub fn affected_player<E: vocabulary::rules::traits::event::Event>(
+    pub fn affected_player<E: vocabulary::logic::event::Event>(
         &self,
         event: &E,
     ) -> Option<players::PlayerId> {
@@ -105,7 +104,7 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn defines<E: vocabulary::rules::traits::event::Event>(
+    pub fn defines<E: vocabulary::logic::event::Event>(
         &self,
         definition: &rules::Definition,
         event: &E,
@@ -113,7 +112,7 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn resolve<E: vocabulary::rules::traits::event_args::EventArgs>(
+    pub fn resolve<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         reference: rules::ArgRef,
         event: &E,
@@ -132,10 +131,10 @@ impl Rules<'_, '_> {
 #[rustfmt::skip]
 impl Rules<'_, '_> {
     #[must_use]
-    pub fn legal<E: vocabulary::rules::traits::event::Event>(&self, event: &E) -> bool { self.illegal_reasons(event).is_empty() }
+    pub fn legal<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool { self.illegal_reasons(event).is_empty() }
 
     #[must_use]
-    pub fn required<E: vocabulary::rules::traits::event::Event>(&self, entity: Entity) -> bool {
+    pub fn required<E: vocabulary::logic::event::Event>(&self, entity: Entity) -> bool {
         self.changes(entity, rules::Target::event::<E>()).contains(&rules::Change::Must)
     }
 }
@@ -146,7 +145,7 @@ impl Rules<'_, '_> {
     pub(crate) fn visible_entities(&self, viewer: players::PlayerId) -> Vec<Entity> {}
 
     #[must_use]
-    pub(crate) fn holder_changes<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn holder_changes<E: vocabulary::logic::event::Event>(
         &self,
         event: &E,
         target: rules::Target,
@@ -154,7 +153,7 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub(crate) fn illegal_reasons<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn illegal_reasons<E: vocabulary::logic::event::Event>(
         &self,
         event: &E,
     ) -> Vec<rules::Why> {
@@ -185,14 +184,10 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_has_keyword(
-        &self,
-        id: keywords::KeywordId,
-        viewpoint: Option<Entity>,
-    ) -> bool {
+    pub(crate) fn eval_has_keyword(&self, id: terms::KeywordId, viewpoint: Option<Entity>) -> bool {
     }
 
-    pub(crate) fn eval_points_to<E: vocabulary::rules::traits::event_args::EventArgs>(
+    pub(crate) fn eval_points_to<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         component: &rules::ComponentRef,
         reference: rules::ArgRef,
@@ -221,7 +216,7 @@ impl Rules<'_, '_> {
 
     pub(crate) fn eval_spell(&self, viewpoint: Option<Entity>) -> bool {}
 
-    pub(crate) fn eval_controlled_by<E: vocabulary::rules::traits::event_args::EventArgs>(
+    pub(crate) fn eval_controlled_by<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         set: rules::Players,
         event: &E,
@@ -229,14 +224,14 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_enchanted<E: vocabulary::rules::traits::event_args::EventArgs>(
+    pub(crate) fn eval_enchanted<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         event: &E,
         viewpoint: Option<Entity>,
     ) -> bool {
     }
 
-    pub(crate) fn eval_owned_by<E: vocabulary::rules::traits::event_args::EventArgs>(
+    pub(crate) fn eval_owned_by<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         set: rules::Players,
         event: &E,
@@ -260,7 +255,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_in_zone<E: vocabulary::rules::traits::event_args::EventArgs>(
+    pub(crate) fn eval_in_zone<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         zone: zones::Zone,
         reference: rules::ArgRef,
@@ -269,14 +264,14 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_land_play_available<E: vocabulary::rules::traits::event_args::EventArgs>(
+    pub(crate) fn eval_land_play_available<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         who: rules::ArgRef,
         event: &E,
     ) -> bool {
     }
 
-    pub(crate) fn eval_each<E: vocabulary::rules::traits::event_args::EventArgs>(
+    pub(crate) fn eval_each<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         set: rules::Players,
         inner: &rules::Condition,
@@ -284,7 +279,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_any_player<E: vocabulary::rules::traits::event_args::EventArgs>(
+    pub(crate) fn eval_any_player<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         set: rules::Players,
         inner: &rules::Condition,
@@ -292,7 +287,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_happened<E: vocabulary::rules::traits::event_args::EventArgs>(
+    pub(crate) fn eval_happened<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         pattern: &rules::EventPattern,
         window: rules::Window,
@@ -306,7 +301,7 @@ impl Rules<'_, '_> {
 
     pub(crate) fn remaining_toughness(&self, subject: Entity) -> u32 {}
 
-    pub(crate) fn waived<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn waived<E: vocabulary::logic::event::Event>(
         &self,
         event: &E,
         target: rules::Target,
@@ -324,7 +319,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() -> TestResult {

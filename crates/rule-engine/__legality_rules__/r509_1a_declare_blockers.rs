@@ -18,7 +18,6 @@ use crate::legality::prelude::*;
 ///
 /// 702.17b A creature with flying can’t be blocked except by creatures with flying and/or
 /// reach. (See rule 702.9, “Flying.”)
-///
 pub fn r509_1a_declare_blockers() -> Vec<rules::Restriction> {
     vec![
         forbid(!DeclareBlocker::BLOCKER.is::<cards::Creature>())
@@ -35,7 +34,7 @@ pub fn r509_1a_declare_blockers() -> Vec<rules::Restriction> {
 #[cfg(test)]
 mod tests {
     use frogmyr::Value;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
     use crate::HAND;

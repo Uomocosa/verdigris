@@ -227,7 +227,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     #[test]
     fn always_watching_gives_nontoken_creatures_you_control_vigilance_and_plus_one() -> TestResult {

@@ -2,7 +2,7 @@ use crate::players;
 use bevy::prelude::Entity;
 
 use crate::rules;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 pub const UNTAPPED: rules::RestrictionId = rules::RestrictionId::rule("test/untapped");
 
@@ -27,7 +27,7 @@ impl TestRule {
 }
 
 #[rustfmt::skip]
-impl vocabulary::rules::traits::event_args::EventArgs for TestRule {
+impl vocabulary::logic::event_args::EventArgs for TestRule {
     fn arg(&self, id: rules::ArgId) -> Option<rules::ArgValue> { self.lookup_arg(id) }
     fn args() -> &'static [rules::ArgId] { &[Self::ATTACKER, Self::PLAYER] }
     fn kinds() -> &'static [rules::ArgKind] { &[rules::ArgKind::Entity, rules::ArgKind::Player] }
@@ -55,8 +55,8 @@ mod tests {
     use crate::cards;
     use crate::legality;
     use crate::rules;
-    use vocabulary::rules::traits::event::Event;
-    use vocabulary::rules::traits::event_args::EventArgs;
+    use vocabulary::logic::event::Event;
+    use vocabulary::logic::event_args::EventArgs;
 
     use super::TestRule;
     use super::UNTAPPED;

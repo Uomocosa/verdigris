@@ -5,7 +5,7 @@ use frogmyr::Program;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::legality;
 
@@ -105,7 +105,7 @@ mod tests {
     use crate::testing::TestResult;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() {

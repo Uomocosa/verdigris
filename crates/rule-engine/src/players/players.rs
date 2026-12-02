@@ -54,7 +54,7 @@ impl Players<'_, '_> {
     #[must_use]
     pub fn affected_by(
         &self,
-        event: &impl vocabulary::rules::traits::event::Event,
+        event: &impl vocabulary::logic::event::Event,
     ) -> Vec<players::PlayerView<'_, '_>> {
     }
 }

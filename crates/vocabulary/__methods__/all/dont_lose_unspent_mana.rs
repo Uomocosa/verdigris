@@ -1,17 +1,15 @@
-use crate::abilities;
-use crate::effects;
 use crate::events;
-use crate::rules;
-use crate::statics;
+use crate::logic;
+use crate::terms;
 
-pub fn dont_lose_unspent_mana(all: &statics::All) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn dont_lose_unspent_mana(all: &terms::All) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: effects::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<events::LoseUnspentMana>(),
-            change: rules::Change::Skip {
-                when: rules::Condition::True,
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<events::LoseUnspentMana>(),
+            change: terms::Change::Skip {
+                when: logic::Condition::True,
             },
         }),
     }
@@ -19,27 +17,29 @@ pub fn dont_lose_unspent_mana(all: &statics::All) -> abilities::Continuous {
 
 #[cfg(test)]
 mod tests {
-    use crate::effects;
+    use crate::PLAYER;
+    use crate::logic;
+    use crate::terms;
+
+    use crate::card_text;
+
     use crate::events;
-    use crate::rules;
-    use crate::rules::PLAYER;
-    use crate::statics;
 
     use super::dont_lose_unspent_mana;
 
     #[test]
     fn test_usage() {
-        let ability = dont_lose_unspent_mana(&statics::all(PLAYER));
+        let ability = dont_lose_unspent_mana(&card_text::all(PLAYER));
         assert_eq!(
             ability.filter,
-            effects::Filter::player() & effects::Filter::controlled_by(PLAYER)
+            logic::Filter::player() & logic::Filter::controlled_by(PLAYER)
         );
         assert_eq!(
             ability.modification,
-            effects::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::LoseUnspentMana>(),
-                change: rules::Change::Skip {
-                    when: rules::Condition::True,
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::LoseUnspentMana>(),
+                change: terms::Change::Skip {
+                    when: logic::Condition::True,
                 },
             }),
         );

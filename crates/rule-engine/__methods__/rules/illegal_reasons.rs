@@ -1,6 +1,6 @@
 use crate::legality;
 use crate::rules;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 pub fn illegal_reasons<E: Event>(answers: &rules::Rules, event: &E) -> Vec<rules::Why> {
     let waived = |restriction: &rules::Restriction| {

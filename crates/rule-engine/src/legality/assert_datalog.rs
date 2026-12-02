@@ -16,7 +16,7 @@ macro_rules! assert_datalog {
                 let crate::effects::Modification::Rule(change) = modification else {
                     panic!("a keyword modification must be a rule change: {modification:?}");
                 };
-                let keyed = vocabulary::rules::KeywordRuleChange::new(keyword, change.clone());
+                let keyed = vocabulary::logic::KeywordRuleChange::new(keyword, change.clone());
                 match frogmyr::traits::to_datalog::ToDatalog::to_datalog(&keyed, &mut scope) {
                     Ok(rules) => scope.canonicalize(rules),
                     Err(error) => panic!("could not translate {keyed:?}: {error}"),
@@ -52,7 +52,7 @@ pub(crate) use assert_datalog;
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use crate::legality::prelude::*;
 

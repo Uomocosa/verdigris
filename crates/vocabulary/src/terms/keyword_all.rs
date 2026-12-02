@@ -1,0 +1,23 @@
+use crate::card_text;
+use crate::logic;
+
+/// Every keyword ability the engine knows.
+pub const ALL: &[fn() -> logic::Keyword] = &[
+    card_text::deathtouch,
+    card_text::defender,
+    card_text::double_strike,
+    card_text::first_strike,
+    card_text::flash,
+    card_text::flying,
+    card_text::haste,
+    card_text::hexproof,
+    card_text::indestructible,
+    card_text::infect,
+    card_text::lifelink,
+    card_text::reach,
+    card_text::shadow,
+    card_text::shroud,
+    card_text::trample,
+    card_text::vigilance,
+    card_text::wither,
+];

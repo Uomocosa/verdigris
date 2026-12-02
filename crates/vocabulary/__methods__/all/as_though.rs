@@ -1,19 +1,17 @@
-use crate::abilities;
-use crate::effects;
-use crate::rules;
-use crate::statics;
+use crate::logic;
+use crate::terms;
 
 pub fn as_though(
-    all: &statics::All,
-    restriction: rules::RestrictionId,
-    holder: impl Into<rules::ArgRef>,
-) -> abilities::Continuous {
-    abilities::Continuous {
+    all: &terms::All,
+    restriction: logic::RestrictionId,
+    holder: impl Into<terms::ArgRef>,
+) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: effects::Modification::Rule(rules::RuleChange {
-            target: rules::Target::Restriction(restriction),
-            change: rules::Change::AsThough {
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::Restriction(restriction),
+            change: terms::Change::AsThough {
                 holder: holder.into(),
             },
         }),
@@ -22,27 +20,29 @@ pub fn as_though(
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::terms;
+
+    use crate::card_text;
+
     use crate::creature;
-    use crate::effects;
-    use crate::rules;
-    use crate::statics;
 
     use super::as_though;
 
     #[test]
     fn test_usage() {
         let ability = as_though(
-            &statics::all(creature()),
-            rules::RestrictionId::rule("test/untapped"),
-            rules::ArgId("test/attacker"),
+            &card_text::all(creature()),
+            logic::RestrictionId::rule("test/untapped"),
+            terms::ArgId("test/attacker"),
         );
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,
-            effects::Modification::Rule(rules::RuleChange {
-                target: rules::Target::Restriction(rules::RestrictionId::rule("test/untapped",)),
-                change: rules::Change::AsThough {
-                    holder: rules::ArgId("test/attacker").into(),
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::Restriction(logic::RestrictionId::rule("test/untapped",)),
+                change: terms::Change::AsThough {
+                    holder: terms::ArgId("test/attacker").into(),
                 },
             })
         );

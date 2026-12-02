@@ -1,16 +1,10 @@
-use crate::PLAYER;
-use crate::card;
-use crate::cards;
-use crate::cost;
-use crate::statics;
-use crate::testing;
-
+use crate::prelude::*;
 pub const UPWELLING: testing::ReferenceCard = testing::ReferenceCard {
     name: "Upwelling",
     definition: || {
         card! {
-            cards::CardDefinition::from_enchantment("Upwelling", cost![3, G]);
-            statics::all(PLAYER).dont_lose_unspent_mana(),
+            logic::CardDefinition::from_enchantment("Upwelling", cost![3, G]);
+            card_text::all(PLAYER).dont_lose_unspent_mana(),
         }
     },
 };

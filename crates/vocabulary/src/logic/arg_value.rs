@@ -1,0 +1,103 @@
+use crate::terms;
+use bevy::prelude::Entity;
+use derive_more::From;
+
+/// One value carried in an event's argument list.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, From)]
+pub enum ArgValue {
+    Entity(Entity),
+    Entities(Vec<Entity>),
+    Player(terms::PlayerId),
+    Amount(u32),
+    Event(terms::EventId),
+}
+
+#[rustfmt::skip]
+impl From<terms::CardId> for ArgValue {
+    fn from(card: terms::CardId) -> Self { Self::Entity(*card) }
+}
+
+impl ArgValue {
+    #[must_use]
+    pub const fn entity(&self) -> Option<Entity> {
+        match self {
+            Self::Entity(entity) => Some(*entity),
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    pub fn entities(&self) -> Option<Vec<Entity>> {
+        match self {
+            Self::Entities(entities) => Some(entities.clone()),
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    pub const fn player(&self) -> Option<terms::PlayerId> {
+        match self {
+            Self::Player(player) => Some(*player),
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    pub const fn amount(&self) -> Option<u32> {
+        match self {
+            Self::Amount(amount) => Some(*amount),
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    pub const fn event(&self) -> Option<terms::EventId> {
+        match self {
+            Self::Event(event) => Some(*event),
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    pub const fn kind(&self) -> terms::ArgKind {
+        match self {
+            Self::Entity(_) => terms::ArgKind::Entity,
+            Self::Entities(_) => terms::ArgKind::Entities,
+            Self::Player(_) => terms::ArgKind::Player,
+            Self::Amount(_) => terms::ArgKind::Amount,
+            Self::Event(_) => terms::ArgKind::Event,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::logic::arg_value::ArgValue;
+    use crate::terms;
+    use bevy::prelude::Entity;
+
+    #[test]
+    fn test_usage() {
+        let entity = Entity::PLACEHOLDER;
+        let player = terms::PlayerId(Entity::from_raw_u32(1).unwrap());
+        let event = terms::EventId("601.2a/cast");
+        assert_eq!(ArgValue::Entity(entity).entity(), Some(entity));
+        assert_eq!(ArgValue::Entity(entity).kind(), terms::ArgKind::Entity);
+        assert_eq!(
+            ArgValue::Entities(vec![entity]).entities(),
+            Some(vec![entity])
+        );
+        assert_eq!(
+            ArgValue::Entities(vec![entity]).kind(),
+            terms::ArgKind::Entities
+        );
+        assert_eq!(ArgValue::Player(player).player(), Some(player));
+        assert_eq!(ArgValue::Player(player).kind(), terms::ArgKind::Player);
+        assert_eq!(ArgValue::Amount(3).amount(), Some(3));
+        assert_eq!(ArgValue::Amount(3).kind(), terms::ArgKind::Amount);
+        assert_eq!(ArgValue::Event(event).event(), Some(event));
+        assert_eq!(ArgValue::Event(event).kind(), terms::ArgKind::Event);
+        assert_eq!(ArgValue::Entity(entity).player(), None);
+        assert_eq!(ArgValue::Amount(3).entity(), None);
+    }
+}

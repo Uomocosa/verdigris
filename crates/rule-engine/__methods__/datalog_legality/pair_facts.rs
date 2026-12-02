@@ -5,7 +5,7 @@ use crate::players;
 use crate::rules;
 use frogmyr::Facts;
 use frogmyr::Value;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::legality;
 
@@ -80,7 +80,7 @@ mod tests {
     use frogmyr::Facts;
     use frogmyr::Term;
     use frogmyr::Value;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::pair_facts;
 

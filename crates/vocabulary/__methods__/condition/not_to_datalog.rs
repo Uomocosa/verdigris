@@ -1,12 +1,13 @@
+use crate::logic;
+use crate::terms;
+
 use frogmyr::EngineError;
 use frogmyr::Literal;
 use frogmyr::Scope;
 use frogmyr::Term;
 
-use crate::rules;
-
 pub fn not_to_datalog(
-    inner: &rules::Condition,
+    inner: &logic::Condition,
     scope: &mut Scope,
     subject: Term,
 ) -> Result<Vec<Literal>, EngineError> {
@@ -22,13 +23,13 @@ pub fn not_to_datalog(
             .collect()
     };
     match inner {
-        rules::Condition::Not(nested) => nested.to_datalog_as(scope, subject),
-        rules::Condition::ArgAmount(arg, comparison) => Ok(vec![Literal::Cmp(
+        logic::Condition::Not(nested) => nested.to_datalog_as(scope, subject),
+        logic::Condition::ArgAmount(arg, comparison) => Ok(vec![Literal::Cmp(
             scope.arg(**arg),
             comparison.negated_cmp_op(),
             frogmyr::Term::Val(frogmyr::Value::Int(comparison.threshold())),
         )]),
-        rules::Condition::Any(children) => {
+        logic::Condition::Any(children) => {
             let mut literals = Vec::new();
             for child in children {
                 literals.extend((!child.clone()).to_datalog_as(scope, subject)?);
@@ -40,9 +41,9 @@ pub fn not_to_datalog(
                 return negative(atoms);
             }
             match inner {
-                rules::Condition::Has(_)
-                | rules::Condition::HasKeyword(_)
-                | rules::Condition::Of(rules::ArgRef::Arg(_), _) => {
+                logic::Condition::Has(_)
+                | logic::Condition::HasKeyword(_)
+                | logic::Condition::Of(terms::ArgRef::Arg(_), _) => {
                     negative(inner.to_datalog_as(scope, subject)?)
                 }
                 _ => Ok(vec![Literal::Neg(inner.to_datalog_holds(scope, subject)?)]),
@@ -53,6 +54,13 @@ pub fn not_to_datalog(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::events;
+    use crate::logic;
+    use crate::terms;
+
+    use super::not_to_datalog;
+
     use frogmyr::Atom;
     use frogmyr::Literal;
     use frogmyr::Rel;
@@ -60,19 +68,13 @@ mod tests {
     use frogmyr::Term;
     use frogmyr::Value;
 
-    use crate::cards;
-    use crate::events;
-    use crate::rules;
-
-    use super::not_to_datalog;
-
     #[test]
     fn test_usage() {
         let mut scope = Scope::new("305.1/play");
         scope.bind(*events::Play::PLAYER, Term::Var("P"));
         let subject = scope.subject();
         let negated = not_to_datalog(
-            &rules::has_priority(events::Play::PLAYER),
+            &card_text::has_priority(events::Play::PLAYER),
             &mut scope,
             subject,
         )
@@ -90,7 +92,7 @@ mod tests {
     fn negated_main_phase_is_two_step_literals() {
         let mut scope = Scope::new("305.1/play");
         let subject = scope.subject();
-        let negated = not_to_datalog(&rules::main_phase(), &mut scope, subject).unwrap();
+        let negated = not_to_datalog(&card_text::main_phase(), &mut scope, subject).unwrap();
         let step = |name: &'static str| {
             Literal::Neg(Atom {
                 rel: Rel("step"),
@@ -100,7 +102,7 @@ mod tests {
         assert_eq!(negated, vec![step("PrecombatMain"), step("PostcombatMain")]);
         assert_eq!(scope.take_rules(), Vec::<frogmyr::Rule>::new());
         let double = not_to_datalog(
-            &rules::Condition::Not(Box::new(rules::card_type(cards::CardType::Land))),
+            &logic::Condition::Not(Box::new(card_text::card_type(terms::CardType::Land))),
             &mut scope,
             subject,
         )
@@ -118,7 +120,7 @@ mod tests {
     fn negated_compound_still_uses_a_helper_rule() {
         let mut scope = Scope::new("test/negated-compound");
         let subject = scope.subject();
-        let compound = rules::has::<cards::Creature>() & rules::has::<cards::Tapped>();
+        let compound = card_text::has::<terms::Creature>() & card_text::has::<terms::Tapped>();
         let literals = not_to_datalog(&compound, &mut scope, subject).unwrap();
         let rules = scope.take_rules();
         assert_eq!(rules.len(), 1);

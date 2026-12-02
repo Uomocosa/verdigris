@@ -5,7 +5,7 @@ use crate::abilities;
 use crate::cards;
 use crate::counters;
 use crate::effects;
-use crate::keywords;
+use vocabulary::logic;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Characteristics {
@@ -13,7 +13,7 @@ pub struct Characteristics {
     pub types: Vec<cards::CardType>,
     pub colors: Vec<cards::Color>,
     pub power_toughness: Option<cards::PowerToughness>,
-    pub keywords: Vec<keywords::Keyword>,
+    pub keywords: Vec<logic::Keyword>,
     pub triggered_abilities: Vec<abilities::TriggeredAbility>,
 }
 

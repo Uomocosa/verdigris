@@ -1,6 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 use serde::Deserialize;
-use vocabulary::cards;
+use vocabulary::logic;
 
 use crate::parse_error::ParseError;
 
@@ -22,17 +22,17 @@ impl OracleCard {
 
 #[atomic_delegates]
 impl OracleCard {
-    pub fn parse_card(&self) -> Result<cards::CardDefinition, ParseError> {}
+    pub fn parse_card(&self) -> Result<logic::CardDefinition, ParseError> {}
 }
 
 #[atomic_delegates]
 impl OracleCard {
-    pub(crate) fn parsed_cost(&self) -> Result<cards::Cost, ParseError> {}
+    pub(crate) fn parsed_cost(&self) -> Result<logic::Cost, ParseError> {}
 
     pub(crate) fn card_shell(
         &self,
-        cost: cards::Cost,
-    ) -> Result<cards::CardDefinition, ParseError> {
+        cost: logic::Cost,
+    ) -> Result<logic::CardDefinition, ParseError> {
     }
 
     pub(crate) fn text_lines(&self) -> Vec<String> {}

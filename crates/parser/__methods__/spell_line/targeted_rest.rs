@@ -1,5 +1,6 @@
-use vocabulary::cards;
-use vocabulary::effects;
+use vocabulary::card_text;
+use vocabulary::logic;
+use vocabulary::terms;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::{alt, cut_err, opt};
@@ -7,7 +8,7 @@ use winnow::token::literal;
 
 use crate::grammar;
 
-pub fn targeted_rest(input: &mut &str) -> ModalResult<effects::Effect> {
+pub fn targeted_rest(input: &mut &str) -> ModalResult<logic::Effect> {
     literal(" ").parse_next(input)?;
     let filter = grammar::spell_line::SpellLine::spell_filter.parse_next(input)?;
     let verb = alt((" discards ", " mills ", " draws ", " gets ")).parse_next(input)?;
@@ -15,17 +16,17 @@ pub fn targeted_rest(input: &mut &str) -> ModalResult<effects::Effect> {
         " discards " => {
             let count = grammar::spell_line::SpellLine::number.parse_next(input)?;
             literal(" cards.").parse_next(input)?;
-            Ok(effects::target(1, filter).discard(count))
+            Ok(card_text::target(1, filter).discard(count))
         }
         " mills " => {
             let count = grammar::spell_line::SpellLine::number.parse_next(input)?;
             literal(" cards.").parse_next(input)?;
-            Ok(effects::target(1, filter).mill(count))
+            Ok(card_text::target(1, filter).mill(count))
         }
         " draws " => {
             let drawn = grammar::spell_line::SpellLine::number.parse_next(input)?;
             literal(" cards").parse_next(input)?;
-            let mut combined = effects::draw(drawn);
+            let mut combined = card_text::draw(drawn);
             loop {
                 if opt(literal(".")).parse_next(input)?.is_some() {
                     break;
@@ -38,23 +39,25 @@ pub fn targeted_rest(input: &mut &str) -> ModalResult<effects::Effect> {
                 .parse_next(input)?;
                 combined = combined & item;
             }
-            Ok(effects::target(1, filter).do_(combined))
+            Ok(card_text::target(1, filter).do_(combined))
         }
         _ => {
             let power = grammar::spell_line::SpellLine::signed.parse_next(input)?;
             literal("/").parse_next(input)?;
             let toughness = grammar::spell_line::SpellLine::signed.parse_next(input)?;
             literal(" until end of turn.").parse_next(input)?;
-            Ok(effects::target(1, filter).get(cards::PowerToughness { power, toughness }))
+            Ok(card_text::target(1, filter).get(terms::PowerToughness { power, toughness }))
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::cards;
-    use vocabulary::effects;
-    use vocabulary::rules;
+    use vocabulary::PLAYER;
+
+    use vocabulary::terms;
+
+    use vocabulary::card_text;
 
     use super::targeted_rest;
 
@@ -64,7 +67,7 @@ mod tests {
         let parsed = targeted_rest(&mut input).expect("targeted rest parses");
         assert_eq!(
             parsed,
-            effects::target(1, rules::PLAYER).do_(effects::draw(2) & effects::lose_life(2))
+            card_text::target(1, PLAYER).do_(card_text::draw(2) & card_text::lose_life(2))
         );
     }
 
@@ -74,7 +77,7 @@ mod tests {
         let parsed = targeted_rest(&mut input).expect("boost parses");
         assert_eq!(
             parsed,
-            effects::target(1, effects::creature()).get(cards::PowerToughness {
+            card_text::target(1, card_text::creature()).get(terms::PowerToughness {
                 power: 3,
                 toughness: 3
             })
@@ -87,12 +90,12 @@ mod tests {
         let parsed = targeted_rest(&mut input).expect("caress tail parses");
         assert_eq!(
             parsed,
-            effects::target(1, rules::PLAYER).do_(
-                effects::draw(3)
-                    & effects::lose_life(3)
-                    & effects::get(vocabulary::counters::CounterAmount {
+            card_text::target(1, PLAYER).do_(
+                card_text::draw(3)
+                    & card_text::lose_life(3)
+                    & card_text::get(vocabulary::terms::CounterAmount {
                         count: 3,
-                        kind: vocabulary::counters::POISON,
+                        kind: vocabulary::POISON,
                     })
             )
         );

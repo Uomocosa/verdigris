@@ -1,5 +1,5 @@
-use vocabulary::abilities;
-use vocabulary::statics;
+use vocabulary::card_text;
+use vocabulary::logic;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::alt;
@@ -7,7 +7,7 @@ use winnow::token::literal;
 
 use crate::grammar;
 
-pub fn static_rest(input: &mut &str) -> ModalResult<abilities::Ability> {
+pub fn static_rest(input: &mut &str) -> ModalResult<logic::Ability> {
     alt((
         (
             literal("may play "),
@@ -15,18 +15,16 @@ pub fn static_rest(input: &mut &str) -> ModalResult<abilities::Ability> {
             literal(" additional lands on each of your turns."),
         )
             .map(|(_, count, _)| {
-                abilities::Ability::from(statics::you().play_additional_lands(count))
+                logic::Ability::from(card_text::you().play_additional_lands(count))
             }),
-        literal("may play lands from your graveyard.").map(|_| {
-            abilities::Ability::from(statics::you().play_lands_from(vocabulary::GRAVEYARD))
-        }),
+        literal("may play lands from your graveyard.")
+            .map(|_| logic::Ability::from(card_text::you().play_lands_from(vocabulary::GRAVEYARD))),
         literal("have no maximum hand size.")
-            .map(|_| abilities::Ability::from(statics::you().no_maximum_hand_size())),
-        literal("may cast spells as though they had flash.").map(|_| {
-            abilities::Ability::from(statics::you().cast_spells_as_though_they_had_flash())
-        }),
+            .map(|_| logic::Ability::from(card_text::you().no_maximum_hand_size())),
+        literal("may cast spells as though they had flash.")
+            .map(|_| logic::Ability::from(card_text::you().cast_spells_as_though_they_had_flash())),
         literal("don't lose unspent mana as steps and phases end.").map(|_| {
-            abilities::Ability::from(statics::all(vocabulary::PLAYER).dont_lose_unspent_mana())
+            logic::Ability::from(card_text::all(vocabulary::PLAYER).dont_lose_unspent_mana())
         }),
     ))
     .parse_next(input)
@@ -34,8 +32,8 @@ pub fn static_rest(input: &mut &str) -> ModalResult<abilities::Ability> {
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::abilities;
-    use vocabulary::statics;
+    use vocabulary::card_text;
+    use vocabulary::logic;
 
     use super::static_rest;
 
@@ -45,7 +43,7 @@ mod tests {
         let parsed = static_rest(&mut input).expect("azusa tail parses");
         assert_eq!(
             parsed,
-            abilities::Ability::from(statics::you().play_additional_lands(2))
+            logic::Ability::from(card_text::you().play_additional_lands(2))
         );
     }
 }

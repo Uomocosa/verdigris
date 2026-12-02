@@ -2,7 +2,7 @@ use bevy::prelude::App;
 
 use crate::{HooksDone, rules::traits::event_registration_ext::EventRegistrationExt};
 use crate::{actions, rules};
-use vocabulary::rules::traits::hook_event::HookEvent;
+use vocabulary::logic::hook_event::HookEvent;
 
 pub trait HookEventRegistrationExt {
     fn register(app: &mut App);

@@ -1,7 +1,7 @@
 use frogmyr::Facts;
 use frogmyr::Rel;
 use frogmyr::Value;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::actions;
 use crate::events;

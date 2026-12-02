@@ -1,10 +1,7 @@
-use std::path::Path;
-
 use lele_lint::EntryKind;
 use lele_lint::Project;
 use lele_lint::RuleViolation;
 
-use crate::constants;
 use crate::rules;
 use crate::verdigris_linter::VerdigrisLinter;
 
@@ -12,16 +9,25 @@ pub fn rule_check(
     _self: &rules::rule_file_name::RuleFileName,
     project: &Project,
 ) -> Vec<RuleViolation> {
+    let verdigris = match VerdigrisLinter::load_verdigris_config(
+        project,
+        rules::rule_file_name::RuleFileName::CODE,
+    ) {
+        Ok(verdigris) => verdigris,
+        Err(violations) => return violations,
+    };
+    let rules_dir = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir);
+    let keywords_dir = VerdigrisLinter::configured_dir(project, &verdigris.keywords_dir);
     let mut violations = Vec::new();
     let keyword_files = VerdigrisLinter::keyword_files(project);
     for entry in project.entries.iter().chain(keyword_files.iter()) {
         if entry.kind != EntryKind::File {
             continue;
         }
-        if entry.relative_path.parent().is_none_or(|parent| {
-            parent != Path::new(constants::RULES_ROOT)
-                && parent != Path::new(constants::KEYWORDS_ROOT)
-        }) {
+        let parent = entry.relative_path.parent();
+        if rules_dir.as_deref().is_none_or(|dir| parent != Some(dir))
+            && keywords_dir.as_deref().is_none_or(|dir| parent != Some(dir))
+        {
             continue;
         }
         let is_source = entry.relative_path.extension().is_some_and(|extension| extension == "rs");
@@ -60,7 +66,15 @@ mod tests {
 
     #[test]
     fn test_usage() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![
                 Entry {
                     relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
@@ -89,7 +103,15 @@ mod tests {
             "r305_6a_r305_6b_name",
             "r305_6_r605_3_basic_land_mana_ability",
         ] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(
+                dir.path().join("lele.toml"),
+                "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            )
+            .unwrap();
             let project = Project {
+                root: dir.path().to_path_buf(),
+                config_dir: dir.path().to_path_buf(),
                 entries: vec![Entry {
                     relative_path: PathBuf::from(format!("__rules__/{stem}.rs")),
                     absolute_path: PathBuf::from(format!("/crate/__rules__/{stem}.rs")),
@@ -114,7 +136,15 @@ mod tests {
             "r117_4_R2_x",
             "rule_117_4_x",
         ] {
+            let dir = tempfile::tempdir().unwrap();
+            std::fs::write(
+                dir.path().join("lele.toml"),
+                "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+            )
+            .unwrap();
             let project = Project {
+                root: dir.path().to_path_buf(),
+                config_dir: dir.path().to_path_buf(),
                 entries: vec![Entry {
                     relative_path: PathBuf::from(format!("__rules__/{stem}.rs")),
                     absolute_path: PathBuf::from(format!("/crate/__rules__/{stem}.rs")),
@@ -134,6 +164,11 @@ mod tests {
     #[test]
     fn keyword_files_follow_the_same_grammar() {
         let root = tempfile::tempdir().unwrap();
+        std::fs::write(
+            root.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         std::fs::create_dir_all(root.path().join("__keywords__")).unwrap();
         std::fs::write(
             root.path().join("__keywords__").join("r702_9b_flying.rs"),
@@ -153,6 +188,11 @@ mod tests {
     #[test]
     fn legacy_keyword_files_are_violations() {
         let root = tempfile::tempdir().unwrap();
+        std::fs::write(
+            root.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         std::fs::create_dir_all(root.path().join("__keywords__")).unwrap();
         std::fs::write(
             root.path().join("__keywords__").join("flying.rs"),
@@ -170,7 +210,15 @@ mod tests {
 
     #[test]
     fn non_rule_files_are_skipped() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![
                 Entry {
                     relative_path: PathBuf::from("__rules__/mod.rs"),
@@ -193,6 +241,64 @@ mod tests {
                     kind: EntryKind::File,
                 },
             ],
+            ..Project::default()
+        };
+        let violations = rule_check(&rules::rule_file_name::RuleFileName, &project);
+        assert_eq!(violations.len(), 0);
+    }
+
+    #[test]
+    fn unrelated_keywords_folder_is_not_the_configured_dir() {
+        let root = tempfile::tempdir().unwrap();
+        let configured = root.path().join("crates").join("vocabulary").join("src").join("keywords");
+        std::fs::create_dir_all(&configured).unwrap();
+        let crate_root = root.path().join("crates").join("rule-engine");
+        let crate_src = crate_root.join("src");
+        let unrelated = crate_src.join("keywords");
+        std::fs::create_dir_all(&unrelated).unwrap();
+        std::fs::write(
+            root.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/src/keywords\"\n",
+        )
+        .unwrap();
+        let project = Project {
+            root: crate_root,
+            src_dir: crate_src.clone(),
+            config_dir: root.path().to_path_buf(),
+            entries: vec![Entry {
+                relative_path: PathBuf::from("keywords/helpers.rs"),
+                absolute_path: crate_src.join("keywords").join("helpers.rs"),
+                kind: EntryKind::File,
+            }],
+            ..Project::default()
+        };
+        assert_eq!(
+            rule_check(&rules::rule_file_name::RuleFileName, &project).len(),
+            0
+        );
+    }
+
+    #[test]
+    fn configured_dir_names_replace_the_defaults() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("custom_keywords")).unwrap();
+        std::fs::write(
+            root.path().join("custom_keywords").join("r702_9b_flying.rs"),
+            "pub struct Flying;\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"custom_rules\"\nkeywords_dir = \"custom_keywords\"\n",
+        )
+        .unwrap();
+        let project = Project {
+            root: root.path().to_path_buf(),
+            entries: vec![Entry {
+                relative_path: PathBuf::from("custom_rules/r117_4_priority.rs"),
+                absolute_path: PathBuf::from("/crate/custom_rules/r117_4_priority.rs"),
+                kind: EntryKind::File,
+            }],
             ..Project::default()
         };
         let violations = rule_check(&rules::rule_file_name::RuleFileName, &project);

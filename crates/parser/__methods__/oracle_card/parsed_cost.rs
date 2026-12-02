@@ -1,4 +1,5 @@
-use vocabulary::cards;
+use vocabulary::logic;
+use vocabulary::terms;
 use winnow::Parser;
 use winnow::combinator::delimited;
 use winnow::combinator::repeat;
@@ -8,7 +9,7 @@ use winnow::token::take_till;
 use crate::ParseError;
 use crate::scryfall;
 
-pub fn parsed_cost(card: &scryfall::OracleCard) -> Result<cards::Cost, ParseError> {
+pub fn parsed_cost(card: &scryfall::OracleCard) -> Result<logic::Cost, ParseError> {
     let text = card.mana_cost.as_deref().unwrap_or("");
     let mut input = text;
     let symbols: Vec<&str> = repeat(
@@ -28,23 +29,23 @@ pub fn parsed_cost(card: &scryfall::OracleCard) -> Result<cards::Cost, ParseErro
             text: text.to_owned(),
         });
     }
-    let mut cost = cards::Cost::default();
+    let mut cost = logic::Cost::default();
     for symbol in symbols {
         cost = match symbol {
-            "W" => cost.plus(cards::ManaSymbol::White),
-            "U" => cost.plus(cards::ManaSymbol::Blue),
-            "B" => cost.plus(cards::ManaSymbol::Black),
-            "R" => cost.plus(cards::ManaSymbol::Red),
-            "G" => cost.plus(cards::ManaSymbol::Green),
-            "C" => cost.plus(cards::ManaSymbol::Colorless),
+            "W" => cost.plus(terms::ManaSymbol::White),
+            "U" => cost.plus(terms::ManaSymbol::Blue),
+            "B" => cost.plus(terms::ManaSymbol::Black),
+            "R" => cost.plus(terms::ManaSymbol::Red),
+            "G" => cost.plus(terms::ManaSymbol::Green),
+            "C" => cost.plus(terms::ManaSymbol::Colorless),
             "X" => cost.with_variable(),
-            "W/P" => cost.with_phyrexian(cards::Color::White),
-            "U/P" => cost.with_phyrexian(cards::Color::Blue),
-            "B/P" => cost.with_phyrexian(cards::Color::Black),
-            "R/P" => cost.with_phyrexian(cards::Color::Red),
-            "G/P" => cost.with_phyrexian(cards::Color::Green),
+            "W/P" => cost.with_phyrexian(terms::Color::White),
+            "U/P" => cost.with_phyrexian(terms::Color::Blue),
+            "B/P" => cost.with_phyrexian(terms::Color::Black),
+            "R/P" => cost.with_phyrexian(terms::Color::Red),
+            "G/P" => cost.with_phyrexian(terms::Color::Green),
             digits => match digits.parse::<u32>() {
-                Ok(amount) => cost.plus(cards::ManaSymbol::Generic(amount)),
+                Ok(amount) => cost.plus(terms::ManaSymbol::Generic(amount)),
                 Err(_) => {
                     return Err(ParseError::Header {
                         card: card.name.clone(),
@@ -60,10 +61,11 @@ pub fn parsed_cost(card: &scryfall::OracleCard) -> Result<cards::Cost, ParseErro
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::cards;
-    use vocabulary::cost;
+    use vocabulary::logic;
+    use vocabulary::terms;
 
     use crate::scryfall;
+    use vocabulary::cost;
 
     use super::parsed_cost;
 
@@ -79,7 +81,7 @@ mod tests {
         };
         assert_eq!(parsed_cost(&card).expect("bears cost parses"), cost![1, G]);
         assert_eq!(
-            cards::Cost::default().plus(cards::ManaSymbol::Green).green,
+            logic::Cost::default().plus(terms::ManaSymbol::Green).green,
             1
         );
     }
@@ -96,7 +98,7 @@ mod tests {
         };
         assert_eq!(
             parsed_cost(&free).expect("empty cost parses"),
-            cards::Cost::default()
+            logic::Cost::default()
         );
         let variable = scryfall::OracleCard {
             name: String::from("Endless One"),
@@ -141,7 +143,7 @@ mod tests {
         };
         assert_eq!(
             parsed_cost(&card).expect("phyrexian cost parses"),
-            cards::Cost::default().with_phyrexian(cards::Color::Red)
+            logic::Cost::default().with_phyrexian(terms::Color::Red)
         );
     }
 }

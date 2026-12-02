@@ -4,33 +4,36 @@ mod basic;
 #[path = "__traits__/mod.rs"]
 pub mod traits;
 
-pub use vocabulary::cards::SubtypeId;
-pub use vocabulary::cards::{
-    ANGEL, AURA, CAT, FOREST, HUMAN, ISLAND, MONK, MOUNTAIN, PLAINS, SOLDIER, SPIRIT, SWAMP, WIZARD,
-};
-pub use vocabulary::cards::{
-    Attacking, Blocked, Blocking, Controller, Creature, Enchanting, HadFirstStrikeAsDamageBegan,
+pub use vocabulary::card_text::cards::{artifact_creature, creature, instant, land, sorcery};
+pub use vocabulary::logic::Blocking;
+pub use vocabulary::logic::EffectiveColors;
+pub use vocabulary::terms::SubtypeId;
+pub use vocabulary::terms::{
+    Attacking, Blocked, Controller, Creature, Enchanting, HadFirstStrikeAsDamageBegan,
     OnBattlefield, Owner, SummoningSick, Tapped, Token, WorldSince,
 };
-pub use vocabulary::cards::{CardId, CardName};
-pub use vocabulary::cards::{CardType, Color, InCombat, ManaSymbol, Supertype};
-pub use vocabulary::cards::{CurrentMarkers, CurrentMarkersItem};
-pub use vocabulary::cards::{EffectiveColors, EffectivePT, TriggeredAtStep, TriggeredEnters};
-pub use vocabulary::cards::{artifact_creature, creature, instant, land, sorcery};
+pub use vocabulary::terms::{CardId, CardName};
+pub use vocabulary::terms::{CardType, Color, InCombat, ManaSymbol, Supertype};
+pub use vocabulary::terms::{CurrentMarkers, CurrentMarkersItem};
+pub use vocabulary::terms::{EffectivePT, TriggeredAtStep, TriggeredEnters};
+pub use vocabulary::{
+    ANGEL, AURA, CAT, FOREST, HUMAN, ISLAND, MONK, MOUNTAIN, PLAINS, SOLDIER, SPIRIT, SWAMP, WIZARD,
+};
 
-pub use vocabulary::cards::BlockedBy;
-pub use vocabulary::cards::{Cost, PowerToughness};
+pub use vocabulary::logic::BlockedBy;
+pub use vocabulary::logic::Cost;
+pub use vocabulary::terms::PowerToughness;
 
-pub use vocabulary::cards::CardDefinition;
+pub use vocabulary::logic::CardDefinition;
 
 mod characteristics;
 pub use characteristics::Characteristics;
 
-pub use vocabulary::cards::LandType;
+pub use vocabulary::logic::LandType;
 
 mod mana_pool;
 pub use mana_pool::ManaPool;
 
-pub use vocabulary::cards::ManaType;
+pub use vocabulary::logic::ManaType;
 
-pub use vocabulary::cards::TypeLine;
+pub use vocabulary::logic::TypeLine;

@@ -21,7 +21,7 @@ How the linter will check it: require one `pub fn` named after the stem, whose b
 
 ## VRDG003 rule_doc_text · ENFORCED
 
-Every `__rules__/` system fn's and every `__keywords__/` file's public item's doc comment quotes the Comprehensive Rules text it implements, exactly: each id in the file name keeps its quote, cross-references go under `# See also`, rules the keyword restates go under `# Restates`, card reminder text under `# Reminder text`. (rules-style §1; CHANGEABLE_RULES.md §5.)
+Every `__rules__/` system fn's and every `__keywords__/` file's public item's doc comment quotes the Comprehensive Rules text it implements, exactly: each id in the file name keeps its quote, cross-references go under `# See also`, rules the keyword restates go under `# Restates`, card reminder text under `# Reminder text`. Also: in the `[verdigris.lint] quoted_dirs` folders (vocabulary `src/terms`, `src/logic`), every public item doc that starts with a CR rule number must quote that paragraph exactly (docs without a number are not checked). (rules-style §1; CHANGEABLE_RULES.md §5.)
 
 ## VRDG004 rule_registered · ENFORCED
 
@@ -221,7 +221,3 @@ __keywords__/r702_90b_infect.rs  (quotes 120.3b under `# Restates`)
 Good — the keyword file implements it once; the `__rules__/` performer cites it without naming it (`__rules__/r120_3a_damage_to_a_player.rs` quotes 702.90b under `# See also`).
 
 How the linter checks it: collect the quoted implemented ids of every `__keywords__/` file and flag any `__rules__/` file name that lists one of them.
-
-## VRDG015 rule_doc_width · ENFORCED
-
-In `__rules__/` and `__keywords__/` doc comments, no line is longer than 100 columns. Wrap the quotation (one paragraph per rule) so every `///` line fits; keep the quoted text verbatim (VRDG003 joins wrapped lines with a single space). (CHANGEABLE_RULES.md §5.)

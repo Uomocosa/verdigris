@@ -1,20 +1,18 @@
-use crate::abilities;
-use crate::effects;
-use crate::rules;
-use crate::statics;
+use crate::logic;
+use crate::terms;
 
 pub fn allow(
-    all: &statics::All,
-    restriction: rules::RestrictionId,
-    alternative: rules::Condition,
-    holder: impl Into<rules::ArgRef>,
-) -> abilities::Continuous {
-    abilities::Continuous {
+    all: &terms::All,
+    restriction: logic::RestrictionId,
+    alternative: logic::Condition,
+    holder: impl Into<terms::ArgRef>,
+) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: effects::Modification::Rule(rules::RuleChange {
-            target: rules::Target::Restriction(restriction),
-            change: rules::Change::Allow {
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::Restriction(restriction),
+            change: terms::Change::Allow {
                 holder: holder.into(),
                 when: alternative,
             },
@@ -24,32 +22,32 @@ pub fn allow(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::logic;
+    use crate::terms;
+
     use crate::creature;
-    use crate::effects;
-    use crate::keywords;
-    use crate::rules;
-    use crate::statics;
 
     use super::allow;
 
     #[test]
     fn test_usage() {
         let ability = allow(
-            &statics::all(creature()),
-            rules::RestrictionId::rule("test/untapped"),
-            rules::has_keyword(keywords::KeywordId("702.9/flying"))
-                .of(rules::ArgId("test/attacker")),
-            rules::ArgId("test/attacker"),
+            &card_text::all(creature()),
+            logic::RestrictionId::rule("test/untapped"),
+            card_text::has_keyword(terms::KeywordId("702.9/flying"))
+                .of(terms::ArgId("test/attacker")),
+            terms::ArgId("test/attacker"),
         );
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,
-            effects::Modification::Rule(rules::RuleChange {
-                target: rules::Target::Restriction(rules::RestrictionId::rule("test/untapped",)),
-                change: rules::Change::Allow {
-                    holder: rules::ArgId("test/attacker").into(),
-                    when: rules::has_keyword(keywords::KeywordId("702.9/flying"))
-                        .of(rules::ArgId("test/attacker")),
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::Restriction(logic::RestrictionId::rule("test/untapped",)),
+                change: terms::Change::Allow {
+                    holder: terms::ArgId("test/attacker").into(),
+                    when: card_text::has_keyword(terms::KeywordId("702.9/flying"))
+                        .of(terms::ArgId("test/attacker")),
                 },
             })
         );

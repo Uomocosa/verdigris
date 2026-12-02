@@ -1,5 +1,4 @@
 use std::collections::HashSet;
-use std::path::Path;
 
 use lele_lint::EntryKind;
 use lele_lint::ItemMarker;
@@ -8,19 +7,29 @@ use lele_lint::RawCode;
 use lele_lint::RuleViolation;
 use syn::spanned::Spanned;
 
-use crate::constants;
 use crate::rules;
+use crate::verdigris_linter::VerdigrisLinter;
 
 pub fn rule_check(
     _self: &rules::rule_comments::RuleComments,
     project: &Project,
 ) -> Vec<RuleViolation> {
+    let verdigris = match VerdigrisLinter::load_verdigris_config(
+        project,
+        rules::rule_comments::RuleComments::CODE,
+    ) {
+        Ok(verdigris) => verdigris,
+        Err(violations) => return violations,
+    };
+    let Some(rules_dir) = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir) else {
+        return Vec::new();
+    };
     let mut violations = Vec::new();
     for entry in &project.entries {
         if entry.kind != EntryKind::File {
             continue;
         }
-        if entry.relative_path.parent() != Some(Path::new(constants::RULES_ROOT)) {
+        if entry.relative_path.parent() != Some(rules_dir.as_path()) {
             continue;
         }
         let is_source = entry.relative_path.extension().is_some_and(|extension| extension == "rs");
@@ -100,10 +109,17 @@ mod tests {
     #[test]
     fn test_usage() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let content = "/// 117.4. If all players pass.\npub fn r117_4_priority() {}\n";
         let path = dir.path().join("r117_4_priority.rs");
         std::fs::write(&path, content).unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: path,
@@ -122,11 +138,18 @@ mod tests {
     #[test]
     fn line_comment_in_body_is_a_violation() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let content =
             "/// 117.4. If all players pass.\npub fn r117_4_priority() {\n    // resolve\n}\n";
         let path = dir.path().join("r117_4_priority.rs");
         std::fs::write(&path, content).unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: path,
@@ -146,10 +169,17 @@ mod tests {
     #[test]
     fn line_comment_in_tests_is_a_violation() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let content = "/// 117.4. If all players pass.\npub fn r117_4_priority() {}\n#[cfg(test)]\nmod tests {\n    // setup\n    #[test]\n    fn test_usage() {}\n}\n";
         let path = dir.path().join("r117_4_priority.rs");
         std::fs::write(&path, content).unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: path,
@@ -169,10 +199,17 @@ mod tests {
     #[test]
     fn doc_on_test_fn_is_a_violation() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let content = "/// 117.4. If all players pass.\npub fn r117_4_priority() {}\n#[cfg(test)]\nmod tests {\n    /// checks priority\n    #[test]\n    fn test_usage() {}\n}\n";
         let path = dir.path().join("r117_4_priority.rs");
         std::fs::write(&path, content).unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: path,
@@ -192,10 +229,17 @@ mod tests {
     #[test]
     fn doc_on_helper_is_a_violation() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let content = "/// 117.4. If all players pass.\npub fn r117_4_priority() {}\n/// taps mana\nfn taps() {}\n";
         let path = dir.path().join("r117_4_priority.rs");
         std::fs::write(&path, content).unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: path,
@@ -215,11 +259,18 @@ mod tests {
     #[test]
     fn block_comment_is_a_violation() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let content =
             "/// 117.4. If all players pass.\npub fn r117_4_priority() {\n    /* resolve */\n}\n";
         let path = dir.path().join("r117_4_priority.rs");
         std::fs::write(&path, content).unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: path,
@@ -239,11 +290,18 @@ mod tests {
     #[test]
     fn inner_doc_is_a_violation() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let content =
             "//! module notes\n/// 117.4. If all players pass.\npub fn r117_4_priority() {}\n";
         let path = dir.path().join("r117_4_priority.rs");
         std::fs::write(&path, content).unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: path,
@@ -263,10 +321,17 @@ mod tests {
     #[test]
     fn string_with_slashes_is_clean() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let content = "/// 117.4. If all players pass.\npub fn r117_4_priority() {\n    let text = \"// not a comment\";\n}\n";
         let path = dir.path().join("r117_4_priority.rs");
         std::fs::write(&path, content).unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: path,
@@ -285,10 +350,17 @@ mod tests {
     #[test]
     fn raw_string_with_slashes_is_clean() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let content = "/// 117.4. If all players pass.\npub fn r117_4_priority() {\n    let text = r#\"//\"#;\n}\n";
         let path = dir.path().join("r117_4_priority.rs");
         std::fs::write(&path, content).unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: path,
@@ -307,10 +379,17 @@ mod tests {
     #[test]
     fn slash_char_is_clean() {
         let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let content = "/// 117.4. If all players pass.\npub fn r117_4_priority() {\n    let slash = '/';\n}\n";
         let path = dir.path().join("r117_4_priority.rs");
         std::fs::write(&path, content).unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: path,

@@ -1,10 +1,16 @@
 mod doc_problems;
 mod public_item_doc;
+mod public_item_docs;
+mod quoted_doc_problems;
+mod quoted_file_violations;
 mod quoted_implemented_ids;
 mod rule_check;
 mod system_fn_doc;
 pub use doc_problems::doc_problems;
 pub use public_item_doc::public_item_doc;
+pub use public_item_docs::public_item_docs;
+pub use quoted_doc_problems::quoted_doc_problems;
+pub use quoted_file_violations::quoted_file_violations;
 pub use quoted_implemented_ids::quoted_implemented_ids;
 pub use rule_check::rule_check;
 pub use system_fn_doc::system_fn_doc;

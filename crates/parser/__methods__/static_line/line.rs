@@ -1,11 +1,11 @@
-use vocabulary::abilities;
+use vocabulary::logic;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::alt;
 
 use crate::grammar;
 
-pub fn line(input: &mut &str) -> ModalResult<abilities::Ability> {
+pub fn line(input: &mut &str) -> ModalResult<logic::Ability> {
     alt((
         grammar::static_line::StaticLine::opening_hand,
         grammar::static_line::StaticLine::mana,
@@ -16,8 +16,8 @@ pub fn line(input: &mut &str) -> ModalResult<abilities::Ability> {
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::abilities;
-    use vocabulary::statics;
+    use vocabulary::card_text;
+    use vocabulary::logic;
 
     use super::line;
 
@@ -27,7 +27,7 @@ mod tests {
         let parsed = line(&mut input).expect("azusa parses");
         assert_eq!(
             parsed,
-            abilities::Ability::from(statics::you().play_additional_lands(2))
+            logic::Ability::from(card_text::you().play_additional_lands(2))
         );
     }
 }

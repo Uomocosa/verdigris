@@ -36,7 +36,7 @@ pub fn compile_source(
 mod tests {
     use crate::events;
     use crate::legality;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::compile_source;
 

@@ -1,35 +1,39 @@
-use crate::abilities;
-use crate::cards;
+use crate::logic;
+use crate::terms;
 
 pub fn triggered_abilities(
-    definition: &cards::CardDefinition,
-) -> impl Iterator<Item = &abilities::TriggeredAbility> {
+    definition: &logic::CardDefinition,
+) -> impl Iterator<Item = &terms::TriggeredAbility> {
     definition.text.iter().filter_map(|ability| match ability {
-        abilities::Ability::Triggered(triggered) => Some(triggered),
+        logic::Ability::Triggered(triggered) => Some(triggered),
         _ => None,
     })
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text::cards;
+    use crate::logic;
+    use crate::terms;
+
+    use crate::card_text;
+
     use crate::YOU;
-    use crate::abilities;
     use crate::another_creature;
-    use crate::cards;
 
     use super::triggered_abilities;
 
     #[test]
     fn test_usage() {
-        let ability = abilities::whenever(another_creature().enters(), YOU.gain_life(1));
+        let ability = card_text::whenever(another_creature().enters(), YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 2,
                 toughness: 2,
             },

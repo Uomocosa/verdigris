@@ -1,37 +1,21 @@
 use std::collections::HashSet;
 
 use crate::effects;
-use crate::keywords;
 use crate::rules;
+use vocabulary::terms;
 
 pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
-    [
-        keywords::deathtouch().abilities(),
-        keywords::defender().abilities(),
-        keywords::double_strike().abilities(),
-        keywords::first_strike().abilities(),
-        keywords::flying().abilities(),
-        keywords::haste().abilities(),
-        keywords::hexproof().abilities(),
-        keywords::indestructible().abilities(),
-        keywords::infect().abilities(),
-        keywords::lifelink().abilities(),
-        keywords::reach().abilities(),
-        keywords::shadow().abilities(),
-        keywords::shroud().abilities(),
-        keywords::trample().abilities(),
-        keywords::vigilance().abilities(),
-    ]
-    .into_iter()
-    .flatten()
-    .filter_map(|modification| match modification {
-        effects::Modification::Rule(change) => match change.change {
-            rules::Change::Restrict { restriction, .. } => Some(restriction.id),
-            _ => None,
-        },
-        effects::Modification::Characteristic(_) => None,
-    })
-    .collect()
+    terms::ALL
+        .iter()
+        .flat_map(|build| build().abilities())
+        .filter_map(|modification| match modification {
+            effects::Modification::Rule(change) => match change.change {
+                rules::Change::Restrict { restriction, .. } => Some(restriction.id),
+                _ => None,
+            },
+            effects::Modification::Characteristic(_) => None,
+        })
+        .collect()
 }
 
 #[cfg(test)]

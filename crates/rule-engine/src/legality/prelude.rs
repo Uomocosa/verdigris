@@ -20,8 +20,8 @@ pub use crate::rules;
 pub use crate::rules::{main_phase, stack_empty};
 pub use frogmyr::Scope;
 pub use frogmyr::rules;
+pub use vocabulary::card_text::forbid;
 pub use vocabulary::datalog::constants::*;
-pub use vocabulary::rules::forbid;
 
 #[cfg(test)]
 pub(crate) use crate::legality::assert_datalog::assert_datalog;

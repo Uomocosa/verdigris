@@ -1,3 +1,7 @@
+use crate::datalog;
+use crate::logic;
+use crate::terms;
+
 use frogmyr::Atom;
 use frogmyr::EngineError;
 use frogmyr::Literal;
@@ -8,11 +12,8 @@ use frogmyr::Term;
 use frogmyr::Value;
 use frogmyr::traits::to_datalog::ToDatalog;
 
-use crate::datalog;
-use crate::rules;
-
 pub fn to_datalog_as(
-    condition: &rules::Condition,
+    condition: &logic::Condition,
     scope: &mut Scope,
     subject: Term,
 ) -> Result<Vec<Literal>, EngineError> {
@@ -27,7 +28,7 @@ pub fn to_datalog_as(
         return Ok(atoms);
     }
     match condition {
-        rules::Condition::Has(component) => {
+        logic::Condition::Has(component) => {
             let Some(symbol) = component.datalog_symbol() else {
                 return unsupported("Condition::Has");
             };
@@ -36,25 +37,25 @@ pub fn to_datalog_as(
                 vec![subject, Term::Val(Value::Sym(symbol))],
             )])
         }
-        rules::Condition::HasKeyword(id) => Ok(vec![positive(
+        logic::Condition::HasKeyword(id) => Ok(vec![positive(
             datalog::constants::HAS_KEYWORD,
             vec![subject, Term::Val(Value::Sym(**id))],
         )]),
-        rules::Condition::Of(reference, inner) => match reference {
-            rules::ArgRef::Arg(id) => {
+        logic::Condition::Of(reference, inner) => match reference {
+            terms::ArgRef::Arg(id) => {
                 let argument = scope.arg(**id);
                 inner.to_datalog_as(scope, argument)
             }
             _ => unsupported("Condition::Of"),
         },
-        rules::Condition::All(children) => {
+        logic::Condition::All(children) => {
             let mut literals = Vec::new();
             for child in children {
                 literals.extend(child.to_datalog_as(scope, subject)?);
             }
             Ok(literals)
         }
-        rules::Condition::Any(children) => {
+        logic::Condition::Any(children) => {
             let head = Atom {
                 rel: scope.fresh_holds(),
                 terms: vec![scope.subject(), scope.player()],
@@ -68,9 +69,9 @@ pub fn to_datalog_as(
             }
             Ok(vec![Literal::Pos(head)])
         }
-        rules::Condition::Not(inner) => inner.not_to_datalog(scope, subject),
-        rules::Condition::True => Ok(Vec::new()),
-        rules::Condition::ArgAmount(arg, comparison) => Ok(vec![Literal::Cmp(
+        logic::Condition::Not(inner) => inner.not_to_datalog(scope, subject),
+        logic::Condition::True => Ok(Vec::new()),
+        logic::Condition::ArgAmount(arg, comparison) => Ok(vec![Literal::Cmp(
             scope.arg(**arg),
             comparison.to_datalog(scope)?,
             Term::Val(Value::Int(comparison.threshold())),
@@ -81,6 +82,12 @@ pub fn to_datalog_as(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::events;
+    use crate::terms;
+
+    use super::to_datalog_as;
+
     use frogmyr::Atom;
     use frogmyr::EngineError;
     use frogmyr::Literal;
@@ -91,17 +98,10 @@ mod tests {
     use frogmyr::Value;
     use frogmyr::traits::to_datalog::ToDatalog;
 
-    use crate::cards;
-    use crate::events;
-    use crate::keywords;
-    use crate::rules;
-
-    use super::to_datalog_as;
-
     #[test]
     fn test_usage() {
         let mut scope = Scope::new("508.1a/attack");
-        let has = rules::has::<cards::Tapped>().of(events::Attack::ATTACKER);
+        let has = card_text::has::<terms::Tapped>().of(events::Attack::ATTACKER);
         scope.bind(*events::Attack::ATTACKER, Term::Var("C"));
         let subject = scope.subject();
         assert_eq!(
@@ -118,7 +118,7 @@ mod tests {
         let mut scope = Scope::new("508.1a/attack");
         scope.bind(*events::Attack::ATTACKER, Term::Var("C"));
         let subject = scope.subject();
-        let negated = !rules::has::<cards::Creature>().of(events::Attack::ATTACKER);
+        let negated = !card_text::has::<terms::Creature>().of(events::Attack::ATTACKER);
         assert_eq!(
             to_datalog_as(&negated, &mut scope, subject),
             Ok(vec![Literal::Neg(Atom {
@@ -126,8 +126,8 @@ mod tests {
                 terms: vec![Term::Var("C"), Term::Val(Value::Sym("creature"))],
             })])
         );
-        let flying = keywords::KeywordId("702.9/flying");
-        let keyword = rules::has_keyword(flying).of(events::Attack::ATTACKER);
+        let flying = terms::KeywordId("702.9/flying");
+        let keyword = card_text::has_keyword(flying).of(events::Attack::ATTACKER);
         assert_eq!(
             to_datalog_as(&keyword, &mut scope, subject),
             Ok(vec![Literal::Pos(Atom {
@@ -141,12 +141,12 @@ mod tests {
     fn all_concatenates_and_any_uses_a_fresh_holds_rule() {
         let mut scope = Scope::new("test/compounds");
         let subject = scope.subject();
-        let both = rules::has::<cards::Creature>() & rules::has::<cards::Tapped>();
+        let both = card_text::has::<terms::Creature>() & card_text::has::<terms::Tapped>();
         let literals = to_datalog_as(&both, &mut scope, subject).unwrap();
         assert_eq!(literals.len(), 2);
         assert_eq!(scope.take_rules(), Vec::<Rule>::new());
 
-        let either = rules::has::<cards::Creature>() | rules::has::<cards::Tapped>();
+        let either = card_text::has::<terms::Creature>() | card_text::has::<terms::Tapped>();
         let literals = to_datalog_as(&either, &mut scope, subject).unwrap();
         let rules = scope.take_rules();
         let head = |name| Atom {
@@ -179,7 +179,7 @@ mod tests {
     fn negated_compound_negates_its_holds_atom() {
         let mut scope = Scope::new("test/negated-compound");
         let subject = scope.subject();
-        let compound = rules::has::<cards::Creature>() & rules::has::<cards::Tapped>();
+        let compound = card_text::has::<terms::Creature>() & card_text::has::<terms::Tapped>();
         let literals = to_datalog_as(&!compound, &mut scope, subject).unwrap();
         let rules = scope.take_rules();
         assert_eq!(rules.len(), 1);
@@ -194,7 +194,7 @@ mod tests {
     fn unsupported_components_are_explicitly_untranslatable() {
         let mut scope = Scope::new("test/untranslatable");
         let subject = scope.subject();
-        let condition = rules::has::<cards::Owner>();
+        let condition = card_text::has::<terms::Owner>();
         assert_eq!(
             to_datalog_as(&condition, &mut scope, subject),
             Err(EngineError::Untranslatable {

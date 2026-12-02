@@ -2,352 +2,239 @@
 # conversation. A lint error is fixed in the code, not here.
 # A rule runs only if its table is listed; `lele-lint --check` validates this file.
 
-[lele.project]
-e2e_test_dirs = ["crates/parser/tests"]
+[workspace]
 
-[[lele.project.boundary]]
-name       = "rule-engine is headless"
-why        = "Rules read world state and write messages/choices/components; time, randomness and input arrive as resources, never as hidden I/O."
-folders    = ["crates/rule-engine/src"]
-cannot_use = ["bevy::render", "bevy::ui", "bevy::window", "std::time", "rand", "std::fs"]
-require    = "honest"
+members = ["crates/rule-engine", "crates/event-derive", "crates/parser", "crates/game", "crates/ui", "crates/verdigris-lint", "crates/vocabulary", "crates/frogmyr", "crates/frogmyr-macros"]
 
-[[lele.project.boundary]]
-name       = "vocabulary is headless"
-why        = "Rules read world state and write messages/choices/components; time, randomness and input arrive as resources, never as hidden I/O."
-folders    = ["crates/vocabulary/src"]
-cannot_use = ["bevy::render", "bevy::ui", "bevy::window", "std::time", "rand", "std::fs"]
-require    = "honest"
+# LELECORE001 · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds…
+[workspace.rules.lint.atomic_file]
 
-[[lele.project.flat_dir]]
-path   = "crates/rule-engine/__rules__"
-reason = "Holds only Comprehensive Rules Bevy systems, one file per rule; shared items live at the crate root."
+# LELECORE002 · File and folder names are snake_case.
+[workspace.rules.lint.snake_case_files]
 
-[[lele.project.glob_import]]
-module  = "testing::prelude"
-folders = ["crates/rule-engine/src/testing/__fixtures__/cards"]
-reason  = "Card fixtures read like oracle text; DSL names are used bare."
+# LELECORE003 · A `<type>_<method>.rs` file must sit in the same folder as `<type>.rs`.
+[workspace.rules.lint.method_file_co_location]
 
-[[lele.project.prelude]]
-path   = "crates/rule-engine/src/prelude"
-reason = "Card DSL names in one place, for card fixtures."
+# LELECORE004 · Unit tests live in the same file as the code (no `tests/` folders under `src/`, no `*_tests.rs`…
+[workspace.rules.lint.test_inline]
 
-[[lele.project.prelude]]
-path   = "crates/rule-engine/src/testing/prelude"
-reason = "Testing prelude extends the crate prelude."
+# LELECORE005 · No private `fn` in `src/`: a helper is a `pub(crate)` method or associated fn of the type it…
+[workspace.rules.lint.helpers_are_methods]
 
-[[lele.project.entry_points]]
-file = "crates/event-derive/src/lib.rs"
-fn = "derive_event_args"
-reason = "proc-macro entry point"
+# LELECORE006 · Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with…
+[workspace.rules.lint.test_usage]
 
-[[lele.project.entry_points]]
-file = "crates/frogmyr-macros/src/lib.rs"
-fn = "rules"
-reason = "proc-macro entry point"
+# LELECORE007 · A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that…
+[workspace.rules.lint.test_usage_shape]
 
-[[lele.project.entry_points]]
-file = "crates/frogmyr-macros/src/lib.rs"
-fn = "relations"
-reason = "proc-macro entry point"
+# LELECORE008 · No positional field access (`.0`, `.1`).
+[workspace.rules.lint.no_positional]
 
-[honesty]
-declared_honest = []
+# LELECORE009 · Each hand-written method of an impl block (inherent or trait; `impl Default` and methods listed in…
+[workspace.rules.lint.atomic_delegates]
+
+# LELECORE010 · A struct with one field is a tuple newtype deriving `Deref`; two or more fields are named.
+[workspace.rules.lint.single_field_newtype]
+
+# LELECORE011 · No `#[allow(...)]`/`#[expect(...)]` unless whitelisted in `lele.toml` with the exact lint, file and…
+[workspace.rules.lint.no_allow_attributes]
+
+# LELECORE012 · `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13…
+[workspace.rules.lint.clippy_config_cargo]
+
+# LELECORE013 · `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and…
+[workspace.rules.lint.clippy_config_clippy]
+
+# LELECORE014 · Every `#[atomic_delegates]` shell has a body at `__methods__/<type>/<method>.rs` with…
+[workspace.rules.lint.methods_layout]
+
+# LELECORE015 · No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and under a…
+[workspace.rules.lint.no_comments]
+
+# LELECORE016 · A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first…
+[workspace.rules.lint.no_free_functions]
+
+# LELECORE017 · A `__methods__/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
+[workspace.rules.lint.methods_are_delegates]
+
+# LELECORE018 · A dunder folder or file (`__basic__/`) is declared `#[path = "__basic__/mod.rs"] mod basic;` under…
+[workspace.rules.lint.dunder_module_name]
+
+# LELECORE019 · A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a…
+[workspace.rules.lint.no_stringified_errors]
+
+# LELE004 · A method file is a private module: declared with `mod`, never `pub mod` or `pub use`.
+[workspace.rules.lint.method_visibility]
+
+# LELE005 · A `mod.rs` re-exports only items from its own folder; cross-domain re-exports go in `lib.rs`.
+[workspace.rules.lint.no_cross_domain_reexport]
+
+# LELE011 · No `meters::Meters` paths for crate-root modules: import the type once and write `Meters`.
+[workspace.rules.lint.no_stuttered_path]
+
+# LELE012 · A type does not repeat its folder's name (`freenet::Client`, not `freenet::FreenetClient`).
+[workspace.rules.lint.no_stuttered_type]
+
+# LELE013 · `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (…
+[workspace.rules.lint.no_super_imports]
+
+# LELE014 · No getters or setters that only read or write a public field, including through `Ok(..)`/`Some(..)`…
+[workspace.rules.lint.no_trivial_accessors]
+
+# LELE015 · A public type in a crate-root file is re-exported from `lib.rs` (`pub use meters::Meters;`); a root…
+[workspace.rules.lint.root_reexport]
+
+# LELE016 · Import the domain, not the item: `use crate::stock;` then `stock::Item`.
+[workspace.rules.lint.domain_import]
+
+# LELE018 · `impl Default` and real constructors are never `#[rustfmt::skip]`.
+[workspace.rules.lint.constructor_no_skip]
+
+# LELE019 · A constant lives in the nearest `constants.rs` (or `__basic__/constants.rs`) shared by all its…
+[workspace.rules.lint.constants_placement]
+
+# LELE020 · Behavior-free types (plain structs, enums, newtypes, aliases, ECS markers) go in the domain's…
+[workspace.rules.lint.container_placement]
+
+# LELE021 · No `fn` inside a function body, except a tree walk's inner `fn recursion`.
+[workspace.rules.lint.no_inner_fns]
+
+# LELE023 · `mod.rs` holds only `mod`/`pub mod` declarations and `pub use` re-exports.
+[workspace.rules.lint.mod_rs_purity]
+
+# LELE025 · `crate::` appears only in `use` items (outside `lib.rs`/`main.rs`).
+[workspace.rules.lint.no_crate_paths]
+
+# LELE026 · No newtype around a collection (`Rooms(Vec<String>)`); wrap the element (`Room(String)`) and use…
+[workspace.rules.lint.no_collection_newtype]
+
+# LELE027 · A type's impls in `src/` follow one order: `impl Default`, constructors (receiver-less fns…
+[workspace.rules.lint.impl_item_order]
+
+# LELE032 · Method shells (empty bodies) are declared in one `#[atomic_delegates]` impl block per…
+[workspace.rules.lint.delegate_macro]
+
+# LELE033 · A `[[lele.project.boundary]]` folder may not use any path from its `cannot_use` list.
+[workspace.rules.lint.boundary_imports]
+
+# LELE036 · An associated fn that builds `Self` (or `Result<Self, _>`) from exactly one argument is a…
+[workspace.rules.lint.conversion_is_from]
+
+# LELE037 · An associated fn with two or more arguments and no `self` that returns `Self` is named `from_*`;…
+[workspace.rules.lint.constructor_naming]
+
+# LELE040 · An `#[error("…")]` message does not print its own source (the `#[from]`/`#[source]`/`source`…
+[workspace.rules.lint.error_message_omits_source]
+
+# LELE041 · Every trait in `src/` lives in `<domain>/__traits__/<trait_snake>.rs` (crate-root traits in…
+[workspace.rules.lint.trait_placement]
+
+# LELE042 · Every `impl Trait for Type` in `src/` lives in the file that defines `Type` when `Type` is a crate…
+[workspace.rules.lint.trait_impl_co_location]
+
+# LELE043 · A trait method listed in `[[lele.project.inline_trait_methods]]` (trait path plus method names,…
+[workspace.rules.lint.inline_trait_methods]
+
+# LELE044 · A `[[lele.project.flat_dir]]` dir holds only files, no subdirectories.
+[workspace.rules.lint.flat_dir]
+
+# LELE045 · Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
+[workspace.rules.lint.no_tests]
+
+# LELE046 · Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a…
+[workspace.rules.lint.docs]
+
+# LELE047 · `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and…
+[workspace.rules.lint.dependency_allowlist]
+
+# LELE048 · A type whose only user (workspace-wide) is one same-crate type lives in that user's file; a…
+[workspace.rules.lint.companion_colocation]
+
+# LELETEST001 · No `#[cfg(test)]` inside `__basic__/` containers.
+[workspace.rules.lint.no_dunder_tests]
+
+# LELETEST004 · No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`).
+[workspace.rules.lint.no_tests_in_plain_data]
+
+# LELETEST005 · A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and…
+[workspace.rules.lint.test_module_items]
+
+# LELETEST006 · `src/testing/` holds only `mod.rs`, `__basic__/` and the four roles `__app__/`, `__queries__/`,…
+[workspace.rules.lint.testing_layout]
+
+# LELEGPUI001 · A render type constructed in production must have a `*_ui_png_preview` test.
+[workspace.rules.gpui.gpui_render_png]
+
+# LELEGPUI002 · A render type constructed in production that animates must have a `*_ui_mp4_preview` test.
+[workspace.rules.gpui.gpui_animation_mp4]
+
+# LELEGPUI003 · A render type whose style depends on state must have a `*_ui_png_preview` that builds at least two…
+[workspace.rules.gpui.gpui_state_preview]
+
+# LELEGPUI004 · Every `*_ui_png_preview` and `*_ui_mp4_preview` fn must be a plain, zero-argument `#[test]`.
+[workspace.rules.gpui.gpui_preview_routing]
+
+# LELEBEVY001 · A domain never re-exports its `bevy_systems` items (any file, `lib.rs` included); callers write…
+[workspace.rules.bevy.bevy_export]
+
+# LELEBEVY002 · A `pub fn` registered with `app.add_systems()` whose parameters read Bevy system types must live in…
+[workspace.rules.bevy.bevy_folder]
+
+# LELEBEVY003 · A file whose visual spawn is reachable from production must ship a `*_ui_png_preview` test whose…
+[workspace.rules.bevy.bevy_ui]
+
+# LELEBEVY004 · A file that spawns UI reachable from production and drives it over time (`Time`, `Timer`,…
+[workspace.rules.bevy.bevy_ui_mp4]
+
+# LELEBEVY005 · A file with a system that restyles UI (`&mut` on a styling component) must ship a preview that…
+[workspace.rules.bevy.bevy_ui_restyle]
+
+# LELEBEVY006 · A file defining a `Plugin` whose build spawns UI (in its own folder, or through a system it…
+[workspace.rules.bevy.bevy_plugin_scene]
+
+# LELEBEVY007 · Every `*_ui_png_preview`, `*_ui_mp4_preview` and `*_ui_scene_preview` fn must be a `#[test]` that…
+[workspace.rules.bevy.preview_routing]
+
+# LELEBEVY008 · A preview whose scene is `Kind::System` or `Kind::Component` must centre its UI: its `build` (or a…
+[workspace.rules.bevy.preview_centered]
+
+# LELEBEVY009 · A struct or enum that derives `Serialize` or `Deserialize` must not contain `Entity` in any field…
+[workspace.rules.bevy.no_serialized_entity]
+
+# LELEBEVYTEST001 · No `#[cfg(test)]` in a file under a `__bevy_systems__/` (or `bevy_systems/`) folder, except a test…
+[workspace.rules.bevy.no_tests_in_systems]
+
+# VRDG001 · Every `.rs` file directly inside `__rules__/` or `__keywords__/` (except `mod.rs`) is named…
+[workspace.rules.verdigris.rule_file_name]
+
+# VRDG002 · Every `__rules__/` file holds exactly one `pub fn` Bevy system named after the file stem.
+[workspace.rules.verdigris.rule_one_system]
+
+# VRDG003 · Every `__rules__/` system fn's, every `__keywords__/` file's public item's and every configured…
+[workspace.rules.verdigris.rule_doc_text]
+
+# VRDG004 · Every `__rules__/` system is declared in `__rules__/mod.rs` and registered on the app outside…
+[workspace.rules.verdigris.rule_registered]
+
+# VRDG005 · Every `__rules__/` file keeps a `#[cfg(test)] mod tests` with at least one `#[test]` fn, named for…
+[workspace.rules.verdigris.rule_tests]
+
+# VRDG006 · Every rule system lives in `__rules__/` or `__keywords__/`; no fn or file outside them is named…
+[workspace.rules.verdigris.rule_placement]
+
+# VRDG007 · Every `__rules__/` file holds only its system fn's doc comment; every other comment is a violation.
+[workspace.rules.verdigris.rule_comments]
+
+# VRDG014 · A Comprehensive Rules paragraph quoted by a `__keywords__/` file is implemented nowhere else: no…
+[workspace.rules.verdigris.rule_implemented_once]
+
+[workspace.honesty]
 declared_dishonest = ["std::time::SystemTime::now", "std::time::Instant::now", "rand::thread_rng", "rand::random", "getrandom::getrandom", "std::fs::read", "std::fs::write", "std::env::var"]
 
 [verdigris.lint]
 comprehensive_rules = "docs/MagicCompRules-20250919.txt"
-
-# LELECORE001 · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs` holds…
-[lele.rules.lint.atomic_file]
-
-[[lele.rules.lint.atomic_file.exempt]]
-path = "crates/vocabulary/src/keywords/__traits__/keyword_params.rs"
-reason = "Trait file named after the trait (KeywordParams), not a method file of Keyword."
-
-[[lele.rules.lint.atomic_file.exempt]]
-path = "crates/vocabulary/src/rules/__traits__/value_rule.rs"
-reason = "Trait file named after the trait (ValueRule), not a method file of Value; Value carries comparison thresholds for Condition (C1: Comparison carries its value)."
-
-# LELECORE002 · File and folder names are snake_case.
-[lele.rules.lint.snake_case_files]
-
-# LELECORE003 · A `<type>_<method>.rs` file must sit in the same folder as `<type>.rs`.
-[lele.rules.lint.method_file_co_location]
-
-[[lele.rules.lint.method_file_co_location.exempt]]
-path = "crates/vocabulary/src/keywords/__traits__/keyword_params.rs"
-reason = "Trait file named after the trait (KeywordParams), not a method file of Keyword."
-
-[[lele.rules.lint.method_file_co_location.exempt]]
-path = "crates/vocabulary/src/rules/__traits__/value_rule.rs"
-reason = "Trait file named after the trait (ValueRule), not a method file of Value; it lives with the other rules traits."
-
-# LELECORE004 · Unit tests live in the same file as the code (no `tests/` folders under `src/`, no `*_tests.rs`…
-[lele.rules.lint.test_inline]
-
-# LELECORE005 · No private `fn` in `src/`: a helper is a `pub(crate)` method or associated fn of the type it…
-[lele.rules.lint.helpers_are_methods]
-
-[[lele.rules.lint.helpers_are_methods.exempt]]
-path = "crates/rule-engine/__rules__"
-reason = "A rule file keeps the small helpers its Bevy system needs as module-private fns; there is no owner type to turn them into methods, and a helper type or a __methods__ body would break the one-system-per-rule-file convention."
-
-# LELECORE006 · Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with…
-[lele.rules.lint.test_usage]
-
-[[lele.rules.lint.test_usage.exempt]]
-path = "crates/rule-engine/__rules__"
-reason = "Rule files have no test_usage by VRDG005; every rule test is named for the behaviour it checks."
-replaced_by = "rule_tests"
-
-[[lele.rules.lint.test_usage.exempt]]
-path = "crates/rule-engine/src/testing/__fixtures__/cards"
-reason = "A test card is only its printed definition; a test_usage would repeat it. The registry test walks every fixture card and the rule tests use them."
-
-[[lele.rules.lint.test_usage.exempt]]
-path = "crates/vocabulary/src/testing/__fixtures__/cards"
-reason = "A test card is only its printed definition; a test_usage would repeat it. The registry test walks every reference card and the parser tests use them."
-
-# LELECORE007 · A file has exactly one `test_usage`; it calls the file's primary item and asserts on a value that…
-[lele.rules.lint.test_usage_shape]
-
-# LELECORE008 · No positional field access (`.0`, `.1`).
-[lele.rules.lint.no_positional]
-
-# LELECORE009 · Each hand-written method of an impl block (inherent or trait; `impl Default` and methods listed in…
-[lele.rules.lint.atomic_delegates]
-
-# LELECORE010 · A struct with one field is a tuple newtype deriving `Deref`; two or more fields are named.
-[lele.rules.lint.single_field_newtype]
-
-# LELECORE011 · No `#[allow(...)]`/`#[expect(...)]` unless whitelisted in `lele.toml` with the exact lint, file and…
-[lele.rules.lint.no_allow_attributes]
-
-[[lele.rules.lint.no_allow_attributes.exempt]]
-allow = "clippy::panic_in_result_fn"
-file = "crates/rule-engine/src/lib.rs"
-reason = "test-only: #[test] fns return Result<(), testing::TestError> so lookups use `?`; clippy's allow-panic-in-tests does not exempt assert! in Result fns. Production code keeps the lint."
-
-# LELECORE012 · `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13…
-[lele.rules.lint.clippy_config_cargo]
-
-# LELECORE013 · `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and…
-[lele.rules.lint.clippy_config_clippy]
-
-# LELECORE014 · Every `#[atomic_delegates]` shell has a body at `__methods__/<type>/<method>.rs` with…
-[lele.rules.lint.methods_layout]
-
-# LELECORE015 · No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and under a…
-[lele.rules.lint.no_comments]
-
-[[lele.rules.lint.no_comments.exempt]]
-path = "crates/rule-engine/__rules__"
-reason = "Every rule file starts with a doc comment quoting the Comprehensive Rules text it enforces; that quotation is the rule's specification next to its system, and VRDG007 enforces the stricter verdigris version (only the system fn's doc comment, checked word-for-word against the rule text), outside the single constants.rs comment exception."
-replaced_by = "rule_comments"
-
-[[lele.rules.lint.no_comments.exempt]]
-path = "crates/vocabulary/src/effects/__basic__/filter_builders.rs"
-reason = "F2 user decision: each vocabulary fn keeps the CR citation its constants.rs const had (109.2, 115.5/115.2, 105.1/202.2); the citations moved with the vocabulary from constants.rs, where doc comments are allowed, to the builders file."
-
-# LELECORE016 · A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first…
-[lele.rules.lint.no_free_functions]
-
-[[lele.rules.lint.no_free_functions.exempt]]
-path = "crates/rule-engine/src/zones/move_object.rs"
-reason = "CR 400.7 zone-move primitive called by every zone-change rule; neither the first argument (&mut Commands) nor the return (Entity) is a crate type, so there is no owner to attach a method to, and the brief fixes the zones::move_object path."
-
-[[lele.rules.lint.no_free_functions.exempt]]
-path = "crates/rule-engine/__rules__"
-reason = "A rule file holds exactly one pub fn Bevy system named after the CR rule; the system takes Bevy system parameters and has no owner type to become a method of, so it stays a free function by convention."
-
-# LELECORE017 · A `__methods__/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
-[lele.rules.lint.methods_are_delegates]
-
-# LELECORE018 · A dunder folder or file (`__basic__/`) is declared `#[path = "__basic__/mod.rs"] mod basic;` under…
-[lele.rules.lint.dunder_module_name]
-
-# LELECORE019 · A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a…
-[lele.rules.lint.no_stringified_errors]
-
-# LELE004 · A method file is a private module: declared with `mod`, never `pub mod` or `pub use`.
-[lele.rules.lint.method_visibility]
-
-# LELE005 · A `mod.rs` re-exports only items from its own folder; cross-domain re-exports go in `lib.rs`.
-[lele.rules.lint.no_cross_domain_reexport]
-
-# LELE011 · No `meters::Meters` paths for crate-root modules: import the type once and write `Meters`.
-[lele.rules.lint.no_stuttered_path]
-
-# LELE012 · A type does not repeat its folder's name (`freenet::Client`, not `freenet::FreenetClient`).
-[lele.rules.lint.no_stuttered_type]
-
-# LELE013 · `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (…
-[lele.rules.lint.no_super_imports]
-
-# LELE014 · No getters or setters that only read or write a public field, including through `Ok(..)`/`Some(..)`…
-[lele.rules.lint.no_trivial_accessors]
-
-# LELE015 · A public type in a crate-root file is re-exported from `lib.rs` (`pub use meters::Meters;`); a root…
-[lele.rules.lint.root_reexport]
-
-# LELE016 · Import the domain, not the item: `use crate::stock;` then `stock::Item`.
-[lele.rules.lint.domain_import]
-
-# LELE018 · `impl Default` and real constructors are never `#[rustfmt::skip]`.
-[lele.rules.lint.constructor_no_skip]
-
-# LELE019 · A constant lives in the nearest `constants.rs` (or `__basic__/constants.rs`) shared by all its…
-[lele.rules.lint.constants_placement]
-
-# LELE020 · Behavior-free types (plain structs, enums, newtypes, aliases, ECS markers) go in the domain's…
-[lele.rules.lint.container_placement]
-
-# LELE021 · No `fn` inside a function body, except a tree walk's inner `fn recursion`.
-[lele.rules.lint.no_inner_fns]
-
-# LELE023 · `mod.rs` holds only `mod`/`pub mod` declarations and `pub use` re-exports.
-[lele.rules.lint.mod_rs_purity]
-
-# LELE025 · `crate::` appears only in `use` items (outside `lib.rs`/`main.rs`).
-[lele.rules.lint.no_crate_paths]
-
-# LELE026 · No newtype around a collection (`Rooms(Vec<String>)`); wrap the element (`Room(String)`) and use…
-[lele.rules.lint.no_collection_newtype]
-
-[[lele.rules.lint.no_collection_newtype.exempt]]
-type = "Counters"
-file = "crates/vocabulary/src/counters/counters.rs"
-reason = "Counters holds exactly one count per CounterId for any bearer (players now, permanents later); CR 122.1 makes same-named counters interchangeable, so one map keyed by kind is the set itself — splitting it by kind would be parallel collections (SMELLS S3)."
-
-[[lele.rules.lint.no_collection_newtype.exempt]]
-type = "EffectiveColors"
-file = "crates/vocabulary/src/cards/effective_colors.rs"
-reason = "An object's colors are a set (CR 105.2, 105.2b multicolored): one marker per entity holds every color, each at most once, in WUBRG order."
-
-# LELE027 · A type's impls in `src/` follow one order: `impl Default`, constructors (receiver-less fns…
-[lele.rules.lint.impl_item_order]
-
-# LELE032 · Method shells (empty bodies) are declared in one `#[atomic_delegates]` impl block per…
-[lele.rules.lint.delegate_macro]
-
-# LELE033 · A `[[lele.project.boundary]]` folder may not use any path from its `cannot_use` list.
-[lele.rules.lint.boundary_imports]
-
-# LELE036 · An associated fn that builds `Self` (or `Result<Self, _>`) from exactly one argument is a…
-[lele.rules.lint.conversion_is_from]
-
-# LELE037 · An associated fn with two or more arguments and no `self` that returns `Self` is named `from_*`;…
-[lele.rules.lint.constructor_naming]
-
-# LELE040 · An `#[error("…")]` message does not print its own source (the `#[from]`/`#[source]`/`source`…
-[lele.rules.lint.error_message_omits_source]
-
-# LELE041 · Every trait in `src/` lives in `<domain>/__traits__/<trait_snake>.rs` (crate-root traits in…
-[lele.rules.lint.trait_placement]
-
-# LELE042 · Every `impl Trait for Type` in `src/` lives in the file that defines `Type` when `Type` is a crate…
-[lele.rules.lint.trait_impl_co_location]
-
-# LELE043 · A trait method listed in `[[lele.project.inline_trait_methods]]` (trait path plus method names,…
-[lele.rules.lint.inline_trait_methods]
-
-# LELE044 · A `[[lele.project.flat_dir]]` dir holds only files, no subdirectories.
-[lele.rules.lint.flat_dir]
-
-# LELE045 · Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
-[lele.rules.lint.no_tests]
-
-# LELE046 · Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a…
-[lele.rules.lint.docs]
-
-# LELE047 · `Cargo.toml` path dependencies inside the workspace are all listed in the crate's `depends_on`, and…
-[lele.rules.lint.dependency_allowlist]
-
-# LELE048 · A type whose only user (workspace-wide) is one same-crate type lives in that user's file; a…
-[lele.rules.lint.companion_colocation]
-
-# LELETEST001 · No `#[cfg(test)]` inside `__basic__/` containers.
-[lele.rules.lint.no_dunder_tests]
-
-# LELETEST004 · No `#[cfg(test)]` in plain-data files (plain structs/enums, pure `mod.rs`/`lib.rs`, `constants.rs`).
-[lele.rules.lint.no_tests_in_plain_data]
-
-# LELETEST005 · A `#[cfg(test)]` module holds only test fns (`#[test]`, `#[rstest]`, `#[tokio::test]`), `use` and…
-[lele.rules.lint.test_module_items]
-
-# LELETEST006 · `src/testing/` holds only `mod.rs`, `__basic__/` and the four roles `__app__/`, `__queries__/`,…
-[lele.rules.lint.testing_layout]
-
-# LELEGPUI001 · A render type constructed in production must have a `*_ui_png_preview` test.
-[lele.rules.gpui.gpui_render_png]
-
-# LELEGPUI002 · A render type constructed in production that animates must have a `*_ui_mp4_preview` test.
-[lele.rules.gpui.gpui_animation_mp4]
-
-# LELEGPUI003 · A render type whose style depends on state must have a `*_ui_png_preview` that builds at least two…
-[lele.rules.gpui.gpui_state_preview]
-
-# LELEGPUI004 · Every `*_ui_png_preview` and `*_ui_mp4_preview` fn must be a plain, zero-argument `#[test]`.
-[lele.rules.gpui.gpui_preview_routing]
-
-# LELEBEVY001 · A domain never re-exports its `bevy_systems` items (any file, `lib.rs` included); callers write…
-[lele.rules.bevy.bevy_export]
-
-# LELEBEVY002 · A `pub fn` registered with `app.add_systems()` whose parameters read Bevy system types must live in…
-[lele.rules.bevy.bevy_folder]
-
-[[lele.rules.bevy.bevy_folder.exempt]]
-path = "crates/rule-engine/__rules__"
-reason = "CR rule systems live in __rules__/ (one file per rule) instead of a domain's __bevy_systems__/ so the rule-to-file mapping stays complete; moving them would lose that mapping."
-
-# LELEBEVY003 · A file whose visual spawn is reachable from production must ship a `*_ui_png_preview` test whose…
-[lele.rules.bevy.bevy_ui]
-
-# LELEBEVY004 · A file that spawns UI reachable from production and drives it over time (`Time`, `Timer`,…
-[lele.rules.bevy.bevy_ui_mp4]
-
-# LELEBEVY005 · A file with a system that restyles UI (`&mut` on a styling component) must ship a preview that…
-[lele.rules.bevy.bevy_ui_restyle]
-
-# LELEBEVY006 · A file defining a `Plugin` whose build spawns UI (in its own folder, or through a system it…
-[lele.rules.bevy.bevy_plugin_scene]
-
-# LELEBEVY007 · Every `*_ui_png_preview`, `*_ui_mp4_preview` and `*_ui_scene_preview` fn must be a `#[test]` that…
-[lele.rules.bevy.preview_routing]
-
-# LELEBEVY008 · A preview whose scene is `Kind::System` or `Kind::Component` must centre its UI: its `build` (or a…
-[lele.rules.bevy.preview_centered]
-
-# LELEBEVY009 · A struct or enum that derives `Serialize` or `Deserialize` must not contain `Entity` in any field…
-[lele.rules.bevy.no_serialized_entity]
-
-# LELEBEVYTEST001 · No `#[cfg(test)]` in a file under a `__bevy_systems__/` (or `bevy_systems/`) folder, except a test…
-[lele.rules.bevy.no_tests_in_systems]
-
-# VRDG001 · Every `.rs` file directly inside `__rules__/` or `__keywords__/` (except `mod.rs`) is named…
-[lele.rules.verdigris.rule_file_name]
-
-# VRDG002 · Every `__rules__/` file holds exactly one `pub fn` Bevy system named after the file stem.
-[lele.rules.verdigris.rule_one_system]
-
-# VRDG003 · Every `__rules__/` system fn's and every `__keywords__/` file's public item's doc comment quotes…
-[lele.rules.verdigris.rule_doc_text]
-
-# VRDG004 · Every `__rules__/` system is declared in `__rules__/mod.rs` and registered on the app outside…
-[lele.rules.verdigris.rule_registered]
-
-# VRDG005 · Every `__rules__/` file keeps a `#[cfg(test)] mod tests` with at least one `#[test]` fn, named for…
-[lele.rules.verdigris.rule_tests]
-
-# VRDG006 · Every rule system lives in `__rules__/` or `__keywords__/`; no fn or file outside them is named…
-[lele.rules.verdigris.rule_placement]
-
-# VRDG007 · Every `__rules__/` file holds only its system fn's doc comment; every other comment is a violation.
-[lele.rules.verdigris.rule_comments]
-
-# VRDG014 · A Comprehensive Rules paragraph quoted by a `__keywords__/` file is implemented nowhere else: no…
-[lele.rules.verdigris.rule_implemented_once]
-
-# VRDG015 · In `__rules__/` and `__keywords__/` doc comments, no line is longer than 100 columns.
-[lele.rules.verdigris.rule_doc_width]
+keywords_dir = "crates/vocabulary/src/keywords"
+rules_dir = "crates/rule-engine/__rules__"
+quoted_dirs = ["crates/vocabulary/src/terms", "crates/vocabulary/src/logic"]
+
+# LELECORE001 · locked · One public (`pub` or `pub(crate)`) item per file, and the file is named after it (`guest.rs`…

@@ -1,13 +1,8 @@
-use crate::cards;
-use crate::cost;
-use crate::creature;
-use crate::effects;
-use crate::pt;
-use crate::testing;
-
+use crate::prelude::*;
 pub const DISFIGURE: testing::ReferenceCard = testing::ReferenceCard {
     name: "Disfigure",
     definition: || {
-        cards::instant("Disfigure", cost![B]).spell(effects::target(1, creature()).get(pt!(-2, -2)))
+        cards::instant("Disfigure", cost![B])
+            .spell(card_text::target(1, creature()).get(pt!(-2, -2)))
     },
 };

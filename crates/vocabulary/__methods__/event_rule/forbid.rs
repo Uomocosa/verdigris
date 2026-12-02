@@ -1,10 +1,10 @@
-use crate::rules;
+use crate::logic;
 
 pub const fn forbid(
-    rule: rules::EventRule,
-    condition: rules::Condition,
-) -> rules::ForbiddenEventRule {
-    rules::ForbiddenEventRule {
+    rule: logic::EventRule,
+    condition: logic::Condition,
+) -> logic::ForbiddenEventRule {
+    logic::ForbiddenEventRule {
         event: rule.event,
         holder: rule.holder,
         condition,
@@ -14,16 +14,16 @@ pub const fn forbid(
 #[cfg(test)]
 mod tests {
     use crate::events;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
+    use crate::logic;
+    use crate::logic::event::Event;
 
     use super::forbid;
 
     #[test]
     fn test_usage() {
         let rule =
-            rules::EventRule::new::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER);
-        let condition = rules::Condition::True;
+            logic::EventRule::new::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER);
+        let condition = logic::Condition::True;
         let forbidden = forbid(rule, condition.clone());
         assert_eq!(forbidden.event, events::DeclareBlocker::ID);
         assert_eq!(forbidden.condition, condition);

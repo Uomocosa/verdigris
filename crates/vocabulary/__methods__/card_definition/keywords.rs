@@ -1,36 +1,32 @@
-use crate::abilities;
-use crate::cards;
-use crate::keywords;
+use crate::logic;
+use crate::terms;
 
-pub fn keywords(
-    definition: &cards::CardDefinition,
-) -> impl Iterator<Item = keywords::Keyword> + '_ {
+pub fn keywords(definition: &logic::CardDefinition) -> impl Iterator<Item = logic::Keyword> + '_ {
     definition.text.iter().filter_map(|ability| match ability {
-        abilities::Ability::Static(abilities::StaticAbility::Keyword(keyword)) => {
-            Some(keyword.clone())
-        }
+        logic::Ability::Static(terms::StaticAbility::Keyword(keyword)) => Some(keyword.clone()),
         _ => None,
     })
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
-    use crate::keywords;
+    use crate::card_text::cards;
+    use crate::logic;
+    use crate::terms;
 
     use super::keywords as definition_keywords;
 
     #[test]
     fn test_usage() {
-        let flying = keywords::Keyword::from_plain(keywords::KeywordId("test/flying"), Vec::new);
+        let flying = logic::Keyword::from_plain(terms::KeywordId("test/flying"), |_| Vec::new());
         let definition = cards::creature(
             "Grizzly Bears",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 2,
                 toughness: 2,
             },

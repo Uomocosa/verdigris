@@ -1,12 +1,12 @@
-use crate::abilities;
-use crate::cards;
+use crate::logic;
+use crate::terms;
 
-pub fn enters_tapped(definition: &cards::CardDefinition) -> bool {
+pub fn enters_tapped(definition: &logic::CardDefinition) -> bool {
     definition.text.iter().any(|ability| {
         matches!(
             ability,
-            abilities::Ability::Static(abilities::StaticAbility::Replacement(
-                abilities::Replacement::EntersTapped
+            logic::Ability::Static(terms::StaticAbility::Replacement(
+                terms::Replacement::EntersTapped
             ))
         )
     })
@@ -14,7 +14,7 @@ pub fn enters_tapped(definition: &cards::CardDefinition) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
+    use crate::card_text::cards;
 
     use super::enters_tapped;
 

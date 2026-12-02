@@ -57,11 +57,12 @@ fn main() -> ExitCode {
         &args.common,
         args.sync_methods,
         |project, config_dir| {
+            let dir = rules::verdigris_config::VerdigrisConfig::config_dir_for(config_dir);
             rules::comprehensive_rules::ComprehensiveRules::try_from(
-                config_dir.join(lele_lint::config::CONFIG_FILENAME).as_path(),
+                dir.join(lele_lint::config::CONFIG_FILENAME).as_path(),
             )
             .map_err(|error| lele_lint::Error::Prepare(Box::new(error)))?;
-            VerdigrisLinter::include_rules_root(project)
+            VerdigrisLinter::include_rules_root(project, config_dir)
                 .map_err(|error| lele_lint::Error::Prepare(Box::new(error)))
         },
         |_| None,

@@ -17,7 +17,7 @@ pub fn r103_6_opening_hand_action() -> Vec<rules::Restriction> {
 #[cfg(test)]
 mod tests {
     use frogmyr::Value;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use crate::legality;
     use crate::legality_rules;

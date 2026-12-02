@@ -1,5 +1,5 @@
 use crate::rules;
-use vocabulary::rules::traits::event_args::EventArgs;
+use vocabulary::logic::event_args::EventArgs;
 
 pub fn eval_any_player<E: EventArgs>(
     answers: &rules::Rules,

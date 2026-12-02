@@ -1,0 +1,25 @@
+use crate::logic;
+use crate::terms;
+use derive_more::{Deref, From};
+
+/// 120.1.
+///
+/// Objects can deal damage to battles, creatures, planeswalkers, and players. This is generally
+/// detrimental to the object or player that receives that damage. An object that deals damage is
+/// the source of that damage.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref, From)]
+pub struct DealsDamage(pub u32);
+
+impl DealsDamage {
+    #[must_use]
+    pub fn to(self, target: impl Into<logic::Target>) -> logic::Effect {
+        let kind = terms::EffectKind::Damage(*self);
+        logic::Effect {
+            kind,
+            follow_ups: [None, None, None, None],
+            target: Some(target.into()),
+            affected: None,
+            duration: terms::Duration::UntilEndOfTurn,
+        }
+    }
+}

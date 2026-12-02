@@ -1,17 +1,11 @@
-use crate::THIS;
-use crate::any_target;
-use crate::cards;
-use crate::effects;
-use crate::rules;
-use crate::testing;
-
+use crate::prelude::*;
 pub const GUT_SHOT: testing::ReferenceCard = testing::ReferenceCard {
     name: "Gut Shot",
     definition: || {
         cards::instant(
             "Gut Shot",
-            cards::Cost::default().with_phyrexian(cards::Color::Red),
+            logic::Cost::default().with_phyrexian(terms::Color::Red),
         )
-        .spell(THIS.deals(rules::damage(1)).to(effects::target(1, any_target())))
+        .spell(THIS.deals(card_text::damage(1)).to(card_text::target(1, any_target())))
     },
 };

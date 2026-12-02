@@ -1,17 +1,15 @@
-use crate::abilities;
-use crate::effects;
-use crate::rules;
-use crate::rules::traits::event::Event;
-use crate::statics;
+use crate::logic;
+use crate::logic::event::Event;
+use crate::terms;
 
-pub fn perform<E: Event>(all: &statics::All) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn perform<E: Event>(all: &terms::All) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: effects::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<E>(),
-            change: rules::Change::Perform {
-                when: rules::Condition::True,
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<E>(),
+            change: terms::Change::Perform {
+                when: logic::Condition::True,
             },
         }),
     }
@@ -19,24 +17,26 @@ pub fn perform<E: Event>(all: &statics::All) -> abilities::Continuous {
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::terms;
+
+    use crate::card_text;
+
     use crate::creature;
-    use crate::effects;
     use crate::events;
-    use crate::rules;
-    use crate::statics;
 
     use super::perform;
 
     #[test]
     fn test_usage() {
-        let ability = perform::<events::Draw>(&statics::all(creature()));
+        let ability = perform::<events::Draw>(&card_text::all(creature()));
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,
-            effects::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::Draw>(),
-                change: rules::Change::Perform {
-                    when: rules::Condition::True,
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::Draw>(),
+                change: terms::Change::Perform {
+                    when: logic::Condition::True,
                 },
             })
         );

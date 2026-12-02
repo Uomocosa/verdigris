@@ -1,4 +1,4 @@
-use vocabulary::rules::traits::hook_event::HookEvent;
+use vocabulary::logic::hook_event::HookEvent;
 
 use crate::events;
 use crate::legality_rules;
@@ -13,8 +13,8 @@ pub fn hook_restrictions_for<E: HookEvent>() -> Vec<rules::Restriction> {
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::rules::traits::event::Event;
-    use vocabulary::rules::traits::hook_event::HookEvent;
+    use vocabulary::logic::event::Event;
+    use vocabulary::logic::hook_event::HookEvent;
 
     use crate::HAND;
     use crate::events;

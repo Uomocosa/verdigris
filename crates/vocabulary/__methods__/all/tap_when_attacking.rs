@@ -1,18 +1,16 @@
-use crate::abilities;
-use crate::effects;
 use crate::events;
-use crate::rules;
-use crate::rules::traits::event::Event;
-use crate::statics;
+use crate::logic;
+use crate::logic::event::Event;
+use crate::terms;
 
-pub fn tap_when_attacking(all: &statics::All) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn tap_when_attacking(all: &terms::All) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: effects::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<events::Tap>(),
-            change: rules::Change::Perform {
-                when: rules::Condition::CausedBy(events::Attack::ID),
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<events::Tap>(),
+            change: terms::Change::Perform {
+                when: logic::Condition::CausedBy(events::Attack::ID),
             },
         }),
     }
@@ -20,25 +18,23 @@ pub fn tap_when_attacking(all: &statics::All) -> abilities::Continuous {
 
 #[cfg(test)]
 mod tests {
-    use crate::creature;
-    use crate::effects;
-    use crate::events;
-    use crate::rules;
-    use crate::rules::traits::event::Event;
-    use crate::statics;
-
     use super::tap_when_attacking;
+    use crate::card_text;
+    use crate::events;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::terms;
 
     #[test]
     fn test_usage() {
-        let ability = tap_when_attacking(&statics::all(creature()));
-        assert_eq!(ability.filter, creature());
+        let ability = tap_when_attacking(&card_text::all(card_text::creature()));
+        assert_eq!(ability.filter, card_text::creature());
         assert_eq!(
             ability.modification,
-            effects::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::Tap>(),
-                change: rules::Change::Perform {
-                    when: rules::Condition::CausedBy(events::Attack::ID),
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::Tap>(),
+                change: terms::Change::Perform {
+                    when: logic::Condition::CausedBy(events::Attack::ID),
                 },
             }),
         );

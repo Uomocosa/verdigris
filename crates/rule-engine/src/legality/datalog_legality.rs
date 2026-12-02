@@ -22,12 +22,12 @@ impl DatalogLegality {
     #[must_use]
     pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts {}
     #[must_use]
-    pub fn build_program<E: vocabulary::rules::traits::event::Event>(
+    pub fn build_program<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
     ) -> Result<Program, legality::TranslationError> {
     }
-    pub fn legality<E: vocabulary::rules::traits::event::Event>(
+    pub fn legality<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
         viewer: players::PlayerId,
@@ -45,7 +45,7 @@ impl DatalogLegality {
         viewer: players::PlayerId,
     ) -> Result<Vec<(Entity, rules::Legality)>, legality::TranslationError> {
     }
-    pub fn compare_rule_sets<E: vocabulary::rules::traits::event::Event>(
+    pub fn compare_rule_sets<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
         viewer: players::PlayerId,
@@ -57,7 +57,7 @@ impl DatalogLegality {
 
 #[atomic_delegates]
 impl DatalogLegality {
-    pub(crate) fn legality_or_illegal<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn legality_or_illegal<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
         viewer: players::PlayerId,
@@ -80,7 +80,7 @@ impl DatalogLegality {
     ) -> rules::Legality {
     }
     #[must_use]
-    pub(crate) fn candidate_restriction_ids<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn candidate_restriction_ids<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
     ) -> (Vec<rules::RestrictionId>, bool) {
@@ -107,7 +107,7 @@ impl DatalogLegality {
     pub(crate) fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     pub(crate) fn blocking_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     #[must_use]
-    pub(crate) fn event_reasons<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn event_reasons<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         derived: &frogmyr::Facts,
         candidate: u64,
@@ -116,15 +116,15 @@ impl DatalogLegality {
     ) -> Vec<rules::Why> {
     }
     #[must_use]
-    pub(crate) fn candidate_for<E: vocabulary::rules::traits::event::Event>() -> frogmyr::Rule {}
+    pub(crate) fn candidate_for<E: vocabulary::logic::event::Event>() -> frogmyr::Rule {}
     #[must_use]
     pub(crate) fn bind_legality_shape(condition: &rules::Condition) -> rules::Condition {}
-    pub(crate) fn compile_card<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn compile_card<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         source: bevy::prelude::Entity,
     ) -> Result<legality::CompiledCardRules, legality::TranslationError> {
     }
-    pub(crate) fn compile_card_restrictions<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn compile_card_restrictions<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         source: bevy::prelude::Entity,
         card: &rules::ArgRef,
@@ -136,7 +136,7 @@ impl DatalogLegality {
         restriction_ids: &mut Vec<rules::RestrictionId>,
     ) -> Result<(), legality::TranslationError> {
     }
-    pub(crate) fn compile_card_waivers<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn compile_card_waivers<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         source: bevy::prelude::Entity,
         card: &rules::ArgRef,
@@ -187,16 +187,14 @@ impl DatalogLegality {
         player: players::PlayerId,
     ) {
     }
-    pub(crate) fn registry_base<E: vocabulary::rules::traits::event::Event>() -> Vec<frogmyr::Rule>
+    pub(crate) fn registry_base<E: vocabulary::logic::event::Event>() -> Vec<frogmyr::Rule> {}
+    pub(crate) fn restrictions_for<E: vocabulary::logic::event::Event>() -> Vec<rules::Restriction>
     {
     }
-    pub(crate) fn restrictions_for<E: vocabulary::rules::traits::event::Event>()
+    pub(crate) fn hook_restrictions_for<E: vocabulary::logic::hook_event::HookEvent>()
     -> Vec<rules::Restriction> {
     }
-    pub(crate) fn hook_restrictions_for<E: vocabulary::rules::traits::hook_event::HookEvent>()
-    -> Vec<rules::Restriction> {
-    }
-    pub(crate) fn registry_rules<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn registry_rules<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
         candidate: &frogmyr::Atom,
@@ -207,13 +205,13 @@ impl DatalogLegality {
     ) -> Result<bool, legality::TranslationError> {
     }
     #[must_use]
-    pub(crate) fn holder_changes<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn holder_changes<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
         target: rules::Target,
     ) -> Vec<rules::Change> {
     }
-    pub(crate) fn pair_facts_for<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn pair_facts_for<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         facts: &mut Facts,
         event: &E,
@@ -224,7 +222,7 @@ impl DatalogLegality {
         holder_ref: &rules::ArgRef,
     ) {
     }
-    pub(crate) fn card_restriction_rules<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn card_restriction_rules<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
         candidate: &frogmyr::Atom,
@@ -236,7 +234,7 @@ impl DatalogLegality {
     ) -> Result<(), legality::TranslationError> {
     }
     #[must_use]
-    pub(crate) fn translatable_restriction<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn translatable_restriction<E: vocabulary::logic::event::Event>(
         event: &E,
         restriction: &rules::Restriction,
         card: &rules::ArgRef,
@@ -272,7 +270,7 @@ impl DatalogLegality {
     ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
     }
     #[must_use]
-    pub(crate) fn untranslated_waiver<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn untranslated_waiver<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
         id: rules::RestrictionId,
@@ -281,7 +279,7 @@ impl DatalogLegality {
         candidate: &frogmyr::Atom,
     ) -> bool {
     }
-    pub(crate) fn waiver_rules<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn waiver_rules<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
         id: rules::RestrictionId,
@@ -338,7 +336,7 @@ impl DatalogLegality {
         context: events::AbilityContext,
     ) -> Result<Vec<Vec<frogmyr::Literal>>, legality::TranslationError> {
     }
-    pub(crate) fn pick_check_rules<E: vocabulary::rules::traits::event::Event>(
+    pub(crate) fn pick_check_rules<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         pick: &actions::PickChoice,
         build: impl Fn(bevy::prelude::Entity) -> E,
@@ -349,7 +347,7 @@ impl DatalogLegality {
     ) -> Result<(), legality::TranslationError> {
     }
     #[must_use]
-    pub(crate) fn event_refs<E: vocabulary::rules::traits::event::Event>()
+    pub(crate) fn event_refs<E: vocabulary::logic::event::Event>()
     -> Option<(rules::ArgRef, rules::ArgRef)> {
     }
 }

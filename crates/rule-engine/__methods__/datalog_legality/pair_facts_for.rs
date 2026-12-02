@@ -5,7 +5,7 @@ use frogmyr::Atom;
 use frogmyr::Facts;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::legality;
 
@@ -115,7 +115,7 @@ mod tests {
     use frogmyr::Value;
 
     use super::pair_facts_for;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() {

@@ -1,13 +1,13 @@
+use crate::logic;
+
 use frogmyr::Atom;
 use frogmyr::EngineError;
 use frogmyr::Rule;
 use frogmyr::Scope;
 use frogmyr::Term;
 
-use crate::rules;
-
 pub fn to_datalog_holds(
-    condition: &rules::Condition,
+    condition: &logic::Condition,
     scope: &mut Scope,
     subject: Term,
 ) -> Result<Atom, EngineError> {
@@ -25,6 +25,11 @@ pub fn to_datalog_holds(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
+    use crate::terms;
+
+    use super::to_datalog_holds;
+
     use frogmyr::Atom;
     use frogmyr::Literal;
     use frogmyr::Rel;
@@ -33,16 +38,12 @@ mod tests {
     use frogmyr::Term;
     use frogmyr::Value;
 
-    use crate::cards;
-    use crate::rules;
-
-    use super::to_datalog_holds;
-
     #[test]
     fn test_usage() {
         let mut scope = Scope::new("test/holds");
         let subject = scope.subject();
-        let atom = to_datalog_holds(&rules::has::<cards::Tapped>(), &mut scope, subject).unwrap();
+        let atom =
+            to_datalog_holds(&card_text::has::<terms::Tapped>(), &mut scope, subject).unwrap();
         assert_eq!(
             atom,
             Atom {

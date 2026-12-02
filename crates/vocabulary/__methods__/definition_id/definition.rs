@@ -1,10 +1,11 @@
-use crate::rules;
+use crate::logic;
+use crate::terms;
 
 pub const fn definition(
-    definition_id: rules::DefinitionId,
-    condition: rules::Condition,
-) -> rules::Definition {
-    rules::Definition {
+    definition_id: terms::DefinitionId,
+    condition: logic::Condition,
+) -> terms::Definition {
+    terms::Definition {
         id: definition_id,
         condition,
         unwaivable: false,
@@ -13,16 +14,16 @@ pub const fn definition(
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
-    use crate::rules;
+    use crate::card_text;
+    use crate::terms;
 
     use super::definition;
 
     #[test]
     fn test_usage() {
-        let id = rules::DefinitionId("glossary/lethal-damage");
-        let built = definition(id, !rules::has::<cards::Tapped>());
-        assert_eq!(built.id, rules::DefinitionId("glossary/lethal-damage"));
-        assert_eq!(built.condition, !rules::has::<cards::Tapped>());
+        let id = terms::DefinitionId("glossary/lethal-damage");
+        let built = definition(id, !card_text::has::<terms::Tapped>());
+        assert_eq!(built.id, terms::DefinitionId("glossary/lethal-damage"));
+        assert_eq!(built.condition, !card_text::has::<terms::Tapped>());
     }
 }

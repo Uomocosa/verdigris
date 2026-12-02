@@ -1,6 +1,5 @@
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
-use std::path::Path;
 
 use lele_lint::EntryKind;
 use lele_lint::ItemMarker;
@@ -8,19 +7,29 @@ use lele_lint::Project;
 use lele_lint::RuleViolation;
 use syn::visit::Visit;
 
-use crate::constants;
 use crate::rules;
+use crate::verdigris_linter::VerdigrisLinter;
 
 pub fn rule_check(
     _self: &rules::rule_registered::RuleRegistered,
     project: &Project,
 ) -> Vec<RuleViolation> {
+    let verdigris = match VerdigrisLinter::load_verdigris_config(
+        project,
+        rules::rule_registered::RuleRegistered::CODE,
+    ) {
+        Ok(verdigris) => verdigris,
+        Err(violations) => return violations,
+    };
+    let Some(rules_dir) = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir) else {
+        return Vec::new();
+    };
     let mut stems = BTreeMap::new();
     for entry in &project.entries {
         if entry.kind != EntryKind::File {
             continue;
         }
-        if entry.relative_path.parent() != Some(Path::new(constants::RULES_ROOT)) {
+        if entry.relative_path.parent() != Some(rules_dir.as_path()) {
             continue;
         }
         let is_source = entry.relative_path.extension().is_some_and(|extension| extension == "rs");
@@ -42,12 +51,12 @@ pub fn rule_check(
         declared: BTreeSet::new(),
         registered: BTreeSet::new(),
     };
-    let mod_path = Path::new(constants::RULES_ROOT).join("mod.rs");
+    let mod_path = rules_dir.join("mod.rs");
     if let Some(mod_file) = project.parsed_files.get(&mod_path) {
         scan.collect_declared(mod_file);
     }
     for (relative, file) in project.parsed_files.iter().chain(project.methods_parsed_files.iter()) {
-        if relative.starts_with(constants::RULES_ROOT) {
+        if relative.starts_with(&rules_dir) {
             continue;
         }
         for item in &file.items {
@@ -99,7 +108,15 @@ mod tests {
 
     #[test]
     fn test_usage() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
@@ -124,7 +141,15 @@ mod tests {
 
     #[test]
     fn registration_in_src_parsed_files_is_ok() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
@@ -149,7 +174,15 @@ mod tests {
 
     #[test]
     fn missing_mod_declaration_is_a_violation() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
@@ -176,7 +209,15 @@ mod tests {
 
     #[test]
     fn never_registered_is_a_violation() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
@@ -200,7 +241,15 @@ mod tests {
 
     #[test]
     fn registration_inside_cfg_test_module_does_not_count() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
@@ -226,7 +275,15 @@ mod tests {
 
     #[test]
     fn unrelated_mod_declarations_are_ignored() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![Entry {
                 relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),
                 absolute_path: PathBuf::from("/crate/__rules__/r117_4_priority.rs"),
@@ -254,7 +311,15 @@ mod tests {
 
     #[test]
     fn files_failing_vrdg001_are_skipped() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\n",
+        )
+        .unwrap();
         let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
             entries: vec![
                 Entry {
                     relative_path: PathBuf::from("__rules__/r117_4_priority.rs"),

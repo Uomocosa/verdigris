@@ -1,18 +1,16 @@
-use crate::abilities;
-use crate::effects;
-use crate::rules;
-use crate::statics;
+use crate::logic;
+use crate::terms;
 
-pub fn instead<E: rules::traits::event::Event>(
-    would: statics::Would<E>,
-    then: impl Into<rules::Then>,
-) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn instead<E: logic::event::Event>(
+    would: logic::Would<E>,
+    then: impl Into<terms::Then>,
+) -> terms::Continuous {
+    terms::Continuous {
         filter: would.filter,
         as_long_as: None,
-        modification: effects::Modification::Rule(rules::RuleChange {
-            target: rules::Target::event::<E>(),
-            change: rules::Change::Instead {
+        modification: terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<E>(),
+            change: terms::Change::Instead {
                 holder: would.holder,
                 when: would.when,
                 then: then.into(),
@@ -23,31 +21,31 @@ pub fn instead<E: rules::traits::event::Event>(
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::terms;
+
     use crate::creature;
-    use crate::effects;
     use crate::events;
-    use crate::rules;
-    use crate::statics;
 
     use super::instead;
 
     #[test]
     fn test_usage() {
         let ability = instead(
-            statics::Would::<events::DrawFromEmptyLibrary>::of(creature()),
-            vec![rules::EventTemplate::WinGame {
+            logic::Would::<events::DrawFromEmptyLibrary>::of(creature()),
+            vec![terms::EventTemplate::WinGame {
                 who: events::DrawFromEmptyLibrary::PLAYER.into(),
             }],
         );
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,
-            effects::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::DrawFromEmptyLibrary>(),
-                change: rules::Change::Instead {
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::DrawFromEmptyLibrary>(),
+                change: terms::Change::Instead {
                     holder: events::DrawFromEmptyLibrary::PLAYER.into(),
-                    when: rules::Condition::True,
-                    then: rules::Then::Events(vec![rules::EventTemplate::WinGame {
+                    when: logic::Condition::True,
+                    then: terms::Then::Events(vec![terms::EventTemplate::WinGame {
                         who: events::DrawFromEmptyLibrary::PLAYER.into(),
                     }]),
                 },
@@ -58,19 +56,19 @@ mod tests {
     #[test]
     fn bare_template_is_not_optional() {
         let ability = instead(
-            statics::Would::<events::DrawFromEmptyLibrary>::of(creature()),
-            rules::EventTemplate::WinGame {
+            logic::Would::<events::DrawFromEmptyLibrary>::of(creature()),
+            terms::EventTemplate::WinGame {
                 who: events::DrawFromEmptyLibrary::PLAYER.into(),
             },
         );
         assert_eq!(
             ability.modification,
-            effects::Modification::Rule(rules::RuleChange {
-                target: rules::Target::event::<events::DrawFromEmptyLibrary>(),
-                change: rules::Change::Instead {
+            terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::DrawFromEmptyLibrary>(),
+                change: terms::Change::Instead {
                     holder: events::DrawFromEmptyLibrary::PLAYER.into(),
-                    when: rules::Condition::True,
-                    then: rules::Then::Events(vec![rules::EventTemplate::WinGame {
+                    when: logic::Condition::True,
+                    then: terms::Then::Events(vec![terms::EventTemplate::WinGame {
                         who: events::DrawFromEmptyLibrary::PLAYER.into(),
                     }]),
                 },

@@ -3,7 +3,7 @@ use frogmyr::Rel;
 #[cfg(test)]
 use frogmyr::Value;
 #[cfg(test)]
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 #[cfg(test)]
 use crate::legality;
@@ -171,7 +171,7 @@ mod tests {
     use crate::testing::P1;
     use crate::testing::P2;
     use crate::testing::TestResult;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::assert_new_translation_matches_old;
 

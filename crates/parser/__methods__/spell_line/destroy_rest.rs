@@ -1,20 +1,21 @@
-use vocabulary::effects;
+use vocabulary::card_text;
+use vocabulary::logic;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::token::literal;
 
 use crate::grammar;
 
-pub fn destroy_rest(input: &mut &str) -> ModalResult<effects::Effect> {
+pub fn destroy_rest(input: &mut &str) -> ModalResult<logic::Effect> {
     literal(" target ").parse_next(input)?;
     let filter = grammar::spell_line::SpellLine::spell_filter.parse_next(input)?;
     literal(".").parse_next(input)?;
-    Ok(effects::destroy(effects::target(1, filter)))
+    Ok(card_text::destroy(card_text::target(1, filter)))
 }
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::effects;
+    use vocabulary::card_text;
 
     use super::destroy_rest;
 
@@ -24,7 +25,7 @@ mod tests {
         let parsed = destroy_rest(&mut input).expect("destroy rest parses");
         assert_eq!(
             parsed,
-            effects::destroy(effects::target(1, effects::nonblack_creature()))
+            card_text::destroy(card_text::target(1, card_text::nonblack_creature()))
         );
     }
 }

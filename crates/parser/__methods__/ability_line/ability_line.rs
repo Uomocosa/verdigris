@@ -1,4 +1,5 @@
-use vocabulary::abilities;
+use vocabulary::card_text;
+use vocabulary::terms;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::combinator::{alt, cut_err};
@@ -6,7 +7,7 @@ use winnow::token::literal;
 
 use crate::grammar;
 
-pub fn ability_line(input: &mut &str) -> ModalResult<Vec<abilities::TriggeredAbility>> {
+pub fn ability_line(input: &mut &str) -> ModalResult<Vec<terms::TriggeredAbility>> {
     let whenever = alt((
         literal("Whenever ").map(|_| true),
         literal("When ").map(|_| false),
@@ -14,8 +15,7 @@ pub fn ability_line(input: &mut &str) -> ModalResult<Vec<abilities::TriggeredAbi
     .parse_next(input)?;
     let events = cut_err(grammar::ability_line::AbilityLine::trigger_event).parse_next(input)?;
     cut_err(literal(", ")).parse_next(input)?;
-    let this_subject =
-        !events.iter().any(|event| matches!(event, abilities::TriggerEvent::Enters(_)));
+    let this_subject = !events.iter().any(|event| matches!(event, terms::TriggerEvent::Enters(_)));
     let effect = if this_subject {
         cut_err(grammar::ability_line::AbilityLine::this_effect).parse_next(input)?
     } else {
@@ -25,9 +25,9 @@ pub fn ability_line(input: &mut &str) -> ModalResult<Vec<abilities::TriggeredAbi
         .into_iter()
         .map(|event| {
             if whenever {
-                abilities::whenever(event, effect.clone())
+                card_text::whenever(event, effect.clone())
             } else {
-                abilities::when(event, effect.clone())
+                card_text::when(event, effect.clone())
             }
         })
         .collect())
@@ -35,9 +35,9 @@ pub fn ability_line(input: &mut &str) -> ModalResult<Vec<abilities::TriggeredAbi
 
 #[cfg(test)]
 mod tests {
+    use vocabulary::card_text;
+
     use vocabulary::THIS;
-    use vocabulary::abilities;
-    use vocabulary::effects;
 
     use super::ability_line;
 
@@ -45,7 +45,7 @@ mod tests {
     fn test_usage() {
         let mut input = "When ~ dies, draw a card.";
         let parsed = ability_line(&mut input).expect("spore crawler parses");
-        assert_eq!(parsed, [abilities::when(THIS.dies(), effects::draw(1))]);
+        assert_eq!(parsed, [card_text::when(THIS.dies(), card_text::draw(1))]);
     }
 
     #[test]
@@ -54,8 +54,8 @@ mod tests {
         let parsed = ability_line(&mut input).expect("soul warden parses");
         assert_eq!(
             parsed,
-            [abilities::whenever(
-                effects::another_creature().enters(),
+            [card_text::whenever(
+                card_text::another_creature().enters(),
                 vocabulary::YOU.gain_life(1)
             )]
         );

@@ -1,50 +1,51 @@
-use crate::abilities;
-use crate::cards;
+use crate::logic;
 
 pub fn abilities<const N: usize>(
-    mut definition: cards::CardDefinition,
-    list: [abilities::Ability; N],
-) -> cards::CardDefinition {
+    mut definition: logic::CardDefinition,
+    list: [logic::Ability; N],
+) -> logic::CardDefinition {
     definition.text.extend(list);
     definition
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text::cards;
+    use crate::logic;
+    use crate::terms;
+
+    use crate::card_text;
+
     use crate::YOU;
-    use crate::abilities;
     use crate::another_creature;
-    use crate::cards;
     use crate::creature;
-    use crate::keywords;
-    use crate::statics;
 
     use super::abilities as apply_abilities;
 
     #[test]
     fn test_usage() {
         let vigilant =
-            keywords::Keyword::from_plain(keywords::KeywordId("test/vigilance"), Vec::new);
-        let triggered = abilities::whenever(another_creature().enters(), YOU.gain_life(1));
+            logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
+        let triggered = card_text::whenever(another_creature().enters(), YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",
-            cards::Cost {
+            logic::Cost {
                 generic: 1,
                 green: 1,
-                ..cards::Cost::default()
+                ..logic::Cost::default()
             },
-            cards::PowerToughness {
+            terms::PowerToughness {
                 power: 2,
                 toughness: 2,
             },
         );
-        let static_ability = statics::all(creature()).gain(vigilant.clone());
+        let static_ability = card_text::all(creature()).gain(vigilant.clone());
         let definition = apply_abilities(
             definition,
             [
-                abilities::Ability::from(vigilant.clone()),
-                abilities::Ability::from(triggered.clone()),
-                abilities::Ability::from(static_ability.clone()),
+                logic::Ability::from(vigilant.clone()),
+                logic::Ability::from(triggered.clone()),
+                logic::Ability::from(static_ability.clone()),
             ],
         );
         assert_eq!(definition.keywords().collect::<Vec<_>>(), vec![vigilant]);

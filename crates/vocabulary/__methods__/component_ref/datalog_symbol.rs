@@ -1,27 +1,27 @@
+use crate::datalog;
+use crate::logic;
+use crate::terms;
+
 use std::any::TypeId;
 
-use crate::cards;
-use crate::datalog;
-use crate::rules;
-
-pub fn datalog_symbol(component: rules::ComponentRef) -> Option<&'static str> {
+pub fn datalog_symbol(component: logic::ComponentRef) -> Option<&'static str> {
     [
         (
-            TypeId::of::<cards::Creature>(),
+            TypeId::of::<terms::Creature>(),
             datalog::constants::CREATURE,
         ),
         (
-            TypeId::of::<cards::OnBattlefield>(),
+            TypeId::of::<terms::OnBattlefield>(),
             datalog::constants::ON_BATTLEFIELD,
         ),
-        (TypeId::of::<cards::Tapped>(), datalog::constants::TAPPED),
+        (TypeId::of::<terms::Tapped>(), datalog::constants::TAPPED),
         (
-            TypeId::of::<cards::SummoningSick>(),
+            TypeId::of::<terms::SummoningSick>(),
             datalog::constants::SUMMONING_SICK,
         ),
-        (TypeId::of::<cards::Token>(), datalog::constants::TOKEN),
+        (TypeId::of::<terms::Token>(), datalog::constants::TOKEN),
         (
-            TypeId::of::<cards::Attacking>(),
+            TypeId::of::<terms::Attacking>(),
             datalog::constants::ATTACKING,
         ),
     ]
@@ -32,19 +32,19 @@ pub fn datalog_symbol(component: rules::ComponentRef) -> Option<&'static str> {
 
 #[cfg(test)]
 mod tests {
-    use crate::cards;
-    use crate::rules;
+    use crate::logic;
+    use crate::terms;
 
     use super::datalog_symbol;
 
     #[test]
     fn test_usage() {
         assert_eq!(
-            datalog_symbol(rules::ComponentRef::of::<cards::Creature>()),
+            datalog_symbol(logic::ComponentRef::of::<terms::Creature>()),
             Some("creature")
         );
         assert_eq!(
-            datalog_symbol(rules::ComponentRef::of::<cards::Owner>()),
+            datalog_symbol(logic::ComponentRef::of::<terms::Owner>()),
             None
         );
     }

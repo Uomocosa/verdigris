@@ -4,24 +4,18 @@ use crate::constants;
 use crate::rules;
 
 pub fn quoted_implemented_ids(doc: &str) -> BTreeSet<String> {
-    let mut paragraphs: Vec<String> = Vec::new();
-    let mut current = String::new();
-    for line in doc.lines() {
-        if line.trim().is_empty() {
-            if !current.is_empty() {
-                paragraphs.push(current.clone());
-                current.clear();
-            }
-            continue;
-        }
-        if !current.is_empty() {
-            current.push(' ');
-        }
-        current.push_str(line.trim());
-    }
-    if !current.is_empty() {
-        paragraphs.push(current);
-    }
+    let paragraphs: Vec<String> = doc
+        .split("\n\n")
+        .map(|section| {
+            section
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty())
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .filter(|paragraph: &String| !paragraph.is_empty())
+        .collect();
     let mut cited = BTreeSet::new();
     let mut implemented_open = true;
     let mut references_open = false;
@@ -34,7 +28,11 @@ pub fn quoted_implemented_ids(doc: &str) -> BTreeSet<String> {
         if !implemented_open && !references_open {
             continue;
         }
-        if let Some(id) = rules::comprehensive_rules::ComprehensiveRules::rule_id_of(paragraph) {
+        let id =
+            rules::comprehensive_rules::ComprehensiveRules::rule_id_of(paragraph).or_else(|| {
+                rules::comprehensive_rules::ComprehensiveRules::rule_id_of(&format!("{paragraph} "))
+            });
+        if let Some(id) = id {
             cited.insert(id);
         }
     }
@@ -56,6 +54,12 @@ mod tests {
             cited,
             BTreeSet::from(["702_9b".to_string(), "702_9a".to_string()])
         );
+    }
+
+    #[test]
+    fn bare_rule_number_is_cited() {
+        let cited = quoted_implemented_ids("702.9b\n\nA creature with flying.\n");
+        assert_eq!(cited, BTreeSet::from(["702_9b".to_string()]));
     }
 
     #[test]

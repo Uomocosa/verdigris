@@ -1,33 +1,33 @@
-use crate::abilities;
-use crate::effects;
-use crate::keywords;
-use crate::statics;
+use crate::logic;
+use crate::terms;
 
-pub fn lose(all: &statics::All, keyword: keywords::Keyword) -> abilities::Continuous {
-    abilities::Continuous {
+pub fn lose(all: &terms::All, keyword: logic::Keyword) -> terms::Continuous {
+    terms::Continuous {
         filter: all.into(),
         as_long_as: None,
-        modification: effects::Modification::Characteristic(effects::Layered::LoseKeyword(keyword)),
+        modification: terms::Modification::Characteristic(terms::Layered::LoseKeyword(keyword)),
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::logic;
+    use crate::terms;
+
+    use crate::card_text;
+
     use crate::creature;
-    use crate::effects;
-    use crate::keywords;
-    use crate::statics;
 
     use super::lose;
 
     #[test]
     fn test_usage() {
-        let keyword = keywords::Keyword::from_plain(keywords::KeywordId("test/flying"), Vec::new);
-        let ability = lose(&statics::all(creature()), keyword.clone());
+        let keyword = logic::Keyword::from_plain(terms::KeywordId("test/flying"), |_| Vec::new());
+        let ability = lose(&card_text::all(creature()), keyword.clone());
         assert_eq!(ability.filter, creature());
         assert_eq!(
             ability.modification,
-            effects::Modification::Characteristic(effects::Layered::LoseKeyword(keyword))
+            terms::Modification::Characteristic(terms::Layered::LoseKeyword(keyword))
         );
     }
 }

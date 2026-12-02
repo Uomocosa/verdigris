@@ -1,12 +1,12 @@
 use bevy::prelude::Entity;
 
 use crate::cards;
-use crate::keywords;
 use crate::rules;
+use vocabulary::terms;
 
 pub fn eval_has_keyword(
     answers: &rules::Rules,
-    id: keywords::KeywordId,
+    id: terms::KeywordId,
     viewpoint: Option<Entity>,
 ) -> bool {
     viewpoint.is_some_and(|subject| {

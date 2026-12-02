@@ -5,7 +5,7 @@ use crate::Attempt;
 use crate::LIBRARY;
 use crate::Resolve;
 use crate::zones;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 /// 701.17a For a player to mill a number of cards, that player puts that many cards from the top
 /// of their library into their graveyard.

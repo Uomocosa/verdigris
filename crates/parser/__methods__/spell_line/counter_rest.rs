@@ -1,20 +1,21 @@
-use vocabulary::effects;
+use vocabulary::card_text;
+use vocabulary::logic;
 use winnow::ModalResult;
 use winnow::Parser;
 use winnow::token::literal;
 
 use crate::grammar;
 
-pub fn counter_rest(input: &mut &str) -> ModalResult<effects::Effect> {
+pub fn counter_rest(input: &mut &str) -> ModalResult<logic::Effect> {
     literal(" target ").parse_next(input)?;
     let filter = grammar::spell_line::SpellLine::spell_filter.parse_next(input)?;
     literal(".").parse_next(input)?;
-    Ok(effects::counter(effects::target(1, filter)))
+    Ok(card_text::counter(card_text::target(1, filter)))
 }
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::effects;
+    use vocabulary::card_text;
 
     use super::counter_rest;
 
@@ -24,7 +25,7 @@ mod tests {
         let parsed = counter_rest(&mut input).expect("counter rest parses");
         assert_eq!(
             parsed,
-            effects::counter(effects::target(1, effects::instant_spell()))
+            card_text::counter(card_text::target(1, card_text::instant_spell()))
         );
     }
 }

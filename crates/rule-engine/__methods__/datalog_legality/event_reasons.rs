@@ -1,5 +1,5 @@
 use frogmyr::Value;
-use vocabulary::rules::traits::event::Event;
+use vocabulary::logic::event::Event;
 
 use crate::legality;
 use crate::rules;
@@ -44,7 +44,7 @@ mod tests {
     use crate::legality;
     use crate::rules;
     use crate::testing::*;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::event_reasons;
 

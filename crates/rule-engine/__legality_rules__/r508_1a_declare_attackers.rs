@@ -50,7 +50,7 @@ mod tests {
     use crate::testing::TEST_BATTLE_FERVOR;
     use crate::testing::TestResult;
     use crate::testing::WALKING_CORPSE;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use super::*;
 

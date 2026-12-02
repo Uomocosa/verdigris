@@ -1,8 +1,4 @@
-use crate::cards;
-use crate::cost;
-use crate::pt;
-use crate::testing;
-
+use crate::prelude::*;
 pub const WALKING_CORPSE: testing::ReferenceCard = testing::ReferenceCard {
     name: "Walking Corpse",
     definition: || cards::creature("Walking Corpse", cost![1, B], pt!(2, 2)),

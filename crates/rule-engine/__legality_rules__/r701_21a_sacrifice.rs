@@ -20,7 +20,7 @@ pub fn r701_21a_sacrifice() -> Vec<rules::Restriction> {
 #[cfg(test)]
 mod tests {
     use frogmyr::Value;
-    use vocabulary::rules::traits::event::Event;
+    use vocabulary::logic::event::Event;
 
     use crate::legality;
     use crate::legality_rules;

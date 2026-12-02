@@ -1,0 +1,70 @@
+use crate::logic;
+use crate::terms;
+use atomic_delegate_macros::atomic_delegates;
+use derive_more::From;
+
+/// 113.3.
+///
+/// There are four general categories of abilities:
+#[derive(Debug, Clone, PartialEq, Eq, From)]
+pub enum Ability {
+    Spell(logic::Effect),
+    Triggered(terms::TriggeredAbility),
+    Static(terms::StaticAbility),
+    Activated(terms::ActivatedAbility),
+}
+
+impl From<logic::Keyword> for Ability {
+    fn from(keyword: logic::Keyword) -> Self {
+        Self::Static(terms::StaticAbility::Keyword(keyword))
+    }
+}
+
+impl From<terms::Continuous> for Ability {
+    fn from(ability: terms::Continuous) -> Self {
+        Self::Static(terms::StaticAbility::Continuous(Box::new(ability)))
+    }
+}
+
+impl From<terms::Replacement> for Ability {
+    fn from(replacement: terms::Replacement) -> Self {
+        Self::Static(terms::StaticAbility::Replacement(replacement))
+    }
+}
+
+#[atomic_delegates]
+impl Ability {
+    #[must_use]
+    pub fn with_card(self, card: &'static str) -> Self {}
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::PLAYER;
+    use crate::logic;
+    use crate::terms;
+
+    use crate::card_text;
+
+    use crate::events;
+
+    use super::Ability;
+
+    #[test]
+    fn test_usage() {
+        let stamped =
+            Ability::from(card_text::all(PLAYER).cant::<events::Draw>(events::Draw::PLAYER))
+                .with_card("test_card");
+        let logic::Ability::Static(terms::StaticAbility::Continuous(continuous)) = stamped else {
+            panic!("with_card keeps a continuous ability");
+        };
+        let terms::Modification::Rule(terms::RuleChange {
+            change: terms::Change::Restrict { restriction, .. },
+            ..
+        }) = &continuous.modification
+        else {
+            panic!("a cant ability restricts an event");
+        };
+        assert_eq!(restriction.id.card, "test_card");
+    }
+}
