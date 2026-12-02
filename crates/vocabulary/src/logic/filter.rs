@@ -38,22 +38,22 @@ impl Filter {
 
     #[must_use]
     pub const fn card_type(card: terms::CardType) -> Self {
-        Self(card_text::card_type(card))
+        Self(card_text::conditions::card_type(card))
     }
 
     #[must_use]
     pub const fn color(color: terms::Color) -> Self {
-        Self(card_text::color(color))
+        Self(card_text::conditions::color(color))
     }
 
     #[must_use]
     pub const fn subtype(subtype: terms::SubtypeId) -> Self {
-        Self(card_text::subtype(subtype))
+        Self(card_text::conditions::subtype(subtype))
     }
 
     #[must_use]
     pub const fn supertype(supertype: terms::Supertype) -> Self {
-        Self(card_text::supertype(supertype))
+        Self(card_text::conditions::supertype(supertype))
     }
 
     #[must_use]
@@ -247,7 +247,9 @@ mod tests {
         };
         assert_eq!(
             ***subject,
-            logic::Condition::All(vec![card_text::card_type(terms::CardType::Creature)]),
+            logic::Condition::All(vec![card_text::conditions::card_type(
+                terms::CardType::Creature
+            )]),
         );
         let attacker = events::DeclareBlocker::ATTACKER;
         assert_eq!(

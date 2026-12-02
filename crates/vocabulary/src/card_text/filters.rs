@@ -18,6 +18,46 @@ pub fn with(keyword: impl Into<terms::KeywordId>) -> logic::Filter {
 }
 
 #[must_use]
+pub const fn card_type(card: terms::CardType) -> logic::Filter {
+    logic::Filter::card_type(card)
+}
+
+#[must_use]
+pub const fn subtype(subtype: terms::SubtypeId) -> logic::Filter {
+    logic::Filter::subtype(subtype)
+}
+
+#[must_use]
+pub const fn supertype(supertype: terms::Supertype) -> logic::Filter {
+    logic::Filter::supertype(supertype)
+}
+
+#[must_use]
+pub const fn color(color: terms::Color) -> logic::Filter {
+    logic::Filter::color(color)
+}
+
+#[must_use]
+pub const fn white() -> logic::Filter {
+    color(terms::Color::White)
+}
+
+#[must_use]
+pub const fn blue() -> logic::Filter {
+    color(terms::Color::Blue)
+}
+
+#[must_use]
+pub const fn red() -> logic::Filter {
+    color(terms::Color::Red)
+}
+
+#[must_use]
+pub const fn green() -> logic::Filter {
+    color(terms::Color::Green)
+}
+
+#[must_use]
 pub fn land() -> logic::Filter {
     logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Land)
 }

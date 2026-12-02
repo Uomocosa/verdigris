@@ -108,7 +108,9 @@ mod tests {
         assert_eq!(negated, vec![step("PrecombatMain"), step("PostcombatMain")]);
         assert_eq!(scope.take_rules(), Vec::<frogmyr::Rule>::new());
         let double = not_to_datalog(
-            &logic::Condition::Not(Box::new(card_text::card_type(terms::CardType::Land))),
+            &logic::Condition::Not(Box::new(card_text::conditions::card_type(
+                terms::CardType::Land,
+            ))),
             &mut scope,
             subject,
         )

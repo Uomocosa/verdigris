@@ -14,25 +14,25 @@ pub use crate::keywords::{
 
 #[must_use]
 pub fn swampwalk() -> logic::Keyword {
-    landwalk(card_text::land() & logic::Filter::subtype(SWAMP))
+    landwalk(card_text::land() & card_text::subtype(SWAMP))
 }
 
 #[must_use]
 pub fn islandwalk() -> logic::Keyword {
-    landwalk(card_text::land() & logic::Filter::subtype(ISLAND))
+    landwalk(card_text::land() & card_text::subtype(ISLAND))
 }
 
 #[must_use]
 pub fn forestwalk() -> logic::Keyword {
-    landwalk(card_text::land() & logic::Filter::subtype(FOREST))
+    landwalk(card_text::land() & card_text::subtype(FOREST))
 }
 
 #[must_use]
 pub fn mountainwalk() -> logic::Keyword {
-    landwalk(card_text::land() & logic::Filter::subtype(MOUNTAIN))
+    landwalk(card_text::land() & card_text::subtype(MOUNTAIN))
 }
 
 #[must_use]
 pub fn plainswalk() -> logic::Keyword {
-    landwalk(card_text::land() & logic::Filter::subtype(PLAINS))
+    landwalk(card_text::land() & card_text::subtype(PLAINS))
 }

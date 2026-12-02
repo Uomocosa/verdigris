@@ -16,10 +16,10 @@ pub use abilities::{
     at, begin_the_game_with_it_on_the_battlefield, opening_hand_action, tap_add, when, whenever,
 };
 pub use conditions::{
-    a, active_player, always, an, card_type, cards_in_hand, cards_in_library, cast_by, color,
-    count, counters, damage, each, enchanted, exactly, forbid, greater_than, happened, has,
-    has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
-    never, points_to, power, stack_empty, step_is, subtype, supertype, toughness,
+    a, active_player, always, an, cards_in_hand, cards_in_library, cast_by, count, counters,
+    damage, each, enchanted, exactly, forbid, greater_than, happened, has, has_keyword,
+    has_priority, in_zone, is, land_play_available, less_than, life, main_phase, never, points_to,
+    power, stack_empty, step_is, toughness,
 };
 pub use effects::{
     additional_phase, become_color, counter, creates, destroy, destroy_all, discard, double_power,
@@ -27,10 +27,10 @@ pub use effects::{
     takes_an_extra_turn, target, win_the_game,
 };
 pub use filters::{
-    another_creature, any_target, artifact, attacking, black, blocking_or_blocked_by, card,
-    controlled_by, creature, creature_spell, enchantment, enchantment_spell, instant_spell, land,
-    nonblack_creature, noncreature_spell, owned_by, player, sharing_a_color_with, spell, token,
-    with,
+    another_creature, any_target, artifact, attacking, black, blocking_or_blocked_by, blue, card,
+    card_type, color, controlled_by, creature, creature_spell, enchantment, enchantment_spell,
+    green, instant_spell, land, nonblack_creature, noncreature_spell, owned_by, player, red,
+    sharing_a_color_with, spell, subtype, supertype, token, white, with,
 };
 pub use keywords::{
     deathtouch, defender, double_strike, enchant, fear, first_strike, flash, flying, forestwalk,

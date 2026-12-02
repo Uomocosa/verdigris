@@ -166,3 +166,14 @@
 
 ### Touched outside the home area
 - `crates/vocabulary/**` (shared); `crates/rule-engine/__rules__/r509_1a_declare_blockers.rs` (test), `src/legality/datalog_legality.rs` + `__methods__/datalog_legality/{translate_holds,count_holds}.rs` (home area).
+
+## 2026-12-02 — card_text root speaks Filters
+
+### Agreed with the user
+- Option A: the `card_text::` root has one meaning per word and it is a Filter; the Condition versions stay in `card_text::conditions::` (what `rules::` re-exports). B (merging Filter and Condition) rejected: it loses the compile error for event-level questions used as filters.
+
+### Changed
+- `refactor(vocabulary): card_text root builders return Filters` — `card_text::{card_type, subtype, supertype, color}` now return `logic::Filter` (moved to `filters.rs`), plus new `white()`, `blue()`, `red()`, `green()`. `swampwalk()` etc. read `landwalk(land() & subtype(SWAMP))`. Four in-crate test sites now call `card_text::conditions::card_type`. New test `swampwalk_is_landwalk_over_swamps`. 1519 tests pass.
+
+### Heads-up for other branches
+- `card_text::{card_type, subtype, supertype, color}` are Filters now; use `card_text::conditions::x` (or `rules::x`) where a bare Condition is needed. Filters still deref to their Condition.

@@ -66,7 +66,9 @@ mod tests {
         };
         assert_eq!(
             ***subject,
-            logic::Condition::All(vec![card_text::card_type(crate::terms::CardType::Creature)]),
+            logic::Condition::All(vec![card_text::conditions::card_type(
+                crate::terms::CardType::Creature
+            )]),
         );
         let counted = card_text::cast_by(PLAYER).count();
         assert_eq!(counted.clone().count(), counted);

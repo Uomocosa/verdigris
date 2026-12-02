@@ -239,4 +239,18 @@ mod tests {
             })]
         );
     }
+
+    #[test]
+    fn swampwalk_is_landwalk_over_swamps() {
+        assert_eq!(
+            vocabulary::card_text::swampwalk().id,
+            terms::KeywordId("702.14/landwalk")
+        );
+        assert_eq!(
+            vocabulary::card_text::swampwalk().params::<terms::LandwalkFilter>(),
+            Some(&terms::LandwalkFilter(
+                card_text::land() & card_text::subtype(vocabulary::SWAMP)
+            ))
+        );
+    }
 }
