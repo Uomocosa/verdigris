@@ -241,6 +241,48 @@ Checklist before committing a fixture:
 - No `RestrictionId` in a fixture; rule IDs via `RestrictionId::rule` (§10).
 - Every line matches the printed oracle text; no extra abilities (§11).
 
+## 8. Filter everywhere — generalize as much as possible (IMPORTANT)
+
+Every place that says *what kind of object or player* takes a `logic::Filter` composed with
+`&` / `|` / `!`. Never add a builder method, struct or enum variant that names one quality
+(`.artifact()`, `.or_colored(..)`, `CreatureFilter { keywords }`, `AttacksAlone`). Counting,
+controlling, casting and restricting all take a Filter too.
+
+```rust
+// Good
+THIS.cant_be(blocked()).except_by(creature() & (artifact() | black())).per(BLOCKERS)
+THIS.cant_be(blocked()).except_by(creature() & (has(flying()) | has(reach()))).per(BLOCKERS)
+DEFENDING_PLAYER.controls(land() & subtype(SWAMP))
+count(attacking() & creature()).is(exactly(1))        // "attacks alone"
+YOU.cast(spell() & !creature())
+green() & red()   /   green() | red()                 // both colors / either color
+
+// Bad
+creatures().artifact().or_colored(Color::Black)
+creatures().with(flying::ID).or_with(reach::ID)
+a_creature_you_control().attacks_alone()
+spells().noncreature()
+```
+
+**Why:** one small grammar reads like the Oracle text, and every new quality (a colour, a type,
+a keyword, a count) works in every slot at once instead of growing one builder per slot.
+
+**How to apply:** before adding a builder, check whether a Filter (plus `count`, `controls`,
+`has`) already says it. If a slot only takes a special struct, grow the slot to take a Filter.
+A relational quality ("shares a color with X") is still one general Filter taking the other
+object. Missing translation to Datalog is a reason to add the translation, not a special case.
+
+## 9. Keywords: the fn is the keyword's name, the CR number is in the file name
+
+`keywords/r702_31b_horsemanship.rs` exports `pub fn horsemanship() -> logic::Keyword`; the
+doc comment quotes the CR rule(s) in the file name. Its `ID` is private. Everywhere else refers to
+the keyword by calling it: `has(horsemanship())`, `.keyword(flying())`, never
+`horsemanship::ID` and never a `r702_*` fn name. `keywords/mod.rs` re-exports the fn
+(`pub use r702_31b_horsemanship::horsemanship;`); no wrapper fns in `card_text`.
+
+**Why:** one name per keyword, reads like the card, and the compiler (private `ID`) stops
+callers reaching for internals.
+
 ## Adding rules here
 
 Add a section per decision the user makes about how verdigris code should look: a one-line
