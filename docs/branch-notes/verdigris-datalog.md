@@ -196,3 +196,12 @@
 
 ### Changed
 - `feat(vocabulary): YOU.cast(filter) and card type constants` — `You::cast(Filter) -> TriggerEvent` (= `(filter & controlled_by(YOU)).cast()`, CR 601.2a: the caster controls the spell); crate constants `ARTIFACT, CREATURE, ENCHANTMENT, INSTANT, LAND, PLANESWALKER, SORCERY` (`terms::CardType`). Extended `you.rs::test_usage`.
+
+## 2026-12-02 — keyword triggers (2/3): triggers come from characteristics
+
+### Changed
+- `refactor(rule-engine): trigger rules read characteristics` — new `Characteristics::with_keyword_triggers` (each keyword's `Modification::Triggered` joins `triggered_abilities`), applied after effects and counters in `rules::characteristics`. Seven trigger rules (601.2i cast, 506.5 attack, 509.1i/509.3b/509.3g block, 510.3a combat damage, 119.9 life gain) now loop over `answers.characteristics(source).triggered_abilities` instead of the printed `definition.triggered_abilities()`, so triggers granted by keywords (and later by effects) count (CR 613.1f layer 6). Same behaviour for every existing card: 1520 tests pass.
+- Not switched: `r603_6c_r700_4_leaves_the_battlefield` (dies triggers look back in time, CR 603.10a; needs last-known characteristics — revisit with persist/undying).
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/` (7 trigger rule files, loop source only), `src/cards/characteristics.rs`, `__methods__/characteristics/`, `__methods__/rules/characteristics.rs`.

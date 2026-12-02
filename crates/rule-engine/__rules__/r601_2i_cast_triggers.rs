@@ -41,8 +41,8 @@ pub fn r601_2i_cast_triggers(
         return;
     }
     let mut cast_triggers = Vec::new();
-    for (source, definition) in &sources {
-        for ability in definition.triggered_abilities() {
+    for (source, _) in &sources {
+        for ability in &answers.characteristics(source).triggered_abilities {
             if let abilities::TriggerEvent::CastSpell(filter) = &ability.event {
                 cast_triggers.push((source, filter.clone(), ability.clone()));
             }

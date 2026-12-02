@@ -27,6 +27,7 @@ pub fn characteristics(answers: &rules::Rules, entity: Entity) -> cards::Charact
         )
         .with_effects(&applicable)
         .with_counters(held)
+        .with_keyword_triggers()
 }
 
 #[cfg(test)]

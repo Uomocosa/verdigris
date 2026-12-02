@@ -29,8 +29,8 @@ pub fn r119_9_life_gain_triggers(
     let players_in_game: Vec<players::PlayerId> =
         players.still_in_the_game().iter().map(|player| player.id).collect();
     let mut triggers = Vec::new();
-    for (source, controller, definition) in sources.iter() {
-        for ability in definition.triggered_abilities() {
+    for (source, controller, _) in sources.iter() {
+        for ability in &answers.characteristics(source).triggered_abilities {
             let abilities::TriggerEvent::GainLife(who) = &ability.event else {
                 continue;
             };

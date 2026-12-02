@@ -36,13 +36,13 @@ pub fn r509_3b_r509_3f_blocks_a_creature(
     answers: rules::Rules,
 ) {
     for declared in declared.read() {
-        let Ok(definition) = creatures.get(declared.blocker) else {
+        let Ok(_) = creatures.get(declared.blocker) else {
             continue;
         };
         let context = events::AbilityContext {
             spell_or_ability: declared.blocker,
         };
-        for ability in definition.triggered_abilities() {
+        for ability in &answers.characteristics(declared.blocker).triggered_abilities {
             let abilities::TriggerEvent::BlocksACreatureWith(filter) = &ability.event else {
                 continue;
             };

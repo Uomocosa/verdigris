@@ -22,10 +22,10 @@ pub fn r510_3a_combat_damage_triggers(
         if targets.get(event.recipient).is_err() {
             continue;
         }
-        let Ok((definition, controller)) = sources.get(event.source) else {
+        let Ok((_, controller)) = sources.get(event.source) else {
             continue;
         };
-        for ability in definition.triggered_abilities() {
+        for ability in &answers.characteristics(event.source).triggered_abilities {
             let abilities::TriggerEvent::DealsDamage { to, .. } = ability.event else {
                 continue;
             };

@@ -51,11 +51,11 @@ pub fn r509_3g_attacks_and_isnt_blocked(
     if !declaration_complete {
         return;
     }
-    for (attacker, definition) in &attackers {
+    for (attacker, _) in &attackers {
         if blockers.contains(&attacker) {
             continue;
         }
-        for ability in definition.triggered_abilities() {
+        for ability in &answers.characteristics(attacker).triggered_abilities {
             if matches!(
                 ability.event,
                 abilities::TriggerEvent::AttacksAndIsntBlocked

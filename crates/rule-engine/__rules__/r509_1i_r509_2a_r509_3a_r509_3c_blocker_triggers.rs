@@ -38,9 +38,9 @@ pub fn r509_1i_r509_2a_r509_3a_r509_3c_blocker_triggers(
     let mut fired: BTreeSet<Entity> = BTreeSet::new();
     for declared in declared.read() {
         if fired.insert(declared.blocker)
-            && let Ok((definition, _)) = creatures.get(declared.blocker)
+            && let Ok((_, _)) = creatures.get(declared.blocker)
         {
-            for ability in definition.triggered_abilities() {
+            for ability in &answers.characteristics(declared.blocker).triggered_abilities {
                 if !matches!(ability.event, abilities::TriggerEvent::Blocks) {
                     continue;
                 }
@@ -48,9 +48,9 @@ pub fn r509_1i_r509_2a_r509_3a_r509_3c_blocker_triggers(
             }
         }
         if fired.insert(declared.attacker)
-            && let Ok((definition, _)) = creatures.get(declared.attacker)
+            && let Ok((_, _)) = creatures.get(declared.attacker)
         {
-            for ability in definition.triggered_abilities() {
+            for ability in &answers.characteristics(declared.attacker).triggered_abilities {
                 if !matches!(ability.event, abilities::TriggerEvent::BecomesBlocked) {
                     continue;
                 }

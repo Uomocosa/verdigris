@@ -51,8 +51,8 @@ pub fn r506_5_r508_1m_r508_2a_r508_3a_attack_triggers(
     let attacks_alone = attacks.len() == 1;
     let mut creature_attack_triggers: Vec<(Entity, effects::Filter, abilities::TriggeredAbility)> =
         Vec::new();
-    for (source, definition) in &creature_attack_sources {
-        for ability in definition.triggered_abilities() {
+    for (source, _) in &creature_attack_sources {
+        for ability in &answers.characteristics(source).triggered_abilities {
             if let abilities::TriggerEvent::CreatureAttacks(filter) = &ability.event {
                 creature_attack_triggers.push((source, filter.clone(), ability.clone()));
             }
@@ -60,8 +60,8 @@ pub fn r506_5_r508_1m_r508_2a_r508_3a_attack_triggers(
     }
     for attack in attacks {
         let attacker = attack.attacker;
-        if let Ok((definition, _)) = attackers.get(attacker) {
-            for ability in definition.triggered_abilities() {
+        if let Ok((_, _)) = attackers.get(attacker) {
+            for ability in &answers.characteristics(attacker).triggered_abilities {
                 let triggers = match ability.event {
                     abilities::TriggerEvent::Attacks => true,
                     abilities::TriggerEvent::AttacksAlone => attacks_alone,

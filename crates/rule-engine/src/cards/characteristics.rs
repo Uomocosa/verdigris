@@ -31,6 +31,9 @@ impl Characteristics {
     #[must_use]
     pub fn with_counters(self, held: Option<&counters::Counters>) -> Self {}
 
+    #[must_use]
+    pub fn with_keyword_triggers(self) -> Self {}
+
     pub fn write_markers(
         &self,
         entity: &mut EntityCommands,
