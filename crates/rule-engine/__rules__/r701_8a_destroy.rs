@@ -2,6 +2,7 @@ use crate::events;
 use bevy::prelude::{MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
+use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use vocabulary::logic::event::Event;
@@ -10,12 +11,20 @@ use vocabulary::logic::event::Event;
 ///
 /// # See also
 ///
+/// 701.8b The only ways a permanent can be destroyed are as a result of an effect that uses the
+/// word “destroy” or as a result of the state-based actions that check for lethal damage (see rule
+/// 704.5g) or damage from a source with deathtouch (see rule 704.5h). If a permanent is put into
+/// its owner’s graveyard for any other reason, it hasn’t been “destroyed.”
+///
+/// 701.8c A regeneration effect replaces a destruction event. See rule 701.19, “Regenerate.”
+///
 /// 702.12b A permanent with indestructible can’t be destroyed. Such permanents aren’t destroyed by
 /// lethal damage, and they ignore the state-based action that checks for lethal damage (see rule
 /// 704.5g).
 pub fn r701_8a_destroy(
     mut destructions: MessageReader<Resolve<events::Destroy>>,
     mut moves_to_graveyard: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut did_destructions: MessageWriter<Did<events::Destroy>>,
     permanents: Query<(), With<cards::OnBattlefield>>,
 ) {
     for destruction in destructions.read() {
@@ -26,11 +35,13 @@ pub fn r701_8a_destroy(
             object: destruction.permanent,
             cause: events::Destroy::ID,
         }));
+        did_destructions.write(Did(**destruction));
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::events;
     use crate::mana;
     use crate::testing::*;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
@@ -50,6 +61,11 @@ mod tests {
         assert!(game.card(myr).is_in(BATTLEFIELD).of(p2));
         assert!(game.moved(murder).to(GRAVEYARD).of(p1));
         assert!(game.player(p2).cards_in(BATTLEFIELD).has(DARKSTEEL_MYR));
+        assert!(
+            game.did_rows::<events::Destroy>()
+                .iter()
+                .all(|row| row.value != frogmyr::Value::Entity((*myr).to_bits()))
+        );
         Ok(())
     }
 

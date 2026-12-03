@@ -1,6 +1,7 @@
 use bevy::prelude::{MessageReader, MessageWriter};
 
 use crate::Attempt;
+use crate::Did;
 use crate::Resolve;
 use crate::events;
 
@@ -15,17 +16,20 @@ use crate::events;
 pub fn r701_7a_create_tokens(
     mut requested: MessageReader<Resolve<events::Create>>,
     mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
+    mut did_creations: MessageWriter<Did<events::Create>>,
 ) {
     for request in requested.read() {
         entering.write(Attempt(events::EnterTheBattlefield {
             permanent: request.token,
         }));
+        did_creations.write(Did(**request));
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::cards;
+    use crate::events;
     use crate::mana;
     use crate::testing::*;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
@@ -45,6 +49,11 @@ mod tests {
         assert!(game.player(p1).cards_in(GRAVEYARD).has(RAISE_THE_ALARM));
         let [soldier, _] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(SOLDIER_TOKEN)?;
         assert!(game.has::<cards::Token>(soldier));
+        assert!(
+            game.did_rows::<events::Create>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*soldier).to_bits()))
+        );
         Ok(())
     }
 }

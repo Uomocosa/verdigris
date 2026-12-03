@@ -1,5 +1,6 @@
-use bevy::prelude::MessageReader;
+use bevy::prelude::{MessageReader, MessageWriter};
 
+use crate::Did;
 use crate::GameMut;
 use crate::Resolve;
 use crate::events;
@@ -15,15 +16,21 @@ use crate::events;
 /// APNAP order (see rule 101.4)." Not implemented: no card in the fixtures gives extra turns to
 /// several players at once, so extra turns are queued in the order their effects resolve rather
 /// than in APNAP order.
-pub fn r500_7_extra_turns(mut added: MessageReader<Resolve<events::AddTurn>>, mut game: GameMut) {
+pub fn r500_7_extra_turns(
+    mut added: MessageReader<Resolve<events::AddTurn>>,
+    mut did_additions: MessageWriter<Did<events::AddTurn>>,
+    mut game: GameMut,
+) {
     for add in added.read() {
         game.add_extra_turn(add.player);
+        did_additions.write(Did(**add));
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::HAND;
+    use crate::events;
     use crate::mana;
     use crate::testing::*;
 
@@ -41,6 +48,11 @@ mod tests {
 
         assert_eq!(game.turn().active, p1.id);
         assert_eq!(game.turn().number, 2);
+        assert!(
+            game.did_rows::<events::AddTurn>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*p1.id).to_bits()))
+        );
         game.play([p1.end_turn(), p2.end_turn()])?;
         assert_eq!(game.turn().active, p2.id);
         assert_eq!(game.turn().number, 3);

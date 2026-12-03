@@ -10,6 +10,7 @@ use crate::actions;
 use crate::cards;
 use crate::damage;
 use crate::events;
+use crate::history;
 use crate::players;
 use crate::rules;
 use crate::testing;
@@ -141,6 +142,9 @@ impl MockGame {
         action: actions::Action,
     ) -> testing::TestResult {
     }
+
+    #[must_use]
+    pub fn did_rows<E: vocabulary::logic::event::Event>(&self) -> Vec<history::HappenedRow> {}
 
     #[must_use]
     pub fn stack(&self) -> testing::CardsInZone {}

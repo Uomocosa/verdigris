@@ -671,3 +671,23 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 - New events `ModifyPowerToughness`, `GainKeyword`, `BecomeColor` and `SetLifeTotal` are registered, chained through the 614/616 pipeline and performed by the owning rule; their `Did` is written there. Other kinds (`Sacrifice`, `Regenerate`, `Create`, `AddPhase`, `AddTurn`, `Destroy`, `PutCounters`) still have no `Did` writer — a trigger on those events cannot fire yet.
 - Parser impact: builder names/signatures are unchanged, but `Then`/`EventTemplate` no longer exist in the vocabulary — a parser change that constructs a replacement must use `card_text` effect builders, not templates. Datalog/legality code needs no change (`Hooked<OpeningHandAction>` and `PickChoice` are unchanged).
 - Frame timing: the new event hop makes continuous effects and replacement results observable one frame later. Tests that assert immediately after a priority rotation use `game.tick()` for the extra frame; `pass_priority_all()` does nothing when no player still has priority.
+
+## 2026-12-03 — Job D1: performed actions write Did (sacrifice, destroy, counters, tokens, regeneration, phases, turns)
+
+### CR quoted (`docs/MagicCompRules-20250919.txt`)
+- 701.8a/b/c (:3302/:3304/:3306), 701.19a (:3411), 701.21a (:3432); 122.6 (:1201), 701.7a (:3294), 500.7 (:2118), 500.8 (:2120) quoted in the owning rule files. 702.12b, 701.8c and 701.19 prevent `Resolve<Destroy>`, so no `Did<Destroy>` is written for an indestructible or regenerated permanent.
+
+### Changed
+- `fix(rule-engine): performed actions write Did (sacrifice, destroy, counters, tokens, regeneration, phases, turns)` (this commit). Seven performers gained a `MessageWriter<Did<E>>` and write `Did<E>` only after performing: `sacrifice_permanent` (`__rules__/r701_21a_sacrifice.rs:118`), `r701_8a_destroy` (`:38`), `r122_6_put_counters` (`:25`), `r701_7a_create_tokens` (`:25`), `r701_19a_regenerate` (`:36`), `r500_8_add_phases` (`:18`), `r500_7_extra_turns` (`:26`). No message registration or pipeline change: `EventRegistrationExt::register` already adds `Did<E>` and `record_did::<E>` for every event.
+- `r701_8a_destroy.rs` now quotes 701.8b and 701.8c under `# See also` (destroy means put into graveyard; regeneration replaces a destruction event).
+- New test helper `MockGame::did_rows::<E>()` (shell `src/testing/__app__/mock_game.rs:147`, body `__methods__/mock_game/did_rows.rs`, registered in `__methods__/mock_game/mod.rs`) reads the `GameHistory` rows for an event id. Red first: one existing test per behaviour group gained a `did_rows` assert; the 7 asserts failed before the writers and pass after. Full `just t` green: 1563 passed, 22 skipped, slowest 8.806 s. `just check-crate verdigris-rule-engine`, `just fmt`, `just lint` green.
+- Report: `.local-run/orchestrator/2026-12-03-last-known-information/report-D1.md`.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/**`, `crates/rule-engine/src/testing/**` and `crates/rule-engine/__methods__/mock_game/**` — owned by `verdigris-rule-engine`, leash-granted by the orchestrator for this job. No change to `crates/vocabulary/**`, `crates/parser/**`, or any legality path.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. No `lele.toml`, `clippy.toml` or justfile change; the "lele.toml relaxes rules" banner is unchanged.
+
+### Heads-up for other branches
+- Triggers can now read `Did<Sacrifice>`, `Did<Destroy>`, `Did<PutCounters>`, `Did<Create>`, `Did<Regenerate>`, `Did<AddPhase>` and `Did<AddTurn>`. Fixtures that want a trigger word on one of these need its definition and owning trigger rule first; no trigger reads them today.
+- `LoseGame`, `WinGame`, `Counter`, `Exile`, `Mill`, `LoseLife`, `RegenerationApplied` and `BeginTheGameOnTheBattlefield` still have no `Did` writer (see report-D1). `Did<Destroy>` / `Did<Sacrifice>` are written when the burial is announced, so a replacement sending that burial to exile would still leave the row; no fixture exercises that combination.
+- `MockGame::did_rows::<E>()` is the shared way to assert a `Did` occurred; it returns the `HappenedRow`s of `GameHistory` for `E::ID`.

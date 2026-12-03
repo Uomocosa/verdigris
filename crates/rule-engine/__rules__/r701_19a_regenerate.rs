@@ -1,5 +1,6 @@
-use bevy::prelude::{Commands, Entity, MessageReader, Query, ResMut};
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMut};
 
+use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::damage;
@@ -26,11 +27,13 @@ use crate::rules;
 /// such spells from being cast; rather, they cause regeneration shields to not be applied.
 pub fn r701_19a_regenerate(
     mut regenerates: MessageReader<Resolve<events::Regenerate>>,
+    mut did_regenerations: MessageWriter<Did<events::Regenerate>>,
     mut commands: Commands,
     shields: Query<&effects::RegenerationShield>,
     mut timestamp: ResMut<effects::Timestamp>,
 ) {
     for regenerate in regenerates.read() {
+        did_regenerations.write(Did(**regenerate));
         let Ok(shield) = shields.get(regenerate.permanent) else {
             commands.entity(regenerate.permanent).insert(effects::RegenerationShield(1));
             commands.spawn(effects::ContinuousEffect {
@@ -132,6 +135,11 @@ mod tests {
         });
         assert_eq!(continuous.len(), 1);
         assert_eq!(continuous[0].until, effects::Duration::UntilEndOfTurn);
+        assert!(
+            game.did_rows::<events::Regenerate>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*bears).to_bits()))
+        );
         assert_eq!(
             continuous[0].modification,
             effects::Modification::Rule(rules::RuleChange {

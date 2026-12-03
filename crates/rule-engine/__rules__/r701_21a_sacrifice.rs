@@ -3,6 +3,7 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
+use crate::Did;
 use crate::Resolve;
 use crate::actions;
 use crate::cards;
@@ -103,6 +104,7 @@ fn sacrifice_chosen_creature(
 fn sacrifice_permanent(
     mut sacrifices: MessageReader<Resolve<events::Sacrifice>>,
     mut burials: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut did_sacrifices: MessageWriter<Did<events::Sacrifice>>,
     permanents: Query<(), With<cards::OnBattlefield>>,
 ) {
     for sacrifice in sacrifices.read() {
@@ -113,6 +115,7 @@ fn sacrifice_permanent(
             object: sacrifice.permanent,
             cause: events::Sacrifice::ID,
         }));
+        did_sacrifices.write(Did(**sacrifice));
     }
 }
 
@@ -124,6 +127,7 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::actions;
+    use crate::events;
     use crate::legality;
     use crate::mana;
     use crate::rules;
@@ -142,6 +146,11 @@ mod tests {
         game.play([p1.cast(edict).targeting(p2).end_turn(), p2.end_turn()])?;
 
         assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert!(
+            game.did_rows::<events::Sacrifice>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*bears).to_bits()))
+        );
         Ok(())
     }
 

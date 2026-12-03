@@ -59,6 +59,7 @@ pub fn r603_6c_r700_4_leaves_the_battlefield(
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
+    use crate::events;
     use crate::mana;
     use crate::pt;
     use crate::rules;
@@ -80,6 +81,11 @@ mod tests {
             p1.pass_priority(),
         ])?;
         assert!(game.moved(crawler).to(GRAVEYARD).of(p1));
+        assert!(
+            game.did_rows::<events::Destroy>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*crawler).to_bits()))
+        );
         assert!(game.player(p1).cards_in(LIBRARY).has(LIGHTNING_BOLT));
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert!(game.player(p1).cards_in(HAND).has(LIGHTNING_BOLT));
