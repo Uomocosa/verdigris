@@ -11,7 +11,6 @@ pub mod continuous;
 pub mod counter_id;
 pub mod deals_damage;
 pub mod definition;
-pub mod definition_id;
 pub mod effect;
 pub mod event_rule;
 pub mod filter;

@@ -286,3 +286,18 @@
 
 ### Touched outside the home area
 - `crates/vocabulary/**` (shared), `crates/rule-engine/{src/lib.rs,src/prelude/mod.rs,src/testing/**,__methods__/rule_registry/engine.rs,__rules__/r506_5…attack_triggers.rs}`.
+
+## 2026-12-03 — definitions as logic units (3/3): LETHAL_DAMAGE, FIRST_COMBAT_DAMAGE_STEP, ASSIGNS_AGAIN move in
+
+### Changed
+- `refactor(vocabulary)!: every definition lives in src/definitions` — `LETHAL_DAMAGE` (glossary; default `event::<AssignCombatDamage>() & ArgAtLeastRemainingToughness(AMOUNT).of(TARGET)`), `FIRST_COMBAT_DAMAGE_STEP` and `ASSIGNS_AGAIN` (510.4; default `event::<JoinCombatDamageStep>() & !True`, widened by first strike / double strike) are `logic::Definition` consts, one file each, re-exported at the vocabulary root and listed in `DEFINITIONS`. Removed `terms::Definition` (`Statement<DefinitionId>`), `Statement::lethal_damage`, `DefinitionId::definition`, `terms::LETHAL_DAMAGE`; `rules::Definition` is now `logic::Definition`.
+  - `Rules::defines(&definition, &event)` evaluates with the event's holder as the subject (`E::HOLDER`); `r510_4` and `blocked_damage_ext` pass the consts directly. The registry's definition ids come only from `DEFINITIONS`.
+  - New `Definition::widened(when)` (body `__methods__/definition/widened.rs`): the shared `Target::Definition` + `Allow` builder behind `THIS.counts_as(..).when(..)`, `THIS.joins(..)` and `all(..).counts_as(..)`; the holder comes from the definition's event, so `CountsAsDefinition` no longer hardcodes `AssignCombatDamage::SOURCE`.
+  - Behaviour unchanged: deathtouch, first strike and double strike tests green unchanged; 1530 tests pass (the removed `Statement::lethal_damage` test was the only one dropped).
+  - Skill: CHANGEABLE_RULES "A definition is widened with `Allow`" points at the definition files.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared), `crates/rule-engine/{__rules__/r510_4_combat_damage_steps.rs,src/cards/__traits__/blocked_damage_ext.rs,__methods__/rules/defines.rs,__methods__/rule_registry/engine.rs,src/rules/mod.rs}`.
+
+### Heads-up for other branches
+- `terms::Definition` / `rules::Definition::lethal_damage()` / `X.definition(cond)` are gone: use the consts (`LETHAL_DAMAGE`, …) with `answers.defines(&LETHAL_DAMAGE, &event)`.

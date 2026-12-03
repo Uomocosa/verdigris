@@ -5,12 +5,13 @@ pub use vocabulary::card_text::conditions::{
     never, owned_by, points_to, power, spell, stack_empty, step_is, subtype, supertype, toughness,
 };
 pub use vocabulary::card_text::may;
+pub use vocabulary::logic::Definition;
 pub use vocabulary::terms::An;
 pub use vocabulary::terms::ReplacedAttempt;
 pub use vocabulary::terms::ReplacementInstance;
+pub use vocabulary::terms::Restriction;
 pub use vocabulary::terms::RuleChange;
 pub use vocabulary::terms::{Amount, ArgKind, Change, EventId, Legality, ResultId, RuleId, Why};
-pub use vocabulary::terms::{Definition, Restriction};
 
 pub use vocabulary::terms::Value;
 
@@ -43,7 +44,8 @@ pub use vocabulary::logic::Hooked;
 
 pub use vocabulary::terms::Statement;
 
-pub use vocabulary::terms::{DefinitionId, LETHAL_DAMAGE};
+pub use vocabulary::LETHAL_DAMAGE;
+pub use vocabulary::terms::DefinitionId;
 
 pub use vocabulary::logic::RestrictionId;
 

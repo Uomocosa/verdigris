@@ -1,5 +1,8 @@
+use crate::ASSIGNS_AGAIN;
 use crate::ATTACKS;
 use crate::ATTACKS_ALONE;
+use crate::FIRST_COMBAT_DAMAGE_STEP;
+use crate::LETHAL_DAMAGE;
 use crate::logic;
 use crate::terms;
 
@@ -37,9 +40,6 @@ pub const PLUS_ONE_PLUS_ONE: terms::CounterId = terms::CounterId("122.1a/plus-on
 pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus-one-minus-one");
 pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
 
-pub const FIRST_COMBAT_DAMAGE_STEP: terms::DefinitionId = terms::DefinitionId("510.4/first-step");
-pub const ASSIGNS_AGAIN: terms::DefinitionId = terms::DefinitionId("510.4/assigns-again");
-
 pub const RESOLUTION_CAUSE: terms::EventId = terms::EventId("608.2/resolve");
 
 pub const ARTIFACT: terms::CardType = terms::CardType::Artifact;
@@ -65,4 +65,10 @@ pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
 pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
 
 /// Every named definition (`src/definitions/`), for the rule registry.
-pub const DEFINITIONS: &[logic::Definition] = &[ATTACKS, ATTACKS_ALONE];
+pub const DEFINITIONS: &[logic::Definition] = &[
+    ASSIGNS_AGAIN,
+    ATTACKS,
+    ATTACKS_ALONE,
+    FIRST_COMBAT_DAMAGE_STEP,
+    LETHAL_DAMAGE,
+];

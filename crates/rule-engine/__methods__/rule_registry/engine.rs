@@ -7,7 +7,6 @@ use crate::legality;
 use crate::rules;
 #[cfg(any(test, feature = "testing"))]
 use crate::testing;
-use crate::{ASSIGNS_AGAIN, FIRST_COMBAT_DAMAGE_STEP};
 use vocabulary::logic::event::Event;
 use vocabulary::logic::hook_event::HookEvent;
 use vocabulary::logic::value_rule::ValueRule;
@@ -95,9 +94,7 @@ pub fn engine() -> rules::RuleRegistry {
     restrictions.extend(rules::RuleRegistry::keyword_restriction_ids());
     let results = HashSet::from([LOSES_LIFE, DAMAGE_MARKED]);
     let named = vocabulary::DEFINITIONS.iter().filter_map(vocabulary::logic::Definition::named);
-    let mut definitions = HashSet::from([rules::LETHAL_DAMAGE]);
-    definitions.extend([FIRST_COMBAT_DAMAGE_STEP, ASSIGNS_AGAIN]);
-    definitions.extend(named.map(|definition| definition.id));
+    let definitions = named.map(|definition| definition.id).collect();
     let values = HashSet::from([
         rules::LandPlays::ID,
         rules::MaximumHandSize::ID,

@@ -1,3 +1,4 @@
+use crate::LETHAL_DAMAGE;
 use crate::THIS;
 use crate::card_text;
 use crate::logic;
@@ -16,8 +17,5 @@ pub fn deathtouch() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.2/deathtouch");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![
-        THIS.counts_as(terms::LETHAL_DAMAGE)
-            .when(card_text::assigning_combat_damage().greater_than(0)),
-    ]
+    vec![THIS.counts_as(LETHAL_DAMAGE).when(card_text::assigning_combat_damage().greater_than(0))]
 }

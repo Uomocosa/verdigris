@@ -32,6 +32,11 @@ impl Definition {
     /// read through the defaults of the named definitions inside it.
     #[must_use]
     pub fn events(&self) -> Vec<(terms::EventId, terms::ArgRef)> {}
+
+    /// The rule change "the subject also counts as this definition when `when` holds", held by the
+    /// argument of the definition's event that holds the subject.
+    #[must_use]
+    pub fn widened(&self, when: logic::Condition) -> terms::Modification {}
 }
 
 impl Definition {

@@ -14,7 +14,7 @@ pub struct IgnoresRestriction {
 /// A definition that a value counts as until a condition says when.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CountsAsDefinition {
-    pub(crate) definition: terms::DefinitionId,
+    pub(crate) definition: logic::Definition,
 }
 
 /// An event that may happen despite a restriction that would forbid it.
@@ -53,13 +53,7 @@ impl CountsAsDefinition {
     /// Count as the definition when the condition holds.
     #[must_use]
     pub fn when(self, when: logic::Condition) -> terms::Modification {
-        terms::Modification::Rule(terms::RuleChange {
-            target: terms::Target::Definition(self.definition),
-            change: terms::Change::Allow {
-                holder: events::AssignCombatDamage::SOURCE.into(),
-                when,
-            },
-        })
+        self.definition.widened(when)
     }
 }
 
@@ -97,6 +91,7 @@ impl AssignedDamageAmount {
 mod tests {
     use crate::ASSIGNS_AGAIN;
     use crate::FIRST_COMBAT_DAMAGE_STEP;
+    use crate::LETHAL_DAMAGE;
     use crate::THIS;
     use crate::card_text;
     use crate::events;
@@ -160,12 +155,12 @@ mod tests {
         );
 
         let built = THIS
-            .counts_as(terms::LETHAL_DAMAGE)
+            .counts_as(LETHAL_DAMAGE)
             .when(card_text::assigning_combat_damage().greater_than(0));
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::Definition(terms::LETHAL_DAMAGE),
+                target: terms::Target::Definition(terms::DefinitionId("glossary/lethal-damage")),
                 change: terms::Change::Allow {
                     holder: events::AssignCombatDamage::SOURCE.into(),
                     when: events::AssignCombatDamage::AMOUNT
@@ -178,7 +173,7 @@ mod tests {
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::Definition(FIRST_COMBAT_DAMAGE_STEP),
+                target: terms::Target::Definition(terms::DefinitionId("510.4/first-step")),
                 change: terms::Change::Allow {
                     holder: events::JoinCombatDamageStep::CREATURE.into(),
                     when: logic::Condition::True,
@@ -190,7 +185,7 @@ mod tests {
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::Definition(ASSIGNS_AGAIN),
+                target: terms::Target::Definition(terms::DefinitionId("510.4/assigns-again")),
                 change: terms::Change::Allow {
                     holder: events::JoinCombatDamageStep::CREATURE.into(),
                     when: logic::Condition::True,
@@ -211,12 +206,12 @@ mod tests {
         );
 
         let counted = CountsAsDefinition {
-            definition: terms::LETHAL_DAMAGE,
+            definition: LETHAL_DAMAGE,
         }
         .when(AssignedDamageAmount.greater_than(0));
         assert_eq!(
             counted,
-            THIS.counts_as(terms::LETHAL_DAMAGE)
+            THIS.counts_as(LETHAL_DAMAGE)
                 .when(card_text::assigning_combat_damage().greater_than(0))
         );
 

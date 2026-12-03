@@ -1,5 +1,4 @@
 use crate::logic;
-use crate::terms;
 use atomic_delegate_macros::atomic_delegate;
 use atomic_delegate_macros::atomic_delegates;
 use frogmyr::EngineError;
@@ -12,12 +11,6 @@ pub struct Statement<Id> {
     pub id: Id,
     pub condition: logic::Condition,
     pub unwaivable: bool,
-}
-
-#[atomic_delegates]
-impl Statement<terms::DefinitionId> {
-    #[must_use]
-    pub fn lethal_damage() -> Self {}
 }
 
 impl ToDatalog for Statement<logic::RestrictionId> {

@@ -340,9 +340,11 @@ rules::Change::Hook {
 }
 ```
 
-**A definition is widened with `Allow`.** `DefinitionId` names a defined term (`LETHAL_DAMAGE`,
-`src/rules/definition_id.rs`); a rule asks `Rules::defines` and the keyword widens it. Deathtouch
-(`__keywords__/r702_2c_deathtouch.rs`): any nonzero amount counts as lethal:
+**A definition is widened with `Allow`.** A defined term is a `logic::Definition` const in its own
+file (`crates/vocabulary/src/definitions/lethal_damage.rs`, default meaning in its `default()`;
+`verdigris-style` §10); a rule asks `Rules::defines(&LETHAL_DAMAGE, &event)` (the event's holder is the
+subject) and the keyword widens it with `THIS.counts_as(LETHAL_DAMAGE).when(..)`. Deathtouch
+(`keywords/r702_2c_deathtouch.rs`): any nonzero amount counts as lethal. It builds:
 
 ```rust
 rules::RuleChange {
