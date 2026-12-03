@@ -68,6 +68,7 @@ pub mod r601_2c_targets;
 pub mod r601_2g_mana_abilities;
 pub mod r601_2h_pay;
 pub mod r601_2i_cast_triggers;
+pub mod r602_2_activate_ability;
 pub mod r603_2_r603_6a_triggered_abilities;
 pub mod r603_3_triggers_on_stack;
 pub mod r603_3b_apnap_trigger_order;

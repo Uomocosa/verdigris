@@ -860,3 +860,67 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 - `ActivatedAbility` is an enum; reading `.produces` or `.cost` directly no longer compiles. Use `matches!(ability, ActivatedAbility::Mana { cost, produces })` and `cost.permanent` (`Some(Tap)`/`Some(Untap)`/`None`). `ActivatedAbility` is no longer `Copy` (use `.cloned()`); `Effect` is boxed in the `Effect` variant.
 - `tap_add` is a plain `fn` now, and `ActivationCost::from(logic::Cost)` has no permanent symbol. `card_text::activated` boxes the effect for callers.
 - The Hateflayer reference card is now in every all-cards registry; the engine does not yet activate non-mana abilities (jobs H4–H7), and the parser still cannot parse `{Q}`, keyword lines or non-numeric damage. Haste's 702.10c waiver for `{Q}` is still a gap.
+
+## 2026-12-03 — Job H4: activating a non-mana ability (602.2)
+
+### CR quoted (`docs/MagicCompRules-20250919.txt`)
+- 602.2 (:2512), 602.2a (:2514), 602.2b (:2516): announce the ability, put it on the stack as a
+  non-card object controlled by the activator, then follow 601.2b–i (the activation cost is the
+  mana-cost analog); an illegal activation returns to the moment before it began.
+- 107.6 (:515), 302.6 (:1625), 602.5a (:2528): `{Q}` means "Untap this permanent"; an already
+  untapped permanent can't pay it, and a creature needs continuous control since its turn began.
+- 117.3c (:1209): the activator keeps priority. Quoted verbatim on the new rule system; 601.2g/h
+  (:2457/:2459) and 702.10c (:3918) are recorded as gaps under `# Notes`.
+
+### Agreed with the user
+- Approved names used as given: `Action::ActivateAbility { source }`,
+  `Rejected::CannotActivateAbility { permanent }`, `TestAbility::Activated { source }`, and the
+  renamed `stack::AbilityOnStack` on-stack instance. `TestCard::activated_ability()` is the test
+  handle builder.
+- Jobs 4 and 5 are one commit (11 files including these notes, ≤ ~12). No new public name beyond
+  the approved list; no vocabulary change.
+
+### Changed
+- `feat(rule-engine): activate non-mana abilities (602.2)` (this commit).
+  - New `__rules__/r602_2_activate_ability.rs`: on `ActivateAbility` by the priority holder who
+    controls the permanent, requires an `Effect` activated ability, `{Q}` tapped / `{T}` untapped,
+    and no summoning sickness for either symbol; spawns `AbilityOnStack { source, effect,
+    controller }` into the stack zone and removes `Tapped` for `{Q}`. Registered in `__rules__/mod.rs`
+    and the `PriorityAction` set (nested `.chain()` with `r605_3a` to stay under Bevy's 20-system
+    tuple limit; system-count assertion 31 → 32).
+  - Targets are handled by reusing `r603_3d` unchanged: its query is `Added<AbilityOnStack>`,
+    already generic over triggered and activated instances. No duplication or generalisation edit.
+  - Action plumbing: `actions/action.rs`, `actions/__basic__/messages.rs`,
+    `testing/__app__/test_ability.rs`, `testing/__app__/test_card.rs`, `__methods__/mock_game/play.rs`,
+    plus the exhaustive-match ignore arms in `__methods__/mock_game/assert_legal_actions_agree.rs`
+    and `testing/__app__/mock_game.rs`.
+  - Red first: the new rule tests failed with "no variant named ActivateAbility", "no variant
+    named CannotActivateAbility" and "no method named activated_ability" before the plumbing;
+    green after it. Gates: `just check-crate verdigris-rule-engine`, `just fmt`, `just lint`, full
+    `just t` (1573 passed, 23 skipped; slowest 9.421 s). Report:
+    `.local-run/orchestrator/2026-12-03-last-known-information/report-H4.md`.
+
+### Touched outside the home area
+- `crates/rule-engine/src/actions/**`, `src/testing/**`, `__rules__/**` and
+  `__methods__/{mock_game,rules_plugin}/**` — owned by `verdigris-rule-engine`, leash-granted by
+  the orchestrator for this job. All legality paths (`__legality_rules__/`, `src/legality/`,
+  `__methods__/datalog_legality/` except the existing ignore arm in `assert_legal_actions_agree.rs`)
+  and all vocabulary/parser/UI files are unchanged.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. No `lele.toml`, `clippy.toml` or justfile
+  change; the "lele.toml relaxes rules" banner is unchanged (8 entries for rule-engine, 5 for
+  vocabulary).
+
+### Heads-up for other branches
+- `Action` and `Rejected` gained variants: exhaustive matches in other crates need an
+  `ActivateAbility` / `CannotActivateAbility` arm. `TestAbility::Activated` is the handle for
+  non-mana abilities; `Only` stays mana-inference-only in `mock_game::play`.
+- **Mana is not paid yet.** `ActivationCost.mana` is neither checked nor consumed; a Hateflayer
+  ability can be stacked with an empty pool. Job 6 (601.2g/h generalisation) owns payment and its
+  rejection. Don't add a resolution test for this ability before that job.
+- `{Q}` payment removes `Tapped` directly (mirroring `r605_3a`'s `{T}`): the `Attempt<Untap>`
+  pipeline is registered only for the untap step.
+- Datalog `legal_actions` does not list `ActivateAbility` (no `Activate` event exists) and the
+  agreement helper ignores it, as it already ignores mana activation; this is reported, not faked.
+- The tapped-and-sick 302.6 rejection test is `#[ignore]` because no fixture or effect can tap a
+  summoning-sick creature through player actions. Haste's 702.10c waiver also remains a gap;
+  skip count is 23, not 22.

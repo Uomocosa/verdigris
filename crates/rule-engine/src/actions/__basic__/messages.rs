@@ -29,6 +29,9 @@ pub struct PlayerAction {
 
 #[derive(Message, Debug, Clone, PartialEq, Eq)]
 pub enum Rejected {
+    CannotActivateAbility {
+        permanent: Entity,
+    },
     CannotActivateManaAbility {
         permanent: Entity,
     },

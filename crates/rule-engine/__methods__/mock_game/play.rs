@@ -40,10 +40,20 @@ pub fn play(
             }
             testing::PlayStep::Activate(player, ability) => {
                 let source = match ability {
-                    testing::TestAbility::Only { source }
+                    testing::TestAbility::Activated { source }
+                    | testing::TestAbility::Only { source }
                     | testing::TestAbility::Mana { source, .. } => *source,
                 };
                 let produces = match ability {
+                    testing::TestAbility::Activated { .. } => {
+                        game.act_checked(
+                            index,
+                            &step,
+                            *player,
+                            actions::Action::ActivateAbility { source },
+                        )?;
+                        continue;
+                    }
                     testing::TestAbility::Mana { produces, .. } => Some(*produces),
                     testing::TestAbility::Only { .. } => game
                         .app

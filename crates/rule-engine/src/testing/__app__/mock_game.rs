@@ -257,7 +257,8 @@ impl MockGame {
                     answers.validate_blockers(&turn, holder, &assignments).is_ok()
                 })
                 .is_ok_and(|outcome| outcome),
-            actions::Action::ActivateManaAbility { .. }
+            actions::Action::ActivateAbility { .. }
+            | actions::Action::ActivateManaAbility { .. }
             | actions::Action::PassPriority
             | actions::Action::Concede
             | actions::Action::Choose(_)
