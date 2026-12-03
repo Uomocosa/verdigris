@@ -53,7 +53,10 @@ mod tests {
         assert_eq!(line.as_str(), "When ~ dies, draw a card.");
         assert_eq!(
             line.abilities().expect("spore crawler parses"),
-            [card_text::when(THIS.dies(), card_text::draw(1))]
+            [card_text::when(
+                THIS.provided(vocabulary::DIES),
+                card_text::draw(1)
+            )]
         );
     }
 

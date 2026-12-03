@@ -12,8 +12,6 @@ pub struct This;
 #[rustfmt::skip]
 impl This {
     #[must_use]
-    pub const fn dies(self) -> terms::TriggerEvent { terms::TriggerEvent::Dies }
-    #[must_use]
     pub fn as_<E: logic::event::Event>(self, holder: terms::ArgId) -> logic::event_rule::EventRule {
         logic::event_rule::EventRule::new::<E>(holder)
     }

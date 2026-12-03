@@ -18,7 +18,7 @@ pub fn write_triggered_markers(
                         desired_at_step = Some(cards::TriggeredAtStep(ability.clone()));
                     }
                 }
-                abilities::TriggerEvent::Dies | abilities::TriggerEvent::Provided { .. } => {}
+                abilities::TriggerEvent::Provided { .. } => {}
             }
         }
     }

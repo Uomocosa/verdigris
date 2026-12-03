@@ -7,6 +7,7 @@ use crate::BLOCKS;
 use crate::BLOCKS_A_CREATURE;
 use crate::CAST;
 use crate::DEALS_COMBAT_DAMAGE;
+use crate::DIES;
 use crate::ENTERS;
 use crate::FIRST_COMBAT_DAMAGE_STEP;
 use crate::GAINS_LIFE;
@@ -83,6 +84,7 @@ pub const DEFINITIONS: &[logic::Definition] = &[
     BLOCKS_A_CREATURE,
     CAST,
     DEALS_COMBAT_DAMAGE,
+    DIES,
     ENTERS,
     FIRST_COMBAT_DAMAGE_STEP,
     GAINS_LIFE,

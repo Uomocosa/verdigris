@@ -116,3 +116,5 @@ mod become_blocking;
 pub use become_blocking::BecomeBlocking;
 mod become_unblocked;
 pub use become_unblocked::BecomeUnblocked;
+mod leave_the_battlefield;
+pub use leave_the_battlefield::LeaveTheBattlefield;

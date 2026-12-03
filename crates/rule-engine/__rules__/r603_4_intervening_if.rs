@@ -51,7 +51,7 @@ pub fn r603_4_intervening_if(
                 abilities::TriggerEvent::BeginningOfNextCleanup => {
                     **step == turns::Step::Cleanup && state.turn.active == controller
                 }
-                abilities::TriggerEvent::Dies | abilities::TriggerEvent::Provided { .. } => false,
+                abilities::TriggerEvent::Provided { .. } => false,
             };
             if !triggered {
                 continue;

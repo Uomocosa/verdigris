@@ -1,8 +1,8 @@
-use bevy::prelude::{Query, RemovedComponents, ResMut};
+use bevy::prelude::{Entity, MessageWriter, Query, RemovedComponents, ResMut, With};
 
-use crate::GRAVEYARD;
-use crate::abilities;
+use crate::Did;
 use crate::cards;
+use crate::events;
 use crate::rules;
 use crate::stack;
 use crate::zones;
@@ -19,28 +19,25 @@ use crate::zones;
 /// 700.4. The term dies means “is put into a graveyard from the battlefield.”
 pub fn r603_6c_r700_4_leaves_the_battlefield(
     mut left: RemovedComponents<cards::OnBattlefield>,
+    mut did_leave: MessageWriter<Did<events::LeaveTheBattlefield>>,
     mut queue: ResMut<stack::TriggerQueue>,
-    cards: Query<(&cards::CardDefinition, &cards::Controller, &zones::LeftZone)>,
-    new_zones: Query<&zones::InZone>,
-    zones: zones::ZoneLookup,
+    new_objects: Query<&zones::LeftZone>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    for source in left.read() {
-        let Ok((definition, _, left_zone)) = cards.get(source) else {
-            continue;
-        };
-        let Ok(in_zone) = new_zones.get(**left_zone) else {
-            continue;
-        };
-        if !zones.contains(GRAVEYARD, **in_zone) {
-            continue;
-        }
-        for ability in definition.triggered_abilities() {
-            if !matches!(ability.event, abilities::TriggerEvent::Dies) {
-                continue;
-            }
-            queue.push_checked(source, Some(source), ability.clone(), &answers);
-        }
+    let leaves: Vec<events::LeaveTheBattlefield> = left
+        .read()
+        .filter_map(|permanent| {
+            let new_object = new_objects.get(permanent).ok()?;
+            Some(events::LeaveTheBattlefield {
+                permanent,
+                new_object: **new_object,
+            })
+        })
+        .collect();
+    did_leave.write_batch(leaves.iter().copied().map(Did));
+    for leave in &leaves {
+        queue.push_provided(leave, sources.iter().chain([leave.permanent]), &answers);
     }
 }
 

@@ -48,7 +48,13 @@ mod tests {
     fn test_usage() {
         let mut input = "When ~ dies, draw a card.";
         let parsed = ability_line(&mut input).expect("spore crawler parses");
-        assert_eq!(parsed, [card_text::when(THIS.dies(), card_text::draw(1))]);
+        assert_eq!(
+            parsed,
+            [card_text::when(
+                THIS.provided(vocabulary::DIES),
+                card_text::draw(1)
+            )]
+        );
     }
 
     #[test]

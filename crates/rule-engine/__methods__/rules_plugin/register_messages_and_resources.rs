@@ -52,6 +52,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::BecomeBlocking::register(app);
     events::BecomeBlocked::register(app);
     events::BecomeUnblocked::register(app);
+    events::LeaveTheBattlefield::register(app);
     events::Tap::register(app);
     events::PutIntoGraveyard::register(app);
     events::Play::register(app);

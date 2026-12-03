@@ -361,3 +361,15 @@
 
 ### Heads-up for other branches
 - `DealDamage { .., cause }` is required. `YOU.gains_life()` and `THIS.deals(COMBAT_DAMAGE)` are gone: `YOU.provided(GAINS_LIFE)`, `THIS.provided(DEALS_COMBAT_DAMAGE & ..)`.
+
+## 2026-12-03 — more definitions (4/4): DIES
+
+### Changed
+- `refactor!: dies is a definition` — new event `LeaveTheBattlefield { permanent, new_object }` (603.6c "moves from the battlefield to another zone"; 400.7 new object), written by `r603_6c_r700_4_leaves_the_battlefield` when a permanent loses `OnBattlefield` and has a `LeftZone`. `DIES` (700.4) = `event::<LeaveTheBattlefield>() & in_zone(GRAVEYARD, NEW_OBJECT.owner()).of(NEW_OBJECT)`. The rule calls `push_provided` with the battlefield plus the leaving permanent as sources (603.10a look back). Spore Crawler `when(THIS.provided(DIES), draw(1))`, Test Last Stand `THIS.provided(DIES).if_(..)`, parser "~ dies". Removed `THIS.dies()`, `TriggerEvent::Dies`.
+  - `TriggerEvent` is now `Provided` + `BeginningOfStep` + `BeginningOfNextCleanup`.
+  - Not changed: Tragic Slip's `happened(creature().died()).this_turn()` (history `EventPattern::Died`), a later step.
+  - Untested corner: "dies" with Leyline of the Void exiling instead (the graveyard leaf); the old code had the same check and no test either.
+  - Skills: `verdigris-vocabulary` §7 and `verdigris-style` §10 status updated. 1530 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared), `crates/parser/{__methods__/ability_line/*,src/grammar/ability_line.rs}`, `crates/rule-engine/{__rules__/r603_6c…,r603_4…, __methods__/characteristics/write_triggered_markers.rs, __methods__/rules_plugin/register_messages_and_resources.rs, src/testing/__fixtures__/cards/test_last_stand.rs}`.

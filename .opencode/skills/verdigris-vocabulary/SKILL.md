@@ -180,8 +180,13 @@ a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).pro
 
 ## 7. Status (update when it changes)
 
-- Triggers through definitions: only `Attack` today (`ATTACKS`, `ATTACKS_ALONE`); the other trigger
-  words (`enters`, `cast`, `blocks`, `becomes_blocked`, `gains_life`, `deals(COMBAT_DAMAGE)`,
-  `dies`) are still `TriggerEvent` variants, planned to move to definitions one by one (`ENTERS`,
-  `CAST`, `BLOCKS`, `BECOMES_BLOCKED`, `GAINS_LIFE`, `COMBAT_DAMAGE`, `DIES`). Until a word moves, use
-  its existing builder; never add a new `TriggerEvent` variant: add a definition.
+- Every trigger word is a definition: `ATTACKS`, `ATTACKS_ALONE`, `ENTERS`, `CAST` (sugar
+  `YOU.cast(filter)`), `BLOCKS`, `BLOCKS_A_CREATURE`, `BECOMES_BLOCKED`, `ATTACKS_AND_ISNT_BLOCKED`,
+  `GAINS_LIFE`, `DEALS_COMBAT_DAMAGE`, `DIES`. `TriggerEvent` is only `Provided` plus the step moments
+  (`BeginningOfStep`, `BeginningOfNextCleanup`). Never add a `TriggerEvent` variant: add a definition.
+- A trigger rule for event `E` reads `Did<E>` and calls `TriggerQueue::push_provided(&event,
+  sources, &answers)`; a new trigger word on an event no rule reads yet needs that one call in the
+  rule that owns the event. Leaves-the-battlefield definitions also pass the leaving permanent as a
+  source (603.10a look back).
+- Known gap: the trigger's object is its subject, so "that creature" for a different object of the
+  event (the blocked creature of `BLOCKS_A_CREATURE`) can't be written yet.

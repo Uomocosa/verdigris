@@ -13,7 +13,6 @@ pub enum TriggerEvent {
         subject: logic::Filter,
         definition: logic::Definition,
     },
-    Dies,
 }
 
 impl TriggerEvent {
