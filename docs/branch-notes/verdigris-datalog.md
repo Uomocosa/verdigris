@@ -373,3 +373,4 @@
 
 ### Touched outside the home area
 - `crates/vocabulary/**` (shared), `crates/parser/{__methods__/ability_line/*,src/grammar/ability_line.rs}`, `crates/rule-engine/{__rules__/r603_6c…,r603_4…, __methods__/characteristics/write_triggered_markers.rs, __methods__/rules_plugin/register_messages_and_resources.rs, src/testing/__fixtures__/cards/test_last_stand.rs}`.
+- `docs(skills): mandatory rules check` — `verdigris-vocabulary` §3 step 1 (and §0): before any rule, keyword, card effect or definition change, quote the owning rule with all sub-rules, its glossary / "See rule" definitions, the rules that change it (614 replacement, 603.10 look back, 613 layers, 506.4, 603.2c, copies, multiplayer) and the interacting cards, each tested or named in `# Notes` (example: `DIES` + Leyline of the Void, 614.6). Same item in the `verdigris-rules-style` checklist; new AGENTS.md rule 11 (old 11 is now 12; references updated).

@@ -236,6 +236,9 @@ Only a rule that uses the varying data reads the message. One flat loop with one
 
 ## Checklist for a rule (or a plan for one)
 
+- Rules check done (`verdigris-vocabulary` §3 step 1)? The owning rule with all its sub-rules, its
+  glossary / "See rule" definitions, the rules that change it (614 replacement, 603.10 look back, 613
+  layers, 506.4 removal from combat), and the interacting cards, each one tested or named in `# Notes`.
 - Delete the body and read only the CR sentence: does each restriction map to one line, and no line is left?
 - Is the choice the CR's or a card's (§12)? Is there a gate other rules still mention (§13)?
 - Is the data built first, under a name that says its order, and sent in one statement (§16)?

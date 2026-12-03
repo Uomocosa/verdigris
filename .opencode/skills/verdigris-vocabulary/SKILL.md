@@ -31,9 +31,9 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
   `THIS.provided(BLOCKS | BECOMES_BLOCKED)`, not two abilities.
 - **Name things with the CR's words** (`ATTACKS_ALONE`, `BecomeBlocked`, `CAST` for 601.2i "the
   spell becomes cast"), never with an engine word.
-- **Before designing, read the CR rule and the cards that use it** (`docs/MagicCompRules-20250919.txt`,
-  the fixtures); quote them in the plan. If the simple design and the CR disagree, follow the CR or
-  ask (`verdigris-style` §1).
+- **Before designing, do the rules check (§3 step 1, MANDATORY).** Never model from memory or
+  from the card text alone. If the simple design and the CR disagree, follow the CR or ask
+  (`verdigris-style` §1).
 
 - **Card text uses bare words.** Fixtures, keyword files and definition files start with
   `use crate::prelude::*;` and write `whenever`, `draw`, `creature()`, `THAT_CREATURE`, never
@@ -79,8 +79,19 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 
 For every new card, keyword or rule:
 
-1. **Quote the source.** The card's Oracle text, or the CR rule (`docs/MagicCompRules-20250919.txt`).
-   Find the CR rule that owns the behaviour (`verdigris-style` §1).
+1. **Rules check (mandatory, before any design or code).** Search
+   `docs/MagicCompRules-20250919.txt` and quote, in the plan:
+   - **the owning rule** and every sub-rule of it (702.83a *and* 702.83b; 509.3a–g, not one letter);
+   - **its definitions**: the glossary entry and every "See rule ..." it points to (700.4 "dies",
+     glossary "Combat Damage", 506.5 "attacks alone");
+   - **the rules that change it**: replacement effects (614, esp. 614.6 "If an event is replaced, it
+     never happens"), look-back triggers (603.10), layers (613), removal from combat (506.4),
+     control changes, "triggers only once" (603.2c), copies, multiplayer (800s);
+   - **interacting cards**: the fixtures that touch the same event or term, plus real cards that
+     replace, prevent, copy or "count as" it (e.g. `DIES` + Leyline of the Void: exiled instead, so
+     it left the battlefield but never died). For each one, decide: a test now (red first if it
+     changes behaviour), or a `# Notes` line in the rule file naming the case (AGENTS rule 12).
+   Then quote the card's Oracle text and find the CR rule that owns the behaviour (`verdigris-style` §1).
 2. **Split the sentence into phrases** and map each phrase with §2.
 3. **Write it with existing blocks first.** Search before adding:
    `src/definitions/`, `card_text/filters.rs`, `card_text/conditions.rs`, `card_text/effects.rs`,

@@ -12,7 +12,7 @@ description: Use before writing, editing or reviewing any Rust code or test in v
    **in full** — actually open the files, do not rely on the skill summary. Before card
    definitions or domain items, also read this skill's own `references/RATIONALE.md` and
    `references/SMELLS.md` (verdigris-specific; they extend the fleet ones).
-3. Read `AGENTS.md` "Verdigris rules" 1–10.
+3. Read `AGENTS.md` "Verdigris rules" 1–12.
 4. For rule systems, game actions, card effects and rule-changing cards: `verdigris-rules-style`.
 5. For any new card, effect, keyword, trigger or static: `verdigris-vocabulary` (which building
    blocks to mix, and when a new event / definition / filter is allowed).
