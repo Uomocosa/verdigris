@@ -78,6 +78,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::SPIKE_FEEDER,
     testing::SPIRIT_OF_THE_LABYRINTH,
     testing::SPORE_CRAWLER,
+    testing::TEST_ATTACKS_ALONE,
     testing::TEST_BATTLE_FERVOR,
     testing::TEST_BLOODSCENT_HOUND,
     testing::TEST_CALL_TO_ARMS,

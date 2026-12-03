@@ -276,3 +276,13 @@
 
 ### Heads-up for other branches
 - `.attacks()` is gone: write `THIS.provided(ATTACKS)` / `filter.provided(ATTACKS)`. `Trigger`/`TriggeredAbility` literals no longer have `provided`. `Rules::eval` needs an `Event`, not just `EventArgs`.
+
+## 2026-12-03 — definitions as logic units (2/2): cards widen a definition with counts_as
+
+### Changed
+- `feat(vocabulary): all(filter).counts_as(definition)` — `terms::All::counts_as(impl Into<logic::Definition>)` (body `__methods__/all/counts_as.rs`): a `Target::Definition(id)` + `Change::Allow { holder, when: True }`, the holder taken from the definition's event (`ATTACKS_ALONE` → `Attack::ATTACKER`). A combination or an event-less definition names nothing registered, so the registry test reports it (CHANGEABLE_RULES §2). `vocabulary::DEFINITIONS` (constants.rs) lists every named definition; `RuleRegistry::engine` registers their ids. `ATTACKS`, `ATTACKS_ALONE` re-exported in rule-engine's crate root and prelude.
+  - Fixture `TEST_ATTACKS_ALONE` ({W} enchantment: "Attacking creatures you control are considered to attack alone." — no printed card does this).
+  - Test `exalted_pumps_a_creature_that_attacks_alone_once_per_instance` (r506_5): third scenario — the test enchantment, two Squires, two Bears attack → four exalted triggers to order, both Bears 4/4. Red check: with the `Allow` lookup in `eval_defines` switched off, it panics at "four exalted triggers to order". 1531 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared), `crates/rule-engine/{src/lib.rs,src/prelude/mod.rs,src/testing/**,__methods__/rule_registry/engine.rs,__rules__/r506_5…attack_triggers.rs}`.

@@ -31,6 +31,6 @@ pub use crate::statics::{
 };
 pub use crate::turns::{Phase, at_end_of_combat, beginning_of};
 pub use crate::{
-    GRAVEYARD, MAIN_2, OPPONENT, PLAYER, PLUS_ONE_PLUS_ONE, THIS, UNTAP, UPKEEP, YOU, card, cost,
-    pt,
+    ATTACKS, ATTACKS_ALONE, GRAVEYARD, MAIN_2, OPPONENT, PLAYER, PLUS_ONE_PLUS_ONE, THIS, UNTAP,
+    UPKEEP, YOU, card, cost, pt,
 };

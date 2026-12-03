@@ -1,3 +1,5 @@
+use crate::ATTACKS;
+use crate::ATTACKS_ALONE;
 use crate::logic;
 use crate::terms;
 
@@ -61,3 +63,6 @@ pub const SOLDIER: terms::SubtypeId = terms::SubtypeId("205.3m/soldier");
 pub const SPIRIT: terms::SubtypeId = terms::SubtypeId("205.3m/spirit");
 pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
 pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
+
+/// Every named definition (`src/definitions/`), for the rule registry.
+pub const DEFINITIONS: &[logic::Definition] = &[ATTACKS, ATTACKS_ALONE];

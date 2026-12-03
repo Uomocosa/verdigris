@@ -94,8 +94,10 @@ pub fn engine() -> rules::RuleRegistry {
     }
     restrictions.extend(rules::RuleRegistry::keyword_restriction_ids());
     let results = HashSet::from([LOSES_LIFE, DAMAGE_MARKED]);
+    let named = vocabulary::DEFINITIONS.iter().filter_map(vocabulary::logic::Definition::named);
     let mut definitions = HashSet::from([rules::LETHAL_DAMAGE]);
     definitions.extend([FIRST_COMBAT_DAMAGE_STEP, ASSIGNS_AGAIN]);
+    definitions.extend(named.map(|definition| definition.id));
     let values = HashSet::from([
         rules::LandPlays::ID,
         rules::MaximumHandSize::ID,

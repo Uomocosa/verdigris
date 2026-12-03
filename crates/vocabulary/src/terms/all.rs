@@ -100,4 +100,9 @@ impl All {
 
     #[must_use]
     pub fn limit_draws_per_turn(&self, count: u32) -> terms::Continuous {}
+
+    /// "... are considered to [definition]": the definition also holds for every object the
+    /// filter matches, on the definition's own events (`ATTACKS_ALONE` -> `Attack`).
+    #[must_use]
+    pub fn counts_as(&self, definition: impl Into<logic::Definition>) -> terms::Continuous {}
 }

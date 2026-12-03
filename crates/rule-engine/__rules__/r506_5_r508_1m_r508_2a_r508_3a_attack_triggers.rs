@@ -310,6 +310,38 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.pt(bears_1), Some(pt!(2, 2)));
         assert_eq!(game.pt(bears_2), Some(pt!(2, 2)));
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([
+                TEST_ATTACKS_ALONE,
+                AKRASAN_SQUIRE,
+                AKRASAN_SQUIRE,
+                GRIZZLY_BEARS,
+                GRIZZLY_BEARS,
+            ]),
+            P2,
+        ]);
+        let [bears_1, bears_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears_1, bears_2]),
+        ])?;
+        let Some(actions::Choice::Pick(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("each Bears counts as attacking alone: four exalted triggers to order");
+        };
+        assert_eq!(choice.id, ORDER_TRIGGERS);
+        let instances: Vec<Entity> = choice.fixed().unwrap().iter().copied().collect();
+        assert_eq!(instances.len(), 4);
+        game.play([p1.order_triggers([instances[0], instances[1], instances[2], instances[3]])])?;
+        for _ in 0..4 {
+            game.play([p1.pass_priority(), p2.pass_priority()])?;
+        }
+        assert_eq!(game.pt(bears_1), Some(pt!(4, 4)));
+        assert_eq!(game.pt(bears_2), Some(pt!(4, 4)));
         Ok(())
     }
 }
