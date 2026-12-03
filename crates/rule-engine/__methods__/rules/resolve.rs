@@ -34,9 +34,9 @@ pub fn resolve<E: EventArgs>(
                         rules::ArgRef::OwnerOf(_) => {
                             found.get::<cards::Owner>().map(|owner| ***owner)
                         }
-                        rules::ArgRef::TriggeringObjectOf(_) => found
-                            .get::<stack::TriggeredAbilityOnStack>()
-                            .and_then(|ability| ability.object),
+                        rules::ArgRef::TriggeringObjectOf(_) => {
+                            found.get::<stack::AbilityOnStack>().and_then(|ability| ability.object)
+                        }
                         rules::ArgRef::DefendingPlayerOf(_) => {
                             found.get::<cards::Attacking>().map(|attacking| ***attacking)
                         }
@@ -57,13 +57,12 @@ pub fn resolve<E: EventArgs>(
     }
     if let rules::ArgRef::TriggeringObjectOf(_) = reference {
         return found
-            .get::<stack::TriggeredAbilityOnStack>()
+            .get::<stack::AbilityOnStack>()
             .and_then(|ability| ability.object)
             .map(rules::ArgValue::Entity);
     }
     if let rules::ArgRef::DefendingPlayerOf(_) = reference {
-        let source =
-            found.get::<stack::TriggeredAbilityOnStack>().map_or(entity, |ability| ability.source);
+        let source = found.get::<stack::AbilityOnStack>().map_or(entity, |ability| ability.source);
         return answers
             .entities
             .get(source)
@@ -73,7 +72,7 @@ pub fn resolve<E: EventArgs>(
     }
     if let rules::ArgRef::SourceOf(_) = reference {
         return Some(rules::ArgValue::Entity(
-            found.get::<stack::TriggeredAbilityOnStack>().map_or(entity, |ability| ability.source),
+            found.get::<stack::AbilityOnStack>().map_or(entity, |ability| ability.source),
         ));
     }
     match reference {

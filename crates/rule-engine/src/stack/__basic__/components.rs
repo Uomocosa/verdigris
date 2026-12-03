@@ -22,7 +22,7 @@ pub enum CastingStage {
 }
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
-pub struct TriggeredAbilityOnStack {
+pub struct AbilityOnStack {
     pub source: Entity,
     pub object: Option<Entity>,
     pub intervening_if: Option<rules::Condition>,

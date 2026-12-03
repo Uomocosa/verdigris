@@ -15,7 +15,7 @@ pub fn r608_2n_graveyard(
     mut resolutions: MessageReader<stack::Resolution>,
     mut graveyards: MessageWriter<Attempt<events::PutIntoGraveyard>>,
     mut commands: Commands,
-    abilities: Query<&zones::InZone, With<stack::TriggeredAbilityOnStack>>,
+    abilities: Query<&zones::InZone, With<stack::AbilityOnStack>>,
     spells: Query<(&cards::CardDefinition, &zones::InZone)>,
     zones: zones::ZoneLookup,
     may: Res<stack::ResolutionMayState>,

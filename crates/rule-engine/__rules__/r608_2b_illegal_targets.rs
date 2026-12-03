@@ -22,7 +22,7 @@ type FizzlingAbility<'w, 's> = Query<
     'w,
     's,
     (
-        &'static stack::TriggeredAbilityOnStack,
+        &'static stack::AbilityOnStack,
         &'static zones::InZone,
         Option<&'static stack::ChosenTarget>,
     ),

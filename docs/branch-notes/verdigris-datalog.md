@@ -1,5 +1,22 @@
 # verdigris-datalog
 
+## 2026-12-03 — R1: `TriggeredAbilityOnStack` is `AbilityOnStack`
+
+### Agreed with the user
+- Editing job from the orchestrator: user-approved mechanical rename of `stack::TriggeredAbilityOnStack` to `stack::AbilityOnStack` ahead of activated abilities using the same on-stack instance type (CR 113.1/113.3). Commits and pushes authorised; no behaviour change, no test added (refactor, AGENTS rule 6).
+
+### Changed
+- `refactor(rule-engine): TriggeredAbilityOnStack is AbilityOnStack` (this commit) — 21 occurrences in 15 tracked files under `crates/rule-engine/` renamed; `git grep 'TriggeredAbilityOnStack' -- 'crates/**' '.opencode/**'` is empty afterwards. The type stays in the linter-mandated `__basic__/components.rs` container (`crates/rule-engine/src/stack/__basic__/components.rs:25`): there was no dedicated file to rename and no `__methods__/triggered_ability_on_stack/` dir, so `just sync-methods` was not needed (LELE020 `container_placement` forbids moving a behaviour-free type out of `__basic__/`).
+- CR 113.3b, 113.3c and 602.2a were quoted verbatim in the `# See also` of `crates/rule-engine/__rules__/r603_3_triggers_on_stack.rs` next to its existing verbatim 603.3 quote: a `///` doc comment on the type in `src/stack/__basic__/components.rs` is a LELECORE015 error (23 diagnostics on the attempted edit), and VRDG003 names `# See also` as the place for cross-references. `git grep 'TriggeredAbilityOnStack' -- '.opencode/**'` found no skill mentions.
+- Gates: `just check-crate verdigris-rule-engine`, `just lint`, `just fmt`, full `just t` (1570 passed, 22 skipped; slowest 9.3 s) all green. "lele.toml relaxes rules" banner unchanged (8 entries). `cargo fmt --all` rewrapped two lines in `__methods__/rules/resolve.rs` and sorted one `pub use` in `src/stack/mod.rs` because the shorter name changes rustfmt's layout.
+
+### Touched outside the home area
+- 15 files under `crates/rule-engine/` (six `__methods__/`, six `__rules__/`, three `src/stack/`) — `verdigris-rule-engine`'s home area, edited under this job's leash. No fixtures, vocabulary, parser or config changed.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. Older entries keep the old name as a historical record.
+
+### Heads-up for other branches
+- `stack::AbilityOnStack` is the public path for the on-stack instance component; callers in other branches using `stack::TriggeredAbilityOnStack` must rename. Its four fields and all rule systems are unchanged, so no behaviour or system-count assertion moves.
+
 ## 2026-12-03 — C1c: 608.2b re-check for triggered abilities
 
 ### Agreed with the user

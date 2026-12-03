@@ -62,7 +62,7 @@ pub fn r603_3b_apnap_trigger_order(
         commands.entity(instance).remove::<stack::PendingTrigger>();
         commands.entity(instance).insert((
             zones::InZone(stack),
-            stack::TriggeredAbilityOnStack {
+            stack::AbilityOnStack {
                 source: trigger.source,
                 object: trigger.object,
                 intervening_if: trigger.ability.intervening_if,

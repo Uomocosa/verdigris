@@ -30,6 +30,24 @@ use crate::zones;
 /// are performed, then abilities that triggered during this process go on the stack. This process
 /// repeats until no new state-based actions are performed and no abilities trigger. Then the
 /// appropriate player gets priority.
+///
+/// 113.3b Activated abilities have a cost and an effect. They are written as “[Cost]: [Effect.]
+/// [Activation instructions (if any).]” A player may activate such an ability whenever they have
+/// priority. Doing so puts it on the stack, where it remains until it’s countered, it resolves, or
+/// it otherwise leaves the stack. See rule 602, “Activating Activated Abilities.”
+///
+/// 113.3c Triggered abilities have a trigger condition and an effect. They are written as
+/// “[Trigger condition], [effect],” and include (and usually begin with) the word “when,”
+/// “whenever,” or “at.” Whenever the trigger event occurs, the ability is put on the stack the
+/// next time a player would receive priority and stays there until it’s countered, it resolves,
+/// or it otherwise leaves the stack. See rule 603, “Handling Triggered Abilities.”
+///
+/// 602.2a The player announces that they are activating the ability. If an activated ability is
+/// being activated from a hidden zone, the card that has that ability is revealed (see rule
+/// 701.20a). That ability is created on the stack as an object that’s not a card. It becomes the
+/// topmost object on the stack. It has the text of the ability that created it, and no other
+/// characteristics. Its controller is the player who activated the ability. The ability remains
+/// on the stack until it’s countered, it resolves, or an effect moves it elsewhere.
 pub fn r603_3_triggers_on_stack(world: &mut World) {
     if world.resource::<actions::PendingChoice>().is_some() {
         return;
@@ -115,7 +133,7 @@ fn put_on_stack(world: &mut World, instance: Entity) {
     held.remove::<stack::PendingTrigger>();
     held.insert((
         zones::InZone(stack),
-        stack::TriggeredAbilityOnStack {
+        stack::AbilityOnStack {
             source: trigger.source,
             object: trigger.object,
             intervening_if: trigger.ability.intervening_if,

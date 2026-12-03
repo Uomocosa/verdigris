@@ -12,7 +12,7 @@ use crate::zones;
 pub fn r608_2a_intervening_if(
     mut resolutions: MessageReader<stack::Resolution>,
     mut commands: Commands,
-    abilities: Query<(&stack::TriggeredAbilityOnStack, &zones::InZone)>,
+    abilities: Query<(&stack::AbilityOnStack, &zones::InZone)>,
     zones: zones::ZoneLookup,
     answers: rules::Rules,
 ) {

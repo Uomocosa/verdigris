@@ -20,7 +20,7 @@ pub fn perform_damage_effect<E: Event>(
         && context.answers.entities.get(recipient).is_ok_and(|entity| {
             entity.get::<players::Life>().is_some()
                 || entity.get::<cards::CardDefinition>().is_some()
-                || entity.get::<stack::TriggeredAbilityOnStack>().is_some()
+                || entity.get::<stack::AbilityOnStack>().is_some()
         })
     {
         outputs.push(rules::EffectOutput::Event(rules::AnyEvent::DealDamage(

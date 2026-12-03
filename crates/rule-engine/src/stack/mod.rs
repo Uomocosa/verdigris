@@ -1,7 +1,7 @@
 #[path = "__basic__/mod.rs"]
 mod basic;
 
-pub use basic::components::{CastingStage, ChosenTarget, PendingTrigger, TriggeredAbilityOnStack};
+pub use basic::components::{AbilityOnStack, CastingStage, ChosenTarget, PendingTrigger};
 pub use basic::messages::Resolution;
 pub use basic::resources::ResolutionMayState;
 pub use basic::structs::ResolutionLookups;

@@ -10,7 +10,7 @@ pub fn trigger_sources(game: &testing::MockGame) -> Vec<Entity> {
         contents
             .iter()
             .filter_map(|entity| {
-                world.get::<stack::TriggeredAbilityOnStack>(*entity).map(|ability| ability.source)
+                world.get::<stack::AbilityOnStack>(*entity).map(|ability| ability.source)
             })
             .collect()
     })

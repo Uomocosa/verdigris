@@ -18,9 +18,9 @@ type NewTrigger<'w, 's> = Query<
     (
         Entity,
         &'static cards::Controller,
-        &'static stack::TriggeredAbilityOnStack,
+        &'static stack::AbilityOnStack,
     ),
-    Added<stack::TriggeredAbilityOnStack>,
+    Added<stack::AbilityOnStack>,
 >;
 
 /// 603.3d The remainder of the process for putting a triggered ability on the stack is identical to
@@ -87,7 +87,7 @@ fn ask_for_trigger_targets(
 fn take_the_chosen_trigger_target(
     mut answers: MessageReader<actions::Answered>,
     mut commands: Commands,
-    instances: Query<&stack::TriggeredAbilityOnStack>,
+    instances: Query<&stack::AbilityOnStack>,
 ) {
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
