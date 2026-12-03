@@ -24,14 +24,13 @@ use vocabulary::logic::event::Event;
 ///
 /// # Notes
 ///
-/// Known gap: `Did<Destroy>` is written when this system announces the burial, not when the
-/// permanent actually reaches the graveyard. 701.8a To destroy a permanent, move it from the
-/// battlefield to its owner’s graveyard. 614.6. If an event is replaced, it never happens. A
-/// modified event occurs instead, which may in turn trigger abilities. Note that the modified event
-/// may contain instructions that can’t be carried out, in which case the impossible instruction is
-/// simply ignored. With Leyline of the Void in play, Leyline’s replacement exiles an opponent’s
-/// destroyed permanent instead of burying it, but a `Did<Destroy>` row is still recorded. Awaiting
-/// the user’s decision on which CR event the row belongs to.
+/// `Did<Destroy>` is written here, at the burial announcement: 701.8b makes a destroy a matter of
+/// cause, not destination — an effect that uses “destroy” (or lethal damage) destroys the
+/// permanent, while “If a permanent is put into its owner’s graveyard for any other reason, it
+/// hasn’t been “destroyed.”” Leyline of the Void replaces the burial only: 614.6 “If an event is
+/// replaced, it never happens. A modified event occurs instead” — the modified event is the same
+/// destruction, with exile as its destination. 700.4 “dies” means “is put into a graveyard from the
+/// battlefield”, so an exiled permanent does not die.
 pub fn r701_8a_destroy(
     mut destructions: MessageReader<Resolve<events::Destroy>>,
     mut moves_to_graveyard: MessageWriter<Attempt<events::PutIntoGraveyard>>,
@@ -56,7 +55,7 @@ mod tests {
     use crate::events;
     use crate::mana;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+    use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
 
     #[test]
     fn survives_murder() -> TestResult {
@@ -116,27 +115,28 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs a CR 614.6 decision: Did<Destroy> is written before Leyline of the Void replaces the burial with exile"]
     fn leyline_of_the_void_exiles_the_destroyed_creature_that_still_records_did_destroy()
     -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([MURDER]).mana_pool(mana![1, B, B]).battlefield([LEYLINE_OF_THE_VOID]),
-            P2.battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([SPORE_CRAWLER]).library([LIGHTNING_BOLT]),
         ]);
         let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
-        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [crawler] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(SPORE_CRAWLER)?;
         game.play([
-            p1.cast(murder).targeting(bears).pass_priority(),
+            p1.cast(murder).targeting(crawler).pass_priority(),
             p2.pass_priority(),
         ])?;
 
-        assert!(game.moved(bears).to(EXILE).of(p2));
-        assert!(!game.card(bears).is_in(GRAVEYARD).of(p2));
+        assert!(game.moved(crawler).to(EXILE).of(p2));
+        assert!(!game.card(crawler).is_in(GRAVEYARD).of(p2));
         assert!(
             game.did_rows::<events::Destroy>()
                 .iter()
-                .all(|row| row.value != frogmyr::Value::Entity((*bears).to_bits()))
+                .any(|row| row.value == frogmyr::Value::Entity((*crawler).to_bits()))
         );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.player(p2).cards_in(LIBRARY).has(LIGHTNING_BOLT));
         Ok(())
     }
 

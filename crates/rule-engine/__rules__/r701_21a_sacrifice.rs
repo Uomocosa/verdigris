@@ -21,17 +21,12 @@ use vocabulary::logic::event::Event;
 ///
 /// # Notes
 ///
-/// Known gap: `Did<Sacrifice>` is written when this system announces the burial, not when the
-/// permanent actually reaches the graveyard. 701.21a To sacrifice a permanent, its controller moves
-/// it from the battlefield directly to its owner’s graveyard. A player can’t sacrifice something
-/// that isn’t a permanent, or something that’s a permanent they don’t control. Sacrificing a
-/// permanent doesn’t destroy it, so regeneration or other effects that replace destruction can’t
-/// affect this action. 614.6. If an event is replaced, it never happens. A modified event occurs
-/// instead, which may in turn trigger abilities. Note that the modified event may contain
-/// instructions that can’t be carried out, in which case the impossible instruction is simply
-/// ignored. With Leyline of the Void in play, Leyline’s replacement exiles an opponent’s sacrificed
-/// permanent instead of burying it, but a `Did<Sacrifice>` row is still recorded. Awaiting the
-/// user’s decision on which CR event the row belongs to.
+/// `Did<Sacrifice>` is written here, at the burial announcement: 701.21a's action is the move from
+/// the battlefield, and 701.8b makes the destroy/sacrifice distinction one of cause, not
+/// destination. Leyline of the Void replaces the burial only: 614.6 “If an event is replaced, it
+/// never happens. A modified event occurs instead” — the modified event is the same sacrifice,
+/// with exile as its destination. 700.4 “dies” means “is put into a graveyard from the
+/// battlefield”, so an exiled permanent does not die.
 pub fn r701_21a_sacrifice() -> ScheduleConfigs<ScheduleSystem> {
     (
         ask_which_creature,
@@ -230,24 +225,25 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs a CR 614.6 decision: Did<Sacrifice> is written before Leyline of the Void replaces the burial with exile"]
     fn leyline_of_the_void_exiles_the_sacrificed_creature_that_still_records_did_sacrifice()
     -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([DIABOLIC_EDICT]).mana_pool(mana![1, B]).battlefield([LEYLINE_OF_THE_VOID]),
-            P2.battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([PERILOUS_MYR]),
         ]);
         let [edict] = game.player(p1).cards_in(HAND).exactly::<1>(DIABOLIC_EDICT)?;
-        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [myr] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(PERILOUS_MYR)?;
         game.play([p1.cast(edict).targeting(p2).end_turn(), p2.end_turn()])?;
 
-        assert!(game.moved(bears).to(EXILE).of(p2));
-        assert!(!game.card(bears).is_in(GRAVEYARD).of(p2));
+        assert!(game.moved(myr).to(EXILE).of(p2));
+        assert!(!game.card(myr).is_in(GRAVEYARD).of(p2));
         assert!(
             game.did_rows::<events::Sacrifice>()
                 .iter()
-                .all(|row| row.value != frogmyr::Value::Entity((*bears).to_bits()))
+                .any(|row| row.value == frogmyr::Value::Entity((*myr).to_bits()))
         );
+        assert!(game.target_choice().is_none());
+        assert_eq!(game.life(p2), 20);
         Ok(())
     }
 

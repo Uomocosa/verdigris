@@ -753,3 +753,21 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 - `verdigris-parser`: the ability-line grammar now has three more atomic methods under `__methods__/ability_line/`; if you move or rename them, update `this_effect.rs` and the methods index. `you may have it deal ...` is the first `YOU.may(...)` the parser emits.
 - The Perilous Myr reference card now carries the Myr subtype; any card that filters on creature types sees it. Goblin Arsonist's reference already had GOBLIN/SHAMAN and is unchanged.
 - The engine already models these abilities (`when(THIS.provided(DIES), ...)` with a damage effect and an optional effect); no rule-engine change was made and no CR difference was recorded.
+
+## 2026-12-03 — Job D3: destroyed or sacrificed into exile still counts (701.8b, 614.6)
+
+### CR quoted (`docs/MagicCompRules-20250919.txt`)
+- 701.8a (:3302), 701.8b (:3304), 701.21a (:3432), 614.6 (:3059), 700.4 (:3217). Orchestrator ruling: destroy/sacrifice is the action (cause), the graveyard is only its default destination; a Leyline of the Void exile replaces the destination, not the action, so `Did<Destroy>` / `Did<Sacrifice>` are still written and the permanent does not die.
+
+### Changed
+- `test(rule-engine): destroyed or sacrificed into exile still counts (701.8b, 614.6)` (this commit). No producer code changed — the two existing writers were already CR-correct. The two D2 `#[ignore]` gap tests are now real tests: `leyline_of_the_void_exiles_the_destroyed_creature_that_still_records_did_destroy` (`__rules__/r701_8a_destroy.rs:117`, now uses Spore Crawler + Lightning Bolt in library) and `leyline_of_the_void_exiles_the_sacrificed_creature_that_still_records_did_sacrifice` (`__rules__/r701_21a_sacrifice.rs:227`, now uses Perilous Myr). Both assert exile, no graveyard, a `Did` row for the permanent, and that no dies trigger fires (no draw / no `TARGET` choice or damage). The two `# Notes` gap texts were replaced by short notes quoting 701.8b + 614.6 + 700.4 explaining why `Did` is written at the burial announcement.
+- Both tests had been red under D2's `.all(!=)` assert; flipping to the CR answer `.any(==)` made them green on the first focused run (2/2), so no engine fix was needed. Full `just t`: 1569 passed, 22 skipped (down from 24 because the two tests now run), slowest 8.916 s. `just check-crate verdigris-rule-engine` and `just fmt` green; `just fmt` needed one `cargo fmt --all` reflow of a doc-comment line. Report: `.local-run/orchestrator/2026-12-03-last-known-information/report-D3.md`.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/{r701_8a_destroy,r701_21a_sacrifice}.rs` — owned by `verdigris-rule-engine`, leash-granted by the orchestrator. No vocabulary, parser, legality, config or skill edit.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. "lele.toml relaxes rules" banner unchanged (8 entries).
+
+### Heads-up for other branches
+- The destroy/sacrifice `Did` writers stay where D1 put them, at the burial announcement. Do not move them to a `Did<PutIntoGraveyard>` confirmation: 701.8b defines destroy by its cause and 614.6 says the replaced event is a modified event, so exile does not cancel the destroy/sacrifice.
+- `DIES` checks the graveyard (`crates/vocabulary/src/definitions/dies.rs:8-12`), so a Leyline exile correctly fires no dies trigger; the two new tests exercise that with real Spore Crawler and Perilous Myr fixtures.
+- The two tests are no longer `#[ignore]`; the skip count is 22, not 24.
