@@ -264,7 +264,7 @@ card! {
 **A builder that names one quality of a filter.**
 A method, struct or variant like `.artifact()`, `.or_colored(..)`, `CreatureFilter`,
 `attacks_alone()` or `spells().noncreature()` grows one slot instead of the shared grammar
-(SKILL §8). Take a `logic::Filter` and compose it.
+(SKILL §8). Take a `logic::Filter` and compose it; a CR-defined term is a definition (SKILL §10).
 
 ```rust
 // Bad

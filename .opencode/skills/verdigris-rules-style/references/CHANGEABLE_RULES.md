@@ -86,7 +86,9 @@ pub struct RuleChange { pub target: Target, pub change: Change }
 
 // statements: one verbatim CR sentence; ids cite the rule ("509.1a/untapped", "702.9b/blockers")
 pub type Restriction = rules::Statement<rules::RestrictionId>;
-pub type Definition = rules::Statement<rules::DefinitionId>;
+
+// definitions: one const per file in crates/vocabulary/src/definitions/, default meaning in its default()
+pub const LETHAL_DAMAGE: logic::Definition = logic::Definition::new(ID, default); // ID = DefinitionId("glossary/lethal-damage")
 ```
 
 - `EventTemplate` describes a replacement event in data; `Amount::{Fixed(u32), FromArg(ArgId)}`
@@ -348,7 +350,7 @@ subject) and the keyword widens it with `THIS.counts_as(LETHAL_DAMAGE).when(..)`
 
 ```rust
 rules::RuleChange {
-    target: rules::Target::Definition(rules::LETHAL_DAMAGE),
+    target: rules::Target::Definition(rules::DefinitionId("glossary/lethal-damage")),
     change: rules::Change::Allow {
         holder: events::AssignCombatDamage::SOURCE.into(),
         when: events::AssignCombatDamage::AMOUNT.is(rules::greater_than(0)),

@@ -306,7 +306,9 @@ fn default() -> logic::Definition {
 ```
 
 - Triggers are subject-first: `subject.provided(definition)`. The definition says which event the
-  trigger waits for (`ATTACKS` → `Attack`), so no `.attacks()` is ever written.
+  trigger waits for (`ATTACKS` → `Attack`), so no `.attacks()` is ever written. Today only
+  `r506_5…attack_triggers` reads `TriggerEvent::Provided`, so only definitions about `Attack` trigger;
+  another event's trigger rule reads `Provided` when the first card needs a definition about it.
 - Definitions combine like Filters, with `&` / `|` / `!`, and mix with conditions.
 - A card widens a definition with `counts_as`, filtered exactly as its Oracle text says. The widening
   holds only on the definition's own events (attacks alone during an attack, never during a block).
