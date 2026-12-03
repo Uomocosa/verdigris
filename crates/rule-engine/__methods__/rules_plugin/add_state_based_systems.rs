@@ -78,6 +78,7 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r603_4_intervening_if::r603_4_intervening_if,
             comprehensive_rules::r603_3b_apnap_trigger_order::r603_3b_apnap_trigger_order,
             comprehensive_rules::r603_3_triggers_on_stack::r603_3_triggers_on_stack,
+            comprehensive_rules::r603_3d_trigger_targets::r603_3d_trigger_targets(),
             comprehensive_rules::r117_5_r704_3_state_based_actions::r117_5_r704_3_state_based_actions,
             comprehensive_rules::r800_4a_priority_of_a_player_who_left::r800_4a_priority_of_a_player_who_left(),
         )
@@ -101,7 +102,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(10)
+            Some(12)
         );
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),

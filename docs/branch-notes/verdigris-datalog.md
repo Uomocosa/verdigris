@@ -454,3 +454,34 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 ### Heads-up for other branches
 - `vocabulary::testing::PERILOUS_MYR` and `crate::testing::PERILOUS_MYR` (rule-engine, `testing` feature) are new public fixtures. The parser's GREEN list and `oracle_fixture_cards.json` were not touched: Perilous Myr is not in that JSON.
 - The card's trigger has a target (CR 603.3d / 115.4), which no rule implements yet. It is safe as data, but a `MockGame` scenario that resolves it cannot choose a target until the `r603_3d` work lands; see plan-C1 §3/§7.
+
+## 2026-12-03 — CR 603.3d targets for triggered abilities
+
+### CR quoted (docs/MagicCompRules-20250919.txt:2575,842,2448,2774)
+
+> 603.3d The remainder of the process for putting a triggered ability on the stack is identical to the process for casting a spell listed in rules 601.2c–d. If a choice is required when the triggered ability goes on the stack but no legal choices can be made for it, or if a rule or a continuous effect otherwise makes the ability illegal, the ability is simply removed from the stack.
+>
+> 115.1d A triggered ability is targeted if it identifies something it will affect by using the phrase “target [something],” where the “something” is a phrase that describes an object and/or player. The target(s) are chosen as the ability is put on the stack; see rule 603.3d.
+>
+> 601.2c The player announces their choice of an appropriate object or player for each target the spell requires. …
+>
+> 608.2b If the spell or ability specifies targets, it checks whether the targets are still legal. …
+
+### Changed
+- `feat(rule-engine): triggered abilities choose targets (603.3d)` (this commit) — new `__rules__/r603_3d_trigger_targets.rs` returning `(ask_for_trigger_targets, take_the_chosen_trigger_target).chain()`, with 603.3d quoted verbatim and 115.1d under `# See also`. The ask mirrors `r601_2c_targets.rs:92-115` with the ability instance as source/context, reuses `id: TARGET`, uses the instance's `Controller`, and checks `DatalogLegality::pick_candidates`; with no legal candidate it despawns the instance (603.3d "simply removed from the stack"). The take step inserts `stack::ChosenTarget` on the instance and removes the `CastingStage` that `r601_2c`'s own take step also writes there — without that removal `r117_4_priority` treats the trigger as "still casting" and never resolves it.
+- Registered in `__rules__/mod.rs` and immediately after `r603_3_triggers_on_stack` in `__methods__/rules_plugin/add_state_based_systems.rs`; the exact `Update` `systems_len` assertion moves `Some(10)` → `Some(12)`.
+- Red first: new `perilous_myr_deals_damage_to_the_chosen_target` in `__rules__/r603_6c_r700_4_leaves_the_battlefield.rs`, using the landed Perilous Myr fixture. It first failed with `target_choice() == None` (no ask for a trigger). The final test answers with `TestPlayerActions::of(p1).targeting(p2)` — the controller of a dies trigger is the source's controller (603.3a), here p1, not the active player p2 — and asserts `game.life(p2) == 18`. Spore Crawler's existing test was left intact (AGENTS rule 8, one behaviour one test).
+- `THIS.get(..)` abilities (Ajani's Pridemate, Borderland Marauder, Rogue Kavu, Chub Toad, Murk Dwellers) store an internal `Target` equal to `Target::from(THIS)` (`crates/vocabulary/src/logic/target.rs:13-19`, `__methods__/arg_ref/get.rs:6-11`), but their Oracle text has no "target", so 115.1d says they are not targeted. The ask skips that internal target; without the guard the full suite regressed at `r119_9_life_gain_triggers::setting_a_players_life_total_up_puts_a_counter_on_pridemate` and those triggers were despawned.
+- No vocabulary, parser, `lele.toml`, `clippy.toml`, justfile, prek.toml or verdigris-lint change. Gate: `just check-crate verdigris-rule-engine`, `just fmt` and full `just t` (1533 passed, 22 skipped) all green. The focused test hit the 3-run cap while the test script (priority timing) and two engine discoveries were being diagnosed; each later run followed a concrete fix found through separate diagnostic tests, which were removed.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/**` — rule systems are `verdigris-rule-engine`'s home area; leash-granted by the orchestrator.
+- `crates/rule-engine/__methods__/rules_plugin/add_state_based_systems.rs` — registration and the systems-len assertion; leash-granted. No legality file changed.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. The "lele.toml relaxes rules" banner is unchanged (8 entries).
+
+### Heads-up for other branches
+- Triggered abilities now write a `TARGET` ask. A spell and a trigger wanting targets at the same time still share one `PendingChoice`; no work here for that case.
+- Because `TARGET` is reused, `r601_2c::take_the_chosen_targets` also inserts `ChosenTarget` + `CastingStage::AwaitingPayment` on an instance; the new take step removes the `CastingStage`. If r601_2c is later changed to require a `CardDefinition`, keep the instance's `ChosenTarget` write in `r603_3d`.
+- Internal object references (`THIS.get`, `ArgRef::get`) must stay out of the "declared target" path. If vocabulary later models them without `Effect::target`, drop the `target == Target::from(THIS)` guard.
+- 608.2b still skips ability instances (`__rules__/r608_2b_illegal_targets.rs:44-55`): a target that becomes illegal after being chosen is not rechecked (plan-C1 §7 risk 3). Separate job.
+- No fixture reaches a targeted trigger whose filter can have no legal choices (every player is always an `any_target()` candidate); the despawn branch is recorded by an `#[ignore = "needs …"]` test in the new rule file.
