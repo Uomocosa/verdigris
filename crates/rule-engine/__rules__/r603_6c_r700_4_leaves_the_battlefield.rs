@@ -188,6 +188,7 @@ mod tests {
             p2.cast(disfigure).targeting(stand).pass_priority(),
             p1.pass_priority(),
         ])?;
+        game.tick();
         assert_eq!(game.pt(stand), Some(pt!(1, 1)));
         game.play([
             p2.cast(bolt).targeting(stand).pass_priority(),

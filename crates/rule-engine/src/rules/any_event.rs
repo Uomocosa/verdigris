@@ -1,5 +1,4 @@
 use crate::events;
-use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Commands;
 
 use crate::Attempt;
@@ -11,6 +10,8 @@ use vocabulary::logic::event::Event;
 pub enum AnyEvent {
     WinGame(events::WinGame),
     LoseGame(events::LoseGame),
+    AddPhase(events::AddPhase),
+    AddTurn(events::AddTurn),
     DrawFromEmptyLibrary(events::DrawFromEmptyLibrary),
     Draw(events::Draw),
     LoseLife(events::LoseLife),
@@ -18,12 +19,18 @@ pub enum AnyEvent {
     RequestDiscard(actions::DiscardRequest),
     GainLife(events::GainLife),
     PutCounters(events::PutCounters),
+    ModifyPowerToughness(events::ModifyPowerToughness),
+    GainKeyword(events::GainKeyword),
+    BecomeColor(events::BecomeColor),
+    SetLifeTotal(events::SetLifeTotal),
     Mill(events::Mill),
     Exile(events::Exile),
     Create(events::Create),
     Destroy(events::Destroy),
+    Regenerate(events::Regenerate),
     RegenerationApplied(events::RegenerationApplied),
     Sacrifice(events::Sacrifice),
+    RequestSacrifice(events::sacrifice::SacrificeRequest),
     Counter(events::Counter),
     DealDamage(events::DealDamage),
     EnterTheBattlefield(events::EnterTheBattlefield),
@@ -48,6 +55,12 @@ impl AnyEvent {
             Self::LoseGame(happened) => {
                 commands.write_message(Attempt(happened));
             }
+            Self::AddPhase(happened) => {
+                commands.write_message(Attempt(happened));
+            }
+            Self::AddTurn(happened) => {
+                commands.write_message(Attempt(happened));
+            }
             Self::DrawFromEmptyLibrary(happened) => {
                 commands.write_message(Attempt(happened));
             }
@@ -63,6 +76,18 @@ impl AnyEvent {
             Self::PutCounters(happened) => {
                 commands.write_message(Attempt(happened));
             }
+            Self::ModifyPowerToughness(happened) => {
+                commands.write_message(Attempt(happened));
+            }
+            Self::GainKeyword(happened) => {
+                commands.write_message(Attempt(happened));
+            }
+            Self::BecomeColor(happened) => {
+                commands.write_message(Attempt(happened));
+            }
+            Self::SetLifeTotal(happened) => {
+                commands.write_message(Attempt(happened));
+            }
             Self::Mill(happened) => Self::announce_event(commands, &happened, applied),
             Self::Exile(happened) => {
                 commands.write_message(Attempt(happened));
@@ -71,11 +96,17 @@ impl AnyEvent {
             Self::Destroy(happened) => {
                 commands.write_message(Attempt(happened));
             }
+            Self::Regenerate(happened) => {
+                commands.write_message(Attempt(happened));
+            }
             Self::RegenerationApplied(happened) => {
                 commands.write_message(Attempt(happened));
             }
             Self::Sacrifice(happened) => {
                 commands.write_message(Attempt(happened));
+            }
+            Self::RequestSacrifice(requested) => {
+                commands.write_message(requested);
             }
             Self::Counter(happened) => Self::announce_event(commands, &happened, applied),
             Self::DealDamage(happened) => Self::announce_event(commands, &happened, applied),
@@ -89,13 +120,20 @@ impl AnyEvent {
     }
 }
 
-#[atomic_delegates]
 impl AnyEvent {
     pub(crate) fn announce_event<E: Event>(
         commands: &mut Commands,
         event: &E,
         applied: &[rules::ReplacementInstance],
     ) {
+        if applied.is_empty() {
+            commands.write_message(Attempt(event.clone()));
+        } else {
+            commands.write_message(rules::ReplacedAttempt {
+                event: event.clone(),
+                applied: applied.to_vec(),
+            });
+        }
     }
 }
 
@@ -157,9 +195,9 @@ mod tests {
             .run_system_once(
                 move |mut reader: MessageReader<rules::ReplacedAttempt<events::Draw>>| {
                     let attempts: Vec<_> = reader.read().collect();
-                    assert_eq!(attempts.len(), 2);
+                    assert_eq!(attempts.len(), 1);
                     assert!(attempts.iter().all(|attempt| {
-                        attempt.event.amount == 1
+                        attempt.event.amount == 2
                             && attempt.event.player == player
                             && attempt.applied == applied
                     }));

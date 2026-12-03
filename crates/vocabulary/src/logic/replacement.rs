@@ -27,13 +27,13 @@ pub struct EventVerb {
 impl DamageHook {
     /// Add an event that happens alongside the hooked damage event.
     #[must_use]
-    pub fn also(self, then: terms::EventTemplate) -> terms::Modification {
+    pub fn also(self, then: logic::Effect) -> terms::Modification {
         terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::event::<events::DealDamage>(),
             change: terms::Change::Hook {
                 holder: events::DealDamage::SOURCE.into(),
                 when: logic::Condition::True,
-                then: terms::Then::Events(vec![then]),
+                then: terms::Then::Effects(vec![then]),
             },
         })
     }
@@ -42,13 +42,13 @@ impl DamageHook {
 impl InsteadOf {
     /// Put an event in place of the named result.
     #[must_use]
-    pub fn puts(self, then: terms::EventTemplate) -> terms::Modification {
+    pub fn puts(self, then: logic::Effect) -> terms::Modification {
         terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::Result(self.result),
             change: terms::Change::Instead {
                 holder: events::DealDamage::SOURCE.into(),
                 when: logic::Condition::True,
-                then: terms::Then::Events(vec![then]),
+                then: terms::Then::Effects(vec![then]),
             },
         })
     }
@@ -111,10 +111,10 @@ mod tests {
                 change: terms::Change::Hook {
                     holder: events::DealDamage::SOURCE.into(),
                     when: logic::Condition::True,
-                    then: terms::Then::Events(vec![terms::EventTemplate::GainLife {
-                        who: events::DealDamage::SOURCE.controller(),
-                        amount: terms::Amount::FromArg(events::DealDamage::AMOUNT),
-                    }]),
+                    then: terms::Then::Effects(vec![
+                        card_text::gain_life(card_text::damage_amount(),)
+                            .affected_by(card_text::its_controller())
+                    ]),
                 },
             })
         );
@@ -129,11 +129,10 @@ mod tests {
                 change: terms::Change::Instead {
                     holder: events::DealDamage::SOURCE.into(),
                     when: logic::Condition::True,
-                    then: terms::Then::Events(vec![terms::EventTemplate::PutCounters {
-                        who: events::DealDamage::RECIPIENT.into(),
-                        kind: MINUS_ONE_MINUS_ONE,
-                        amount: terms::Amount::FromArg(events::DealDamage::AMOUNT),
-                    }]),
+                    then: terms::Then::Effects(vec![
+                        card_text::put_counters(MINUS_ONE_MINUS_ONE, card_text::damage_amount(),)
+                            .object_from(card_text::recipient())
+                    ]),
                 },
             })
         );
@@ -148,11 +147,10 @@ mod tests {
                 change: terms::Change::Instead {
                     holder: events::DealDamage::SOURCE.into(),
                     when: logic::Condition::True,
-                    then: terms::Then::Events(vec![terms::EventTemplate::PutCounters {
-                        who: events::DealDamage::RECIPIENT.into(),
-                        kind: POISON,
-                        amount: terms::Amount::FromArg(events::DealDamage::AMOUNT),
-                    }]),
+                    then: terms::Then::Effects(vec![
+                        card_text::put_counters(POISON, card_text::damage_amount(),)
+                            .object_from(card_text::recipient())
+                    ]),
                 },
             })
         );
@@ -167,11 +165,10 @@ mod tests {
                 change: terms::Change::Instead {
                     holder: events::DealDamage::SOURCE.into(),
                     when: logic::Condition::True,
-                    then: terms::Then::Events(vec![terms::EventTemplate::PutCounters {
-                        who: events::DealDamage::RECIPIENT.into(),
-                        kind: MINUS_ONE_MINUS_ONE,
-                        amount: terms::Amount::FromArg(events::DealDamage::AMOUNT),
-                    }]),
+                    then: terms::Then::Effects(vec![
+                        card_text::put_counters(MINUS_ONE_MINUS_ONE, card_text::damage_amount(),)
+                            .object_from(card_text::recipient())
+                    ]),
                 },
             })
         );

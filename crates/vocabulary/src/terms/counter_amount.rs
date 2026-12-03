@@ -1,5 +1,6 @@
 use crate::logic;
 use crate::terms;
+use atomic_delegate_macros::atomic_delegate;
 
 /// 122.1.
 ///
@@ -13,9 +14,9 @@ pub struct CounterAmount {
     pub kind: terms::CounterId,
 }
 
-#[rustfmt::skip]
 impl logic::Gets for CounterAmount {
-    fn kind(self) -> terms::EffectKind { terms::EffectKind::Poison(self) }
+    #[atomic_delegate(CounterAmount, Gets)]
+    fn kind(self) -> terms::EffectKind {}
 }
 
 impl std::ops::Mul<terms::CounterId> for u32 {

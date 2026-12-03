@@ -141,6 +141,7 @@ mod tests {
         game.play([p1.cast(bolt).targeting(their_bears)])?;
         assert_eq!(game.trigger_sources().len(), 1);
         game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
         assert_eq!(game.pt(swiftspear), Some(pt!(2, 3)));
         game.play([p1.pass_priority(), p2.pass_priority()])?;
 

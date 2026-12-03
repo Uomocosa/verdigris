@@ -27,6 +27,8 @@ impl You {
     pub fn cast(self, spell: logic::Filter) -> terms::TriggerEvent { logic::Players::from(self).cast(spell) }
     #[must_use]
     pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
+    #[must_use]
+    pub fn win_the_game(self) -> logic::Effect { card_text::win_the_game().affected_by(terms::arg_ref::YOU) }
 }
 
 #[atomic_delegates]
@@ -40,8 +42,6 @@ impl You {
     /// resolves.
     #[must_use]
     pub fn may(self, effect: logic::Effect) -> logic::Effect {}
-    #[must_use]
-    pub fn win_the_game(self) -> terms::EventTemplate {}
 }
 
 impl You {
@@ -76,16 +76,31 @@ mod tests {
     #[test]
     fn test_usage() {
         let effect = YOU.draw(2);
-        assert_eq!(effect.kind, terms::EffectKind::Draw(2));
+        assert_eq!(
+            effect.kind,
+            terms::EffectKind::Draw(terms::Amount::Fixed(2))
+        );
         assert_eq!(
             effect.affected,
             Some(terms::Subject::One(terms::arg_ref::YOU))
         );
         assert_eq!(effect.target, None);
-        assert_eq!(You.discard(2).kind, terms::EffectKind::Discard(2));
-        assert_eq!(You.gain_life(1).kind, terms::EffectKind::GainLife(1));
-        assert_eq!(You.lose_life(2).kind, terms::EffectKind::LoseLife(2));
-        assert_eq!(You.mill(5).kind, terms::EffectKind::Mill(5));
+        assert_eq!(
+            You.discard(2).kind,
+            terms::EffectKind::Discard(terms::Amount::Fixed(2))
+        );
+        assert_eq!(
+            You.gain_life(1).kind,
+            terms::EffectKind::GainLife(terms::Amount::Fixed(1))
+        );
+        assert_eq!(
+            You.lose_life(2).kind,
+            terms::EffectKind::LoseLife(terms::Amount::Fixed(2))
+        );
+        assert_eq!(
+            You.mill(5).kind,
+            terms::EffectKind::Mill(terms::Amount::Fixed(5))
+        );
         assert_eq!(
             You.cast(card_text::spell() & !card_text::card_type(CREATURE)),
             (card_text::spell()
@@ -99,13 +114,14 @@ mod tests {
         );
         assert_eq!(
             You.win_the_game(),
-            terms::EventTemplate::WinGame {
-                who: terms::arg_ref::YOU
-            }
+            card_text::win_the_game().affected_by(terms::arg_ref::YOU)
         );
         assert_eq!(
             YOU.get(3 * POISON).kind,
-            terms::EffectKind::Poison(3 * POISON)
+            terms::EffectKind::PutCounters {
+                kind: POISON,
+                amount: terms::Amount::Fixed(3),
+            }
         );
         let chained = card_text::draw(1) & card_text::lose_life(1);
         let done = YOU.do_(chained);

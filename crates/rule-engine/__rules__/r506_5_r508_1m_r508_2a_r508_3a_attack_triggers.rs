@@ -77,6 +77,7 @@ mod tests {
         assert_eq!(game.pt(marauder), Some(pt!(1, 2)));
 
         game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
 
         assert_eq!(game.pt(marauder), Some(pt!(3, 2)));
         assert!(game.card(marauder).is_in(BATTLEFIELD).of(p1));
@@ -169,6 +170,7 @@ mod tests {
         assert_eq!(game.pt(kavu), Some(pt!(1, 1)));
 
         game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
 
         assert_eq!(game.pt(kavu), Some(pt!(3, 1)));
         Ok(())
@@ -253,6 +255,7 @@ mod tests {
         }
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
         assert_eq!(game.pt(bears_1), Some(pt!(4, 4)));
         assert_eq!(game.pt(bears_2), Some(pt!(2, 2)));
 
@@ -303,6 +306,7 @@ mod tests {
         for _ in 0..4 {
             game.play([p1.pass_priority(), p2.pass_priority()])?;
         }
+        game.tick();
         assert_eq!(game.pt(bears_1), Some(pt!(4, 4)));
         assert_eq!(game.pt(bears_2), Some(pt!(4, 4)));
         Ok(())

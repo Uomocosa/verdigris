@@ -1,3 +1,5 @@
+use crate::card_text;
+use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
@@ -28,11 +30,7 @@ impl CounterId {
 impl CounterTemplate {
     /// Put the counters on the named recipient.
     #[must_use]
-    pub fn on(self, who: impl Into<terms::ArgRef>) -> terms::EventTemplate {
-        terms::EventTemplate::PutCounters {
-            who: who.into(),
-            kind: self.kind,
-            amount: self.amount,
-        }
+    pub fn on(self, who: impl Into<terms::ArgRef>) -> logic::Effect {
+        card_text::put_counters(self.kind, self.amount).object_from(who)
     }
 }

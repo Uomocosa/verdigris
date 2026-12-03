@@ -14,7 +14,18 @@ mod tests {
             id.has(terms::KeywordId("702.9/flying")),
             card_text::has_keyword(terms::KeywordId("702.9/flying")).of(id)
         );
-        assert_eq!(id.exile(), terms::EventTemplate::Exile { what: id.into() });
+        assert_eq!(
+            id.exile(),
+            logic::Effect {
+                kind: terms::EffectKind::Exile,
+                follow_ups: [None, None, None, None],
+                duration: terms::Duration::UntilEndOfTurn,
+                target: None,
+                affected: None,
+                may: None,
+                object: Some(id.into()),
+            }
+        );
         assert_eq!(
             id.is::<terms::Creature>(),
             card_text::has::<terms::Creature>().of(id)

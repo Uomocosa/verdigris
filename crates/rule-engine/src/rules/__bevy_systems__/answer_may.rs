@@ -1,9 +1,9 @@
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Res, ResMut};
 
+use crate::May;
 use crate::Resolve;
 use crate::actions;
 use crate::rules;
-use crate::rules::traits::event_template_instantiate_ext::EventTemplateInstantiateExt;
 use vocabulary::logic::event::Event;
 
 pub fn answer_may<E: Event>(
@@ -39,13 +39,7 @@ pub fn answer_may<E: Event>(
             .collect();
         for (option, is_accepted) in decisions {
             let Some(index) = pending.iter().position(|ask| {
-                E::args()
-                    .iter()
-                    .find_map(|id| match ask.event.arg(*id) {
-                        Some(rules::ArgValue::Player(player)) => Some(player),
-                        _ => None,
-                    })
-                    .is_some_and(|player| player == choice.player)
+                ask.chooser == choice.player
                     && E::args()
                         .iter()
                         .any(|id| ask.event.arg(*id) == Some(rules::ArgValue::Entity(*option)))
@@ -76,7 +70,22 @@ pub fn answer_may<E: Event>(
             break;
         }
         accepted.remove(0);
-        ask.then.instantiate(&ask.event, &answers).announce(&mut commands);
+        let May {
+            event,
+            then,
+            applied,
+            ..
+        } = ask;
+        match then {
+            rules::Then::Effects(effects) => {
+                let context = rules::EffectContext::for_event(&event, &answers, &applied, &[]);
+                for effect in effects {
+                    for output in rules::EffectPerformer.perform(&effect, &context) {
+                        output.write(&mut commands, &applied);
+                    }
+                }
+            }
+        }
         break;
     }
 }

@@ -21,6 +21,7 @@ pub fn instead<E: logic::event::Event>(
 
 #[cfg(test)]
 mod tests {
+    use crate::card_text;
     use crate::logic;
     use crate::terms;
 
@@ -33,9 +34,7 @@ mod tests {
     fn test_usage() {
         let ability = instead(
             logic::Would::<events::DrawFromEmptyLibrary>::of(creature()),
-            vec![terms::EventTemplate::WinGame {
-                who: events::DrawFromEmptyLibrary::PLAYER.into(),
-            }],
+            vec![card_text::win_the_game().affected_by(events::DrawFromEmptyLibrary::PLAYER)],
         );
         assert_eq!(ability.filter, creature());
         assert_eq!(
@@ -45,9 +44,9 @@ mod tests {
                 change: terms::Change::Instead {
                     holder: events::DrawFromEmptyLibrary::PLAYER.into(),
                     when: logic::Condition::True,
-                    then: terms::Then::Events(vec![terms::EventTemplate::WinGame {
-                        who: events::DrawFromEmptyLibrary::PLAYER.into(),
-                    }]),
+                    then: terms::Then::Effects(vec![
+                        card_text::win_the_game().affected_by(events::DrawFromEmptyLibrary::PLAYER),
+                    ]),
                 },
             })
         );
@@ -57,9 +56,7 @@ mod tests {
     fn bare_template_is_not_optional() {
         let ability = instead(
             logic::Would::<events::DrawFromEmptyLibrary>::of(creature()),
-            terms::EventTemplate::WinGame {
-                who: events::DrawFromEmptyLibrary::PLAYER.into(),
-            },
+            card_text::win_the_game().affected_by(events::DrawFromEmptyLibrary::PLAYER),
         );
         assert_eq!(
             ability.modification,
@@ -68,9 +65,9 @@ mod tests {
                 change: terms::Change::Instead {
                     holder: events::DrawFromEmptyLibrary::PLAYER.into(),
                     when: logic::Condition::True,
-                    then: terms::Then::Events(vec![terms::EventTemplate::WinGame {
-                        who: events::DrawFromEmptyLibrary::PLAYER.into(),
-                    }]),
+                    then: terms::Then::Effects(vec![
+                        card_text::win_the_game().affected_by(events::DrawFromEmptyLibrary::PLAYER),
+                    ]),
                 },
             })
         );

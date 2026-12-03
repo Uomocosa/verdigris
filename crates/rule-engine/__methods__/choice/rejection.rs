@@ -89,7 +89,7 @@ mod tests {
         let (mut game, [p1, ..]) = MockGame::new([P1, P2]);
         let choice = actions::Choice::Replacement(actions::ReplacementChoice {
             player: p1.id,
-            options: vec![rules::Then::Events(Vec::new())],
+            options: vec![rules::Then::Effects(Vec::new())],
         });
         game.app
             .world_mut()

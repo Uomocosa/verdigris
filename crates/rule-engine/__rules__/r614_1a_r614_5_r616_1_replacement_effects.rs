@@ -38,22 +38,30 @@ fn condition_refers_to_amount(condition: &rules::Condition, amount: rules::ArgId
 
 fn then_refers_to_amount(then: &rules::Then, amount: rules::ArgId) -> bool {
     match then {
-        rules::Then::Events(templates) => {
-            templates.iter().any(|template| template_refers_to_amount(template, amount))
-        }
-        rules::Then::May(template) => template_refers_to_amount(template, amount),
+        rules::Then::Effects(effects) => effects.iter().any(|effect| {
+            std::iter::once(&effect.kind)
+                .chain(effect.follow_ups.iter().flatten())
+                .any(|kind| effect_kind_refers_to_amount(kind, amount))
+        }),
     }
 }
 
-fn template_refers_to_amount(template: &rules::EventTemplate, amount: rules::ArgId) -> bool {
+fn effect_kind_refers_to_amount(
+    kind: &vocabulary::terms::EffectKind,
+    amount: rules::ArgId,
+) -> bool {
     matches!(
-        template,
-        rules::EventTemplate::Draw { amount: rules::Amount::FromArg(id), .. }
-            | rules::EventTemplate::LoseLife { amount: rules::Amount::FromArg(id), .. }
-            | rules::EventTemplate::Discard { amount: rules::Amount::FromArg(id), .. }
-            | rules::EventTemplate::GainLife { amount: rules::Amount::FromArg(id), .. }
-            | rules::EventTemplate::Mill { amount: rules::Amount::FromArg(id), .. }
-            | rules::EventTemplate::PutCounters { amount: rules::Amount::FromArg(id), .. }
+        kind,
+        vocabulary::terms::EffectKind::Draw(rules::Amount::FromArg(id))
+            | vocabulary::terms::EffectKind::LoseLife(rules::Amount::FromArg(id))
+            | vocabulary::terms::EffectKind::Discard(rules::Amount::FromArg(id))
+            | vocabulary::terms::EffectKind::GainLife(rules::Amount::FromArg(id))
+            | vocabulary::terms::EffectKind::Mill(rules::Amount::FromArg(id))
+            | vocabulary::terms::EffectKind::PutCounters {
+                amount: rules::Amount::FromArg(id),
+                ..
+            }
+            | vocabulary::terms::EffectKind::Damage(rules::Amount::FromArg(id))
             if *id == amount
     )
 }
@@ -145,7 +153,8 @@ fn apply_answers<E: Event>(
 /// With several applicable `Instead` effects, the affected object’s controller or affected player
 /// chooses one; the chosen `Then` reaches the performer through the same pipeline as a single
 /// replacement. 614.5’s “gets only one opportunity to affect an event or any modified events that
-/// may replace that event” compares effect instances; `Then::May` still drops the set; and only
+/// may replace that event” compares effect instances; a declined optional replacement still drops
+/// the set; and only
 /// `Draw`, `Mill`, `Create`, `Counter`, `DealDamage`, `LoseLife` and `GainLife` carry it on
 /// `ReplacedAttempt`.
 ///
@@ -154,7 +163,9 @@ fn apply_answers<E: Event>(
 /// its result uses `Amount::FromArg(Draw::AMOUNT)` (Test Painful Lessons does both). Only after
 /// those are exhausted is a multi-card draw split, so each one-card draw takes its own
 /// replacements: Thought Reflection applies once per draw (614.5), and 616.1g’s order holds
-/// because the instruction-level effect is chosen before the contained per-card effects.
+/// because the instruction-level effect is chosen before the contained per-card effects. A
+/// multi-card instruction stays intact from announcement until this pipeline splits it, so a
+/// number-referencing replacement can see the whole instruction.
 pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
     mut incoming: MessageReader<Attempt<E>>,
     mut replaced: MessageReader<rules::ReplacedAttempt<E>>,
@@ -372,6 +383,7 @@ mod tests {
         game.play([p1.choose_replacement(0)])?;
         game.pass_priority_all()?;
         game.pass_priority_all()?;
+        game.tick();
 
         assert!(game.moved(bears).to(HAND).of(p1));
         assert_eq!(game.player(p1).cards_in(HAND).count(), hand_before + 4);
@@ -393,6 +405,7 @@ mod tests {
         game.play([p1.cast(divination).pass_priority(), p2.pass_priority()])?;
         game.pass_priority_all()?;
         game.pass_priority_all()?;
+        game.tick();
 
         assert!(game.player(p1).cards_in(HAND).has(GRIZZLY_BEARS));
         assert_eq!(game.player(p1).cards_in(HAND).count(), hand_before - 1 + 4);
@@ -430,6 +443,7 @@ mod tests {
         game.pass_priority_all()?;
         game.pass_priority_all()?;
         game.pass_priority_all()?;
+        game.tick();
 
         assert_eq!(game.player(p1).cards_in(HAND).count(), hand_before - 1 + 8);
         Ok(())
@@ -471,6 +485,7 @@ mod tests {
         game.play([p1.choose_replacement(0)])?;
         game.pass_priority_all()?;
         game.pass_priority_all()?;
+        game.tick();
 
         assert_eq!(game.player(p3).cards_in(HAND).count(), p3_hand_before + 4);
         assert_eq!(game.player(p1).cards_in(HAND).count(), p1_hand_before + 4);

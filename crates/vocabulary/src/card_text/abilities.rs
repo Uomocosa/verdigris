@@ -49,6 +49,6 @@ pub fn opening_hand_action(then: impl Into<terms::Then>) -> terms::StaticAbility
 #[must_use]
 pub fn begin_the_game_with_it_on_the_battlefield() -> terms::StaticAbility {
     opening_hand_action(card_text::may(
-        terms::EventTemplate::BeginTheGameOnTheBattlefield,
+        card_text::begin_the_game_on_the_battlefield(),
     ))
 }

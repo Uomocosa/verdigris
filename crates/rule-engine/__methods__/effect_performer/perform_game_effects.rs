@@ -1,0 +1,91 @@
+use crate::events;
+use crate::players;
+use crate::rules;
+use vocabulary::logic::event::Event;
+use vocabulary::terms;
+
+pub fn perform_game_effects<E: Event>(
+    _performer: &rules::EffectPerformer,
+    kind: &terms::EffectKind,
+    context: &rules::EffectContext<'_, E>,
+    affected: &[players::PlayerId],
+    cause: rules::EventId,
+) -> Vec<rules::EffectOutput> {
+    let with_fallback = |affected: &[players::PlayerId]| -> Vec<players::PlayerId> {
+        if affected.is_empty() {
+            vec![context.controller]
+        } else {
+            affected.to_vec()
+        }
+    };
+    let mut outputs = Vec::new();
+    match kind {
+        terms::EffectKind::WinTheGame => {
+            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::WinGame(
+                events::WinGame {
+                    player: context.controller,
+                },
+            )));
+        }
+        terms::EffectKind::AdditionalPhase(phase) => {
+            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::AddPhase(
+                events::AddPhase {
+                    player: context.controller,
+                    phase: *phase,
+                },
+            )));
+        }
+        terms::EffectKind::ExtraTurn => {
+            for player in with_fallback(affected) {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::AddTurn(
+                    events::AddTurn { player, cause },
+                )));
+            }
+        }
+        terms::EffectKind::LoseTheGame => {
+            let player = affected.first().copied().unwrap_or(context.controller);
+            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::LoseGame(
+                events::LoseGame { player },
+            )));
+        }
+        _ => {}
+    }
+    outputs
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use crate::events;
+    use crate::rules;
+    use crate::testing::*;
+    use vocabulary::terms;
+
+    use super::perform_game_effects;
+
+    #[test]
+    fn test_usage() {
+        let (mut game, [p1, _]) = MockGame::new([P1, P2]);
+        let player = p1.id;
+        let event = events::Draw {
+            player,
+            amount: 1,
+            cause: rules::EventId("121.1/draw"),
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
+                let outputs = perform_game_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::WinTheGame,
+                    &context,
+                    &[],
+                    rules::EventId("608.2/resolve"),
+                );
+                assert_eq!(outputs.len(), 1);
+            })
+            .unwrap();
+    }
+}

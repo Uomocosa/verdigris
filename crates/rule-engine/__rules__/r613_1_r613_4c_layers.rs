@@ -91,6 +91,7 @@ mod tests {
             p1.cast(jump).targeting(bears).pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.pass_priority()?;
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
@@ -122,6 +123,7 @@ mod tests {
             p1.pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.pass_priority()?;
         let grants = game.with_query::<&effects::ContinuousEffect, usize>(|granted| {
             granted
                 .iter()
@@ -162,6 +164,7 @@ mod tests {
             p1.cast(jump).targeting(bears).pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.pass_priority()?;
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
@@ -206,6 +209,7 @@ mod tests {
             p1.pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.pass_priority()?;
         let timestamps = game.with_query::<&effects::ContinuousEffect, Vec<u64>>(|granted| {
             granted.iter().map(|effect| effect.timestamp).collect()
         });

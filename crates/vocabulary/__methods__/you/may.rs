@@ -20,7 +20,7 @@ mod tests {
         let effect = may(
             logic::You,
             logic::Effect {
-                kind: terms::EffectKind::Draw(1),
+                kind: terms::EffectKind::Draw(terms::Amount::Fixed(1)),
                 follow_ups: [None, None, None, None],
                 target: None,
                 affected: None,
@@ -30,7 +30,10 @@ mod tests {
             },
         );
         assert_eq!(effect.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
-        assert_eq!(effect.kind, terms::EffectKind::Draw(1));
+        assert_eq!(
+            effect.kind,
+            terms::EffectKind::Draw(terms::Amount::Fixed(1))
+        );
         assert_eq!(YOU.may(effect.clone()).may, effect.may);
     }
 }

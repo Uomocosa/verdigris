@@ -10,7 +10,7 @@ pub const TEST_NEVER_BURIED: Card = Card {
                 change: Change::Instead {
                     holder: PutIntoGraveyard::OBJECT.into(),
                     when: always(),
-                    then: Then::Events(Vec::new()),
+                    then: Then::Effects(Vec::new()),
                 },
             })),
         }

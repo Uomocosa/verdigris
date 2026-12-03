@@ -33,6 +33,10 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.add_message::<events::sacrifice::SacrificeRequest>();
     events::GainLife::register(app);
     events::PutCounters::register(app);
+    events::ModifyPowerToughness::register(app);
+    events::GainKeyword::register(app);
+    events::BecomeColor::register(app);
+    events::SetLifeTotal::register(app);
     events::RemoveCounters::register(app);
     events::Mill::register(app);
     events::Create::register(app);
@@ -56,11 +60,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::Tap::register(app);
     events::PutIntoGraveyard::register(app);
     events::Play::register(app);
-    app.add_message::<effects::PowerToughnessModified>()
-        .add_message::<effects::KeywordGranted>()
-        .add_message::<effects::LifeTotalSet>()
-        .add_message::<effects::ColorChanged>()
-        .add_message::<turns::StepStarted>()
+    app.add_message::<turns::StepStarted>()
         .add_message::<turns::NextStep>()
         .add_message::<turns::AllPlayersPassed>()
         .add_message::<turns::MulligansComplete>()

@@ -44,8 +44,7 @@ use crate::zones;
 /// A multi-card instruction is first offered only to replacements that refer to the number of
 /// cards drawn (Test Painful Lessons), as 121.2a requires. With none applicable, the pipeline
 /// splits it into one-card draws and offers each draw to the per-card replacements, so Thought
-/// Reflection applies once to each individual draw (614.5, 616.1g). A replacement's own multi-card
-/// result is split as it is announced, before any other replacement sees it. The performer writes
+/// Reflection applies once to each individual draw (614.5, 616.1g). The performer writes
 /// one `Did<Draw>` per card actually drawn.
 pub fn r121_1_r121_2_draw(
     mut draws: MessageReader<Resolve<events::Draw>>,
@@ -185,6 +184,7 @@ mod tests {
             p1.cast(sign_in_blood).targeting(p1).end_turn(),
             p2.end_turn(),
         ])?;
+        game.tick();
         assert!(!game.player(p1).cards_in(HAND).has(LIGHTNING_BOLT));
         assert!(!game.player(p1).cards_in(HAND).has(MURDER));
         assert_eq!(game.life(p1), 16);

@@ -1,3 +1,4 @@
+use crate::card_text;
 use crate::events;
 use crate::logic;
 use crate::terms;
@@ -16,6 +17,10 @@ pub enum ArgRef {
 
 /// The controller of the spell or ability being written.
 pub const YOU: terms::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controller();
+
+/// The player taking a hook action (`Hooked::<E>::PLAYER`). Resolves against any event's arguments
+/// because a hook's player argument is named `player` (103.6, 603.5).
+pub const HOOKED_PLAYER: terms::ArgRef = terms::ArgRef::Arg(terms::ArgId("player"));
 
 /// The object the trigger event of the ability being written was about ("that creature").
 pub const THAT_CREATURE: terms::ArgRef =
@@ -47,10 +52,6 @@ impl From<terms::This> for ArgRef {
 
 #[atomic_delegates]
 impl ArgRef {
-    /// Gain the given amount of life.
-    #[must_use]
-    pub fn gains_life(self, amount: impl Into<terms::Amount>) -> terms::EventTemplate {}
-
     /// This object gets the change (as `THIS.get(..)`, for an object named by a reference).
     #[must_use]
     pub fn get(self, got: impl logic::Gets) -> logic::Effect {}
@@ -58,4 +59,13 @@ impl ArgRef {
     /// This player controls at least one permanent matching the filter (CR 108.4).
     #[must_use]
     pub fn controls(self, filter: logic::Filter) -> logic::Condition {}
+}
+
+#[rustfmt::skip]
+impl ArgRef {
+    /// Gain the given amount of life.
+    #[must_use]
+    pub fn gains_life(self, amount: impl Into<terms::Amount>) -> logic::Effect {
+        card_text::gain_life(amount).affected_by(self)
+    }
 }

@@ -32,10 +32,17 @@ pub mod bevy_systems;
 mod any_event;
 pub use any_event::AnyEvent;
 
+mod effect_context;
+pub use effect_context::EffectContext;
+
+mod effect_output;
+pub use effect_output::EffectOutput;
+
+mod effect_performer;
+pub use effect_performer::EffectPerformer;
+
 mod pending_replacement;
 pub use pending_replacement::PendingReplacement;
-
-pub use vocabulary::terms::EventTemplate;
 
 mod hook_queue;
 pub use hook_queue::HookQueue;

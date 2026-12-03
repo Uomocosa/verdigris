@@ -1,6 +1,5 @@
 use bevy::prelude::{Commands, MessageWriter};
 
-use crate::rules::traits::event_template_instantiate_ext::EventTemplateInstantiateExt;
 use crate::{May, StateBasedActionsPerformed, rules};
 use vocabulary::logic::event::Event;
 
@@ -54,17 +53,28 @@ impl ThenAnnounceExt for rules::Then {
         applied: &[rules::ReplacementInstance],
     ) {
         match self {
-            Self::Events(then) => {
-                for template in then {
-                    template.instantiate(event, answers).announce_with_applied(commands, applied);
+            Self::Effects(effects) => {
+                let context = rules::EffectContext::for_event(event, answers, applied, &[]);
+                for effect in effects {
+                    if let Some(may) = &effect.may {
+                        let chooser = context
+                            .resolve_subject(may)
+                            .first()
+                            .copied()
+                            .unwrap_or(context.controller);
+                        asks.write(May {
+                            event: event.clone(),
+                            then: Self::Effects(vec![effect]),
+                            chooser,
+                            applied: applied.to_vec(),
+                        });
+                    } else {
+                        for output in rules::EffectPerformer.perform(&effect, &context) {
+                            output.write(commands, applied);
+                        }
+                    }
                 }
                 **state_based_actions_performed = true;
-            }
-            Self::May(then) => {
-                asks.write(May {
-                    event: event.clone(),
-                    then,
-                });
             }
         }
     }
@@ -78,19 +88,22 @@ mod tests {
     use crate::Attempt;
     use crate::May;
     use crate::StateBasedActionsPerformed;
+    use crate::effects;
     use crate::events;
     use crate::rules;
     use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
     use crate::testing::*;
+    use vocabulary::logic;
+    use vocabulary::terms::arg_ref::HOOKED_PLAYER;
 
     #[test]
     fn test_usage() {
         let (mut game, [p1, _]) = MockGame::new([P1, P2]);
         let player = p1.id;
         let happened = events::DrawFromEmptyLibrary { player };
-        let then = rules::Then::Events(vec![rules::EventTemplate::WinGame {
-            who: events::DrawFromEmptyLibrary::PLAYER.into(),
-        }]);
+        let then = rules::Then::Effects(vec![
+            effects::win_the_game().affected_by(events::DrawFromEmptyLibrary::PLAYER),
+        ]);
         game.app
             .world_mut()
             .run_system_once(
@@ -144,18 +157,15 @@ mod tests {
                       mut asks: MessageWriter<May<events::Draw>>,
                       mut performed: ResMut<StateBasedActionsPerformed>,
                       answers: rules::Rules| {
-                    rules::Then::Events(vec![rules::EventTemplate::Draw {
-                        who: events::Draw::PLAYER.into(),
-                        amount: rules::Amount::Fixed(2),
-                    }])
-                    .announce_with_applied(
-                        &happened,
-                        &answers,
-                        &mut commands,
-                        &mut asks,
-                        &mut performed,
-                        &applied_for_announce,
-                    );
+                    rules::Then::Effects(vec![effects::draw(2).affected_by(events::Draw::PLAYER)])
+                        .announce_with_applied(
+                            &happened,
+                            &answers,
+                            &mut commands,
+                            &mut asks,
+                            &mut performed,
+                            &applied_for_announce,
+                        );
                 },
             )
             .unwrap();
@@ -164,8 +174,8 @@ mod tests {
             .run_system_once(
                 move |mut attempts: MessageReader<rules::ReplacedAttempt<events::Draw>>| {
                     let seen: Vec<_> = attempts.read().collect();
-                    assert_eq!(seen.len(), 2);
-                    assert!(seen.iter().all(|attempt| attempt.event.amount == 1));
+                    assert_eq!(seen.len(), 1);
+                    assert!(seen.iter().all(|attempt| attempt.event.amount == 2));
                     assert!(seen.iter().all(|attempt| attempt.applied == applied));
                 },
             )
@@ -177,6 +187,10 @@ mod tests {
         let (mut game, [p1, _]) = MockGame::new([P1, P2]);
         let player = p1.id;
         let happened = events::DrawFromEmptyLibrary { player };
+        let expected = rules::Then::Effects(vec![logic::Effect {
+            may: Some(HOOKED_PLAYER.into()),
+            ..effects::mill(1).affected_by(HOOKED_PLAYER)
+        }]);
         game.app
             .world_mut()
             .run_system_once(
@@ -184,11 +198,7 @@ mod tests {
                       mut asks: MessageWriter<May<events::DrawFromEmptyLibrary>>,
                       mut performed: ResMut<StateBasedActionsPerformed>,
                       answers: rules::Rules| {
-                    rules::may(rules::EventTemplate::Mill {
-                        who: rules::Hooked::<events::OpeningHandAction>::PLAYER.into(),
-                        amount: rules::Amount::Fixed(1),
-                    })
-                    .announce(
+                    rules::may(effects::mill(1).affected_by(HOOKED_PLAYER)).announce(
                         &happened,
                         &answers,
                         &mut commands,
@@ -204,11 +214,9 @@ mod tests {
                 move |mut asks: MessageReader<May<events::DrawFromEmptyLibrary>>| {
                     assert!(asks.read().any(|ask| {
                         ask.event == events::DrawFromEmptyLibrary { player }
-                            && ask.then
-                                == rules::EventTemplate::Mill {
-                                    who: rules::Hooked::<events::OpeningHandAction>::PLAYER.into(),
-                                    amount: rules::Amount::Fixed(1),
-                                }
+                            && ask.then == expected
+                            && ask.chooser == player
+                            && ask.applied.is_empty()
                     }));
                 },
             )

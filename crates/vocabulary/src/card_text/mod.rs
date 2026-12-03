@@ -22,8 +22,9 @@ pub use conditions::{
     power, stack_empty, step_is, toughness,
 };
 pub use effects::{
-    additional_phase, become_color, counter, creates, destroy, destroy_all, discard, double_power,
-    draw, exile, gain, gain_life, get, lose_life, mill, regenerate, sacrifice, set_life_total,
+    additional_phase, become_color, begin_the_game_on_the_battlefield, counter, creates, destroy,
+    destroy_all, discard, double_power, draw, exile, gain, gain_life, get, lose_life,
+    lose_the_game, mill, put_counters, regenerate, regeneration_applied, sacrifice, set_life_total,
     takes_an_extra_turn, target, win_the_game,
 };
 pub use filters::{

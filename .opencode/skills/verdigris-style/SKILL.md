@@ -238,7 +238,7 @@ conditions combine with `&` / `|` / `!`, never with methods (RATIONALE §6, SMEL
 Checklist before committing a fixture:
 
 - Pronouns: oracle "you" → `YOU`, "that player"/"it" → the event role (§7).
-- Replacements read `if … would … instead`, bare template unless `may(..)` (§8).
+- Replacements read `if … would … instead`, bare effect unless `may(..)` (§8).
 - `card()` for any-zone cards, never tokens; `owned_by` off the battlefield (§9).
 - No `RestrictionId` in a fixture; rule IDs via `RestrictionId::rule` (§10).
 - Every line matches the printed oracle text; no extra abilities (§11).

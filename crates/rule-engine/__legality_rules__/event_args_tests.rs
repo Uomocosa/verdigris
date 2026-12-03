@@ -6,6 +6,7 @@ mod tests {
     use crate::events::AddTurn;
     use crate::events::AssignCombatDamage;
     use crate::events::Attack;
+    use crate::events::BecomeColor;
     use crate::events::BecomeTarget;
     use crate::events::BeginTheGameOnTheBattlefield;
     use crate::events::Cast;
@@ -21,12 +22,14 @@ mod tests {
     use crate::events::DrawFromEmptyLibrary;
     use crate::events::EnterTheBattlefield;
     use crate::events::Exile;
+    use crate::events::GainKeyword;
     use crate::events::GainLife;
     use crate::events::JoinCombatDamageStep;
     use crate::events::LoseGame;
     use crate::events::LoseLife;
     use crate::events::LoseUnspentMana;
     use crate::events::Mill;
+    use crate::events::ModifyPowerToughness;
     use crate::events::OpeningHandAction;
     use crate::events::Play;
     use crate::events::PutCounters;
@@ -35,6 +38,7 @@ mod tests {
     use crate::events::RegenerationApplied;
     use crate::events::RemoveCounters;
     use crate::events::Sacrifice;
+    use crate::events::SetLifeTotal;
     use crate::events::Tap;
     use crate::events::Untap;
     use crate::events::WinGame;
@@ -817,5 +821,108 @@ mod tests {
         assert_eq!(WinGame::ID, terms::EventId("104.2/win-game"));
         assert_eq!(WinGame::HOLDER, terms::ArgRef::Arg(WinGame::PLAYER));
         assert_eq!(WinGame::args(), &[WinGame::PLAYER]);
+    }
+    #[test]
+    fn modify_power_toughness_args_are_bound() {
+        let target = Entity::PLACEHOLDER;
+        let event = ModifyPowerToughness {
+            target,
+            power: 1,
+            toughness: 2,
+            duration: terms::Duration::UntilEndOfTurn,
+            cause: RESOLUTION_CAUSE,
+        };
+        assert_eq!(
+            event.arg(ModifyPowerToughness::TARGET),
+            Some(logic::ArgValue::Entity(target))
+        );
+        assert_eq!(
+            event.arg(ModifyPowerToughness::CAUSE),
+            Some(logic::ArgValue::Event(RESOLUTION_CAUSE))
+        );
+        assert_eq!(
+            ModifyPowerToughness::ID,
+            terms::EventId("613.4c/modify-power-toughness")
+        );
+        assert_eq!(
+            ModifyPowerToughness::HOLDER,
+            terms::ArgRef::Arg(ModifyPowerToughness::TARGET)
+        );
+        assert_eq!(
+            ModifyPowerToughness::args(),
+            &[ModifyPowerToughness::TARGET, ModifyPowerToughness::CAUSE]
+        );
+    }
+    #[test]
+    fn gain_keyword_args_are_bound() {
+        let target = Entity::PLACEHOLDER;
+        let event = GainKeyword {
+            target,
+            keyword: logic::Keyword::from_plain(terms::KeywordId("test/keyword"), |_| Vec::new()),
+            cause: RESOLUTION_CAUSE,
+        };
+        assert_eq!(
+            event.arg(GainKeyword::TARGET),
+            Some(logic::ArgValue::Entity(target))
+        );
+        assert_eq!(
+            event.arg(GainKeyword::CAUSE),
+            Some(logic::ArgValue::Event(RESOLUTION_CAUSE))
+        );
+        assert_eq!(GainKeyword::ID, terms::EventId("613.1f/gain-keyword"));
+        assert_eq!(GainKeyword::HOLDER, terms::ArgRef::Arg(GainKeyword::TARGET));
+        assert_eq!(
+            GainKeyword::args(),
+            &[GainKeyword::TARGET, GainKeyword::CAUSE]
+        );
+    }
+    #[test]
+    fn become_color_args_are_bound() {
+        let target = Entity::PLACEHOLDER;
+        let event = BecomeColor {
+            target,
+            colors: vec![terms::Color::Blue],
+            cause: RESOLUTION_CAUSE,
+        };
+        assert_eq!(
+            event.arg(BecomeColor::TARGET),
+            Some(logic::ArgValue::Entity(target))
+        );
+        assert_eq!(
+            event.arg(BecomeColor::CAUSE),
+            Some(logic::ArgValue::Event(RESOLUTION_CAUSE))
+        );
+        assert_eq!(BecomeColor::ID, terms::EventId("613.1e/become-color"));
+        assert_eq!(BecomeColor::HOLDER, terms::ArgRef::Arg(BecomeColor::TARGET));
+        assert_eq!(
+            BecomeColor::args(),
+            &[BecomeColor::TARGET, BecomeColor::CAUSE]
+        );
+    }
+    #[test]
+    fn set_life_total_args_are_bound() {
+        let player = terms::PlayerId(Entity::PLACEHOLDER);
+        let event = SetLifeTotal {
+            player,
+            total: 20,
+            cause: RESOLUTION_CAUSE,
+        };
+        assert_eq!(
+            event.arg(SetLifeTotal::PLAYER),
+            Some(logic::ArgValue::Player(player))
+        );
+        assert_eq!(
+            event.arg(SetLifeTotal::CAUSE),
+            Some(logic::ArgValue::Event(RESOLUTION_CAUSE))
+        );
+        assert_eq!(SetLifeTotal::ID, terms::EventId("119.5/set-life-total"));
+        assert_eq!(
+            SetLifeTotal::HOLDER,
+            terms::ArgRef::Arg(SetLifeTotal::PLAYER)
+        );
+        assert_eq!(
+            SetLifeTotal::args(),
+            &[SetLifeTotal::PLAYER, SetLifeTotal::CAUSE]
+        );
     }
 }

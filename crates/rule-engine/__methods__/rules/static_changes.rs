@@ -59,9 +59,9 @@ mod tests {
                         change: rules::Change::Instead {
                             holder: events::PutIntoGraveyard::OBJECT.into(),
                             when: rules::always(),
-                            then: rules::Then::Events(vec![rules::EventTemplate::Exile {
-                                what: events::PutIntoGraveyard::OBJECT.into(),
-                            }]),
+                            then: rules::Then::Effects(vec![
+                                events::PutIntoGraveyard::OBJECT.exile(),
+                            ]),
                         },
                     }]
                 );

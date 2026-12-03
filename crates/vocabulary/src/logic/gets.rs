@@ -15,6 +15,12 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        assert_eq!((3 * POISON).kind(), terms::EffectKind::Poison(3 * POISON));
+        assert_eq!(
+            (3 * POISON).kind(),
+            terms::EffectKind::PutCounters {
+                kind: POISON,
+                amount: terms::Amount::Fixed(3),
+            }
+        );
     }
 }

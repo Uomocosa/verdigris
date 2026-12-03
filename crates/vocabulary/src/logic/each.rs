@@ -51,17 +51,32 @@ mod tests {
     #[test]
     fn test_usage() {
         let effect = card_text::each(OPPONENT).draw(1);
-        assert_eq!(effect.kind, terms::EffectKind::Draw(1));
+        assert_eq!(
+            effect.kind,
+            terms::EffectKind::Draw(terms::Amount::Fixed(1))
+        );
         assert_eq!(
             effect.affected,
             Some(terms::Subject::Each(logic::Players::Opponents))
         );
         assert_eq!(effect.target, None);
         let each = Each(logic::Players::All);
-        assert_eq!(each.discard(2).kind, terms::EffectKind::Discard(2));
-        assert_eq!(each.gain_life(1).kind, terms::EffectKind::GainLife(1));
-        assert_eq!(each.lose_life(2).kind, terms::EffectKind::LoseLife(2));
-        assert_eq!(each.mill(5).kind, terms::EffectKind::Mill(5));
+        assert_eq!(
+            each.discard(2).kind,
+            terms::EffectKind::Discard(terms::Amount::Fixed(2))
+        );
+        assert_eq!(
+            each.gain_life(1).kind,
+            terms::EffectKind::GainLife(terms::Amount::Fixed(1))
+        );
+        assert_eq!(
+            each.lose_life(2).kind,
+            terms::EffectKind::LoseLife(terms::Amount::Fixed(2))
+        );
+        assert_eq!(
+            each.mill(5).kind,
+            terms::EffectKind::Mill(terms::Amount::Fixed(5))
+        );
         assert_eq!(each.win_the_game().kind, terms::EffectKind::WinTheGame);
         let chained = card_text::draw(1) & card_text::lose_life(1);
         let done = each.do_(chained);

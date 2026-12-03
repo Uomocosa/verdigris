@@ -54,9 +54,9 @@ fn regeneration_replacement() -> rules::RuleChange {
         change: rules::Change::Instead {
             holder: events::Destroy::PERMANENT.into(),
             when: rules::has::<effects::RegenerationShield>().of(events::Destroy::PERMANENT),
-            then: rules::Then::Events(vec![rules::EventTemplate::RegenerationApplied {
-                what: events::Destroy::PERMANENT.into(),
-            }]),
+            then: rules::Then::Effects(vec![
+                effects::regeneration_applied().object_from(events::Destroy::PERMANENT),
+            ]),
         },
     }
 }
@@ -140,9 +140,9 @@ mod tests {
                     holder: events::Destroy::PERMANENT.into(),
                     when: rules::has::<effects::RegenerationShield>()
                         .of(events::Destroy::PERMANENT),
-                    then: rules::Then::Events(vec![rules::EventTemplate::RegenerationApplied {
-                        what: events::Destroy::PERMANENT.into(),
-                    },]),
+                    then: rules::Then::Effects(vec![
+                        effects::regeneration_applied().object_from(events::Destroy::PERMANENT),
+                    ]),
                 },
             })
         );
@@ -189,6 +189,7 @@ mod tests {
             p1.pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.tick();
 
         assert_eq!(
             game.get::<effects::RegenerationShield>(bears),
@@ -203,6 +204,7 @@ mod tests {
             p1.cast(disfigure).targeting(bears).pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.tick();
         assert!(game.moved(bears).to(GRAVEYARD).of(p1));
         Ok(())
     }

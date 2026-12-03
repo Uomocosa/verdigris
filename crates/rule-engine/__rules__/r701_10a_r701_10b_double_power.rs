@@ -1,10 +1,14 @@
 use bevy::prelude::{Entity, MessageReader, MessageWriter, Query};
 
+use crate::Attempt;
 use crate::BATTLEFIELD;
+use crate::RESOLUTION_CAUSE;
 use crate::cards;
 use crate::effects;
+use crate::events;
 use crate::stack;
 use crate::zones;
+use vocabulary::terms;
 
 /// 701.10a Doubling a creature’s power and/or toughness creates a continuous effect. This effect
 /// modifies that creature’s power and/or toughness but doesn’t set those characteristics to a
@@ -28,7 +32,7 @@ use crate::zones;
 /// describes.
 pub fn r701_10a_r701_10b_double_power(
     mut resolutions: MessageReader<stack::Resolution>,
-    mut modifications: MessageWriter<effects::PowerToughnessModified>,
+    mut modifications: MessageWriter<Attempt<events::ModifyPowerToughness>>,
     current: Query<&cards::EffectivePT>,
     lookups: stack::ResolutionLookups<'_, '_>,
     zones: zones::ZoneLookup,
@@ -40,12 +44,13 @@ pub fn r701_10a_r701_10b_double_power(
         let Ok(pt) = current.get(doubled) else {
             continue;
         };
-        let doubled_power = effects::PowerToughnessModified {
+        let doubled_power = Attempt(events::ModifyPowerToughness {
             target: doubled,
             power: pt.power,
             toughness: 0,
-            duration: effects::Duration::UntilEndOfTurn,
-        };
+            duration: terms::Duration::UntilEndOfTurn,
+            cause: RESOLUTION_CAUSE,
+        });
         modifications.write(doubled_power);
     }
 }
@@ -95,12 +100,14 @@ mod tests {
             p1.cast(unleash_fury).targeting(bears).pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.tick();
         assert_eq!(game.pt(bears), Some(crate::pt!(4, 2)));
 
         game.play([
             p1.cast(growth).targeting(bears).pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.tick();
         assert_eq!(game.pt(bears), Some(crate::pt!(7, 5)));
         Ok(())
     }

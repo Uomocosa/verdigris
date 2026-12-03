@@ -41,9 +41,9 @@ pub fn counter(target: impl Into<logic::Target>) -> logic::Effect {
 }
 
 #[must_use]
-pub const fn draw(count: u32) -> logic::Effect {
+pub fn draw(count: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
-        kind: terms::EffectKind::Draw(count),
+        kind: terms::EffectKind::Draw(count.into()),
         follow_ups: [None, None, None, None],
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
@@ -54,9 +54,9 @@ pub const fn draw(count: u32) -> logic::Effect {
 }
 
 #[must_use]
-pub const fn mill(count: u32) -> logic::Effect {
+pub fn mill(count: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
-        kind: terms::EffectKind::Mill(count),
+        kind: terms::EffectKind::Mill(count.into()),
         follow_ups: [None, None, None, None],
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
@@ -67,9 +67,9 @@ pub const fn mill(count: u32) -> logic::Effect {
 }
 
 #[must_use]
-pub const fn lose_life(amount: u32) -> logic::Effect {
+pub fn lose_life(amount: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
-        kind: terms::EffectKind::LoseLife(amount),
+        kind: terms::EffectKind::LoseLife(amount.into()),
         follow_ups: [None, None, None, None],
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
@@ -93,9 +93,9 @@ pub fn get(got: impl logic::Gets) -> logic::Effect {
 }
 
 #[must_use]
-pub const fn gain_life(amount: u32) -> logic::Effect {
+pub fn gain_life(amount: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
-        kind: terms::EffectKind::GainLife(amount),
+        kind: terms::EffectKind::GainLife(amount.into()),
         follow_ups: [None, None, None, None],
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
@@ -106,9 +106,9 @@ pub const fn gain_life(amount: u32) -> logic::Effect {
 }
 
 #[must_use]
-pub const fn discard(count: u32) -> logic::Effect {
+pub fn discard(count: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
-        kind: terms::EffectKind::Discard(count),
+        kind: terms::EffectKind::Discard(count.into()),
         follow_ups: [None, None, None, None],
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
@@ -161,6 +161,61 @@ pub const fn additional_phase(phase: logic::Phase) -> logic::Effect {
 pub const fn win_the_game() -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::WinTheGame,
+        follow_ups: [None, None, None, None],
+        duration: terms::Duration::UntilEndOfTurn,
+        target: None,
+        affected: None,
+        may: None,
+        object: None,
+    }
+}
+
+#[must_use]
+pub const fn lose_the_game() -> logic::Effect {
+    logic::Effect {
+        kind: terms::EffectKind::LoseTheGame,
+        follow_ups: [None, None, None, None],
+        duration: terms::Duration::UntilEndOfTurn,
+        target: None,
+        affected: None,
+        may: None,
+        object: None,
+    }
+}
+
+#[must_use]
+pub const fn begin_the_game_on_the_battlefield() -> logic::Effect {
+    logic::Effect {
+        kind: terms::EffectKind::BeginTheGameOnTheBattlefield,
+        follow_ups: [None, None, None, None],
+        duration: terms::Duration::UntilEndOfTurn,
+        target: None,
+        affected: None,
+        may: None,
+        object: None,
+    }
+}
+
+#[must_use]
+pub const fn regeneration_applied() -> logic::Effect {
+    logic::Effect {
+        kind: terms::EffectKind::RegenerationApplied,
+        follow_ups: [None, None, None, None],
+        duration: terms::Duration::UntilEndOfTurn,
+        target: None,
+        affected: None,
+        may: None,
+        object: None,
+    }
+}
+
+#[must_use]
+pub fn put_counters(kind: terms::CounterId, amount: impl Into<terms::Amount>) -> logic::Effect {
+    logic::Effect {
+        kind: terms::EffectKind::PutCounters {
+            kind,
+            amount: amount.into(),
+        },
         follow_ups: [None, None, None, None],
         duration: terms::Duration::UntilEndOfTurn,
         target: None,

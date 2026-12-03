@@ -131,7 +131,7 @@ if_you().would::<DrawFromEmptyLibrary>().instead(win_the_game(DrawFromEmptyLibra
 The only form is `if_you()` / `if_a_player()` / `if_an_opponent()` / `if_a(filter)`
 → `.would::<E>()` → optional `.when(..)` / `.to(..)` / `.by(..)` → `.instead(..)`.
 Each event's `HOLDER` is the subject of "If X would …", so the common case names no
-holder. A bare template is mandatory; only `may(..)` makes it optional.
+holder. A bare effect is mandatory; only `may(..)` makes it optional.
 
 ```rust
 // Good: "If a player would draw two or more cards, instead that player loses that

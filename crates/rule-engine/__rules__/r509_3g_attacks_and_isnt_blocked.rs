@@ -56,6 +56,7 @@ mod tests {
         assert_eq!(game.pt(dwellers), Some(pt!(2, 2)));
 
         game.pass_priority_all()?;
+        game.pass_priority()?;
         assert_eq!(game.pt(dwellers), Some(pt!(4, 2)));
         Ok(())
     }

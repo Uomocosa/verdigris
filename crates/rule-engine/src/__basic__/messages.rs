@@ -3,6 +3,7 @@ use std::marker::PhantomData;
 use bevy::prelude::Message;
 use derive_more::Deref;
 
+use crate::players;
 use crate::rules;
 use vocabulary::logic::event::Event;
 
@@ -15,7 +16,9 @@ pub struct Did<E>(pub E);
 #[derive(Message, Clone, Debug)]
 pub struct May<E: Event> {
     pub event: E,
-    pub then: rules::EventTemplate,
+    pub then: rules::Then,
+    pub chooser: players::PlayerId,
+    pub applied: Vec<rules::ReplacementInstance>,
 }
 
 #[derive(Message, Clone, Copy, Debug, Deref, PartialEq, Eq)]

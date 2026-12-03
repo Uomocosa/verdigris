@@ -13,7 +13,7 @@ pub struct DealsDamage(pub u32);
 impl DealsDamage {
     #[must_use]
     pub fn to(self, target: impl Into<logic::Target>) -> logic::Effect {
-        let kind = terms::EffectKind::Damage(*self);
+        let kind = terms::EffectKind::Damage((*self).into());
         logic::Effect {
             kind,
             follow_ups: [None, None, None, None],

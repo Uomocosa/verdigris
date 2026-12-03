@@ -485,6 +485,7 @@ mod tests {
             p1.pass_priority(),
         ])?;
         assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
+        game.tick();
 
         let err = game.play([p1.cast(blade)]).unwrap_err();
         let [blade_back] = game.player(p1).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;

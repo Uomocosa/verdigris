@@ -41,6 +41,7 @@ mod tests {
             p1.cast(disfigure).targeting(bears).pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.pass_priority()?;
         assert!(!game.player(p2).cards_in(BATTLEFIELD).has(GRIZZLY_BEARS));
         assert!(game.player(p2).cards_in(GRAVEYARD).has(GRIZZLY_BEARS));
         assert!(game.moved(disfigure).to(GRAVEYARD).of(p1));

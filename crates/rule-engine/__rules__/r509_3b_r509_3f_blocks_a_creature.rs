@@ -79,6 +79,7 @@ mod tests {
         assert_eq!(game.pt(archers), Some(pt!(1, 2)));
 
         game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
 
         assert_eq!(game.pt(archers), Some(pt!(4, 2)));
         Ok(())
@@ -121,6 +122,7 @@ mod tests {
         assert_eq!(game.pt(archers), Some(pt!(1, 2)));
         game.pass_priority_all()?;
         game.pass_priority_all()?;
+        game.pass_priority()?;
         assert_eq!(game.pt(archers), Some(pt!(7, 2)));
         Ok(())
     }

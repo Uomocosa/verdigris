@@ -36,6 +36,9 @@ impl RuleRegistry {
 impl RuleRegistry {
     #[must_use]
     pub(crate) fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {}
+
+    #[must_use]
+    pub(crate) fn engine_ids_and_lists() -> (Vec<rules::EventId>, Vec<Vec<rules::Restriction>>) {}
 }
 
 #[cfg(test)]
@@ -181,13 +184,13 @@ mod tests {
                 for modification in modifications {
                     if let effects::Modification::Rule(rules::RuleChange { target, change }) =
                         modification
-                        && matches!(
-                            change,
+                        && match change {
                             rules::Change::Hook {
-                                then: rules::Then::May(_),
+                                then: rules::Then::Effects(effects),
                                 ..
-                            }
-                        )
+                            } => effects.iter().any(|effect| effect.may.is_some()),
+                            _ => false,
+                        }
                     {
                         *may_hooks_by_target.entry(target).or_insert(0) += 1;
                     }

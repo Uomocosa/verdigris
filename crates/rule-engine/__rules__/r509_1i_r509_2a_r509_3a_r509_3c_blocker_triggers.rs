@@ -71,6 +71,7 @@ mod tests {
         assert_eq!(game.pt(toad), Some(pt!(1, 1)));
 
         game.play([p2.pass_priority(), p1.pass_priority()])?;
+        game.pass_priority()?;
 
         assert_eq!(game.pt(toad), Some(pt!(4, 4)));
         Ok(())
@@ -98,6 +99,7 @@ mod tests {
         assert!(game.trigger_sources().contains(&toad.into()));
 
         game.play([p2.pass_priority(), p1.pass_priority()])?;
+        game.pass_priority()?;
 
         assert_eq!(game.pt(toad), Some(pt!(4, 4)));
         Ok(())
@@ -128,6 +130,7 @@ mod tests {
         assert!(game.trigger_sources().contains(&toad.into()));
 
         game.play([p2.pass_priority(), p1.pass_priority()])?;
+        game.pass_priority()?;
 
         assert_eq!(game.pt(toad), Some(pt!(4, 4)));
 
