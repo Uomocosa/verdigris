@@ -41,17 +41,12 @@ use crate::zones;
 /// The choice and cost clauses of 121.2b are not yet expressible: no card offers a choice to draw
 /// multiple cards and no cost includes drawing multiple cards, so neither is enforced.
 ///
-/// A multi-card instruction is presented to replacements intact, so effects that refer to the
-/// number of cards drawn (Test Painful Lessons) apply before the individual draws (121.2a); the
-/// pipeline then writes one `Resolve<Draw>` per card. A replacement's own multi-card result is
-/// split as it is announced, before any other replacement sees it (614.5, 616.1g). Each performed
-/// draw writes one `Did<Draw>`.
-///
-/// A replacement that does not refer to the number still replaces a direct multi-card instruction
-/// once: Thought Reflection on "draw two cards" yields two cards, not four. 121.2a reserves
-/// instruction-first modification for effects "that refer to the number of cards drawn", and
-/// 121.2 says "Cards may only be drawn one at a time"; offering the individual draws of a direct
-/// instruction to further replacements needs a second announcement pass, not implemented yet.
+/// A multi-card instruction is first offered only to replacements that refer to the number of
+/// cards drawn (Test Painful Lessons), as 121.2a requires. With none applicable, the pipeline
+/// splits it into one-card draws and offers each draw to the per-card replacements, so Thought
+/// Reflection applies once to each individual draw (614.5, 616.1g). A replacement's own multi-card
+/// result is split as it is announced, before any other replacement sees it. The performer writes
+/// one `Did<Draw>` per card actually drawn.
 pub fn r121_1_r121_2_draw(
     mut draws: MessageReader<Resolve<events::Draw>>,
     mut attempted: MessageWriter<Attempt<events::DrawFromEmptyLibrary>>,

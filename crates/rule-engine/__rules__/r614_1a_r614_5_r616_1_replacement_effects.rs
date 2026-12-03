@@ -6,9 +6,127 @@ use crate::May;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
+use crate::events;
 use crate::rules;
 use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
 use vocabulary::logic::event::Event;
+
+fn change_refers_to_amount(change: &rules::Change, amount: rules::ArgId) -> bool {
+    match change {
+        rules::Change::Instead { when, then, .. } | rules::Change::Hook { when, then, .. } => {
+            condition_refers_to_amount(when, amount) || then_refers_to_amount(then, amount)
+        }
+        _ => false,
+    }
+}
+
+fn condition_refers_to_amount(condition: &rules::Condition, amount: rules::ArgId) -> bool {
+    match condition {
+        rules::Condition::ArgAmount(id, _)
+        | rules::Condition::ArgAtLeastRemainingToughness(id)
+        | rules::Condition::Count(id, _) => *id == amount,
+        rules::Condition::Of(_, inner)
+        | rules::Condition::Not(inner)
+        | rules::Condition::Each(_, inner)
+        | rules::Condition::AnyPlayer(_, inner) => condition_refers_to_amount(inner, amount),
+        rules::Condition::All(inner) | rules::Condition::Any(inner) => {
+            inner.iter().any(|condition| condition_refers_to_amount(condition, amount))
+        }
+        _ => false,
+    }
+}
+
+fn then_refers_to_amount(then: &rules::Then, amount: rules::ArgId) -> bool {
+    match then {
+        rules::Then::Events(templates) => {
+            templates.iter().any(|template| template_refers_to_amount(template, amount))
+        }
+        rules::Then::May(template) => template_refers_to_amount(template, amount),
+    }
+}
+
+fn template_refers_to_amount(template: &rules::EventTemplate, amount: rules::ArgId) -> bool {
+    matches!(
+        template,
+        rules::EventTemplate::Draw { amount: rules::Amount::FromArg(id), .. }
+            | rules::EventTemplate::LoseLife { amount: rules::Amount::FromArg(id), .. }
+            | rules::EventTemplate::Discard { amount: rules::Amount::FromArg(id), .. }
+            | rules::EventTemplate::GainLife { amount: rules::Amount::FromArg(id), .. }
+            | rules::EventTemplate::Mill { amount: rules::Amount::FromArg(id), .. }
+            | rules::EventTemplate::PutCounters { amount: rules::Amount::FromArg(id), .. }
+            if *id == amount
+    )
+}
+
+fn choose<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+    applied: &[rules::ReplacementInstance],
+    choices_to_ask: &mut Vec<rules::PendingReplacement<E>>,
+    asked: &mut bool,
+    instruction_only: bool,
+) -> Option<(rules::ReplacementInstance, rules::Then)> {
+    let options: Vec<_> = answers
+        .replacements(event)
+        .into_iter()
+        .filter(|(instance, _)| !applied.contains(instance))
+        .filter(|(instance, _)| {
+            !instruction_only
+                || change_refers_to_amount(&instance.change.change, events::Draw::AMOUNT)
+        })
+        .collect();
+    match options.len() {
+        0 => None,
+        1 => options.into_iter().next(),
+        _ => {
+            let Some(player) = answers.affected_player(event) else {
+                return options.into_iter().next();
+            };
+            let choice = actions::Choice::Replacement(actions::ReplacementChoice {
+                player,
+                options: options.iter().map(|(_, then)| then.clone()).collect(),
+            });
+            choices_to_ask.push(rules::PendingReplacement {
+                choice: Some(choice),
+                event: Some(event.clone()),
+                options,
+                applied: applied.to_vec(),
+            });
+            *asked = true;
+            None
+        }
+    }
+}
+
+fn apply_answers<E: Event>(
+    mut answers: MessageReader<actions::Answered>,
+    pending: &mut Vec<rules::PendingReplacement<E>>,
+    answers_rules: &rules::Rules,
+    commands: &mut Commands,
+    asks: &mut MessageWriter<May<E>>,
+    performed: &mut StateBasedActionsPerformed,
+) {
+    for answered in answers.read() {
+        let actions::Action::ChooseReplacement(index) = &answered.answer else {
+            continue;
+        };
+        let Some(pending_index) =
+            pending.iter().position(|entry| entry.choice.as_ref() == Some(&answered.choice))
+        else {
+            continue;
+        };
+        let answered_entry = pending.remove(pending_index);
+        let Some((instance, then)) = answered_entry.options.into_iter().nth(*index) else {
+            continue;
+        };
+        let Some(event) = answered_entry.event else {
+            continue;
+        };
+        let mut applied = answered_entry.applied;
+        applied.push(instance);
+        then.announce_with_applied(&event, answers_rules, commands, asks, performed, &applied);
+    }
+}
 
 /// 614.1a Effects that use the word “instead” are replacement effects. Most replacement effects use
 /// the word “instead” to indicate what events will be replaced with other events.
@@ -30,13 +148,20 @@ use vocabulary::logic::event::Event;
 /// may replace that event” compares effect instances; `Then::May` still drops the set; and only
 /// `Draw`, `Mill`, `Create`, `Counter`, `DealDamage`, `LoseLife` and `GainLife` carry it on
 /// `ReplacedAttempt`.
+///
+/// 121.2a applies replacements “that refer to the number of cards drawn” to an instruction before
+/// its individual draws. A change refers to the number when its condition reads `Draw::AMOUNT` or
+/// its result uses `Amount::FromArg(Draw::AMOUNT)` (Test Painful Lessons does both). Only after
+/// those are exhausted is a multi-card draw split, so each one-card draw takes its own
+/// replacements: Thought Reflection applies once per draw (614.5), and 616.1g’s order holds
+/// because the instruction-level effect is chosen before the contained per-card effects.
 pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
     mut incoming: MessageReader<Attempt<E>>,
     mut replaced: MessageReader<rules::ReplacedAttempt<E>>,
     mut proceeds: MessageWriter<Resolve<E>>,
     mut asks: MessageWriter<May<E>>,
     mut choices: MessageWriter<actions::Ask>,
-    mut answers: MessageReader<actions::Answered>,
+    answers: MessageReader<actions::Answered>,
     mut commands: Commands,
     mut state_based_actions_performed: ResMut<StateBasedActionsPerformed>,
     mut pending: Local<Vec<rules::PendingReplacement<E>>>,
@@ -45,33 +170,14 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
     let apnap_order = rules_and_game.p1().players_in_apnap_order();
     let answers_rules = rules_and_game.p0();
     let pending = &mut *pending;
-    for answered in answers.read() {
-        let actions::Action::ChooseReplacement(index) = &answered.answer else {
-            continue;
-        };
-        let Some(pending_index) =
-            pending.iter().position(|entry| entry.choice.as_ref() == Some(&answered.choice))
-        else {
-            continue;
-        };
-        let answered_entry = pending.remove(pending_index);
-        let Some((instance, then)) = answered_entry.options.into_iter().nth(*index) else {
-            continue;
-        };
-        let Some(event) = answered_entry.event else {
-            continue;
-        };
-        let mut applied = answered_entry.applied;
-        applied.push(instance);
-        then.announce_with_applied(
-            &event,
-            &answers_rules,
-            &mut commands,
-            &mut asks,
-            &mut state_based_actions_performed,
-            &applied,
-        );
-    }
+    apply_answers(
+        answers,
+        pending,
+        &answers_rules,
+        &mut commands,
+        &mut asks,
+        &mut state_based_actions_performed,
+    );
     let mut choices_to_ask: Vec<rules::PendingReplacement<E>> = Vec::new();
     let attempts = incoming
         .read()
@@ -81,32 +187,17 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
         if !answers_rules.legal(&event) {
             continue;
         }
-        let options: Vec<_> = answers_rules
-            .replacements(&event)
-            .into_iter()
-            .filter(|(instance, _)| !applied.contains(instance))
-            .collect();
-        let chosen = match options.len() {
-            0 => None,
-            1 => options.into_iter().next(),
-            _ => match answers_rules.affected_player(&event) {
-                Some(player) => {
-                    let choice = actions::Choice::Replacement(actions::ReplacementChoice {
-                        player,
-                        options: options.iter().map(|(_, then)| then.clone()).collect(),
-                    });
-                    choices_to_ask.push(rules::PendingReplacement {
-                        choice: Some(choice),
-                        event: Some(event.clone()),
-                        options,
-                        applied,
-                    });
-                    continue;
-                }
-                None => options.into_iter().next(),
-            },
-        };
-        match chosen {
+        let individuals = event.individual_events();
+        let instruction = individuals.len() > 1;
+        let mut asked = false;
+        match choose(
+            &answers_rules,
+            &event,
+            &applied,
+            &mut choices_to_ask,
+            &mut asked,
+            instruction,
+        ) {
             Some((instance, then)) => {
                 let mut applied = applied;
                 applied.push(instance);
@@ -119,9 +210,39 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
                     &applied,
                 );
             }
+            None if asked => {}
             None => {
-                for individual in event.individual_events() {
-                    proceeds.write(Resolve(individual));
+                if !instruction {
+                    proceeds.write(Resolve(event));
+                    continue;
+                }
+                for individual in individuals {
+                    let mut individual_asked = false;
+                    match choose(
+                        &answers_rules,
+                        &individual,
+                        &applied,
+                        &mut choices_to_ask,
+                        &mut individual_asked,
+                        false,
+                    ) {
+                        Some((instance, then)) => {
+                            let mut individual_applied = applied.clone();
+                            individual_applied.push(instance);
+                            then.announce_with_applied(
+                                &individual,
+                                &answers_rules,
+                                &mut commands,
+                                &mut asks,
+                                &mut state_based_actions_performed,
+                                &individual_applied,
+                            );
+                        }
+                        None if individual_asked => {}
+                        None => {
+                            proceeds.write(Resolve(individual));
+                        }
+                    }
                 }
             }
         }
@@ -254,6 +375,63 @@ mod tests {
 
         assert!(game.moved(bears).to(HAND).of(p1));
         assert_eq!(game.player(p1).cards_in(HAND).count(), hand_before + 4);
+        Ok(())
+    }
+
+    #[test]
+    fn thought_reflection_replaces_each_draw_of_divination() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([DIVINATION])
+                .battlefield([THOUGHT_REFLECTION])
+                .library([GRIZZLY_BEARS, LIGHTNING_BOLT, MURDER, FOREST])
+                .mana_pool(mana![2, U]),
+            P2,
+        ]);
+        let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION)?;
+        let hand_before = game.player(p1).cards_in(HAND).count();
+
+        game.play([p1.cast(divination).pass_priority(), p2.pass_priority()])?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+
+        assert!(game.player(p1).cards_in(HAND).has(GRIZZLY_BEARS));
+        assert_eq!(game.player(p1).cards_in(HAND).count(), hand_before - 1 + 4);
+        Ok(())
+    }
+
+    #[test]
+    fn two_thought_reflections_apply_to_each_draw_of_divination() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([DIVINATION])
+                .battlefield([THOUGHT_REFLECTION, THOUGHT_REFLECTION])
+                .library([
+                    GRIZZLY_BEARS,
+                    LIGHTNING_BOLT,
+                    MURDER,
+                    FOREST,
+                    GRIZZLY_BEARS,
+                    LIGHTNING_BOLT,
+                    MURDER,
+                    FOREST,
+                ])
+                .mana_pool(mana![2, U]),
+            P2,
+        ]);
+        let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION)?;
+        let hand_before = game.player(p1).cards_in(HAND).count();
+
+        game.play([p1.cast(divination).pass_priority(), p2.pass_priority()])?;
+        while let Some(actions::Choice::Replacement(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        {
+            assert_eq!(choice.player, p1.id);
+            game.play([p1.choose_replacement(0)])?;
+        }
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+
+        assert_eq!(game.player(p1).cards_in(HAND).count(), hand_before - 1 + 8);
         Ok(())
     }
 

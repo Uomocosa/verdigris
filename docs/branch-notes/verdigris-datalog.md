@@ -1,5 +1,19 @@
 # verdigris-datalog
 
+## 2026-12-03 — B0 follow-up: per-card draw replacements (121.2a, 616.1g)
+
+### Agreed with the user
+- Orchestrator follow-up: the `# Notes` CR gap from the previous commit was a deviation and had to be fixed. Order required: number-referencing replacements on the instruction first (121.2a), then split, then per-card replacements on each individual draw (614.5, 616.1g).
+
+### Changed
+- `fix: per-card draw replacements apply to each draw of a multi-card instruction (121.2a)` (this commit) — the r614 pipeline offers a multi-card draw instruction only to replacements whose `when` reads `Draw::AMOUNT` or whose result uses `Amount::FromArg(Draw::AMOUNT)` (private helpers in the rule file; no new public name, no fixture change), then splits it and offers each one-card draw to the remaining replacements in the same frame. Divination with one Thought Reflection now draws 4, with two it draws 8; Test Painful Lessons still replaces the whole draw-2 instruction. Two new r614 tests; `r121_1_r121_2_draw.rs` `# Notes` updated. Gates: `just check-crate` (both crates), `just fmt`, full `just t` (1541 passed, 22 skipped; slowest 8.6 s) all green.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r614_1a_r614_5_r616_1_replacement_effects.rs`, `crates/rule-engine/__rules__/r121_1_r121_2_draw.rs`, `docs/branch-notes/verdigris-datalog.md`. Parser and vocabulary: no code changes.
+
+### Heads-up for other branches
+- Replacement detection is structural in the r614 rule file: a future replacement that refers to the number only through an unlisted `Condition`/`EventTemplate` shape would need a new arm in `condition_refers_to_amount` / `template_refers_to_amount`.
+
 ## 2026-12-03 — B0: individual card draws (121.2); Thought Reflection draws two
 
 ### Agreed with the user
