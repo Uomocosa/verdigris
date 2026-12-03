@@ -93,10 +93,9 @@ mod tests {
         let ability = card_text::if_a(creature())
             .would::<events::DealDamage>()
             .by(events::DealDamage::RECIPIENT)
-            .instead(vec![terms::EventTemplate::GainLife {
-                who: events::DealDamage::RECIPIENT.into(),
-                amount: terms::Amount::Fixed(1),
-            }]);
+            .instead(vec![
+                card_text::gain_life(1).affected_by(events::DealDamage::RECIPIENT),
+            ]);
         assert!(matches!(
             ability.modification,
             terms::Modification::Rule(terms::RuleChange {

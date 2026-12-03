@@ -1,8 +1,8 @@
-use bevy::prelude::{Query, RemovedComponents, ResMut};
+use bevy::prelude::{Entity, MessageWriter, Query, RemovedComponents, ResMut, With};
 
-use crate::GRAVEYARD;
-use crate::abilities;
+use crate::Did;
 use crate::cards;
+use crate::events;
 use crate::rules;
 use crate::stack;
 use crate::zones;
@@ -17,37 +17,52 @@ use crate::zones;
 /// object is put into that zone from the battlefield.
 ///
 /// 700.4. The term dies means “is put into a graveyard from the battlefield.”
+///
+/// # See also
+///
+/// 608.2h If an effect requires information from the game (such as the number of creatures on the
+/// battlefield), the answer is determined only once, when the effect is applied. If the effect
+/// requires information from a specific object, including the source of the ability itself, the
+/// effect uses the current information of that object if it’s in the public zone it was expected to
+/// be in; if it’s no longer in that zone, or if the effect has moved it from a public zone to a
+/// hidden zone, the effect uses the object’s last known information. See rule 113.7a. If an
+/// ability states that an object does something, it’s the object as it exists—or as it most
+/// recently existed—that does it, not the ability.
+///
+/// 400.7. An object that moves from one zone to another becomes a new object with no memory of,
+/// or relation to, its previous existence. This rule has the following exceptions.
 pub fn r603_6c_r700_4_leaves_the_battlefield(
     mut left: RemovedComponents<cards::OnBattlefield>,
+    mut did_leave: MessageWriter<Did<events::LeaveTheBattlefield>>,
     mut queue: ResMut<stack::TriggerQueue>,
-    cards: Query<(&cards::CardDefinition, &cards::Controller, &zones::LeftZone)>,
-    new_zones: Query<&zones::InZone>,
-    zones: zones::ZoneLookup,
+    new_objects: Query<&zones::LeftZone>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    for source in left.read() {
-        let Ok((definition, _, left_zone)) = cards.get(source) else {
-            continue;
-        };
-        let Ok(in_zone) = new_zones.get(**left_zone) else {
-            continue;
-        };
-        if !zones.contains(GRAVEYARD, **in_zone) {
-            continue;
-        }
-        for ability in definition.triggered_abilities() {
-            if !matches!(ability.event, abilities::TriggerEvent::Dies) {
-                continue;
-            }
-            queue.push_checked(source, ability.clone(), &answers);
-        }
+    let leaves: Vec<events::LeaveTheBattlefield> = left
+        .read()
+        .filter_map(|permanent| {
+            let new_object = new_objects.get(permanent).ok()?;
+            Some(events::LeaveTheBattlefield {
+                permanent,
+                new_object: **new_object,
+            })
+        })
+        .collect();
+    did_leave.write_batch(leaves.iter().copied().map(Did));
+    for leave in &leaves {
+        queue.push_provided(leave, sources.iter().chain([leave.permanent]), &answers);
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use crate::events;
     use crate::mana;
     use crate::pt;
+    use crate::rules;
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
@@ -66,9 +81,81 @@ mod tests {
             p1.pass_priority(),
         ])?;
         assert!(game.moved(crawler).to(GRAVEYARD).of(p1));
+        assert!(
+            game.did_rows::<events::Destroy>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*crawler).to_bits()))
+        );
         assert!(game.player(p1).cards_in(LIBRARY).has(LIGHTNING_BOLT));
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert!(game.player(p1).cards_in(HAND).has(LIGHTNING_BOLT));
+        Ok(())
+    }
+
+    #[test]
+    fn perilous_myr_deals_damage_to_the_chosen_target() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([PERILOUS_MYR]),
+                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
+            ]);
+        let [myr] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(PERILOUS_MYR)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p2.cast(murder).targeting(myr).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(myr).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority()])?;
+        assert_eq!(game.target_choice(), Some(pick(1).from([*p1, *p2])));
+        game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.life(p2), 18);
+        Ok(())
+    }
+
+    #[test]
+    fn goblin_arsonist_deals_damage_only_if_its_controller_chooses() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([GOBLIN_ARSONIST]),
+                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
+            ]);
+        let [arsonist] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOBLIN_ARSONIST)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p2.cast(murder).targeting(arsonist).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(arsonist).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority()])?;
+        assert_eq!(game.target_choice(), Some(pick(1).from([*p1, *p2])));
+        game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.life(p2), 20);
+        game.play([p1.accept()])?;
+        assert_eq!(game.life(p2), 19);
+        assert_eq!(game.stack().count(), 0);
+
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([GOBLIN_ARSONIST]),
+                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
+            ]);
+        let [arsonist] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOBLIN_ARSONIST)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p2.cast(murder).targeting(arsonist).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.play([p2.pass_priority()])?;
+        game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.life(p2), 20);
+        game.play([p1.decline()])?;
+        assert_eq!(game.life(p2), 20);
+        assert_eq!(game.stack().count(), 0);
+        assert!(game.priority_player().is_some());
         Ok(())
     }
 
@@ -107,6 +194,7 @@ mod tests {
             p2.cast(disfigure).targeting(stand).pass_priority(),
             p1.pass_priority(),
         ])?;
+        game.tick();
         assert_eq!(game.pt(stand), Some(pt!(1, 1)));
         game.play([
             p2.cast(bolt).targeting(stand).pass_priority(),
@@ -115,6 +203,16 @@ mod tests {
         assert!(game.moved(stand).to(GRAVEYARD).of(p1));
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert_eq!(game.player(p1).cards_in(HAND).count(), 0);
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert_eq!(
+                    answers.characteristics(*stand).power_toughness,
+                    Some(pt!(1, 1))
+                );
+            })
+            .unwrap();
         Ok(())
     }
 }

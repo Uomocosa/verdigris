@@ -6,13 +6,12 @@ pub fn defines<E: Event>(
     definition: &rules::Definition,
     event: &E,
 ) -> bool {
-    let holds = answers.eval(&definition.condition.bind(event), event, None);
-    holds
-        || answers.waived(
-            event,
-            rules::Target::Definition(definition.id),
-            definition.unwaivable,
-        )
+    let holder = match answers.resolve(E::HOLDER, event) {
+        Some(rules::ArgValue::Entity(found)) => Some(found),
+        Some(rules::ArgValue::Player(player)) => Some(*player),
+        _ => None,
+    };
+    answers.eval(definition, event, holder)
 }
 
 #[cfg(test)]
@@ -52,21 +51,9 @@ mod tests {
                     amount: 2,
                     ..one_from_plain
                 };
-                assert!(defines(
-                    &answers,
-                    &rules::Definition::lethal_damage(),
-                    &one_from_rats
-                ));
-                assert!(!defines(
-                    &answers,
-                    &rules::Definition::lethal_damage(),
-                    &one_from_plain
-                ));
-                assert!(defines(
-                    &answers,
-                    &rules::Definition::lethal_damage(),
-                    &two_from_plain
-                ));
+                assert!(defines(&answers, &rules::LETHAL_DAMAGE, &one_from_rats));
+                assert!(!defines(&answers, &rules::LETHAL_DAMAGE, &one_from_plain));
+                assert!(defines(&answers, &rules::LETHAL_DAMAGE, &two_from_plain));
             })
             .unwrap();
         Ok(())

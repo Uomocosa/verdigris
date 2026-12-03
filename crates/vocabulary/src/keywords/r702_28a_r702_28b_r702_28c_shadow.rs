@@ -1,7 +1,4 @@
-use crate::THIS;
-use crate::card_text;
-use crate::logic;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.28a
 ///
@@ -16,11 +13,11 @@ use crate::terms;
 ///
 /// Multiple instances of shadow on the same creature are redundant.
 #[must_use]
-pub fn r702_28a_r702_28b_r702_28c_shadow() -> logic::Keyword {
+pub fn shadow() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: terms::KeywordId = terms::KeywordId("702.28/shadow");
+const ID: terms::KeywordId = terms::KeywordId("702.28/shadow");
 pub const CANT_BE_BLOCKED_WITHOUT_SHADOW: logic::RestrictionId =
     logic::RestrictionId::rule("702.28b/blockers");
 pub const CANT_BLOCK_WITHOUT_SHADOW: logic::RestrictionId =
@@ -28,9 +25,9 @@ pub const CANT_BLOCK_WITHOUT_SHADOW: logic::RestrictionId =
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        THIS.cant_be(card_text::blocked())
-            .by(card_text::creatures().without(ID))
+        THIS.cant_be(blocked())
+            .by(creature() & !with(shadow()))
             .per(CANT_BE_BLOCKED_WITHOUT_SHADOW),
-        THIS.cant(card_text::block()).creatures().without(ID).per(CANT_BLOCK_WITHOUT_SHADOW),
+        THIS.cant(block()).by(creature() & !with(shadow())).per(CANT_BLOCK_WITHOUT_SHADOW),
     ]
 }

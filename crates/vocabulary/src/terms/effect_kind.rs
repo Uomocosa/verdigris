@@ -5,7 +5,7 @@ use crate::terms;
 /// The kind of thing a card's effect does.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum EffectKind {
-    Damage(u32),
+    Damage(terms::Amount),
     Destroy,
     Regenerate,
     Exile,
@@ -14,13 +14,20 @@ pub enum EffectKind {
         count: u32,
         definition: TokenDefinition,
     },
-    Draw(u32),
-    Mill(u32),
-    LoseLife(u32),
-    Poison(terms::CounterAmount),
-    GainLife(u32),
+    Draw(terms::Amount),
+    Mill(terms::Amount),
+    LoseLife(terms::Amount),
+    /// 122.1. A counter is a marker placed on an object or player that modifies its characteristics
+    /// and/or interacts with a rule, ability, or effect. Counters are not objects and have no
+    /// characteristics. Notably, a counter is not a token, and a token is not a counter. Counters
+    /// with the same name or description are interchangeable.
+    PutCounters {
+        kind: terms::CounterId,
+        amount: terms::Amount,
+    },
+    GainLife(terms::Amount),
     SetLifeTotal(u32),
-    Discard(u32),
+    Discard(terms::Amount),
     Sacrifice(u32),
     ModifyPowerToughness {
         power: i32,
@@ -32,6 +39,18 @@ pub enum EffectKind {
     AdditionalPhase(logic::Phase),
     ExtraTurn,
     WinTheGame,
+    /// 104.3a A player can concede the game at any time. A player who concedes leaves the game
+    /// immediately. That player loses the game.
+    LoseTheGame,
+    /// 701.19a If the effect of a resolving spell or ability regenerates a permanent, it creates a
+    /// replacement effect that protects the permanent the next time it would be destroyed this
+    /// turn. In this case, “Regenerate [permanent]” means “The next time [permanent] would be
+    /// destroyed this turn, instead remove all damage marked on it and its controller taps it. If
+    /// it’s an attacking or blocking creature, remove it from combat.”
+    RegenerationApplied,
+    /// 103.6a If a card allows a player to begin the game with that card on the battlefield, the
+    /// player taking this action puts that card onto the battlefield.
+    BeginTheGameOnTheBattlefield,
     DestroyAll(logic::Filter),
     Conditional {
         when: logic::Condition,

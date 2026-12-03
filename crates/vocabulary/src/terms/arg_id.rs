@@ -24,11 +24,6 @@ impl ArgId {
     }
 
     #[must_use]
-    pub fn exile(self) -> terms::EventTemplate {
-        terms::EventTemplate::Exile { what: self.into() }
-    }
-
-    #[must_use]
     pub fn is<C: Component>(self) -> logic::Condition {
         card_text::has::<C>().of(self)
     }
@@ -76,5 +71,13 @@ impl ArgId {
 #[atomic_delegates]
 impl ArgId {
     #[must_use]
-    pub fn lose_life(self, amount: impl Into<terms::Amount>) -> terms::EventTemplate {}
+    pub fn exile(self) -> logic::Effect {}
+}
+
+#[rustfmt::skip]
+impl ArgId {
+    #[must_use]
+    pub fn lose_life(self, amount: impl Into<terms::Amount>) -> logic::Effect {
+        card_text::lose_life(amount).affected_by(self)
+    }
 }

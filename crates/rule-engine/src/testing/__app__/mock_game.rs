@@ -10,6 +10,7 @@ use crate::actions;
 use crate::cards;
 use crate::damage;
 use crate::events;
+use crate::history;
 use crate::players;
 use crate::rules;
 use crate::testing;
@@ -143,6 +144,9 @@ impl MockGame {
     }
 
     #[must_use]
+    pub fn did_rows<E: vocabulary::logic::event::Event>(&self) -> Vec<history::HappenedRow> {}
+
+    #[must_use]
     pub fn stack(&self) -> testing::CardsInZone {}
 
     #[must_use]
@@ -189,6 +193,15 @@ impl MockGame {
 
 #[atomic_delegates]
 impl MockGame {
+    pub(crate) fn act_checked(
+        &mut self,
+        index: usize,
+        step: &testing::PlayStep,
+        player: bevy::prelude::Entity,
+        action: actions::Action,
+    ) -> Result<(), testing::PlayError> {
+    }
+
     pub(crate) fn cards_in_zone(
         &self,
         player: players::PlayerId,
@@ -244,7 +257,8 @@ impl MockGame {
                     answers.validate_blockers(&turn, holder, &assignments).is_ok()
                 })
                 .is_ok_and(|outcome| outcome),
-            actions::Action::ActivateManaAbility { .. }
+            actions::Action::ActivateAbility { .. }
+            | actions::Action::ActivateManaAbility { .. }
             | actions::Action::PassPriority
             | actions::Action::Concede
             | actions::Action::Choose(_)

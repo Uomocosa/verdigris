@@ -71,6 +71,12 @@ impl TestPlayer {
     pub fn choose_replacement(self, index: usize) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).choose_replacement(index) }
 
     #[must_use]
+    pub fn accept(self) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).accept() }
+
+    #[must_use]
+    pub fn decline(self) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).decline() }
+
+    #[must_use]
     pub fn arrange_graveyard<const N: usize>(self, cards: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).arrange_graveyard(cards) }
 
     #[must_use]
@@ -131,6 +137,20 @@ mod tests {
                 entity,
                 actions::Action::ChooseReplacement(0)
             )]
+        );
+        assert_eq!(
+            player.accept().steps,
+            vec![testing::PlayStep::AnswerMay {
+                player: entity,
+                is_accepted: true
+            }]
+        );
+        assert_eq!(
+            player.decline().steps,
+            vec![testing::PlayStep::AnswerMay {
+                player: entity,
+                is_accepted: false
+            }]
         );
     }
 }

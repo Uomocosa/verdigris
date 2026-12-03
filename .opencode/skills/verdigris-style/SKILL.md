@@ -12,8 +12,10 @@ description: Use before writing, editing or reviewing any Rust code or test in v
    **in full** — actually open the files, do not rely on the skill summary. Before card
    definitions or domain items, also read this skill's own `references/RATIONALE.md` and
    `references/SMELLS.md` (verdigris-specific; they extend the fleet ones).
-3. Read `AGENTS.md` "Verdigris rules" 1–10.
+3. Read `AGENTS.md` "Verdigris rules" 1–12.
 4. For rule systems, game actions, card effects and rule-changing cards: `verdigris-rules-style`.
+5. For any new card, effect, keyword, trigger or static: `verdigris-vocabulary` (which building
+   blocks to mix, and when a new event / definition / filter is allowed).
 
 This file only adds what is specific to verdigris. When it conflicts with the linter, the
 linter wins; when it conflicts with an AGENTS rule, stop and ask.
@@ -231,15 +233,104 @@ its own commit, red first. Commit only on the full suite
 
 ## 7. Card fixtures read like oracle text
 
-Card fixtures use the testing prelude and bare DSL names; filters, effects and
+Card fixtures, keyword files and definition files use the prelude and bare DSL names (`whenever`, `draw`, `creature()`, never `card_text::whenever`); filters, effects and
 conditions combine with `&` / `|` / `!`, never with methods (RATIONALE §6, SMELLS).
 Checklist before committing a fixture:
 
 - Pronouns: oracle "you" → `YOU`, "that player"/"it" → the event role (§7).
-- Replacements read `if … would … instead`, bare template unless `may(..)` (§8).
+- Replacements read `if … would … instead`, bare effect unless `may(..)` (§8).
 - `card()` for any-zone cards, never tokens; `owned_by` off the battlefield (§9).
 - No `RestrictionId` in a fixture; rule IDs via `RestrictionId::rule` (§10).
 - Every line matches the printed oracle text; no extra abilities (§11).
+
+## 8. Filter everywhere — generalize as much as possible (IMPORTANT)
+
+Every place that says *what kind of object or player* takes a `logic::Filter` composed with
+`&` / `|` / `!`. Never add a builder method, struct or enum variant that names one quality
+(`.artifact()`, `.or_colored(..)`, `CreatureFilter { keywords }`, `AttacksAlone`). Counting,
+controlling, casting and restricting all take a Filter too. A CR-defined term ("attacks alone")
+is a definition, not a builder (§10).
+
+```rust
+// Good
+THIS.cant_be(blocked()).except_by(creature() & (artifact() | black())).per(BLOCKERS)
+THIS.cant_be(blocked()).except_by(creature() & (has(flying()) | has(reach()))).per(BLOCKERS)
+DEFENDING_PLAYER.controls(land() & subtype(SWAMP))
+count(attacking() & creature()).is(exactly(1))        // "exactly one attacking creature"
+YOU.cast(spell() & !creature())
+green() & red()   /   green() | red()                 // both colors / either color
+
+// Bad
+creatures().artifact().or_colored(Color::Black)
+creatures().with(flying::ID).or_with(reach::ID)
+a_creature_you_control().attacks_alone()             // a definition: .provided(ATTACKS_ALONE), §10
+spells().noncreature()
+```
+
+**Why:** one small grammar reads like the Oracle text, and every new quality (a colour, a type,
+a keyword, a count) works in every slot at once instead of growing one builder per slot.
+
+**How to apply:** before adding a builder, check whether a Filter (plus `count`, `controls`,
+`has`) already says it. If a slot only takes a special struct, grow the slot to take a Filter.
+A relational quality ("shares a color with X") is still one general Filter taking the other
+object. Missing translation to Datalog is a reason to add the translation, not a special case.
+
+## 9. Keywords: the fn is the keyword's name, the CR number is in the file name
+
+`keywords/r702_31b_horsemanship.rs` exports `pub fn horsemanship() -> logic::Keyword`; the
+doc comment quotes the CR rule(s) in the file name. Its `ID` is private. Everywhere else refers to
+the keyword by calling it: `has(horsemanship())`, `.keyword(flying())`, never
+`horsemanship::ID` and never a `r702_*` fn name. `keywords/mod.rs` re-exports the fn
+(`pub use r702_31b_horsemanship::horsemanship;`); no wrapper fns in `card_text`.
+
+**Why:** one name per keyword, reads like the card, and the compiler (private `ID`) stops
+callers reaching for internals.
+
+## 10. Definitions are logic units
+
+A CR-defined term ("attacks", "attacks alone", "lethal damage") is a `logic::Definition` const in its
+own file, `crates/vocabulary/src/definitions/<name>.rs`, used bare (`ATTACKS_ALONE`, never
+`definitions::ATTACKS_ALONE` or `terms::…`). The file quotes the CR sentence and holds the term's
+default meaning in a private `default()`, built from other definitions and conditions. List the
+const in `DEFINITIONS` (`constants.rs`) so the rule registry knows it.
+
+```rust
+// src/definitions/attacks_alone.rs
+/// 506.5. A creature attacks alone if it’s the only creature declared as an attacker during the
+/// declare attackers step.
+pub const ATTACKS_ALONE: logic::Definition = logic::Definition::new(ID, default);
+
+const ID: terms::DefinitionId = terms::DefinitionId("506.5/attacks-alone");
+
+fn default() -> logic::Definition {
+    ATTACKS & card_text::count(card_text::attacking() & card_text::creature()).is(card_text::exactly(1))
+}
+```
+
+- Triggers are subject-first: `subject.provided(definition)`. The definition says which event the
+  trigger waits for (`ATTACKS` → `Attack`), so no `.attacks()` is ever written. Every trigger
+  rule calls `TriggerQueue::push_provided` for its event (`verdigris-vocabulary` §7).
+- Definitions combine like Filters, with `&` / `|` / `!`, and mix with conditions.
+- A card widens a definition with `counts_as`, filtered exactly as its Oracle text says. The widening
+  holds only on the definition's own events (attacks alone during an attack, never during a block).
+
+```rust
+// Good
+whenever(THIS.provided(ATTACKS_ALONE), THIS.get(pt!(+2, +0)))                        // Rogue Kavu
+whenever((creature() & controlled_by(YOU)).provided(ATTACKS_ALONE), effect)          // exalted
+whenever(THIS.provided((ATTACKS_ALONE & OTHER_DEFINITION) | DEFINITION_2), effect)
+all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACKS_ALONE) // "... are considered to attack alone"
+
+// Bad
+THIS.attacks().provided(ATTACKS_ALONE)                       // .attacks() repeats what ATTACKS_ALONE says
+creature().attacks_alone()                                   // a builder per defined term
+whenever(creature().provided(ATTACKS & count(attacking() & creature()).is(exactly(1))), ..) // the default inlined
+terms::ATTACKS_ALONE                                         // a domain prefix
+all(creature() & controlled_by(YOU)).counts_as(ATTACKS_ALONE) // Oracle says "attacking creatures"
+```
+
+**Why:** one name per CR term, defined once next to its CR quote; a card that changes what the term
+means (`counts_as`) reaches every card that uses it, with no engine code.
 
 ## Adding rules here
 

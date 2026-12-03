@@ -77,7 +77,7 @@ pub enum Change {
     // quantity
     Set(u32), Increase(u32), Decrease(u32), NoMaximum,
     // replacement (614): one named result becomes other events
-    Instead { holder: rules::ArgRef, when: rules::Condition, then: rules::Then }, // Then::{Events(Vec<EventTemplate>), May(EventTemplate)}
+    Instead { holder: rules::ArgRef, when: rules::Condition, then: rules::Then }, // Then::Effects(Vec<logic::Effect>)
     // hook: an additional result alongside the default (lifelink)
     Hook { holder: rules::ArgRef, when: rules::Condition, then: rules::Then },
 }
@@ -86,11 +86,15 @@ pub struct RuleChange { pub target: Target, pub change: Change }
 
 // statements: one verbatim CR sentence; ids cite the rule ("509.1a/untapped", "702.9b/blockers")
 pub type Restriction = rules::Statement<rules::RestrictionId>;
-pub type Definition = rules::Statement<rules::DefinitionId>;
+
+// definitions: one const per file in crates/vocabulary/src/definitions/, default meaning in its default()
+pub const LETHAL_DAMAGE: logic::Definition = logic::Definition::new(ID, default); // ID = DefinitionId("glossary/lethal-damage")
 ```
 
-- `EventTemplate` describes a replacement event in data; `Amount::{Fixed(u32), FromArg(ArgId)}`
-  lets it copy a parameter of the replaced event ("that much life", "that many cards").
+- `Then::Effects(Vec<logic::Effect>)` is the only result shape. `EffectPerformer` is the one
+  executor: it resolves `Subject` / `ArgRef` / `Amount` against the context and writes `Attempt<E>`
+  for every effect kind. `Amount::{Fixed(u32), FromArg(ArgId)}` lets an effect copy a parameter of
+  the replaced event ("that much life", "that many cards"). `EventTemplate` is gone.
 - Conditions may read event parameters through `ArgId` (e.g. `DealDamage::AMOUNT.is(rules::Value(1).or_more())`).
 - A list argument (`ArgValue::Entities`, e.g. `DeclareAttackers::ATTACKERS`) is a holder and a subject element by
   element: a change held by one element is looked up on that element, and `.of(LIST)` / `points_to` / `in_zone` /
@@ -133,23 +137,25 @@ and announces the event only on a yes. Never an implicit default, never a questi
 
 ```rust
 // "If you would draw a card, you may mill a card instead." The rule that announces Draw is untouched.
-Change::Instead { holder: events::Draw::PLAYER.into(), when: rules::Condition::True, then: may(EventTemplate::Mill { .. }) }
+Change::Instead { holder: events::Draw::PLAYER.into(), when: rules::Condition::True, then: may(mill(1)) }
 // the same without a choice: "If you would draw a card, mill a card instead."
-Change::Instead { holder: events::Draw::PLAYER.into(), when: rules::Condition::True, then: Then::Events(vec![EventTemplate::Mill { .. }]) }
+Change::Instead { holder: events::Draw::PLAYER.into(), when: rules::Condition::True, then: Then::Effects(vec![mill(1)]) }
 ```
 
 ```
 Attempt<Draw> -> pipeline finds the change on the event's entities
-   Then::Events(vec![..])  -> announces Attempt<Mill>
-   then: may(..)   -> May<Draw> (asks the event's player); yes -> Attempt<Mill>, no -> Resolve<Draw>
-   no change       -> Resolve<Draw> (nothing reads it if the default is nothing)
+   Then::Effects(vec![..]) -> EffectPerformer writes Attempt<Mill> (with cause + 614.5 applied set)
+   may(..)          -> May<Draw> (chooser defaults to HOOKED_PLAYER); yes -> Attempt<Mill>, no -> Resolve<Draw>
+   no change        -> Resolve<Draw> (nothing reads it if the default is nothing)
 ```
 
 The pipeline does the asking. A rule that reads `Resolve<E>` to build an ask is wrong: `may` already
 asked, and the chosen event reaches the rule that owns it as its own `Resolve`.
 
-Several optional changes of one player may be grouped into one ask. `then` may name any event: a new
-template is one variant plus its `instantiate`, and the event's own rule performs it.
+Several optional changes of one player may be grouped into one ask. `then` may name any effect:
+choose the matching `card_text` effect builder; every effect kind is an event performed by
+`EffectPerformer`, so no new executor is needed. A bare effect in `Then` is mandatory; only
+`card_text::may(..)` / `YOU.may(..)` set `Effect.may` and open the shared ask.
 
 **"You don't ..." / "players don't ..."** (Upwelling: "Players don't lose unspent mana as steps and
 phases end.") is `Change::Skip { when: rules::Condition::True }` on the event: `statics::all(PLAYER).dont_lose_unspent_mana()`. If the rule
@@ -163,7 +169,7 @@ reads only the named arguments; there is no positional `subject` / `other` / `pl
 **Text that points at cards** ("some cards / effects allow a player to ...") is a **hook**, not an
 event: the rule announces a `HookEvent` for each object into `HookQueue<E>`, and the card writes a
 change to that hook, for its own object — e.g.
-`abilities::opening_hand_action(may(EventTemplate::BeginTheGameOnTheBattlefield))`. Nothing is asked
+`abilities::opening_hand_action(may(card_text::begin_the_game_on_the_battlefield()))`. Nothing is asked
 for an object without a change. An `Instead` aimed at a hook is a silent no-op (§2): `Rules::hooks`
 reads only `Change::Hook`. At most one `may` hook per card and event (guard test in `rule_registry.rs`).
 A hook names its player explicitly (`Hooked<E> { hook, player }`, `src/rules/hooked.rs`). "At the
@@ -323,30 +329,31 @@ the winner's `Then` instead of its default (`__rules__/r120_3a_damage_to_a_playe
 rules::Change::Instead {
     holder: events::DealDamage::SOURCE.into(),
     when: rules::Condition::True,
-    then: rules::Then::Events(vec![rules::EventTemplate::PutCounters {
-        who: events::DealDamage::RECIPIENT.into(),
-        kind: counters::POISON,
-        amount: rules::Amount::FromArg(events::DealDamage::AMOUNT),
-    }]),
+    then: rules::Then::Effects(vec![
+        card_text::put_counters(counters::POISON, events::DealDamage::AMOUNT)
+            .object_from(events::DealDamage::RECIPIENT),
+    ]),
 }
 // lifelink (702.15b) adds "that much life" alongside the damage
 rules::Change::Hook {
     holder: events::DealDamage::SOURCE.into(),
     when: rules::Condition::True,
-    then: rules::Then::Events(vec![rules::EventTemplate::GainLife {
-        who: events::DealDamage::SOURCE.controller(),
-        amount: rules::Amount::FromArg(events::DealDamage::AMOUNT),
-    }]),
+    then: rules::Then::Effects(vec![
+        card_text::gain_life(events::DealDamage::AMOUNT)
+            .affected_by(events::DealDamage::SOURCE.controller()),
+    ]),
 }
 ```
 
-**A definition is widened with `Allow`.** `DefinitionId` names a defined term (`LETHAL_DAMAGE`,
-`src/rules/definition_id.rs`); a rule asks `Rules::defines` and the keyword widens it. Deathtouch
-(`__keywords__/r702_2c_deathtouch.rs`): any nonzero amount counts as lethal:
+**A definition is widened with `Allow`.** A defined term is a `logic::Definition` const in its own
+file (`crates/vocabulary/src/definitions/lethal_damage.rs`, default meaning in its `default()`;
+`verdigris-style` §10); a rule asks `Rules::defines(&LETHAL_DAMAGE, &event)` (the event's holder is the
+subject) and the keyword widens it with `THIS.counts_as(LETHAL_DAMAGE).when(..)`. Deathtouch
+(`keywords/r702_2c_deathtouch.rs`): any nonzero amount counts as lethal. It builds:
 
 ```rust
 rules::RuleChange {
-    target: rules::Target::Definition(rules::LETHAL_DAMAGE),
+    target: rules::Target::Definition(rules::DefinitionId("glossary/lethal-damage")),
     change: rules::Change::Allow {
         holder: events::AssignCombatDamage::SOURCE.into(),
         when: events::AssignCombatDamage::AMOUNT.is(rules::greater_than(0)),

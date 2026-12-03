@@ -11,6 +11,72 @@ pub fn creature() -> logic::Filter {
     logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Creature)
 }
 
+/// The objects that have this keyword (CR 702.1).
+#[must_use]
+pub fn with(keyword: impl Into<terms::KeywordId>) -> logic::Filter {
+    logic::Filter::has_keyword(keyword.into())
+}
+
+#[must_use]
+pub const fn card_type(card: terms::CardType) -> logic::Filter {
+    logic::Filter::card_type(card)
+}
+
+#[must_use]
+pub const fn subtype(subtype: terms::SubtypeId) -> logic::Filter {
+    logic::Filter::subtype(subtype)
+}
+
+#[must_use]
+pub const fn supertype(supertype: terms::Supertype) -> logic::Filter {
+    logic::Filter::supertype(supertype)
+}
+
+#[must_use]
+pub const fn color(color: terms::Color) -> logic::Filter {
+    logic::Filter::color(color)
+}
+
+#[must_use]
+pub const fn white() -> logic::Filter {
+    color(terms::Color::White)
+}
+
+#[must_use]
+pub const fn blue() -> logic::Filter {
+    color(terms::Color::Blue)
+}
+
+#[must_use]
+pub const fn red() -> logic::Filter {
+    color(terms::Color::Red)
+}
+
+#[must_use]
+pub const fn green() -> logic::Filter {
+    color(terms::Color::Green)
+}
+
+#[must_use]
+pub fn land() -> logic::Filter {
+    logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Land)
+}
+
+#[must_use]
+pub const fn artifact() -> logic::Filter {
+    logic::Filter::card_type(terms::CardType::Artifact)
+}
+
+#[must_use]
+pub const fn black() -> logic::Filter {
+    logic::Filter::color(terms::Color::Black)
+}
+
+#[must_use]
+pub fn sharing_a_color_with(who: impl Into<terms::ArgRef>) -> logic::Filter {
+    logic::Filter::sharing_a_color_with(who)
+}
+
 #[must_use]
 pub fn enchantment() -> logic::Filter {
     logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Enchantment)

@@ -7,9 +7,9 @@ pub use crate::counters::POISON;
 pub use crate::effects::{
     Filter, Modification, additional_phase, another_creature, any_target, attacking,
     blocking_or_blocked_by, card, controlled_by, counter, creates, creature, creature_spell,
-    destroy, destroy_all, double_power, draw, enchantment, enchantment_spell, exile, gain, get,
-    instant_spell, lose_life, nonblack_creature, noncreature_spell, owned_by, player, regenerate,
-    set_life_total, spell, target, token, win_the_game,
+    destroy, destroy_all, discard, double_power, draw, enchantment, enchantment_spell, exile, gain,
+    gain_life, get, instant_spell, lose_life, nonblack_creature, noncreature_spell, owned_by,
+    player, regenerate, set_life_total, spell, target, token, win_the_game,
 };
 pub use crate::events::{
     Attack, Counter, Create, DealDamage, DeclareAttackers, DeclareBlocker, DeclareBlockers,
@@ -21,9 +21,8 @@ pub use crate::keywords::{
     indestructible, infect, lifelink, reach, shadow, shroud, trample, vigilance, wither,
 };
 pub use crate::rules::{
-    Amount, COMBAT_DAMAGE, Change, Condition, EventTemplate, Hooked, RestrictionId, RuleChange,
-    Target, Then, Value, a, active_player, always, an, count, damage, each, has_keyword, life, may,
-    never, power, step_is,
+    Amount, Change, Condition, Hooked, RestrictionId, RuleChange, Target, Then, Value, a,
+    active_player, always, an, count, damage, each, has_keyword, life, may, never, power, step_is,
 };
 pub use crate::statics::{
     all, each_opponent, enchanted, enters_with, if_a, if_a_player, if_an_opponent, if_you, this,
@@ -34,3 +33,6 @@ pub use crate::{
     GRAVEYARD, MAIN_2, OPPONENT, PLAYER, PLUS_ONE_PLUS_ONE, THIS, UNTAP, UPKEEP, YOU, card, cost,
     pt,
 };
+pub use vocabulary::card_text::with;
+pub use vocabulary::definitions::*;
+pub use vocabulary::terms::arg_ref::{BLOCKED_CREATURE, DEFENDING_PLAYER, THAT_CREATURE};

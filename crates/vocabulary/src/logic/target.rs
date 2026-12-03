@@ -4,7 +4,7 @@ use crate::logic;
 use crate::terms;
 
 /// The objects an effect applies to and how many to choose.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Target {
     pub count: u32,
     pub filter: logic::Filter,
@@ -78,21 +78,33 @@ mod tests {
     fn test_usage() {
         let target = card_text::target(1, PLAYER);
         let effect = target.clone().discard(2);
-        assert_eq!(effect.kind, terms::EffectKind::Discard(2));
+        assert_eq!(
+            effect.kind,
+            terms::EffectKind::Discard(terms::Amount::Fixed(2))
+        );
         assert_eq!(effect.target, Some(target));
         let sacrificed = card_text::target(1, PLAYER).sacrifice(1);
         assert_eq!(sacrificed.kind, terms::EffectKind::Sacrifice(1));
         assert_eq!(sacrificed.target, Some(card_text::target(1, PLAYER)));
         assert_eq!(effect.affected, None);
         let drawn = card_text::target(1, PLAYER).draw(3);
-        assert_eq!(drawn.kind, terms::EffectKind::Draw(3));
+        assert_eq!(drawn.kind, terms::EffectKind::Draw(terms::Amount::Fixed(3)));
         assert_eq!(drawn.target, Some(card_text::target(1, PLAYER)));
         let gained = card_text::target(1, PLAYER).gain_life(1);
-        assert_eq!(gained.kind, terms::EffectKind::GainLife(1));
+        assert_eq!(
+            gained.kind,
+            terms::EffectKind::GainLife(terms::Amount::Fixed(1))
+        );
         let lost = card_text::target(1, PLAYER).lose_life(3);
-        assert_eq!(lost.kind, terms::EffectKind::LoseLife(3));
+        assert_eq!(
+            lost.kind,
+            terms::EffectKind::LoseLife(terms::Amount::Fixed(3))
+        );
         let milled = card_text::target(1, PLAYER).mill(5);
-        assert_eq!(milled.kind, terms::EffectKind::Mill(5));
+        assert_eq!(
+            milled.kind,
+            terms::EffectKind::Mill(terms::Amount::Fixed(5))
+        );
         let won = card_text::target(1, PLAYER).win_the_game();
         assert_eq!(won.kind, terms::EffectKind::WinTheGame);
         let extra = card_text::target(1, PLAYER).takes_an_extra_turn();
@@ -110,7 +122,13 @@ mod tests {
             }
         );
         let grown = card_text::target(1, creature()).get(3 * POISON);
-        assert_eq!(grown.kind, terms::EffectKind::Poison(3 * POISON));
+        assert_eq!(
+            grown.kind,
+            terms::EffectKind::PutCounters {
+                kind: POISON,
+                amount: terms::Amount::Fixed(3),
+            }
+        );
         let granted = card_text::target(1, creature()).gain(logic::Keyword::from_plain(
             terms::KeywordId("test/hexproof"),
             |_| Vec::new(),
@@ -137,6 +155,9 @@ mod tests {
         let chained = card_text::draw(3) & card_text::lose_life(3);
         let done = card_text::target(1, PLAYER).do_(chained);
         assert_eq!(done.target, Some(card_text::target(1, PLAYER)));
-        assert_eq!(done.follow_ups[0], Some(terms::EffectKind::LoseLife(3)));
+        assert_eq!(
+            done.follow_ups[0],
+            Some(terms::EffectKind::LoseLife(terms::Amount::Fixed(3)))
+        );
     }
 }

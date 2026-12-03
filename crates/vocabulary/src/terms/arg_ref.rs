@@ -1,4 +1,6 @@
+use crate::card_text;
 use crate::events;
+use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
@@ -9,10 +11,34 @@ pub enum ArgRef {
     ControllerOf(terms::ArgId),
     OwnerOf(terms::ArgId),
     SourceOf(terms::ArgId),
+    DefendingPlayerOf(terms::ArgId),
+    TriggeringObjectOf(terms::ArgId),
 }
 
 /// The controller of the spell or ability being written.
 pub const YOU: terms::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controller();
+
+/// The player taking a hook action (`Hooked::<E>::PLAYER`). Resolves against any event's arguments
+/// because a hook's player argument is named `player` (103.6, 603.5).
+pub const HOOKED_PLAYER: terms::ArgRef = terms::ArgRef::Arg(terms::ArgId("player"));
+
+/// The object the trigger event of the ability being written was about ("that creature").
+pub const THAT_CREATURE: terms::ArgRef =
+    terms::ArgRef::TriggeringObjectOf(events::AbilityContext::SPELL_OR_ABILITY);
+
+/// The attacking creature a blocker blocks, in a “blocks a creature” trigger (509.3b).
+pub const BLOCKED_CREATURE: terms::ArgRef = terms::ArgRef::Arg(events::DeclareBlocker::ATTACKER);
+
+/// The defending player of the source of the spell or ability being written.
+///
+/// # See also
+///
+/// 506.2. During the combat phase, the active player is the attacking player; creatures that player
+/// controls may attack. During the combat phase of a two-player game, the nonactive player is the
+/// defending player; that player, planeswalkers they control, and battles they protect may be
+/// attacked.
+pub const DEFENDING_PLAYER: terms::ArgRef =
+    terms::ArgRef::DefendingPlayerOf(events::AbilityContext::SPELL_OR_ABILITY);
 
 #[rustfmt::skip]
 impl From<terms::ArgId> for ArgRef {
@@ -26,7 +52,20 @@ impl From<terms::This> for ArgRef {
 
 #[atomic_delegates]
 impl ArgRef {
+    /// This object gets the change (as `THIS.get(..)`, for an object named by a reference).
+    #[must_use]
+    pub fn get(self, got: impl logic::Gets) -> logic::Effect {}
+
+    /// This player controls at least one permanent matching the filter (CR 108.4).
+    #[must_use]
+    pub fn controls(self, filter: logic::Filter) -> logic::Condition {}
+}
+
+#[rustfmt::skip]
+impl ArgRef {
     /// Gain the given amount of life.
     #[must_use]
-    pub fn gains_life(self, amount: impl Into<terms::Amount>) -> terms::EventTemplate {}
+    pub fn gains_life(self, amount: impl Into<terms::Amount>) -> logic::Effect {
+        card_text::gain_life(amount).affected_by(self)
+    }
 }

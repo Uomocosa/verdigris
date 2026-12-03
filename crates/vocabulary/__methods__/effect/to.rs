@@ -22,14 +22,19 @@ mod tests {
     #[test]
     fn test_usage() {
         let untargeted = logic::Effect {
-            kind: terms::EffectKind::Damage(3),
+            kind: terms::EffectKind::Damage(terms::Amount::Fixed(3)),
             follow_ups: [None, None, None, None],
             target: None,
             affected: None,
             duration: terms::Duration::UntilEndOfTurn,
+            may: None,
+            object: None,
         };
         let effect = to(untargeted, card_text::target(1, any_target()));
-        assert_eq!(effect.kind, terms::EffectKind::Damage(3));
+        assert_eq!(
+            effect.kind,
+            terms::EffectKind::Damage(terms::Amount::Fixed(3))
+        );
         assert_eq!(effect.target, Some(card_text::target(1, any_target())));
     }
 

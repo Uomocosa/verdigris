@@ -1,3 +1,7 @@
+use std::ops::BitAnd;
+
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::terms;
 
 /// 118.1.
@@ -72,6 +76,13 @@ impl Cost {
     }
 }
 
+#[atomic_delegates]
+impl BitAnd<terms::PermanentActivation> for Cost {
+    type Output = terms::ActivationCost;
+
+    fn bitand(self, permanent: terms::PermanentActivation) -> Self::Output {}
+}
+
 #[cfg(test)]
 mod tests {
     use crate::logic;
@@ -91,5 +102,12 @@ mod tests {
         let phyrexian = logic::Cost::default().with_phyrexian(terms::Color::Red);
         assert_eq!(phyrexian.red, 1);
         assert_eq!(phyrexian.phyrexian, Some(terms::Color::Red));
+        let activation = cost![2, R] & terms::PermanentActivation::Untap;
+        assert_eq!(activation.mana, cost![2, R]);
+        assert_eq!(
+            activation.permanent,
+            Some(terms::PermanentActivation::Untap)
+        );
+        assert_eq!(terms::ActivationCost::from(cost![1]).permanent, None);
     }
 }

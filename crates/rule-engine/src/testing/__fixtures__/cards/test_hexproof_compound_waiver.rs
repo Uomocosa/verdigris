@@ -17,7 +17,7 @@ pub const TEST_HEXPROOF_COMPOUND_WAIVER: testing::Card = testing::Card {
             keywords::flying(),
             statics::this().allow(
                 keywords::hexproof::CANT_BE_TARGETED,
-                rules::has_keyword(keywords::flying::ID).of(events::BecomeTarget::TARGET)
+                rules::has_keyword(keywords::flying().id).of(events::BecomeTarget::TARGET)
                     & rules::Condition::True.of(events::BecomeTarget::TARGET.controller()),
                 events::BecomeTarget::TARGET,
             ),

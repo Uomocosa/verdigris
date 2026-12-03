@@ -11,6 +11,7 @@ pub fn triggered(
 
 #[cfg(test)]
 mod tests {
+    use crate::ENTERS;
     use crate::card_text::cards;
     use crate::logic;
     use crate::terms;
@@ -35,7 +36,7 @@ mod tests {
             },
         );
         let ability = terms::TriggeredAbility {
-            event: another_creature().enters(),
+            event: another_creature().provided(ENTERS),
             intervening_if: None,
             effect: YOU.gain_life(1),
         };

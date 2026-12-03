@@ -1,0 +1,121 @@
+use crate::events;
+use crate::players;
+use crate::rules;
+use vocabulary::logic::event::Event;
+use vocabulary::terms;
+
+pub fn perform_life_effects<E: Event>(
+    _performer: &rules::EffectPerformer,
+    kind: &terms::EffectKind,
+    context: &rules::EffectContext<'_, E>,
+    affected: &[players::PlayerId],
+    cause: rules::EventId,
+    amount: impl Fn(terms::Amount) -> u32,
+) -> Vec<rules::EffectOutput> {
+    let with_fallback = |affected: &[players::PlayerId]| -> Vec<players::PlayerId> {
+        if affected.is_empty() {
+            vec![context.controller]
+        } else {
+            affected.to_vec()
+        }
+    };
+    let mut outputs = Vec::new();
+    match kind {
+        terms::EffectKind::Draw(count) => {
+            for player in with_fallback(affected) {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Draw(
+                    events::Draw {
+                        player,
+                        amount: amount(*count),
+                        cause,
+                    },
+                )));
+            }
+        }
+        terms::EffectKind::Mill(count) => {
+            for player in with_fallback(affected) {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Mill(
+                    events::Mill {
+                        player,
+                        amount: amount(*count),
+                        cause,
+                    },
+                )));
+            }
+        }
+        terms::EffectKind::LoseLife(to_lose) => {
+            for player in affected {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::LoseLife(
+                    events::LoseLife {
+                        player: *player,
+                        amount: amount(*to_lose),
+                    },
+                )));
+            }
+        }
+        terms::EffectKind::GainLife(to_gain) => {
+            for player in with_fallback(affected) {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::GainLife(
+                    events::GainLife {
+                        player,
+                        amount: amount(*to_gain),
+                    },
+                )));
+            }
+        }
+        terms::EffectKind::SetLifeTotal(total) => {
+            for player in affected {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::SetLifeTotal(
+                    events::SetLifeTotal {
+                        player: *player,
+                        total: *total,
+                        cause,
+                    },
+                )));
+            }
+        }
+        _ => {}
+    }
+    outputs
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use crate::events;
+    use crate::rules;
+    use crate::testing::*;
+    use vocabulary::terms;
+
+    use super::perform_life_effects;
+
+    #[test]
+    fn test_usage() {
+        let (mut game, [p1, _]) = MockGame::new([P1, P2]);
+        let player = p1.id;
+        let event = events::Draw {
+            player,
+            amount: 1,
+            cause: rules::EventId("121.1/draw"),
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
+                let outputs = perform_life_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::Draw(terms::Amount::Fixed(2)),
+                    &context,
+                    &[player],
+                    rules::EventId("608.2/resolve"),
+                    |amount| match amount {
+                        terms::Amount::Fixed(fixed) => fixed,
+                        terms::Amount::FromArg(_) | terms::Amount::Characteristic(_) => 0,
+                    },
+                );
+                assert_eq!(outputs.len(), 1);
+            })
+            .unwrap();
+    }
+}

@@ -33,6 +33,10 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.add_message::<events::sacrifice::SacrificeRequest>();
     events::GainLife::register(app);
     events::PutCounters::register(app);
+    events::ModifyPowerToughness::register(app);
+    events::GainKeyword::register(app);
+    events::BecomeColor::register(app);
+    events::SetLifeTotal::register(app);
     events::RemoveCounters::register(app);
     events::Mill::register(app);
     events::Create::register(app);
@@ -49,14 +53,14 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::DeclareAttackers::register(app);
     events::DeclareBlocker::register(app);
     events::DeclareBlockers::register(app);
+    events::BecomeBlocking::register(app);
+    events::BecomeBlocked::register(app);
+    events::BecomeUnblocked::register(app);
+    events::LeaveTheBattlefield::register(app);
     events::Tap::register(app);
     events::PutIntoGraveyard::register(app);
     events::Play::register(app);
-    app.add_message::<effects::PowerToughnessModified>()
-        .add_message::<effects::KeywordGranted>()
-        .add_message::<effects::LifeTotalSet>()
-        .add_message::<effects::ColorChanged>()
-        .add_message::<turns::StepStarted>()
+    app.add_message::<turns::StepStarted>()
         .add_message::<turns::NextStep>()
         .add_message::<turns::AllPlayersPassed>()
         .add_message::<turns::MulligansComplete>()
@@ -71,6 +75,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.init_resource::<StateBasedActionsPerformed>();
     app.init_resource::<effects::Timestamp>();
     app.init_resource::<stack::TriggerQueue>();
+    app.init_resource::<stack::ResolutionMayState>();
 }
 
 #[cfg(test)]
@@ -79,6 +84,7 @@ mod tests {
 
     use crate::actions;
     use crate::legality;
+    use crate::stack;
     use crate::turns;
 
     use super::register_messages_and_resources;
@@ -93,5 +99,6 @@ mod tests {
         let mut singletons = app.world_mut().query::<&legality::Ruleset>();
         assert_eq!(singletons.iter(app.world()).count(), 1);
         assert!(app.world().get_resource::<legality::LegalityFailure>().is_some());
+        assert!(app.world().get_resource::<stack::ResolutionMayState>().is_some());
     }
 }

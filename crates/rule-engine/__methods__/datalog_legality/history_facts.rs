@@ -198,7 +198,7 @@ mod tests {
                     Term::Var("V"),
                 ],
             );
-            assert_eq!(damage.len(), 3);
+            assert_eq!(damage.len(), 4);
             assert!(damage.iter().any(|row| row[4] == Value::Int(3)));
             let Value::Int(damage_seq) = damage[0][1] else {
                 panic!();

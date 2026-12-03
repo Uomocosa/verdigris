@@ -12,7 +12,7 @@ pub fn eval_spell(answers: &rules::Rules, viewpoint: Option<Entity>) -> bool {
                 entity
                     .get::<zones::InZone>()
                     .is_some_and(|in_zone| answers.zones.contains(STACK, **in_zone))
-                    && entity.get::<stack::TriggeredAbilityOnStack>().is_none()
+                    && entity.get::<stack::AbilityOnStack>().is_none()
             })
     })
 }

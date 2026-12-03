@@ -36,6 +36,7 @@ pub fn r704_5h_deathtouch_damage(
 #[cfg(test)]
 mod tests {
     use crate::GRAVEYARD;
+    use crate::mana;
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, HAND};
@@ -156,6 +157,61 @@ mod tests {
 
         assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
         assert!(game.moved(corpse).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn deathtouch_from_a_dead_source_uses_last_known_information() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([PERILOUS_MYR]).hand([BLADEBRAND]).mana_pool(mana![1, B]),
+            P2.battlefield([GIANT_SPIDER]).hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [myr] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(PERILOUS_MYR)?;
+        let [spider] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GIANT_SPIDER)?;
+        let [bladebrand] = game.player(p1).cards_in(HAND).exactly::<1>(BLADEBRAND)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+
+        game.play([
+            p1.cast(bladebrand).targeting(myr).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([
+            p1.pass_priority(),
+            p2.cast(murder).targeting(myr).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(myr).to(GRAVEYARD).of(p1));
+        game.play([p1.pass_priority()])?;
+        assert_eq!(
+            game.target_choice(),
+            Some(pick(1).from([spider.into(), *p1, *p2]))
+        );
+        game.play([TestPlayerActions::of(p1).targeting(spider)])?;
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        assert!(game.moved(spider).to(GRAVEYARD).of(p2));
+
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([PERILOUS_MYR]),
+                P2.active().battlefield([GIANT_SPIDER]).hand([MURDER]).mana_pool(mana![1, B, B]),
+            ]);
+        let [myr] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(PERILOUS_MYR)?;
+        let [spider] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GIANT_SPIDER)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p2.cast(murder).targeting(myr).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(myr).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority()])?;
+        assert_eq!(
+            game.target_choice(),
+            Some(pick(1).from([spider.into(), *p1, *p2]))
+        );
+        game.play([TestPlayerActions::of(p1).targeting(spider)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.card(spider).is_in(BATTLEFIELD).of(p2));
+        assert_eq!(game.damage(spider), 2);
         Ok(())
     }
 }

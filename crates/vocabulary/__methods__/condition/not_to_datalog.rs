@@ -37,14 +37,20 @@ pub fn not_to_datalog(
             Ok(literals)
         }
         _ => {
-            if let Some(atoms) = inner.supported(scope, subject) {
+            if let Some(atoms) = inner.supported(scope, subject)
+                && atoms.len() == 1
+            {
                 return negative(atoms);
             }
             match inner {
                 logic::Condition::Has(_)
                 | logic::Condition::HasKeyword(_)
                 | logic::Condition::Of(terms::ArgRef::Arg(_), _) => {
-                    negative(inner.to_datalog_as(scope, subject)?)
+                    let literals = inner.to_datalog_as(scope, subject)?;
+                    if literals.len() == 1 {
+                        return negative(literals);
+                    }
+                    Ok(vec![Literal::Neg(inner.to_datalog_holds(scope, subject)?)])
                 }
                 _ => Ok(vec![Literal::Neg(inner.to_datalog_holds(scope, subject)?)]),
             }
@@ -102,7 +108,9 @@ mod tests {
         assert_eq!(negated, vec![step("PrecombatMain"), step("PostcombatMain")]);
         assert_eq!(scope.take_rules(), Vec::<frogmyr::Rule>::new());
         let double = not_to_datalog(
-            &logic::Condition::Not(Box::new(card_text::card_type(terms::CardType::Land))),
+            &logic::Condition::Not(Box::new(card_text::conditions::card_type(
+                terms::CardType::Land,
+            ))),
             &mut scope,
             subject,
         )

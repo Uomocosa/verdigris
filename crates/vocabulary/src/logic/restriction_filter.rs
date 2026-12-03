@@ -5,15 +5,13 @@ use crate::terms;
 /// How a "can't" restriction describes the other role of the event it forbids.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum RestrictionFilter {
-    CreaturesWith(Vec<terms::KeywordId>),
-    CreaturesWithout(terms::KeywordId),
     OpponentControls,
+    Matching(logic::Filter),
 }
 
-impl From<card_text::CreatureFilter> for RestrictionFilter {
-    fn from(filter: card_text::CreatureFilter) -> Self {
-        let card_text::CreatureFilter { keywords, without } = filter;
-        without.map_or(Self::CreaturesWith(keywords), Self::CreaturesWithout)
+impl From<logic::Filter> for RestrictionFilter {
+    fn from(filter: logic::Filter) -> Self {
+        Self::Matching(filter)
     }
 }
 
@@ -22,21 +20,19 @@ impl RestrictionFilter {
     #[must_use]
     pub fn condition(&self, subject: terms::ArgId, other: terms::ArgId) -> logic::Condition {
         match self {
-            Self::CreaturesWith(keyword_ids) => logic::Condition::Any(
-                keyword_ids.iter().map(|keyword| other.has(*keyword)).collect(),
-            ),
-            Self::CreaturesWithout(keyword) => !other.has(*keyword),
             Self::OpponentControls => {
                 !((card_text::points_to::<terms::Controller>(other.controller())
                     | card_text::is(other.controller()))
                 .of(subject))
             }
+            Self::Matching(filter) => filter.clone().of(other).substitute_this(subject),
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::THIS;
     use crate::card_text;
     use crate::events;
     use crate::keywords;
@@ -47,15 +43,17 @@ mod tests {
     #[test]
     fn test_usage() {
         let filter = RestrictionFilter::from(
-            card_text::creatures().with(keywords::flying::ID).or_with(keywords::reach::ID),
+            card_text::creature()
+                & (card_text::with(keywords::flying()) | card_text::with(keywords::reach())),
         );
         assert_eq!(
             filter.condition(
                 events::DeclareBlocker::ATTACKER,
                 events::DeclareBlocker::BLOCKER
             ),
-            events::DeclareBlocker::BLOCKER.has(keywords::flying::ID)
-                | events::DeclareBlocker::BLOCKER.has(keywords::reach::ID)
+            (card_text::creature()
+                & (card_text::with(keywords::flying()) | card_text::with(keywords::reach())))
+            .of(events::DeclareBlocker::BLOCKER)
         );
         assert_eq!(
             RestrictionFilter::OpponentControls.condition(
@@ -66,6 +64,30 @@ mod tests {
                 events::BecomeTarget::SPELL_OR_ABILITY.controller(),
             ) | card_text::is(events::BecomeTarget::SPELL_OR_ABILITY.controller()))
             .of(events::BecomeTarget::TARGET)
+        );
+        let matching = RestrictionFilter::from(
+            card_text::creature() & (card_text::artifact() | card_text::black()),
+        );
+        assert_eq!(
+            matching.condition(
+                events::DeclareBlocker::ATTACKER,
+                events::DeclareBlocker::BLOCKER
+            ),
+            (card_text::creature() & (card_text::artifact() | card_text::black()))
+                .of(events::DeclareBlocker::BLOCKER)
+        );
+        let intimidating = RestrictionFilter::from(
+            card_text::creature() & (card_text::artifact() | card_text::sharing_a_color_with(THIS)),
+        );
+        assert_eq!(
+            intimidating.condition(
+                events::DeclareBlocker::ATTACKER,
+                events::DeclareBlocker::BLOCKER
+            ),
+            (card_text::creature()
+                & (card_text::artifact()
+                    | card_text::sharing_a_color_with(events::DeclareBlocker::ATTACKER)))
+            .of(events::DeclareBlocker::BLOCKER)
         );
     }
 }

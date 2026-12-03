@@ -7,6 +7,9 @@ use crate::players;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
+    ActivateAbility {
+        source: Entity,
+    },
     ActivateManaAbility {
         source: Entity,
         produces: cards::ManaType,

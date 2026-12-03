@@ -1,7 +1,6 @@
 use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
 use crate::Did;
-use crate::abilities;
 use crate::cards;
 use crate::events;
 use crate::rules;
@@ -27,25 +26,11 @@ use crate::stack;
 pub fn r603_2_r603_6a_triggered_abilities(
     mut entered: MessageReader<Did<events::EnterTheBattlefield>>,
     mut queue: ResMut<stack::TriggerQueue>,
-    sources: Query<
-        (Entity, &cards::Controller, &cards::TriggeredEnters),
-        With<cards::OnBattlefield>,
-    >,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    for event in entered.read() {
-        let permanent = event.permanent;
-        for (source, _, enters) in sources.iter() {
-            let ability = (**enters).clone();
-            if let abilities::TriggerEvent::Enters(filter) = &ability.event {
-                let context = events::AbilityContext {
-                    spell_or_ability: source,
-                };
-                if answers.eval(filter, &context, Some(permanent)) {
-                    queue.push_checked(source, ability, &answers);
-                }
-            }
-        }
+    for entering in entered.read() {
+        queue.push_provided(&**entering, sources.iter(), &answers);
     }
 }
 

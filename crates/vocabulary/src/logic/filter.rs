@@ -1,6 +1,7 @@
 use crate::card_text;
 use crate::logic;
 use crate::terms;
+use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 
 use crate::events;
@@ -30,24 +31,30 @@ impl From<&terms::EnchantFilter> for Filter {
 }
 
 impl Filter {
+    /// Wrap a condition asked of each object as a filter.
+    #[must_use]
+    pub(crate) const fn from_condition(condition: logic::Condition) -> Self {
+        Self(condition)
+    }
+
     #[must_use]
     pub const fn card_type(card: terms::CardType) -> Self {
-        Self(card_text::card_type(card))
+        Self(card_text::conditions::card_type(card))
     }
 
     #[must_use]
     pub const fn color(color: terms::Color) -> Self {
-        Self(card_text::color(color))
+        Self(card_text::conditions::color(color))
     }
 
     #[must_use]
     pub const fn subtype(subtype: terms::SubtypeId) -> Self {
-        Self(card_text::subtype(subtype))
+        Self(card_text::conditions::subtype(subtype))
     }
 
     #[must_use]
     pub const fn supertype(supertype: terms::Supertype) -> Self {
-        Self(card_text::supertype(supertype))
+        Self(card_text::conditions::supertype(supertype))
     }
 
     #[must_use]
@@ -120,6 +127,31 @@ impl Filter {
     pub const fn has_keyword(id: terms::KeywordId) -> Self {
         Self(card_text::has_keyword(id))
     }
+
+    /// The objects that share at least one color with the referenced object (CR 105.1).
+    #[must_use]
+    pub fn sharing_a_color_with(who: impl Into<terms::ArgRef>) -> Self {
+        let who = who.into();
+        Self(logic::Condition::Any(
+            [
+                terms::Color::White,
+                terms::Color::Blue,
+                terms::Color::Black,
+                terms::Color::Red,
+                terms::Color::Green,
+            ]
+            .into_iter()
+            .map(|color| logic::Condition::Color(color) & logic::Condition::Color(color).of(who))
+            .collect(),
+        ))
+    }
+}
+
+#[atomic_delegates]
+impl Filter {
+    /// "Whenever [a filter] ..." with a definition: `creature().provided(ATTACKS)`.
+    #[must_use]
+    pub fn provided(self, definition: impl Into<logic::Definition>) -> terms::TriggerEvent {}
 }
 
 #[rustfmt::skip]
@@ -146,15 +178,6 @@ impl Filter {
     pub fn of(self, who: impl Into<terms::Subject>) -> logic::Condition {
         (*self).clone().of(who)
     }
-
-    #[must_use]
-    pub const fn enters(self) -> terms::TriggerEvent { terms::TriggerEvent::Enters(self) }
-    #[must_use]
-    pub const fn attacks(self) -> terms::TriggerEvent {
-        terms::TriggerEvent::CreatureAttacks(self)
-    }
-    #[must_use]
-    pub const fn cast(self) -> terms::TriggerEvent { terms::TriggerEvent::CastSpell(self) }
 }
 
 impl Filter {
@@ -184,7 +207,10 @@ impl Filter {
 
 #[cfg(test)]
 mod tests {
+    use crate::ATTACKS;
+    use crate::CAST;
     use crate::card_text;
+    use crate::events;
     use crate::logic;
 
     use crate::terms;
@@ -205,12 +231,18 @@ mod tests {
         assert_eq!(logic::Filter::card(), logic::Filter::card());
         assert_ne!(logic::Filter::card(), logic::Filter::token());
         assert_eq!(
-            logic::Filter::permanent().attacks(),
-            terms::TriggerEvent::CreatureAttacks(logic::Filter::permanent())
+            logic::Filter::permanent().provided(ATTACKS),
+            terms::TriggerEvent::Provided {
+                subject: logic::Filter::permanent(),
+                definition: ATTACKS,
+            }
         );
         assert_eq!(
-            logic::Filter::spell().cast(),
-            terms::TriggerEvent::CastSpell(logic::Filter::spell())
+            logic::Filter::spell().provided(CAST),
+            terms::TriggerEvent::Provided {
+                subject: logic::Filter::spell(),
+                definition: CAST,
+            }
         );
         assert_eq!(
             logic::Filter::owned_by(logic::Players::You),
@@ -222,7 +254,27 @@ mod tests {
         };
         assert_eq!(
             ***subject,
-            logic::Condition::All(vec![card_text::card_type(terms::CardType::Creature)]),
+            logic::Condition::All(vec![card_text::conditions::card_type(
+                terms::CardType::Creature
+            )]),
+        );
+        let attacker = events::DeclareBlocker::ATTACKER;
+        assert_eq!(
+            *logic::Filter::sharing_a_color_with(attacker),
+            logic::Condition::Any(
+                [
+                    terms::Color::White,
+                    terms::Color::Blue,
+                    terms::Color::Black,
+                    terms::Color::Red,
+                    terms::Color::Green,
+                ]
+                .into_iter()
+                .map(|color| {
+                    logic::Condition::Color(color) & logic::Condition::Color(color).of(attacker)
+                })
+                .collect()
+            )
         );
     }
 }

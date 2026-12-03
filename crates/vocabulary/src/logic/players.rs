@@ -1,3 +1,4 @@
+use crate::CAST;
 use crate::logic;
 use crate::terms;
 
@@ -17,6 +18,13 @@ impl From<logic::Each> for Players {
 #[rustfmt::skip]
 impl From<logic::You> for Players {
     fn from(_: logic::You) -> Self { Self::You }
+}
+
+#[rustfmt::skip]
+impl Players {
+    /// "Whenever [players] cast [a spell]": the spell, controlled by them, becomes cast (601.2a, 601.2i).
+    #[must_use]
+    pub fn cast(self, spell: logic::Filter) -> terms::TriggerEvent { (spell & logic::Filter::controlled_by(self)).provided(CAST) }
 }
 
 impl Players {

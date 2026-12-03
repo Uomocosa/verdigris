@@ -19,18 +19,29 @@ impl You {
     pub fn lose_life(self, life: u32) -> logic::Effect { self.do_(card_text::lose_life(life)) }
     #[must_use]
     pub fn mill(self, count: u32) -> logic::Effect { self.do_(card_text::mill(count)) }
+    /// "Whenever you [definition]": `YOU.provided(GAINS_LIFE)`.
     #[must_use]
-    pub const fn gains_life(self) -> terms::TriggerEvent {
-        terms::TriggerEvent::GainLife(logic::Players::You)
-    }
+    pub fn provided(self, definition: impl Into<logic::Definition>) -> terms::TriggerEvent { logic::Filter::from(self).provided(definition) }
+    /// "Whenever you cast [a spell]": `(spell & controlled_by(YOU)).provided(CAST)` (601.2a, 601.2i).
+    #[must_use]
+    pub fn cast(self, spell: logic::Filter) -> terms::TriggerEvent { logic::Players::from(self).cast(spell) }
     #[must_use]
     pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
+    #[must_use]
+    pub fn win_the_game(self) -> logic::Effect { card_text::win_the_game().affected_by(terms::arg_ref::YOU) }
 }
 
 #[atomic_delegates]
 impl You {
+    /// 603.5. Some triggered abilities’ effects are optional (they contain “may,” as in “At the
+    /// beginning of your upkeep, you may draw a card”). These abilities go on the stack when they
+    /// trigger, regardless of whether their controller intends to exercise the ability’s option or
+    /// not. The choice is made when the ability resolves. Likewise, triggered abilities that have
+    /// an effect “unless” something is true or a player chooses to do something will go on the
+    /// stack normally; the “unless” part of the ability is dealt with when the ability
+    /// resolves.
     #[must_use]
-    pub fn win_the_game(self) -> terms::EventTemplate {}
+    pub fn may(self, effect: logic::Effect) -> logic::Effect {}
 }
 
 impl You {
@@ -49,11 +60,14 @@ impl You {
 
 #[cfg(test)]
 mod tests {
+    use crate::CAST;
+    use crate::GAINS_LIFE;
     use crate::logic;
     use crate::terms;
 
     use crate::card_text;
 
+    use crate::CREATURE;
     use crate::POISON;
     use crate::YOU;
 
@@ -62,29 +76,52 @@ mod tests {
     #[test]
     fn test_usage() {
         let effect = YOU.draw(2);
-        assert_eq!(effect.kind, terms::EffectKind::Draw(2));
+        assert_eq!(
+            effect.kind,
+            terms::EffectKind::Draw(terms::Amount::Fixed(2))
+        );
         assert_eq!(
             effect.affected,
             Some(terms::Subject::One(terms::arg_ref::YOU))
         );
         assert_eq!(effect.target, None);
-        assert_eq!(You.discard(2).kind, terms::EffectKind::Discard(2));
-        assert_eq!(You.gain_life(1).kind, terms::EffectKind::GainLife(1));
-        assert_eq!(You.lose_life(2).kind, terms::EffectKind::LoseLife(2));
-        assert_eq!(You.mill(5).kind, terms::EffectKind::Mill(5));
         assert_eq!(
-            You.gains_life(),
-            crate::terms::TriggerEvent::GainLife(logic::Players::You)
+            You.discard(2).kind,
+            terms::EffectKind::Discard(terms::Amount::Fixed(2))
+        );
+        assert_eq!(
+            You.gain_life(1).kind,
+            terms::EffectKind::GainLife(terms::Amount::Fixed(1))
+        );
+        assert_eq!(
+            You.lose_life(2).kind,
+            terms::EffectKind::LoseLife(terms::Amount::Fixed(2))
+        );
+        assert_eq!(
+            You.mill(5).kind,
+            terms::EffectKind::Mill(terms::Amount::Fixed(5))
+        );
+        assert_eq!(
+            You.cast(card_text::spell() & !card_text::card_type(CREATURE)),
+            (card_text::spell()
+                & !card_text::card_type(terms::CardType::Creature)
+                & card_text::controlled_by(logic::Players::You))
+            .provided(CAST)
+        );
+        assert_eq!(
+            You.provided(GAINS_LIFE),
+            logic::Filter::from(logic::Players::You).provided(GAINS_LIFE)
         );
         assert_eq!(
             You.win_the_game(),
-            terms::EventTemplate::WinGame {
-                who: terms::arg_ref::YOU
-            }
+            card_text::win_the_game().affected_by(terms::arg_ref::YOU)
         );
         assert_eq!(
             YOU.get(3 * POISON).kind,
-            terms::EffectKind::Poison(3 * POISON)
+            terms::EffectKind::PutCounters {
+                kind: POISON,
+                amount: terms::Amount::Fixed(3),
+            }
         );
         let chained = card_text::draw(1) & card_text::lose_life(1);
         let done = YOU.do_(chained);
@@ -97,5 +134,8 @@ mod tests {
             kept.affected,
             Some(terms::Subject::One(terms::arg_ref::YOU))
         );
+        let optional = YOU.may(YOU.draw(1));
+        assert_eq!(optional.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
+        assert_eq!(optional.object, None);
     }
 }

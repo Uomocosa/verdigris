@@ -131,8 +131,8 @@ pub const fn counters(kind: terms::CounterId) -> terms::PlayerQuantity {
 }
 
 #[must_use]
-pub const fn damage(amount: u32) -> terms::rule_damage::Damage {
-    terms::rule_damage::Damage(amount)
+pub fn damage(amount: impl Into<terms::Amount>) -> terms::rule_damage::Damage {
+    terms::rule_damage::Damage(amount.into())
 }
 
 #[must_use]
@@ -161,8 +161,8 @@ pub fn land_play_available(who: impl Into<terms::ArgRef>) -> logic::Condition {
 }
 
 #[must_use]
-pub const fn count(id: terms::ArgId) -> terms::Count {
-    terms::Count(id)
+pub fn count(what: impl Into<terms::Count>) -> terms::Count {
+    what.into()
 }
 
 #[must_use]

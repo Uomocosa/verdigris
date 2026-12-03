@@ -1,10 +1,8 @@
 use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
 use crate::Did;
-use crate::abilities;
 use crate::cards;
 use crate::events;
-use crate::players;
 use crate::rules;
 use crate::stack;
 
@@ -14,31 +12,11 @@ use crate::stack;
 pub fn r510_3a_combat_damage_triggers(
     mut dealt: MessageReader<Did<events::DealDamage>>,
     mut queue: ResMut<stack::TriggerQueue>,
-    sources: Query<(&cards::CardDefinition, &cards::Controller), With<cards::Attacking>>,
-    targets: Query<(Entity, &players::Life)>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    for event in dealt.read() {
-        if targets.get(event.recipient).is_err() {
-            continue;
-        }
-        let Ok((definition, controller)) = sources.get(event.source) else {
-            continue;
-        };
-        for ability in definition.triggered_abilities() {
-            let abilities::TriggerEvent::DealsDamage { to, .. } = ability.event else {
-                continue;
-            };
-            let in_game: Vec<players::PlayerId> =
-                targets.iter().map(|(player, _)| players::PlayerId(player)).collect();
-            if !to
-                .resolve(Some(**controller), &in_game)
-                .contains(&players::PlayerId(event.recipient))
-            {
-                continue;
-            }
-            queue.push_checked(event.source, ability.clone(), &answers);
-        }
+    for damage in dealt.read() {
+        queue.push_provided(&**damage, sources.iter(), &answers);
     }
 }
 

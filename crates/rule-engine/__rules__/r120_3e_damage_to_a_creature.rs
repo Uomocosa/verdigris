@@ -40,7 +40,7 @@ pub fn r120_3e_damage_to_a_creature(
                 .entity(event.recipient)
                 .insert(damage::Damage(marked.saturating_add(event.amount)));
             if answers.eval(
-                &rules::has_keyword(keywords::deathtouch::ID).of(events::DealDamage::SOURCE),
+                &rules::has_keyword(keywords::deathtouch().id).of(events::DealDamage::SOURCE),
                 &**event,
                 None,
             ) {
@@ -52,12 +52,19 @@ pub fn r120_3e_damage_to_a_creature(
 
 #[cfg(test)]
 mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
     use crate::BATTLEFIELD;
+    use crate::DAMAGE_MARKED;
     use crate::GRAVEYARD;
     use crate::HAND;
     use crate::MINUS_ONE_MINUS_ONE;
+    use crate::RESOLUTION_CAUSE;
     use crate::counters;
+    use crate::events;
+    use crate::keywords;
     use crate::mana;
+    use crate::rules;
     use crate::testing::*;
     use crate::turns;
 
@@ -109,6 +116,25 @@ mod tests {
         assert_eq!(game.get::<counters::Counters>(spider), Some(expected));
         assert_eq!(game.pt(spider), Some(crate::pt!(0, 2)));
         assert_eq!(game.damage(spider), 0);
+
+        assert!(game.moved(ripper).to(GRAVEYARD).of(p1));
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let damage = events::DealDamage {
+                    source: *ripper,
+                    recipient: *spider,
+                    amount: 2,
+                    cause: RESOLUTION_CAUSE,
+                };
+                assert!(answers.replaced(DAMAGE_MARKED, &damage).is_some());
+                assert!(answers.eval(
+                    &rules::has_keyword(keywords::wither().id).of(events::DealDamage::SOURCE),
+                    &damage,
+                    None,
+                ));
+            })
+            .unwrap();
         Ok(())
     }
 }

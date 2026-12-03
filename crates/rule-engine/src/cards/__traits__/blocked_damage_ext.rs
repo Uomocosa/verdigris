@@ -51,7 +51,7 @@ impl BlockedDamageExt for cards::CardDefinition {
             let lethal = (1..=remaining)
                 .find(|amount| {
                     answers.defines(
-                        &rules::Definition::lethal_damage(),
+                        &rules::LETHAL_DAMAGE,
                         &events::AssignCombatDamage {
                             target: blocker,
                             source,

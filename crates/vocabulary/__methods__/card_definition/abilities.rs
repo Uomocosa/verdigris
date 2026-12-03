@@ -10,6 +10,7 @@ pub fn abilities<const N: usize>(
 
 #[cfg(test)]
 mod tests {
+    use crate::ENTERS;
     use crate::card_text::cards;
     use crate::logic;
     use crate::terms;
@@ -26,7 +27,7 @@ mod tests {
     fn test_usage() {
         let vigilant =
             logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
-        let triggered = card_text::whenever(another_creature().enters(), YOU.gain_life(1));
+        let triggered = card_text::whenever(another_creature().provided(ENTERS), YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",
             logic::Cost {

@@ -1,6 +1,7 @@
 use crate::HAND;
 use bevy::prelude::{Commands, Entity, Has, MessageWriter, Query, With, Without};
 
+use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::stack;
@@ -16,15 +17,16 @@ type UntappedPermanents<'w, 's, 'controller, 'definition> = Query<
     (With<cards::OnBattlefield>, Without<cards::Tapped>),
 >;
 
-type PayingSpell<'w, 's> = Query<
+type PayingObject<'w, 's> = Query<
     'w,
     's,
     (
         Entity,
-        &'static cards::CardDefinition,
+        &'static stack::UnpaidCost,
         &'static cards::Controller,
-        &'static cards::Owner,
-        &'static stack::CastingStage,
+        Option<&'static cards::Owner>,
+        Option<&'static cards::CardDefinition>,
+        Option<&'static stack::AbilityOnStack>,
         Has<cards::Token>,
     ),
 >;
@@ -35,31 +37,39 @@ type PayingSpell<'w, 's> = Query<
 pub fn r601_2h_pay(
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
-    cards: PayingSpell<'_, '_>,
+    cards: PayingObject<'_, '_>,
     mut pools: Query<&mut cards::ManaPool>,
     untapped_permanents: UntappedPermanents<'_, '_, '_, '_>,
     zones: zones::ZoneLookup,
 ) {
-    for (spell, definition, controller, owner, stage, has_token) in cards.iter() {
-        if *stage != stack::CastingStage::AwaitingPayment {
-            continue;
-        }
+    for (object, unpaid, controller, owner, definition, ability, has_token) in cards.iter() {
         let Ok(mut pool) = pools.get_mut(***controller) else {
             continue;
         };
-        if pool.pay(definition.cost) {
-            commands.entity(spell).remove::<stack::CastingStage>();
+        if pool.pay(unpaid.mana) {
+            commands.entity(object).remove::<stack::UnpaidCost>().remove::<stack::CastingStage>();
             continue;
         }
         let does_controller_have_an_untapped_permanent_with_a_mana_ability =
             untapped_permanents.iter().any(|(permanent_controller, permanent)| {
                 **permanent_controller == **controller && permanent.has_mana_ability()
             });
-        if !does_controller_have_an_untapped_permanent_with_a_mana_ability {
+        if does_controller_have_an_untapped_permanent_with_a_mana_ability {
+            continue;
+        }
+        if let Some(ability) = ability {
+            commands.entity(object).despawn();
+            if unpaid.permanent == Some(abilities::PermanentActivation::Untap) {
+                commands.entity(ability.source).insert(cards::Tapped);
+            }
+            rejected.write(actions::Rejected::CannotActivateAbility {
+                permanent: ability.source,
+            });
+        } else if let (Some(owner), Some(definition)) = (owner, definition) {
             if let Some(hand) = zones.find(HAND, Some(**owner)) {
                 let moved = zones::move_object(
                     &mut commands,
-                    spell,
+                    object,
                     definition.clone(),
                     *owner,
                     has_token.then_some(cards::Token),
@@ -67,8 +77,10 @@ pub fn r601_2h_pay(
                 );
                 rejected.write(actions::Rejected::CannotPay { spell: moved });
             } else {
-                rejected.write(actions::Rejected::CannotPay { spell });
+                rejected.write(actions::Rejected::CannotPay { spell: object });
             }
+        } else {
+            rejected.write(actions::Rejected::CannotPay { spell: object });
         }
     }
 }

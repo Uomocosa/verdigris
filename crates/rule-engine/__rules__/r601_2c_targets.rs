@@ -86,7 +86,13 @@ fn ask_for_targets(
             .and_then(|effect| effect.target.clone())
             .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
         let Some(target) = target else {
-            commands.entity(spell).insert(stack::CastingStage::AwaitingPayment);
+            commands.entity(spell).insert((
+                stack::CastingStage::AwaitingPayment,
+                stack::UnpaidCost {
+                    mana: definition.cost,
+                    permanent: None,
+                },
+            ));
             continue;
         };
         let choice = actions::PickChoice {
@@ -134,7 +140,11 @@ fn ask_for_targets(
     }
 }
 
-fn take_the_chosen_targets(mut answers: MessageReader<actions::Answered>, mut commands: Commands) {
+fn take_the_chosen_targets(
+    mut answers: MessageReader<actions::Answered>,
+    mut commands: Commands,
+    definitions: Query<&cards::CardDefinition>,
+) {
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
             continue;
@@ -151,9 +161,16 @@ fn take_the_chosen_targets(mut answers: MessageReader<actions::Answered>, mut co
         let Some(spell) = choice.source else {
             continue;
         };
+        let Ok(definition) = definitions.get(spell) else {
+            continue;
+        };
         commands.entity(spell).insert((
             stack::ChosenTarget(*first),
             stack::CastingStage::AwaitingPayment,
+            stack::UnpaidCost {
+                mana: definition.cost,
+                permanent: None,
+            },
         ));
     }
 }
@@ -485,6 +502,7 @@ mod tests {
             p1.pass_priority(),
         ])?;
         assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
+        game.tick();
 
         let err = game.play([p1.cast(blade)]).unwrap_err();
         let [blade_back] = game.player(p1).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;

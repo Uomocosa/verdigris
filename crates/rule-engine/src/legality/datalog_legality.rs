@@ -301,6 +301,15 @@ impl DatalogLegality {
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
+    pub(crate) fn count_holds(
+        filter: &rules::Condition,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        candidate: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+    ) -> Result<frogmyr::Atom, legality::TranslationError> {
+    }
     pub(crate) fn happened_holds(
         condition: &rules::Condition,
         candidate: &frogmyr::Atom,

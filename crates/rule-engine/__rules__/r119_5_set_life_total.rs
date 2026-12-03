@@ -1,16 +1,18 @@
-use crate::effects;
 use crate::events;
 use bevy::prelude::{MessageReader, MessageWriter, Query};
 
 use crate::Attempt;
+use crate::Did;
+use crate::Resolve;
 use crate::players;
 
 /// 119.5. If an effect sets a player’s life total to a specific number, the player gains or loses
 /// the necessary amount of life to end up with the new total.
 pub fn r119_5_set_life_total(
-    mut settings: MessageReader<effects::LifeTotalSet>,
+    mut settings: MessageReader<Resolve<events::SetLifeTotal>>,
     mut gains: MessageWriter<Attempt<events::GainLife>>,
     mut losses: MessageWriter<Attempt<events::LoseLife>>,
+    mut did_settings: MessageWriter<Did<events::SetLifeTotal>>,
     lives: Query<&players::Life>,
 ) {
     for setting in settings.read() {
@@ -27,6 +29,7 @@ pub fn r119_5_set_life_total(
                 player: setting.player,
                 amount,
             }));
+            did_settings.write(Did(**setting));
         } else if difference < 0
             && let Ok(amount) = u32::try_from(difference.unsigned_abs())
         {
@@ -34,6 +37,7 @@ pub fn r119_5_set_life_total(
                 player: setting.player,
                 amount,
             }));
+            did_settings.write(Did(**setting));
         }
     }
 }

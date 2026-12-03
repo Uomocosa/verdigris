@@ -166,6 +166,14 @@
     "toughness": "1"
   },
   {
+    "name": "Goblin Arsonist",
+    "mana_cost": "{R}",
+    "type_line": "Creature — Goblin Shaman",
+    "oracle_text": "When this creature dies, you may have it deal 1 damage to any target.",
+    "power": "1",
+    "toughness": "1"
+  },
+  {
     "name": "Grizzly Bears",
     "mana_cost": "{1}{G}",
     "type_line": "Creature — Bear",
@@ -270,6 +278,14 @@
     "mana_cost": "{1}{U}",
     "type_line": "Instant",
     "oracle_text": "Counter target noncreature spell."
+  },
+  {
+    "name": "Perilous Myr",
+    "mana_cost": "{2}",
+    "type_line": "Artifact Creature — Myr",
+    "oracle_text": "When this creature dies, it deals 2 damage to any target.",
+    "power": "1",
+    "toughness": "1"
   },
   {
     "name": "Plague Stinger",

@@ -39,6 +39,7 @@ If a git hook fails, stop and report the root cause; never use `--no-verify`.
 - Never add `#[allow(clippy::…)]` for pedantic/nursery without explicit user approval.
 - Every claim about existing code cites a `file:line` you actually read.
 - Load the `verdigris-style` skill before writing or reviewing Rust here; repo-specific style decisions live there.
+- Load the `verdigris-vocabulary` skill before adding a card, card effect, keyword, trigger or rule change: it maps Oracle words to the building blocks (events, definitions, filters, conditions, effects, rule changes) and says when a new block is allowed.
 - Read the `verdigris-linter-rules` skill before touching `__rules__/`; it lists the enforced and future verdigris lint rules.
 - Before touching `__rules__/`, game actions, card effects or rule-changing cards, read `.opencode/skills/verdigris-rules-style/SKILL.md` and its `references/CHANGEABLE_RULES.md` in full (open the files even if you can't load skills).
 
@@ -61,7 +62,8 @@ If a git hook fails, stop and report the root cause; never use `--no-verify`.
 8. One behaviour, one test: search for a test of the same scenario (same card, action or rule) and extend it; keep only one, named for the behaviour it checks.
 9. Test cards use their real MTG names and real Oracle text (Grizzly Bears, Lightning Bolt, Murder).
 10. verdigris-lint logic waits for the user's explicit go.
-11. Behaviour follows the Comprehensive Rules. A change that knowingly differs from the CR (a simplification, a wrong chooser, a missing case) is not done: fix it, or record the difference in that rule file's `# Notes` quoting the CR words it misses, and list it in the report.
+11. Before any rule, keyword, card effect or definition change, do the rules check in `verdigris-vocabulary` §3 step 1: quote the owning rule with all its sub-rules, its definitions, the rules that change it (replacement, look back, layers, removal from combat), and list the cards that interact with it. Never model a rule from memory.
+12. Behaviour follows the Comprehensive Rules. A change that knowingly differs from the CR (a simplification, a wrong chooser, a missing case) is not done: fix it, or record the difference in that rule file's `# Notes` quoting the CR words it misses, and list it in the report.
 
 ## Shared work directory
 

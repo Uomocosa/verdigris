@@ -1,7 +1,7 @@
 use crate::rules;
-use vocabulary::logic::event_args::EventArgs;
+use vocabulary::logic::event::Event;
 
-pub fn eval_each<E: EventArgs>(
+pub fn eval_each<E: Event>(
     answers: &rules::Rules,
     set: rules::Players,
     inner: &rules::Condition,

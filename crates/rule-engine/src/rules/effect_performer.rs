@@ -1,0 +1,140 @@
+use atomic_delegate_macros::atomic_delegates;
+use bevy::prelude::Entity;
+
+use crate::players;
+use crate::rules;
+use vocabulary::logic;
+use vocabulary::logic::event::Event;
+use vocabulary::terms;
+
+pub struct EffectPerformer;
+
+#[atomic_delegates]
+impl EffectPerformer {
+    #[must_use]
+    pub fn perform<E: Event>(
+        &self,
+        effect: &logic::Effect,
+        context: &rules::EffectContext<'_, E>,
+    ) -> Vec<rules::EffectOutput> {
+    }
+}
+
+#[atomic_delegates]
+impl EffectPerformer {
+    #[must_use]
+    pub(crate) fn resolve_effect_inputs<E: Event>(
+        &self,
+        effect: &logic::Effect,
+        context: &rules::EffectContext<'_, E>,
+    ) -> (Vec<players::PlayerId>, Option<Entity>, Option<Entity>) {
+    }
+
+    #[must_use]
+    pub(crate) fn perform_life_effects<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        affected: &[players::PlayerId],
+        cause: rules::EventId,
+        amount: impl Fn(terms::Amount) -> u32,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn perform_card_effects<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        affected: &[players::PlayerId],
+        permanent_target: Option<Entity>,
+        cause: rules::EventId,
+        amount: impl Fn(terms::Amount) -> u32,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn perform_game_effects<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        affected: &[players::PlayerId],
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn perform_destruction_effects<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        permanent_target: Option<Entity>,
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn perform_damage_effect<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        object: Option<Entity>,
+        cause: rules::EventId,
+        amount: impl Fn(terms::Amount) -> u32,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn perform_special_effects<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        permanent_target: Option<Entity>,
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn perform_continuous_effects(
+        &self,
+        kind: &terms::EffectKind,
+        effect: &logic::Effect,
+        permanent_target: Option<Entity>,
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use crate::effects;
+    use crate::events;
+    use crate::rules;
+    use crate::rules::EffectContext;
+    use crate::testing::*;
+    use vocabulary::terms::arg_ref::HOOKED_PLAYER;
+
+    use super::EffectPerformer;
+
+    #[test]
+    fn test_usage() {
+        let (mut game, [p1, _]) = MockGame::new([P1, P2]);
+        let player = p1.id;
+        let event = events::Draw {
+            player,
+            amount: 1,
+            cause: rules::EventId("121.1/draw"),
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let context = EffectContext::for_event(&event, &answers, &[], &[]);
+                let outputs =
+                    EffectPerformer.perform(&effects::draw(1).affected_by(HOOKED_PLAYER), &context);
+                assert_eq!(outputs.len(), 1);
+            })
+            .unwrap();
+    }
+}

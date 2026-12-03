@@ -1,0 +1,82 @@
+use bevy::prelude::Entity;
+use vocabulary::logic::event::Event;
+
+use crate::abilities;
+use crate::events;
+use crate::rules;
+use crate::stack;
+
+pub fn push_provided<E: Event>(
+    queue: &mut stack::TriggerQueue,
+    event: &E,
+    sources: impl IntoIterator<Item = Entity>,
+    answers: &rules::Rules,
+) {
+    for source in sources {
+        let context = events::AbilityContext {
+            spell_or_ability: source,
+        };
+        for ability in answers.characteristics(source).triggered_abilities {
+            let abilities::TriggerEvent::Provided {
+                subject,
+                definition,
+            } = &ability.event
+            else {
+                continue;
+            };
+            let held_by = definition
+                .events()
+                .into_iter()
+                .filter(|(id, _)| *id == E::ID)
+                .filter_map(|(_, holder)| match answers.resolve(holder, event) {
+                    Some(rules::ArgValue::Entity(found)) => Some(found),
+                    Some(rules::ArgValue::Player(player)) => Some(*player),
+                    _ => None,
+                })
+                .find(|candidate| {
+                    answers.eval(subject, &context, Some(*candidate))
+                        && answers.eval(definition, event, Some(*candidate))
+                });
+            if let Some(subject) = held_by {
+                queue.push_checked(source, Some(subject), ability, answers);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use crate::BATTLEFIELD;
+    use crate::events;
+    use crate::rules;
+    use crate::stack;
+    use crate::testing::*;
+
+    use super::push_provided;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield([RIGHTEOUS_CAUSE, GRIZZLY_BEARS]), P2]);
+        let [cause] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RIGHTEOUS_CAUSE)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.pass_priority()?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let mut queue = stack::TriggerQueue::default();
+                let attack = events::Attack {
+                    attacker: *bears,
+                    player: p2.id,
+                };
+                push_provided(&mut queue, &attack, [*cause, *bears], &answers);
+                assert_eq!(queue.len(), 1);
+                assert_eq!(queue[0].source, *cause);
+                assert_eq!(queue[0].object, Some(*bears));
+            })
+            .unwrap();
+        Ok(())
+    }
+}

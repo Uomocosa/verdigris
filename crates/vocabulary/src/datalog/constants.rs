@@ -12,6 +12,9 @@ pub const PLAYER_VAR: &str = "P";
 pub const HOLDS_PREFIX: &str = "holds_";
 
 pub const CARD_TYPE: frogmyr::Rel = frogmyr::Rel("card_type");
+pub const COLOR: frogmyr::Rel = frogmyr::Rel("color");
+pub const SUBTYPE: frogmyr::Rel = frogmyr::Rel("subtype");
+pub const SUPERTYPE: frogmyr::Rel = frogmyr::Rel("supertype");
 pub const IN_ZONE: frogmyr::Rel = frogmyr::Rel("in_zone");
 pub const OWNER: frogmyr::Rel = frogmyr::Rel("owner");
 pub const BLOCKING: frogmyr::Rel = frogmyr::Rel("blocking");
@@ -22,6 +25,7 @@ pub const MAIN_STEP: frogmyr::Rel = frogmyr::Rel("main_step");
 pub const STACK_EMPTY: frogmyr::Rel = frogmyr::Rel("stack_empty");
 pub const LAND_PLAY_AVAILABLE: frogmyr::Rel = frogmyr::Rel("land_play_available");
 pub const CONTROLLER: frogmyr::Rel = frogmyr::Rel("controller");
+pub const ATTACKING_PLAYER: frogmyr::Rel = frogmyr::Rel("attacking_player");
 pub const YOU_CONTROL: frogmyr::Rel = frogmyr::Rel("you_control");
 
 pub const CREATURE: &str = "creature";

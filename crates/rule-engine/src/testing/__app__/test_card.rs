@@ -17,6 +17,9 @@ impl TestCard {
 #[rustfmt::skip]
 impl TestCard {
     #[must_use]
+    pub fn activated_ability(self) -> testing::TestAbility { testing::TestAbility::Activated { source: *self } }
+
+    #[must_use]
     pub fn ability(self) -> testing::TestAbility { testing::TestAbility::Only { source: *self } }
 }
 

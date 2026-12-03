@@ -1,2 +1,2 @@
-mod lose_life;
-pub use lose_life::lose_life;
+mod exile;
+pub use exile::exile;

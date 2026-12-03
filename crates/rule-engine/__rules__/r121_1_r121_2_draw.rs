@@ -3,6 +3,7 @@ use crate::{HAND, LIBRARY};
 use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, Res};
 
 use crate::Attempt;
+use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::players;
@@ -19,11 +20,18 @@ use crate::zones;
 ///
 /// # See also
 ///
+/// 121.2a An instruction to draw multiple cards can be modified by replacement effects that refer
+/// to the number of cards drawn. This modification occurs before considering any of the individual
+/// card draws. See rule 616.1g.
+///
 /// 121.2b Some effects say that a player can’t draw more than one card each turn. Such an effect
 /// applies to individual card draws. Instructions to draw multiple cards may still be partially
 /// carried out. However, if an effect offers the player a choice to draw multiple cards, the
 /// affected player can’t choose to do so. Similarly, the player can’t pay a cost that includes
 /// drawing multiple cards.
+///
+/// 121.2c If more than one player is instructed to draw cards, the active player performs all of
+/// their draws first, then each other player in turn order does the same.
 ///
 /// # Notes
 ///
@@ -32,9 +40,16 @@ use crate::zones;
 ///
 /// The choice and cost clauses of 121.2b are not yet expressible: no card offers a choice to draw
 /// multiple cards and no cost includes drawing multiple cards, so neither is enforced.
+///
+/// A multi-card instruction is first offered only to replacements that refer to the number of
+/// cards drawn (Test Painful Lessons), as 121.2a requires. With none applicable, the pipeline
+/// splits it into one-card draws and offers each draw to the per-card replacements, so Thought
+/// Reflection applies once to each individual draw (614.5, 616.1g). The performer writes
+/// one `Did<Draw>` per card actually drawn.
 pub fn r121_1_r121_2_draw(
     mut draws: MessageReader<Resolve<events::Draw>>,
     mut attempted: MessageWriter<Attempt<events::DrawFromEmptyLibrary>>,
+    mut did_draws: MessageWriter<Did<events::Draw>>,
     mut commands: Commands,
     state: Res<turns::TurnState>,
     answers: rules::Rules,
@@ -42,9 +57,20 @@ pub fn r121_1_r121_2_draw(
     zone_contents: Query<&zones::ZoneContents>,
     cards: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
 ) {
-    let state = state.into_inner();
+    let mut individual_draws: Vec<(events::Draw, u32)> = Vec::new();
     for draw in draws.read() {
-        let player = draw.player;
+        let happened = **draw;
+        if let Some((_, count)) =
+            individual_draws.iter_mut().find(|(first, _)| first.player == happened.player)
+        {
+            *count = count.saturating_add(1);
+        } else {
+            individual_draws.push((happened, 1));
+        }
+    }
+    let state = state.into_inner();
+    for (instruction, count) in individual_draws {
+        let player = instruction.player;
         let turn_number = state.turn.number;
         let record = answers
             .entities
@@ -53,7 +79,7 @@ pub fn r121_1_r121_2_draw(
             .and_then(|entity| entity.get::<players::CardsDrawnThisTurn>().copied());
         let drawn_this_turn = record.map_or(0, |record| record.count_for(turn_number));
         let allowed = answers.value::<rules::DrawsPerTurn>(*player).remaining(drawn_this_turn);
-        let effective_count = draw.amount.min(allowed);
+        let effective_count = count.min(allowed);
         let Some(library) = zones.find(LIBRARY, Some(player)) else {
             continue;
         };
@@ -75,6 +101,7 @@ pub fn r121_1_r121_2_draw(
                     has_token.then_some(cards::Token),
                     hand,
                 );
+                did_draws.write(Did(instruction));
             }
         }
         if let Some(mut record) = record {
@@ -89,10 +116,13 @@ pub fn r121_1_r121_2_draw(
 
 #[cfg(test)]
 mod tests {
+    use crate::events;
+    use crate::history;
     use crate::mana;
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
+    use vocabulary::logic::event::Event;
 
     #[test]
     fn divination_draws_two_until_spirit_of_the_labyrinth_caps_it_at_one() -> TestResult {
@@ -114,6 +144,21 @@ mod tests {
         assert!(game.moved(bears).to(HAND).of(p1));
         assert!(game.moved(bolt).to(HAND).of(p1));
         assert!(game.moved(divination_1).to(GRAVEYARD).of(p1));
+        let Some(history) = game
+            .app
+            .world()
+            .iter_entities()
+            .find_map(|entity| entity.get::<history::GameHistory>())
+        else {
+            panic!("the game has one history entity");
+        };
+        let draw_amounts: Vec<_> = history
+            .happened_rows
+            .iter()
+            .filter(|row| row.event == *events::Draw::ID && row.arg == *events::Draw::AMOUNT)
+            .collect();
+        assert_eq!(draw_amounts.len(), 2);
+        assert!(draw_amounts.iter().all(|row| row.value == frogmyr::Value::Int(1)));
 
         game.play([p1.cast(spirit).pass_priority(), p2.pass_priority()])?;
         assert!(game.moved(spirit).to(BATTLEFIELD).of(p1));
@@ -139,6 +184,7 @@ mod tests {
             p1.cast(sign_in_blood).targeting(p1).end_turn(),
             p2.end_turn(),
         ])?;
+        game.tick();
         assert!(!game.player(p1).cards_in(HAND).has(LIGHTNING_BOLT));
         assert!(!game.player(p1).cards_in(HAND).has(MURDER));
         assert_eq!(game.life(p1), 16);

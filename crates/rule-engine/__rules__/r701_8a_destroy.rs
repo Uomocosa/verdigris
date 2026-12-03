@@ -2,6 +2,7 @@ use crate::events;
 use bevy::prelude::{MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
+use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use vocabulary::logic::event::Event;
@@ -10,12 +11,30 @@ use vocabulary::logic::event::Event;
 ///
 /// # See also
 ///
+/// 701.8b The only ways a permanent can be destroyed are as a result of an effect that uses the
+/// word “destroy” or as a result of the state-based actions that check for lethal damage (see rule
+/// 704.5g) or damage from a source with deathtouch (see rule 704.5h). If a permanent is put into
+/// its owner’s graveyard for any other reason, it hasn’t been “destroyed.”
+///
+/// 701.8c A regeneration effect replaces a destruction event. See rule 701.19, “Regenerate.”
+///
 /// 702.12b A permanent with indestructible can’t be destroyed. Such permanents aren’t destroyed by
 /// lethal damage, and they ignore the state-based action that checks for lethal damage (see rule
 /// 704.5g).
+///
+/// # Notes
+///
+/// `Did<Destroy>` is written here, at the burial announcement: 701.8b makes a destroy a matter of
+/// cause, not destination — an effect that uses “destroy” (or lethal damage) destroys the
+/// permanent, while “If a permanent is put into its owner’s graveyard for any other reason, it
+/// hasn’t been “destroyed.”” Leyline of the Void replaces the burial only: 614.6 “If an event is
+/// replaced, it never happens. A modified event occurs instead” — the modified event is the same
+/// destruction, with exile as its destination. 700.4 “dies” means “is put into a graveyard from the
+/// battlefield”, so an exiled permanent does not die.
 pub fn r701_8a_destroy(
     mut destructions: MessageReader<Resolve<events::Destroy>>,
     mut moves_to_graveyard: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut did_destructions: MessageWriter<Did<events::Destroy>>,
     permanents: Query<(), With<cards::OnBattlefield>>,
 ) {
     for destruction in destructions.read() {
@@ -26,14 +45,17 @@ pub fn r701_8a_destroy(
             object: destruction.permanent,
             cause: events::Destroy::ID,
         }));
+        did_destructions.write(Did(**destruction));
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::EXILE;
+    use crate::events;
     use crate::mana;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+    use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
 
     #[test]
     fn survives_murder() -> TestResult {
@@ -50,6 +72,11 @@ mod tests {
         assert!(game.card(myr).is_in(BATTLEFIELD).of(p2));
         assert!(game.moved(murder).to(GRAVEYARD).of(p1));
         assert!(game.player(p2).cards_in(BATTLEFIELD).has(DARKSTEEL_MYR));
+        assert!(
+            game.did_rows::<events::Destroy>()
+                .iter()
+                .all(|row| row.value != frogmyr::Value::Entity((*myr).to_bits()))
+        );
         Ok(())
     }
 
@@ -84,6 +111,32 @@ mod tests {
         ])?;
         assert!(game.card(myr).is_in(BATTLEFIELD).of(p2));
         assert!(game.moved(blade).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn leyline_of_the_void_exiles_the_destroyed_creature_that_still_records_did_destroy()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([MURDER]).mana_pool(mana![1, B, B]).battlefield([LEYLINE_OF_THE_VOID]),
+            P2.battlefield([SPORE_CRAWLER]).library([LIGHTNING_BOLT]),
+        ]);
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [crawler] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(SPORE_CRAWLER)?;
+        game.play([
+            p1.cast(murder).targeting(crawler).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        assert!(game.moved(crawler).to(EXILE).of(p2));
+        assert!(!game.card(crawler).is_in(GRAVEYARD).of(p2));
+        assert!(
+            game.did_rows::<events::Destroy>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*crawler).to_bits()))
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.player(p2).cards_in(LIBRARY).has(LIGHTNING_BOLT));
         Ok(())
     }
 

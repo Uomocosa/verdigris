@@ -1,10 +1,8 @@
 use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
 use crate::Did;
-use crate::abilities;
 use crate::cards;
 use crate::events;
-use crate::players;
 use crate::rules;
 use crate::stack;
 
@@ -15,35 +13,11 @@ use crate::stack;
 pub fn r119_9_life_gain_triggers(
     mut gains: MessageReader<Did<events::GainLife>>,
     mut queue: ResMut<stack::TriggerQueue>,
-    sources: Query<
-        (Entity, &cards::Controller, &cards::CardDefinition),
-        With<cards::OnBattlefield>,
-    >,
-    players: players::Players,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    let gains: Vec<events::GainLife> = gains.read().map(|gain| **gain).collect();
-    if gains.is_empty() {
-        return;
-    }
-    let players_in_game: Vec<players::PlayerId> =
-        players.still_in_the_game().iter().map(|player| player.id).collect();
-    let mut triggers = Vec::new();
-    for (source, controller, definition) in sources.iter() {
-        for ability in definition.triggered_abilities() {
-            let abilities::TriggerEvent::GainLife(who) = &ability.event else {
-                continue;
-            };
-            let affected = who.resolve(Some(**controller), &players_in_game);
-            for gain in &gains {
-                if affected.contains(&gain.player) {
-                    triggers.push((source, ability.clone()));
-                }
-            }
-        }
-    }
-    for (source, ability) in triggers {
-        queue.push_checked(source, ability, &answers);
+    for gain in gains.read() {
+        queue.push_provided(&**gain, sources.iter(), &answers);
     }
 }
 

@@ -1,15 +1,32 @@
 use crate::logic;
 use crate::terms;
-use derive_more::Deref;
 
-/// The number of objects or players named by an event argument.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
-pub struct Count(pub terms::ArgId);
+/// What a count counts: the objects or players named by an event argument, or the objects
+/// matching a filter.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Count {
+    Arg(terms::ArgId),
+    Matching(logic::Filter),
+}
 
 #[rustfmt::skip]
+impl From<terms::ArgId> for Count {
+    fn from(id: terms::ArgId) -> Self { Self::Arg(id) }
+}
+
+#[rustfmt::skip]
+impl From<logic::Filter> for Count {
+    fn from(filter: logic::Filter) -> Self { Self::Matching(filter) }
+}
+
 impl Count {
     #[must_use]
     pub fn is(self, comparison: logic::Comparison) -> logic::Condition {
-        logic::Condition::Count(*self, comparison)
+        match self {
+            Self::Arg(id) => logic::Condition::Count(id, comparison),
+            Self::Matching(filter) => {
+                logic::Condition::CountOf(Box::new((*filter).clone()), comparison)
+            }
+        }
     }
 }

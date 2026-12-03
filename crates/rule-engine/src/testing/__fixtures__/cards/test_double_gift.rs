@@ -5,14 +5,12 @@ pub const TEST_DOUBLE_GIFT: Card = Card {
     definition: || {
         card! {
             cards::CardDefinition::from_enchantment("Test Double Gift", cost![2]);
-            opening_hand_action(vec![EventTemplate::GainLife {
-                who: Hooked::<OpeningHandAction>::PLAYER.into(),
-                amount: Amount::Fixed(1),
-            }]),
-            opening_hand_action(vec![EventTemplate::GainLife {
-                who: Hooked::<OpeningHandAction>::PLAYER.into(),
-                amount: Amount::Fixed(2),
-            }]),
+            opening_hand_action(vec![
+                gain_life(1).affected_by(Hooked::<OpeningHandAction>::PLAYER),
+            ]),
+            opening_hand_action(vec![
+                gain_life(2).affected_by(Hooked::<OpeningHandAction>::PLAYER),
+            ]),
         }
     },
 };

@@ -17,6 +17,7 @@ pub fn affected_by<'w, 's>(
 
 #[cfg(test)]
 mod tests {
+    use crate::RESOLUTION_CAUSE;
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::Entity;
 
@@ -57,6 +58,7 @@ mod tests {
                     source: Entity::PLACEHOLDER,
                     recipient: *p2,
                     amount: 1,
+                    cause: RESOLUTION_CAUSE,
                 };
                 assert!(affected_by(&all, &damage).is_empty());
             })

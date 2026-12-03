@@ -1,5 +1,6 @@
-use bevy::prelude::{Commands, Entity, MessageReader, Query, ResMut};
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMut};
 
+use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::damage;
@@ -26,11 +27,13 @@ use crate::rules;
 /// such spells from being cast; rather, they cause regeneration shields to not be applied.
 pub fn r701_19a_regenerate(
     mut regenerates: MessageReader<Resolve<events::Regenerate>>,
+    mut did_regenerations: MessageWriter<Did<events::Regenerate>>,
     mut commands: Commands,
     shields: Query<&effects::RegenerationShield>,
     mut timestamp: ResMut<effects::Timestamp>,
 ) {
     for regenerate in regenerates.read() {
+        did_regenerations.write(Did(**regenerate));
         let Ok(shield) = shields.get(regenerate.permanent) else {
             commands.entity(regenerate.permanent).insert(effects::RegenerationShield(1));
             commands.spawn(effects::ContinuousEffect {
@@ -54,9 +57,9 @@ fn regeneration_replacement() -> rules::RuleChange {
         change: rules::Change::Instead {
             holder: events::Destroy::PERMANENT.into(),
             when: rules::has::<effects::RegenerationShield>().of(events::Destroy::PERMANENT),
-            then: rules::Then::Events(vec![rules::EventTemplate::RegenerationApplied {
-                what: events::Destroy::PERMANENT.into(),
-            }]),
+            then: rules::Then::Effects(vec![
+                effects::regeneration_applied().object_from(events::Destroy::PERMANENT),
+            ]),
         },
     }
 }
@@ -64,12 +67,14 @@ fn regeneration_replacement() -> rules::RuleChange {
 impl effects::RegenerationShield {
     pub fn applied(
         mut applied: MessageReader<Resolve<events::RegenerationApplied>>,
+        mut did_applications: MessageWriter<Did<events::RegenerationApplied>>,
         mut commands: Commands,
         shields: Query<&Self>,
         effects: Query<(Entity, &effects::ContinuousEffect)>,
     ) {
         for regeneration in applied.read() {
             let permanent = regeneration.permanent;
+            did_applications.write(Did(**regeneration));
             commands.entity(permanent).insert(damage::Damage(0));
             commands.entity(permanent).insert(cards::Tapped);
             commands.entity(permanent).remove::<(
@@ -132,6 +137,11 @@ mod tests {
         });
         assert_eq!(continuous.len(), 1);
         assert_eq!(continuous[0].until, effects::Duration::UntilEndOfTurn);
+        assert!(
+            game.did_rows::<events::Regenerate>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*bears).to_bits()))
+        );
         assert_eq!(
             continuous[0].modification,
             effects::Modification::Rule(rules::RuleChange {
@@ -140,9 +150,9 @@ mod tests {
                     holder: events::Destroy::PERMANENT.into(),
                     when: rules::has::<effects::RegenerationShield>()
                         .of(events::Destroy::PERMANENT),
-                    then: rules::Then::Events(vec![rules::EventTemplate::RegenerationApplied {
-                        what: events::Destroy::PERMANENT.into(),
-                    },]),
+                    then: rules::Then::Effects(vec![
+                        effects::regeneration_applied().object_from(events::Destroy::PERMANENT),
+                    ]),
                 },
             })
         );
@@ -155,6 +165,11 @@ mod tests {
         assert!(game.card(bears).is_in(BATTLEFIELD).of(p1));
         assert!(game.is_tapped(bears));
         assert_eq!(game.damage(bears), 0);
+        assert!(
+            game.did_rows::<events::RegenerationApplied>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*bears).to_bits()))
+        );
         assert_eq!(game.get::<effects::RegenerationShield>(bears), None);
         let continuous = game.with_query::<&effects::ContinuousEffect, usize>(|found| {
             found.iter().filter(|effect| effect.affected == *bears).count()
@@ -189,6 +204,7 @@ mod tests {
             p1.pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.tick();
 
         assert_eq!(
             game.get::<effects::RegenerationShield>(bears),
@@ -203,6 +219,7 @@ mod tests {
             p1.cast(disfigure).targeting(bears).pass_priority(),
             p2.pass_priority(),
         ])?;
+        game.tick();
         assert!(game.moved(bears).to(GRAVEYARD).of(p1));
         Ok(())
     }

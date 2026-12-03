@@ -1,0 +1,111 @@
+use bevy::prelude::Entity;
+
+use crate::actions;
+use crate::events;
+use crate::players;
+use crate::rules;
+use vocabulary::logic::event::Event;
+use vocabulary::terms;
+
+pub fn perform_card_effects<E: Event>(
+    _performer: &rules::EffectPerformer,
+    kind: &terms::EffectKind,
+    _context: &rules::EffectContext<'_, E>,
+    affected: &[players::PlayerId],
+    permanent_target: Option<Entity>,
+    cause: rules::EventId,
+    amount: impl Fn(terms::Amount) -> u32,
+) -> Vec<rules::EffectOutput> {
+    let mut outputs = Vec::new();
+    match kind {
+        terms::EffectKind::PutCounters {
+            kind,
+            amount: count,
+        } => {
+            for player in affected {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PutCounters(
+                    events::PutCounters {
+                        recipient: **player,
+                        kind: *kind,
+                        amount: amount(*count),
+                    },
+                )));
+            }
+            if let Some(recipient) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PutCounters(
+                    events::PutCounters {
+                        recipient,
+                        kind: *kind,
+                        amount: amount(*count),
+                    },
+                )));
+            }
+        }
+        terms::EffectKind::Discard(count) => {
+            for player in affected {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::RequestDiscard(
+                    actions::DiscardRequest {
+                        player: *player,
+                        count: amount(*count),
+                        cause,
+                    },
+                )));
+            }
+        }
+        terms::EffectKind::Sacrifice(count) => {
+            for player in affected {
+                outputs.push(rules::EffectOutput::Event(
+                    rules::AnyEvent::RequestSacrifice(events::sacrifice::SacrificeRequest {
+                        player: *player,
+                        count: *count,
+                        cause,
+                    }),
+                ));
+            }
+        }
+        _ => {}
+    }
+    outputs
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use crate::events;
+    use crate::rules;
+    use crate::testing::*;
+    use vocabulary::terms;
+
+    use super::perform_card_effects;
+
+    #[test]
+    fn test_usage() {
+        let (mut game, [p1, _]) = MockGame::new([P1, P2]);
+        let player = p1.id;
+        let event = events::Draw {
+            player,
+            amount: 1,
+            cause: rules::EventId("121.1/draw"),
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
+                let outputs = perform_card_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::Discard(terms::Amount::Fixed(7)),
+                    &context,
+                    &[player],
+                    None,
+                    rules::EventId("608.2/resolve"),
+                    |amount| match amount {
+                        terms::Amount::Fixed(fixed) => fixed,
+                        terms::Amount::FromArg(_) | terms::Amount::Characteristic(_) => 0,
+                    },
+                );
+                assert_eq!(outputs.len(), 1);
+            })
+            .unwrap();
+    }
+}

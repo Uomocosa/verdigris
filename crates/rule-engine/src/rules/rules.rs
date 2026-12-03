@@ -43,7 +43,16 @@ impl Rules<'_, '_> {
     pub fn characteristics(&self, entity: Entity) -> cards::Characteristics {}
 
     #[must_use]
-    pub fn eval<E: vocabulary::logic::event_args::EventArgs>(
+    pub fn characteristic_amount<E: vocabulary::logic::event::Event>(
+        &self,
+        amount: terms::CharacteristicOf,
+        event: &E,
+        source: Entity,
+    ) -> u32 {
+    }
+
+    #[must_use]
+    pub fn eval<E: vocabulary::logic::event::Event>(
         &self,
         condition: &rules::Condition,
         event: &E,
@@ -271,7 +280,23 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_each<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_count_of<E: vocabulary::logic::event::Event>(
+        &self,
+        filter: &rules::Condition,
+        comparison: rules::Comparison,
+        event: &E,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_defines<E: vocabulary::logic::event::Event>(
+        &self,
+        named: vocabulary::logic::DefinitionRef,
+        event: &E,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_each<E: vocabulary::logic::event::Event>(
         &self,
         set: rules::Players,
         inner: &rules::Condition,
@@ -279,7 +304,16 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_any_player<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_event_is<E: vocabulary::logic::event::Event>(
+        &self,
+        id: rules::EventId,
+        holder: rules::ArgRef,
+        event: &E,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_any_player<E: vocabulary::logic::event::Event>(
         &self,
         set: rules::Players,
         inner: &rules::Condition,
@@ -287,7 +321,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_happened<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_happened<E: vocabulary::logic::event::Event>(
         &self,
         pattern: &rules::EventPattern,
         window: rules::Window,
@@ -312,6 +346,7 @@ impl Rules<'_, '_> {
 
 #[cfg(test)]
 mod tests {
+    use crate::RESOLUTION_CAUSE;
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
@@ -334,11 +369,13 @@ mod tests {
             source: *bears,
             recipient: *p2.id,
             amount: 3,
+            cause: RESOLUTION_CAUSE,
         };
         let library_damage = events::DealDamage {
             source: *library_bears,
             recipient: *p2.id,
             amount: 3,
+            cause: RESOLUTION_CAUSE,
         };
         game.app
             .world_mut()

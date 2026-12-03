@@ -9,88 +9,87 @@ use frogmyr::Value;
 use crate::legality;
 
 pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
+    use crate::legality::DatalogLegality as L;
+
+    L::controller_facts(answers, facts, entity);
+    L::blocking_facts(answers, facts, entity);
     let entity_value = Value::Entity(entity.to_bits());
-    let _ = facts.add(legality::DatalogLegality::OBJECT, vec![entity_value]);
+    let mut add = |relation, terms| {
+        let _ = facts.add(relation, terms);
+    };
+    add(L::OBJECT, vec![entity_value]);
     if let Ok(definition) = answers.definitions.get(entity) {
         for card_type in &definition.type_line.types {
-            let _ = facts.add(
-                legality::DatalogLegality::CARD_TYPE,
-                vec![
-                    entity_value,
-                    Value::Sym(legality::DatalogLegality::card_type_name(*card_type)),
-                ],
+            add(
+                L::CARD_TYPE,
+                vec![entity_value, Value::Sym(L::card_type_name(*card_type))],
             );
         }
         for subtype in &definition.type_line.subtypes {
             let (relation, terms) = legality::relations::subtype(entity.to_bits(), **subtype);
-            let _ = facts.add(relation, terms);
+            add(relation, terms);
         }
         for supertype in &definition.type_line.supertypes {
-            let (relation, terms) = legality::relations::supertype(
-                entity.to_bits(),
-                legality::DatalogLegality::supertype_name(*supertype),
-            );
-            let _ = facts.add(relation, terms);
+            let (relation, terms) =
+                legality::relations::supertype(entity.to_bits(), L::supertype_name(*supertype));
+            add(relation, terms);
         }
     }
-    if let Ok(found) = answers.entities.get(entity)
-        && let Some(colors) = found.get::<cards::EffectiveColors>()
-    {
-        for color in colors.iter() {
-            let (relation, terms) = legality::relations::color(
-                entity.to_bits(),
-                legality::DatalogLegality::color_name(*color),
-            );
-            let _ = facts.add(relation, terms);
-        }
-    }
-    let zone_lookup = answers
-        .entities
-        .get(entity)
-        .ok()
-        .and_then(|found| found.get::<zones::InZone>().copied())
-        .and_then(|in_zone| answers.zones.get(*in_zone).ok());
-    if let Some((_, zone, owner)) = zone_lookup {
-        if *zone == zones::Zone::Stack {
-            let _ = facts.add(legality::DatalogLegality::ON_STACK, vec![entity_value]);
-        }
-        if let Some(owner) = owner {
-            let _ = facts.add(
-                legality::DatalogLegality::IN_ZONE,
-                vec![
-                    entity_value,
-                    Value::Sym(legality::DatalogLegality::zone_name(*zone)),
-                    Value::Entity((***owner).to_bits()),
-                ],
-            );
-        }
-    }
-    if let Some(owner) =
-        answers.entities.get(entity).ok().and_then(|found| found.get::<cards::Owner>())
-    {
-        let _ = facts.add(
-            legality::DatalogLegality::OWNER,
-            vec![entity_value, Value::Entity((***owner).to_bits())],
-        );
-    }
-    legality::DatalogLegality::controller_facts(answers, facts, entity);
-    legality::DatalogLegality::blocking_facts(answers, facts, entity);
     if let Ok(found) = answers.entities.get(entity) {
-        if found.contains::<cards::OnBattlefield>() {
-            for keyword in &answers.characteristics(entity).keywords {
-                let _ = facts.add(
-                    legality::DatalogLegality::HAS_KEYWORD,
-                    vec![entity_value, Value::Sym(*keyword.id)],
+        let colors = found.get::<zones::LastKnown>().map_or_else(
+            || {
+                found
+                    .get::<cards::EffectiveColors>()
+                    .map_or_else(Vec::new, |effective| effective.iter().copied().collect())
+            },
+            |last_known| last_known.colors.clone(),
+        );
+        for color in &colors {
+            let (relation, terms) =
+                legality::relations::color(entity.to_bits(), L::color_name(*color));
+            add(relation, terms);
+        }
+        if let Some((_, zone, owner)) = found
+            .get::<zones::InZone>()
+            .copied()
+            .and_then(|in_zone| answers.zones.get(*in_zone).ok())
+        {
+            if *zone == zones::Zone::Stack {
+                add(L::ON_STACK, vec![entity_value]);
+            }
+            if let Some(owner) = owner {
+                add(
+                    L::IN_ZONE,
+                    vec![
+                        entity_value,
+                        Value::Sym(L::zone_name(*zone)),
+                        Value::Entity((***owner).to_bits()),
+                    ],
                 );
             }
         }
-        if let Some(effective) = found.get::<cards::EffectivePT>() {
+        if let Some(owner) = found.get::<cards::Owner>() {
+            add(
+                L::OWNER,
+                vec![entity_value, Value::Entity((***owner).to_bits())],
+            );
+        }
+        if found.contains::<cards::OnBattlefield>() || found.contains::<zones::LastKnown>() {
+            for keyword in &answers.characteristics(entity).keywords {
+                add(L::HAS_KEYWORD, vec![entity_value, Value::Sym(*keyword.id)]);
+            }
+        }
+        if let Some(effective) = found
+            .get::<zones::LastKnown>()
+            .and_then(|last_known| last_known.power_toughness)
+            .or_else(|| found.get::<cards::EffectivePT>().map(|effective| **effective))
+        {
             for (name, value) in [
                 ("Power", effective.power),
                 ("Toughness", effective.toughness),
             ] {
-                let _ = facts.add(
-                    legality::DatalogLegality::CHARACTERISTIC,
+                add(
+                    L::CHARACTERISTIC,
                     vec![entity_value, Value::Sym(name), Value::Int(i64::from(value))],
                 );
             }
@@ -98,8 +97,8 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
         let controller = rules::ComponentRef::relation::<cards::Controller>();
         if let Some(targets) = controller.target.and_then(|read| read(&found)) {
             for target in targets {
-                let _ = facts.add(
-                    legality::DatalogLegality::POINTS_TO,
+                add(
+                    L::POINTS_TO,
                     vec![
                         Value::Entity(entity.to_bits()),
                         Value::Sym(controller.name),

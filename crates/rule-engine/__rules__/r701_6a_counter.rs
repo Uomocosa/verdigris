@@ -3,6 +3,7 @@ use crate::events;
 use bevy::prelude::{MessageReader, MessageWriter, Query};
 
 use crate::Attempt;
+use crate::Did;
 use crate::Resolve;
 use crate::zones;
 use vocabulary::logic::event::Event;
@@ -12,6 +13,7 @@ use vocabulary::logic::event::Event;
 pub fn r701_6a_counter(
     mut countered: MessageReader<Resolve<events::Counter>>,
     mut moves_to_graveyard: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut did_counters: MessageWriter<Did<events::Counter>>,
     spells: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
 ) {
@@ -27,11 +29,13 @@ pub fn r701_6a_counter(
             object: spell,
             cause: events::Counter::ID,
         }));
+        did_counters.write(Did(**event));
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::events;
     use crate::mana;
     use crate::testing::*;
     use crate::{GRAVEYARD, HAND};
@@ -55,6 +59,9 @@ mod tests {
         assert_eq!(game.life(p2), 20);
         assert!(game.moved(bolt).to(GRAVEYARD).of(p1));
         assert!(game.moved(cancel).to(GRAVEYARD).of(p2));
+        assert!(
+            game.did_rows::<events::Counter>().iter().any(|row| row.arg == *events::Counter::SPELL)
+        );
         Ok(())
     }
 

@@ -1,2 +1,4 @@
-mod gains_life;
-pub use gains_life::gains_life;
+mod controls;
+mod get;
+pub use controls::controls;
+pub use get::get;

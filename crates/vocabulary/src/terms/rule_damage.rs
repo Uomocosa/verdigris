@@ -8,7 +8,7 @@ use derive_more::{Deref, From};
 /// detrimental to the object or player that receives that damage. An object that deals damage is
 /// the source of that damage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref, From)]
-pub struct Damage(pub u32);
+pub struct Damage(pub terms::Amount);
 
 #[rustfmt::skip]
 impl Dealt for Damage {

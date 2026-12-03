@@ -13,6 +13,9 @@ pub mod characteristics;
 pub mod choice;
 pub mod combat_damage_choice;
 pub mod datalog_legality;
+pub mod effect_context;
+pub mod effect_output;
+pub mod effect_performer;
 #[cfg(feature = "testing")]
 pub mod expected_targets;
 pub mod game_history;
@@ -40,5 +43,6 @@ pub mod targeting;
 pub mod test_card;
 #[cfg(feature = "testing")]
 pub mod test_player_actions;
+pub mod trigger_queue;
 pub mod turn_state;
 pub mod zone_lookup;

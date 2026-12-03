@@ -260,3 +260,34 @@ card! {
     cards::creature("Laboratory Maniac", cost![2, U], pt!(2, 2));
     if_you().would::<DrawFromEmptyLibrary>().instead(YOU.win_the_game()),
 }
+
+**A builder that names one quality of a filter.**
+A method, struct or variant like `.artifact()`, `.or_colored(..)`, `CreatureFilter`,
+`attacks_alone()` or `spells().noncreature()` grows one slot instead of the shared grammar
+(SKILL §8). Take a `logic::Filter` and compose it; a CR-defined term is a definition (SKILL §10).
+
+```rust
+// Bad
+THIS.cant_be(blocked()).except_by(creatures().with(flying::ID).or_with(reach::ID))
+// Good
+THIS.cant_be(blocked()).except_by(creature() & (has(flying()) | has(reach())))
+```
+
+**Reaching into a keyword's module.**
+`horsemanship::ID` or `r702_31b_horsemanship()` outside its own file; call `horsemanship()`
+(SKILL §9).
+
+**A CR-defined term spelled out in card text, or reached through a builder.**
+"Attacks alone", "attacks", "lethal damage" are definitions (`verdigris-style` §10): one const per
+file under `src/definitions/`, used bare, its meaning in that file's `default()`.
+
+```rust
+// Bad
+(creature() & controlled_by(YOU)).attacks().provided(count(attacking() & creature()).is(exactly(1)))
+THIS.attacks_alone()
+terms::ATTACKS_ALONE
+// Good
+(creature() & controlled_by(YOU)).provided(ATTACKS_ALONE)
+THIS.provided(ATTACKS_ALONE)
+ATTACKS_ALONE
+```

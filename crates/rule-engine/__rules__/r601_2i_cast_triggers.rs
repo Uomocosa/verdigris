@@ -2,7 +2,6 @@ use bevy::prelude::{Entity, MessageWriter, Query, RemovedComponents, ResMut, Wit
 
 use crate::Did;
 use crate::STACK;
-use crate::abilities;
 use crate::cards;
 use crate::events;
 use crate::rules;
@@ -18,45 +17,23 @@ pub fn r601_2i_cast_triggers(
     mut queue: ResMut<stack::TriggerQueue>,
     mut finished: RemovedComponents<stack::CastingStage>,
     spells: Query<(&cards::Controller, &zones::InZone)>,
-    sources: Query<(Entity, &cards::CardDefinition), With<cards::OnBattlefield>>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
     zones: zones::ZoneLookup,
 ) {
-    let cast_spells: Vec<Entity> = finished
+    let casts: Vec<events::Cast> = finished
         .read()
-        .filter(|spell| {
-            spells.get(*spell).is_ok_and(|(_, in_zone)| zones.contains(STACK, **in_zone))
+        .filter_map(|spell| {
+            let (controller, in_zone) = spells.get(spell).ok()?;
+            zones.contains(STACK, **in_zone).then_some(events::Cast {
+                spell,
+                caster: **controller,
+            })
         })
         .collect();
-    for spell in &cast_spells {
-        let Ok((controller, _)) = spells.get(*spell) else {
-            continue;
-        };
-        did_casts.write(Did(events::Cast {
-            spell: *spell,
-            caster: **controller,
-        }));
-    }
-    if cast_spells.is_empty() {
-        return;
-    }
-    let mut cast_triggers = Vec::new();
-    for (source, definition) in &sources {
-        for ability in definition.triggered_abilities() {
-            if let abilities::TriggerEvent::CastSpell(filter) = &ability.event {
-                cast_triggers.push((source, filter.clone(), ability.clone()));
-            }
-        }
-    }
-    for spell in cast_spells {
-        for (source, filter, ability) in &cast_triggers {
-            let context = events::AbilityContext {
-                spell_or_ability: *source,
-            };
-            if answers.eval(filter, &context, Some(spell)) {
-                queue.push_checked(*source, ability.clone(), &answers);
-            }
-        }
+    did_casts.write_batch(casts.iter().copied().map(Did));
+    for cast in &casts {
+        queue.push_provided(cast, sources.iter(), &answers);
     }
 }
 
@@ -66,6 +43,7 @@ mod tests {
     use crate::HAND;
     use crate::actions;
     use crate::mana;
+    use crate::pt;
     use crate::testing::*;
     use crate::turns;
 
@@ -140,6 +118,40 @@ mod tests {
         ));
         assert_eq!(game.trigger_sources().len(), 0);
         assert!(game.player(p1).cards_in(HAND).has(HOLY_STRENGTH));
+        Ok(())
+    }
+
+    #[test]
+    fn prowess_pumps_until_end_of_turn_when_its_controller_casts_a_noncreature_spell() -> TestResult
+    {
+        const MONASTERY_SWIFTSPEAR: Card =
+            Card::from_reference(vocabulary::testing::MONASTERY_SWIFTSPEAR);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([MONASTERY_SWIFTSPEAR])
+                .hand([LIGHTNING_BOLT, GRIZZLY_BEARS])
+                .mana_pool(mana![R, 1, G]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [swiftspear] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MONASTERY_SWIFTSPEAR)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [my_bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [their_bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast(bolt).targeting(their_bears)])?;
+        assert_eq!(game.trigger_sources().len(), 1);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        assert_eq!(game.pt(swiftspear), Some(pt!(2, 3)));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        game.play([p1.cast(my_bears)])?;
+        assert_eq!(game.trigger_sources().len(), 0);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.pt(swiftspear), Some(pt!(2, 3)));
+
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        assert_eq!(game.pt(swiftspear), Some(pt!(1, 2)));
         Ok(())
     }
 }

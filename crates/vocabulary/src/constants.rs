@@ -1,3 +1,17 @@
+use crate::ASSIGNS_AGAIN;
+use crate::ATTACKS;
+use crate::ATTACKS_ALONE;
+use crate::ATTACKS_AND_ISNT_BLOCKED;
+use crate::BECOMES_BLOCKED;
+use crate::BLOCKS;
+use crate::BLOCKS_A_CREATURE;
+use crate::CAST;
+use crate::DEALS_COMBAT_DAMAGE;
+use crate::DIES;
+use crate::ENTERS;
+use crate::FIRST_COMBAT_DAMAGE_STEP;
+use crate::GAINS_LIFE;
+use crate::LETHAL_DAMAGE;
 use crate::logic;
 use crate::terms;
 
@@ -35,21 +49,48 @@ pub const PLUS_ONE_PLUS_ONE: terms::CounterId = terms::CounterId("122.1a/plus-on
 pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus-one-minus-one");
 pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
 
-pub const FIRST_COMBAT_DAMAGE_STEP: terms::DefinitionId = terms::DefinitionId("510.4/first-step");
-pub const ASSIGNS_AGAIN: terms::DefinitionId = terms::DefinitionId("510.4/assigns-again");
-
 pub const RESOLUTION_CAUSE: terms::EventId = terms::EventId("608.2/resolve");
+
+pub const ARTIFACT: terms::CardType = terms::CardType::Artifact;
+pub const CREATURE: terms::CardType = terms::CardType::Creature;
+pub const ENCHANTMENT: terms::CardType = terms::CardType::Enchantment;
+pub const INSTANT: terms::CardType = terms::CardType::Instant;
+pub const LAND: terms::CardType = terms::CardType::Land;
+pub const PLANESWALKER: terms::CardType = terms::CardType::Planeswalker;
+pub const SORCERY: terms::CardType = terms::CardType::Sorcery;
 
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
+pub const ELEMENTAL: terms::SubtypeId = terms::SubtypeId("205.3m/elemental");
 pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
+pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");
 pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
 pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
 pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
 pub const MOUNTAIN: terms::SubtypeId = terms::SubtypeId("205.3i/mountain");
+pub const MYR: terms::SubtypeId = terms::SubtypeId("205.3m/myr");
 pub const PLAINS: terms::SubtypeId = terms::SubtypeId("205.3i/plains");
+pub const SHAMAN: terms::SubtypeId = terms::SubtypeId("205.3m/shaman");
 pub const SOLDIER: terms::SubtypeId = terms::SubtypeId("205.3m/soldier");
 pub const SPIRIT: terms::SubtypeId = terms::SubtypeId("205.3m/spirit");
 pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
 pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
+
+/// Every named definition (`src/definitions/`), for the rule registry.
+pub const DEFINITIONS: &[logic::Definition] = &[
+    ASSIGNS_AGAIN,
+    ATTACKS,
+    ATTACKS_ALONE,
+    ATTACKS_AND_ISNT_BLOCKED,
+    BECOMES_BLOCKED,
+    BLOCKS,
+    BLOCKS_A_CREATURE,
+    CAST,
+    DEALS_COMBAT_DAMAGE,
+    DIES,
+    ENTERS,
+    FIRST_COMBAT_DAMAGE_STEP,
+    GAINS_LIFE,
+    LETHAL_DAMAGE,
+];

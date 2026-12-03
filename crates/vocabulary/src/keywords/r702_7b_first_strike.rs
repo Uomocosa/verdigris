@@ -14,11 +14,11 @@ use crate::terms;
 /// attackers and blockers that currently have double strike. After that step, the phase proceeds to
 /// the end of combat step.
 #[must_use]
-pub fn r702_7b_first_strike() -> logic::Keyword {
+pub fn first_strike() -> logic::Keyword {
     logic::Keyword::from_plain(ID, abilities)
 }
 
-pub const ID: terms::KeywordId = terms::KeywordId("702.7/first-strike");
+const ID: terms::KeywordId = terms::KeywordId("702.7/first-strike");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![THIS.joins(FIRST_COMBAT_DAMAGE_STEP)]

@@ -5,10 +5,9 @@ pub const TEST_OPENING_PURGE: Card = Card {
     definition: || {
         card! {
             cards::CardDefinition::from_enchantment("Test Opening Purge", cost![2]);
-            opening_hand_action(vec![EventTemplate::Discard {
-                who: Hooked::<OpeningHandAction>::PLAYER.into(),
-                amount: Amount::Fixed(7),
-            }]),
+            opening_hand_action(vec![
+                discard(7).affected_by(Hooked::<OpeningHandAction>::PLAYER),
+            ]),
         }
     },
 };

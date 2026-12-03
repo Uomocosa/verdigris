@@ -34,6 +34,13 @@ impl AbilityLine {
     pub(crate) fn gain_life_phrase(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
 
     pub(crate) fn it_gets(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
+
+    pub(crate) fn damage_phrase(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
+
+    pub(crate) fn it_deals(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
+
+    pub(crate) fn you_may_have_it_deal(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {
+    }
 }
 
 #[cfg(test)]
@@ -53,7 +60,10 @@ mod tests {
         assert_eq!(line.as_str(), "When ~ dies, draw a card.");
         assert_eq!(
             line.abilities().expect("spore crawler parses"),
-            [card_text::when(THIS.dies(), card_text::draw(1))]
+            [card_text::when(
+                THIS.provided(vocabulary::DIES),
+                card_text::draw(1)
+            )]
         );
     }
 
@@ -70,7 +80,7 @@ mod tests {
         assert_eq!(
             line.abilities().expect("marauder parses"),
             [card_text::whenever(
-                THIS.attacks(),
+                THIS.provided(vocabulary::ATTACKS),
                 THIS.get(vocabulary::terms::PowerToughness {
                     power: 2,
                     toughness: 0

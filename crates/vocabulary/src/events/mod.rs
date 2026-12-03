@@ -13,6 +13,9 @@ pub use add_phase::AddPhase;
 mod add_turn;
 pub use add_turn::AddTurn;
 
+mod become_color;
+pub use become_color::BecomeColor;
+
 mod become_target;
 pub use become_target::BecomeTarget;
 
@@ -49,6 +52,9 @@ pub use enter_the_battlefield::EnterTheBattlefield;
 mod exile;
 pub use exile::Exile;
 
+mod gain_keyword;
+pub use gain_keyword::GainKeyword;
+
 mod gain_life;
 pub use gain_life::GainLife;
 
@@ -72,6 +78,9 @@ pub use lose_unspent_mana::LoseUnspentMana;
 
 mod mill;
 pub use mill::Mill;
+
+mod modify_power_toughness;
+pub use modify_power_toughness::ModifyPowerToughness;
 
 mod untap;
 pub use untap::Untap;
@@ -108,5 +117,16 @@ pub use sacrifice::Sacrifice;
 
 pub mod sacrifice_request;
 
+mod set_life_total;
+pub use set_life_total::SetLifeTotal;
+
 mod tap;
 pub use tap::Tap;
+mod become_blocked;
+pub use become_blocked::BecomeBlocked;
+mod become_blocking;
+pub use become_blocking::BecomeBlocking;
+mod become_unblocked;
+pub use become_unblocked::BecomeUnblocked;
+mod leave_the_battlefield;
+pub use leave_the_battlefield::LeaveTheBattlefield;

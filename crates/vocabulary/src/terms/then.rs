@@ -1,20 +1,20 @@
-use crate::terms;
+use crate::logic;
 
-/// The events that follow an effect in card text.
+/// The effects that follow an effect in card text. This is the one representation used by both
+/// 608.2 resolution and hook / replacement follow-ups.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Then {
-    Events(Vec<terms::EventTemplate>),
-    May(terms::EventTemplate),
+    Effects(Vec<logic::Effect>),
 }
 
-impl From<Vec<terms::EventTemplate>> for Then {
-    fn from(then: Vec<terms::EventTemplate>) -> Self {
-        Self::Events(then)
+impl From<Vec<logic::Effect>> for Then {
+    fn from(effects: Vec<logic::Effect>) -> Self {
+        Self::Effects(effects)
     }
 }
 
-impl From<terms::EventTemplate> for Then {
-    fn from(then: terms::EventTemplate) -> Self {
-        Self::Events(vec![then])
+impl From<logic::Effect> for Then {
+    fn from(effect: logic::Effect) -> Self {
+        Self::Effects(vec![effect])
     }
 }

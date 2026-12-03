@@ -1,10 +1,15 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use bevy::prelude::{Commands, Entity, MessageReader, Query};
+use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, With};
+use vocabulary::logic::event::Event;
 
 use crate::Did;
+use crate::Game;
+use crate::actions;
 use crate::cards;
 use crate::events;
+use crate::players;
+use crate::turns;
 
 /// 509.1h An attacking creature with one or more creatures declared as blockers for it becomes a
 /// blocked creature; one with no creatures declared as blockers for it becomes an unblocked
@@ -13,8 +18,14 @@ use crate::events;
 /// remains blocked even if all the creatures blocking it are removed from combat.
 pub fn r509_1h_becomes_blocked(
     mut declared: MessageReader<Did<events::DeclareBlocker>>,
+    mut actions: MessageReader<actions::PlayerAction>,
+    mut became_blocked: MessageWriter<Did<events::BecomeBlocked>>,
+    mut became_unblocked: MessageWriter<Did<events::BecomeUnblocked>>,
     mut commands: Commands,
     blocked_by: Query<&cards::BlockedBy>,
+    attackers: Query<(Entity, Has<cards::Blocked>), With<cards::Attacking>>,
+    defenders: Query<Entity, With<players::DefendingPlayer>>,
+    game: Game,
 ) {
     let mut by_attacker: BTreeMap<Entity, BTreeSet<Entity>> = BTreeMap::new();
     for declaration in declared.read() {
@@ -22,6 +33,12 @@ pub fn r509_1h_becomes_blocked(
         commands.entity(declaration.attacker).insert(cards::Blocked);
     }
     for (attacker, mut blockers) in by_attacker {
+        if !attackers.get(attacker).is_ok_and(|(_, was_blocked)| was_blocked) {
+            became_blocked.write(Did(events::BecomeBlocked {
+                creature: attacker,
+                cause: events::DeclareBlocker::ID,
+            }));
+        }
         if let Ok(existing) = blocked_by.get(attacker) {
             blockers.extend(existing.blockers());
         }
@@ -29,6 +46,37 @@ pub fn r509_1h_becomes_blocked(
             commands.entity(attacker).insert(relation);
         }
     }
+    let in_declare_blockers = game.turn().step() == Some(turns::Step::DeclareBlockers);
+    let mut with_blockers: BTreeSet<Entity> = BTreeSet::new();
+    let mut blockers_are_declared = false;
+    for action in actions.read() {
+        match &action.action {
+            actions::Action::DeclareBlockers(assignments) => {
+                blockers_are_declared = true;
+                with_blockers.extend(assignments.iter().map(|assignment| assignment.attacker));
+            }
+            actions::Action::PassPriority
+                if in_declare_blockers && defenders.get(*action.player).is_ok() =>
+            {
+                blockers_are_declared = true;
+            }
+            _ => {}
+        }
+    }
+    if !blockers_are_declared {
+        return;
+    }
+    let unblocked: Vec<Did<events::BecomeUnblocked>> = attackers
+        .iter()
+        .filter(|(attacker, blocked)| !blocked && !with_blockers.contains(attacker))
+        .map(|(attacker, _)| {
+            Did(events::BecomeUnblocked {
+                creature: attacker,
+                cause: events::DeclareBlockers::ID,
+            })
+        })
+        .collect();
+    became_unblocked.write_batch(unblocked);
 }
 
 #[cfg(test)]

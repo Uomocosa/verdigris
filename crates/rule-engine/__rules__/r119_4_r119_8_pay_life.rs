@@ -93,7 +93,7 @@ pub fn r119_4_r119_8_pay_life(
             continue;
         }
         life_lost.write(Attempt(payment));
-        commands.entity(spell).remove::<stack::CastingStage>();
+        commands.entity(spell).remove::<stack::CastingStage>().remove::<stack::UnpaidCost>();
     }
 }
 

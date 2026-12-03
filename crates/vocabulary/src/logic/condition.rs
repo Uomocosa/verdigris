@@ -42,9 +42,15 @@ pub enum Condition {
     ArgAmount(terms::ArgId, logic::Comparison),
     ArgAtLeastRemainingToughness(terms::ArgId),
     Count(terms::ArgId, logic::Comparison),
+    /// The number of objects matching the filter (a `logic::Filter`'s condition).
+    CountOf(Box<Self>, logic::Comparison),
     CausedBy(terms::EventId),
     Happened(logic::EventPattern, terms::Window),
     LandPlayAvailable(terms::ArgRef),
+    /// The event being checked is this event, and its holder (the argument) is the subject.
+    EventIs(terms::EventId, terms::ArgRef),
+    /// A named definition holds: its default holds, or a card says the subject counts as it.
+    Defines(logic::DefinitionRef),
 }
 
 #[rustfmt::skip]
@@ -126,6 +132,14 @@ impl Condition {
     }
 
     pub(crate) fn supported(&self, scope: &mut Scope, subject: Term) -> Option<Vec<Literal>> {}
+
+    /// Replace `THIS` (the ability's source) with the event's own role.
+    #[must_use]
+    pub(crate) fn substitute_this(&self, subject: terms::ArgId) -> Self {}
+
+    /// Push `Of(role, ..)` through `All`, `Any` and `Not`, so negation can reach each atom.
+    #[must_use]
+    pub(crate) fn distribute_of(&self) -> Self {}
 
     pub(crate) fn unsupported(&self) -> Result<Vec<Literal>, EngineError> {}
 }

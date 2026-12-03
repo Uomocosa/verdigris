@@ -3,6 +3,7 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
+use crate::Did;
 use crate::Resolve;
 use crate::actions;
 use crate::cards;
@@ -17,6 +18,15 @@ use vocabulary::logic::event::Event;
 /// owner’s graveyard. A player can’t sacrifice something that isn’t a permanent, or something
 /// that’s a permanent they don’t control. Sacrificing a permanent doesn’t destroy it, so
 /// regeneration or other effects that replace destruction can’t affect this action.
+///
+/// # Notes
+///
+/// `Did<Sacrifice>` is written here, at the burial announcement: 701.21a's action is the move from
+/// the battlefield, and 701.8b makes the destroy/sacrifice distinction one of cause, not
+/// destination. Leyline of the Void replaces the burial only: 614.6 “If an event is replaced, it
+/// never happens. A modified event occurs instead” — the modified event is the same sacrifice,
+/// with exile as its destination. 700.4 “dies” means “is put into a graveyard from the
+/// battlefield”, so an exiled permanent does not die.
 pub fn r701_21a_sacrifice() -> ScheduleConfigs<ScheduleSystem> {
     (
         ask_which_creature,
@@ -103,6 +113,7 @@ fn sacrifice_chosen_creature(
 fn sacrifice_permanent(
     mut sacrifices: MessageReader<Resolve<events::Sacrifice>>,
     mut burials: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut did_sacrifices: MessageWriter<Did<events::Sacrifice>>,
     permanents: Query<(), With<cards::OnBattlefield>>,
 ) {
     for sacrifice in sacrifices.read() {
@@ -113,6 +124,7 @@ fn sacrifice_permanent(
             object: sacrifice.permanent,
             cause: events::Sacrifice::ID,
         }));
+        did_sacrifices.write(Did(**sacrifice));
     }
 }
 
@@ -124,11 +136,12 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::actions;
+    use crate::events;
     use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+    use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND};
 
     #[test]
     fn sacrifice_bypasses_a_cant_destroy_effect() -> TestResult {
@@ -142,6 +155,11 @@ mod tests {
         game.play([p1.cast(edict).targeting(p2).end_turn(), p2.end_turn()])?;
 
         assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert!(
+            game.did_rows::<events::Sacrifice>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*bears).to_bits()))
+        );
         Ok(())
     }
 
@@ -203,6 +221,29 @@ mod tests {
                 .get_resource::<actions::PendingChoice>()
                 .is_some_and(|choice| choice.is_none())
         );
+        Ok(())
+    }
+
+    #[test]
+    fn leyline_of_the_void_exiles_the_sacrificed_creature_that_still_records_did_sacrifice()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([DIABOLIC_EDICT]).mana_pool(mana![1, B]).battlefield([LEYLINE_OF_THE_VOID]),
+            P2.battlefield([PERILOUS_MYR]),
+        ]);
+        let [edict] = game.player(p1).cards_in(HAND).exactly::<1>(DIABOLIC_EDICT)?;
+        let [myr] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(PERILOUS_MYR)?;
+        game.play([p1.cast(edict).targeting(p2).end_turn(), p2.end_turn()])?;
+
+        assert!(game.moved(myr).to(EXILE).of(p2));
+        assert!(!game.card(myr).is_in(GRAVEYARD).of(p2));
+        assert!(
+            game.did_rows::<events::Sacrifice>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*myr).to_bits()))
+        );
+        assert!(game.target_choice().is_none());
+        assert_eq!(game.life(p2), 20);
         Ok(())
     }
 

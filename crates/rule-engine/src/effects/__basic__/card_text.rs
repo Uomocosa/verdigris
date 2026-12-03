@@ -8,5 +8,7 @@ pub const fn creates(count: u32, definition: effects::TokenDefinition) -> effect
         duration: effects::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }

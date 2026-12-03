@@ -19,7 +19,8 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
                 vec![*card],
                 *legality == rules::Legality::Legal,
             )),
-            actions::Action::ActivateManaAbility { .. }
+            actions::Action::ActivateAbility { .. }
+            | actions::Action::ActivateManaAbility { .. }
             | actions::Action::PassPriority
             | actions::Action::Concede
             | actions::Action::Choose(_)

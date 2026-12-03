@@ -51,24 +51,13 @@ pub fn r603_4_intervening_if(
                 abilities::TriggerEvent::BeginningOfNextCleanup => {
                     **step == turns::Step::Cleanup && state.turn.active == controller
                 }
-                abilities::TriggerEvent::CastSpell(_)
-                | abilities::TriggerEvent::Enters(_)
-                | abilities::TriggerEvent::Dies
-                | abilities::TriggerEvent::Attacks
-                | abilities::TriggerEvent::AttacksAlone
-                | abilities::TriggerEvent::AttacksAndIsntBlocked
-                | abilities::TriggerEvent::CreatureAttacks(_)
-                | abilities::TriggerEvent::Blocks
-                | abilities::TriggerEvent::BecomesBlocked
-                | abilities::TriggerEvent::BlocksACreatureWith(_)
-                | abilities::TriggerEvent::GainLife(_)
-                | abilities::TriggerEvent::DealsDamage { .. } => false,
+                abilities::TriggerEvent::Provided { .. } => false,
             };
             if !triggered {
                 continue;
             }
             let ability = (**at_step).clone();
-            queue.push_checked(source, ability, &answers);
+            queue.push_checked(source, None, ability, &answers);
         }
     }
 }

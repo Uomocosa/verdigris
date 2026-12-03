@@ -78,6 +78,24 @@ impl TestPlayerActions {
 
 impl TestPlayerActions {
     #[must_use]
+    pub fn accept(self) -> Self {
+        let player = *self.player;
+        self.with_step(testing::PlayStep::AnswerMay {
+            player,
+            is_accepted: true,
+        })
+    }
+
+    #[must_use]
+    pub fn decline(self) -> Self {
+        let player = *self.player;
+        self.with_step(testing::PlayStep::AnswerMay {
+            player,
+            is_accepted: false,
+        })
+    }
+
+    #[must_use]
     pub fn activate_ability(self, ability: testing::TestAbility) -> Self {
         let player = *self.player;
         self.with_step(testing::PlayStep::Activate(player, ability))
@@ -156,6 +174,20 @@ mod tests {
         let player = testing::TestPlayer::from_entity_and_seat(caster, testing::PlayerSeat(1));
 
         assert_eq!(TestPlayerActions::of(player).steps, Vec::new());
+        assert_eq!(
+            player.accept().steps,
+            vec![testing::PlayStep::AnswerMay {
+                player: caster,
+                is_accepted: true
+            }]
+        );
+        assert_eq!(
+            player.decline().steps,
+            vec![testing::PlayStep::AnswerMay {
+                player: caster,
+                is_accepted: false
+            }]
+        );
         assert_eq!(
             player.pass_to(turns::Step::PostcombatMain).steps,
             vec![testing::PlayStep::AutoPass {

@@ -1,9 +1,7 @@
 use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
 use crate::Did;
-use crate::abilities;
 use crate::cards;
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::stack;
@@ -43,44 +41,11 @@ use crate::stack;
 pub fn r506_5_r508_1m_r508_2a_r508_3a_attack_triggers(
     mut declared: MessageReader<Did<events::Attack>>,
     mut queue: ResMut<stack::TriggerQueue>,
-    attackers: Query<(&cards::CardDefinition, &cards::Controller)>,
-    creature_attack_sources: Query<(Entity, &cards::CardDefinition), With<cards::OnBattlefield>>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    let attacks: Vec<events::Attack> = declared.read().map(|attack| **attack).collect();
-    let attacks_alone = attacks.len() == 1;
-    let mut creature_attack_triggers: Vec<(Entity, effects::Filter, abilities::TriggeredAbility)> =
-        Vec::new();
-    for (source, definition) in &creature_attack_sources {
-        for ability in definition.triggered_abilities() {
-            if let abilities::TriggerEvent::CreatureAttacks(filter) = &ability.event {
-                creature_attack_triggers.push((source, filter.clone(), ability.clone()));
-            }
-        }
-    }
-    for attack in attacks {
-        let attacker = attack.attacker;
-        if let Ok((definition, _)) = attackers.get(attacker) {
-            for ability in definition.triggered_abilities() {
-                let triggers = match ability.event {
-                    abilities::TriggerEvent::Attacks => true,
-                    abilities::TriggerEvent::AttacksAlone => attacks_alone,
-                    _ => false,
-                };
-                if !triggers {
-                    continue;
-                }
-                queue.push_checked(attacker, ability.clone(), &answers);
-            }
-        }
-        for (source, filter, ability) in &creature_attack_triggers {
-            let context = events::AbilityContext {
-                spell_or_ability: *source,
-            };
-            if answers.eval(filter, &context, Some(attacker)) {
-                queue.push_checked(*source, ability.clone(), &answers);
-            }
-        }
+    for attack in declared.read() {
+        queue.push_provided(&**attack, sources.iter(), &answers);
     }
 }
 
@@ -112,6 +77,7 @@ mod tests {
         assert_eq!(game.pt(marauder), Some(pt!(1, 2)));
 
         game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
 
         assert_eq!(game.pt(marauder), Some(pt!(3, 2)));
         assert!(game.card(marauder).is_in(BATTLEFIELD).of(p1));
@@ -204,6 +170,7 @@ mod tests {
         assert_eq!(game.pt(kavu), Some(pt!(1, 1)));
 
         game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
 
         assert_eq!(game.pt(kavu), Some(pt!(3, 1)));
         Ok(())
@@ -261,6 +228,87 @@ mod tests {
         assert_eq!(game.life(p1), 20);
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert_eq!(game.life(p1), 21);
+        Ok(())
+    }
+
+    #[test]
+    fn exalted_pumps_a_creature_that_attacks_alone_once_per_instance() -> TestResult {
+        const AKRASAN_SQUIRE: Card = Card::from_reference(vocabulary::testing::AKRASAN_SQUIRE);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([AKRASAN_SQUIRE, AKRASAN_SQUIRE, GRIZZLY_BEARS, GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [bears_1, bears_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears_1]),
+        ])?;
+        if let Some(actions::Choice::Pick(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        {
+            assert_eq!(choice.id, ORDER_TRIGGERS);
+            let instances: Vec<Entity> = choice.fixed().unwrap().iter().copied().collect();
+            assert_eq!(instances.len(), 2);
+            game.play([p1.order_triggers([instances[0], instances[1]])])?;
+        }
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
+        assert_eq!(game.pt(bears_1), Some(pt!(4, 4)));
+        assert_eq!(game.pt(bears_2), Some(pt!(2, 2)));
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([AKRASAN_SQUIRE, GRIZZLY_BEARS, GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [bears_1, bears_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears_1, bears_2]),
+        ])?;
+        let no_triggers: [Entity; 0] = [];
+        assert_eq!(game.trigger_sources(), no_triggers);
+        assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.pt(bears_1), Some(pt!(2, 2)));
+        assert_eq!(game.pt(bears_2), Some(pt!(2, 2)));
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([
+                TEST_ATTACKS_ALONE,
+                AKRASAN_SQUIRE,
+                AKRASAN_SQUIRE,
+                GRIZZLY_BEARS,
+                GRIZZLY_BEARS,
+            ]),
+            P2,
+        ]);
+        let [bears_1, bears_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears_1, bears_2]),
+        ])?;
+        let Some(actions::Choice::Pick(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("each Bears counts as attacking alone: four exalted triggers to order");
+        };
+        assert_eq!(choice.id, ORDER_TRIGGERS);
+        let instances: Vec<Entity> = choice.fixed().unwrap().iter().copied().collect();
+        assert_eq!(instances.len(), 4);
+        game.play([p1.order_triggers([instances[0], instances[1], instances[2], instances[3]])])?;
+        for _ in 0..4 {
+            game.play([p1.pass_priority(), p2.pass_priority()])?;
+        }
+        game.tick();
+        assert_eq!(game.pt(bears_1), Some(pt!(4, 4)));
+        assert_eq!(game.pt(bears_2), Some(pt!(4, 4)));
         Ok(())
     }
 }

@@ -69,6 +69,26 @@ pub fn to_datalog_as(
             }
             Ok(vec![Literal::Pos(head)])
         }
+        logic::Condition::PointsTo(component, terms::ArgRef::DefendingPlayerOf(attacker))
+            if *component == logic::ComponentRef::relation::<terms::Controller>() =>
+        {
+            let attacker = scope.arg(**attacker);
+            let defending = scope.fresh_var();
+            Ok(vec![
+                positive(
+                    datalog::constants::ATTACKING_PLAYER,
+                    vec![attacker, defending],
+                ),
+                positive(datalog::constants::CONTROLLER, vec![subject, defending]),
+            ])
+        }
+        logic::Condition::CountOf(filter, comparison) => match comparison {
+            logic::Comparison::OrMore(1) | logic::Comparison::GreaterThan(0) => {
+                let object = scope.fresh_var();
+                filter.to_datalog_as(scope, object)
+            }
+            _ => unsupported("Condition::CountOf"),
+        },
         logic::Condition::Not(inner) => inner.not_to_datalog(scope, subject),
         logic::Condition::True => Ok(Vec::new()),
         logic::Condition::ArgAmount(arg, comparison) => Ok(vec![Literal::Cmp(
@@ -84,6 +104,7 @@ pub fn to_datalog_as(
 mod tests {
     use crate::card_text;
     use crate::events;
+    use crate::logic;
     use crate::terms;
 
     use super::to_datalog_as;
@@ -110,6 +131,44 @@ mod tests {
                 rel: Rel("has"),
                 terms: vec![Term::Var("C"), Term::Val(Value::Sym("tapped"))],
             })])
+        );
+    }
+
+    #[test]
+    fn at_least_one_matching_object_is_a_join_over_a_fresh_variable() {
+        let mut scope = Scope::new("509.1a/declare-blocker");
+        let subject = scope.subject();
+        let swamp = card_text::count(logic::Filter::card_type(terms::CardType::Land))
+            .is(terms::Value(1).or_more());
+        assert_eq!(
+            to_datalog_as(&swamp, &mut scope, subject),
+            Ok(vec![Literal::Pos(Atom {
+                rel: Rel("card_type"),
+                terms: vec![Term::Var("V0"), Term::Val(Value::Sym("Land"))],
+            })])
+        );
+    }
+
+    #[test]
+    fn controlled_by_the_defending_player_joins_on_the_attacked_player() {
+        let mut scope = Scope::new("509.1a/declare-blocker");
+        scope.bind(*events::DeclareBlocker::ATTACKER, Term::Var("P"));
+        let subject = scope.subject();
+        let attacker = events::DeclareBlocker::ATTACKER;
+        let controlled =
+            card_text::points_to::<terms::Controller>(terms::ArgRef::DefendingPlayerOf(attacker));
+        assert_eq!(
+            to_datalog_as(&controlled, &mut scope, subject),
+            Ok(vec![
+                Literal::Pos(Atom {
+                    rel: Rel("attacking_player"),
+                    terms: vec![Term::Var("P"), Term::Var("V1")],
+                }),
+                Literal::Pos(Atom {
+                    rel: Rel("controller"),
+                    terms: vec![Term::Var("C"), Term::Var("V1")],
+                }),
+            ])
         );
     }
 

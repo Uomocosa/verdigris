@@ -1,4 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
+use bevy::ecs::schedule::ScheduleConfigs;
+use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{App, Plugin};
 
 pub struct RulesPlugin;
@@ -20,9 +22,9 @@ impl RulesPlugin {
 
     pub fn add_priority_action_systems(app: &mut App) {}
 
-    pub fn add_resolution_systems(app: &mut App) {}
-
     pub fn add_state_based_systems(app: &mut App) {}
+
+    pub fn add_last_known_systems(app: &mut App) {}
 
     pub fn add_step_end_systems(app: &mut App) {}
 
@@ -31,6 +33,22 @@ impl RulesPlugin {
     pub fn add_cleanup_systems(app: &mut App) {}
 
     pub fn add_turn_end_systems(app: &mut App) {}
+}
+
+#[rustfmt::skip]
+impl RulesPlugin {
+    pub fn add_resolution_systems(app: &mut App) { Self::resolution_pipeline(app) }
+}
+
+#[atomic_delegates]
+impl RulesPlugin {
+    pub(crate) fn resolution_pipeline(app: &mut App) {}
+
+    #[must_use]
+    pub(crate) fn resolution_setup_pipeline() -> ScheduleConfigs<ScheduleSystem> {}
+
+    #[must_use]
+    pub(crate) fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {}
 }
 
 #[cfg(test)]

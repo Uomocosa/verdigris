@@ -29,6 +29,7 @@ pub fn translatable_restriction<E: Event>(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
+    use crate::RESOLUTION_CAUSE;
     use crate::cards;
     use crate::events;
     use crate::legality;
@@ -268,6 +269,7 @@ mod tests {
             source: Entity::PLACEHOLDER,
             recipient: Entity::PLACEHOLDER,
             amount: 3,
+            cause: RESOLUTION_CAUSE,
         };
         let deal_card = rules::ArgRef::Arg(events::DealDamage::SOURCE);
         let deal_holder = rules::ArgRef::Arg(events::DealDamage::RECIPIENT);

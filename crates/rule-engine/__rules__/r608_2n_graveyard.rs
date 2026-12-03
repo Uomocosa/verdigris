@@ -1,5 +1,5 @@
 use crate::events;
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, With};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, Res, With};
 
 use crate::Attempt;
 use crate::RESOLUTION_CAUSE;
@@ -15,12 +15,17 @@ pub fn r608_2n_graveyard(
     mut resolutions: MessageReader<stack::Resolution>,
     mut graveyards: MessageWriter<Attempt<events::PutIntoGraveyard>>,
     mut commands: Commands,
-    abilities: Query<&zones::InZone, With<stack::TriggeredAbilityOnStack>>,
+    abilities: Query<&zones::InZone, With<stack::AbilityOnStack>>,
     spells: Query<(&cards::CardDefinition, &zones::InZone)>,
     zones: zones::ZoneLookup,
+    may: Res<stack::ResolutionMayState>,
 ) {
+    let may = may.into_inner();
     for resolution in resolutions.read() {
         let spell = **resolution;
+        if may.pending == Some(spell) {
+            continue;
+        }
         if let Ok(in_zone) = abilities.get(spell) {
             if zones.contains(STACK, **in_zone) {
                 commands.entity(spell).despawn();

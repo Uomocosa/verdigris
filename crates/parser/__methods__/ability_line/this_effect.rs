@@ -8,6 +8,8 @@ use crate::grammar;
 pub fn this_effect(input: &mut &str) -> ModalResult<logic::Effect> {
     alt((
         grammar::ability_line::AbilityLine::it_gets,
+        grammar::ability_line::AbilityLine::it_deals,
+        grammar::ability_line::AbilityLine::you_may_have_it_deal,
         grammar::ability_line::AbilityLine::draw_phrase,
         grammar::ability_line::AbilityLine::gain_life_phrase,
     ))

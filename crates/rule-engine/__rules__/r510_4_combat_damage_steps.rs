@@ -42,14 +42,13 @@ fn the_first_combat_damage_step(
     mut participants: ResMut<turns::CombatDamageParticipants>,
     combatants: Query<Entity, cards::InCombat>,
 ) {
-    let first_step = FIRST_COMBAT_DAMAGE_STEP.definition(!rules::Condition::True);
     let with_first_or_double_strike: Vec<Entity> = {
         let answers = game_and_answers.p1();
         combatants
             .iter()
             .filter(|entity| {
                 answers.defines(
-                    &first_step,
+                    &FIRST_COMBAT_DAMAGE_STEP,
                     &events::JoinCombatDamageStep { creature: *entity },
                 )
             })
@@ -75,13 +74,12 @@ fn the_second_combat_damage_step(
     combatants: Query<(Entity, Has<cards::HadFirstStrikeAsDamageBegan>), cards::InCombat>,
     answers: rules::Rules,
 ) {
-    let assigns_again = ASSIGNS_AGAIN.definition(!rules::Condition::True);
     let participants_this_step: BTreeSet<Entity> = combatants
         .iter()
         .filter(|(entity, had_first_strike)| {
             !had_first_strike
                 || answers.defines(
-                    &assigns_again,
+                    &ASSIGNS_AGAIN,
                     &events::JoinCombatDamageStep { creature: *entity },
                 )
         })

@@ -7,7 +7,7 @@ use crate::events;
 use crate::players;
 use crate::rules;
 
-pub fn eval_happened<E: EventArgs>(
+pub fn eval_happened<E: Event>(
     answers: &rules::Rules,
     pattern: &rules::EventPattern,
     window: rules::Window,

@@ -1,3 +1,4 @@
+use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Entity, Resource};
 use derive_more::Deref;
 
@@ -29,21 +30,33 @@ impl TriggerQueue {
     pub(crate) fn push_checked(
         &mut self,
         source: Entity,
+        object: Option<Entity>,
         ability: abilities::TriggeredAbility,
         answers: &rules::Rules,
     ) {
-        let triggers = ability.intervening_if.as_ref().is_none_or(|condition| {
-            answers.eval(
-                condition,
-                &events::AbilityContext {
-                    spell_or_ability: source,
-                },
-                None,
-            )
-        });
+        let context = events::AbilityContext {
+            spell_or_ability: source,
+        };
+        let triggers =
+            ability.intervening_if.iter().all(|condition| answers.eval(condition, &context, None));
         if triggers {
-            self.push(stack::PendingTrigger { source, ability });
+            self.push(stack::PendingTrigger {
+                source,
+                object,
+                ability,
+            });
         }
+    }
+}
+
+#[atomic_delegates]
+impl TriggerQueue {
+    pub(crate) fn push_provided<E: vocabulary::logic::event::Event>(
+        &mut self,
+        event: &E,
+        sources: impl IntoIterator<Item = Entity>,
+        answers: &rules::Rules,
+    ) {
     }
 }
 
@@ -62,8 +75,9 @@ mod tests {
     fn test_usage() {
         let trigger = stack::PendingTrigger {
             source: Entity::PLACEHOLDER,
+            object: None,
             ability: abilities::TriggeredAbility {
-                event: another_creature().enters(),
+                event: another_creature().provided(vocabulary::ENTERS),
                 intervening_if: None,
                 effect: YOU.gain_life(1),
             },

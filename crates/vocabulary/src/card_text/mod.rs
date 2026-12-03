@@ -13,33 +13,37 @@ pub mod statics;
 pub mod turns;
 
 pub use abilities::{
-    at, begin_the_game_with_it_on_the_battlefield, opening_hand_action, tap_add, when, whenever,
+    activated, at, begin_the_game_with_it_on_the_battlefield, opening_hand_action, tap_add, untap,
+    when, whenever,
 };
 pub use conditions::{
-    a, active_player, always, an, card_type, cards_in_hand, cards_in_library, cast_by, color,
-    count, counters, damage, each, enchanted, exactly, forbid, greater_than, happened, has,
-    has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
-    never, points_to, power, stack_empty, step_is, subtype, supertype, toughness,
+    a, active_player, always, an, cards_in_hand, cards_in_library, cast_by, count, counters,
+    damage, each, enchanted, exactly, forbid, greater_than, happened, has, has_keyword,
+    has_priority, in_zone, is, land_play_available, less_than, life, main_phase, never, points_to,
+    power, stack_empty, step_is, toughness,
 };
 pub use effects::{
-    additional_phase, become_color, counter, creates, destroy, destroy_all, discard, double_power,
-    draw, exile, gain, gain_life, get, lose_life, mill, regenerate, sacrifice, set_life_total,
+    additional_phase, become_color, begin_the_game_on_the_battlefield, counter, creates, destroy,
+    destroy_all, discard, double_power, draw, exile, gain, gain_life, get, lose_life,
+    lose_the_game, mill, put_counters, regenerate, regeneration_applied, sacrifice, set_life_total,
     takes_an_extra_turn, target, win_the_game,
 };
 pub use filters::{
-    another_creature, any_target, attacking, blocking_or_blocked_by, card, controlled_by, creature,
-    creature_spell, enchantment, enchantment_spell, instant_spell, nonblack_creature,
-    noncreature_spell, owned_by, player, spell, token,
+    another_creature, any_target, artifact, attacking, black, blocking_or_blocked_by, blue, card,
+    card_type, color, controlled_by, creature, creature_spell, enchantment, enchantment_spell,
+    green, instant_spell, land, nonblack_creature, noncreature_spell, owned_by, player, red,
+    sharing_a_color_with, spell, subtype, supertype, token, white, with,
 };
 pub use keywords::{
-    deathtouch, defender, double_strike, enchant, first_strike, flash, flying, haste, hexproof,
-    indestructible, infect, lifelink, reach, shadow, shroud, trample, vigilance, wither,
+    deathtouch, defender, double_strike, enchant, exalted, fear, first_strike, flash, flying,
+    forestwalk, haste, hexproof, horsemanship, indestructible, infect, intimidate, islandwalk,
+    landwalk, lifelink, mountainwalk, plainswalk, prowess, reach, shadow, shroud, swampwalk,
+    trample, vigilance, wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};
 pub use restrictions::{
-    CreatureFilter, SpellsOrAbilities, attack, block, blocked, creatures, destroyed,
-    spells_or_abilities, targeted,
+    SpellsOrAbilities, attack, block, blocked, destroyed, spells_or_abilities, targeted,
 };
 pub use rules::may;
 pub use statics::{

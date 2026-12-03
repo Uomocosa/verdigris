@@ -2,6 +2,7 @@ use crate::events;
 use bevy::prelude::{Commands, MessageReader, MessageWriter, Query};
 
 use crate::Attempt;
+use crate::Did;
 use crate::Resolve;
 use crate::cards;
 
@@ -10,6 +11,7 @@ use crate::cards;
 pub fn r103_6a_begin_the_game_on_the_battlefield(
     mut beginning: MessageReader<Resolve<events::BeginTheGameOnTheBattlefield>>,
     mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
+    mut did_beginnings: MessageWriter<Did<events::BeginTheGameOnTheBattlefield>>,
     mut commands: Commands,
     owners: Query<&cards::Owner>,
 ) {
@@ -21,13 +23,14 @@ pub fn r103_6a_begin_the_game_on_the_battlefield(
         entering.write(Attempt(events::EnterTheBattlefield {
             permanent: action.card,
         }));
+        did_beginnings.write(Did(**action));
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::actions;
     use crate::cards;
+    use crate::events;
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, HAND};
@@ -40,9 +43,14 @@ mod tests {
         ]);
         let [leyline] = game.player(p1).cards_in(HAND).exactly::<1>(LEYLINE_OF_ANTICIPATION)?;
 
-        game.act(p1, actions::Action::Choose(vec![leyline.into()]))?;
+        game.play([p1.accept()])?;
 
         assert!(game.moved(leyline).to(BATTLEFIELD).of(p1));
+        assert!(
+            game.did_rows::<events::BeginTheGameOnTheBattlefield>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*leyline).to_bits()))
+        );
         assert!(game.player(p1).cards_in(HAND).has_no(LEYLINE_OF_ANTICIPATION));
         assert_eq!(game.turn().number, 1);
         assert_eq!(game.priority_player(), Some(p1.id));
@@ -67,7 +75,7 @@ mod tests {
         let [tundra] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TUNDRA)?;
         let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION)?;
 
-        game.act(p1, actions::Action::Choose(vec![leyline.into()]))?;
+        game.play([p1.accept()])?;
         assert!(game.moved(leyline).to(BATTLEFIELD).of(p1));
 
         game.play([
@@ -88,7 +96,7 @@ mod tests {
         let (mut game, [p1, p2]) = MockGame::new([P1.hand([LEYLINE_OF_ANTICIPATION]), P2]);
         let [leyline] = game.player(p1).cards_in(HAND).exactly::<1>(LEYLINE_OF_ANTICIPATION)?;
 
-        game.act(p1, actions::Action::Choose(Vec::new()))?;
+        game.play([p1.decline()])?;
 
         assert!(game.card(leyline).is_in(HAND).of(p1));
         assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(LEYLINE_OF_ANTICIPATION));

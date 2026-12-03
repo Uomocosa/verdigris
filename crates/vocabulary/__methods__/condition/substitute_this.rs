@@ -1,0 +1,57 @@
+use crate::THIS;
+use crate::logic;
+use crate::terms;
+
+pub fn substitute_this(condition: &logic::Condition, subject: terms::ArgId) -> logic::Condition {
+    let reference = |role: &terms::ArgRef| {
+        if *role == terms::ArgRef::from(THIS) {
+            terms::ArgRef::Arg(subject)
+        } else if *role == terms::arg_ref::DEFENDING_PLAYER {
+            terms::ArgRef::DefendingPlayerOf(subject)
+        } else {
+            *role
+        }
+    };
+    let recurse = |inner: &logic::Condition| Box::new(inner.substitute_this(subject));
+    match condition {
+        logic::Condition::Of(role, inner) => logic::Condition::Of(reference(role), recurse(inner)),
+        logic::Condition::PointsTo(component, role) => {
+            logic::Condition::PointsTo(*component, reference(role))
+        }
+        logic::Condition::Is(role) => logic::Condition::Is(reference(role)),
+        logic::Condition::Not(inner) => logic::Condition::Not(recurse(inner)),
+        logic::Condition::All(children) => logic::Condition::All(
+            children.iter().map(|child| child.substitute_this(subject)).collect(),
+        ),
+        logic::Condition::Any(children) => logic::Condition::Any(
+            children.iter().map(|child| child.substitute_this(subject)).collect(),
+        ),
+        logic::Condition::CountOf(inner, comparison) => {
+            logic::Condition::CountOf(recurse(inner), *comparison)
+        }
+        other => other.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::THIS;
+    use crate::card_text;
+    use crate::events;
+    use crate::logic;
+    use crate::terms;
+
+    #[test]
+    fn test_usage() {
+        let attacker = events::DeclareBlocker::ATTACKER;
+        assert_eq!(
+            (*card_text::sharing_a_color_with(THIS)).substitute_this(attacker),
+            *card_text::sharing_a_color_with(attacker)
+        );
+        let lands = logic::Filter::card_type(terms::CardType::Land);
+        assert_eq!(
+            terms::arg_ref::DEFENDING_PLAYER.controls(lands.clone()).substitute_this(attacker),
+            terms::ArgRef::DefendingPlayerOf(attacker).controls(lands)
+        );
+    }
+}

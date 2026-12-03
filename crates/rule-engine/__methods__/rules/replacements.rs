@@ -99,9 +99,9 @@ mod tests {
                         .collect();
                 assert_eq!(
                     changes,
-                    vec![rules::Then::Events(vec![rules::EventTemplate::WinGame {
-                        who: rules::YOU,
-                    }])]
+                    vec![rules::Then::Effects(vec![
+                        crate::effects::win_the_game().affected_by(rules::YOU),
+                    ])]
                 );
                 assert_eq!(
                     replacements(&answers, &events::LoseGame { player }),
@@ -136,9 +136,7 @@ mod tests {
                 );
                 assert_eq!(
                     *first_then,
-                    rules::Then::Events(vec![rules::EventTemplate::Exile {
-                        what: events::PutIntoGraveyard::OBJECT.into(),
-                    }])
+                    rules::Then::Effects(vec![events::PutIntoGraveyard::OBJECT.exile()])
                 );
             })
             .unwrap();

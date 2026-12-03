@@ -49,7 +49,7 @@ mod tests {
         assert!(game.moved(purge).to(GRAVEYARD).of(p1));
         assert!(game.moved(leyline).to(GRAVEYARD).of(p1));
 
-        game.act(p1, actions::Action::Choose(vec![leyline.into()]))?;
+        game.play([p1.accept()])?;
 
         assert!(game.moved(leyline).to(GRAVEYARD).of(p1));
         assert!(!game.card(leyline).is_in(BATTLEFIELD).of(p1));
@@ -274,7 +274,7 @@ mod tests {
 
         assert_eq!(game.life(p2), 20);
 
-        game.act(p1, actions::Action::Choose(vec![p1_leyline.into()]))?;
+        game.play([p1.accept()])?;
 
         assert!(game.moved(p1_leyline).to(BATTLEFIELD).of(p1));
         assert_eq!(game.priority().holder, None);
@@ -288,12 +288,12 @@ mod tests {
         assert_eq!(game.priority().holder, None);
         assert_eq!(game.life(p2), 23);
 
-        game.act(p2, actions::Action::Choose(vec![p2_leyline.into()]))?;
+        game.play([p2.accept()])?;
 
         assert!(game.moved(p2_leyline).to(BATTLEFIELD).of(p2));
         assert_eq!(game.priority().holder, None);
 
-        game.act(p3, actions::Action::Choose(vec![p3_leyline.into()]))?;
+        game.play([p3.accept()])?;
 
         assert!(game.moved(p1_leyline).to(BATTLEFIELD).of(p1));
         assert!(game.moved(p2_leyline).to(BATTLEFIELD).of(p2));

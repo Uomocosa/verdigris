@@ -7,6 +7,14 @@ use crate::cards;
 
 /// 701.26b To untap a permanent, rotate it back to the upright position from a sideways position.
 /// Only tapped permanents can be untapped.
+///
+/// # Notes
+///
+/// The `{Q}` of an activation cost is paid directly by `r602_2_activate_ability` (and `{T}`
+/// directly by `r605_3a`) instead of going through this pipeline, which is registered only for the
+/// untap step. 701.26b says "To untap a permanent, rotate it back to the upright position from a
+/// sideways position. Only tapped permanents can be untapped." Paying an untap cost is still an
+/// untap, so a "whenever ... becomes untapped" trigger does not fire for those costs today.
 pub fn r701_26b_untap(
     mut untaps: MessageReader<Resolve<events::Untap>>,
     mut did_untaps: MessageWriter<Did<events::Untap>>,

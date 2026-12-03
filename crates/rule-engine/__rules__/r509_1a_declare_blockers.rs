@@ -73,6 +73,10 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
+    use vocabulary::keywords::fear;
+    use vocabulary::keywords::horsemanship;
+    use vocabulary::keywords::intimidate;
+    use vocabulary::keywords::landwalk;
 
     #[test]
     fn a_tapped_creature_cannot_be_declared_as_a_blocker() -> TestResult {
@@ -729,6 +733,235 @@ mod tests {
             })
         );
         assert!(!game.is_blocking(marauder));
+        Ok(())
+    }
+
+    #[test]
+    fn a_creature_without_horsemanship_cannot_block_a_creature_with_horsemanship() -> TestResult {
+        const WEI_ELITE_COMPANIONS: Card =
+            Card::from_reference(vocabulary::testing::WEI_ELITE_COMPANIONS);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([WEI_ELITE_COMPANIONS]),
+            P2.battlefield([GRIZZLY_BEARS, WEI_ELITE_COMPANIONS]),
+        ]);
+        let [companions] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WEI_ELITE_COMPANIONS)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [companions_blocking] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WEI_ELITE_COMPANIONS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([companions]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority()])?;
+        let assignments = vec![actions::BlockAssignment {
+            blocker: bears.into(),
+            attacker: companions.into(),
+        }];
+
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotBlock {
+                assignments,
+                why: vec![actions::DeclarationWhy {
+                    creature: Some(bears.into()),
+                    why: rules::Why::Restriction(horsemanship::BLOCKERS),
+                }],
+            })
+        );
+        assert!(!game.is_blocking(bears));
+
+        game.act(
+            p2,
+            actions::Action::DeclareBlockers(vec![actions::BlockAssignment {
+                blocker: companions_blocking.into(),
+                attacker: companions.into(),
+            }]),
+        )?;
+        assert!(game.is_blocking(companions_blocking));
+        Ok(())
+    }
+
+    #[test]
+    fn a_nonartifact_nonblack_creature_cannot_block_a_creature_with_fear() -> TestResult {
+        const RAZORTOOTH_RATS: Card = Card::from_reference(vocabulary::testing::RAZORTOOTH_RATS);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([RAZORTOOTH_RATS]),
+            P2.battlefield([GRIZZLY_BEARS, DARKSTEEL_MYR, TYPHOID_RATS]),
+        ]);
+        let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RAZORTOOTH_RATS)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [darksteel_myr] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(DARKSTEEL_MYR)?;
+        let [typhoid_rats] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([rats]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority()])?;
+        let assignments = vec![actions::BlockAssignment {
+            blocker: bears.into(),
+            attacker: rats.into(),
+        }];
+
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotBlock {
+                assignments,
+                why: vec![actions::DeclarationWhy {
+                    creature: Some(bears.into()),
+                    why: rules::Why::Restriction(fear::BLOCKERS),
+                }],
+            })
+        );
+        assert!(!game.is_blocking(bears));
+
+        game.play([p2.declare_blockers([(darksteel_myr, rats), (typhoid_rats, rats)])])?;
+        assert!(game.is_blocking(darksteel_myr));
+        assert!(game.is_blocking(typhoid_rats));
+        Ok(())
+    }
+
+    #[test]
+    fn a_creature_that_does_not_share_a_color_cannot_block_a_creature_with_intimidate() -> TestResult
+    {
+        const SPECTRAL_RIDER: Card = Card::from_reference(vocabulary::testing::SPECTRAL_RIDER);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([SPECTRAL_RIDER]),
+            P2.battlefield([GRIZZLY_BEARS, DARKSTEEL_MYR, WATCHWOLF]),
+        ]);
+        let [rider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SPECTRAL_RIDER)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [darksteel_myr] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(DARKSTEEL_MYR)?;
+        let [watchwolf] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([rider]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority()])?;
+        let assignments = vec![actions::BlockAssignment {
+            blocker: bears.into(),
+            attacker: rider.into(),
+        }];
+
+        game.app.update();
+        let legal = game.app.world().resource::<actions::LegalActions>().clone();
+        assert!(legal.blocks.contains(&(
+            actions::BlockAssignment {
+                blocker: bears.into(),
+                attacker: rider.into()
+            },
+            rules::Legality::Illegal(vec![rules::Why::Restriction(intimidate::BLOCKERS)])
+        )));
+        game.assert_legal_actions_agree()?;
+
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotBlock {
+                assignments,
+                why: vec![actions::DeclarationWhy {
+                    creature: Some(bears.into()),
+                    why: rules::Why::Restriction(intimidate::BLOCKERS),
+                }],
+            })
+        );
+        assert!(!game.is_blocking(bears));
+
+        game.play([p2.declare_blockers([(darksteel_myr, rider), (watchwolf, rider)])])?;
+        assert!(game.is_blocking(darksteel_myr));
+        assert!(game.is_blocking(watchwolf));
+        Ok(())
+    }
+
+    #[test]
+    fn a_creature_with_swampwalk_cannot_be_blocked_while_the_defending_player_controls_a_swamp()
+    -> TestResult {
+        const BOG_WRAITH: Card = Card::from_reference(vocabulary::testing::BOG_WRAITH);
+        const SWAMP: Card = Card::from_reference(vocabulary::testing::SWAMP);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BOG_WRAITH, SWAMP]),
+            P2.battlefield([GRIZZLY_BEARS, SWAMP]),
+        ]);
+        let [wraith] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BOG_WRAITH)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([wraith]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority()])?;
+        let assignments = vec![actions::BlockAssignment {
+            blocker: bears.into(),
+            attacker: wraith.into(),
+        }];
+
+        game.app.update();
+        let legal = game.app.world().resource::<actions::LegalActions>().clone();
+        assert!(legal.blocks.contains(&(
+            actions::BlockAssignment {
+                blocker: bears.into(),
+                attacker: wraith.into()
+            },
+            rules::Legality::Illegal(vec![rules::Why::Restriction(landwalk::BLOCKERS)])
+        )));
+        game.assert_legal_actions_agree()?;
+
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotBlock {
+                assignments,
+                why: vec![actions::DeclarationWhy {
+                    creature: Some(bears.into()),
+                    why: rules::Why::Restriction(landwalk::BLOCKERS),
+                }],
+            })
+        );
+        assert!(!game.is_blocking(bears));
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BOG_WRAITH]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [wraith] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BOG_WRAITH)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([wraith]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority(), p2.declare_blockers([(bears, wraith)])])?;
+        assert!(game.is_blocking(bears));
+        game.assert_legal_actions_agree()?;
         Ok(())
     }
 }

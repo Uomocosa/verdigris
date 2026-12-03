@@ -5,20 +5,14 @@ use atomic_delegate_macros::atomic_delegates;
 /// The event that makes a triggered ability trigger.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TriggerEvent {
-    CastSpell(logic::Filter),
-    Enters(logic::Filter),
     BeginningOfStep(logic::Step, logic::Players),
     BeginningOfNextCleanup,
-    Attacks,
-    AttacksAlone,
-    AttacksAndIsntBlocked,
-    CreatureAttacks(logic::Filter),
-    Blocks,
-    BlocksACreatureWith(logic::Filter),
-    BecomesBlocked,
-    GainLife(logic::Players),
-    DealsDamage { combat: bool, to: logic::Players },
-    Dies,
+    /// `subject.provided(definition)`: the subject meets the definition as one of the events
+    /// the definition is about happens.
+    Provided {
+        subject: logic::Filter,
+        definition: logic::Definition,
+    },
 }
 
 impl TriggerEvent {

@@ -13,7 +13,9 @@ pub fn resolve<E: EventArgs>(
         rules::ArgRef::Arg(id) => return event.arg(id),
         rules::ArgRef::ControllerOf(id)
         | rules::ArgRef::OwnerOf(id)
-        | rules::ArgRef::SourceOf(id) => id,
+        | rules::ArgRef::SourceOf(id)
+        | rules::ArgRef::DefendingPlayerOf(id)
+        | rules::ArgRef::TriggeringObjectOf(id) => id,
     };
     let entity = match event.arg(id)? {
         rules::ArgValue::Entity(entity) => entity,
@@ -32,6 +34,12 @@ pub fn resolve<E: EventArgs>(
                         rules::ArgRef::OwnerOf(_) => {
                             found.get::<cards::Owner>().map(|owner| ***owner)
                         }
+                        rules::ArgRef::TriggeringObjectOf(_) => {
+                            found.get::<stack::AbilityOnStack>().and_then(|ability| ability.object)
+                        }
+                        rules::ArgRef::DefendingPlayerOf(_) => {
+                            found.get::<cards::Attacking>().map(|attacking| ***attacking)
+                        }
                         rules::ArgRef::Arg(_) | rules::ArgRef::SourceOf(_) => None,
                     }
                 }
@@ -47,9 +55,24 @@ pub fn resolve<E: EventArgs>(
     if found.get::<players::Player>().is_some() {
         return Some(rules::ArgValue::Player(players::PlayerId(entity)));
     }
+    if let rules::ArgRef::TriggeringObjectOf(_) = reference {
+        return found
+            .get::<stack::AbilityOnStack>()
+            .and_then(|ability| ability.object)
+            .map(rules::ArgValue::Entity);
+    }
+    if let rules::ArgRef::DefendingPlayerOf(_) = reference {
+        let source = found.get::<stack::AbilityOnStack>().map_or(entity, |ability| ability.source);
+        return answers
+            .entities
+            .get(source)
+            .ok()?
+            .get::<cards::Attacking>()
+            .map(|attacking| rules::ArgValue::Player(**attacking));
+    }
     if let rules::ArgRef::SourceOf(_) = reference {
         return Some(rules::ArgValue::Entity(
-            found.get::<stack::TriggeredAbilityOnStack>().map_or(entity, |ability| ability.source),
+            found.get::<stack::AbilityOnStack>().map_or(entity, |ability| ability.source),
         ));
     }
     match reference {
@@ -60,12 +83,16 @@ pub fn resolve<E: EventArgs>(
         rules::ArgRef::OwnerOf(_) => {
             found.get::<cards::Owner>().map(|owner| rules::ArgValue::Player(**owner))
         }
-        rules::ArgRef::Arg(_) | rules::ArgRef::SourceOf(_) => None,
+        rules::ArgRef::Arg(_)
+        | rules::ArgRef::SourceOf(_)
+        | rules::ArgRef::DefendingPlayerOf(_)
+        | rules::ArgRef::TriggeringObjectOf(_) => None,
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::RESOLUTION_CAUSE;
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
@@ -83,6 +110,7 @@ mod tests {
             source: *bears,
             recipient: *p1.id,
             amount: 2,
+            cause: RESOLUTION_CAUSE,
         };
         game.app
             .world_mut()

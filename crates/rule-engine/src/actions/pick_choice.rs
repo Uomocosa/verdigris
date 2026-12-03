@@ -20,6 +20,12 @@ pub struct PickChoice {
 #[atomic_delegates]
 impl PickChoice {
     #[must_use]
+    pub fn from_may(player: players::PlayerId, candidate: Entity, source: Option<Entity>) -> Self {}
+}
+
+#[atomic_delegates]
+impl PickChoice {
+    #[must_use]
     pub fn check(
         &self,
         answers: &rules::Rules,

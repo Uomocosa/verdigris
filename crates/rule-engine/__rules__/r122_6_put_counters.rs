@@ -1,6 +1,7 @@
 use crate::events;
-use bevy::prelude::{Commands, MessageReader, Query};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, Query};
 
+use crate::Did;
 use crate::Resolve;
 use crate::counters;
 
@@ -9,6 +10,7 @@ use crate::counters;
 /// given counters as it enters the battlefield.
 pub fn r122_6_put_counters(
     mut given: MessageReader<Resolve<events::PutCounters>>,
+    mut did_counters: MessageWriter<Did<events::PutCounters>>,
     mut commands: Commands,
     mut counted: Query<&mut counters::Counters>,
 ) {
@@ -20,12 +22,14 @@ pub fn r122_6_put_counters(
             held.add(event.kind, event.amount);
             commands.entity(event.recipient).insert(held);
         }
+        did_counters.write(Did(**event));
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::counters;
+    use crate::events;
     use crate::mana;
     use crate::testing::*;
     use crate::{BATTLEFIELD, HAND, PLUS_ONE_PLUS_ONE};
@@ -43,6 +47,11 @@ mod tests {
         let mut expected = counters::Counters::default();
         expected.add(counters::POISON, 3);
         assert_eq!(game.get::<counters::Counters>(p2), Some(expected));
+        assert!(
+            game.did_rows::<events::PutCounters>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Int(3))
+        );
         Ok(())
     }
 

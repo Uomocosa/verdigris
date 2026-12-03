@@ -1,4 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
+use vocabulary::logic::event::Event;
 
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query};
 
@@ -14,6 +15,7 @@ use crate::events;
 pub fn r509_1g_becomes_blocking(
     mut declared: MessageReader<Resolve<events::DeclareBlocker>>,
     mut did_declare: MessageWriter<Did<events::DeclareBlocker>>,
+    mut became_blocking: MessageWriter<Did<events::BecomeBlocking>>,
     mut commands: Commands,
     blockers: Query<&cards::Blocking>,
 ) {
@@ -25,6 +27,11 @@ pub fn r509_1g_becomes_blocking(
     for (blocker, mut attackers) in by_blocker {
         if let Ok(existing) = blockers.get(blocker) {
             attackers.extend(existing.attackers());
+        } else {
+            became_blocking.write(Did(events::BecomeBlocking {
+                creature: blocker,
+                cause: events::DeclareBlocker::ID,
+            }));
         }
         if let Some(blocking) = cards::Blocking::from_attackers(attackers) {
             commands.entity(blocker).insert(blocking);

@@ -6,7 +6,7 @@ pub const TEST_LAST_STAND: Card = Card {
         card! {
             cards::creature("Test Last Stand", cost![2, B], pt!(3, 3));
             when(
-                THIS.dies().if_(power().of(THIS).is(Value(3).or_more())),
+                THIS.provided(DIES).if_(power().of(THIS).is(Value(3).or_more())),
                 YOU.draw(1),
             ),
         }

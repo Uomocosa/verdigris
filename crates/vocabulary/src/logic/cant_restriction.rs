@@ -13,13 +13,6 @@ pub struct CantRestriction {
     pub(crate) condition: logic::Condition,
 }
 
-/// A "can't" restriction whose other role is filtered by creature keywords.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct CantCreatureRestriction {
-    pub(crate) restriction: logic::CantRestriction,
-    pub(crate) filter: card_text::CreatureFilter,
-}
-
 impl CantRestriction {
     /// Start a restriction on the subject and other role of an event.
     pub(crate) const fn from_roles<E: logic::Event>(
@@ -41,6 +34,13 @@ impl CantRestriction {
         self
     }
 
+    /// Forbid the event while the condition holds (`THIS` is the restricted object).
+    #[must_use]
+    pub fn as_long_as(mut self, condition: &logic::Condition) -> Self {
+        self.condition = condition.substitute_this(self.subject);
+        self
+    }
+
     /// Forbid the event unless the filter holds of the other role.
     #[must_use]
     pub fn except_by(mut self, filter: impl Into<logic::RestrictionFilter>) -> Self {
@@ -51,35 +51,8 @@ impl CantRestriction {
 
 #[atomic_delegates]
 impl CantRestriction {
-    /// Continue the restriction with a filter on the other role's keywords.
-    #[must_use]
-    pub const fn creatures(self) -> logic::CantCreatureRestriction {}
     #[must_use]
     pub fn per(self, id: logic::RestrictionId) -> terms::Modification {}
-}
-
-impl CantCreatureRestriction {
-    /// Require the other role to have this keyword.
-    #[must_use]
-    pub fn with(mut self, keyword: impl Into<terms::KeywordId>) -> Self {
-        self.filter = self.filter.with(keyword);
-        self
-    }
-
-    /// Require the other role to be without this keyword.
-    #[must_use]
-    pub fn without(mut self, keyword: impl Into<terms::KeywordId>) -> Self {
-        self.filter = self.filter.without(keyword);
-        self
-    }
-}
-
-#[rustfmt::skip]
-impl CantCreatureRestriction {
-    #[must_use]
-    pub fn or_with(self, keyword: impl Into<terms::KeywordId>) -> Self { self.with(keyword) }
-    #[must_use]
-    pub fn per(self, id: logic::RestrictionId) -> terms::Modification { self.restriction.by(self.filter).per(id) }
 }
 
 #[cfg(test)]
@@ -98,19 +71,15 @@ mod tests {
             events::DeclareBlocker::ATTACKER,
             events::DeclareBlocker::BLOCKER,
         )
-        .by(card_text::creatures().without(keywords::shadow::ID))
+        .by(card_text::creature() & !card_text::with(keywords::shadow()))
         .per(id);
         let written =
             logic::EventRule::new::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)
-                .forbid(!events::DeclareBlocker::BLOCKER.has(keywords::shadow::ID))
+                .forbid(
+                    (card_text::creature() & !card_text::with(keywords::shadow()))
+                        .of(events::DeclareBlocker::BLOCKER),
+                )
                 .citing(id);
-        assert_eq!(built, written);
-
-        let restriction = CantRestriction::from_roles::<events::DeclareBlocker>(
-            events::DeclareBlocker::ATTACKER,
-            events::DeclareBlocker::BLOCKER,
-        );
-        let built = restriction.creatures().without(keywords::shadow::ID).per(id);
         assert_eq!(built, written);
     }
 }

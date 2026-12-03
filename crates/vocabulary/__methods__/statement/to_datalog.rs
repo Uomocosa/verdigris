@@ -17,7 +17,8 @@ pub fn to_datalog(
     scope: &mut Scope,
 ) -> Result<Vec<Rule>, EngineError> {
     fn recursion(condition: &logic::Condition) -> Option<Vec<Vec<logic::Condition>>> {
-        let condition = match condition {
+        let condition = condition.distribute_of();
+        let condition = match &condition {
             logic::Condition::Not(inner) => match inner.as_ref() {
                 logic::Condition::Not(nested) => return recursion(nested),
                 logic::Condition::All(children) => {
@@ -228,7 +229,7 @@ mod tests {
     #[test]
     fn unwaivable_restrictions_have_no_waiver_literal() {
         let restriction = logic::RestrictionId::rule("305.3/not-own-turn")
-            .restriction(!card_text::card_type(terms::CardType::Land))
+            .restriction(!card_text::conditions::card_type(terms::CardType::Land))
             .unwaivable();
         let mut scope = Scope::new("305.1/play");
         let rules = to_datalog(&restriction, &mut scope).unwrap();

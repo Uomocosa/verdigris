@@ -11,8 +11,8 @@ pub fn stack_objects(game: &testing::MockGame) -> Vec<testing::ZoneObject> {
             entity.get::<zones::InZone>().is_some_and(|in_zone| **in_zone == game.stack)
         })
         .filter_map(|entity| {
-            if entity.get::<stack::TriggeredAbilityOnStack>().is_some() {
-                let source = entity.get::<stack::TriggeredAbilityOnStack>()?.source;
+            if entity.get::<stack::AbilityOnStack>().is_some() {
+                let source = entity.get::<stack::AbilityOnStack>()?.source;
                 let definition = world.get::<cards::CardDefinition>(source)?;
                 Some(testing::ZoneObject::Trigger {
                     ability: testing::TestTrigger(entity.id()),

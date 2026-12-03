@@ -9,7 +9,9 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
             rules::ArgRef::Arg(id)
             | rules::ArgRef::ControllerOf(id)
             | rules::ArgRef::OwnerOf(id)
-            | rules::ArgRef::SourceOf(id) => id,
+            | rules::ArgRef::SourceOf(id)
+            | rules::ArgRef::DefendingPlayerOf(id)
+            | rules::ArgRef::TriggeringObjectOf(id) => id,
         },
     };
     answers.resolve(rules::ArgRef::ControllerOf(arg), event)?.player()
@@ -17,6 +19,7 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
 
 #[cfg(test)]
 mod tests {
+    use crate::RESOLUTION_CAUSE;
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
@@ -39,6 +42,7 @@ mod tests {
             source: *bears,
             recipient: *p2.id,
             amount: 3,
+            cause: RESOLUTION_CAUSE,
         };
         game.app
             .world_mut()

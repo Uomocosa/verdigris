@@ -56,8 +56,9 @@ mod tests {
                     .spawn((
                         zones::InZone(stack_zone),
                         cards::Controller(p2.id),
-                        stack::TriggeredAbilityOnStack {
+                        stack::AbilityOnStack {
                             source,
+                            object: None,
                             intervening_if: None,
                             effect: effects::draw(1),
                         },
