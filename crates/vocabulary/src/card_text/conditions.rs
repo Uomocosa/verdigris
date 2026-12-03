@@ -131,8 +131,8 @@ pub const fn counters(kind: terms::CounterId) -> terms::PlayerQuantity {
 }
 
 #[must_use]
-pub const fn damage(amount: u32) -> terms::rule_damage::Damage {
-    terms::rule_damage::Damage(amount)
+pub fn damage(amount: impl Into<terms::Amount>) -> terms::rule_damage::Damage {
+    terms::rule_damage::Damage(amount.into())
 }
 
 #[must_use]

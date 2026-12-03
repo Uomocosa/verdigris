@@ -101,7 +101,7 @@ mod tests {
                     rules::EventId("608.2/resolve"),
                     |amount| match amount {
                         terms::Amount::Fixed(fixed) => fixed,
-                        terms::Amount::FromArg(_) => 0,
+                        terms::Amount::FromArg(_) | terms::Amount::Characteristic(_) => 0,
                     },
                 );
                 assert_eq!(outputs.len(), 1);

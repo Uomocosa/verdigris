@@ -8,12 +8,12 @@ use derive_more::{Deref, From};
 /// detrimental to the object or player that receives that damage. An object that deals damage is
 /// the source of that damage.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref, From)]
-pub struct DealsDamage(pub u32);
+pub struct DealsDamage(pub terms::Amount);
 
 impl DealsDamage {
     #[must_use]
     pub fn to(self, target: impl Into<logic::Target>) -> logic::Effect {
-        let kind = terms::EffectKind::Damage((*self).into());
+        let kind = terms::EffectKind::Damage(*self);
         logic::Effect {
             kind,
             follow_ups: [None, None, None, None],

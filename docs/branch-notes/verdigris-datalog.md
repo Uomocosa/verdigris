@@ -786,3 +786,31 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 
 ### Heads-up for other branches
 - When a plan or job needs a CR answer (including current Oracle text, e.g. Hateflayer's 5/5 and "This creature"), look it up and cite it rather than asking the user. Naming and design choices still need approval.
+
+## 2026-12-03 — Job H1: an effect amount can be a characteristic, read with last known information
+
+### CR quoted (`docs/MagicCompRules-20250919.txt`)
+- 608.2h (:2791): an effect that requires information from a specific object, including the source of the ability itself, uses that object's current information if it is in the expected public zone, otherwise its last known information.
+- 113.7a (:800): an ability exists on the stack independently of its source; a source that has left the zone is read through its last known information.
+- 120.1 (:1082): an object that deals damage is the source of that damage.
+
+### Agreed with the user
+- `terms::Amount::Characteristic(terms::CharacteristicOf)` is the approved name for an effect amount read from a characteristic at application time. `card_text::damage` is widened to `impl Into<Amount>` (from `u32` and from `CharacteristicOf`), so `THIS.deals(damage(power().of(THIS))).to(target(1, any_target()))` reads like the card.
+- `rules::characteristic_amount` is the approved name for the pure read of a characteristic's `u32` value (LKI-first through `Rules::characteristics`). No `AbilityOnStack` rename here (job R1).
+
+### Changed
+- `feat: an effect amount can be a characteristic, read with last known information` (this commit).
+  - Vocabulary (job 1): `Amount::Characteristic(CharacteristicOf)` (`terms/amount.rs`); `Damage` and `DealsDamage` now hold an `Amount` (`terms/rule_damage.rs`, `terms/effect_deals_damage.rs`) and `card_text::damage` takes `impl Into<Amount>` (`card_text/conditions.rs`) — the builder is no longer `const` because the conversion is not const. `derive_more::From` supplies `From<u32>` and `From<CharacteristicOf>`. The parser's numeric-only `damage(N)` call sites keep compiling unchanged.
+  - Rule engine (job 2): `Rules::characteristic_amount` (shell `__methods__/rules/characteristic_amount.rs`, `src/rules/rules.rs`) resolves the `CharacteristicOf` subject through the context event (`THIS` = the ability's source object, falling back to `context.source` for replacement/hook contexts) and reads `answers.characteristics(entity)`, which is LKI-first; negative P/T clamp to 0. `EffectPerformer`'s `amount` closure (`__methods__/effect_performer/perform.rs`) delegates `Amount::Characteristic` to it. `src/rules/mod.rs` needed no edit: `CharacteristicOf` was already re-exported and the new item is a method.
+  - Red first (each run once): vocabulary `logic/effect.rs::test_usage` gained `THIS.deals(damage(power().of(THIS))).to(any_target)` — RED `expected u32, found CharacteristicOf` and `no variant Amount::Characteristic`; green after job 1. Performer `perform.rs::test_usage` gained a Test Last Stand scenario (printed 3/3, Disfigure makes it 1/1, Lightning Bolt moves it to the graveyard, then an `AbilityContext` event names the moved entity and `power().of(THIS)` is read) — RED `left: 0, right: 1` against the temporary zero arm; green after job 2. `logic/dealt.rs::test_usage` and the three other performer test closures were widened to the new variant; no assertion was weakened.
+  - Gates: `just check-crate vocabulary`, `just check-crate verdigris-rule-engine`, `just fmt`, full `just t`. Report: `.local-run/orchestrator/2026-12-03-last-known-information/report-H1.md`.
+
+### Touched outside the home area
+- `crates/vocabulary/src/**` — shared bottom data layer; additive (`Amount` variant, two newtype inner types, widened `damage`), one test updated for the new type.
+- `crates/rule-engine/__methods__/**` and `crates/rule-engine/src/rules/rules.rs` — owned by `verdigris-rule-engine`, leash-granted by the orchestrator for this job. No legality path, `__rules__/` system, game action, `lele.toml`, `clippy.toml`, justfile or verdigris-lint change.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. The "lele.toml relaxes rules" banner is unchanged (8 entries for rule-engine, 5 for vocabulary).
+
+### Heads-up for other branches
+- `Damage(pub u32)` and `DealsDamage(pub u32)` are now `Amount` newtypes; any caller constructing them directly must wrap in `Amount::Fixed(n)`. Callers of `card_text::damage(n)` or `THIS.deals(damage(n))` are unchanged.
+- `Amount` has a third variant: an exhaustive `match` on it needs a `Characteristic` arm (production code should delegate to `Rules::characteristic_amount`, not read characteristics directly).
+- No card fixture and no parser change: the Hateflayer fixture (shape B), activation action, 602.2 rule and parser grammar remain jobs H3–H7. This job only makes "damage equal to its power" expressible and read with LKI.

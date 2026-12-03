@@ -17,6 +17,9 @@ pub fn perform<E: Event>(
                 Some(ArgValue::Amount(found)) => found,
                 _ => 0,
             },
+            terms::Amount::Characteristic(found) => {
+                context.answers.characteristic_amount(found, context.event, context.source)
+            }
         }
     };
     let mut outputs = Vec::new();
@@ -73,17 +76,24 @@ pub fn perform<E: Event>(
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
+    use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
+    use crate::HAND;
     use crate::effects;
     use crate::events;
+    use crate::mana;
     use crate::rules;
     use crate::rules::EffectContext;
     use crate::testing::*;
+    use crate::turns;
+    use vocabulary::THIS;
+    use vocabulary::card_text;
     use vocabulary::terms::arg_ref::HOOKED_PLAYER;
 
     use super::perform;
 
     #[test]
-    fn test_usage() {
+    fn test_usage() -> TestResult {
         let (mut game, [p1, _]) = MockGame::new([P1, P2]);
         let player = p1.id;
         let event = events::Draw {
@@ -103,5 +113,46 @@ mod tests {
                 assert_eq!(outputs.len(), 1);
             })
             .unwrap();
+
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([TEST_LAST_STAND]).library([LIGHTNING_BOLT]),
+                P2.active().hand([DISFIGURE, LIGHTNING_BOLT]).mana_pool(mana![B, R]),
+            ]);
+        let [stand] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_LAST_STAND)?;
+        let [disfigure] = game.player(p2).cards_in(HAND).exactly::<1>(DISFIGURE)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([
+            p2.cast(disfigure).targeting(stand).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.tick();
+        game.play([
+            p2.cast(bolt).targeting(stand).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(stand).to(GRAVEYARD).of(p1));
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let event = events::AbilityContext {
+                    spell_or_ability: *stand,
+                };
+                let mut context = EffectContext::for_event(&event, &answers, &[], &[]);
+                context.chosen_target = Some(*p2.id);
+                let effect = THIS
+                    .deals(card_text::damage(card_text::power().of(THIS)))
+                    .to(card_text::target(1, card_text::any_target()));
+                let outputs = perform(&rules::EffectPerformer, &effect, &context);
+                assert_eq!(outputs.len(), 1);
+                let rules::EffectOutput::Event(rules::AnyEvent::DealDamage(dealt)) = &outputs[0]
+                else {
+                    panic!("expected one damage output");
+                };
+                assert_eq!(dealt.source, *stand);
+                assert_eq!(dealt.amount, 1);
+            })
+            .unwrap();
+        Ok(())
     }
 }

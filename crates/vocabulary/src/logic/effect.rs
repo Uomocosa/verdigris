@@ -109,6 +109,7 @@ impl Effect {
 #[cfg(test)]
 mod tests {
     use crate::card_text;
+    use crate::card_text::power;
 
     use crate::terms;
 
@@ -124,6 +125,12 @@ mod tests {
             terms::EffectKind::Damage(terms::Amount::Fixed(3))
         );
         assert_eq!(effect.target, Some(card_text::target(1, any_target())));
+        let from_power =
+            THIS.deals(card_text::damage(power().of(THIS))).to(card_text::target(1, any_target()));
+        assert_eq!(
+            from_power.kind,
+            terms::EffectKind::Damage(terms::Amount::Characteristic(power().of(THIS)))
+        );
         let sequence = card_text::draw(2) & card_text::lose_life(2);
         assert_eq!(
             sequence.kind,

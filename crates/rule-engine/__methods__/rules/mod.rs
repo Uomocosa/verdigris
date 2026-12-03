@@ -1,6 +1,7 @@
 mod affected_player;
 mod can_block_something;
 mod changes;
+mod characteristic_amount;
 mod characteristics;
 mod defines;
 mod eval;
@@ -45,6 +46,7 @@ mod waived;
 pub use affected_player::affected_player;
 pub use can_block_something::can_block_something;
 pub use changes::changes;
+pub use characteristic_amount::characteristic_amount;
 pub use characteristics::characteristics;
 pub use defines::defines;
 pub use eval::eval;

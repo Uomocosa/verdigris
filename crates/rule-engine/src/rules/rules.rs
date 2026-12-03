@@ -43,6 +43,15 @@ impl Rules<'_, '_> {
     pub fn characteristics(&self, entity: Entity) -> cards::Characteristics {}
 
     #[must_use]
+    pub fn characteristic_amount<E: vocabulary::logic::event::Event>(
+        &self,
+        amount: terms::CharacteristicOf,
+        event: &E,
+        source: Entity,
+    ) -> u32 {
+    }
+
+    #[must_use]
     pub fn eval<E: vocabulary::logic::event::Event>(
         &self,
         condition: &rules::Condition,

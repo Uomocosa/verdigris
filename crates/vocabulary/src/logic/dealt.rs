@@ -14,8 +14,8 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(
-            terms::rule_damage::Damage(3).build(),
-            terms::effect_deals_damage::DealsDamage::from(3)
+            terms::rule_damage::Damage(terms::Amount::Fixed(3)).build(),
+            terms::effect_deals_damage::DealsDamage::from(terms::Amount::Fixed(3))
         );
     }
 }
