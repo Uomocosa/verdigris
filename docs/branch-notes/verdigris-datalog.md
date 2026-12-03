@@ -1022,3 +1022,46 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
   last run reached "Sphinx died" but left one object on the stack. Removed the unverified test;
   ranked hypotheses and all three run errors are in report-H6.md. Re-run with a fresh cap before
   adding it.
+
+## 2026-12-03 — Job H6b: activated ability with an illegal target does nothing (608.2b)
+
+### CR quoted (`docs/MagicCompRules-20250919.txt`)
+- 608.2b (:2774): the targets are checked as the spell or ability resolves; a target no longer in
+  the zone it was targeted in is illegal, and if all targets are illegal the spell or ability is
+  removed from the stack and does nothing. 400.7 (:1945): an object that changed zones is a new
+  object with no memory of its previous existence. 115.1c (:840): an activated ability is targeted
+  when it uses "target"; 113.7a (:800) lets the dead source still perform the action, but does not
+  keep its target legal. 404.3 (:2029) lets the owner arrange cards put into one graveyard at the
+  same time. No rule text changed.
+
+### Changed
+- `test(rule-engine): an activated ability with an illegal target does nothing (608.2b)` (this
+  commit, test only). Re-added scenario 3 to `__rules__/r602_2_activate_ability.rs` as
+  `hateflayer_ability_does_nothing_when_its_target_dies_in_response`: P1 activates Hateflayer
+  targeting Sphinx, P2 responds with Murder on Sphinx, the Sphinx and Murder enter P2's graveyard,
+  P2 answers the 404.3 order choice, then all players pass. The ability fizzles under 608.2b:
+  Sphinx is in the graveyard, the stack is empty, there is no `Did<PutCounters>`, Hateflayer is
+  still on the battlefield, and P1's `{2}{R}` is spent.
+- The diagnostic run (prints removed before committing) showed Murder on top of the ability, so
+  Murder resolves first and kills Sphinx; the ability remains on the stack and is removed on the
+  next resolution. That rules out stack ordering and an engine gap in `r608_2b_illegal_targets`.
+  The real blocker was a pending 404.3 choice suspending priority: `arrange_graveyard` answers it
+  and `pass_priority_all` then resolves the ability. No production code changed.
+- Gates: `just check-crate verdigris-rule-engine`, `just fmt`, full `just t` (1577 passed,
+  23 skipped; slowest 8.970 s). Report:
+  `.local-run/orchestrator/2026-12-03-last-known-information/report-H6b.md`.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r602_2_activate_ability.rs` — owned by `verdigris-rule-engine`,
+  leash-granted by the orchestrator for this job. No production code, vocabulary, parser, UI,
+  legality path, `lele.toml`, `clippy.toml` or justfile change; the "lele.toml relaxes rules"
+  banner is unchanged.
+- `docs/branch-notes/verdigris-datalog.md` — this entry.
+
+### Heads-up for other branches
+- 608.2b already removes an activated ability whose chosen target left the zone; LastKnown (job A)
+  does not make a moved target look legal. `any_target()` uses `creature()`, whose `permanent()`
+  filter requires `OnBattlefield`, so the dead Sphinx fails the target filter.
+- Any scenario where two cards reach the same graveyard at once opens a 404.3 `arrange_graveyard`
+  choice that suspends priority until answered; tests must look up the buried cards and answer it
+  before passing further.

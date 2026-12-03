@@ -250,6 +250,37 @@ mod tests {
     }
 
     #[test]
+    fn hateflayer_ability_does_nothing_when_its_target_dies_in_response() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield_tapped([HATEFLAYER]).mana_pool(mana![2, R]),
+            P2.battlefield([SPHINX_OF_THE_SECOND_SUN]).hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [hateflayer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HATEFLAYER)?;
+        let [sphinx] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(SPHINX_OF_THE_SECOND_SUN)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+
+        game.play([
+            p1.activate_ability(hateflayer.activated_ability()).targeting(sphinx).pass_priority(),
+            p2.cast(murder).targeting(sphinx).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        let [sphinx_buried] =
+            game.player(p2).cards_in(GRAVEYARD).exactly::<1>(SPHINX_OF_THE_SECOND_SUN)?;
+        let [murder_buried] = game.player(p2).cards_in(GRAVEYARD).exactly::<1>(MURDER)?;
+        game.play([p2.arrange_graveyard([sphinx_buried, murder_buried])])?;
+        game.pass_priority_all()?;
+
+        assert!(game.card(sphinx_buried).is_in(GRAVEYARD).of(p2));
+        assert!(game.moved(sphinx).to(GRAVEYARD).of(p2));
+        assert!(game.stack().is_empty());
+        assert_eq!(game.did_rows::<events::PutCounters>(), Vec::new());
+        assert!(game.card(hateflayer).is_in(BATTLEFIELD).of(p1));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        Ok(())
+    }
+
+    #[test]
     fn a_pumped_hateflayer_deals_its_last_known_power_as_wither_counters_after_dying() -> TestResult
     {
         let (mut game, [p1, p2]) = MockGame::new([
