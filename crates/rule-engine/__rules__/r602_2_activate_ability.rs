@@ -136,8 +136,13 @@ pub fn r602_2_activate_ability(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
+    use crate::HAND;
+    use crate::MINUS_ONE_MINUS_ONE;
     use crate::actions;
     use crate::cards;
+    use crate::counters;
+    use crate::events;
     use crate::mana;
     use crate::stack;
     use crate::testing::*;
@@ -171,26 +176,108 @@ mod tests {
     fn a_summoning_sick_tapped_hateflayer_cannot_activate_its_ability() {}
 
     #[test]
-    fn a_tapped_hateflayer_puts_its_ability_on_the_stack_and_untaps() -> TestResult {
+    fn a_tapped_hateflayer_untaps_and_deals_five_wither_counters() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield_tapped([HATEFLAYER]).mana_pool(mana![2, R]),
-            P2.battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([SPHINX_OF_THE_SECOND_SUN]),
         ]);
         let [hateflayer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HATEFLAYER)?;
-        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [sphinx] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(SPHINX_OF_THE_SECOND_SUN)?;
 
-        game.play([p1.activate_ability(hateflayer.activated_ability()).targeting(bears)])?;
+        game.play([p1.activate_ability(hateflayer.activated_ability()).targeting(sphinx)])?;
 
         assert!(game.last_rejection().is_none());
         assert!(game.stack().has_trigger(HATEFLAYER.trigger()));
         let [ability] = game.stack().exactly_trigger::<1>(HATEFLAYER.trigger())?;
         let instance = game.get::<stack::AbilityOnStack>(ability).unwrap();
         assert_eq!(instance.source, *hateflayer);
-        assert_eq!(game.get::<stack::ChosenTarget>(ability).unwrap().0, *bears);
+        assert_eq!(game.get::<stack::ChosenTarget>(ability).unwrap().0, *sphinx);
         assert_eq!(*game.get::<cards::Controller>(ability).unwrap(), p1.id);
         assert!(!game.is_tapped(hateflayer));
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         assert_eq!(game.priority_player(), Some(p1.id));
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        let mut expected = counters::Counters::default();
+        expected.add(MINUS_ONE_MINUS_ONE, 5);
+        assert_eq!(game.get::<counters::Counters>(sphinx), Some(expected));
+        assert_eq!(game.pt(sphinx), Some(crate::pt!(1, 1)));
+        assert_eq!(game.damage(sphinx), 0);
+        assert!(
+            game.did_rows::<events::PutCounters>()
+                .iter()
+                .any(|row| row.arg == *events::PutCounters::AMOUNT
+                    && row.value == frogmyr::Value::Int(5))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn hateflayer_deals_its_last_known_power_as_wither_counters_when_destroyed_in_response()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield_tapped([HATEFLAYER]).mana_pool(mana![2, R]),
+            P2.battlefield([SPHINX_OF_THE_SECOND_SUN]).hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [hateflayer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HATEFLAYER)?;
+        let [sphinx] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(SPHINX_OF_THE_SECOND_SUN)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+
+        game.play([
+            p1.activate_ability(hateflayer.activated_ability()).targeting(sphinx).pass_priority(),
+            p2.cast(murder).targeting(hateflayer).pass_priority(),
+            p1.pass_priority(),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        assert!(game.moved(hateflayer).to(GRAVEYARD).of(p1));
+        let mut expected = counters::Counters::default();
+        expected.add(MINUS_ONE_MINUS_ONE, 5);
+        assert_eq!(game.get::<counters::Counters>(sphinx), Some(expected));
+        assert_eq!(game.pt(sphinx), Some(crate::pt!(1, 1)));
+        assert_eq!(game.damage(sphinx), 0);
+        assert!(
+            game.did_rows::<events::PutCounters>()
+                .iter()
+                .any(|row| row.arg == *events::PutCounters::AMOUNT
+                    && row.value == frogmyr::Value::Int(5))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_pumped_hateflayer_deals_its_last_known_power_as_wither_counters_after_dying() -> TestResult
+    {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield_tapped([HATEFLAYER]).hand([GIANT_GROWTH]).mana_pool(mana![2, R, G]),
+            P2.battlefield([SPHINX_OF_THE_SECOND_SUN]).hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [hateflayer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HATEFLAYER)?;
+        let [growth] = game.player(p1).cards_in(HAND).exactly::<1>(GIANT_GROWTH)?;
+        let [sphinx] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(SPHINX_OF_THE_SECOND_SUN)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+
+        game.play([
+            p1.cast(growth).targeting(hateflayer).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([
+            p1.activate_ability(hateflayer.activated_ability()).targeting(sphinx).pass_priority(),
+            p2.cast(murder).targeting(hateflayer).pass_priority(),
+            p1.pass_priority(),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        assert!(game.moved(hateflayer).to(GRAVEYARD).of(p1));
+        assert!(game.did_rows::<events::PutCounters>().iter().any(|row| {
+            row.arg == *events::PutCounters::AMOUNT && row.value == frogmyr::Value::Int(8)
+        }));
         Ok(())
     }
 

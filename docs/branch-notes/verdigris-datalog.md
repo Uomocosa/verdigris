@@ -976,3 +976,49 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
   rules' `# Notes`, not a one-off shortcut.
 - Phyrexian activation costs are still not paid in life: `r119_4` only handles spells with a
   `CastingStage`. No ability fixture with a phyrexian cost exists yet.
+
+## 2026-12-03 — Job H6: Hateflayer's last-known power as -1/-1 counters (702.80b)
+
+### CR quoted (`docs/MagicCompRules-20250919.txt`)
+- 702.80b (:4531): an object that changes zones before an effect makes it deal damage uses its
+  last known information to determine whether it had wither. 702.80a (:4529) puts that many
+  -1/-1 counters on the creature instead of marking damage; 702.80c (:4533) says the rules work
+  from any zone.
+- 608.2h (:2791): an effect reads the source's current information if it is in the expected zone,
+  otherwise its last known information; 113.7a (:800) adds that the source can still perform the
+  action after it stops existing. 608.2b (:2774) covers illegal targets; 704.5f (:5407) buries a
+  creature with toughness 0 or less. No rule text changed.
+
+### Changed
+- `test(rule-engine): Hateflayer deals its last known power as -1/-1 counters (702.80b)` (this
+  commit, tests only). Extended `__rules__/r602_2_activate_ability.rs`'s Hateflayer activation
+  test to resolve the ability against Sphinx of the Second Sun: five -1/-1 counters, Sphinx at
+  1/1, zero damage marked, and a `Did<PutCounters>` row with amount 5 — proving "counters, not
+  damage". Added `hateflayer_deals_its_last_known_power_as_wither_counters_when_destroyed_in_response`
+  (P2 kills Hateflayer with Murder after activation; the dead source still puts five counters from
+  LKI) and `a_pumped_hateflayer_deals_its_last_known_power_as_wither_counters_after_dying`
+  (Giant Growth first; `Did<PutCounters>` amount 8 from the frozen 8/8 source).
+- Checked before choosing this location: `r120_3e_damage_to_a_creature.rs:89-139` already asserts
+  LKI wither for combat damage (Sickle Ripper dies to Giant Spider), but has no activation;
+  `r608_2_r608_2c_resolve.rs:299-364` resolves only cast spells and a triggered ability. Neither
+  can express "activate → response kill source → resolve", so plan-H §5 job 7's fallback location
+  (`r602_2`) was used. No existing test's assertion was weakened.
+- Gates: `just check-crate verdigris-rule-engine`, `just fmt`, and full `just t` (1576 passed,
+  23 skipped; slowest 8.936 s). Report:
+  `.local-run/orchestrator/2026-12-03-last-known-information/report-H6.md`.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r602_2_activate_ability.rs` — owned by `verdigris-rule-engine`,
+  leash-granted by the orchestrator for this job. No production code, vocabulary, parser, UI,
+  legality path, `lele.toml`, `clippy.toml` or justfile change; the "lele.toml relaxes rules"
+  banner is unchanged.
+- `docs/branch-notes/verdigris-datalog.md` — this entry.
+
+### Heads-up for other branches
+- LKI wither already works end-to-end: no engine change was needed for 702.80b/608.2h/113.7a.
+  The pump variant proves `characteristics()` freezes the *effective* power (+3/+3), not just the
+  printed 5.
+- Scenario 3 (608.2b: kill the *target* in response) hit the 3-run red cap on its new test. The
+  last run reached "Sphinx died" but left one object on the stack. Removed the unverified test;
+  ranked hypotheses and all three run errors are in report-H6.md. Re-run with a fresh cap before
+  adding it.
