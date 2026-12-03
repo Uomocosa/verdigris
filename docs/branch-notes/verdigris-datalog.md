@@ -771,3 +771,18 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 - The destroy/sacrifice `Did` writers stay where D1 put them, at the burial announcement. Do not move them to a `Did<PutIntoGraveyard>` confirmation: 701.8b defines destroy by its cause and 614.6 says the replaced event is a modified event, so exile does not cancel the destroy/sacrifice.
 - `DIES` checks the graveyard (`crates/vocabulary/src/definitions/dies.rs:8-12`), so a Leyline exile correctly fires no dies trigger; the two new tests exercise that with real Spore Crawler and Perilous Myr fixtures.
 - The two tests are no longer `#[ignore]`; the skip count is 22, not 24.
+
+## 2026-12-03 — Job S2: rules questions are looked up, not asked (docs only)
+
+### Agreed with the user
+- Rules questions (how an MTG rule works, current Oracle text) are never asked to the user. Settle them from `docs/MagicCompRules-20250919.txt` or online (Scryfall / Gatherer rulings), cite the rule or source, and continue. Only design/naming choices go to the user.
+
+### Changed
+- `docs(skills): rules questions are looked up, not asked` (this commit) — docs only, no code. One short rule appended to `.opencode/skills/verdigris-vocabulary/SKILL.md` §3 step 1 (the mandatory rules check), so the lookup/cite/continue duty sits where the check is already described. No CR quote needed: this decides workflow, not game behaviour. Gate: `just fmt` passes; no crate code touched, hooks run the rest.
+
+### Touched outside the home area
+- `.opencode/skills/verdigris-vocabulary/SKILL.md` — shared repo skill, no branch owns it; additive docs only.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. No `lele.toml`, `clippy.toml` or justfile change; the "relaxes rules" banner is unchanged.
+
+### Heads-up for other branches
+- When a plan or job needs a CR answer (including current Oracle text, e.g. Hateflayer's 5/5 and "This creature"), look it up and cite it rather than asking the user. Naming and design choices still need approval.
