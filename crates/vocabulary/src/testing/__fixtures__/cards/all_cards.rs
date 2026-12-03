@@ -37,6 +37,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::MURDER,
     testing::MURK_DWELLERS,
     testing::NEGATE,
+    testing::PERILOUS_MYR,
     testing::RAISE_THE_ALARM,
     testing::RAZORTOOTH_RATS,
     testing::REGENERATE,

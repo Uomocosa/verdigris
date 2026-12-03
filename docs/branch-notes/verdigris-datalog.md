@@ -425,3 +425,32 @@
 - `eval_has_keyword` no longer requires `OnBattlefield` when the entity has `LastKnown`: a moved damage source keeps its snapshotted keywords. Battlefield objects take the old path unchanged.
 - A rule should still ask `Rules::characteristics` / `rules::has_keyword` rather than reading `EffectivePT` or `EffectiveColors` directly; the LKI branch is a safety net, not a new API.
 - No fixture reaches a real "source leaves, then a later effect makes it deal damage" (702.80b) game: the only wither card is Sickle Ripper, whose damage is combat damage while it is on the battlefield. The red test checks the LKI keyword decision on a moved source; the full end-to-end case would need a real card such as Flayer of the Hatebound plus its effect shape (vocabulary/parser work), so it was not invented here.
+
+## 2026-12-03 — Perilous Myr fixture card (data only)
+
+### CR quoted (docs/MagicCompRules-20250919.txt:3217,850,2575,2623)
+
+> 700.4. The term dies means "is put into a graveyard from the battlefield."
+>
+> 115.4. Some spells and abilities that refer to damage require "any target," "another target," "two targets," or similar rather than "target [something]." These targets may be creatures, players, planeswalkers, or battles. …
+>
+> 603.3d The remainder of the process for putting a triggered ability on the stack is identical to the process for casting a spell listed in rules 601.2c–d. …
+>
+> 603.10a Some zone-change triggers look back in time. These are leaves-the-battlefield abilities, …
+
+The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact creature — Myr, {2}, 1/1, "When Perilous Myr dies, it deals 2 damage to any target."
+
+### Changed
+- `test(fixtures): Perilous Myr` (this commit) — data only, no engine change. New shared reference card `crates/vocabulary/src/testing/__fixtures__/cards/perilous_myr.rs` (`cards::artifact_creature("Perilous Myr", cost![2], pt!(1, 1))` + `when(THIS.provided(DIES), THIS.deals(damage(2)).to(target(1, any_target())))`), with its `mod`/`pub use` chain through `cards/mod.rs`, `__fixtures__/mod.rs` and `src/testing/mod.rs`, and an entry in `REFERENCE_CARDS`. New rule-engine wrapper fixture `crates/rule-engine/src/testing/__fixtures__/cards/perilous_myr.rs` (`testing::Card::from_reference`), with the same chain and an entry in `ALL_CARDS`. Modelled on `spore_crawler.rs` in both crates and the trigger/target syntax of `lightning_bolt.rs`.
+- No subtype: `MYR` is not a `terms::SubtypeId` in `crates/vocabulary/src/constants.rs:62-74`, and the existing `DARKSTEEL_MYR` fixture (`crates/rule-engine/src/testing/__fixtures__/cards/darksteel_myr.rs:6-9`) omits its subtype too; adding one is outside this job's leash.
+- No inline definition test: the vocabulary fixture convention (`spore_crawler.rs:1-10`, `soul_warden.rs:1-10`) has none; `REFERENCE_CARDS`' `reference_cards_match_their_definitions` covers the new definition. No red-first test: the job adds data only (plan-C1 §6 Job 1). `all_cards_lists_every_fixture_card` stays green because each new export is matched by one `ALL_CARDS` entry.
+- Gate: `just check-crate vocabulary` and `just check-crate verdigris-rule-engine` pass; `just fmt` passes; full `just t` is 1531 passed, 21 skipped (slowest 8.472 s). The literal gate command `just check-crate verdigris-vocabulary` is not a valid alias in this justfile (the crate is named `vocabulary`: `crates/vocabulary/Cargo.toml:2`, `justfile:36-49`), so the equivalent `just check-crate vocabulary` was run instead. No existing all-cards test failed, so both `all_cards.rs` entries remain.
+
+### Touched outside the home area
+- `crates/vocabulary/src/testing/**` — shared bottom data layer, no branch owns it; additive only (fixture, re-exports, `REFERENCE_CARDS`).
+- `crates/rule-engine/src/testing/**` — fixture and re-exports; no rule system, `__methods__/` or production code touched.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. No `lele.toml`, `clippy.toml`, justfile, prek.toml or verdigris-lint change; no parser change.
+
+### Heads-up for other branches
+- `vocabulary::testing::PERILOUS_MYR` and `crate::testing::PERILOUS_MYR` (rule-engine, `testing` feature) are new public fixtures. The parser's GREEN list and `oracle_fixture_cards.json` were not touched: Perilous Myr is not in that JSON.
+- The card's trigger has a target (CR 603.3d / 115.4), which no rule implements yet. It is safe as data, but a `MockGame` scenario that resolves it cannot choose a target until the `r603_3d` work lands; see plan-C1 §3/§7.
