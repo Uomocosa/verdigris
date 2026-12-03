@@ -1065,3 +1065,23 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 - Any scenario where two cards reach the same graveyard at once opens a 404.3 `arrange_graveyard`
   choice that suspends priority until answered; tests must look up the buried cards and answer it
   before passing further.
+
+## 2026-12-03 — Job: flatten vocabulary testing fixtures
+
+### Agreed with the user
+- Keep `vocabulary`'s test cards under `src/testing/cards/` instead of `src/testing/__fixtures__/cards/`, with the `ReferenceCard` type at `src/testing/reference_card.rs`; drop both intermediate `mod.rs` hops. This crate does not enable LELETEST006/`testing_layout`, so no dunder layout is required here.
+- Drop the `test_usage` exemption for card fixtures: each card file opts out with `// no test_usage necessary`, and `all_cards.rs`'s registry test is named `test_usage` rather than adding a duplicate test.
+- Keep the `[[glob_import]]` allowance (it also serves 21 keyword and 10 definition files), repointed to the new folder. The user first asked to remove it, then chose to keep it after seeing it covers 100 files.
+
+### Changed
+- `refactor(vocabulary): flatten testing fixtures into a cards directory` (this commit): 70 files moved from `src/testing/__fixtures__/cards/` to `src/testing/cards/`, `reference_card.rs` moved from `src/testing/__app__/`, the `__app__/` and `__fixtures__/` `mod.rs` files deleted, and `src/testing/mod.rs` rewritten as two module declarations plus the same flat re-export list. 68 card files gained the opt-out line; the `all_cards.rs` registry test was renamed to `test_usage`. In `crates/vocabulary/lele.toml` the `glob_import` folder was repointed and the `test_usage` exemption removed. Public `vocabulary::testing::*` API unchanged.
+- Gates: `just fmt`, `just clippy`, `just lint`, full `just test` (1577 passed, 23 skipped; slowest 8.840 s).
+
+### Touched outside the home area
+- `crates/vocabulary/src/testing/**` — shared bottom layer, outside this branch's legality home area; all moves, the rewritten `mod.rs`, 68 opt-out lines and the renamed registry test. Downstream crates use the flat `vocabulary::testing::` path, so no downstream source changed.
+- `crates/vocabulary/lele.toml` — user-requested config change, carried in the commit's `Lele-Config-Request` trailer. The "lele.toml relaxes rules" banner for `vocabulary` no longer lists the `test_usage` exemption for `src/testing/__fixtures__/cards`; `rule-engine`'s own exemption is untouched.
+- `docs/branch-notes/verdigris-datalog.md` — this entry.
+
+### Heads-up for other branches
+- New vocabulary reference cards go to `crates/vocabulary/src/testing/cards/`, with entries in that folder's `mod.rs` and in `src/testing/mod.rs`; `REFERENCE_CARDS` stays in `cards/all_cards.rs`. `rule-engine`'s own `src/testing/__fixtures__/cards/` layout is unchanged.
+- Vocabulary card files now end with `// no test_usage necessary` instead of relying on a crate-level exemption; `all_cards.rs`'s registry test is named `test_usage`.

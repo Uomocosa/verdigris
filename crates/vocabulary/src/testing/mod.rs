@@ -1,10 +1,7 @@
-#[path = "__app__/mod.rs"]
-mod app;
-#[path = "__fixtures__/mod.rs"]
-mod fixtures;
+mod cards;
+mod reference_card;
 
-pub use app::ReferenceCard;
-pub use fixtures::{
+pub use cards::{
     AJANIS_PRIDEMATE, AKRASAN_SQUIRE, AZUSA_LOST_BUT_SEEKING, BATTLEGROWTH, BLESSED_WIND,
     BOG_WRAITH, BORDERLAND_MARAUDER, CANCEL, CARESS_OF_PHYREXIA, CHUB_TOAD, CRUCIBLE_OF_WORLDS,
     DEMYSTIFY, DIABOLIC_EDICT, DISFIGURE, DISPEL, DIVINATION, DOOM_BLADE, ENCHANTRESS_PRESENCE,
@@ -18,3 +15,4 @@ pub use fixtures::{
     SPORE_CRAWLER, SWAMP, THOUGHT_REFLECTION, TIME_WARP, TOME_SCOUR, TRAGIC_SLIP, TUNDRA,
     UNLEASH_FURY, UPWELLING, WALKING_CORPSE, WATCHWOLF, WAYLAY, WEI_ELITE_COMPANIONS,
 };
+pub use reference_card::ReferenceCard;

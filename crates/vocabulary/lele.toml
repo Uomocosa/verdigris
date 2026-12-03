@@ -32,7 +32,7 @@ reason = "Holds only the r702_* CR keyword files and mod.rs; the keyword domain 
 
 [[glob_import]]
 module = "prelude"
-folders = ["src/testing/__fixtures__/cards", "src/keywords", "src/definitions"]
+folders = ["src/testing/cards", "src/keywords", "src/definitions"]
 reason = "Card text (fixtures, keyword abilities, definition defaults) reads like Oracle text; DSL words (whenever, draw, creature, ...) are used bare, never card_text::whenever."
 
 [[prelude]]
@@ -52,9 +52,6 @@ workspace = true
 workspace = true
 mode = "branching-only"
 folders = ["src/logic"]
-[[rules.lint.test_usage.exempt]]
-path = "src/testing/__fixtures__/cards"
-reason = "A test card is only its printed definition; a test_usage would repeat it. The registry test walks every reference card and the parser tests use them."
 [[rules.lint.test_usage.exempt]]
 path = "src/definitions"
 reason = "A definition file is one const and its default(); logic::Definition's tests and the rule tests of the cards that use it cover it."
