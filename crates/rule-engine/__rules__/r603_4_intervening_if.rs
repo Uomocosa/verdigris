@@ -54,9 +54,8 @@ pub fn r603_4_intervening_if(
                 abilities::TriggerEvent::CastSpell(_)
                 | abilities::TriggerEvent::Enters(_)
                 | abilities::TriggerEvent::Dies
-                | abilities::TriggerEvent::Attacks
                 | abilities::TriggerEvent::AttacksAndIsntBlocked
-                | abilities::TriggerEvent::CreatureAttacks(_)
+                | abilities::TriggerEvent::Provided { .. }
                 | abilities::TriggerEvent::Blocks
                 | abilities::TriggerEvent::BecomesBlocked
                 | abilities::TriggerEvent::BlocksACreatureWith(_)

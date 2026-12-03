@@ -47,6 +47,10 @@ pub enum Condition {
     CausedBy(terms::EventId),
     Happened(logic::EventPattern, terms::Window),
     LandPlayAvailable(terms::ArgRef),
+    /// The event being checked is this event, and its holder (the argument) is the subject.
+    EventIs(terms::EventId, terms::ArgRef),
+    /// A named definition holds: its default holds, or a card says the subject counts as it.
+    Defines(logic::DefinitionRef),
 }
 
 #[rustfmt::skip]

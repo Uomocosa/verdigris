@@ -5,7 +5,7 @@ pub const BORDERLAND_MARAUDER: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             cards::creature("Borderland Marauder", cost![1, R], pt!(1, 2))
                 .subtype(HUMAN);
-            card_text::whenever(THIS.attacks(), THIS.get(pt!(+2, +0))),
+            card_text::whenever(THIS.provided(ATTACKS), THIS.get(pt!(+2, +0))),
         }
     },
 };

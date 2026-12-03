@@ -36,10 +36,8 @@ impl TriggerQueue {
         let context = events::AbilityContext {
             spell_or_ability: source,
         };
-        let triggers = [&ability.provided, &ability.intervening_if]
-            .into_iter()
-            .flatten()
-            .all(|condition| answers.eval(condition, &context, None));
+        let triggers =
+            ability.intervening_if.iter().all(|condition| answers.eval(condition, &context, None));
         if triggers {
             self.push(stack::PendingTrigger {
                 source,
@@ -68,7 +66,6 @@ mod tests {
             object: None,
             ability: abilities::TriggeredAbility {
                 event: another_creature().enters(),
-                provided: None,
                 intervening_if: None,
                 effect: YOU.gain_life(1),
             },

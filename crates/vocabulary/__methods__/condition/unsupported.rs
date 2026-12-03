@@ -24,6 +24,8 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         logic::Condition::CountOf(_, _) => error("Condition::CountOf"),
         logic::Condition::CausedBy(_) => error("Condition::CausedBy"),
         logic::Condition::Happened(_, _) => error("Condition::Happened"),
+        logic::Condition::EventIs(_, _) => error("Condition::EventIs"),
+        logic::Condition::Defines(_) => error("Condition::Defines"),
         logic::Condition::True
         | logic::Condition::Has(_)
         | logic::Condition::HasKeyword(_)

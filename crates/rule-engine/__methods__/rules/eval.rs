@@ -2,9 +2,8 @@ use bevy::prelude::Entity;
 
 use crate::rules;
 use crate::zones;
-use vocabulary::logic::event_args::EventArgs;
 
-pub fn eval<E: EventArgs>(
+pub fn eval<E: vocabulary::logic::event::Event>(
     answers: &rules::Rules,
     condition: &rules::Condition,
     event: &E,
@@ -86,12 +85,7 @@ pub fn eval<E: EventArgs>(
                 .is_ok_and(|state| state.priority.holder.is_some_and(|id| *id == holder))
         }),
         rules::Condition::CountOf(filter, comparison) => {
-            let matching = answers
-                .entities
-                .iter()
-                .filter(|candidate| eval(answers, filter, event, Some(candidate.id())))
-                .count();
-            i32::try_from(matching).is_ok_and(|narrow| comparison.holds(narrow))
+            answers.eval_count_of(filter, *comparison, event)
         }
         rules::Condition::ArgAmount(id, comparison) | rules::Condition::Count(id, comparison) => {
             amount(id).is_some_and(|value| {
@@ -108,6 +102,10 @@ pub fn eval<E: EventArgs>(
             answers.eval_happened(pattern, *window, event)
         }
         rules::Condition::LandPlayAvailable(who) => answers.eval_land_play_available(*who, event),
+        rules::Condition::EventIs(id, holder) => {
+            answers.eval_event_is(*id, *holder, event, viewpoint)
+        }
+        rules::Condition::Defines(named) => answers.eval_defines(*named, event, viewpoint),
     }
 }
 

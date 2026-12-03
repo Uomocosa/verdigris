@@ -1,5 +1,6 @@
 pub mod card_text;
 pub mod datalog;
+pub mod definitions;
 pub mod events;
 pub mod keywords;
 pub mod logic;
@@ -19,6 +20,7 @@ pub use constants::{
     OPPONENT, PLAINS, PLANESWALKER, PLAYER, PLUS_ONE_PLUS_ONE, POISON, RESOLUTION_CAUSE, SOLDIER,
     SORCERY, SPIRIT, STACK, SWAMP, THIS, UNTAP, UPKEEP, WIZARD, YOU,
 };
+pub use definitions::{ATTACKS, ATTACKS_ALONE};
 
 #[cfg(feature = "testing")]
 pub mod testing;

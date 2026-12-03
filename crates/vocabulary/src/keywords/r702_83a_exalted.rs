@@ -1,3 +1,4 @@
+use crate::ATTACKS_ALONE;
 use crate::YOU;
 use crate::card_text;
 use crate::logic;
@@ -21,10 +22,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.83/exalted");
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
         card_text::whenever(
-            (card_text::creature() & card_text::controlled_by(YOU)).attacks().provided(
-                card_text::count(card_text::attacking() & card_text::creature())
-                    .is(card_text::exactly(1)),
-            ),
+            (card_text::creature() & card_text::controlled_by(YOU)).provided(ATTACKS_ALONE),
             terms::arg_ref::THAT_CREATURE.get(pt!(+1, +1)),
         )
         .into(),

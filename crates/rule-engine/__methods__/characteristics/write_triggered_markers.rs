@@ -26,9 +26,8 @@ pub fn write_triggered_markers(
                 }
                 abilities::TriggerEvent::CastSpell(_)
                 | abilities::TriggerEvent::Dies
-                | abilities::TriggerEvent::Attacks
                 | abilities::TriggerEvent::AttacksAndIsntBlocked
-                | abilities::TriggerEvent::CreatureAttacks(_)
+                | abilities::TriggerEvent::Provided { .. }
                 | abilities::TriggerEvent::Blocks
                 | abilities::TriggerEvent::BecomesBlocked
                 | abilities::TriggerEvent::BlocksACreatureWith(_)

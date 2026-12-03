@@ -260,3 +260,19 @@
 
 ### Heads-up for other branches
 - `TriggerEvent::AttacksAlone` is gone; `THIS.attacks_alone()` returns `Trigger`, not `TriggerEvent`.
+
+## 2026-12-03 — definitions as logic units (1/2): ATTACKS, ATTACKS_ALONE, subject.provided(definition)
+
+### Changed
+- `refactor(vocabulary)!: definitions are logic units` — new `logic::Definition` (a `Condition` newtype combinable with `& | !`, like `Filter`) and `logic::DefinitionRef { id, default }` (equal/hashed by id). Each named definition is a const in its own file under `crates/vocabulary/src/definitions/`, used bare, with its default meaning in the same file: `ATTACKS` (508.3a, default `Definition::event::<events::Attack>()`) and `ATTACKS_ALONE` (506.5, default `ATTACKS & count(attacking() & creature()).is(exactly(1))`). New `Condition::EventIs(EventId, holder)` and `Condition::Defines(DefinitionRef)`.
+  - Triggers read subject-first: `THIS.provided(ATTACKS_ALONE)`, `(creature() & controlled_by(YOU)).provided(ATTACKS_ALONE)`, building `TriggerEvent::Provided { subject, definition }`. Rogue Kavu, Exalted, Borderland Marauder, Righteous Cause and the parser's "~ attacks" use it.
+  - Removed: `THIS.attacks()`, `THIS.attacks_alone()`, `Filter::attacks()`, `TriggerEvent::{Attacks, CreatureAttacks}`, `TriggerEvent::provided`, the `provided` field on `Trigger`/`TriggeredAbility`.
+  - Engine: `Rules::eval` (and the eval helpers) take `E: Event`; `EventIs` holds when the checked event is that event and its holder is the subject; `Defines` holds when the default holds, or (on one of the default's events) a `Target::Definition` Allow on the event's holder holds. `r506_5…attack_triggers` checks every `Provided` trigger whose definition is about `Attack`: subject against the ability context, definition against the `Attack` event. New helpers `eval_defines`, `eval_event_is`, `eval_count_of` (the last two keep `eval` under 100 lines).
+  - `lele.toml` (vocabulary), user-requested: `flat_dir` for `src/definitions`, `no_comments` and `test_usage` exemptions for it.
+  - Behaviour unchanged: all existing attack/exalted/Rogue Kavu/Righteous Cause tests green unchanged; 1530 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared), `crates/parser/{__methods__/ability_line/trigger_event.rs,src/grammar/ability_line.rs}`, `crates/rule-engine/{__rules__/r506_5…attack_triggers.rs,__rules__/r603_4_intervening_if.rs,__methods__/characteristics/write_triggered_markers.rs,__methods__/rules/*,src/rules/rules.rs,src/stack/trigger_queue.rs}`.
+
+### Heads-up for other branches
+- `.attacks()` is gone: write `THIS.provided(ATTACKS)` / `filter.provided(ATTACKS)`. `Trigger`/`TriggeredAbility` literals no longer have `provided`. `Rules::eval` needs an `Event`, not just `EventArgs`.

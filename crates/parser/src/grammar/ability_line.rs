@@ -70,7 +70,7 @@ mod tests {
         assert_eq!(
             line.abilities().expect("marauder parses"),
             [card_text::whenever(
-                THIS.attacks(),
+                THIS.provided(vocabulary::ATTACKS),
                 THIS.get(vocabulary::terms::PowerToughness {
                     power: 2,
                     toughness: 0

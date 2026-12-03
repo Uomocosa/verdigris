@@ -11,7 +11,6 @@ pub fn whenever(
     let trigger = trigger.into();
     terms::TriggeredAbility {
         event: trigger.event,
-        provided: trigger.provided,
         intervening_if: trigger.intervening_if,
         effect,
     }

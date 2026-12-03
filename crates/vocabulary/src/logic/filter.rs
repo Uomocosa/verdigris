@@ -1,6 +1,7 @@
 use crate::card_text;
 use crate::logic;
 use crate::terms;
+use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 
 use crate::events;
@@ -146,6 +147,13 @@ impl Filter {
     }
 }
 
+#[atomic_delegates]
+impl Filter {
+    /// "Whenever [a filter] ..." with a definition: `creature().provided(ATTACKS)`.
+    #[must_use]
+    pub fn provided(self, definition: impl Into<logic::Definition>) -> terms::TriggerEvent {}
+}
+
 #[rustfmt::skip]
 impl std::ops::Not for Filter {
     type Output = Self;
@@ -173,10 +181,6 @@ impl Filter {
 
     #[must_use]
     pub const fn enters(self) -> terms::TriggerEvent { terms::TriggerEvent::Enters(self) }
-    #[must_use]
-    pub const fn attacks(self) -> terms::TriggerEvent {
-        terms::TriggerEvent::CreatureAttacks(self)
-    }
     #[must_use]
     pub const fn cast(self) -> terms::TriggerEvent { terms::TriggerEvent::CastSpell(self) }
 }
@@ -230,8 +234,11 @@ mod tests {
         assert_eq!(logic::Filter::card(), logic::Filter::card());
         assert_ne!(logic::Filter::card(), logic::Filter::token());
         assert_eq!(
-            logic::Filter::permanent().attacks(),
-            terms::TriggerEvent::CreatureAttacks(logic::Filter::permanent())
+            logic::Filter::permanent().provided(crate::ATTACKS),
+            terms::TriggerEvent::Provided {
+                subject: logic::Filter::permanent(),
+                definition: crate::ATTACKS,
+            }
         );
         assert_eq!(
             logic::Filter::spell().cast(),

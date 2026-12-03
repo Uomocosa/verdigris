@@ -1,3 +1,4 @@
+use vocabulary::ATTACKS;
 use vocabulary::PLAYER;
 use vocabulary::THIS;
 use vocabulary::card_text;
@@ -13,7 +14,7 @@ pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> 
         literal("~ deals combat damage to a player")
             .map(|_| vec![THIS.deals(terms::COMBAT_DAMAGE).to(card_text::a(PLAYER))]),
         literal("~ dies").map(|_| vec![THIS.dies()]),
-        literal("~ attacks").map(|_| vec![THIS.attacks()]),
+        literal("~ attacks").map(|_| vec![THIS.provided(ATTACKS)]),
         literal("~ blocks or becomes blocked").map(|_| vec![THIS.blocks(), THIS.becomes_blocked()]),
         literal("~ blocks").map(|_| vec![THIS.blocks()]),
         literal("~ becomes blocked").map(|_| vec![THIS.becomes_blocked()]),

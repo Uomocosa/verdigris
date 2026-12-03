@@ -17,8 +17,11 @@ impl This {
     pub fn as_<E: logic::event::Event>(self, holder: terms::ArgId) -> logic::event_rule::EventRule {
         logic::event_rule::EventRule::new::<E>(holder)
     }
+    /// "Whenever this ..." with a definition: `THIS.provided(ATTACKS_ALONE)`.
     #[must_use]
-    pub const fn attacks(self) -> terms::TriggerEvent { terms::TriggerEvent::Attacks }
+    pub fn provided(self, definition: impl Into<logic::Definition>) -> terms::TriggerEvent {
+        logic::Filter::source().provided(definition)
+    }
     #[must_use]
     pub const fn attacks_and_isnt_blocked(self) -> terms::TriggerEvent {
         terms::TriggerEvent::AttacksAndIsntBlocked
@@ -66,10 +69,6 @@ impl This {
 
 #[atomic_delegates]
 impl This {
-    /// Attacks alone (CR 506.5): the only creature declared as an attacker.
-    #[must_use]
-    pub fn attacks_alone(self) -> terms::Trigger {}
-
     #[must_use]
     pub fn joins(self, definition: terms::DefinitionId) -> terms::Modification {}
     #[must_use]

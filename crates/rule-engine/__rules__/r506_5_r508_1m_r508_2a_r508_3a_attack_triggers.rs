@@ -1,4 +1,5 @@
 use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
+use vocabulary::logic::event::Event;
 
 use crate::Did;
 use crate::abilities;
@@ -43,35 +44,42 @@ use crate::stack;
 pub fn r506_5_r508_1m_r508_2a_r508_3a_attack_triggers(
     mut declared: MessageReader<Did<events::Attack>>,
     mut queue: ResMut<stack::TriggerQueue>,
-    attackers: Query<(&cards::CardDefinition, &cards::Controller)>,
-    creature_attack_sources: Query<(Entity, &cards::CardDefinition), With<cards::OnBattlefield>>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
     let attacks: Vec<events::Attack> = declared.read().map(|attack| **attack).collect();
-    let mut creature_attack_triggers: Vec<(Entity, effects::Filter, abilities::TriggeredAbility)> =
-        Vec::new();
-    for (source, _) in &creature_attack_sources {
-        for ability in &answers.characteristics(source).triggered_abilities {
-            if let abilities::TriggerEvent::CreatureAttacks(filter) = &ability.event {
-                creature_attack_triggers.push((source, filter.clone(), ability.clone()));
+    let mut attack_triggers: Vec<(
+        Entity,
+        effects::Filter,
+        vocabulary::logic::Definition,
+        abilities::TriggeredAbility,
+    )> = Vec::new();
+    for source in &sources {
+        for ability in answers.characteristics(source).triggered_abilities {
+            if let abilities::TriggerEvent::Provided {
+                subject,
+                definition,
+            } = &ability.event
+                && definition.events().iter().any(|(id, _)| *id == events::Attack::ID)
+            {
+                attack_triggers.push((
+                    source,
+                    subject.clone(),
+                    definition.clone(),
+                    ability.clone(),
+                ));
             }
         }
     }
     for attack in attacks {
         let attacker = attack.attacker;
-        if let Ok((_, _)) = attackers.get(attacker) {
-            for ability in &answers.characteristics(attacker).triggered_abilities {
-                if ability.event != abilities::TriggerEvent::Attacks {
-                    continue;
-                }
-                queue.push_checked(attacker, Some(attacker), ability.clone(), &answers);
-            }
-        }
-        for (source, filter, ability) in &creature_attack_triggers {
+        for (source, subject, definition, ability) in &attack_triggers {
             let context = events::AbilityContext {
                 spell_or_ability: *source,
             };
-            if answers.eval(filter, &context, Some(attacker)) {
+            if answers.eval(subject, &context, Some(attacker))
+                && answers.eval(definition, &attack, Some(attacker))
+            {
                 queue.push_checked(*source, Some(attacker), ability.clone(), &answers);
             }
         }

@@ -23,6 +23,10 @@ path = "src/events"
 reason = "Holds only game event types, one file per event; event bodies stay in the crate-root __methods__/."
 
 [[flat_dir]]
+path = "src/definitions"
+reason = "One CR-defined term per file: a const used bare (ATTACKS_ALONE) and the default() that gives its meaning."
+
+[[flat_dir]]
 path = "src/keywords"
 reason = "Holds only the r702_* CR keyword files and mod.rs; the keyword domain types live in terms/, logic/ and card_text/."
 
@@ -51,6 +55,9 @@ folders = ["src/logic"]
 [[rules.lint.test_usage.exempt]]
 path = "src/testing/__fixtures__/cards"
 reason = "A test card is only its printed definition; a test_usage would repeat it. The registry test walks every reference card and the parser tests use them."
+[[rules.lint.test_usage.exempt]]
+path = "src/definitions"
+reason = "A definition file is one const and its default(); logic::Definition's tests and the rule tests of the cards that use it cover it."
 
 # LELECORE008 · No positional field access (`.0`, `.1`).
 [rules.lint.no_positional]
@@ -83,6 +90,9 @@ workspace = true
 path = "src/keywords"
 reason = "Every keyword file starts with a doc comment quoting the Comprehensive Rules text it implements; that quotation is the keyword's specification next to its builder, and VRDG003 enforces the stricter verdigris version (the quoted text checked word-for-word against the rule text), outside the single constants.rs comment exception."
 replaced_by = "rule_doc_text"
+[[rules.lint.no_comments.exempt]]
+path = "src/definitions"
+reason = "Every definition file starts with a doc comment quoting the Comprehensive Rules text that defines the term; that quotation is the definition's specification next to its default()."
 [[rules.lint.no_comments.exempt]]
 path = "src/card_text/filters.rs"
 reason = "F2 user decision: each vocabulary fn keeps the CR citation its constants.rs const had (109.2, 115.5/115.2, 105.1/202.2); the citations moved with the vocabulary from constants.rs, where doc comments are allowed, to the builders file."

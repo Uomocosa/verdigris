@@ -43,7 +43,7 @@ impl Rules<'_, '_> {
     pub fn characteristics(&self, entity: Entity) -> cards::Characteristics {}
 
     #[must_use]
-    pub fn eval<E: vocabulary::logic::event_args::EventArgs>(
+    pub fn eval<E: vocabulary::logic::event::Event>(
         &self,
         condition: &rules::Condition,
         event: &E,
@@ -271,7 +271,23 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_each<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_count_of<E: vocabulary::logic::event::Event>(
+        &self,
+        filter: &rules::Condition,
+        comparison: rules::Comparison,
+        event: &E,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_defines<E: vocabulary::logic::event::Event>(
+        &self,
+        named: vocabulary::logic::DefinitionRef,
+        event: &E,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_each<E: vocabulary::logic::event::Event>(
         &self,
         set: rules::Players,
         inner: &rules::Condition,
@@ -279,7 +295,16 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_any_player<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_event_is<E: vocabulary::logic::event::Event>(
+        &self,
+        id: rules::EventId,
+        holder: rules::ArgRef,
+        event: &E,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_any_player<E: vocabulary::logic::event::Event>(
         &self,
         set: rules::Players,
         inner: &rules::Condition,
@@ -287,7 +312,7 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_happened<E: vocabulary::logic::event_args::EventArgs>(
+    pub(crate) fn eval_happened<E: vocabulary::logic::event::Event>(
         &self,
         pattern: &rules::EventPattern,
         window: rules::Window,
