@@ -17,4 +17,9 @@ pub struct Draw {
 impl Event for Draw {
     const ID: terms::EventId = terms::EventId("121.1/draw");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PLAYER);
+
+    #[rustfmt::skip]
+    fn individual_events(&self) -> Vec<Self> {
+        (0..self.amount).map(|_| Self { amount: 1, ..*self }).collect()
+    }
 }

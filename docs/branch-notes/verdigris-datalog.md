@@ -1,6 +1,26 @@
 # verdigris-datalog
 
-## 2026-12-02
+## 2026-12-03 — B0: individual card draws (121.2); Thought Reflection draws two
+
+### Agreed with the user
+- Editing job from the orchestrator: CR 121.2 makes an instruction to draw N be N individual card draws; Thought Reflection becomes the printed "If you would draw a card, draw two cards instead" (one `Amount::Fixed(2)` template, not two doubled draws). Ownership lifted; commits and pushes allowed.
+- Design decided with evidence from the CR text: option (a), keep `Draw.amount` and split the instruction into one-card draws in the pipeline, instead of adding a separate instruction event (option b). 121.2a ("modification occurs before considering any of the individual card draws") means number-referencing replacements see the intact instruction first; the pipeline splits only what survives them. A replacement's own multi-card result is split as it is announced, before other replacements see it, which is what makes two Thought Reflections draw four (614.5, 616.1g). No `EventTemplate` removal or parser work in this job.
+- Red first: changing only the fixture to the printed words made `two_thought_reflections_draw_four_cards_from_one_draw_step_draw` fail with `left: 2, right: 4` at `r614_1a_r614_5_r616_1_replacement_effects.rs:254`.
+
+### Changed
+- `fix: draws are individual card draws (121.2); Thought Reflection draws two` (this commit) — `vocabulary::events::Draw` now implements `Event::individual_events` (one `Draw{amount:1}` per card); the `r614` pipeline writes one `Resolve<Draw>` per surviving individual event and `AnyEvent::announce_event` splits replacement announcements the same way (delegate body in `__methods__/any_event/announce_event.rs`); `r121_1_r121_2_draw` performs each draw, writes one `Did<Draw>` per card, and quotes 121.2a/121.2c. Divination's existing test now also asserts two individual `Did<Draw>` history rows with amount 1. Two `announce_with_applied` tests were updated from one amount-2 event to two amount-1 events. Gates: `just check-crate vocabulary`, `just check-crate verdigris-rule-engine`, `just fmt`, and full `just t` (1539 passed, 22 skipped; slowest test 8.6 s) all green.
+
+### Touched outside the home area
+- `crates/vocabulary/src/logic/event.rs`, `src/events/draw.rs`, `src/testing/__fixtures__/cards/thought_reflection.rs` — shared bottom layer; additive except the fixture, which now matches the printed Oracle text.
+- `crates/rule-engine/__rules__/r121_1_r121_2_draw.rs`, `__rules__/r614_1a_r614_5_r616_1_replacement_effects.rs`, `src/rules/any_event.rs`, `src/rules/__traits__/then_announce_ext.rs`, `__methods__/mod.rs`, `__methods__/any_event/{mod.rs,announce_event.rs}` — pipeline, draw performer and two test expectations.
+- `docs/branch-notes/verdigris-datalog.md` — this entry.
+- Parser: no changes needed; no mechanical compile fixes were required there.
+
+### Heads-up for other branches
+- `vocabulary::logic::event::Event` has a new default method `individual_events(&self) -> Vec<Self>`; other events return one event, `Draw` returns `amount` one-card draws. Any new event that is an instruction for several objects should override it.
+- `Did<Draw>` is now written once per card by `r121_1_r121_2_draw`; triggers and game history see individual card draws. Consumers of `ReplacedAttempt<Draw>` for a replacement result now see several `amount: 1` messages instead of one `amount: N`.
+- Known CR gap recorded in `r121_1_r121_2_draw.rs` `# Notes`: a replacement that does not refer to the number still replaces a direct multi-card instruction once (Thought Reflection + "draw two cards" gives two, not four), because individual draws of a direct instruction are not offered to further replacements. Fixing it needs a second announcement pass.
+
 
 ### Agreed with the user
 - Editing job from the orchestrator: add `horsemanship` (CR 702.31) to `vocabulary`, wire it wherever flying/shadow are wired, add a red-first test that proves a block is rejected in a real game, run the gate, and make one commit on `verdigris-datalog`.

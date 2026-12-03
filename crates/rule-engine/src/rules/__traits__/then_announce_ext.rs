@@ -164,9 +164,9 @@ mod tests {
             .run_system_once(
                 move |mut attempts: MessageReader<rules::ReplacedAttempt<events::Draw>>| {
                     let seen: Vec<_> = attempts.read().collect();
-                    assert_eq!(seen.len(), 1);
-                    assert_eq!(seen[0].event.amount, 2);
-                    assert_eq!(seen[0].applied, applied);
+                    assert_eq!(seen.len(), 2);
+                    assert!(seen.iter().all(|attempt| attempt.event.amount == 1));
+                    assert!(seen.iter().all(|attempt| attempt.applied == applied));
                 },
             )
             .unwrap();

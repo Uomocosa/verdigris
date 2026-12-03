@@ -18,6 +18,13 @@ pub trait Event: EventArgs + Clone + Send + Sync + 'static {
             })
             .collect()
     }
+
+    /// The individual events one instruction performs. An event is normally already individual;
+    /// an instruction to draw several cards performs one card draw per event.
+    #[must_use]
+    fn individual_events(&self) -> Vec<Self> {
+        vec![self.clone()]
+    }
 }
 
 #[cfg(test)]

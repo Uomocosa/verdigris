@@ -4,16 +4,10 @@ pub const THOUGHT_REFLECTION: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             logic::CardDefinition::from_enchantment("Thought Reflection", cost![4, U, U]);
-            if_you().would::<events::Draw>().instead(vec![
-                terms::EventTemplate::Draw {
-                    who: events::Draw::PLAYER.into(),
-                    amount: terms::Amount::FromArg(events::Draw::AMOUNT),
-                },
-                terms::EventTemplate::Draw {
-                    who: events::Draw::PLAYER.into(),
-                    amount: terms::Amount::FromArg(events::Draw::AMOUNT),
-                },
-            ]),
+            if_you().would::<events::Draw>().instead(terms::EventTemplate::Draw {
+                who: events::Draw::PLAYER.into(),
+                amount: terms::Amount::Fixed(2),
+            }),
         }
     },
 };

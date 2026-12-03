@@ -120,7 +120,9 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
                 );
             }
             None => {
-                proceeds.write(Resolve(event));
+                for individual in event.individual_events() {
+                    proceeds.write(Resolve(individual));
+                }
             }
         }
     }

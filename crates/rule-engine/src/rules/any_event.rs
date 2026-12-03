@@ -1,4 +1,5 @@
 use crate::events;
+use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Commands;
 
 use crate::Attempt;
@@ -50,23 +51,23 @@ impl AnyEvent {
             Self::DrawFromEmptyLibrary(happened) => {
                 commands.write_message(Attempt(happened));
             }
-            Self::Draw(happened) => Self::announce_event(commands, happened, applied),
-            Self::LoseLife(happened) => Self::announce_event(commands, happened, applied),
+            Self::Draw(happened) => Self::announce_event(commands, &happened, applied),
+            Self::LoseLife(happened) => Self::announce_event(commands, &happened, applied),
             Self::Discard(happened) => {
                 commands.write_message(Attempt(happened));
             }
             Self::RequestDiscard(requested) => {
                 commands.write_message(requested);
             }
-            Self::GainLife(happened) => Self::announce_event(commands, happened, applied),
+            Self::GainLife(happened) => Self::announce_event(commands, &happened, applied),
             Self::PutCounters(happened) => {
                 commands.write_message(Attempt(happened));
             }
-            Self::Mill(happened) => Self::announce_event(commands, happened, applied),
+            Self::Mill(happened) => Self::announce_event(commands, &happened, applied),
             Self::Exile(happened) => {
                 commands.write_message(Attempt(happened));
             }
-            Self::Create(happened) => Self::announce_event(commands, happened, applied),
+            Self::Create(happened) => Self::announce_event(commands, &happened, applied),
             Self::Destroy(happened) => {
                 commands.write_message(Attempt(happened));
             }
@@ -76,8 +77,8 @@ impl AnyEvent {
             Self::Sacrifice(happened) => {
                 commands.write_message(Attempt(happened));
             }
-            Self::Counter(happened) => Self::announce_event(commands, happened, applied),
-            Self::DealDamage(happened) => Self::announce_event(commands, happened, applied),
+            Self::Counter(happened) => Self::announce_event(commands, &happened, applied),
+            Self::DealDamage(happened) => Self::announce_event(commands, &happened, applied),
             Self::EnterTheBattlefield(happened) => {
                 commands.write_message(Attempt(happened));
             }
@@ -86,20 +87,15 @@ impl AnyEvent {
             }
         }
     }
+}
 
+#[atomic_delegates]
+impl AnyEvent {
     pub(crate) fn announce_event<E: Event>(
         commands: &mut Commands,
-        event: E,
+        event: &E,
         applied: &[rules::ReplacementInstance],
     ) {
-        if applied.is_empty() {
-            commands.write_message(Attempt(event));
-        } else {
-            commands.write_message(rules::ReplacedAttempt {
-                event,
-                applied: applied.to_vec(),
-            });
-        }
     }
 }
 
@@ -161,9 +157,12 @@ mod tests {
             .run_system_once(
                 move |mut reader: MessageReader<rules::ReplacedAttempt<events::Draw>>| {
                     let attempts: Vec<_> = reader.read().collect();
-                    assert_eq!(attempts.len(), 1);
-                    assert_eq!(attempts[0].event, event);
-                    assert_eq!(attempts[0].applied, applied);
+                    assert_eq!(attempts.len(), 2);
+                    assert!(attempts.iter().all(|attempt| {
+                        attempt.event.amount == 1
+                            && attempt.event.player == player
+                            && attempt.applied == applied
+                    }));
                 },
             )
             .unwrap();
