@@ -67,12 +67,14 @@ fn regeneration_replacement() -> rules::RuleChange {
 impl effects::RegenerationShield {
     pub fn applied(
         mut applied: MessageReader<Resolve<events::RegenerationApplied>>,
+        mut did_applications: MessageWriter<Did<events::RegenerationApplied>>,
         mut commands: Commands,
         shields: Query<&Self>,
         effects: Query<(Entity, &effects::ContinuousEffect)>,
     ) {
         for regeneration in applied.read() {
             let permanent = regeneration.permanent;
+            did_applications.write(Did(**regeneration));
             commands.entity(permanent).insert(damage::Damage(0));
             commands.entity(permanent).insert(cards::Tapped);
             commands.entity(permanent).remove::<(
@@ -163,6 +165,11 @@ mod tests {
         assert!(game.card(bears).is_in(BATTLEFIELD).of(p1));
         assert!(game.is_tapped(bears));
         assert_eq!(game.damage(bears), 0);
+        assert!(
+            game.did_rows::<events::RegenerationApplied>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*bears).to_bits()))
+        );
         assert_eq!(game.get::<effects::RegenerationShield>(bears), None);
         let continuous = game.with_query::<&effects::ContinuousEffect, usize>(|found| {
             found.iter().filter(|effect| effect.affected == *bears).count()

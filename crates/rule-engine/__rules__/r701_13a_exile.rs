@@ -1,6 +1,7 @@
 use crate::events;
-use bevy::prelude::{Commands, Has, MessageReader, Query, ResMut};
+use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, ResMut};
 
+use crate::Did;
 use crate::EXILE;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
@@ -11,6 +12,7 @@ use crate::zones;
 /// “Exile.”
 pub fn r701_13a_exile(
     mut exiles: MessageReader<Resolve<events::Exile>>,
+    mut did_exiles: MessageWriter<Did<events::Exile>>,
     mut commands: Commands,
     mut state_based_actions_performed: ResMut<StateBasedActionsPerformed>,
     cards: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
@@ -32,6 +34,7 @@ pub fn r701_13a_exile(
             exile,
         );
         **state_based_actions_performed = true;
+        did_exiles.write(Did(**event));
     }
 }
 
@@ -41,6 +44,7 @@ mod tests {
 
     use crate::ORDER_TRIGGERS;
     use crate::actions;
+    use crate::events;
     use crate::mana;
     use crate::testing::*;
     use crate::turns;
@@ -75,6 +79,10 @@ mod tests {
         assert!(!game.card(knight_2).is_in(BATTLEFIELD).of(p1));
         assert!(!game.card(knight_3).is_in(BATTLEFIELD).of(p1));
         assert!(!game.card(knight_1).is_in(GRAVEYARD).of(p1));
+        assert!(
+            game.did_rows::<events::Exile>().iter().any(|row| row.arg == *events::Exile::OBJECT
+                && row.value == frogmyr::Value::Entity((*knight_1).to_bits()))
+        );
         let exile_record = game
             .get::<zones::LeftZone>(Entity::from(knight_1))
             .expect("exiled token leaves a record");

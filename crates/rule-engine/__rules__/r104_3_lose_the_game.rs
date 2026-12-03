@@ -1,6 +1,7 @@
 use crate::events;
-use bevy::prelude::{Commands, MessageReader, ResMut};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, ResMut};
 
+use crate::Did;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::players;
@@ -8,6 +9,7 @@ use crate::players;
 /// 104.3. There are several ways to lose the game.
 pub fn r104_3_lose_the_game(
     mut proceeds: MessageReader<Resolve<events::LoseGame>>,
+    mut did_losses: MessageWriter<Did<events::LoseGame>>,
     mut commands: Commands,
     mut state_based_actions_performed: ResMut<StateBasedActionsPerformed>,
     players: players::Players,
@@ -18,11 +20,16 @@ pub fn r104_3_lose_the_game(
         }
         commands.entity(*happened.player).insert(players::Lost);
         **state_based_actions_performed = true;
+        did_losses.write(Did(**happened));
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use bevy::prelude::Messages;
+
+    use crate::Did;
+    use crate::events;
     use crate::testing::*;
 
     #[test]
@@ -31,6 +38,13 @@ mod tests {
         game.play([p1.pass_priority()])?;
         assert!(game.has_lost(p1));
         assert!(!game.has_lost(p2));
+        let lost = game
+            .app
+            .world()
+            .resource::<Messages<Did<events::LoseGame>>>()
+            .iter_current_update_messages()
+            .any(|event| **event == events::LoseGame { player: p1.id });
+        assert!(lost);
         Ok(())
     }
 }

@@ -2,6 +2,7 @@ use crate::events;
 use bevy::prelude::{Commands, MessageReader, MessageWriter, Query};
 
 use crate::Attempt;
+use crate::Did;
 use crate::Resolve;
 use crate::cards;
 
@@ -10,6 +11,7 @@ use crate::cards;
 pub fn r103_6a_begin_the_game_on_the_battlefield(
     mut beginning: MessageReader<Resolve<events::BeginTheGameOnTheBattlefield>>,
     mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
+    mut did_beginnings: MessageWriter<Did<events::BeginTheGameOnTheBattlefield>>,
     mut commands: Commands,
     owners: Query<&cards::Owner>,
 ) {
@@ -21,12 +23,14 @@ pub fn r103_6a_begin_the_game_on_the_battlefield(
         entering.write(Attempt(events::EnterTheBattlefield {
             permanent: action.card,
         }));
+        did_beginnings.write(Did(**action));
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::cards;
+    use crate::events;
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, HAND};
@@ -42,6 +46,11 @@ mod tests {
         game.play([p1.accept()])?;
 
         assert!(game.moved(leyline).to(BATTLEFIELD).of(p1));
+        assert!(
+            game.did_rows::<events::BeginTheGameOnTheBattlefield>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Entity((*leyline).to_bits()))
+        );
         assert!(game.player(p1).cards_in(HAND).has_no(LEYLINE_OF_ANTICIPATION));
         assert_eq!(game.turn().number, 1);
         assert_eq!(game.priority_player(), Some(p1.id));

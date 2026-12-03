@@ -2,6 +2,7 @@ use crate::events;
 use bevy::prelude::{Entity, MessageReader, MessageWriter, Query};
 
 use crate::Attempt;
+use crate::Did;
 use crate::LIBRARY;
 use crate::Resolve;
 use crate::zones;
@@ -19,6 +20,7 @@ use vocabulary::logic::event::Event;
 pub fn r701_17a_mill(
     mut mills: MessageReader<Resolve<events::Mill>>,
     mut moves_to_graveyard: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut did_mills: MessageWriter<Did<events::Mill>>,
     zones: zones::ZoneLookup,
     zone_contents: Query<&zones::ZoneContents>,
 ) {
@@ -36,11 +38,13 @@ pub fn r701_17a_mill(
                 cause: events::Mill::ID,
             }));
         }
+        did_mills.write(Did(**mill));
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::events;
     use crate::mana;
     use crate::testing::*;
     use crate::{GRAVEYARD, HAND, LIBRARY};
@@ -89,6 +93,9 @@ mod tests {
         assert!(game.player(p2).cards_in(GRAVEYARD).has(TYPHOID_RATS));
         assert!(game.player(p2).cards_in(GRAVEYARD).has(WIND_DRAKE));
         assert!(game.player(p2).cards_in(LIBRARY).has(FOREST));
+        assert!(
+            game.did_rows::<events::Mill>().iter().any(|row| row.value == frogmyr::Value::Int(5))
+        );
         Ok(())
     }
 

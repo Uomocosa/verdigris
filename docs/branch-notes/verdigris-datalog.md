@@ -691,3 +691,22 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 - Triggers can now read `Did<Sacrifice>`, `Did<Destroy>`, `Did<PutCounters>`, `Did<Create>`, `Did<Regenerate>`, `Did<AddPhase>` and `Did<AddTurn>`. Fixtures that want a trigger word on one of these need its definition and owning trigger rule first; no trigger reads them today.
 - `LoseGame`, `WinGame`, `Counter`, `Exile`, `Mill`, `LoseLife`, `RegenerationApplied` and `BeginTheGameOnTheBattlefield` still have no `Did` writer (see report-D1). `Did<Destroy>` / `Did<Sacrifice>` are written when the burial is announced, so a replacement sending that burial to exile would still leave the row; no fixture exercises that combination.
 - `MockGame::did_rows::<E>()` is the shared way to assert a `Did` occurred; it returns the `HappenedRow`s of `GameHistory` for `E::ID`.
+
+## 2026-12-03 — Job D1 follow-up: the remaining performed actions write Did
+
+### CR quoted (`docs/MagicCompRules-20250919.txt`)
+- 104.1 (:325), 104.2 (:327), 104.3 (:337), 701.6a (:3288), 701.13a (:3361), 701.17a (:3389), 119.3 (:1060), 701.19a (:3411), 103.6a (:307); 701.8a (:3302), 701.21a (:3432) and 614.6 (:3059) in the destroy/sacrifice gap notes.
+
+### Changed
+- `fix(rule-engine): the remaining performed actions write Did` (this commit). Eight performers gained a `MessageWriter<Did<E>>`: `r104_3_lose_the_game` (`:23`), `r104_2_win_the_game` (`:19`), `r701_6a_counter` (`:32`), `r701_13a_exile` (`:37`), `r701_17a_mill` (`:41`), `r119_3_life_loss` (`:41`, `amount > 0`), `effects::RegenerationShield::applied` (`r701_19a_regenerate.rs:77`), `r103_6a_begin_the_game_on_the_battlefield` (`:26`). No registration or pipeline change; `EventRegistrationExt` already registered `Did<E>`/`record_did::<E>` for every event.
+- Red first: one assert in an existing test per event (8 tests); `WinGame`/`LoseGame` assert the `Did` message instead of a history row because 104.1 ends the game before `RuleSet::Cleanup` records history. Full `just t`: 1563 passed, 24 skipped, slowest 8.858 s. `just check-crate verdigris-rule-engine`, `just fmt`, `just lint` green.
+- Known gap recorded, not changed: `Did<Destroy>` / `Did<Sacrifice>` are still written when burial is announced. `r701_8a_destroy.rs` and `r701_21a_sacrifice.rs` now carry `# Notes` quoting 701.8a / 701.21a and 614.6 with the Leyline of the Void replacement case, plus two `#[ignore]` scenario tests that reach exile and fail only on the missing `Did` assert. Report: `.local-run/orchestrator/2026-12-03-last-known-information/report-D1.md`.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/**` only — owned by `verdigris-rule-engine`, leash-granted by the orchestrator. No vocabulary, parser, legality, config or skill edit.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. "lele.toml relaxes rules" banner unchanged.
+
+### Heads-up for other branches
+- Every event the engine performs now has a `Did` writer except the two known-gap cases above. Triggers still need their definition and trigger rule to read `Did<E>`; no trigger reads `Did<LoseGame>`, `Did<WinGame>`, `Did<Counter>`, `Did<Exile>`, `Did<Mill>`, `Did<LoseLife>`, `Did<RegenerationApplied>` or `Did<BeginTheGameOnTheBattlefield>` today.
+- A `Did` produced in the frame that ends the game has no history row (`RuleSet::Cleanup` is disabled by `GameEnded`); read `Messages<Did<E>>` in such tests.
+- The destroy/sacrifice-gap tests are `#[ignore]`; run them with `just t "leyline_of_the_void_exiles_the" --run-ignored only` to see the recorded difference. Do not change the writers until the user answers the orchestrator's CR question.

@@ -30,12 +30,16 @@ pub fn r119_3_life_loss(
     mut life_lost: MessageReader<Resolve<events::LoseLife>>,
     mut life_gained: MessageReader<Resolve<events::GainLife>>,
     mut lives: Query<&mut players::Life>,
+    mut did_losses: MessageWriter<Did<events::LoseLife>>,
     mut triggers: MessageWriter<Did<events::GainLife>>,
 ) {
     for event in life_lost.read() {
         if let Ok(mut life) = lives.get_mut(*event.player) {
             *life =
                 players::Life((**life).saturating_sub(damage::Damage::signed_amount(event.amount)));
+            if event.amount > 0 {
+                did_losses.write(Did(**event));
+            }
         }
     }
     for event in life_gained.read() {
@@ -55,6 +59,7 @@ mod tests {
     use crate::HAND;
     use crate::PLUS_ONE_PLUS_ONE;
     use crate::counters;
+    use crate::events;
     use crate::mana;
     use crate::testing::*;
 
@@ -95,6 +100,11 @@ mod tests {
 
         assert_eq!(game.life(p2), 18);
         assert_eq!(game.life(p1), 20);
+        assert!(
+            game.did_rows::<events::LoseLife>()
+                .iter()
+                .any(|row| row.value == frogmyr::Value::Int(2))
+        );
         assert!(game.player(p2).cards_in(HAND).has(LIGHTNING_BOLT));
         assert!(game.player(p2).cards_in(HAND).has(MURDER));
         Ok(())
