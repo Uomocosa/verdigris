@@ -18,6 +18,16 @@ type FizzlingSpell<'w, 's> = Query<
     ),
 >;
 
+type FizzlingAbility<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static stack::TriggeredAbilityOnStack,
+        &'static zones::InZone,
+        Option<&'static stack::ChosenTarget>,
+    ),
+>;
+
 /// 608.2b If the spell or ability specifies targets, it checks whether the targets are still legal.
 /// A target that’s no longer in the zone it was in when it was targeted is illegal. Other changes
 /// to the game state may cause a target to no longer be legal; for example, its characteristics may
@@ -36,38 +46,51 @@ pub fn r608_2b_illegal_targets(
     mut resolutions: MessageReader<stack::Resolution>,
     mut commands: Commands,
     cards: FizzlingSpell<'_, '_>,
+    abilities: FizzlingAbility<'_, '_>,
     zones: zones::ZoneLookup,
     targeting: stack::Targeting,
 ) {
     for resolution in resolutions.read() {
-        let spell = **resolution;
-        let Ok((definition, _, owner, in_zone, chosen, has_token)) = cards.get(spell) else {
+        let object = **resolution;
+        if let Ok((definition, _, owner, in_zone, chosen, has_token)) = cards.get(object) {
+            if !zones.contains(STACK, **in_zone) {
+                continue;
+            }
+            let Some(effect) = definition.spell_ability() else {
+                continue;
+            };
+            let Some(requirement) = effect.target.as_ref() else {
+                continue;
+            };
+            let is_legal = chosen
+                .map(|chosen| **chosen)
+                .is_some_and(|target| targeting.is_legal_target(object, requirement, target));
+            if is_legal {
+                continue;
+            }
+            if let Some(graveyard) = zones.find(GRAVEYARD, Some(**owner)) {
+                zones::move_object(
+                    &mut commands,
+                    object,
+                    definition.clone(),
+                    *owner,
+                    has_token.then_some(cards::Token),
+                    graveyard,
+                );
+            }
+            continue;
+        }
+        let Ok((ability, in_zone, chosen)) = abilities.get(object) else {
             continue;
         };
         if !zones.contains(STACK, **in_zone) {
             continue;
         }
-        let Some(effect) = definition.spell_ability() else {
+        let (Some(requirement), Some(chosen)) = (ability.effect.target.as_ref(), chosen) else {
             continue;
         };
-        let Some(requirement) = effect.target.as_ref() else {
-            continue;
-        };
-        let is_legal = chosen
-            .map(|chosen| **chosen)
-            .is_some_and(|target| targeting.is_legal_target(spell, requirement, target));
-        if is_legal {
-            continue;
-        }
-        if let Some(graveyard) = zones.find(GRAVEYARD, Some(**owner)) {
-            zones::move_object(
-                &mut commands,
-                spell,
-                definition.clone(),
-                *owner,
-                has_token.then_some(cards::Token),
-                graveyard,
-            );
+        if !targeting.is_legal_target(object, requirement, **chosen) {
+            commands.entity(object).despawn();
         }
     }
 }
@@ -79,6 +102,7 @@ mod tests {
     use crate::cards;
     use crate::mana;
     use crate::testing::*;
+    use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
 
     #[test]
@@ -137,6 +161,39 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
         assert!(game.moved(blade).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn trigger_fizzles_when_its_target_gains_hexproof_in_response() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([PERILOUS_MYR]),
+                P2.active()
+                    .battlefield([GRIZZLY_BEARS])
+                    .hand([MURDER, RANGERS_GUILE])
+                    .mana_pool(mana![1, B, B, G]),
+            ]);
+        let [myr] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(PERILOUS_MYR)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [guile] = game.player(p2).cards_in(HAND).exactly::<1>(RANGERS_GUILE)?;
+        game.play([
+            p2.cast(murder).targeting(myr).pass_priority(),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(myr).to(GRAVEYARD).of(p1));
+        assert_eq!(game.target_choice(), Some(pick(1).from([*bears, *p1, *p2])));
+        game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        game.play([
+            p1.pass_priority(),
+            p2.cast(guile).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.stack().has_trigger(PERILOUS_MYR.trigger()));
+        game.pass_priority_all()?;
+        assert_eq!(game.damage(bears), 0);
         Ok(())
     }
 

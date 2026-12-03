@@ -1,5 +1,25 @@
 # verdigris-datalog
 
+## 2026-12-03 — C1c: 608.2b re-check for triggered abilities
+
+### Agreed with the user
+- Editing job from the orchestrator: extend 608.2b to re-check a triggered ability's chosen target(s) at resolution (CR applies to "the spell or ability"), and check whether any fixture now reaches 603.3d's no-legal-choice branch. Commits and pushes authorised; no stop-rule condition arose (no vocabulary, parser, config or new fixture change).
+- CR quoted verbatim from `docs/MagicCompRules-20250919.txt:2774` in the existing system doc comment; 603.3d at `:2575`.
+- Red first: `trigger_fizzles_when_its_target_gains_hexproof_in_response` failed with `left: 2, right: 0` (Perilous Myr's trigger still dealt 2 to a hexproofed Grizzly Bears) on unchanged engine code, then passed after the fix.
+
+### Changed
+- `fix(rule-engine): abilities with illegal targets don't resolve (608.2b)` (this commit) — `crates/rule-engine/__rules__/r608_2b_illegal_targets.rs` now queries `TriggeredAbilityOnStack` instances alongside spells; when a chosen target is no longer legal it despawns the instance (no effect at all), while spell fizzle still moves the card to its owner's graveyard. Internal `.get` targets (`THIS.get`, `THAT_CREATURE.get`, e.g. Exalted) carry an `Effect.target` but no `ChosenTarget`, so they are skipped — found by the full suite when Exalted stopped pumping (expected 4/4, got 2/2). LKI for a departed source is already supplied by `Rules::characteristics` through `zones::LastKnown` (`__methods__/rules/characteristics.rs:9-15`).
+- Gates: `just check-crate verdigris-rule-engine`, `just fmt`, full `just t` (1564 passed, 24 skipped; slowest 9.4 s) all green. "lele.toml relaxes rules" banner unchanged (8 entries).
+- 603.3d's ignored `trigger_with_no_legal_target_is_removed_from_the_stack` stays ignored: the only targeted triggers are Perilous Myr and Goblin Arsonist (both `target(1, any_target())`, which always includes the controller), and hexproof never blocks a controller targeting themself (`r601_2c_targets.rs:720`). No creature-only targeted trigger fixture exists.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r608_2b_illegal_targets.rs` — a rule system owned by `verdigris-rule-engine`, edited under this job's leash.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. No fixtures, vocabulary or config changed.
+
+### Heads-up for other branches
+- `r608_2b` now reads `stack::TriggeredAbilityOnStack` in the same system; the one-system-per-file shape and its registration are unchanged, so no system-count assertion moves. A future multi-target ability needs more than one `ChosenTarget` before the CR's partial-illegality rule can be modelled; today only one target per instance is stored, so "all targets illegal" means that one target.
+- The no-legal-choice branch of 603.3d remains unproven until a creature-only targeted trigger exists; the ignored test marks it.
+
 ## 2026-12-03 — B0 follow-up: per-card draw replacements (121.2a, 616.1g)
 
 ### Agreed with the user
