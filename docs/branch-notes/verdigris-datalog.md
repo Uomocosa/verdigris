@@ -485,3 +485,54 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 - Internal object references (`THIS.get`, `ArgRef::get`) must stay out of the "declared target" path. If vocabulary later models them without `Effect::target`, drop the `target == Target::from(THIS)` guard.
 - 608.2b still skips ability instances (`__rules__/r608_2b_illegal_targets.rs:44-55`): a target that becomes illegal after being chosen is not rechecked (plan-C1 §7 risk 3). Separate job.
 - No fixture reaches a targeted trigger whose filter can have no legal choices (every player is always an `any_target()` candidate); the despawn branch is recorded by an `#[ignore = "needs …"]` test in the new rule file.
+
+## 2026-12-03 — Job C2: LKI deathtouch end to end (RED, NOT COMMITTED)
+
+### CR quoted (docs/MagicCompRules-20250919.txt:800,2791,3836,5411)
+
+> 113.7a … if the source is no longer in the zone it’s expected to be in at that time, its last known information is used. The source can still perform the action even though it no longer exists. … it’s the object as it exists—or as it most recently existed—that does it, not the ability.
+>
+> 608.2h … if it’s no longer in that zone … the effect uses the object’s last known information. See rule 113.7a. …
+>
+> 702.2b A creature with toughness greater than 0 that’s been dealt damage by a source with deathtouch since the last time state-based actions were checked is destroyed as a state-based action. See rule 704.
+>
+> 704.5h If a creature has toughness greater than 0, and it’s been dealt damage by a source with deathtouch since the last time state-based actions were checked, that creature is destroyed. Regeneration can replace this event.
+
+### Changed
+- `deathtouch_from_a_dead_source_uses_last_known_information` in `crates/rule-engine/__rules__/r704_5h_deathtouch_damage.rs:163-216` (uncommitted): real Perilous Myr + Bladebrand + Murder + Giant Spider scenario, with a no-Bladebrand control arm. Main arm RED at `:191` (`assert!(game.moved(spider).to(GRAVEYARD).of(p2))`): the Spider takes 2 damage but survives. Test-module code only; no production change made.
+- Runner cap hit (3 runs). Full report: `.local-run/orchestrator/2026-12-03-last-known-information/report-C2.md`.
+- Gates: `just check-crate verdigris-rule-engine` and `just fmt` green. Full `just t` fails on this one test (771 passed, 1 failed, 22 skipped of 772 run; 762 not run due to fail-fast), so no commit or push was made.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/**` — rule-engine test module; leash-granted by the orchestrator. No legality file changed.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. No `lele.toml`, `clippy.toml`, justfile, prek.toml or verdigris-lint change; the "lele.toml relaxes rules" banner is unchanged (8 entries).
+
+### Heads-up for other branches
+- Root cause is outside this job's leash: `crates/rule-engine/__rules__/r608_2_r608_2c_resolve.rs:65,92,389-394` writes `DealDamage { source: spell }` where `spell` is the stack object. For a trigger that object is the instance spawned at `r603_3_triggers_on_stack.rs:44`, not the source permanent; 113.7a requires the object (or its LKI) to do the damage. `eval_has_keyword`'s LKI branch therefore never sees the dead Myr's deathtouch and 704.5h never destroys the Spider. A separate, production-authorized job on the owning branch (`crates/rule-engine/AGENTS.md` assigns rule systems to `verdigris-rule-engine`) is needed.
+- Diagnostics proved Jobs A/B still work: the dead Myr's `LastKnown` contains deathtouch and `answers.eval(has_keyword(deathtouch).of(DealDamage::SOURCE), ...)` is true when the event's source is the Myr (`237v0`); the actual event source was the instance (`273v0`).
+- The red test is left in the working tree, uncommitted, as the red-first proof. Do not commit it as-is: pre-commit/pre-push hooks run the tests.
+
+## 2026-12-03 — Job C2b: an ability's damage comes from its source object (608.2h)
+
+### CR quoted (docs/MagicCompRules-20250919.txt:800,2791,1082,1090)
+
+> 113.7a … The source can still perform the action even though it no longer exists.
+>
+> 608.2h … If an ability states that an object does something, it’s the object as it exists—or as it most recently existed—that does it, not the ability.
+>
+> 120.1 An object that deals damage is the source of that damage.
+>
+> 120.2b Damage may be dealt as an effect of a spell or ability. The spell or ability will specify which object deals that damage.
+
+### Changed
+- `request_damage` in `crates/rule-engine/__rules__/r608_2_r608_2c_resolve.rs:400-404` now uses `TriggeredAbilityOnStack.source` as `DealDamage::source` for a resolving ability; spells keep `source: spell` because they have no `TriggeredAbilityOnStack`. 608.2h is quoted verbatim under `# See also` of that file's system doc (`:53-62`).
+- C2's red test `deathtouch_from_a_dead_source_uses_last_known_information` (`r704_5h_deathtouch_damage.rs:163`) is green; C1b's `perilous_myr_deals_damage_to_the_chosen_target` stays green. Gates: `just check-crate verdigris-rule-engine`, `just fmt`, full `just t` (1534 passed, 22 skipped; slowest 8.989 s).
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/**` — the fix in `r608_2_r608_2c_resolve.rs` and C2's test in `r704_5h_deathtouch_damage.rs`; path ownership lifted by the orchestrator. No legality file, no vocabulary block and no `lele.toml` change.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. The "lele.toml relaxes rules" banner is unchanged (8 entries).
+
+### Heads-up for other branches
+- Left unchanged deliberately: `AbilityContext { spell_or_ability }` still names the stack object (`r608_2:186-188,218-220,246-248`), and `self_target_on_battlefield` / `request_exile` already use `ability.source` (`r608_2:189,305`). Changing the damage source means `DealDamage::SOURCE` rule changes (deathtouch, wither, lifelink, infect) now look up the source object, whose `LastKnown` carries its keywords.
+- 608.2b still rechecks only `CardDefinition`, so ability-instance targets are not rechecked on resolution (plan-C1 §7 risk 3). Separate job.
+- The red test and the fix travel in the same commit; the C2 entry above is the history of the RED state.
