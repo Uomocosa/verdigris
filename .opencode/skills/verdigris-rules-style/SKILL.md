@@ -11,6 +11,8 @@ description: Use before adding, changing or reviewing ANY rule system, game acti
 2. `references/ACTING.md`, **in full**: what a rule writes and who performs it (§5, §6, §10, §12, §13).
 3. `references/TURNS.md` when the rule touches turn order, priority or steps (§7, §8, §17).
 4. Load `verdigris-style` (it lists the other skills and files to load). Tests (§15) are in its §6.
+5. Load `verdigris-vocabulary` before adding a card effect, keyword or rule change: mix existing
+   events, definitions, filters and conditions before adding a block.
 
 Section numbers are the same in every file, so "rules-style §12" is in ACTING.md.
 

@@ -301,3 +301,8 @@
 
 ### Heads-up for other branches
 - `terms::Definition` / `rules::Definition::lethal_damage()` / `X.definition(cond)` are gone: use the consts (`LETHAL_DAMAGE`, …) with `answers.defines(&LETHAL_DAMAGE, &event)`.
+
+## 2026-12-03 — docs: verdigris-vocabulary skill
+
+### Changed
+- `docs(skills): verdigris-vocabulary workflow` — new `.opencode/skills/verdigris-vocabulary/SKILL.md`: the building blocks (event, definition, filter, condition, role, effect, static, rule change, keyword), an Oracle-phrase → block table, the 7-step workflow for a new card/keyword/rule, the ordered "when is a new block allowed" test, worked examples from current code, too-specific-helper smells and a status section. Linked from `AGENTS.md`, `verdigris-style` §0 and `verdigris-rules-style` §0.

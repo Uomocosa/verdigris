@@ -1,0 +1,147 @@
+---
+name: verdigris-vocabulary
+description: Use before adding or reviewing ANY card, card effect, keyword, trigger, static ability, replacement or rule-changing card in verdigris. The workflow for writing new text by mixing the existing building blocks (events, definitions, filters, conditions, effects, rule changes) and the decision rules for when a NEW block is allowed. Read before verdigris-style §8/§10 and verdigris-rules-style CHANGEABLE_RULES.
+---
+
+# verdigris-vocabulary
+
+Card text is written by **mixing a small set of general building blocks**. A new card, keyword or
+rule almost never needs a new helper: it needs the right blocks combined. This skill lists the
+blocks, says which Oracle words map to which block, and says when (rarely) a new block is allowed.
+
+Load with `verdigris-style` (code style, §8 Filter, §10 Definitions) and `verdigris-rules-style`
+(`references/CHANGEABLE_RULES.md`: the event pipeline). When this file and the linter disagree, the
+linter wins; when it disagrees with the CR, the CR wins (`verdigris-style` §1).
+
+## 1. The building blocks
+
+| Block | What it is | Where it lives | Combines with |
+|---|---|---|---|
+| **Event** | A CR game action, a struct whose named `#[arg]`s are its roles (`Attack { attacker, player }`). Announced `Attempt<E>` → `Resolve<E>` → `Did<E>`. | `crates/vocabulary/src/events/` | its roles (`Attack::ATTACKER`) in conditions and holders |
+| **Definition** | A CR-defined term or trigger word, a `logic::Definition` const with its default meaning. | `crates/vocabulary/src/definitions/` (one per file) | `&` `|` `!`, conditions; `subject.provided(..)`, `counts_as(..)` |
+| **Filter** | A quality of an object or player (`creature()`, `controlled_by(YOU)`, `attacking()`). | `logic::Filter`, `card_text/filters.rs` | `&` `|` `!`; every "which objects" slot |
+| **Condition** | A question about game state (`count(..).is(..)`, `has::<C>()`, `life().of(YOU).is(..)`, `.of(role)`). | `logic::Condition`, `card_text/conditions.rs` | `&` `|` `!`; `as_long_as`, `if_`, `when`, inside definitions |
+| **Role** | A pronoun of the text: `THIS`, `YOU`, `OPPONENT`, `THAT_CREATURE`, `DEFENDING_PLAYER`, an event's `ArgId`. | constants, `terms/arg_ref.rs` | `.of(role)`, `.get(..)`, `.controls(filter)` |
+| **Effect** | What a spell or ability does once (`draw(1)`, `destroy(target(1, creature()))`, `THIS.get(pt!(+1, +1))`). | `card_text/effects.rs`, `logic::Effect` | `&` (several effects), durations, targets |
+| **Static** | A continuous ability over a filter: `all(filter).<change>()`. | `terms::All`, `__methods__/all/` | any Filter, `.as_long_as(condition)` |
+| **Rule change** | `RuleChange { target, change }`: a card changing a rule (can't, may, instead, also, skip, counts as, quantities). | `CHANGEABLE_RULES.md` §1 | targets: event, restriction, definition, result, value |
+| **Keyword** | A named bundle of the above, one file per CR keyword. | `crates/vocabulary/src/keywords/r702_*.rs` | `.keyword(flying())`, `has(flying())` |
+
+## 2. Oracle words → blocks
+
+Read the printed sentence, then pick the block for each phrase. Same words, same block, always.
+
+| Oracle phrase | Block | Shape |
+|---|---|---|
+| "Whenever / When [subject] [trigger word]" | trigger = Filter subject + Definition | `whenever(subject.provided(DEFINITION), effect)` |
+| "a creature you control", "nonblack", "with flying" | Filter | `creature() & controlled_by(YOU)`, `!black()`, `has(flying())` |
+| "attacks", "attacks alone", "lethal damage" | Definition | `ATTACKS`, `ATTACKS_ALONE`, `LETHAL_DAMAGE` |
+| "as long as defending player controls an Island", "as long as you have 30 or more life" | Condition | `DEFENDING_PLAYER.controls(land() & subtype(ISLAND))`, `life().of(YOU).is(terms::Value(30).or_more())` |
+| "At the beginning of your upkeep" | step moment | `at(beginning_of(UPKEEP).of(YOU), effect)` |
+| "if [condition]" after a trigger (603.4) | intervening if | `event.if_(condition)` |
+| "[creatures ...] get +1/+1 / have flying" | Static | `all(filter).get_pt(1, 1)`, `all(filter).gain(flying())` |
+| "can't [verb]" | rule change `Restrict` | `THIS.cant_be(blocked()).except_by(filter)`, `all(filter).cant::<E>(role)` |
+| "can [verb] as though ..." / "may ... anyway" | `AsThough` / `Allow` | `THIS.ignores(restriction).when(..)`, `all(..).as_though(..)` |
+| "is considered to ..." / "counts as ..." | widen a Definition | `THIS.counts_as(LETHAL_DAMAGE).when(..)`, `all(filter).counts_as(ATTACKS_ALONE)` |
+| "If ... would ..., ... instead" | `Instead` | `if_you().would::<events::Draw>().instead(..)` (Thought Reflection) |
+| "..., and also / additionally" | `Hook` | `THIS.whenever(deals_damage()).also(..)` |
+| "doesn't [verb]", "you don't lose ..." | `Skip` | `THIS.doesnt(tap()).when_caused_by(attack())` |
+| "maximum hand size", "one additional land" | value rule | `all(..).no_maximum_hand_size()`, `all(..).play_additional_lands(1)` |
+| "target creature", "each opponent" | target / roles | `target(1, creature())`, `each_opponent()` |
+
+## 3. The workflow
+
+For every new card, keyword or rule:
+
+1. **Quote the source.** The card's Oracle text, or the CR rule (`docs/MagicCompRules-20250919.txt`).
+   Find the CR rule that owns the behaviour (`verdigris-style` §1).
+2. **Split the sentence into phrases** and map each phrase with §2.
+3. **Write it with existing blocks first.** Search before adding:
+   `src/definitions/`, `card_text/filters.rs`, `card_text/conditions.rs`, `card_text/effects.rs`,
+   `terms/all.rs`, `terms/this.rs`, `src/events/`. Compose two blocks before adding one.
+4. **Only if a phrase can't be written**, add the smallest missing block, chosen with §4. Add it
+   in its own file, quoting the CR, with its `test_usage`.
+5. **Engine last.** A new block only needs engine code when it is a new *kind* of thing (a new
+   event the pipeline must announce, a new `Condition` atom `eval` must answer, a trigger moment no
+   trigger rule reads yet). Never special-case a card in a `__rules__` system.
+6. **Red first** (`verdigris-style` §6): extend an existing test with the new card, see it fail
+   for the right reason, then make it pass.
+7. **Report** any new block (event, definition, filter atom, condition atom, builder) so the user
+   can review the vocabulary growing.
+
+## 4. When a NEW block is allowed
+
+Ask in this order; stop at the first "yes".
+
+1. **Is it a game action** a card could stop, replace or trigger on (draw, attack, deal damage)?
+   → a new **Event** (`CHANGEABLE_RULES` §3, shape rules §6: CR verb, plural, no derivable field,
+   `cause`). Never an event for one case of a verb (`PlayLand` → `Play` + `land()` filter).
+2. **Is it a term the CR defines, or a trigger word** ("dies", "blocks", "attacks alone", "combat
+   damage"), used as a trigger moment or something a card says "counts as"?
+   → a new **Definition** (`verdigris-style` §10): one file, CR quote, `default()` built from
+   events (`Definition::event::<E>()`), other definitions and conditions.
+3. **Is it a new quality of an object or player** (a characteristic, a status, a zone) that no
+   filter atom can say? → a new **Filter atom** (one quality, never a combination).
+4. **Is it a new kind of question** about game state that no condition atom answers?
+   → a new **Condition** variant (plus its `eval` arm and its Datalog translation or `unsupported`).
+5. **Is it a new thing a spell does** (a new verb on the stack)? → a new **Effect** that announces
+   the matching Event; the event's `__rules__` system performs it.
+6. **Is it a new way a card changes a rule?** → first try an existing `Change`
+   (`Restrict`, `AsThough`, `Allow`, `Instead`, `Hook`, `Skip`, `Perform`, values). A new `Change`
+   variant needs the user's go.
+7. **Is it a CR keyword?** → a keyword file whose `abilities()` uses only blocks 1–6.
+
+A **builder method** (`THIS.x()`, `all(..).x()`, `filter.x()`) is only sugar that reads like the
+Oracle text and returns a block. It may name a CR verb ("gain_life", "counts_as", "provided"),
+never a quality, a count or a card ("attacks_alone", "a_creature_you_control", "noncreature").
+
+## 5. Worked examples (all in the code today)
+
+```rust
+// Exalted, 702.83a: "Whenever a creature you control attacks alone, that creature gets +1/+1"
+card_text::whenever(
+    (card_text::creature() & card_text::controlled_by(YOU)).provided(ATTACKS_ALONE), // Filter + Definition
+    terms::arg_ref::THAT_CREATURE.get(pt!(+1, +1)),                                   // Role + Effect
+)
+
+// Fear, 702.36b: "can't be blocked except by artifact creatures and/or black creatures"
+THIS.cant_be(card_text::blocked())
+    .except_by(card_text::creature() & (card_text::artifact() | card_text::black()))   // Filter
+    .per(BLOCKERS)
+
+// Deathtouch, 702.2c: "any nonzero amount ... is considered to be lethal damage"
+THIS.counts_as(LETHAL_DAMAGE).when(card_text::assigning_combat_damage().greater_than(0)) // Definition widened
+
+// Vigilance, 702.20b: "Attacking doesn't cause creatures with vigilance to tap."
+THIS.doesnt(card_text::tap()).when_caused_by(card_text::attack())                      // Skip on Tap, cause = attack
+
+// Lifelink, 702.15b: damage also causes its controller to gain that much life
+THIS.whenever(card_text::deals_damage())
+    .also(card_text::its_controller().gains_life(card_text::damage_amount()))            // Hook
+
+// "Attacking creatures you control are considered to attack alone." (TEST_ATTACKS_ALONE)
+all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACKS_ALONE)              // Static + Definition
+```
+
+A new card that only recombines these ("Whenever a black creature you control attacks alone, draw
+a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).provided(ATTACKS_ALONE)`.
+
+## 6. Smells: a too-specific helper
+
+| Smell | Mix instead |
+|---|---|
+| a builder per quality: `.attacks_alone()`, `.noncreature()`, `CreatureFilter { keywords }` | Filter `&`/`!`, or a Definition |
+| a CR term spelled out inline in several cards (`count(attacking() & creature()).is(exactly(1))`) | a Definition |
+| a `TriggerEvent` variant per trigger word (`Blocks`, `Dies`, `CreatureAttacks`) | `subject.provided(DEFINITION)` |
+| an event per case (`PlayLand`, `TapAttacker`) | the general event + a Filter / `cause` |
+| a `bool` parameter (`has_flying: bool`, `combat: bool`) | a Filter, a Condition or a `cause` |
+| a `__rules__` system that names a card or a keyword | a rule change on the card / keyword |
+| a helper that returns "everything this rule needs" | `verdigris-rules-style` §14.3 |
+
+## 7. Status (update when it changes)
+
+- Triggers through definitions: only `Attack` today (`ATTACKS`, `ATTACKS_ALONE`); the other trigger
+  words (`enters`, `cast`, `blocks`, `becomes_blocked`, `gains_life`, `deals(COMBAT_DAMAGE)`,
+  `dies`) are still `TriggerEvent` variants, planned to move to definitions one by one (`ENTERS`,
+  `CAST`, `BLOCKS`, `BECOMES_BLOCKED`, `GAINS_LIFE`, `COMBAT_DAMAGE`, `DIES`). Until a word moves, use
+  its existing builder; never add a new `TriggerEvent` variant: add a definition.

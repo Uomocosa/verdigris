@@ -14,6 +14,8 @@ description: Use before writing, editing or reviewing any Rust code or test in v
    `references/SMELLS.md` (verdigris-specific; they extend the fleet ones).
 3. Read `AGENTS.md` "Verdigris rules" 1–10.
 4. For rule systems, game actions, card effects and rule-changing cards: `verdigris-rules-style`.
+5. For any new card, effect, keyword, trigger or static: `verdigris-vocabulary` (which building
+   blocks to mix, and when a new event / definition / filter is allowed).
 
 This file only adds what is specific to verdigris. When it conflicts with the linter, the
 linter wins; when it conflicts with an AGENTS rule, stop and ask.
