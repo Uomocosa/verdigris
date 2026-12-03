@@ -42,7 +42,7 @@ pub use rules_plugin::RulesPlugin;
 
 mod constants;
 pub use constants::{
-    DEFENDING_PLAYER, GRAVEYARD_ORDER, LEGEND, MAX_STATE_BASED_PASSES, ORDER_TRIGGERS, TARGET,
+    DEFENDING_PLAYER, GRAVEYARD_ORDER, LEGEND, MAX_STATE_BASED_PASSES, MAY, ORDER_TRIGGERS, TARGET,
 };
 pub use effects::{
     another_creature, any_target, attacking, controlled_by, creature, creature_spell, enchantment,

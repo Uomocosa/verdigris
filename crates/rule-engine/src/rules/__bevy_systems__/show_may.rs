@@ -1,4 +1,4 @@
-use bevy::prelude::{Entity, MessageReader, MessageWriter, ResMut};
+use bevy::prelude::{MessageReader, MessageWriter, ResMut};
 
 use crate::May;
 use crate::actions;
@@ -20,22 +20,14 @@ pub fn show_may<E: Event>(
             continue;
         };
         if players.is_still_in_the_game(player) {
-            let options: Vec<Entity> = E::args()
-                .iter()
-                .filter_map(|id| match ask.event.arg(*id) {
-                    Some(rules::ArgValue::Entity(entity)) => Some(entity),
-                    _ => None,
-                })
-                .collect();
-            let count = actions::Count::up_to(u32::try_from(options.len()).unwrap_or(u32::MAX));
-            offered.write(actions::Ask(actions::Choice::Pick(actions::PickChoice {
-                id: actions::ChoiceId(*E::ID),
-                player,
-                source: None,
-                among: actions::Candidates::Fixed(options.into_iter().collect()),
-                count,
-                ordered: false,
-            })));
+            for candidate in E::args().iter().filter_map(|id| match ask.event.arg(*id) {
+                Some(rules::ArgValue::Entity(entity)) => Some(entity),
+                _ => None,
+            }) {
+                offered.write(actions::Ask(actions::Choice::Pick(
+                    actions::PickChoice::from_may(player, candidate, None),
+                )));
+            }
             pending.push(ask.clone());
         }
     }

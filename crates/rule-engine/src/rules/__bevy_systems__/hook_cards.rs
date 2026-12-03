@@ -30,7 +30,7 @@ pub fn hook_cards<E: HookEvent>(
         return;
     }
     let asked = asked.into_inner();
-    if asked.iter().any(|ask| ask.is_may_of(E::ID)) {
+    if asked.iter().any(|ask| ask.is_may()) {
         return;
     }
     while let Some(events) = (**queue).as_ref() {

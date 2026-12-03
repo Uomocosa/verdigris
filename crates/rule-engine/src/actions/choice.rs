@@ -1,6 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
 
 use crate::LEGEND;
+use crate::MAY;
 use crate::TARGET;
 use crate::actions;
 use crate::players;
@@ -22,7 +23,7 @@ impl Choice {
 #[rustfmt::skip]
 impl Choice {
     #[must_use]
-    pub fn is_may_of(&self, event: rules::EventId) -> bool { matches!(self, Self::Pick(choice) if *choice.id == *event) }
+    pub fn is_may(&self) -> bool { matches!(self, Self::Pick(choice) if choice.id == MAY) }
 }
 
 impl Choice {
@@ -76,6 +77,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::LEGEND;
+    use crate::MAY;
     use crate::ORDER_TRIGGERS;
     use crate::TARGET;
     use crate::actions;
@@ -87,7 +89,7 @@ mod tests {
     fn test_usage() {
         let (game, [p1, ..]) = MockGame::new([P1, P2]);
         let choice = actions::Choice::Pick(actions::PickChoice {
-            id: actions::ChoiceId("may"),
+            id: MAY,
             player: p1.id,
             source: None,
             among: actions::Candidates::Fixed(BTreeSet::new()),
@@ -165,12 +167,11 @@ mod tests {
     }
 
     #[test]
-    fn only_may_choices_are_mays_of_their_event() {
+    fn only_the_shared_may_choice_is_a_may() {
         let (game, [p1, ..]) = MockGame::new([P1, P2]);
         let first = game.zone_entity(p1, BATTLEFIELD).unwrap();
-        let event = rules::EventId("may");
         let may = actions::Choice::Pick(actions::PickChoice {
-            id: actions::ChoiceId(*event),
+            id: MAY,
             player: p1.id,
             source: None,
             among: actions::Candidates::Fixed(BTreeSet::from([first])),
@@ -185,8 +186,7 @@ mod tests {
             count: actions::Count::exactly(1),
             ordered: false,
         });
-        assert!(may.is_may_of(event));
-        assert!(!may.is_may_of(rules::EventId("other")));
-        assert!(!discard.is_may_of(event));
+        assert!(may.is_may());
+        assert!(!discard.is_may());
     }
 }

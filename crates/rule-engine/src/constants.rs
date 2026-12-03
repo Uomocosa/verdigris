@@ -23,3 +23,18 @@ pub const DEFENDING_PLAYER: actions::ChoiceId = actions::ChoiceId("507.1");
 pub const ORDER_TRIGGERS: actions::ChoiceId = actions::ChoiceId("603.3b");
 
 pub const GRAVEYARD_ORDER: actions::ChoiceId = actions::ChoiceId("404.3");
+
+/// The shared yes/no choice of an optional instruction (603.5, 608.2d, 103.6).
+///
+/// 603.5. Some triggered abilities’ effects are optional (they contain “may,” as in “At the
+/// beginning of your upkeep, you may draw a card”). These abilities go on the stack when they
+/// trigger, regardless of whether their controller intends to exercise the ability’s option or
+/// not. The choice is made when the ability resolves.
+/// 608.2d. If an effect of a spell or ability offers any choices other than choices already made
+/// as part of casting the spell, activating the ability, or otherwise putting the spell or ability
+/// on the stack, the player announces these while applying the effect. The player can’t choose an
+/// option that’s illegal or impossible.
+/// 103.6. Some cards allow a player to take actions with them from their opening hand. Once the
+/// mulligan process (see rule 103.5) is complete, the starting player may take any such actions in
+/// any order. Then each other player in turn order may do the same.
+pub const MAY: actions::ChoiceId = actions::ChoiceId("may");

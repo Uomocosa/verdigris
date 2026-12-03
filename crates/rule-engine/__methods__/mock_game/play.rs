@@ -1,3 +1,6 @@
+use bevy::prelude::Entity;
+
+use crate::MAY;
 use crate::actions;
 use crate::cards;
 use crate::testing;
@@ -14,17 +17,26 @@ pub fn play(
     for (index, step) in actions.into_iter().flat_map(|action| action.steps).enumerate() {
         match &step {
             testing::PlayStep::Act(player, action) => {
-                let before = game.rejection_count();
-                game.act(*player, action.clone())?;
-                if game.rejection_count() > before
-                    && let Some(rejection) = game.last_rejection().cloned()
-                {
-                    return Err(testing::PlayError::Rejected {
-                        index,
-                        step: step.clone(),
-                        rejection,
-                    });
-                }
+                game.act_checked(index, &step, *player, action.clone())?;
+            }
+            testing::PlayStep::AnswerMay {
+                player,
+                is_accepted,
+            } => {
+                game.tick();
+                let picked: Vec<Entity> = if *is_accepted {
+                    game.pending_choice()
+                        .and_then(|choice| match choice {
+                            actions::Choice::Pick(choice) if choice.id == MAY => {
+                                choice.fixed().cloned()
+                            }
+                            _ => None,
+                        })
+                        .map_or(Vec::new(), |candidates| candidates.into_iter().collect())
+                } else {
+                    Vec::new()
+                };
+                game.act_checked(index, &step, *player, actions::Action::Choose(picked))?;
             }
             testing::PlayStep::Activate(player, ability) => {
                 let source = match ability {
@@ -57,20 +69,12 @@ pub fn play(
                         count,
                     });
                 };
-                let before = game.rejection_count();
-                game.act(
+                game.act_checked(
+                    index,
+                    &step,
                     *player,
                     actions::Action::ActivateManaAbility { source, produces },
                 )?;
-                if game.rejection_count() > before
-                    && let Some(rejection) = game.last_rejection().cloned()
-                {
-                    return Err(testing::PlayError::Rejected {
-                        index,
-                        step: step.clone(),
-                        rejection,
-                    });
-                }
             }
             testing::PlayStep::AutoPass { player, until } => {
                 let start = game.app.world().resource::<turns::TurnState>().turn;
@@ -93,17 +97,7 @@ pub fn play(
                 auto_passes.remove(position);
                 break;
             }
-            let before = game.rejection_count();
-            game.act(*holder, actions::Action::PassPriority)?;
-            if game.rejection_count() > before
-                && let Some(rejection) = game.last_rejection().cloned()
-            {
-                return Err(testing::PlayError::Rejected {
-                    index,
-                    step,
-                    rejection,
-                });
-            }
+            game.act_checked(index, &step, *holder, actions::Action::PassPriority)?;
             budget.record_pass()?;
         }
     }

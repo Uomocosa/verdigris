@@ -16,7 +16,7 @@ pub fn answer_may<E: Event>(
     answers: rules::Rules,
 ) {
     for answer in answered.read() {
-        if !answer.choice.is_may_of(E::ID) {
+        if !answer.choice.is_may() {
             continue;
         }
         let actions::Choice::Pick(choice) = &answer.choice else {

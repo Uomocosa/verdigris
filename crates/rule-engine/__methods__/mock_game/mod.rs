@@ -1,4 +1,5 @@
 mod act;
+mod act_checked;
 mod assert_legal_actions_agree;
 mod cards_in_zone;
 mod check_pick_previews;
@@ -15,6 +16,7 @@ mod trigger_sources;
 mod with_queries;
 mod with_query;
 pub use act::act;
+pub use act_checked::act_checked;
 pub use assert_legal_actions_agree::assert_legal_actions_agree;
 pub use cards_in_zone::cards_in_zone;
 pub use check_pick_previews::check_pick_previews;

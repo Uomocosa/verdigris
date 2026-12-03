@@ -7,6 +7,10 @@ use crate::turns;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PlayStep {
     Act(Entity, actions::Action),
+    AnswerMay {
+        player: Entity,
+        is_accepted: bool,
+    },
     Activate(Entity, testing::TestAbility),
     AutoPass {
         player: Entity,

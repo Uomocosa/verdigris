@@ -536,3 +536,31 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 - Left unchanged deliberately: `AbilityContext { spell_or_ability }` still names the stack object (`r608_2:186-188,218-220,246-248`), and `self_target_on_battlefield` / `request_exile` already use `ability.source` (`r608_2:189,305`). Changing the damage source means `DealDamage::SOURCE` rule changes (deathtouch, wither, lifelink, infect) now look up the source object, whose `LastKnown` carries its keywords.
 - 608.2b still rechecks only `CardDefinition`, so ability-instance targets are not rechecked on resolution (plan-C1 §7 risk 3). Separate job.
 - The red test and the fix travel in the same commit; the C2 entry above is the history of the RED state.
+
+## 2026-12-03 — Job M1: one shared may choice + accept/decline helpers
+
+### CR quoted (docs/MagicCompRules-20250919.txt:305,2580,2780)
+
+> 103.6. Some cards allow a player to take actions with them from their opening hand. Once the mulligan process (see rule 103.5) is complete, the starting player may take any such actions in any order. Then each other player in turn order may do the same.
+>
+> 603.5. Some triggered abilities’ effects are optional (they contain “may,” as in “At the beginning of your upkeep, you may draw a card”). These abilities go on the stack when they trigger, regardless of whether their controller intends to exercise the ability’s option or not. The choice is made when the ability resolves.
+>
+> 608.2d. If an effect of a spell or ability offers any choices other than choices already made as part of casting the spell, activating the ability, or otherwise putting the spell or ability on the stack, the player announces these while applying the effect. The player can’t choose an option that’s illegal or impossible.
+
+### Changed
+- Refactor, no behaviour change and no new behaviour test. `MAY` (`src/constants.rs:27-40`) quotes all three CR rules; `PickChoice::from_may(player, candidate, source)` (`src/actions/pick_choice.rs:20-24`, body `__methods__/pick_choice/from_may.rs:9`) builds one `Pick` with `Count::up_to(1)` and a single candidate. LELE037 requires the `from_` name for a three-argument constructor, so the planned `may(...)` is `from_may(...)`.
+- `show_may.rs:23-30` now offers ONE may ask per candidate instead of one `up_to(n)` ask; `first_queued` still groups the per-candidate may asks of one player into the same combined `up_to(n)` pick, so the two ordering tests keep their raw `Choose([card1, card2])` and their assertions. `Choice::is_may_of(E::ID)` became `Choice::is_may()` (`src/actions/choice.rs:26`); `answer_may.rs:19`, `hook_cards.rs:33` and `hooks_done.rs:21` use it.
+- Test verbs `p.accept()` / `p.decline()` (`src/testing/__app__/test_player.rs:74-77`, `test_player_actions.rs:81-97`) add `PlayStep::AnswerMay` (`src/testing/__app__/__basic__/enums.rs:10`); `play.rs:22-38` ticks once so the ask is visible, reads the pending may and sends the existing `Action::Choose(candidates)` / `Choose(vec![])`. No new `Action` variant.
+- `__methods__/mock_game/act_checked.rs` extracts the rejection check that `play` repeated four times: clippy's `too_many_lines` denied the longer `play` body, and no `#[allow]` was added.
+- May answers switched to the verbs in `r103_6_opening_hand_actions.rs:52,277,291,296` and `r103_6a_begin_the_game_on_the_battlefield.rs:42,69,90`; every assertion in both files is unchanged. Raw `game.act(Choose(...))` stays only where the test checks rejection or an explicit candidate order.
+- Gates green: `just fmt`, `just check-crate verdigris-rule-engine`, `just t r103_6` (15/15), full `just t` (1536 passed, 22 skipped; slowest 9.36 s).
+
+### Touched outside the home area
+- `crates/rule-engine/**` outside `src/legality/`, `__legality_rules__/` and `__methods__/datalog_legality/`: `src/constants.rs`, `src/lib.rs`, `src/actions/`, `src/rules/__bevy_systems__/`, `src/testing/__app__/`, `__methods__/pick_choice/`, `__methods__/mock_game/` and the two 103.6 rule test modules — leash-granted by the orchestrator. No vocabulary block, fixture card or legality file changed.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. No `lele.toml`, `clippy.toml`, justfile or lint-rule change; the "lele.toml relaxes rules" banner is unchanged (8 entries).
+
+### Heads-up for other branches
+- A may choice now carries `ChoiceId("may")` (`MAY`), not `*E::ID`; `Choice::is_may_of(event)` is gone, use `Choice::is_may()`. `Then::May` registrations remain per event type through `PendingMayAsks<E>` / `AcceptedMays<E>`.
+- Only `Hooked<events::OpeningHandAction>` wires `show_may` / `answer_may` today. A second event wiring mays would share one `MAY` id: `answer_may::<E>` keys on the pending event's candidate, so each system still handles its own asks, but this has not been exercised.
+- `accept()` answers every candidate of the grouped pending may (`first_queued` merges them); use a raw `Choose([...])` when a test needs a subset or a particular order. `decline()` always sends `Choose(vec![])`.
+- `PlayStep::AnswerMay` calls `game.tick()` before reading `PendingChoice` because the ask becomes visible in the frame after it is announced; this is test-driver timing only, no game-rule change.

@@ -189,6 +189,15 @@ impl MockGame {
 
 #[atomic_delegates]
 impl MockGame {
+    pub(crate) fn act_checked(
+        &mut self,
+        index: usize,
+        step: &testing::PlayStep,
+        player: bevy::prelude::Entity,
+        action: actions::Action,
+    ) -> Result<(), testing::PlayError> {
+    }
+
     pub(crate) fn cards_in_zone(
         &self,
         player: players::PlayerId,
