@@ -590,3 +590,25 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 - `vocabulary::constants::{GOBLIN, SHAMAN}` are new public subtype IDs (205.3m/goblin, 205.3m/shaman).
 - The engine now asks 608.2d may choices through the M1 `MAY` choice. `first_queued` still merges all may asks of one player; `ResolutionMayState` stores the chooser so a hook may answered in the same window is not mis-attributed. Only one resolution may can be pending at a time (the stack resolves one object).
 - `Effect.object` is reserved for a later job that wires "that object" from a hooked event; no behaviour depends on it today.
+
+## 2026-12-03 — Job S1: two decided rules in the repo skills (docs only)
+
+### Agreed with the user
+- Rule 1 — effects only attempt. A card effect (and any rule hook's follow-up) writes only `Attempt<E>`; `Resolve<E>` is written by the event pipeline once replacements/restrictions/hooks are done (614, 616); `Did<E>` only by the rule system that performed the action, and only when it succeeded (triggers 603.2 and history read it). Every effect kind is an event with `Attempt -> Resolve -> Did`, including continuous changes (P/T, keyword, colour, set life), so triggers see them and replacements can apply. Effects write through the context writer that fills in `cause` and the 614.5 applied set: never write a message by hand.
+- Rule 2 — "may" means the effect produces nothing on "no". An optional effect (`YOU.may(effect)`, 603.5 / 608.2d) or optional hook (103.6 / 616) asks one shared `MAY` pick (`up_to(1)` of one candidate). Yes: the effect, its follow-ups and "if you do ..." apply. No: they produce nothing and the surrounding process continues as if the effect were not there (a resolving ability goes on to its next instruction or leaves the stack; a hooked event happens normally). Tests answer with `p.accept()` / `p.decline()`.
+- Goblin Arsonist is the `YOU.may(effect)` example in the Oracle-word map; card text follows current Oracle only (Ajani's Pridemate has no "may").
+
+### Changed
+- `docs(skills): effects only attempt; may produces nothing on no` (this commit) — docs only, no code.
+  - `.opencode/skills/verdigris-rules-style/SKILL.md` §18 and §19: the two rules in the file's one-line-rule + Good/Bad example + Why style, with CR numbers. Picked rules-style over verdigris-style because the game-action pipeline (`Attempt`/`Resolve`/`Did`, hooks, the shared `MAY` pick) is documented there (SKILL.md §0, `references/ACTING.md` §5/§12, `references/CHANGEABLE_RULES.md` §0/§3); verdigris-style is repo code/test style.
+  - `.opencode/skills/verdigris-vocabulary/SKILL.md` §2: `"you may [effect]"` (603.5, 608.2d) → optional effect → `YOU.may(effect)` (Goblin Arsonist), the current-Oracle-only note (Ajani's Pridemate has no "may") and a pointer to rules-style §19.
+  - Gate: `just fmt` passes; no crate code touched, hooks run the rest. Report: `.local-run/orchestrator/2026-12-03-last-known-information/report-S1.md`.
+
+### Touched outside the home area
+- `.opencode/skills/verdigris-rules-style/**` and `.opencode/skills/verdigris-vocabulary/**` — shared repo skills, no branch owns them; additive docs only. No `verdigris-style` edit.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. No code, no `lele.toml`/config change; the "relaxes rules" banner is unchanged.
+
+### Heads-up for other branches
+- New effects (including continuous P/T, keyword, colour and set-life changes) must go through the context writer as events; the pipeline, not the effect, writes `Resolve`, and only the performing rule writes `Did` on success. A replacement must be able to catch the event before it happens (614.6) and a trigger must not see it before it happened (603.2).
+- Optional effects and optional hooks share the one `MAY` pick: a "no" must not stop the surrounding ability or hooked event, and "if you do ..." is part of what produces nothing.
+- `verdigris-style` §3 still says answering a hook has no verb yet and a `choose_may` helper should be added; M1 landed `p.accept()` / `p.decline()`. Left untouched here (outside the leash of this docs job); a later docs job should update that line.

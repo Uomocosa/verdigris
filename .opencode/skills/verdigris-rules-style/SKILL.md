@@ -234,6 +234,44 @@ Only a rule that uses the varying data reads the message. One flat loop with one
 
 **Why:** the order can be read and checked in one place, next to the CR words that give it.
 
+## 18. Effects only attempt (614, 616)
+
+A card effect, and any rule hook's follow-up, writes only `Attempt<E>`. The event pipeline writes
+`Resolve<E>` once replacements and restrictions are done (614, 616); only the rule system that
+performed the action writes `Did<E>`, only when it succeeded (triggers 603.2 and history read `Did`).
+Every effect kind is an event with `Attempt -> Resolve -> Did`, including continuous changes
+(P/T, keyword, colour, set life), so triggers see them and replacements can apply. Effects write
+through the context writer, which fills in `cause` and the 614.5 applied set: never write a message
+by hand.
+
+```rust
+// Good — the context writer fills `cause` and the applied set
+context.write(Attempt(events::GainLife { who, amount, cause }));
+// Bad — from an effect, or a hand-built message that skips the context writer
+effects.write(Resolve(events::GainLife { .. }));
+```
+
+**Why:** a replacement must catch the event before it happens (614.6), and a trigger must not see it
+before it happened (603.2).
+
+## 19. "May" means no effect on "no" (603.5, 608.2d, 103.6, 616)
+
+An optional effect (`YOU.may(effect)`, 603.5 / 608.2d) or optional hook (103.6 / 616) asks one shared
+`MAY` pick: `up_to(1)` of one candidate. Yes: the effect and its follow-ups apply. No: the effect and
+everything chained to it ("if you do ...") produce nothing, and the surrounding process continues as
+if the effect were not there — a resolving ability goes on to its next instruction or leaves the
+stack; a hooked event happens normally. Tests answer with `p.accept()` / `p.decline()`.
+
+```rust
+// Good — the shared MAY pick, answered where it opens
+game.play([p1.accept()])?;   // effect and follow-ups apply
+game.play([p1.decline()])?;  // nothing from the effect; the process continues
+// Bad: no pick, or "no" that stops the surrounding ability or hooked event
+```
+
+**Why:** 608.2d makes the choice when the effect is applied, not when the ability goes on the stack
+(603.5), and a hook with no taker still happens (103.6).
+
 ## Checklist for a rule (or a plan for one)
 
 - Rules check done (`verdigris-vocabulary` §3 step 1)? The owning rule with all its sub-rules, its

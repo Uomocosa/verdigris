@@ -74,6 +74,11 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "doesn't [verb]", "you don't lose ..." | `Skip` | `THIS.doesnt(tap()).when_caused_by(attack())` |
 | "maximum hand size", "one additional land" | value rule | `all(..).no_maximum_hand_size()`, `all(..).play_additional_lands(1)` |
 | "target creature", "each opponent" | target / roles | `target(1, creature())`, `each_opponent()` |
+| "you may [effect]" (603.5, 608.2d) | optional effect | `YOU.may(effect)` — Goblin Arsonist: "you may have it deal 1 damage to any target" |
+
+Card text follows the **current Oracle text** only, not an older printing: Ajani's Pridemate's current
+text has no "may", so its ability is not written with `YOU.may(..)`. The optional effect's choice and
+its "no" behaviour are in `verdigris-rules-style` §19.
 
 ## 3. The workflow
 
