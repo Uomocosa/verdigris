@@ -394,3 +394,34 @@
 ### Heads-up for other branches
 - `LastKnown` is a rule-engine component on the OLD entity; do not follow `LeftZone` to read characteristics — `characteristics()` now returns the snapshot, so a moved object's power/types/keywords are frozen at its own zone change.
 - If a later feature moves an object twice on purpose (610.3 "return it", 603.6c), keep the first snapshot: do not update `LastKnown` on the new entity.
+
+## 2026-12-03 — last known information reaches the direct characteristic readers
+
+### CR quoted (docs/MagicCompRules-20250919.txt:1100,1102,2791,800,4529,4531)
+
+> 702.80a Wither is a static ability. Damage dealt to a creature by a source with wither isn’t marked on that creature. Rather, it causes that source’s controller to put that many -1/-1 counters on that creature. See rule 120.3.
+>
+> 702.80b If an object changes zones before an effect causes it to deal damage, its last known information is used to determine whether it had wither.
+>
+> 120.3d Damage dealt to a creature by a source with wither and/or infect causes that source’s controller to put that many -1/-1 counters on that creature.
+>
+> 120.3e Damage dealt to a creature by a source with neither wither nor infect causes that much damage to be marked on that creature.
+>
+> 113.7a Once activated or triggered, an ability exists on the stack independently of its source. … In both instances, if the source is no longer in the zone it’s expected to be in at that time, its last known information is used. The source can still perform the action even though it no longer exists.
+>
+> 608.2h … if it’s no longer in that zone … the effect uses the object’s last known information. See rule 113.7a. …
+
+### Changed
+- `feat(rule-engine): damage sources and conditions read last known information` (this commit). Every direct characteristic read now checks `zones::LastKnown` first and falls back to the live component, so objects still in their zone keep the same behaviour: `__methods__/rules/eval_characteristic.rs` (power/toughness conditions), `__methods__/rules/remaining_toughness.rs`, `__methods__/rules/eval_has_keyword.rs` (drops the `OnBattlefield` gate for a snapshotted source — this is the wither/deathtouch/lifelink/infect question), `__methods__/rules/eval_color.rs` (colours changed by effects), and `__methods__/datalog_legality/entity_facts.rs` (Power/Toughness/colour/keyword facts for the Datalog path).
+- `rules::replaced` already saw wither through `Rules::characteristics` → `mods` → LKI; the missing read was `eval_has_keyword`'s `OnBattlefield` gate, and the red test asserts both answers on the same moved source.
+- Red first: `__rules__/r120_3e_damage_to_a_creature.rs::wither_damage_puts_minus_one_minus_one_counters_instead_of_marking_damage` extended after the damage exchange (Sickle Ripper dies to Giant Spider) with `assert!(answers.replaced(DAMAGE_MARKED, &event).is_some())` and an `answers.eval(has_keyword(wither).of(DealDamage::SOURCE), ..)` assert. The second assert failed with a plain assertion panic before the fix; both pass after. No new fixture card, no vocabulary/parser change; full suite 1531 passed, 21 skipped (slowest 8.545 s).
+- `entity_facts` also reorganized to keep its facts into one local `add` closure: `clippy::too_many_lines` (100) fired after the LKI branches, and shortening names with a local `DatalogLegality as L` alias fixed it without `#[allow]` or a config change.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r120_3e_damage_to_a_creature.rs` — test only; leash-granted. `__methods__/rules/*` — rule-engine owned; leash-granted. `__methods__/datalog_legality/entity_facts.rs` — home area (legality).
+- `docs/branch-notes/verdigris-datalog.md` — this entry. No `crates/vocabulary/**`, `lele.toml`, `clippy.toml`, justfile, prek.toml or verdigris-lint change; the "relaxes rules" banner is unchanged (8 entries).
+
+### Heads-up for other branches
+- `eval_has_keyword` no longer requires `OnBattlefield` when the entity has `LastKnown`: a moved damage source keeps its snapshotted keywords. Battlefield objects take the old path unchanged.
+- A rule should still ask `Rules::characteristics` / `rules::has_keyword` rather than reading `EffectivePT` or `EffectiveColors` directly; the LKI branch is a safety net, not a new API.
+- No fixture reaches a real "source leaves, then a later effect makes it deal damage" (702.80b) game: the only wither card is Sickle Ripper, whose damage is combat damage while it is on the battlefield. The red test checks the LKI keyword decision on a moved source; the full end-to-end case would need a real card such as Flayer of the Hatebound plus its effect shape (vocabulary/parser work), so it was not invented here.

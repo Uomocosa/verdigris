@@ -2,15 +2,16 @@ use bevy::prelude::Entity;
 
 use crate::cards;
 use crate::rules;
+use crate::zones;
 
 pub fn eval_color(answers: &rules::Rules, color: cards::Color, viewpoint: Option<Entity>) -> bool {
     viewpoint.is_some_and(|subject| {
-        answers
-            .entities
-            .get(subject)
-            .ok()
-            .and_then(|found| found.get::<cards::EffectiveColors>())
-            .is_some_and(|colors| colors.contains(&color))
+        answers.entities.get(subject).is_ok_and(|found| {
+            if let Some(last_known) = found.get::<zones::LastKnown>() {
+                return last_known.colors.contains(&color);
+            }
+            found.get::<cards::EffectiveColors>().is_some_and(|colors| colors.contains(&color))
+        })
     })
 }
 

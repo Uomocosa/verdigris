@@ -2,6 +2,7 @@ use bevy::prelude::Entity;
 
 use crate::cards;
 use crate::rules;
+use crate::zones;
 use vocabulary::terms;
 
 pub fn eval_has_keyword(
@@ -11,6 +12,9 @@ pub fn eval_has_keyword(
 ) -> bool {
     viewpoint.is_some_and(|subject| {
         answers.entities.get(subject).is_ok_and(|entity| {
+            if let Some(last_known) = entity.get::<zones::LastKnown>() {
+                return last_known.keywords.iter().any(|keyword| keyword.id == id);
+            }
             entity.contains::<cards::OnBattlefield>()
                 && answers.characteristics(subject).keywords.iter().any(|keyword| keyword.id == id)
         })

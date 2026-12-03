@@ -3,13 +3,19 @@ use bevy::prelude::Entity;
 use crate::cards;
 use crate::damage;
 use crate::rules;
+use crate::zones;
 
 pub fn remaining_toughness(answers: &rules::Rules, subject: Entity) -> u32 {
     answers
         .entities
         .get(subject)
         .ok()
-        .and_then(|entity| entity.get::<cards::EffectivePT>())
+        .and_then(|entity| {
+            entity
+                .get::<zones::LastKnown>()
+                .and_then(|last_known| last_known.power_toughness)
+                .or_else(|| entity.get::<cards::EffectivePT>().map(|effective| **effective))
+        })
         .map_or(0, |effective| {
             u32::try_from(effective.toughness).unwrap_or_default()
         })
