@@ -730,3 +730,26 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 - Every event the engine performs now has a `Did` writer except the two known-gap cases above. Triggers still need their definition and trigger rule to read `Did<E>`; no trigger reads `Did<LoseGame>`, `Did<WinGame>`, `Did<Counter>`, `Did<Exile>`, `Did<Mill>`, `Did<LoseLife>`, `Did<RegenerationApplied>` or `Did<BeginTheGameOnTheBattlefield>` today.
 - A `Did` produced in the frame that ends the game has no history row (`RuleSet::Cleanup` is disabled by `GameEnded`); read `Messages<Did<E>>` in such tests.
 - The destroy/sacrifice-gap tests are `#[ignore]`; run them with `just t "leyline_of_the_void_exiles_the" --run-ignored only` to see the recorded difference. Do not change the writers until the user answers the orchestrator's CR question.
+
+## 2026-12-03 — Job P1: the parser reads Perilous Myr and Goblin Arsonist
+
+### CR quoted (`docs/MagicCompRules-20250919.txt`)
+- 700.4 (:3217) "dies" is put into a graveyard from the battlefield; 603.10/603.10a (:2621/:2623) leaves-the-battlefield triggers look back; 614.6 (:3059) a replaced event never happens (Leyline of the Void); 613.1e/613.4c (:2951/:2973) layers.
+- 205.3m (:1434) lists Myr, Goblin and Shaman as creature types; 115.4 (:850) "any target"; 120.2/120.3 (:1086/:1092), 119.2 (:1058) damage to a player; 603.2c (:2550), 603.3d (:2575) trigger once / target on the stack.
+- 603.5 (:2580), 608.2d (:2780), 608.2a (:2772) optional ("may") effects choose when the ability resolves.
+
+### Changed
+- `feat(parser): Perilous Myr and Goblin Arsonist` (this commit). Both cards' current Oracle lines were added to `crates/parser/tests/data/oracle_fixture_cards.json` (:169, :283) and to `GREEN` in `crates/parser/tests/fixtures_are_the_oracle.rs` (:4, :39-40, :51) before the parser work; the first run failed with "Perilous Myr parses: ... unparsed text at offset 0", then passed after the grammar work.
+- The parser now knows the three missing subtypes: `KNOWN_SUBTYPES` in `crates/parser/__methods__/oracle_card/card_shell.rs:15-22` adds Goblin, Myr and Shaman; `MYR` was added as `terms::SubtypeId("205.3m/myr")` in `crates/vocabulary/src/constants.rs:71` and `.subtype(MYR)` to the Perilous Myr fixture (`crates/vocabulary/src/testing/__fixtures__/cards/perilous_myr.rs:6`) — its real type line is "Artifact Creature — Myr".
+- New ability-line grammar: `damage_phrase` parses "N damage to <filter>." into `THIS.deals(damage(N)).to(target(1, filter))` (`__methods__/ability_line/damage_phrase.rs:10`), `it_deals` adds the "it deals " prefix (`:8`) and `you_may_have_it_deal` adds "you may have it deal " and wraps the effect in `YOU.may` (`:9-12`); both are dispatched from `this_effect.rs:11-12`. Shells are in `src/grammar/ability_line.rs:38-43`. No new event, definition, filter, condition or effect kind: the two abilities reuse `DIES`, `damage`, `any_target` and `YOU.may`.
+- Gates: `just check-crate verdigris-parser`, `just check-crate vocabulary`, `just fmt`, full `just t` (1567 passed, 24 skipped; slowest 9.638 s, no test over 60 s). Report: `.local-run/orchestrator/2026-12-03-last-known-information/report-P1.md`.
+
+### Touched outside the home area
+- `crates/parser/**` — owned by `verdigris-parser`; path ownership lifted for this job by the orchestrator (docs/WORKFLOW.md rule 1). No change to `CardDefinition` or the types the rule engine reads: only the parser's Oracle-text grammar and its test data.
+- `crates/vocabulary/src/constants.rs` and `crates/vocabulary/src/testing/__fixtures__/cards/perilous_myr.rs` — shared bottom layer, one additive subtype constant and one `.subtype(MYR)` on an existing fixture. No rule-engine prelude change was needed: the parser imports `vocabulary::prelude::{GOBLIN, MYR, SHAMAN}`.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. No `lele.toml`, `clippy.toml` or justfile change; the "lele.toml relaxes rules" banner is unchanged.
+
+### Heads-up for other branches
+- `verdigris-parser`: the ability-line grammar now has three more atomic methods under `__methods__/ability_line/`; if you move or rename them, update `this_effect.rs` and the methods index. `you may have it deal ...` is the first `YOU.may(...)` the parser emits.
+- The Perilous Myr reference card now carries the Myr subtype; any card that filters on creature types sees it. Goblin Arsonist's reference already had GOBLIN/SHAMAN and is unchanged.
+- The engine already models these abilities (`when(THIS.provided(DIES), ...)` with a damage effect and an optional effect); no rule-engine change was made and no CR difference was recorded.

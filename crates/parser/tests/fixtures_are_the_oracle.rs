@@ -1,7 +1,7 @@
 use verdigris_parser::OracleCard;
 use vocabulary::testing;
 
-const GREEN: &[testing::ReferenceCard; 34] = &[
+const GREEN: &[testing::ReferenceCard; 36] = &[
     testing::GRIZZLY_BEARS,
     testing::WALKING_CORPSE,
     testing::WATCHWOLF,
@@ -36,6 +36,8 @@ const GREEN: &[testing::ReferenceCard; 34] = &[
     testing::RELIQUARY_TOWER,
     testing::LEYLINE_OF_ANTICIPATION,
     testing::CARESS_OF_PHYREXIA,
+    testing::PERILOUS_MYR,
+    testing::GOBLIN_ARSONIST,
 ];
 
 fn reference_by_name(name: &str) -> Option<testing::ReferenceCard> {
@@ -46,7 +48,7 @@ fn reference_by_name(name: &str) -> Option<testing::ReferenceCard> {
 fn green_cards_parse_equal_to_their_references() {
     let json = include_str!("data/oracle_fixture_cards.json");
     let cards = OracleCard::load_oracle_cards(json).expect("the fixture file loads");
-    assert_eq!(cards.len(), 64);
+    assert_eq!(cards.len(), 66);
     for wanted in GREEN {
         let card = cards
             .iter()

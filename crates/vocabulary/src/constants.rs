@@ -68,6 +68,7 @@ pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
 pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
 pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
 pub const MOUNTAIN: terms::SubtypeId = terms::SubtypeId("205.3i/mountain");
+pub const MYR: terms::SubtypeId = terms::SubtypeId("205.3m/myr");
 pub const PLAINS: terms::SubtypeId = terms::SubtypeId("205.3i/plains");
 pub const SHAMAN: terms::SubtypeId = terms::SubtypeId("205.3m/shaman");
 pub const SOLDIER: terms::SubtypeId = terms::SubtypeId("205.3m/soldier");

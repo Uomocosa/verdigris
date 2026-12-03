@@ -5,6 +5,7 @@ use vocabulary::MONK;
 use vocabulary::WIZARD;
 use vocabulary::card_text::cards;
 use vocabulary::logic;
+use vocabulary::prelude::{GOBLIN, MYR, SHAMAN};
 use vocabulary::terms;
 
 use crate::ParseError;
@@ -13,8 +14,11 @@ use crate::scryfall;
 const KNOWN_SUBTYPES: &[(&str, terms::SubtypeId)] = &[
     ("Angel", ANGEL),
     ("Aura", AURA),
+    ("Goblin", GOBLIN),
     ("Human", HUMAN),
     ("Monk", MONK),
+    ("Myr", MYR),
+    ("Shaman", SHAMAN),
     ("Wizard", WIZARD),
 ];
 

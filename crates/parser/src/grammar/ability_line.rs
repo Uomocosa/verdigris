@@ -34,6 +34,13 @@ impl AbilityLine {
     pub(crate) fn gain_life_phrase(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
 
     pub(crate) fn it_gets(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
+
+    pub(crate) fn damage_phrase(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
+
+    pub(crate) fn it_deals(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {}
+
+    pub(crate) fn you_may_have_it_deal(input: &mut &str) -> ModalResult<vocabulary::logic::Effect> {
+    }
 }
 
 #[cfg(test)]
