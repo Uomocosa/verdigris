@@ -924,3 +924,55 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 - The tapped-and-sick 302.6 rejection test is `#[ignore]` because no fixture or effect can tap a
   summoning-sick creature through player actions. Haste's 702.10c waiver also remains a gap;
   skip count is 23, not 22.
+
+## 2026-12-03 — Job H5: activated abilities pay their costs (602.2b, 601.2g–h)
+
+### CR quoted (`docs/MagicCompRules-20250919.txt`)
+- 602.2 (:2512) / 602.2b (:2516): activation follows 601.2b–i, and the activation cost is the
+  analog of a spell's mana cost. 601.2g (:2457) allows mana abilities before costs are paid;
+  601.2h (:2459) pays the total cost in any order, with no partial or unpayable payments. An
+  illegal activation returns to the moment before it began.
+- 701.26b (:3503) / 107.6 (:515): `{Q}` means "Untap this permanent". Quoted verbatim under
+  `# Notes` in both `r602_2_activate_ability.rs` and `r701_26b_untap.rs`: because `r605_3a` pays
+  `{T}` directly too, both cost symbols stay direct rather than becoming a one-off event user.
+
+### Changed
+- `feat(rule-engine): activated abilities pay their costs (602.2b, 601.2g-h)` (this commit).
+  - New public `stack::UnpaidCost { mana, permanent }` marks any spell **or** ability whose cost
+    is due; `r601_2c_targets` inserts it for targeted and untargeted spells, and `r602_2` for an
+    activated ability at announcement (announce/targets still precede payment).
+  - `r601_2g`/`r601_2h` now query that one marker instead of `CastingStage`: on payment they clear
+    it (and `CastingStage`, so cast triggers still fire for spells only); if unpayable, an ability
+    is despawned, its `{Q}` permanent re-tapped and `CannotActivateAbility` written, while a spell
+    still returns to hand with `CannotPay`.
+  - `r119_4_r119_8_pay_life` clears the marker when life pays a phyrexian cost, and
+    `zones::move_object` strips it from the moved-from entity. Full-suite RED caught the missing
+    pair: Gut Shot left a stale marker on the old entity and was moved to hand twice.
+  - Red first: extending `a_tapped_hateflayer_puts_its_ability_on_the_stack_and_untaps` with an
+    empty-pool assert failed on `ManaPool { red: 1, colorless: 2 }`, and the new
+    `an_unpayable_activation_is_illegal_and_leaves_the_permanent_tapped` failed with `unwrap_err()`
+    on `Ok(())`. Green after the implementation. 50/50 `r601_2` and 3/3 `r119_4` tests pass.
+  - Gates: `just check-crate verdigris-rule-engine`, `just fmt`, `just lint`, full `just t`
+    (1574 passed, 23 skipped; slowest 9.114 s). Report:
+    `.local-run/orchestrator/2026-12-03-last-known-information/report-H5.md`.
+
+### Touched outside the home area
+- `crates/rule-engine/src/stack/__basic__/components.rs`, `src/stack/mod.rs`, `src/zones/move_object.rs`
+  and `__rules__/{r601_2c_targets,r119_4_r119_8_pay_life,r701_26b_untap}.rs` — owned by
+  `verdigris-rule-engine`, leash-granted by the orchestrator for this job. The two payment systems
+  and `r602_2` are rule files in the same area. No legality path, vocabulary, parser or UI edit.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. No `lele.toml`, `clippy.toml` or justfile
+  change; the "lele.toml relaxes rules" banner is unchanged (8 entries for rule-engine, 5 for
+  vocabulary).
+
+### Heads-up for other branches
+- New public type `stack::UnpaidCost { mana: cards::Cost, permanent: Option<PermanentActivation> }`:
+  it lives on the stack object between 601.2c/602.2a and 601.2h, and is removed on payment or by
+  `zones::move_object`. `CastingStage` remains spell-only (cast triggers read its removal).
+- A targeted ability is paid one frame after announcement, when the target answer is processed;
+  `r603_3d` still owns targeting for both triggered and activated instances.
+- `{T}` and `{Q}` costs still bypass `Attempt<Untap>`/`Attempt<Tap>`; a "whenever ... becomes
+  untapped" trigger does not fire for either. This is intentional consistency, recorded in both
+  rules' `# Notes`, not a one-off shortcut.
+- Phyrexian activation costs are still not paid in life: `r119_4` only handles spells with a
+  `CastingStage`. No ability fixture with a phyrexian cost exists yet.

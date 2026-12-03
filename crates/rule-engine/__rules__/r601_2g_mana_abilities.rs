@@ -1,20 +1,22 @@
 use crate::HAND;
 use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query};
 
+use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::stack;
 use crate::zones;
 
-type CastingSpell<'w, 's> = Query<
+type PayingObject<'w, 's> = Query<
     'w,
     's,
     (
         Entity,
-        &'static stack::CastingStage,
+        &'static stack::UnpaidCost,
         &'static cards::Controller,
-        &'static cards::Owner,
-        &'static cards::CardDefinition,
+        Option<&'static cards::Owner>,
+        Option<&'static cards::CardDefinition>,
+        Option<&'static stack::AbilityOnStack>,
         Has<cards::Token>,
     ),
 >;
@@ -26,7 +28,7 @@ pub fn r601_2g_mana_abilities(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
-    casting: CastingSpell<'_, '_>,
+    paying: PayingObject<'_, '_>,
     mut pools: Query<&mut cards::ManaPool>,
     zones: zones::ZoneLookup,
 ) {
@@ -37,29 +39,44 @@ pub fn r601_2g_mana_abilities(
         if !is_mana_activation && !is_pass {
             continue;
         }
-        for (spell, stage, controller, owner, definition, has_token) in casting.iter() {
-            if *stage != stack::CastingStage::AwaitingPayment || **controller != action.player {
+        for (object, unpaid, controller, owner, definition, ability, has_token) in paying.iter() {
+            if **controller != action.player {
                 continue;
             }
             if is_mana_activation {
                 let Ok(mut pool) = pools.get_mut(*action.player) else {
                     continue;
                 };
-                if pool.pay(definition.cost) {
-                    commands.entity(spell).remove::<stack::CastingStage>();
+                if pool.pay(unpaid.mana) {
+                    commands
+                        .entity(object)
+                        .remove::<stack::UnpaidCost>()
+                        .remove::<stack::CastingStage>();
                 }
-            } else if let Some(hand) = zones.find(HAND, Some(**owner)) {
-                let moved = zones::move_object(
-                    &mut commands,
-                    spell,
-                    definition.clone(),
-                    *owner,
-                    has_token.then_some(cards::Token),
-                    hand,
-                );
-                rejected.write(actions::Rejected::CannotPay { spell: moved });
+            } else if let Some(ability) = ability {
+                commands.entity(object).despawn();
+                if unpaid.permanent == Some(abilities::PermanentActivation::Untap) {
+                    commands.entity(ability.source).insert(cards::Tapped);
+                }
+                rejected.write(actions::Rejected::CannotActivateAbility {
+                    permanent: ability.source,
+                });
+            } else if let (Some(owner), Some(definition)) = (owner, definition) {
+                if let Some(hand) = zones.find(HAND, Some(**owner)) {
+                    let moved = zones::move_object(
+                        &mut commands,
+                        object,
+                        definition.clone(),
+                        *owner,
+                        has_token.then_some(cards::Token),
+                        hand,
+                    );
+                    rejected.write(actions::Rejected::CannotPay { spell: moved });
+                } else {
+                    rejected.write(actions::Rejected::CannotPay { spell: object });
+                }
             } else {
-                rejected.write(actions::Rejected::CannotPay { spell });
+                rejected.write(actions::Rejected::CannotPay { spell: object });
             }
         }
     }

@@ -65,13 +65,13 @@ type ActivatedPermanent<'w, 's> = Query<
 ///
 /// # Notes
 ///
-/// The activation cost's mana part is not paid here: 601.2g says "If the total cost includes a
-/// mana payment, the player then has a chance to activate mana abilities" and 601.2h says "The
-/// player pays the total cost. ... Partial payments are not allowed. Unpayable costs can't be
-/// paid." Both are spell-only today; generalizing them for 602.2b is the next job. The `{Q}`
-/// payment removes `Tapped` directly, mirroring how `r605_3a` pays `{T}` rather than announcing an
-/// `Untap` event, whose pipeline is registered only for the untap step. 702.10c's haste waiver for
-/// `{T}`/`{Q}` is not modelled: Hateflayer has no haste.
+/// The mana part of the activation cost is paid by 601.2g/h from the `UnpaidCost` marker placed on
+/// the stack object. The `{Q}` payment removes `Tapped` directly, mirroring how `r605_3a` pays
+/// `{T}` rather than announcing an `Untap` event, whose pipeline is registered only for the untap
+/// step. 701.26b says "To untap a permanent, rotate it back to the upright position from a sideways
+/// position. Only tapped permanents can be untapped." Both cost symbols therefore skip the event
+/// pipeline, so a "whenever ... becomes untapped" trigger does not fire for either today.
+/// 702.10c's haste waiver for `{T}`/`{Q}` is not modelled: Hateflayer has no haste.
 pub fn r602_2_activate_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -121,6 +121,10 @@ pub fn r602_2_activate_ability(
                 object: None,
                 intervening_if: None,
                 effect: (**effect).clone(),
+            },
+            stack::UnpaidCost {
+                mana: cost.mana,
+                permanent: cost.permanent,
             },
         ));
         if cost.permanent == Some(abilities::PermanentActivation::Untap) {
@@ -185,8 +189,33 @@ mod tests {
         assert_eq!(game.get::<stack::ChosenTarget>(ability).unwrap().0, *bears);
         assert_eq!(*game.get::<cards::Controller>(ability).unwrap(), p1.id);
         assert!(!game.is_tapped(hateflayer));
-        assert_eq!(game.mana_pool(p1), mana![2, R]);
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         assert_eq!(game.priority_player(), Some(p1.id));
+        Ok(())
+    }
+
+    #[test]
+    fn an_unpayable_activation_is_illegal_and_leaves_the_permanent_tapped() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield_tapped([HATEFLAYER]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [hateflayer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HATEFLAYER)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        let err = game
+            .play([p1.activate_ability(hateflayer.activated_ability()).targeting(bears)])
+            .unwrap_err();
+
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: hateflayer.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        assert!(game.is_tapped(hateflayer));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         Ok(())
     }
 }
