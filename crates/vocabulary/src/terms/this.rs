@@ -23,23 +23,6 @@ impl This {
         logic::Filter::source().provided(definition)
     }
     #[must_use]
-    pub const fn attacks_and_isnt_blocked(self) -> terms::TriggerEvent {
-        terms::TriggerEvent::AttacksAndIsntBlocked
-    }
-    #[must_use]
-    pub const fn blocks(self) -> terms::TriggerEvent { terms::TriggerEvent::Blocks }
-    #[must_use]
-    pub fn blocks_a_creature_with(
-        self,
-        keyword: impl Into<terms::KeywordId>,
-    ) -> terms::TriggerEvent {
-        terms::TriggerEvent::BlocksACreatureWith(logic::Filter::has_keyword(keyword.into()))
-    }
-    #[must_use]
-    pub const fn becomes_blocked(self) -> terms::TriggerEvent {
-        terms::TriggerEvent::BecomesBlocked
-    }
-    #[must_use]
     pub fn deals<D: Dealt>(self, dealt: D) -> D::Builder { dealt.build() }
     #[must_use]
     pub fn get(self, got: impl logic::Gets) -> logic::Effect { card_text::get(got).to(self) }

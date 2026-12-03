@@ -331,3 +331,16 @@
 
 ### Heads-up for other branches
 - `.enters()` / `.cast()` and `TriggeredEnters` are gone: `filter.provided(ENTERS)`, `YOU.cast(filter)`.
+
+## 2026-12-03 — more definitions (2/4): blocking follows the CR's state changes
+
+### Changed
+- `refactor!: blocking triggers read the CR's state changes` — new events `BecomeBlocking` (509.1g, written by `r509_1g` the first time a creature becomes a blocking creature), `BecomeBlocked` and `BecomeUnblocked` (509.1h, written by `r509_1h`: an attacker that wasn't blocked becomes blocked; once blockers are declared, every attacker with none becomes unblocked — the "blockers are declared" check moved here from `r509_3g`). Definitions `BLOCKS` (509.3a, `BecomeBlocking`), `BLOCKS_A_CREATURE` (509.3b, `DeclareBlocker`), `BECOMES_BLOCKED` (509.3c, `BecomeBlocked`), `ATTACKS_AND_ISNT_BLOCKED` (509.3g, `BecomeUnblocked`); role `BLOCKED_CREATURE` (`DeclareBlocker::ATTACKER`). `r509_1i…blocker_triggers`, `r509_3b…` and `r509_3g…` each call `push_provided`; the per-frame "fired" set is gone, "once per combat" comes from the event.
+  - Cards: Chub Toad is one ability, `THIS.provided(BLOCKS | BECOMES_BLOCKED)` (its Oracle text); Murk Dwellers `THIS.provided(ATTACKS_AND_ISNT_BLOCKED)`; Ezuri's Archers `THIS.provided(BLOCKS_A_CREATURE & with(flying()).of(BLOCKED_CREATURE))`; parser "~ blocks or becomes blocked" yields that one trigger.
+  - Removed: `THIS.{blocks, becomes_blocked, attacks_and_isnt_blocked, blocks_a_creature_with}`, `TriggerEvent::{Blocks, BecomesBlocked, AttacksAndIsntBlocked, BlocksACreatureWith}`.
+  - rule-engine prelude re-exports every vocabulary definition, `with`, and the roles `BLOCKED_CREATURE`, `THAT_CREATURE`, `DEFENDING_PLAYER`.
+  - Known gap, recorded in `r509_3b`'s Notes: a "blocks a creature" trigger's object is the blocker, so "that creature" (the blocked one) can't be written yet; no fixture needs it.
+  - No behaviour change (the existing once-per-combat and once-per-attacker tests pass unchanged); 1531 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared), `crates/parser/__methods__/ability_line/trigger_event.rs`, `crates/rule-engine/{__rules__/r509_1g…,r509_1h…,r509_1i…,r509_3b…,r509_3g…,r603_4…, __methods__/rules_plugin/register_messages_and_resources.rs, __methods__/characteristics/write_triggered_markers.rs, src/prelude/mod.rs, src/testing/__fixtures__/cards/ezuris_archers.rs}`.

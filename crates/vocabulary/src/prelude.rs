@@ -15,7 +15,7 @@ pub use crate::logic::{
     ValueRule, Would, You,
 };
 pub use crate::terms;
-pub use crate::terms::arg_ref::{DEFENDING_PLAYER, THAT_CREATURE};
+pub use crate::terms::arg_ref::{BLOCKED_CREATURE, DEFENDING_PLAYER, THAT_CREATURE};
 pub use crate::terms::{
     ALL, ActivatedAbility, ActivationCost, All, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,
     Attacking, AttemptedDrawFromEmptyLibrary, BeginningOf, Blocked, BlocksPerCreature,

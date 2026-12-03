@@ -1,7 +1,6 @@
-use bevy::prelude::{MessageReader, Query, ResMut};
+use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
 use crate::Did;
-use crate::abilities;
 use crate::cards;
 use crate::events;
 use crate::rules;
@@ -29,32 +28,18 @@ use crate::stack;
 /// block an attacking creature” and “put onto the battlefield blocking” are not implemented yet,
 /// nor is 509.3f’s “or at the point an effect causes it to block”. The “becomes blocked” halves of
 /// 509.3f are left to the rule that performs those triggers.
+///
+/// The trigger's object is the blocker (its subject), so a “blocks a creature” effect that says
+/// “that creature” (the blocked creature) can't be written yet: it needs the trigger to remember
+/// the event's `BLOCKED_CREATURE`. No fixture says it.
 pub fn r509_3b_r509_3f_blocks_a_creature(
     mut declared: MessageReader<Did<events::DeclareBlocker>>,
     mut queue: ResMut<stack::TriggerQueue>,
-    creatures: Query<&cards::CardDefinition>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    for declared in declared.read() {
-        let Ok(_) = creatures.get(declared.blocker) else {
-            continue;
-        };
-        let context = events::AbilityContext {
-            spell_or_ability: declared.blocker,
-        };
-        for ability in &answers.characteristics(declared.blocker).triggered_abilities {
-            let abilities::TriggerEvent::BlocksACreatureWith(filter) = &ability.event else {
-                continue;
-            };
-            if answers.eval(filter, &context, Some(declared.attacker)) {
-                queue.push_checked(
-                    declared.blocker,
-                    Some(declared.attacker),
-                    ability.clone(),
-                    &answers,
-                );
-            }
-        }
+    for declaration in declared.read() {
+        queue.push_provided(&**declaration, sources.iter(), &answers);
     }
 }
 

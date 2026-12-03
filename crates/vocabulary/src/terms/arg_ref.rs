@@ -21,6 +21,9 @@ pub const YOU: terms::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controll
 pub const THAT_CREATURE: terms::ArgRef =
     terms::ArgRef::TriggeringObjectOf(events::AbilityContext::SPELL_OR_ABILITY);
 
+/// The attacking creature a blocker blocks, in a “blocks a creature” trigger (509.3b).
+pub const BLOCKED_CREATURE: terms::ArgRef = terms::ArgRef::Arg(events::DeclareBlocker::ATTACKER);
+
 /// The defending player of the source of the spell or ability being written.
 ///
 /// # See also

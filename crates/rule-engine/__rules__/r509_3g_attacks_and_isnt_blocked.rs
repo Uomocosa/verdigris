@@ -1,15 +1,10 @@
-use std::collections::BTreeSet;
-
 use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
-use crate::Game;
-use crate::abilities;
-use crate::actions;
+use crate::Did;
 use crate::cards;
-use crate::players;
+use crate::events;
 use crate::rules;
 use crate::stack;
-use crate::turns;
 
 /// 509.3g An ability that reads “Whenever [a creature] attacks and isn’t blocked, . . .” triggers
 /// if no creatures are declared as blockers for that creature. It will trigger even if the creature
@@ -22,47 +17,13 @@ use crate::turns;
 /// 508.3f An ability that reads “Whenever [a creature] attacks and isn’t blocked, . . .” triggers
 /// during the declare blockers step, not the declare attackers step. See rule 509.3g.
 pub fn r509_3g_attacks_and_isnt_blocked(
-    mut actions: MessageReader<actions::PlayerAction>,
+    mut became_unblocked: MessageReader<Did<events::BecomeUnblocked>>,
     mut queue: ResMut<stack::TriggerQueue>,
-    attackers: Query<(Entity, &cards::CardDefinition), With<cards::Attacking>>,
-    blocked: Query<Entity, With<cards::Blocked>>,
-    defenders: Query<Entity, With<players::DefendingPlayer>>,
-    game: Game,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    let in_declare_blockers = game.turn().step() == Some(turns::Step::DeclareBlockers);
-    let mut blockers: BTreeSet<Entity> = BTreeSet::new();
-    let mut declaration_complete = false;
-    for action in actions.read() {
-        match &action.action {
-            actions::Action::DeclareBlockers(assignments) => {
-                declaration_complete = true;
-                blockers.extend(assignments.iter().map(|assignment| assignment.attacker));
-            }
-            actions::Action::PassPriority
-                if in_declare_blockers && defenders.get(*action.player).is_ok() =>
-            {
-                declaration_complete = true;
-                blockers.extend(blocked.iter());
-            }
-            _ => {}
-        }
-    }
-    if !declaration_complete {
-        return;
-    }
-    for (attacker, _) in &attackers {
-        if blockers.contains(&attacker) {
-            continue;
-        }
-        for ability in &answers.characteristics(attacker).triggered_abilities {
-            if matches!(
-                ability.event,
-                abilities::TriggerEvent::AttacksAndIsntBlocked
-            ) {
-                queue.push_checked(attacker, Some(attacker), ability.clone(), &answers);
-            }
-        }
+    for unblocked in became_unblocked.read() {
+        queue.push_provided(&**unblocked, sources.iter(), &answers);
     }
 }
 

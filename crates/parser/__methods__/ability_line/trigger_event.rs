@@ -1,4 +1,6 @@
 use vocabulary::ATTACKS;
+use vocabulary::BECOMES_BLOCKED;
+use vocabulary::BLOCKS;
 use vocabulary::PLAYER;
 use vocabulary::THIS;
 use vocabulary::card_text;
@@ -16,9 +18,10 @@ pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> 
             .map(|_| vec![THIS.deals(terms::COMBAT_DAMAGE).to(card_text::a(PLAYER))]),
         literal("~ dies").map(|_| vec![THIS.dies()]),
         literal("~ attacks").map(|_| vec![THIS.provided(ATTACKS)]),
-        literal("~ blocks or becomes blocked").map(|_| vec![THIS.blocks(), THIS.becomes_blocked()]),
-        literal("~ blocks").map(|_| vec![THIS.blocks()]),
-        literal("~ becomes blocked").map(|_| vec![THIS.becomes_blocked()]),
+        literal("~ blocks or becomes blocked")
+            .map(|_| vec![THIS.provided(BLOCKS | BECOMES_BLOCKED)]),
+        literal("~ blocks").map(|_| vec![THIS.provided(BLOCKS)]),
+        literal("~ becomes blocked").map(|_| vec![THIS.provided(BECOMES_BLOCKED)]),
     ))
     .parse_next(input)
 }
@@ -51,9 +54,12 @@ mod tests {
     }
 
     #[test]
-    fn blocks_or_becomes_blocked_yields_two_events_in_order() {
+    fn blocks_or_becomes_blocked_is_one_trigger() {
         let mut input = "~ blocks or becomes blocked";
         let parsed = trigger_event(&mut input).expect("chub toad trigger parses");
-        assert_eq!(parsed, [THIS.blocks(), THIS.becomes_blocked()]);
+        assert_eq!(
+            parsed,
+            [THIS.provided(vocabulary::BLOCKS | vocabulary::BECOMES_BLOCKED)]
+        );
     }
 }

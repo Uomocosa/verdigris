@@ -1,9 +1,6 @@
-use std::collections::BTreeSet;
-
-use bevy::prelude::{Entity, MessageReader, Query, ResMut};
+use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
 use crate::Did;
-use crate::abilities;
 use crate::cards;
 use crate::events;
 use crate::rules;
@@ -30,43 +27,17 @@ use crate::stack;
 /// or by a creature that’s put onto the battlefield as a blocker, but only if the attacking
 /// creature was an unblocked creature at that time. (See rule 509.1h.)
 pub fn r509_1i_r509_2a_r509_3a_r509_3c_blocker_triggers(
-    mut declared: MessageReader<Did<events::DeclareBlocker>>,
+    mut became_blocking: MessageReader<Did<events::BecomeBlocking>>,
+    mut became_blocked: MessageReader<Did<events::BecomeBlocked>>,
     mut queue: ResMut<stack::TriggerQueue>,
-    creatures: Query<(&cards::CardDefinition, &cards::Controller)>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    let mut fired: BTreeSet<Entity> = BTreeSet::new();
-    for declared in declared.read() {
-        if fired.insert(declared.blocker)
-            && let Ok((_, _)) = creatures.get(declared.blocker)
-        {
-            for ability in &answers.characteristics(declared.blocker).triggered_abilities {
-                if !matches!(ability.event, abilities::TriggerEvent::Blocks) {
-                    continue;
-                }
-                queue.push_checked(
-                    declared.blocker,
-                    Some(declared.blocker),
-                    ability.clone(),
-                    &answers,
-                );
-            }
-        }
-        if fired.insert(declared.attacker)
-            && let Ok((_, _)) = creatures.get(declared.attacker)
-        {
-            for ability in &answers.characteristics(declared.attacker).triggered_abilities {
-                if !matches!(ability.event, abilities::TriggerEvent::BecomesBlocked) {
-                    continue;
-                }
-                queue.push_checked(
-                    declared.attacker,
-                    Some(declared.attacker),
-                    ability.clone(),
-                    &answers,
-                );
-            }
-        }
+    for blocking in became_blocking.read() {
+        queue.push_provided(&**blocking, sources.iter(), &answers);
+    }
+    for blocked in became_blocked.read() {
+        queue.push_provided(&**blocked, sources.iter(), &answers);
     }
 }
 

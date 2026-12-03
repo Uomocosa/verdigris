@@ -19,11 +19,7 @@ pub fn write_triggered_markers(
                     }
                 }
                 abilities::TriggerEvent::Dies
-                | abilities::TriggerEvent::AttacksAndIsntBlocked
                 | abilities::TriggerEvent::Provided { .. }
-                | abilities::TriggerEvent::Blocks
-                | abilities::TriggerEvent::BecomesBlocked
-                | abilities::TriggerEvent::BlocksACreatureWith(_)
                 | abilities::TriggerEvent::GainLife(_)
                 | abilities::TriggerEvent::DealsDamage { .. } => {}
             }

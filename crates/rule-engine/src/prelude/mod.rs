@@ -31,6 +31,9 @@ pub use crate::statics::{
 };
 pub use crate::turns::{Phase, at_end_of_combat, beginning_of};
 pub use crate::{
-    ATTACKS, ATTACKS_ALONE, GRAVEYARD, MAIN_2, OPPONENT, PLAYER, PLUS_ONE_PLUS_ONE, THIS, UNTAP,
-    UPKEEP, YOU, card, cost, pt,
+    GRAVEYARD, MAIN_2, OPPONENT, PLAYER, PLUS_ONE_PLUS_ONE, THIS, UNTAP, UPKEEP, YOU, card, cost,
+    pt,
 };
+pub use vocabulary::card_text::with;
+pub use vocabulary::definitions::*;
+pub use vocabulary::terms::arg_ref::{BLOCKED_CREATURE, DEFENDING_PLAYER, THAT_CREATURE};

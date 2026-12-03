@@ -52,11 +52,7 @@ pub fn r603_4_intervening_if(
                     **step == turns::Step::Cleanup && state.turn.active == controller
                 }
                 abilities::TriggerEvent::Dies
-                | abilities::TriggerEvent::AttacksAndIsntBlocked
                 | abilities::TriggerEvent::Provided { .. }
-                | abilities::TriggerEvent::Blocks
-                | abilities::TriggerEvent::BecomesBlocked
-                | abilities::TriggerEvent::BlocksACreatureWith(_)
                 | abilities::TriggerEvent::GainLife(_)
                 | abilities::TriggerEvent::DealsDamage { .. } => false,
             };

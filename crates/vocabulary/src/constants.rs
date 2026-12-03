@@ -1,6 +1,10 @@
 use crate::ASSIGNS_AGAIN;
 use crate::ATTACKS;
 use crate::ATTACKS_ALONE;
+use crate::ATTACKS_AND_ISNT_BLOCKED;
+use crate::BECOMES_BLOCKED;
+use crate::BLOCKS;
+use crate::BLOCKS_A_CREATURE;
 use crate::CAST;
 use crate::ENTERS;
 use crate::FIRST_COMBAT_DAMAGE_STEP;
@@ -71,6 +75,10 @@ pub const DEFINITIONS: &[logic::Definition] = &[
     ASSIGNS_AGAIN,
     ATTACKS,
     ATTACKS_ALONE,
+    ATTACKS_AND_ISNT_BLOCKED,
+    BECOMES_BLOCKED,
+    BLOCKS,
+    BLOCKS_A_CREATURE,
     CAST,
     ENTERS,
     FIRST_COMBAT_DAMAGE_STEP,
