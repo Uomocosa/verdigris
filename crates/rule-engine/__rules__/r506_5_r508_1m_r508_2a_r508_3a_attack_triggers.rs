@@ -1,10 +1,7 @@
 use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
-use vocabulary::logic::event::Event;
 
 use crate::Did;
-use crate::abilities;
 use crate::cards;
-use crate::effects;
 use crate::events;
 use crate::rules;
 use crate::stack;
@@ -47,42 +44,8 @@ pub fn r506_5_r508_1m_r508_2a_r508_3a_attack_triggers(
     sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    let attacks: Vec<events::Attack> = declared.read().map(|attack| **attack).collect();
-    let mut attack_triggers: Vec<(
-        Entity,
-        effects::Filter,
-        vocabulary::logic::Definition,
-        abilities::TriggeredAbility,
-    )> = Vec::new();
-    for source in &sources {
-        for ability in answers.characteristics(source).triggered_abilities {
-            if let abilities::TriggerEvent::Provided {
-                subject,
-                definition,
-            } = &ability.event
-                && definition.events().iter().any(|(id, _)| *id == events::Attack::ID)
-            {
-                attack_triggers.push((
-                    source,
-                    subject.clone(),
-                    definition.clone(),
-                    ability.clone(),
-                ));
-            }
-        }
-    }
-    for attack in attacks {
-        let attacker = attack.attacker;
-        for (source, subject, definition, ability) in &attack_triggers {
-            let context = events::AbilityContext {
-                spell_or_ability: *source,
-            };
-            if answers.eval(subject, &context, Some(attacker))
-                && answers.eval(definition, &attack, Some(attacker))
-            {
-                queue.push_checked(*source, Some(attacker), ability.clone(), &answers);
-            }
-        }
+    for attack in declared.read() {
+        queue.push_provided(&**attack, sources.iter(), &answers);
     }
 }
 

@@ -1,6 +1,8 @@
 use crate::ASSIGNS_AGAIN;
 use crate::ATTACKS;
 use crate::ATTACKS_ALONE;
+use crate::CAST;
+use crate::ENTERS;
 use crate::FIRST_COMBAT_DAMAGE_STEP;
 use crate::LETHAL_DAMAGE;
 use crate::logic;
@@ -69,6 +71,8 @@ pub const DEFINITIONS: &[logic::Definition] = &[
     ASSIGNS_AGAIN,
     ATTACKS,
     ATTACKS_ALONE,
+    CAST,
+    ENTERS,
     FIRST_COMBAT_DAMAGE_STEP,
     LETHAL_DAMAGE,
 ];

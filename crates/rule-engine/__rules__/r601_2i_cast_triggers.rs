@@ -2,7 +2,6 @@ use bevy::prelude::{Entity, MessageWriter, Query, RemovedComponents, ResMut, Wit
 
 use crate::Did;
 use crate::STACK;
-use crate::abilities;
 use crate::cards;
 use crate::events;
 use crate::rules;
@@ -18,45 +17,23 @@ pub fn r601_2i_cast_triggers(
     mut queue: ResMut<stack::TriggerQueue>,
     mut finished: RemovedComponents<stack::CastingStage>,
     spells: Query<(&cards::Controller, &zones::InZone)>,
-    sources: Query<(Entity, &cards::CardDefinition), With<cards::OnBattlefield>>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
     zones: zones::ZoneLookup,
 ) {
-    let cast_spells: Vec<Entity> = finished
+    let casts: Vec<events::Cast> = finished
         .read()
-        .filter(|spell| {
-            spells.get(*spell).is_ok_and(|(_, in_zone)| zones.contains(STACK, **in_zone))
+        .filter_map(|spell| {
+            let (controller, in_zone) = spells.get(spell).ok()?;
+            zones.contains(STACK, **in_zone).then_some(events::Cast {
+                spell,
+                caster: **controller,
+            })
         })
         .collect();
-    for spell in &cast_spells {
-        let Ok((controller, _)) = spells.get(*spell) else {
-            continue;
-        };
-        did_casts.write(Did(events::Cast {
-            spell: *spell,
-            caster: **controller,
-        }));
-    }
-    if cast_spells.is_empty() {
-        return;
-    }
-    let mut cast_triggers = Vec::new();
-    for (source, _) in &sources {
-        for ability in &answers.characteristics(source).triggered_abilities {
-            if let abilities::TriggerEvent::CastSpell(filter) = &ability.event {
-                cast_triggers.push((source, filter.clone(), ability.clone()));
-            }
-        }
-    }
-    for spell in cast_spells {
-        for (source, filter, ability) in &cast_triggers {
-            let context = events::AbilityContext {
-                spell_or_ability: *source,
-            };
-            if answers.eval(filter, &context, Some(spell)) {
-                queue.push_checked(*source, Some(spell), ability.clone(), &answers);
-            }
-        }
+    did_casts.write_batch(casts.iter().copied().map(Did));
+    for cast in &casts {
+        queue.push_provided(cast, sources.iter(), &answers);
     }
 }
 

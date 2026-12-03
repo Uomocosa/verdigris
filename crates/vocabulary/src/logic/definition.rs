@@ -24,6 +24,12 @@ impl Definition {
     pub const fn event<E: logic::event::Event>() -> Self {
         Self(logic::Condition::EventIs(E::ID, E::HOLDER))
     }
+
+    /// The moment an event of type `E` happens, with `holder` (not `E::HOLDER`) as the subject.
+    #[must_use]
+    pub const fn event_by<E: logic::event::Event>(holder: terms::ArgId) -> Self {
+        Self(logic::Condition::EventIs(E::ID, terms::ArgRef::Arg(holder)))
+    }
 }
 
 #[atomic_delegates]

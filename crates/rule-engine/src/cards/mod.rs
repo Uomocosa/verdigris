@@ -15,7 +15,7 @@ pub use vocabulary::terms::{
 pub use vocabulary::terms::{CardId, CardName};
 pub use vocabulary::terms::{CardType, Color, InCombat, ManaSymbol, Supertype};
 pub use vocabulary::terms::{CurrentMarkers, CurrentMarkersItem};
-pub use vocabulary::terms::{EffectivePT, TriggeredAtStep, TriggeredEnters};
+pub use vocabulary::terms::{EffectivePT, TriggeredAtStep};
 pub use vocabulary::{
     ANGEL, AURA, CAT, FOREST, HUMAN, ISLAND, MONK, MOUNTAIN, PLAINS, SOLDIER, SPIRIT, SWAMP, WIZARD,
 };

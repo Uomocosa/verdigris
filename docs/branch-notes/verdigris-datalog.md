@@ -315,3 +315,19 @@
 
 ### Touched outside the home area
 - `crates/vocabulary/**` (shared).
+
+## 2026-12-03 — more definitions (1/4): ENTERS, CAST, one push_provided
+
+### Changed
+- `refactor(vocabulary)!: enters and cast are definitions` —
+  - Engine: `TriggerQueue::push_provided(event, sources, answers)` (body `__methods__/trigger_queue/push_provided.rs`): 603.2 — every `subject.provided(definition)` ability of the sources whose definition is about the event and holds for it, the subject being the definition's holder in that event; once per event (603.2c). `r506_5…attack_triggers`, `r603_2_r603_6a_triggered_abilities` and `r601_2i_cast_triggers` each just call it.
+  - Vocabulary: `Definition::event_by::<E>(holder)`; `ENTERS` (603.6a, `event::<EnterTheBattlefield>()`), `CAST` (601.2i, `event_by::<Cast>(Cast::SPELL)`: the spell becomes cast). Sugar `Players::cast(filter)` / `YOU.cast(filter)` == `(filter & controlled_by(players)).provided(CAST)` (test asserts it). Soul Warden: `another_creature().provided(ENTERS)`; Enchantress's Presence: `YOU.cast(enchantment_spell())`; prowess unchanged (`YOU.cast(..)`); parser "another creature enters" too.
+  - Removed: `Filter::enters()`, `Filter::cast()`, `TriggerEvent::{Enters, CastSpell}`, the derived `TriggeredEnters` marker (it only ever kept a permanent's first enters ability; `CurrentMarkers.enters`, its `write_triggered_markers` arm, the `move_object` removal and the layers identity-test line go too).
+  - No behaviour change; 1531 tests pass.
+- Combat-damage note: `r510_3a` reads "combat damage" as "the source is attacking". No card can reach a difference today (only creatures deal creature-sourced damage, only attackers reach players), so the fix becomes part of the COMBAT_DAMAGE step (DealDamage gets `cause`), not a red-first fix.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared), `crates/parser/__methods__/ability_line/*`, `crates/rule-engine/{__rules__/r506_5…,r601_2i…,r603_2…,r603_4…, __methods__/trigger_queue/*, __methods__/characteristics/*, src/stack/trigger_queue.rs, src/zones/move_object.rs, src/cards/mod.rs}`.
+
+### Heads-up for other branches
+- `.enters()` / `.cast()` and `TriggeredEnters` are gone: `filter.provided(ENTERS)`, `YOU.cast(filter)`.

@@ -15,7 +15,10 @@ pub fn ability_line(input: &mut &str) -> ModalResult<Vec<terms::TriggeredAbility
     .parse_next(input)?;
     let events = cut_err(grammar::ability_line::AbilityLine::trigger_event).parse_next(input)?;
     cut_err(literal(", ")).parse_next(input)?;
-    let this_subject = !events.iter().any(|event| matches!(event, terms::TriggerEvent::Enters(_)));
+    let this = vocabulary::logic::Filter::source();
+    let this_subject = !events.iter().any(
+        |event| matches!(event, terms::TriggerEvent::Provided { subject, .. } if *subject != this),
+    );
     let effect = if this_subject {
         cut_err(grammar::ability_line::AbilityLine::this_effect).parse_next(input)?
     } else {
@@ -55,7 +58,7 @@ mod tests {
         assert_eq!(
             parsed,
             [card_text::whenever(
-                card_text::another_creature().enters(),
+                card_text::another_creature().provided(vocabulary::ENTERS),
                 vocabulary::YOU.gain_life(1)
             )]
         );

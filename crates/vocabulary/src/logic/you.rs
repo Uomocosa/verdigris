@@ -23,10 +23,9 @@ impl You {
     pub const fn gains_life(self) -> terms::TriggerEvent {
         terms::TriggerEvent::GainLife(logic::Players::You)
     }
+    /// "Whenever you cast [a spell]": `(spell & controlled_by(YOU)).provided(CAST)` (601.2a, 601.2i).
     #[must_use]
-    pub fn cast(self, spell: logic::Filter) -> terms::TriggerEvent {
-        (spell & card_text::controlled_by(self)).cast()
-    }
+    pub fn cast(self, spell: logic::Filter) -> terms::TriggerEvent { logic::Players::from(self).cast(spell) }
     #[must_use]
     pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
 }
@@ -53,6 +52,7 @@ impl You {
 
 #[cfg(test)]
 mod tests {
+    use crate::CAST;
     use crate::logic;
     use crate::terms;
 
@@ -79,15 +79,14 @@ mod tests {
         assert_eq!(You.mill(5).kind, terms::EffectKind::Mill(5));
         assert_eq!(
             You.cast(card_text::spell() & !card_text::card_type(CREATURE)),
-            terms::TriggerEvent::CastSpell(
-                card_text::spell()
-                    & !card_text::card_type(terms::CardType::Creature)
-                    & card_text::controlled_by(logic::Players::You)
-            )
+            (card_text::spell()
+                & !card_text::card_type(terms::CardType::Creature)
+                & card_text::controlled_by(logic::Players::You))
+            .provided(CAST)
         );
         assert_eq!(
             You.gains_life(),
-            crate::terms::TriggerEvent::GainLife(logic::Players::You)
+            terms::TriggerEvent::GainLife(logic::Players::You)
         );
         assert_eq!(
             You.win_the_game(),

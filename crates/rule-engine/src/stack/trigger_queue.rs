@@ -1,3 +1,4 @@
+use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Entity, Resource};
 use derive_more::Deref;
 
@@ -48,6 +49,17 @@ impl TriggerQueue {
     }
 }
 
+#[atomic_delegates]
+impl TriggerQueue {
+    pub(crate) fn push_provided<E: vocabulary::logic::event::Event>(
+        &mut self,
+        event: &E,
+        sources: impl IntoIterator<Item = Entity>,
+        answers: &rules::Rules,
+    ) {
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
@@ -65,7 +77,7 @@ mod tests {
             source: Entity::PLACEHOLDER,
             object: None,
             ability: abilities::TriggeredAbility {
-                event: another_creature().enters(),
+                event: another_creature().provided(vocabulary::ENTERS),
                 intervening_if: None,
                 effect: YOU.gain_life(1),
             },

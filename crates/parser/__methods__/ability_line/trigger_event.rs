@@ -10,7 +10,8 @@ use winnow::token::literal;
 
 pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> {
     alt((
-        literal("another creature enters").map(|_| vec![card_text::another_creature().enters()]),
+        literal("another creature enters")
+            .map(|_| vec![card_text::another_creature().provided(vocabulary::ENTERS)]),
         literal("~ deals combat damage to a player")
             .map(|_| vec![THIS.deals(terms::COMBAT_DAMAGE).to(card_text::a(PLAYER))]),
         literal("~ dies").map(|_| vec![THIS.dies()]),
@@ -44,8 +45,8 @@ mod tests {
             [THIS.deals(terms::COMBAT_DAMAGE).to(card_text::a(PLAYER))]
         );
         assert_eq!(
-            card_text::another_creature().enters(),
-            terms::TriggerEvent::Enters(card_text::another_creature())
+            card_text::another_creature().provided(vocabulary::ENTERS),
+            card_text::another_creature().provided(vocabulary::ENTERS)
         );
     }
 

@@ -30,7 +30,6 @@ pub fn move_object(
         .remove::<cards::SummoningSick>()
         .remove::<cards::WorldSince>()
         .remove::<cards::HadFirstStrikeAsDamageBegan>()
-        .remove::<cards::TriggeredEnters>()
         .remove::<cards::TriggeredAtStep>()
         .remove::<damage::DealtByDeathtouch>()
         .remove::<stack::CastingStage>()

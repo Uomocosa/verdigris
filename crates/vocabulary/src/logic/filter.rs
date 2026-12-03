@@ -178,11 +178,6 @@ impl Filter {
     pub fn of(self, who: impl Into<terms::Subject>) -> logic::Condition {
         (*self).clone().of(who)
     }
-
-    #[must_use]
-    pub const fn enters(self) -> terms::TriggerEvent { terms::TriggerEvent::Enters(self) }
-    #[must_use]
-    pub const fn cast(self) -> terms::TriggerEvent { terms::TriggerEvent::CastSpell(self) }
 }
 
 impl Filter {
@@ -212,6 +207,8 @@ impl Filter {
 
 #[cfg(test)]
 mod tests {
+    use crate::ATTACKS;
+    use crate::CAST;
     use crate::card_text;
     use crate::events;
     use crate::logic;
@@ -234,15 +231,18 @@ mod tests {
         assert_eq!(logic::Filter::card(), logic::Filter::card());
         assert_ne!(logic::Filter::card(), logic::Filter::token());
         assert_eq!(
-            logic::Filter::permanent().provided(crate::ATTACKS),
+            logic::Filter::permanent().provided(ATTACKS),
             terms::TriggerEvent::Provided {
                 subject: logic::Filter::permanent(),
-                definition: crate::ATTACKS,
+                definition: ATTACKS,
             }
         );
         assert_eq!(
-            logic::Filter::spell().cast(),
-            terms::TriggerEvent::CastSpell(logic::Filter::spell())
+            logic::Filter::spell().provided(CAST),
+            terms::TriggerEvent::Provided {
+                subject: logic::Filter::spell(),
+                definition: CAST,
+            }
         );
         assert_eq!(
             logic::Filter::owned_by(logic::Players::You),

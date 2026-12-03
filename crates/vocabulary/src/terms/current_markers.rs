@@ -9,7 +9,6 @@ pub struct CurrentMarkers<'a> {
     pub on_battlefield: Has<terms::OnBattlefield>,
     pub effective: Option<&'a terms::EffectivePT>,
     pub colors: Option<&'a logic::EffectiveColors>,
-    pub enters: Option<&'a terms::TriggeredEnters>,
     pub at_step: Option<&'a terms::TriggeredAtStep>,
     pub creature: Has<terms::Creature>,
 }

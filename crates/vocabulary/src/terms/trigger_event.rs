@@ -5,8 +5,6 @@ use atomic_delegate_macros::atomic_delegates;
 /// The event that makes a triggered ability trigger.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TriggerEvent {
-    CastSpell(logic::Filter),
-    Enters(logic::Filter),
     BeginningOfStep(logic::Step, logic::Players),
     BeginningOfNextCleanup,
     AttacksAndIsntBlocked,

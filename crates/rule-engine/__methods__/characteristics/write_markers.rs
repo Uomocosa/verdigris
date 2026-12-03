@@ -145,7 +145,6 @@ mod tests {
                 world.get::<cards::EffectivePT>(bears).copied().map(|effective| *effective),
                 world.get::<cards::EffectiveColors>(bears).map(|marker| marker.to_vec()),
                 world.get::<cards::Creature>(bears).is_some(),
-                world.get::<cards::TriggeredEnters>(bears).is_some(),
                 world.get::<cards::TriggeredAtStep>(bears).is_some(),
             )
         };
@@ -163,7 +162,6 @@ mod tests {
             cards::EffectivePT,
             cards::EffectiveColors,
             cards::Creature,
-            cards::TriggeredEnters,
             cards::TriggeredAtStep,
         )>();
         assert_ne!(snapshot(&app), before);
