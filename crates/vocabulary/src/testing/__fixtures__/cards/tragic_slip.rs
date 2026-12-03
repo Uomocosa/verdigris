@@ -12,6 +12,8 @@ pub const TRAGIC_SLIP: testing::ReferenceCard = testing::ReferenceCard {
             duration: terms::Duration::UntilEndOfTurn,
             follow_ups: [None, None, None, None],
             affected: None,
+            may: None,
+            object: None,
         })
     },
 };

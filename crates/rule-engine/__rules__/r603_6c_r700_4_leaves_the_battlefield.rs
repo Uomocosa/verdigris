@@ -109,6 +109,51 @@ mod tests {
     }
 
     #[test]
+    fn goblin_arsonist_deals_damage_only_if_its_controller_chooses() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([GOBLIN_ARSONIST]),
+                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
+            ]);
+        let [arsonist] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOBLIN_ARSONIST)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p2.cast(murder).targeting(arsonist).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(arsonist).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority()])?;
+        assert_eq!(game.target_choice(), Some(pick(1).from([*p1, *p2])));
+        game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.life(p2), 20);
+        game.play([p1.accept()])?;
+        assert_eq!(game.life(p2), 19);
+        assert_eq!(game.stack().count(), 0);
+
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([GOBLIN_ARSONIST]),
+                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
+            ]);
+        let [arsonist] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOBLIN_ARSONIST)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p2.cast(murder).targeting(arsonist).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.play([p2.pass_priority()])?;
+        game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.life(p2), 20);
+        game.play([p1.decline()])?;
+        assert_eq!(game.life(p2), 20);
+        assert_eq!(game.stack().count(), 0);
+        assert!(game.priority_player().is_some());
+        Ok(())
+    }
+
+    #[test]
     fn test_last_stand_draws_when_it_dies_with_three_power() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::builder().turn(2, turns::Step::PrecombatMain).players([

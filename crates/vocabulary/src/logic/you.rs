@@ -31,6 +31,15 @@ impl You {
 
 #[atomic_delegates]
 impl You {
+    /// 603.5. Some triggered abilities’ effects are optional (they contain “may,” as in “At the
+    /// beginning of your upkeep, you may draw a card”). These abilities go on the stack when they
+    /// trigger, regardless of whether their controller intends to exercise the ability’s option or
+    /// not. The choice is made when the ability resolves. Likewise, triggered abilities that have
+    /// an effect “unless” something is true or a player chooses to do something will go on the
+    /// stack normally; the “unless” part of the ability is dealt with when the ability
+    /// resolves.
+    #[must_use]
+    pub fn may(self, effect: logic::Effect) -> logic::Effect {}
     #[must_use]
     pub fn win_the_game(self) -> terms::EventTemplate {}
 }
@@ -109,5 +118,8 @@ mod tests {
             kept.affected,
             Some(terms::Subject::One(terms::arg_ref::YOU))
         );
+        let optional = YOU.may(YOU.draw(1));
+        assert_eq!(optional.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
+        assert_eq!(optional.object, None);
     }
 }

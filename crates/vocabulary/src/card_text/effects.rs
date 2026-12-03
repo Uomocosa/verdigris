@@ -9,6 +9,8 @@ pub fn destroy(target: impl Into<logic::Target>) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: Some(target.into()),
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -20,6 +22,8 @@ pub fn exile(target: impl Into<logic::Target>) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: Some(target.into()),
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -31,6 +35,8 @@ pub fn counter(target: impl Into<logic::Target>) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: Some(target.into()),
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -42,6 +48,8 @@ pub const fn draw(count: u32) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -53,6 +61,8 @@ pub const fn mill(count: u32) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -64,6 +74,8 @@ pub const fn lose_life(amount: u32) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -75,6 +87,8 @@ pub fn get(got: impl logic::Gets) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -86,6 +100,8 @@ pub const fn gain_life(amount: u32) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -97,6 +113,8 @@ pub const fn discard(count: u32) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -108,6 +126,8 @@ pub const fn gain(keyword: logic::Keyword) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -119,6 +139,8 @@ pub fn become_color(color: terms::Color) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -130,6 +152,8 @@ pub const fn additional_phase(phase: logic::Phase) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -141,6 +165,8 @@ pub const fn win_the_game() -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -152,6 +178,8 @@ pub fn destroy_all(filter: impl Into<logic::Filter>) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -163,6 +191,8 @@ pub fn regenerate(target: impl Into<logic::Target>) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: Some(target.into()),
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -174,6 +204,8 @@ pub fn double_power(target: impl Into<logic::Target>) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: Some(target.into()),
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -185,6 +217,8 @@ pub const fn set_life_total(total: u32) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -196,6 +230,8 @@ pub const fn sacrifice(count: u32) -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -207,6 +243,8 @@ pub const fn takes_an_extra_turn() -> logic::Effect {
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }
 
@@ -226,5 +264,7 @@ pub const fn creates(count: u32, definition: logic::TokenDefinition) -> logic::E
         duration: terms::Duration::UntilEndOfTurn,
         target: None,
         affected: None,
+        may: None,
+        object: None,
     }
 }

@@ -27,6 +27,8 @@ mod tests {
             target: None,
             affected: None,
             duration: terms::Duration::UntilEndOfTurn,
+            may: None,
+            object: None,
         };
         let effect = to(untargeted, card_text::target(1, any_target()));
         assert_eq!(effect.kind, terms::EffectKind::Damage(3));

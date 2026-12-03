@@ -1,8 +1,11 @@
 use crate::events;
 use crate::{BATTLEFIELD, STACK};
-use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, ParamSet};
+use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
+use bevy::ecs::system::ScheduleSystem;
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, ParamSet, ResMut};
 
 use crate::Attempt;
+use crate::MAY;
 use crate::RESOLUTION_CAUSE;
 use crate::actions;
 use crate::cards;
@@ -25,6 +28,13 @@ type EffectMessageWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g, 'h> = (
     MessageWriter<'f, effects::LifeTotalSet>,
     MessageWriter<'g, Attempt<events::Regenerate>>,
     MessageWriter<'h, Attempt<events::AddTurn>>,
+);
+
+type DirectEffectWriters<'a, 'b, 'c, 'd> = (
+    MessageWriter<'a, Attempt<events::DealDamage>>,
+    MessageWriter<'b, Attempt<events::Destroy>>,
+    MessageWriter<'c, Attempt<events::Counter>>,
+    MessageWriter<'d, Attempt<events::Exile>>,
 );
 
 type PlayerEffectWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g, 'h> = (
@@ -60,13 +70,84 @@ type PlayerEffectWriters<'a, 'b, 'c, 'd, 'e, 'f, 'g, 'h> = (
 /// hidden zone, the effect uses the object’s last known information. See rule 113.7a. If an ability
 /// states that an object does something, it’s the object as it exists—or as it most recently
 /// existed—that does it, not the ability.
-pub fn r608_2_r608_2c_resolve(
+///
+/// 608.2d If an effect of a spell or ability offers any choices other than choices already made as
+/// part of casting the spell, activating the ability, or otherwise putting the spell or ability on
+/// the stack, the player announces these while applying the effect. The player can’t choose an
+/// option that’s illegal or impossible, with the exception that having a library with no cards in
+/// it doesn’t make drawing a card an impossible action (see rule 121.3). If an effect divides or
+/// distributes something, such as damage or counters, as a player chooses among any number of
+/// untargeted players and/or objects, the player chooses the amount and division such that each
+/// chosen player or object receives at least one of whatever is being divided. (Note that if an
+/// effect divides or distributes something, such as damage or counters, as a player chooses among
+/// some number of target objects and/or players, the amount and division were determined as the
+/// spell or ability was put onto the stack rather than at this time; see rule 601.2d.)
+pub fn r608_2_r608_2c_resolve() -> ScheduleConfigs<ScheduleSystem> {
+    (take_the_may_answer, ask_for_may, resolve_effects).chain()
+}
+
+fn ask_for_may(
     mut resolutions: MessageReader<stack::Resolution>,
-    mut damage_dealt: MessageWriter<Attempt<events::DealDamage>>,
-    mut destructions: MessageWriter<Attempt<events::Destroy>>,
-    mut countered: MessageWriter<Attempt<events::Counter>>,
-    mut exiles: MessageWriter<Attempt<events::Exile>>,
+    mut asks: MessageWriter<actions::Ask>,
+    may: ResMut<stack::ResolutionMayState>,
+    lookups: stack::ResolutionLookups<'_, '_>,
+    answers: rules::Rules,
+) {
+    let may = may.into_inner();
+    for resolution in resolutions.read() {
+        let spell = **resolution;
+        if may.pending == Some(spell) || may.decision.is_some() {
+            continue;
+        }
+        if !lookups.in_zone.get(spell).is_ok_and(|zone| answers.zones.contains(STACK, **zone)) {
+            continue;
+        }
+        let Some(effect) = effect_of(&lookups, spell) else {
+            continue;
+        };
+        let Ok(controller) = lookups.controllers.get(spell) else {
+            continue;
+        };
+        let Some(chooser) = may_chooser(&answers, spell, effect.may, **controller) else {
+            continue;
+        };
+        asks.write(actions::Ask(actions::Choice::Pick(
+            actions::PickChoice::from_may(chooser, spell, Some(spell)),
+        )));
+        may.pending = Some(spell);
+        may.chooser = Some(chooser);
+    }
+}
+
+fn take_the_may_answer(
+    mut answered: MessageReader<actions::Answered>,
+    mut resolutions: MessageWriter<stack::Resolution>,
+    mut may: ResMut<stack::ResolutionMayState>,
+) {
+    for answer in answered.read() {
+        let actions::Choice::Pick(choice) = &answer.choice else {
+            continue;
+        };
+        if choice.id != MAY || may.chooser != Some(choice.player) {
+            continue;
+        }
+        let actions::Action::Choose(picked) = &answer.answer else {
+            continue;
+        };
+        let Some(ability) = may.pending.take() else {
+            continue;
+        };
+        may.chooser = None;
+        may.decision = Some(!picked.is_empty());
+        resolutions.write(stack::Resolution(ability));
+    }
+}
+
+fn resolve_effects(
+    mut resolutions: MessageReader<stack::Resolution>,
+    mut direct: ParamSet<DirectEffectWriters<'_, '_, '_, '_>>,
     mut commands: Commands,
+    mut may: ResMut<stack::ResolutionMayState>,
     mut player_effects: ParamSet<PlayerEffectWriters<'_, '_, '_, '_, '_, '_, '_, '_>>,
     mut effect_messages: ParamSet<EffectMessageWriters<'_, '_, '_, '_, '_, '_, '_, '_>>,
     lookups: stack::ResolutionLookups<'_, '_>,
@@ -84,6 +165,9 @@ pub fn r608_2_r608_2c_resolve(
             continue;
         };
         let controller = **controller;
+        if may.pending == Some(spell) || may.decision.take() == Some(false) {
+            continue;
+        }
         let chosen_target = lookups.chosen_targets.get(spell).ok().map(|chosen| **chosen);
         let player_targets = player_targets_for(&lookups, chosen_target, &effect, controller);
         let target_zone = chosen_target.and_then(|target| lookups.in_zone.get(target).ok());
@@ -100,15 +184,15 @@ pub fn r608_2_r608_2c_resolve(
             let kind = resolve_conditional(&answers, spell, battlefield_target, kind);
             match kind {
                 effects::EffectKind::Damage(amount) => {
-                    request_damage(&mut damage_dealt, &lookups, spell, chosen_target, amount);
+                    request_damage(&mut direct.p0(), &lookups, spell, chosen_target, amount);
                 }
-                #[rustfmt::skip] effects::EffectKind::Destroy => request_destroy(&mut destructions, battlefield_target),
+                #[rustfmt::skip] effects::EffectKind::Destroy => request_destroy(&mut direct.p1(), battlefield_target),
                 #[rustfmt::skip]
                 effects::EffectKind::Regenerate => request_regenerate(&mut effect_messages.p6(), battlefield_target),
                 #[rustfmt::skip]
-                effects::EffectKind::Exile => request_exile(&mut exiles, &lookups, spell, chosen_target),
+                effects::EffectKind::Exile => request_exile(&mut direct.p3(), &lookups, spell, chosen_target),
                 effects::EffectKind::Counter => {
-                    request_counter(&mut countered, chosen_target, target_zone, &answers.zones);
+                    request_counter(&mut direct.p2(), chosen_target, target_zone, &answers.zones);
                 }
                 effects::EffectKind::CreateTokens { count, definition } => {
                     request_tokens(
@@ -164,10 +248,28 @@ pub fn r608_2_r608_2c_resolve(
                 #[rustfmt::skip] effects::EffectKind::WinTheGame => { player_effects.p4().write(Attempt(events::WinGame { player: controller })); }
                 #[rustfmt::skip] effects::EffectKind::AdditionalPhase(phase) => request_additional_phase(&mut player_effects.p5(), controller, phase),
                 #[rustfmt::skip] effects::EffectKind::ExtraTurn => request_extra_turns(&mut effect_messages.p7(), &player_targets, controller),
-                #[rustfmt::skip] effects::EffectKind::DestroyAll(filter) => request_destroy_all(&mut destructions, spell, &filter, &answers),
+                #[rustfmt::skip] effects::EffectKind::DestroyAll(filter) => request_destroy_all(&mut direct.p1(), spell, &filter, &answers),
                 #[rustfmt::skip] effects::EffectKind::DoublePower | effects::EffectKind::Conditional { .. } => {}
             }
         }
+    }
+}
+
+fn may_chooser(
+    answers: &rules::Rules,
+    spell: Entity,
+    subject: Option<rules::Subject>,
+    controller: players::PlayerId,
+) -> Option<players::PlayerId> {
+    let rules::Subject::One(reference) = subject? else {
+        return Some(controller);
+    };
+    let context = events::AbilityContext {
+        spell_or_ability: spell,
+    };
+    match answers.resolve(reference, &context) {
+        Some(rules::ArgValue::Player(player)) => Some(player),
+        _ => Some(controller),
     }
 }
 

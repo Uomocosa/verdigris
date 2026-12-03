@@ -20,6 +20,8 @@ impl DealsDamage {
             target: Some(target.into()),
             affected: None,
             duration: terms::Duration::UntilEndOfTurn,
+            may: None,
+            object: None,
         }
     }
 }

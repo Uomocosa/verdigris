@@ -75,6 +75,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.init_resource::<StateBasedActionsPerformed>();
     app.init_resource::<effects::Timestamp>();
     app.init_resource::<stack::TriggerQueue>();
+    app.init_resource::<stack::ResolutionMayState>();
 }
 
 #[cfg(test)]
@@ -83,6 +84,7 @@ mod tests {
 
     use crate::actions;
     use crate::legality;
+    use crate::stack;
     use crate::turns;
 
     use super::register_messages_and_resources;
@@ -97,5 +99,6 @@ mod tests {
         let mut singletons = app.world_mut().query::<&legality::Ruleset>();
         assert_eq!(singletons.iter(app.world()).count(), 1);
         assert!(app.world().get_resource::<legality::LegalityFailure>().is_some());
+        assert!(app.world().get_resource::<stack::ResolutionMayState>().is_some());
     }
 }

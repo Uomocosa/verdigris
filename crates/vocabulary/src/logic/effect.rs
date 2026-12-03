@@ -2,7 +2,8 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 
-/// One effect of an ability, with its target, subject and duration.
+/// One effect of an ability, with its target, subject and duration. `may` names who decides, as
+/// the effect is applied, whether it happens (603.5, 608.2d). `object` is the "that object" slot.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Effect {
     pub kind: terms::EffectKind,
@@ -10,6 +11,8 @@ pub struct Effect {
     pub target: Option<logic::Target>,
     pub affected: Option<terms::Subject>,
     pub duration: terms::Duration,
+    pub may: Option<terms::Subject>,
+    pub object: Option<terms::ArgRef>,
 }
 
 impl std::ops::BitAnd for Effect {
@@ -22,6 +25,8 @@ impl std::ops::BitAnd for Effect {
             target,
             affected,
             duration,
+            may,
+            object,
         } = self;
         match follow_ups {
             [None, second, third, fourth] => Self {
@@ -30,6 +35,8 @@ impl std::ops::BitAnd for Effect {
                 target,
                 affected,
                 duration,
+                may,
+                object,
             },
             [first, None, third, fourth] => Self {
                 kind,
@@ -37,6 +44,8 @@ impl std::ops::BitAnd for Effect {
                 target,
                 affected,
                 duration,
+                may,
+                object,
             },
             [first, second, None, fourth] => Self {
                 kind,
@@ -44,6 +53,8 @@ impl std::ops::BitAnd for Effect {
                 target,
                 affected,
                 duration,
+                may,
+                object,
             },
             [first, second, third, None] => Self {
                 kind,
@@ -51,6 +62,8 @@ impl std::ops::BitAnd for Effect {
                 target,
                 affected,
                 duration,
+                may,
+                object,
             },
             _ => {
                 Self::assert_chain_has_room(&follow_ups);
@@ -60,6 +73,8 @@ impl std::ops::BitAnd for Effect {
                     target,
                     affected,
                     duration,
+                    may,
+                    object,
                 }
             }
         }

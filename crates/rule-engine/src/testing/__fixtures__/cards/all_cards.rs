@@ -34,6 +34,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::GIANT_GROWTH,
     testing::GIANT_SPIDER,
     testing::GLADECOVER_SCOUT,
+    testing::GOBLIN_ARSONIST,
     testing::GRIZZLY_BEARS,
     testing::GUT_SHOT,
     testing::HIGH_GROUND,
