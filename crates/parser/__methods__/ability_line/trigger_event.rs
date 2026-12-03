@@ -1,7 +1,7 @@
 use vocabulary::ATTACKS;
 use vocabulary::BECOMES_BLOCKED;
 use vocabulary::BLOCKS;
-use vocabulary::PLAYER;
+use vocabulary::DEALS_COMBAT_DAMAGE;
 use vocabulary::THIS;
 use vocabulary::card_text;
 use vocabulary::terms;
@@ -14,8 +14,11 @@ pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> 
     alt((
         literal("another creature enters")
             .map(|_| vec![card_text::another_creature().provided(vocabulary::ENTERS)]),
-        literal("~ deals combat damage to a player")
-            .map(|_| vec![THIS.deals(terms::COMBAT_DAMAGE).to(card_text::a(PLAYER))]),
+        literal("~ deals combat damage to a player").map(|_| {
+            vec![
+                THIS.provided(DEALS_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())),
+            ]
+        }),
         literal("~ dies").map(|_| vec![THIS.dies()]),
         literal("~ attacks").map(|_| vec![THIS.provided(ATTACKS)]),
         literal("~ blocks or becomes blocked")
@@ -28,7 +31,6 @@ pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> 
 
 #[cfg(test)]
 mod tests {
-    use vocabulary::PLAYER;
     use vocabulary::card_text;
     use vocabulary::terms;
 
@@ -45,7 +47,9 @@ mod tests {
         let parsed = trigger_event(&mut input).expect("combat damage parses");
         assert_eq!(
             parsed,
-            [THIS.deals(terms::COMBAT_DAMAGE).to(card_text::a(PLAYER))]
+            [THIS.provided(
+                vocabulary::DEALS_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())
+            )]
         );
         assert_eq!(
             card_text::another_creature().provided(vocabulary::ENTERS),

@@ -22,6 +22,7 @@ pub trait Event: EventArgs + Clone + Send + Sync + 'static {
 
 #[cfg(test)]
 mod tests {
+    use crate::RESOLUTION_CAUSE;
     use crate::events;
     use crate::logic;
     use crate::logic::event::Event;
@@ -58,6 +59,7 @@ mod tests {
             source,
             recipient,
             amount: 1,
+            cause: RESOLUTION_CAUSE,
         };
         assert_eq!(event.affected(), vec![recipient]);
     }

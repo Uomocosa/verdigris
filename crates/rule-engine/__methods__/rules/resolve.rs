@@ -93,6 +93,7 @@ pub fn resolve<E: EventArgs>(
 
 #[cfg(test)]
 mod tests {
+    use crate::RESOLUTION_CAUSE;
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
@@ -110,6 +111,7 @@ mod tests {
             source: *bears,
             recipient: *p1.id,
             amount: 2,
+            cause: RESOLUTION_CAUSE,
         };
         game.app
             .world_mut()

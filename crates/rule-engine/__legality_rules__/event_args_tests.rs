@@ -1,5 +1,6 @@
 #[cfg(test)]
 mod tests {
+    use crate::RESOLUTION_CAUSE;
     use crate::events::AbilityContext;
     use crate::events::AddPhase;
     use crate::events::AddTurn;
@@ -243,6 +244,7 @@ mod tests {
             source,
             recipient,
             amount: 3,
+            cause: RESOLUTION_CAUSE,
         };
         assert_eq!(
             event.arg(DealDamage::RECIPIENT),
@@ -264,6 +266,7 @@ mod tests {
                 DealDamage::SOURCE,
                 DealDamage::RECIPIENT,
                 DealDamage::AMOUNT,
+                DealDamage::CAUSE,
             ]
         );
     }

@@ -337,6 +337,7 @@ impl Rules<'_, '_> {
 
 #[cfg(test)]
 mod tests {
+    use crate::RESOLUTION_CAUSE;
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
@@ -359,11 +360,13 @@ mod tests {
             source: *bears,
             recipient: *p2.id,
             amount: 3,
+            cause: RESOLUTION_CAUSE,
         };
         let library_damage = events::DealDamage {
             source: *library_bears,
             recipient: *p2.id,
             amount: 3,
+            cause: RESOLUTION_CAUSE,
         };
         game.app
             .world_mut()

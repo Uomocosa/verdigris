@@ -33,6 +33,7 @@ pub fn illegal_reasons<E: Event>(answers: &rules::Rules, event: &E) -> Vec<rules
 
 #[cfg(test)]
 mod tests {
+    use crate::RESOLUTION_CAUSE;
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
@@ -539,6 +540,7 @@ mod tests {
                             source: *exposed,
                             recipient: *protected,
                             amount: 3,
+                            cause: RESOLUTION_CAUSE,
                         }
                     ),
                     vec![rules::Why::Restriction(
@@ -552,6 +554,7 @@ mod tests {
                             source: *exposed,
                             recipient: *exposed,
                             amount: 3,
+                            cause: RESOLUTION_CAUSE,
                         }
                     ),
                     Vec::new()
@@ -563,6 +566,7 @@ mod tests {
                             source: *protected,
                             recipient: *exposed,
                             amount: 3,
+                            cause: RESOLUTION_CAUSE,
                         }
                     ),
                     Vec::new()
@@ -584,6 +588,7 @@ mod tests {
                     source: *bears,
                     recipient: *p1,
                     amount: 0,
+                    cause: RESOLUTION_CAUSE,
                 };
                 let one = events::DealDamage { amount: 1, ..zero };
                 assert_eq!(

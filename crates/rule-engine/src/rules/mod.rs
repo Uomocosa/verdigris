@@ -67,8 +67,6 @@ pub use vocabulary::terms::Count;
 
 pub use vocabulary::terms::rule_damage::Damage;
 
-pub use vocabulary::terms::{COMBAT_DAMAGE, DAMAGE, DamageFilter};
-
 pub use vocabulary::terms::Characteristic;
 
 pub use vocabulary::terms::CharacteristicOf;

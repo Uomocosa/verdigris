@@ -1,4 +1,5 @@
 use std::collections::BTreeMap;
+use vocabulary::logic::event::Event;
 
 use crate::events;
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs, SystemCondition};
@@ -103,6 +104,7 @@ fn announce_combat_damage(
                 source: attacker,
                 recipient: defending,
                 amount,
+                cause: events::AssignCombatDamage::ID,
             }));
         } else {
             for write in cards::CardDefinition::assigned_blocked_damage(
@@ -171,6 +173,7 @@ const fn announce_damage(assigned: damage::AssignedDamage) -> Attempt<events::De
         source: assigned.source,
         recipient: assigned.target,
         amount: assigned.amount,
+        cause: events::AssignCombatDamage::ID,
     })
 }
 

@@ -9,7 +9,6 @@ pub mod component_ref;
 pub mod condition;
 pub mod continuous;
 pub mod counter_id;
-pub mod deals_damage;
 pub mod definition;
 pub mod effect;
 pub mod event_rule;

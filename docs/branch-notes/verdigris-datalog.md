@@ -344,3 +344,20 @@
 
 ### Touched outside the home area
 - `crates/vocabulary/**` (shared), `crates/parser/__methods__/ability_line/trigger_event.rs`, `crates/rule-engine/{__rules__/r509_1g…,r509_1h…,r509_1i…,r509_3b…,r509_3g…,r603_4…, __methods__/rules_plugin/register_messages_and_resources.rs, __methods__/characteristics/write_triggered_markers.rs, src/prelude/mod.rs, src/testing/__fixtures__/cards/ezuris_archers.rs}`.
+
+## 2026-12-03 — more definitions (3/4): GAINS_LIFE, DEALS_COMBAT_DAMAGE
+
+### Changed
+- `refactor!: life gain and combat damage triggers are definitions` —
+  - `DealDamage` gets the `cause` argument CHANGEABLE_RULES §6.4 asks for: `AssignCombatDamage::ID` from 510.1/510.2 combat damage, `RESOLUTION_CAUSE` from a resolving spell.
+  - `DEALS_COMBAT_DAMAGE` (glossary "Combat Damage": `event::<DealDamage>() & CausedBy(AssignCombatDamage::ID)`). This replaces `r510_3a`'s "the source is attacking" reading of combat damage, which the glossary contradicts (blockers deal combat damage too; an attacking creature's noncombat damage is not combat damage); no fixture could tell the two apart, so there was no red test. Scroll Thief: `THIS.provided(DEALS_COMBAT_DAMAGE & player().of(recipient()))`; parser too.
+  - `GAINS_LIFE` (119.9, `event::<GainLife>()`); new `YOU.provided(definition)` (a player subject: `Filter::from(YOU).provided(..)`). Ajani's Pridemate: `YOU.provided(GAINS_LIFE)`.
+  - `r119_9` and `r510_3a` each call `push_provided`.
+  - Removed: `TriggerEvent::{GainLife, DealsDamage}`, `YOU.gains_life()`, the trigger-side `THIS.deals(COMBAT_DAMAGE / DAMAGE).to(..)` (`DamageFilter`, `terms::DealsDamage(bool)`, `__methods__/deals_damage/`). The effect side `THIS.deals(damage(3)).to(target(..))` stays.
+  - Tests: `deal_damage_args_are_bound` lists the new `CAUSE` argument; `damage_before_graveyard_orders_history_and_keeps_last_known_power` expects one more history row (one per argument). 1530 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared), `crates/parser/__methods__/ability_line/trigger_event.rs`, `crates/rule-engine/{__rules__/r119_9…,r510_1…combat_damage.rs,r510_3a…,r603_4…,r608_2…resolve.rs, __methods__/**, src/abilities/mod.rs, src/rules/*, src/prelude/mod.rs, __legality_rules__/event_args_tests.rs}`.
+
+### Heads-up for other branches
+- `DealDamage { .., cause }` is required. `YOU.gains_life()` and `THIS.deals(COMBAT_DAMAGE)` are gone: `YOU.provided(GAINS_LIFE)`, `THIS.provided(DEALS_COMBAT_DAMAGE & ..)`.

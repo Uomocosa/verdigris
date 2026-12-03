@@ -21,9 +21,9 @@ pub use crate::keywords::{
     indestructible, infect, lifelink, reach, shadow, shroud, trample, vigilance, wither,
 };
 pub use crate::rules::{
-    Amount, COMBAT_DAMAGE, Change, Condition, EventTemplate, Hooked, RestrictionId, RuleChange,
-    Target, Then, Value, a, active_player, always, an, count, damage, each, has_keyword, life, may,
-    never, power, step_is,
+    Amount, Change, Condition, EventTemplate, Hooked, RestrictionId, RuleChange, Target, Then,
+    Value, a, active_player, always, an, count, damage, each, has_keyword, life, may, never, power,
+    step_is,
 };
 pub use crate::statics::{
     all, each_opponent, enchanted, enters_with, if_a, if_a_player, if_an_opponent, if_you, this,

@@ -390,6 +390,7 @@ fn request_damage(
         source: spell,
         recipient: target,
         amount,
+        cause: RESOLUTION_CAUSE,
     }));
 }
 

@@ -17,6 +17,8 @@ pub struct DealDamage {
     pub recipient: Entity,
     #[arg]
     pub amount: u32,
+    #[arg]
+    pub cause: terms::EventId,
 }
 
 impl Event for DealDamage {

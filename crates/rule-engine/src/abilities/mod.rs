@@ -3,7 +3,7 @@ pub use vocabulary::card_text::{
 };
 pub use vocabulary::logic::Ability;
 pub use vocabulary::terms::{
-    ActivatedAbility, ActivationCost, Continuous, DealsDamage, Replacement, StaticAbility, Trigger,
+    ActivatedAbility, ActivationCost, Continuous, Replacement, StaticAbility, Trigger,
     TriggerEvent, TriggeredAbility,
 };
 

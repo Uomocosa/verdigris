@@ -19,10 +19,9 @@ impl You {
     pub fn lose_life(self, life: u32) -> logic::Effect { self.do_(card_text::lose_life(life)) }
     #[must_use]
     pub fn mill(self, count: u32) -> logic::Effect { self.do_(card_text::mill(count)) }
+    /// "Whenever you [definition]": `YOU.provided(GAINS_LIFE)`.
     #[must_use]
-    pub const fn gains_life(self) -> terms::TriggerEvent {
-        terms::TriggerEvent::GainLife(logic::Players::You)
-    }
+    pub fn provided(self, definition: impl Into<logic::Definition>) -> terms::TriggerEvent { logic::Filter::from(self).provided(definition) }
     /// "Whenever you cast [a spell]": `(spell & controlled_by(YOU)).provided(CAST)` (601.2a, 601.2i).
     #[must_use]
     pub fn cast(self, spell: logic::Filter) -> terms::TriggerEvent { logic::Players::from(self).cast(spell) }
@@ -53,6 +52,7 @@ impl You {
 #[cfg(test)]
 mod tests {
     use crate::CAST;
+    use crate::GAINS_LIFE;
     use crate::logic;
     use crate::terms;
 
@@ -85,8 +85,8 @@ mod tests {
             .provided(CAST)
         );
         assert_eq!(
-            You.gains_life(),
-            terms::TriggerEvent::GainLife(logic::Players::You)
+            You.provided(GAINS_LIFE),
+            logic::Filter::from(logic::Players::You).provided(GAINS_LIFE)
         );
         assert_eq!(
             You.win_the_game(),

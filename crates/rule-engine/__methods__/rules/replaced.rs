@@ -18,6 +18,7 @@ pub fn replaced<E: Event>(
 
 #[cfg(test)]
 mod tests {
+    use crate::RESOLUTION_CAUSE;
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
@@ -44,12 +45,14 @@ mod tests {
                     source: *stinger,
                     recipient: *bears,
                     amount: 1,
+                    cause: RESOLUTION_CAUSE,
                 };
                 assert!(replaced(&answers, LOSES_LIFE, &infecting,).is_some());
                 let plain = events::DealDamage {
                     source: *bears,
                     recipient: *stinger,
                     amount: 2,
+                    cause: RESOLUTION_CAUSE,
                 };
                 assert_eq!(replaced(&answers, LOSES_LIFE, &plain,), None);
             })

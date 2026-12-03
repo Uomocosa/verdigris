@@ -19,6 +19,7 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
 
 #[cfg(test)]
 mod tests {
+    use crate::RESOLUTION_CAUSE;
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
@@ -41,6 +42,7 @@ mod tests {
             source: *bears,
             recipient: *p2.id,
             amount: 3,
+            cause: RESOLUTION_CAUSE,
         };
         game.app
             .world_mut()

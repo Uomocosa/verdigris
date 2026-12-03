@@ -13,11 +13,6 @@ pub enum TriggerEvent {
         subject: logic::Filter,
         definition: logic::Definition,
     },
-    GainLife(logic::Players),
-    DealsDamage {
-        combat: bool,
-        to: logic::Players,
-    },
     Dies,
 }
 
