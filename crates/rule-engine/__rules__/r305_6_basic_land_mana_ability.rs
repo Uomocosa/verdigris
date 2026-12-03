@@ -1,5 +1,6 @@
 use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, Res, With};
 
+use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::turns;
@@ -62,7 +63,15 @@ pub fn r305_6_basic_land_mana_ability(
             rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
             continue;
         };
-        if definition.activated_abilities().any(|ability| ability.produces == produces) {
+        if definition.activated_abilities().any(|ability| {
+            matches!(
+                ability,
+                abilities::ActivatedAbility::Mana {
+                    produces: ability_produces,
+                    ..
+                } if *ability_produces == produces
+            )
+        }) {
             continue;
         }
         let cards::ManaType::Color(color) = produces else {

@@ -8,6 +8,7 @@ pub mod characteristic;
 pub mod component_ref;
 pub mod condition;
 pub mod continuous;
+pub mod cost;
 pub mod counter_amount;
 pub mod counter_id;
 pub mod definition;

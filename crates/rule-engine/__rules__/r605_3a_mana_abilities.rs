@@ -50,12 +50,16 @@ pub fn r605_3a_mana_abilities(
         else {
             continue;
         };
-        let Some(ability) =
-            definition.activated_abilities().find(|ability| ability.produces == produces)
-        else {
+        let Some(cost) = definition.activated_abilities().find_map(|ability| match ability {
+            abilities::ActivatedAbility::Mana {
+                cost,
+                produces: ability_produces,
+            } if *ability_produces == produces => Some(cost),
+            _ => None,
+        }) else {
             continue;
         };
-        if ability.cost != abilities::ActivationCost::Tap {
+        if cost.permanent != Some(abilities::PermanentActivation::Tap) {
             continue;
         }
         if state.priority.holder != Some(action.player)

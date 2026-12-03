@@ -25,9 +25,9 @@ pub use crate::terms::{
     EffectivePT, EnchantFilter, Enchanting, EventId, GameIsADraw, HadFirstStrikeAsDamageBegan,
     Happened, If, InCombat, InZone, KeywordId, LandPlays, Layered, LeftTheGame, LeftZone, Legality,
     Life, Lost, LostOrGameIsADraw, ManaSymbol, MaximumHandSize, Modification, OnBattlefield, Owner,
-    Player, PlayerId, PlayerQuantity, PlayerQuantityOf, PowerToughness, ReplacedAttempt,
-    Replacement, ReplacementInstance, Restriction, ResultId, RuleChange, RuleId, SharedZone,
-    Statement, StaticAbility, Status, StatusItem, StillInTheGame, Subject, SubtypeId,
+    PermanentActivation, Player, PlayerId, PlayerQuantity, PlayerQuantityOf, PowerToughness,
+    ReplacedAttempt, Replacement, ReplacementInstance, Restriction, ResultId, RuleChange, RuleId,
+    SharedZone, Statement, StaticAbility, Status, StatusItem, StillInTheGame, Subject, SubtypeId,
     SummoningSick, Supertype, Tapped, Then, This, Token, Trigger, TriggerEvent, TriggeredAbility,
     TriggeredAtStep, Turn, Value, Why, Window, Won, WorldSince, Zone, ZoneContents, ZoneRef,
 };

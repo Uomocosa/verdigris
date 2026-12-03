@@ -27,9 +27,28 @@ pub fn when(trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> terms:
 }
 
 #[must_use]
-pub const fn tap_add(produces: logic::ManaType) -> terms::ActivatedAbility {
-    terms::ActivatedAbility {
-        cost: terms::ActivationCost::Tap,
+pub const fn untap() -> terms::PermanentActivation {
+    terms::PermanentActivation::Untap
+}
+
+#[must_use]
+pub fn activated(
+    cost: impl Into<terms::ActivationCost>,
+    effect: logic::Effect,
+) -> terms::ActivatedAbility {
+    terms::ActivatedAbility::Effect {
+        cost: cost.into(),
+        effect: Box::new(effect),
+    }
+}
+
+#[must_use]
+pub fn tap_add(produces: logic::ManaType) -> terms::ActivatedAbility {
+    terms::ActivatedAbility::Mana {
+        cost: terms::ActivationCost {
+            mana: logic::Cost::default(),
+            permanent: Some(terms::PermanentActivation::Tap),
+        },
         produces,
     }
 }

@@ -13,7 +13,8 @@ pub mod statics;
 pub mod turns;
 
 pub use abilities::{
-    at, begin_the_game_with_it_on_the_battlefield, opening_hand_action, tap_add, when, whenever,
+    activated, at, begin_the_game_with_it_on_the_battlefield, opening_hand_action, tap_add, untap,
+    when, whenever,
 };
 pub use conditions::{
     a, active_player, always, an, cards_in_hand, cards_in_library, cast_by, count, counters,

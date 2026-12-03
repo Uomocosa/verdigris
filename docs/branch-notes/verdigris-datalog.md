@@ -831,3 +831,32 @@ The card's own Oracle text is the spec for the fixture: Perilous Myr, artifact c
 - `Damage(pub u32)` and `DealsDamage(pub u32)` are now `Amount` newtypes; any caller constructing them directly must wrap in `Amount::Fixed(n)`. Callers of `card_text::damage(n)` or `THIS.deals(damage(n))` are unchanged.
 - `Amount` has a third variant: an exhaustive `match` on it needs a `Characteristic` arm (production code should delegate to `Rules::characteristic_amount`, not read characteristics directly).
 - No card fixture and no parser change: the Hateflayer fixture (shape B), activation action, 602.2 rule and parser grammar remain jobs H3–H7. This job only makes "damage equal to its power" expressible and read with LKI.
+
+## 2026-12-03 — Job H3: activation costs, effect activated abilities, Hateflayer (shape B)
+
+### CR quoted (`docs/MagicCompRules-20250919.txt`)
+- 602.1 (:2499) / 602.1a (:2501): an activated ability has a cost and an effect, written "[Cost]: [Effect.]"; the cost is everything before the colon and is paid by the activator.
+- 107.6 (:515) and 701.26a/b (:3501/:3503): "{Q}" means "Untap this permanent"; an untapped permanent cannot be untapped again, and a creature needs continuous control since its most recent turn began. 605.1a (:2668) / 605.5a (:2690): a targeted ability is not a mana ability, so Hateflayer's ability uses the stack.
+- Verbatim CR quotes live in `crates/vocabulary/src/terms/{activated_ability,activation_cost,permanent_activation}.rs`, under `# See also`: `LELECORE015` forbids doc comments in `src/card_text/` and `VRDG003` checks quoted rule text against the file name.
+
+### Agreed with the user
+- Shape B: `activated(cost![2, R] & untap(), effect)`; `untap()` returns `terms::PermanentActivation::Untap`; `impl BitAnd<PermanentActivation> for logic::Cost` returns `terms::ActivationCost` (no `ActivationPart` type). `From<logic::Cost> for ActivationCost` keeps `activated(cost![1], ..)`. Other names follow plan-H §7; the `AbilityOnStack` rename was already in `83b1612e`.
+
+### Changed
+- `feat(vocabulary): activated abilities with costs ({Q}) and Hateflayer` (this commit).
+  - `terms::ActivationCost` becomes `{ mana: logic::Cost, permanent: Option<PermanentActivation> }`; `terms::ActivatedAbility` becomes `enum { Mana { cost, produces }, Effect { cost, effect } }`. `Effect.effect` is `Box<logic::Effect>`: clippy `-D warnings` rejects the 572-byte variant (`large_enum_variant`) and `#[allow]` needs user approval.
+  - `card_text::untap`, `card_text::activated`, `tap_add` rebuilt as `Mana` with `Tap` (no longer `const fn`, since `Cost::default()`/`From` are not const), `logic::Cost: BitAnd<PermanentActivation>` with its body in `__methods__/cost/bit_and_bitand_permanent_activation.rs`, subtype `ELEMENTAL`, and bare prelude names for fixtures.
+  - Hateflayer fixtures in both crates, printed order (5/5 Elemental, wither, `{2}{R}, {Q}` damage equal to power to any target), re-exported and in `REFERENCE_CARDS`/`ALL_CARDS`. No all-cards test broke, so it was not kept out.
+  - Mechanical consumer fixes: `has_mana_ability`, `activated_abilities` (`.copied()` → `.cloned()`), `r605_3a`, `r305_6` now match the `Mana` variant; parser untouched (`tap_add` call sites still compile).
+  - Red first: a `card_text/abilities.rs::test_usage` asserting the new builder failed with "no `activated`", "no `PermanentActivation`", "cannot find function `untap`", "expected struct, found enum" and "ambiguous associated type"; green after the implementation. `LELE045` bans tests under `src/card_text/`, so the permanent assertion moved to `__methods__/card_definition/activated_abilities.rs::test_usage`; no config change.
+  - Gates: `just check-crate vocabulary`, `just check-crate verdigris-rule-engine`, `just check-crate verdigris-parser`, `just fmt`, `just lint`, full `just t` (1571 passed, 22 skipped; slowest 9.324 s). Report: `.local-run/orchestrator/2026-12-03-last-known-information/report-H3.md`.
+
+### Touched outside the home area
+- `crates/vocabulary/src/**`, `crates/vocabulary/__methods__/**` — shared bottom layer; additive types/builders plus the reshaped `ActivatedAbility`/`ActivationCost` (every downstream consumer was fixed mechanically), two new fixtures and one subtype constant.
+- `crates/rule-engine/__rules__/{r305_6_basic_land_mana_ability,r605_3a_mana_abilities}.rs` and `crates/rule-engine/src/abilities/mod.rs` — owned by `verdigris-rule-engine`, compile-only fixes; no legality path, game action, card effect or rule change.
+- `docs/branch-notes/verdigris-datalog.md` — this entry. No `lele.toml`, `clippy.toml` or justfile change; the "lele.toml relaxes rules" banner is unchanged (8 entries for rule-engine, 5 for vocabulary).
+
+### Heads-up for other branches
+- `ActivatedAbility` is an enum; reading `.produces` or `.cost` directly no longer compiles. Use `matches!(ability, ActivatedAbility::Mana { cost, produces })` and `cost.permanent` (`Some(Tap)`/`Some(Untap)`/`None`). `ActivatedAbility` is no longer `Copy` (use `.cloned()`); `Effect` is boxed in the `Effect` variant.
+- `tap_add` is a plain `fn` now, and `ActivationCost::from(logic::Cost)` has no permanent symbol. `card_text::activated` boxes the effect for callers.
+- The Hateflayer reference card is now in every all-cards registry; the engine does not yet activate non-mana abilities (jobs H4–H7), and the parser still cannot parse `{Q}`, keyword lines or non-numeric damage. Haste's 702.10c waiver for `{Q}` is still a gap.

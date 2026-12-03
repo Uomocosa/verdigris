@@ -3,9 +3,18 @@ use crate::terms;
 
 pub fn has_mana_ability(definition: &logic::CardDefinition) -> bool {
     definition.type_line.land_types().next().is_some()
-        || definition
-            .activated_abilities()
-            .any(|ability| ability.cost == terms::ActivationCost::Tap)
+        || definition.activated_abilities().any(|ability| {
+            matches!(
+                ability,
+                terms::ActivatedAbility::Mana {
+                    cost: terms::ActivationCost {
+                        permanent: Some(terms::PermanentActivation::Tap),
+                        ..
+                    },
+                    ..
+                }
+            )
+        })
 }
 
 #[cfg(test)]
