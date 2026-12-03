@@ -35,6 +35,10 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
   the fixtures); quote them in the plan. If the simple design and the CR disagree, follow the CR or
   ask (`verdigris-style` §1).
 
+- **Card text uses bare words.** Fixtures, keyword files and definition files start with
+  `use crate::prelude::*;` and write `whenever`, `draw`, `creature()`, `THAT_CREATURE`, never
+  `card_text::whenever` (lele.toml `glob_import` allows the prelude there).
+
 ## 1. The building blocks
 
 | Block | What it is | Where it lives | Combines with |
@@ -124,9 +128,9 @@ blocks with nothing extra. Example: "you cast" is everywhere, so `YOU.cast(filte
 
 ```rust
 // prowess: "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn."
-card_text::whenever(YOU.cast(spell() & !creature()), THIS.get(pt!(+1, +1)))
+whenever(YOU.cast(spell() & !creature()), THIS.get(pt!(+1, +1)))
 // the same trigger, written out
-card_text::whenever((spell() & !creature() & controlled_by(YOU)).provided(CAST), THIS.get(pt!(+1, +1)))
+whenever((spell() & !creature() & controlled_by(YOU)).provided(CAST), THIS.get(pt!(+1, +1)))
 ```
 
 The sugar's body is that one line and its test asserts the two are equal.
@@ -135,25 +139,25 @@ The sugar's body is that one line and its test asserts the two are equal.
 
 ```rust
 // Exalted, 702.83a: "Whenever a creature you control attacks alone, that creature gets +1/+1"
-card_text::whenever(
-    (card_text::creature() & card_text::controlled_by(YOU)).provided(ATTACKS_ALONE), // Filter + Definition
-    terms::arg_ref::THAT_CREATURE.get(pt!(+1, +1)),                                   // Role + Effect
+whenever(
+    (creature() & controlled_by(YOU)).provided(ATTACKS_ALONE), // Filter + Definition
+    THAT_CREATURE.get(pt!(+1, +1)),                                   // Role + Effect
 )
 
 // Fear, 702.36b: "can't be blocked except by artifact creatures and/or black creatures"
-THIS.cant_be(card_text::blocked())
-    .except_by(card_text::creature() & (card_text::artifact() | card_text::black()))   // Filter
+THIS.cant_be(blocked())
+    .except_by(creature() & (artifact() | black()))   // Filter
     .per(BLOCKERS)
 
 // Deathtouch, 702.2c: "any nonzero amount ... is considered to be lethal damage"
-THIS.counts_as(LETHAL_DAMAGE).when(card_text::assigning_combat_damage().greater_than(0)) // Definition widened
+THIS.counts_as(LETHAL_DAMAGE).when(assigning_combat_damage().greater_than(0)) // Definition widened
 
 // Vigilance, 702.20b: "Attacking doesn't cause creatures with vigilance to tap."
-THIS.doesnt(card_text::tap()).when_caused_by(card_text::attack())                      // Skip on Tap, cause = attack
+THIS.doesnt(tap()).when_caused_by(attack())                      // Skip on Tap, cause = attack
 
 // Lifelink, 702.15b: damage also causes its controller to gain that much life
-THIS.whenever(card_text::deals_damage())
-    .also(card_text::its_controller().gains_life(card_text::damage_amount()))            // Hook
+THIS.whenever(deals_damage())
+    .also(its_controller().gains_life(damage_amount()))            // Hook
 
 // "Attacking creatures you control are considered to attack alone." (TEST_ATTACKS_ALONE)
 all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACKS_ALONE)              // Static + Definition

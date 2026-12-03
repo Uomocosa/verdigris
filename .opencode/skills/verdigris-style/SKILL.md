@@ -233,7 +233,7 @@ its own commit, red first. Commit only on the full suite
 
 ## 7. Card fixtures read like oracle text
 
-Card fixtures use the testing prelude and bare DSL names; filters, effects and
+Card fixtures, keyword files and definition files use the prelude and bare DSL names (`whenever`, `draw`, `creature()`, never `card_text::whenever`); filters, effects and
 conditions combine with `&` / `|` / `!`, never with methods (RATIONALE §6, SMELLS).
 Checklist before committing a fixture:
 
@@ -317,9 +317,9 @@ fn default() -> logic::Definition {
 
 ```rust
 // Good
-card_text::whenever(THIS.provided(ATTACKS_ALONE), THIS.get(pt!(+2, +0)))                        // Rogue Kavu
-card_text::whenever((creature() & controlled_by(YOU)).provided(ATTACKS_ALONE), effect)          // exalted
-card_text::whenever(THIS.provided((ATTACKS_ALONE & OTHER_DEFINITION) | DEFINITION_2), effect)
+whenever(THIS.provided(ATTACKS_ALONE), THIS.get(pt!(+2, +0)))                        // Rogue Kavu
+whenever((creature() & controlled_by(YOU)).provided(ATTACKS_ALONE), effect)          // exalted
+whenever(THIS.provided((ATTACKS_ALONE & OTHER_DEFINITION) | DEFINITION_2), effect)
 all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACKS_ALONE) // "... are considered to attack alone"
 
 // Bad

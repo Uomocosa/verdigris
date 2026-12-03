@@ -307,3 +307,11 @@
 ### Changed
 - `docs(skills): verdigris-vocabulary workflow` — new `.opencode/skills/verdigris-vocabulary/SKILL.md`: the building blocks (event, definition, filter, condition, role, effect, static, rule change, keyword), an Oracle-phrase → block table, the 7-step workflow for a new card/keyword/rule, the ordered "when is a new block allowed" test, worked examples from current code, too-specific-helper smells and a status section. Linked from `AGENTS.md`, `verdigris-style` §0 and `verdigris-rules-style` §0.
 - `docs(skills): model the real game` — `verdigris-vocabulary` §0: changes mirror the CR's own model and the printed cards (the 509.1g/509.1h three-event split for blocking triggers as the example; one printed ability = one ability; CR names). §4: sugar for very common CR verbs is welcome when it expands to the general blocks only (`YOU.cast(filter)` == `(filter & controlled_by(YOU)).provided(CAST)`).
+
+## 2026-12-03 — card text uses bare words
+
+### Changed
+- `refactor(vocabulary): card text uses bare DSL words` — keyword files (`src/keywords/`), definition files (`src/definitions/`) and vocabulary card fixtures start with `use crate::prelude::*;` and write `whenever`, `draw`, `creature()`, `THAT_CREATURE`, … without `card_text::` / `terms::arg_ref::`. The prelude now also exports `THAT_CREATURE` and `DEFENDING_PLAYER`. `lele.toml` (vocabulary, user-requested): the `prelude` `glob_import` also covers `src/keywords` and `src/definitions`. Skills (`verdigris-vocabulary` §0, `verdigris-style` §7) say so. No behaviour change; 1530 tests pass.
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared).

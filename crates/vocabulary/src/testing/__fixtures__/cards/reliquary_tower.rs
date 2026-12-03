@@ -4,8 +4,8 @@ pub const RELIQUARY_TOWER: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::land("Reliquary Tower", []);
-            card_text::tap_add(logic::ManaType::Colorless),
-            card_text::you().no_maximum_hand_size(),
+            tap_add(logic::ManaType::Colorless),
+            you().no_maximum_hand_size(),
         }
     },
 };

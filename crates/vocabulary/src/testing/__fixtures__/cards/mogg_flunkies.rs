@@ -4,13 +4,13 @@ pub const MOGG_FLUNKIES: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Mogg Flunkies", cost![2, R], pt!(3, 3));
-            card_text::this().restriction::<events::DeclareAttackers>(
+            this().restriction::<events::DeclareAttackers>(
                 events::DeclareAttackers::ATTACKERS,
-                card_text::count(events::DeclareAttackers::ATTACKERS).is(terms::Value(2).or_more()),
+                count(events::DeclareAttackers::ATTACKERS).is(terms::Value(2).or_more()),
             ),
-            card_text::this().restriction::<events::DeclareBlockers>(
+            this().restriction::<events::DeclareBlockers>(
                 events::DeclareBlockers::BLOCKERS,
-                card_text::count(events::DeclareBlockers::BLOCKERS).is(terms::Value(2).or_more()),
+                count(events::DeclareBlockers::BLOCKERS).is(terms::Value(2).or_more()),
             ),
         }
     },

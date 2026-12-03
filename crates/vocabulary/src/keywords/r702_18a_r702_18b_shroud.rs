@@ -1,7 +1,4 @@
-use crate::THIS;
-use crate::card_text;
-use crate::logic;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.18a
 ///
@@ -20,5 +17,5 @@ const ID: terms::KeywordId = terms::KeywordId("702.18/shroud");
 pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("702.18a/shroud");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.cant_be(card_text::targeted()).per(CANT_BE_TARGETED)]
+    vec![THIS.cant_be(targeted()).per(CANT_BE_TARGETED)]
 }

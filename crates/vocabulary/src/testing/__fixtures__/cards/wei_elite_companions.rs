@@ -4,7 +4,7 @@ pub const WEI_ELITE_COMPANIONS: testing::ReferenceCard = testing::ReferenceCard 
     definition: || {
         card! {
             cards::creature("Wei Elite Companions", cost![4, B], pt!(3, 3));
-            card_text::horsemanship(),
+            horsemanship(),
         }
     },
 };

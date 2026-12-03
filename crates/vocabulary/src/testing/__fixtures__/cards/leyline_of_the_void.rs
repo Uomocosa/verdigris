@@ -4,8 +4,8 @@ pub const LEYLINE_OF_THE_VOID: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             logic::CardDefinition::from_enchantment("Leyline of the Void", cost![2, B, B]);
-            card_text::begin_the_game_with_it_on_the_battlefield(),
-            card_text::if_a(card_text::card() & card_text::owned_by(OPPONENT))
+            begin_the_game_with_it_on_the_battlefield(),
+            if_a(card() & owned_by(OPPONENT))
                 .would::<events::PutIntoGraveyard>()
                 .instead(events::PutIntoGraveyard::OBJECT.exile()),
         }

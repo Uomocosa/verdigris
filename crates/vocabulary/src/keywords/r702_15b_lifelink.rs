@@ -1,7 +1,4 @@
-use crate::THIS;
-use crate::card_text;
-use crate::logic;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.15b
 ///
@@ -23,8 +20,5 @@ pub fn lifelink() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.15/lifelink");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![
-        THIS.whenever(card_text::deals_damage())
-            .also(card_text::its_controller().gains_life(card_text::damage_amount())),
-    ]
+    vec![THIS.whenever(deals_damage()).also(its_controller().gains_life(damage_amount()))]
 }

@@ -1,7 +1,4 @@
-use crate::THIS;
-use crate::card_text;
-use crate::logic;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.28a
 ///
@@ -28,11 +25,9 @@ pub const CANT_BLOCK_WITHOUT_SHADOW: logic::RestrictionId =
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        THIS.cant_be(card_text::blocked())
-            .by(card_text::creature() & !card_text::with(shadow()))
+        THIS.cant_be(blocked())
+            .by(creature() & !with(shadow()))
             .per(CANT_BE_BLOCKED_WITHOUT_SHADOW),
-        THIS.cant(card_text::block())
-            .by(card_text::creature() & !card_text::with(shadow()))
-            .per(CANT_BLOCK_WITHOUT_SHADOW),
+        THIS.cant(block()).by(creature() & !with(shadow())).per(CANT_BLOCK_WITHOUT_SHADOW),
     ]
 }

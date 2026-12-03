@@ -5,7 +5,7 @@ pub const SPIRIT_OF_THE_LABYRINTH: testing::ReferenceCard = testing::ReferenceCa
         card! {
             cards::creature("Spirit of the Labyrinth", cost![1, W], pt!(3, 1))
                 .subtype(SPIRIT);
-            card_text::all(PLAYER).limit_draws_per_turn(1),
+            all(PLAYER).limit_draws_per_turn(1),
         }
     },
 };

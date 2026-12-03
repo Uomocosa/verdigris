@@ -1,7 +1,4 @@
-use crate::THIS;
-use crate::card_text;
-use crate::logic;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.12b
 ///
@@ -17,5 +14,5 @@ pub const CANT_BE_DESTROYED: logic::RestrictionId =
     logic::RestrictionId::rule("702.12b/indestructible");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.cant_be(card_text::destroyed()).per(CANT_BE_DESTROYED)]
+    vec![THIS.cant_be(destroyed()).per(CANT_BE_DESTROYED)]
 }

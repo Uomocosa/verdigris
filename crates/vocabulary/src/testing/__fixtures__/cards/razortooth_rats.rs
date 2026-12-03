@@ -4,7 +4,7 @@ pub const RAZORTOOTH_RATS: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Razortooth Rats", cost![2, B], pt!(2, 1));
-            card_text::fear(),
+            fear(),
         }
     },
 };

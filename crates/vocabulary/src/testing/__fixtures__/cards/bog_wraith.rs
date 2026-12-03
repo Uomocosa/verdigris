@@ -4,7 +4,7 @@ pub const BOG_WRAITH: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Bog Wraith", cost![3, B], pt!(3, 3));
-            card_text::swampwalk(),
+            swampwalk(),
         }
     },
 };

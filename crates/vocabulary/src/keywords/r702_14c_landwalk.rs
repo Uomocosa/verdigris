@@ -1,7 +1,4 @@
-use crate::THIS;
-use crate::card_text;
-use crate::logic;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.14c
 ///
@@ -21,8 +18,8 @@ pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.14c/b
 fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
     keyword.params::<terms::LandwalkFilter>().map_or_else(Vec::new, |land| {
         vec![
-            THIS.cant_be(card_text::blocked())
-                .as_long_as(&terms::arg_ref::DEFENDING_PLAYER.controls((**land).clone()))
+            THIS.cant_be(blocked())
+                .as_long_as(&DEFENDING_PLAYER.controls((**land).clone()))
                 .per(BLOCKERS),
         ]
     })

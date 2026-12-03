@@ -1,8 +1,5 @@
-use crate::THIS;
-use crate::card_text;
 use crate::keywords;
-use crate::logic;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.17b
 ///
@@ -20,5 +17,5 @@ pub fn reach() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.17/reach");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.ignores(keywords::flying::BLOCKERS).when(&card_text::block())]
+    vec![THIS.ignores(keywords::flying::BLOCKERS).when(&block())]
 }

@@ -4,9 +4,9 @@ pub const KNIGHT_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Knight", cost![W], pt!(2, 2));
-            card_text::at(
+            at(
                 terms::TriggerEvent::beginning_of_next_cleanup(),
-                card_text::exile(THIS),
+                exile(THIS),
             ),
         }
     },
@@ -15,7 +15,6 @@ pub const KNIGHT_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
 pub const WAYLAY: testing::ReferenceCard = testing::ReferenceCard {
     name: "Waylay",
     definition: || {
-        cards::instant("Waylay", cost![2, W])
-            .spell(card_text::creates(3, KNIGHT_TOKEN.definition.into()))
+        cards::instant("Waylay", cost![2, W]).spell(creates(3, KNIGHT_TOKEN.definition.into()))
     },
 };

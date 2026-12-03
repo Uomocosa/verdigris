@@ -7,7 +7,7 @@ pub const AZUSA_LOST_BUT_SEEKING: testing::ReferenceCard = testing::ReferenceCar
                 .supertype(terms::Supertype::Legendary)
                 .subtype(HUMAN)
                 .subtype(MONK);
-            card_text::you().play_additional_lands(2),
+            you().play_additional_lands(2),
         }
     },
 };

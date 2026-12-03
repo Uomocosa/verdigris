@@ -32,8 +32,8 @@ reason = "Holds only the r702_* CR keyword files and mod.rs; the keyword domain 
 
 [[glob_import]]
 module = "prelude"
-folders = ["src/testing/__fixtures__/cards"]
-reason = "Card fixtures read like oracle text; DSL names are used bare."
+folders = ["src/testing/__fixtures__/cards", "src/keywords", "src/definitions"]
+reason = "Card text (fixtures, keyword abilities, definition defaults) reads like Oracle text; DSL words (whenever, draw, creature, ...) are used bare, never card_text::whenever."
 
 [[prelude]]
 path = "src/prelude.rs"

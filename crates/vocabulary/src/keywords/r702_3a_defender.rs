@@ -1,7 +1,4 @@
-use crate::THIS;
-use crate::card_text;
-use crate::logic;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.3a
 ///
@@ -15,5 +12,5 @@ const ID: terms::KeywordId = terms::KeywordId("702.3/defender");
 pub const CANT_ATTACK: logic::RestrictionId = logic::RestrictionId::rule("702.3b/defender");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.cant(card_text::attack()).per(CANT_ATTACK)]
+    vec![THIS.cant(attack()).per(CANT_ATTACK)]
 }

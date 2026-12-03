@@ -1,9 +1,4 @@
-use crate::ATTACKS_ALONE;
-use crate::YOU;
-use crate::card_text;
-use crate::logic;
-use crate::pt;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.83a Exalted is a triggered ability. “Exalted” means “Whenever a creature you control attacks
 /// alone, that creature gets +1/+1 until end of turn.”
@@ -21,9 +16,9 @@ const ID: terms::KeywordId = terms::KeywordId("702.83/exalted");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        card_text::whenever(
-            (card_text::creature() & card_text::controlled_by(YOU)).provided(ATTACKS_ALONE),
-            terms::arg_ref::THAT_CREATURE.get(pt!(+1, +1)),
+        whenever(
+            (creature() & controlled_by(YOU)).provided(ATTACKS_ALONE),
+            THAT_CREATURE.get(pt!(+1, +1)),
         )
         .into(),
     ]

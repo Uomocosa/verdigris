@@ -6,7 +6,7 @@ pub const LABORATORY_MANIAC: testing::ReferenceCard = testing::ReferenceCard {
             cards::creature("Laboratory Maniac", cost![2, U], pt!(2, 2))
                 .subtype(HUMAN)
                 .subtype(WIZARD);
-            card_text::if_you().would::<events::DrawFromEmptyLibrary>().instead(YOU.win_the_game()),
+            if_you().would::<events::DrawFromEmptyLibrary>().instead(YOU.win_the_game()),
         }
     },
 };

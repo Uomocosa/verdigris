@@ -6,6 +6,6 @@ pub const GUT_SHOT: testing::ReferenceCard = testing::ReferenceCard {
             "Gut Shot",
             logic::Cost::default().with_phyrexian(terms::Color::Red),
         )
-        .spell(THIS.deals(card_text::damage(1)).to(card_text::target(1, any_target())))
+        .spell(THIS.deals(damage(1)).to(target(1, any_target())))
     },
 };

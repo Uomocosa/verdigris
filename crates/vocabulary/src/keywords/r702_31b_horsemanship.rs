@@ -1,7 +1,4 @@
-use crate::THIS;
-use crate::card_text;
-use crate::logic;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.31b
 ///
@@ -17,9 +14,5 @@ const ID: terms::KeywordId = terms::KeywordId("702.31/horsemanship");
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.31b/blockers");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![
-        THIS.cant_be(card_text::blocked())
-            .except_by(card_text::creature() & card_text::with(horsemanship()))
-            .per(BLOCKERS),
-    ]
+    vec![THIS.cant_be(blocked()).except_by(creature() & with(horsemanship())).per(BLOCKERS)]
 }

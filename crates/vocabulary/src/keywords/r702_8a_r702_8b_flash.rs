@@ -1,8 +1,4 @@
-use crate::THIS;
-use crate::card_text;
-use crate::events;
-use crate::logic;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.8a
 ///
@@ -20,5 +16,5 @@ pub fn flash() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.8/flash");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.ignores(events::cast::SORCERY_TIMING).when(&card_text::casting())]
+    vec![THIS.ignores(events::cast::SORCERY_TIMING).when(&casting())]
 }

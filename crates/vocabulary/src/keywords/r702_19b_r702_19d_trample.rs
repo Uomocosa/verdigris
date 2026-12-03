@@ -1,8 +1,4 @@
-use crate::THIS;
-use crate::card_text;
-use crate::events;
-use crate::logic;
-use crate::terms;
+use crate::prelude::*;
 
 /// 702.19b
 ///
@@ -30,7 +26,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.19/trample");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        THIS.may(&card_text::assign_combat_damage())
+        THIS.may(&assign_combat_damage())
             .past(events::assign_combat_damage::NOT_A_BLOCKER)
             .if_target_is::<terms::Player>(),
     ]

@@ -4,7 +4,7 @@ pub const LLANOWAR_ELVES: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Llanowar Elves", cost![G], pt!(1, 1));
-            card_text::tap_add(logic::ManaType::from(terms::Color::Green)),
+            tap_add(logic::ManaType::from(terms::Color::Green)),
         }
     },
 };

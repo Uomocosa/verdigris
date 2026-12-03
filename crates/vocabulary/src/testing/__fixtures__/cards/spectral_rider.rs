@@ -4,7 +4,7 @@ pub const SPECTRAL_RIDER: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Spectral Rider", cost![W, W], pt!(2, 2));
-            card_text::intimidate(),
+            intimidate(),
         }
     },
 };
