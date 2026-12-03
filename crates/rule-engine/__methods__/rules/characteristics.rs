@@ -4,8 +4,15 @@ use crate::cards;
 use crate::counters;
 use crate::effects;
 use crate::rules;
+use crate::zones;
 
 pub fn characteristics(answers: &rules::Rules, entity: Entity) -> cards::Characteristics {
+    if let Ok(found) = answers.entities.get(entity)
+        && let Some(last_known) = found.get::<zones::LastKnown>()
+    {
+        let snapshot: &cards::Characteristics = last_known;
+        return snapshot.clone();
+    }
     let mut applicable: Vec<effects::ContinuousEffect> =
         answers.effects.iter().filter(|effect| effect.affected == entity).cloned().collect();
     applicable.sort_by_key(|effect| effect.timestamp);

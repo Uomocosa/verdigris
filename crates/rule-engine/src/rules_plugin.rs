@@ -24,6 +24,8 @@ impl RulesPlugin {
 
     pub fn add_state_based_systems(app: &mut App) {}
 
+    pub fn add_last_known_systems(app: &mut App) {}
+
     pub fn add_step_end_systems(app: &mut App) {}
 
     pub fn add_step_started_systems(app: &mut App) {}

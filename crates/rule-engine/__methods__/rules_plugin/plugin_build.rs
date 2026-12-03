@@ -10,6 +10,7 @@ pub fn plugin_build(_rules_plugin: &RulesPlugin, app: &mut App) {
     RulesPlugin::add_priority_action_systems(app);
     RulesPlugin::add_resolution_systems(app);
     RulesPlugin::add_state_based_systems(app);
+    RulesPlugin::add_last_known_systems(app);
     RulesPlugin::add_step_end_systems(app);
     RulesPlugin::add_step_started_systems(app);
     RulesPlugin::add_cleanup_systems(app);

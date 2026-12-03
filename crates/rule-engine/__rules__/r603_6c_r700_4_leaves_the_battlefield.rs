@@ -17,6 +17,20 @@ use crate::zones;
 /// object is put into that zone from the battlefield.
 ///
 /// 700.4. The term dies means “is put into a graveyard from the battlefield.”
+///
+/// # See also
+///
+/// 608.2h If an effect requires information from the game (such as the number of creatures on the
+/// battlefield), the answer is determined only once, when the effect is applied. If the effect
+/// requires information from a specific object, including the source of the ability itself, the
+/// effect uses the current information of that object if it’s in the public zone it was expected to
+/// be in; if it’s no longer in that zone, or if the effect has moved it from a public zone to a
+/// hidden zone, the effect uses the object’s last known information. See rule 113.7a. If an
+/// ability states that an object does something, it’s the object as it exists—or as it most
+/// recently existed—that does it, not the ability.
+///
+/// 400.7. An object that moves from one zone to another becomes a new object with no memory of,
+/// or relation to, its previous existence. This rule has the following exceptions.
 pub fn r603_6c_r700_4_leaves_the_battlefield(
     mut left: RemovedComponents<cards::OnBattlefield>,
     mut did_leave: MessageWriter<Did<events::LeaveTheBattlefield>>,
@@ -43,8 +57,11 @@ pub fn r603_6c_r700_4_leaves_the_battlefield(
 
 #[cfg(test)]
 mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
     use crate::mana;
     use crate::pt;
+    use crate::rules;
     use crate::testing::*;
     use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
@@ -112,6 +129,16 @@ mod tests {
         assert!(game.moved(stand).to(GRAVEYARD).of(p1));
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert_eq!(game.player(p1).cards_in(HAND).count(), 0);
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert_eq!(
+                    answers.characteristics(*stand).power_toughness,
+                    Some(pt!(1, 1))
+                );
+            })
+            .unwrap();
         Ok(())
     }
 }

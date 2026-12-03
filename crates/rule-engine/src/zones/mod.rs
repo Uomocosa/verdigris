@@ -1,5 +1,13 @@
 pub use vocabulary::terms::{InZone, LeftZone, SharedZone, Zone, ZoneContents};
 
+#[path = "__basic__/mod.rs"]
+mod basic;
+
+#[path = "__bevy_systems__/mod.rs"]
+pub mod bevy_systems;
+
+pub use basic::components::LastKnown;
+
 mod move_object;
 pub use move_object::move_object;
 

@@ -374,3 +374,23 @@
 ### Touched outside the home area
 - `crates/vocabulary/**` (shared), `crates/parser/{__methods__/ability_line/*,src/grammar/ability_line.rs}`, `crates/rule-engine/{__rules__/r603_6c…,r603_4…, __methods__/characteristics/write_triggered_markers.rs, __methods__/rules_plugin/register_messages_and_resources.rs, src/testing/__fixtures__/cards/test_last_stand.rs}`.
 - `docs(skills): mandatory rules check` — `verdigris-vocabulary` §3 step 1 (and §0): before any rule, keyword, card effect or definition change, quote the owning rule with all sub-rules, its glossary / "See rule" definitions, the rules that change it (614 replacement, 603.10 look back, 613 layers, 506.4, 603.2c, copies, multiplayer) and the interacting cards, each tested or named in `# Notes` (example: `DIES` + Leyline of the Void, 614.6). Same item in the `verdigris-rules-style` checklist; new AGENTS.md rule 11 (old 11 is now 12; references updated).
+
+## 2026-12-03 — freeze last known information at the zone change
+
+### CR quoted (docs/MagicCompRules-20250919.txt:1945,2791)
+
+> 400.7. An object that moves from one zone to another becomes a new object with no memory of, or relation to, its previous existence. This rule has the following exceptions.
+>
+> 608.2h If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it’s in the public zone it was expected to be in; if it’s no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object’s last known information. See rule 113.7a. If an ability states that an object does something, it’s the object as it exists—or as it most recently existed—that does it, not the ability.
+
+### Changed
+- `feat(rule-engine): freeze last known information at the zone change` — new `zones::LastKnown(cards::Characteristics)` (`src/zones/__basic__/components.rs`), inserted on the OLD entity when it gains `LeftZone` by `zones::bevy_systems::freeze_last_known` (`Added<LeftZone>` + `Without<LastKnown>`). One system, not 11 copies: `move_object.rs`'s 11 callers are untouched. `Rules::characteristics` (`__methods__/rules/characteristics.rs`) returns the snapshot before recomputing, so every reader (history `Was` facts, trigger sources, keywords, mods) sees LKI. An object moving twice keeps its own first snapshot; the `LeftZone` chain stays visibility-only.
+- Scheduling (`__methods__/rules_plugin/add_last_known_systems.rs`): first in `StateBasedActions` (before `r611_3a`, so effects that ended when the source left cannot enter the snapshot), and before `RuleSet::Turn` / `RuleSet::StateBased` in `Update`, so a move from an earlier set is frozen before any trigger or resolution read. `Added<LeftZone>` is applied before the snapshot is taken; `characteristics()` reads `CardDefinition`/`Counters`/`ContinuousEffect`, not the components `move_object` removes (`src/zones/move_object.rs:21` — `OnBattlefield`, `Creature`, …), so those removals cannot change the snapshot. CR quotes live in the `# See also` of `r603_6c_r700_4_leaves_the_battlefield.rs`: LELECORE015 bans comments in `src/`, and LELE020 puts behaviour-free components in `__basic__/` (both diagnostics were hit and fixed in code, not in `lele.toml`).
+- Red first: `test_last_stand_uses_last_known_power` gained a cleanup step after Disfigure killed Test Last Stand and a read of `Rules::characteristics(old)`: RED `Some(3,3)` vs `Some(1,1)` (the until-end-of-turn effect expired, recompute drifted), GREEN after the freeze. `damage_before_graveyard_orders_history_and_keeps_last_known_power` and the `move_object` test still pass. Full suite: 1531 passed, 21 skipped.
+
+### Touched outside the home area
+- `docs/branch-notes/verdigris-datalog.md` (this entry only). No shared `crates/vocabulary/**` change.
+
+### Heads-up for other branches
+- `LastKnown` is a rule-engine component on the OLD entity; do not follow `LeftZone` to read characteristics — `characteristics()` now returns the snapshot, so a moved object's power/types/keywords are frozen at its own zone change.
+- If a later feature moves an object twice on purpose (610.3 "return it", 603.6c), keep the first snapshot: do not update `LastKnown` on the new entity.
