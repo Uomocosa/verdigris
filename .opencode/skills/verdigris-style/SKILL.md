@@ -246,21 +246,22 @@ Checklist before committing a fixture:
 Every place that says *what kind of object or player* takes a `logic::Filter` composed with
 `&` / `|` / `!`. Never add a builder method, struct or enum variant that names one quality
 (`.artifact()`, `.or_colored(..)`, `CreatureFilter { keywords }`, `AttacksAlone`). Counting,
-controlling, casting and restricting all take a Filter too.
+controlling, casting and restricting all take a Filter too. A CR-defined term ("attacks alone")
+is a definition, not a builder (§10).
 
 ```rust
 // Good
 THIS.cant_be(blocked()).except_by(creature() & (artifact() | black())).per(BLOCKERS)
 THIS.cant_be(blocked()).except_by(creature() & (has(flying()) | has(reach()))).per(BLOCKERS)
 DEFENDING_PLAYER.controls(land() & subtype(SWAMP))
-count(attacking() & creature()).is(exactly(1))        // "attacks alone"
+count(attacking() & creature()).is(exactly(1))        // "exactly one attacking creature"
 YOU.cast(spell() & !creature())
 green() & red()   /   green() | red()                 // both colors / either color
 
 // Bad
 creatures().artifact().or_colored(Color::Black)
 creatures().with(flying::ID).or_with(reach::ID)
-a_creature_you_control().attacks_alone()
+a_creature_you_control().attacks_alone()             // a definition: .provided(ATTACKS_ALONE), §10
 spells().noncreature()
 ```
 
@@ -282,6 +283,51 @@ the keyword by calling it: `has(horsemanship())`, `.keyword(flying())`, never
 
 **Why:** one name per keyword, reads like the card, and the compiler (private `ID`) stops
 callers reaching for internals.
+
+## 10. Definitions are logic units
+
+A CR-defined term ("attacks", "attacks alone", "lethal damage") is a `logic::Definition` const in its
+own file, `crates/vocabulary/src/definitions/<name>.rs`, used bare (`ATTACKS_ALONE`, never
+`definitions::ATTACKS_ALONE` or `terms::…`). The file quotes the CR sentence and holds the term's
+default meaning in a private `default()`, built from other definitions and conditions. List the
+const in `DEFINITIONS` (`constants.rs`) so the rule registry knows it.
+
+```rust
+// src/definitions/attacks_alone.rs
+/// 506.5. A creature attacks alone if it’s the only creature declared as an attacker during the
+/// declare attackers step.
+pub const ATTACKS_ALONE: logic::Definition = logic::Definition::new(ID, default);
+
+const ID: terms::DefinitionId = terms::DefinitionId("506.5/attacks-alone");
+
+fn default() -> logic::Definition {
+    ATTACKS & card_text::count(card_text::attacking() & card_text::creature()).is(card_text::exactly(1))
+}
+```
+
+- Triggers are subject-first: `subject.provided(definition)`. The definition says which event the
+  trigger waits for (`ATTACKS` → `Attack`), so no `.attacks()` is ever written.
+- Definitions combine like Filters, with `&` / `|` / `!`, and mix with conditions.
+- A card widens a definition with `counts_as`, filtered exactly as its Oracle text says. The widening
+  holds only on the definition's own events (attacks alone during an attack, never during a block).
+
+```rust
+// Good
+card_text::whenever(THIS.provided(ATTACKS_ALONE), THIS.get(pt!(+2, +0)))                        // Rogue Kavu
+card_text::whenever((creature() & controlled_by(YOU)).provided(ATTACKS_ALONE), effect)          // exalted
+card_text::whenever(THIS.provided((ATTACKS_ALONE & OTHER_DEFINITION) | DEFINITION_2), effect)
+all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACKS_ALONE) // "... are considered to attack alone"
+
+// Bad
+THIS.attacks().provided(ATTACKS_ALONE)                       // .attacks() repeats what ATTACKS_ALONE says
+creature().attacks_alone()                                   // a builder per defined term
+whenever(creature().provided(ATTACKS & count(attacking() & creature()).is(exactly(1))), ..) // the default inlined
+terms::ATTACKS_ALONE                                         // a domain prefix
+all(creature() & controlled_by(YOU)).counts_as(ATTACKS_ALONE) // Oracle says "attacking creatures"
+```
+
+**Why:** one name per CR term, defined once next to its CR quote; a card that changes what the term
+means (`counts_as`) reaches every card that uses it, with no engine code.
 
 ## Adding rules here
 
