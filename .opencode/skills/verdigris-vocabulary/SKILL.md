@@ -13,6 +13,28 @@ Load with `verdigris-style` (code style, §8 Filter, §10 Definitions) and `verd
 (`references/CHANGEABLE_RULES.md`: the event pipeline). When this file and the linter disagree, the
 linter wins; when it disagrees with the CR, the CR wins (`verdigris-style` §1).
 
+## 0. Model the real game (IMPORTANT)
+
+Every change and every new block mirrors how the Comprehensive Rules and the printed cards describe
+the game, as closely as possible. When the CR names a state change, a term or a moment, the code has
+exactly that thing under the CR's name, and a card is written with its own Oracle words.
+
+- **Follow the CR's own model, not a shortcut that happens to work today.** Example: 509.3a says
+  "blocks" triggers once per combat, 509.3b says "blocks a creature" triggers once per attacking
+  creature, 509.3c says "becomes blocked" triggers once per combat. The CR explains why: they are
+  three different state changes (509.1g "becomes a blocking creature", the declaration of each
+  blocker, 509.1h "becomes a blocked / unblocked creature"). So the code has three events
+  (`BecomeBlocking`, `DeclareBlocker`, `BecomeBlocked` / `BecomeUnblocked`) and three definitions on
+  them, not one event plus a "fire once" set in a trigger rule. Effects that make a creature block
+  then trigger correctly for free.
+- **One printed ability = one ability in code.** Chub Toad "blocks or becomes blocked" is
+  `THIS.provided(BLOCKS | BECOMES_BLOCKED)`, not two abilities.
+- **Name things with the CR's words** (`ATTACKS_ALONE`, `BecomeBlocked`, `CAST` for 601.2i "the
+  spell becomes cast"), never with an engine word.
+- **Before designing, read the CR rule and the cards that use it** (`docs/MagicCompRules-20250919.txt`,
+  the fixtures); quote them in the plan. If the simple design and the CR disagree, follow the CR or
+  ask (`verdigris-style` §1).
+
 ## 1. The building blocks
 
 | Block | What it is | Where it lives | Combines with |
@@ -94,6 +116,20 @@ Ask in this order; stop at the first "yes".
 A **builder method** (`THIS.x()`, `all(..).x()`, `filter.x()`) is only sugar that reads like the
 Oracle text and returns a block. It may name a CR verb ("gain_life", "counts_as", "provided"),
 never a quality, a count or a card ("attacks_alone", "a_creature_you_control", "noncreature").
+
+Sugar for a very common Oracle phrase is welcome when it is a CR verb and expands to the general
+blocks with nothing extra. Example: "you cast" is everywhere, so `YOU.cast(filter)` (also
+`OPPONENT.cast(..)`, `PLAYER.cast(..)`) is exactly `(filter & controlled_by(YOU)).provided(CAST)`
+(601.2a: the caster becomes the spell's controller; 601.2i: the spell becomes cast):
+
+```rust
+// prowess: "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn."
+card_text::whenever(YOU.cast(spell() & !creature()), THIS.get(pt!(+1, +1)))
+// the same trigger, written out
+card_text::whenever((spell() & !creature() & controlled_by(YOU)).provided(CAST), THIS.get(pt!(+1, +1)))
+```
+
+The sugar's body is that one line and its test asserts the two are equal.
 
 ## 5. Worked examples (all in the code today)
 
