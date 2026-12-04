@@ -145,7 +145,8 @@ impl BoardView {
         toast: Option<String>,
         action_bar: views::ActionBar,
         orientation: layout::Orientation,
-    ) -> gpui::AnyElement {
+        viewport_height: f32,
+    ) -> Vec<gpui::AnyElement> {
     }
     pub(crate) fn mat(width: f32, height: f32) -> gpui::AnyElement {}
     pub(crate) fn midline(width: f32, height: f32) -> gpui::AnyElement {}

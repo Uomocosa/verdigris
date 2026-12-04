@@ -11,7 +11,8 @@ pub fn phase_bar(
     toast: Option<String>,
     action_bar: views::ActionBar,
     orientation: layout::Orientation,
-) -> gpui::AnyElement {
+    viewport_height: f32,
+) -> Vec<gpui::AnyElement> {
     let prompt = BoardView::choice_label(board).unwrap_or_default();
     let notice = toast.unwrap_or_default();
     let status = if prompt.is_empty() {
@@ -41,7 +42,36 @@ pub fn phase_bar(
     } else {
         div().into_any_element()
     };
-    div()
+    let plate = div()
+        .rounded(px(10.0))
+        .bg(rgba(PLATE_BACKGROUND))
+        .border_1()
+        .border_color(rgba(GOLD_RIM))
+        .px_3()
+        .py_1()
+        .flex()
+        .flex_row()
+        .items_center()
+        .gap_2()
+        .text_sm()
+        .text_color(rgb(MUTED_TEXT))
+        .child(format!(
+            "Turn {} · {}",
+            board.turn_number,
+            BoardView::step_label(board.step)
+        ))
+        .child(dot);
+    let seam_plate = div()
+        .absolute()
+        .left(px(16.0))
+        .top(px(0.0))
+        .h(px(viewport_height))
+        .flex()
+        .flex_col()
+        .justify_center()
+        .child(plate)
+        .into_any_element();
+    let status_bar = div()
         .absolute()
         .bottom(if orientation == layout::Orientation::Portrait {
             px(200.0)
@@ -55,36 +85,9 @@ pub fn phase_bar(
         .gap(px(6.0))
         .child(status)
         .child(toast_line)
-        .child(
-            div()
-                .flex()
-                .flex_row()
-                .items_end()
-                .gap(px(8.0))
-                .child(
-                    div()
-                        .rounded(px(10.0))
-                        .bg(rgba(PLATE_BACKGROUND))
-                        .border_1()
-                        .border_color(rgba(GOLD_RIM))
-                        .px_3()
-                        .py_1()
-                        .flex()
-                        .flex_row()
-                        .items_center()
-                        .gap_2()
-                        .text_sm()
-                        .text_color(rgb(MUTED_TEXT))
-                        .child(format!(
-                            "Turn {} · {}",
-                            board.turn_number,
-                            BoardView::step_label(board.step)
-                        ))
-                        .child(dot),
-                )
-                .child(action_bar),
-        )
-        .into_any_element()
+        .child(action_bar)
+        .into_any_element();
+    vec![seam_plate, status_bar]
 }
 
 // no test_usage necessary

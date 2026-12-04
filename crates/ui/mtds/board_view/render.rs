@@ -69,11 +69,12 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
         .child(BoardView::midline(width, height))
         .child(opponent)
         .child(active)
-        .child(BoardView::phase_bar(
+        .children(BoardView::phase_bar(
             board,
             view.toast.clone(),
             action_bar,
             layout.orientation,
+            height,
         ));
     if let Some(inspected) = view.hovered_card() {
         root = root.child(BoardView::inspect_overlay(
