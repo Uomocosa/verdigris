@@ -58,4 +58,4 @@ pub use vocabulary::{
 };
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;

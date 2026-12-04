@@ -10,7 +10,7 @@ mod relations_expansion;
 mod rules_expansion;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 
 #[proc_macro]
 pub fn rules(input: TokenStream) -> TokenStream {
