@@ -33,7 +33,7 @@ pub use scope::Scope;
 pub(crate) use wired_rule::WiredRule;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 
 #[cfg(test)]
 mod tests {
