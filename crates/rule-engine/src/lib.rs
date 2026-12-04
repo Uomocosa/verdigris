@@ -57,5 +57,5 @@ pub use vocabulary::{
     YOU,
 };
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;

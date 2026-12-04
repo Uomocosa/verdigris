@@ -95,7 +95,7 @@ Each scenario is tested at exactly one level (RATIONALE §21, SMELLS S12):
 
 | Level | Where | What it tests | Style |
 |---|---|---|---|
-| Method | `__methods__/…` `test_usage` | how to call it, one minimal case; honest corners as `#[rstest]` | `testing` fixtures |
+| Method | `mtds/…` `test_usage` | how to call it, one minimal case; honest corners as `#[rstest]` | `testing` fixtures |
 | Rule | `__rules__/` with `MockGame` (tests named for the behaviour they check, no `test_usage`) | simple tests, one rule at a time, the smallest setup that shows it | `MockGame` + fixtures |
 | Scenario | `tests/` (planned, does not exist yet) | complex games where several rules interact, an expected outcome, detailed asserts | `MockGame` |
 

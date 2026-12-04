@@ -10,7 +10,7 @@
 - all `LELEBEVY0xx` rules from `lele-bevy-lint` (`BevyLinter::bevy_rules()`);
 - a code-defined list of `PathExemption`s in `src/constants.rs` for paths under `__rules__/`.
 
-`__rules__/` is a sibling of `src/` (only `crates/rule-engine` has one). The binary walks it as an extra source root and prefixes its relative paths with `__rules__/`, so every rule sees those files. It is not added to `[lele.layout] roots`, because that switches lele-lint to multi-root mode and forces every `__methods__` body into per-root subfolders.
+`__rules__/` is a sibling of `src/` (only `crates/rule-engine` has one). The binary walks it as an extra source root and prefixes its relative paths with `__rules__/`, so every rule sees those files. It is not added to `[lele.layout] roots`, because that switches lele-lint to multi-root mode and forces every `mtds` body into per-root subfolders.
 
 ## Usage
 

@@ -5,5 +5,5 @@ pub mod scryfall;
 pub use parse_error::ParseError;
 pub use scryfall::OracleCard;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
