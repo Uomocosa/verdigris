@@ -181,3 +181,19 @@
 - `views` no longer re-exports `PILE_CARD_HEIGHT`, `FIELD_TITLE_HEIGHT`, `LAND_TINT`, `CREATURE_TINT` or `INSPECT_CARD_HEIGHT` (their only users were `CardView`); the height constants now live in `cards::INSPECT_CARD_WIDTH = 300` and `cards::STACK_CARD_WIDTH = 120`.
 - The tap MP4 preview moved from `card_view_tap__untapped_to_tapped` to `battlefield_card_tap__untapped_to_tapped` (scene `battlefield_card_tap`); the spring key, 70% brightness and 45% art darkening are unchanged.
 
+## 2026-12-04
+
+### Agreed with the user
+- Job I of the Arena-faithful UI brief: the phase plate (turn/step text plus cyan priority dot) moves from bottom-right, where it overlapped the full hand, to the left end of the red midline seam. Its left edge is 16px from the window's left, its centre y is the seam y, the plate style/text/dot are unchanged, it paints above the seam glow, and portrait uses the same rule. The pending-choice prompt stays where it is.
+
+### Changed
+- `a9b39ca0` Phase plate moved to the seam's left end as a root-level gpui element; prompt/toast/action bar keep the bottom-right cluster. `just fmt`, `just clippy`, `just lint` green; `just test` 1616 passed / 26 skipped. `TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= just previews board_view` passed; every landscape/portrait PNG plus the extracted hover MP4 frames was read, and the plate was measured at x=17, centre y=399 (landscape 1280x800) and centre y=639 (portrait 800x1280).
+
+### Touched outside the home area
+- None; all source edits are under `crates/ui/`. This branch note and the gitignored report under `.local-run/orchestrator/2026-12-04-ui-arena-look/report-I.md` are the only other files written.
+
+### Heads-up for other branches
+- `BoardView::phase_bar` now takes `viewport_height: f32` and returns `Vec<gpui::AnyElement>` (seam plate first, status bar second); `render.rs` inserts both with `.children(...)` after `midline`, so the plate paints above the seam glow.
+- gpui 0.2.2 positions `.absolute()` children against their immediate parent even when that parent is a zero-size flex wrapper; nesting the plate in a wrapper made it invisible. Root-level absolute children are required for seam-relative placement.
+- With Telegram disabled and no prior baseline, the preview pipeline stashes fresh captures under `crates/ui/ui_preview/_unsent/` instead of overwriting the delivered PNGs; the reviewed acceptance images were copied from there to `crates/ui/ui_preview/*.png`.
+
