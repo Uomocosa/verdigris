@@ -104,3 +104,28 @@
 - Counter labels are UI-side: `CounterId` values are CR IDs (`122.1a/plus-one-plus-one`); `CardSnapshot::counter_label` prints `+1/+1`, `-1/-1`, `Poison`. Counters are read read-only from `verdigris_rule_engine::counters::Counters` on the live card entity and sorted by label.
 - `assets/cards/forest.oracle.txt` holds exactly `({T}: Add {G}.)`; `grizzly_bears.oracle.txt` is empty (vanilla). More cards need their own oracle files to show rules text.
 
+## 2026-12-04
+
+### Agreed with the user
+- Job F2: mana symbol types live in vocabulary, not the UI. Full CR 107 `ManaSymbol` variants plus a `Symbol`/`LoyaltyCost`/`NotManaSymbol` family, `Cost::printed_symbols`, `Display for TypeLine`, a real Bear subtype for Grizzly Bears, and a definition-backed `CardSnapshot` with a test/preview-only `PreviewCard` builder. Previews must be byte-identical. Red-first work from Job F was reused; the F2 checkpoint (parts 1–7) was committed green before parts 8–9.
+
+### Changed
+- `70b9e58c` CR 107 mana symbols, Symbol, printed_symbols, TypeLine Display, Bear subtype and UI switch to vocabulary symbols. Fast gate green; `just test` 1598 passed / 23 skipped.
+- `ab6d3dfc` Definition-backed `CardSnapshot` and `PreviewCard` builder (parts 8–9). Fast gate green; `just test` 1603 passed / 23 skipped; one `just previews board_view` run produced 16 byte-identical files, all visually inspected.
+
+### Touched outside the home area
+- `crates/vocabulary/src/**` and `crates/vocabulary/mtds/**` (new term types, `Cost::printed_symbols`, `Display for TypeLine`, `BEAR` constant, real Grizzly Bears fixture).
+- `crates/parser/mtds/oracle_card/card_shell.rs` — added `("Bear", BEAR)` to `KNOWN_SUBTYPES` so the Scryfall `Creature — Bear` line still parses to the fixture.
+- `crates/rule-engine/src/cards/mana_pool.rs` — exhaustive `ManaSymbol::plus` match extended with the new variants.
+- `crates/vocabulary/Cargo.toml` + `Cargo.lock` — added `thiserror.workspace = true` for `NotManaSymbol`.
+- This branch note and `.local-run/orchestrator/2026-12-04-ui-arena-look/report-Job-F2.md` (gitignored) are the only other files written.
+
+### Heads-up for other branches
+- `ManaSymbol` now has `Variable(VariableName::{X,Y,Z})`, `Snow`, `Hybrid`, `TwoHybrid`, `ColorlessHybrid`, `Phyrexian`, `PhyrexianHybrid`, `Half(Option<Color>)` and `Infinity`. `Symbol`, `LoyaltyCost`, `NotManaSymbol` and `VariableName` are exported from `terms`/`prelude`.
+- Engine gaps from the exhaustive-match fix: `Cost::plus` maps `Variable(_)` to `with_variable()` and `Phyrexian(c)` to `with_phyrexian(c)`; Snow/Hybrid/TwoHybrid/ColorlessHybrid/PhyrexianHybrid/Half/Infinity are ignored (return `self`) in both `Cost::plus` and `ManaPool::plus`. Y/Z lose their name to `Cost.variable`. The parser still rejects those symbol strings as header errors. No panic, no `unreachable!` was added.
+- `logic::TypeLine` now implements Display (`Creature — Bear`, `Basic Land — Forest`) by decoding subtype IDs after `/` and capitalising hyphen-separated words; a multiword ID with literal spaces would need a data table.
+- `CardSnapshot` is now `entity + definition + current_power_toughness + counters::Counters + visibility + private tapped/playable`; fields `name`, `is_land`, `power_toughness`, `mana_cost`, `type_line`, `colors`, `counters` are gone — callers use `name()`, `is_land()`, `power_toughness()`, `mana_cost()`, `type_line()`, `colors()`, `counter_labels()`. Only `CardSnapshot::from_engine` writes the two private flags; use `crate::testing::PreviewCard` in tests/previews.
+- `power_toughness()` returns current-or-printed; `printed_power_toughness()`/`is_buffed()`/`is_weakened()` are new. `CounterSnapshot` remains in `snapshot/__basic__/structs.rs` and is produced by `counter_labels()` from CR counter IDs.
+- `LoyaltyCost` is colocated in `terms/symbol.rs` (LELE048 companion rule); `NotManaSymbol` has a second user via `impl TryFrom<Symbol> for Cost` so the linter allows its own file. `terms/` is a `no_tests` folder, so term behaviour is tested in `logic/cost.rs`.
+- The UI no longer bundles `type_lines.txt`; `assets/cards/SOURCE.txt` documents only the images and oracle files.
+
