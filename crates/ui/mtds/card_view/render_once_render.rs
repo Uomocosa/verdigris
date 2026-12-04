@@ -9,8 +9,8 @@ use gpui::{
 use crate::views::{
     CARD_ASPECT, CARD_BACK_TINT, CARD_BORDER, CARD_CORNER_RATIO, CREATURE_TINT, CardFace, CardView,
     FIELD_BORDER, FIELD_TILE_HEIGHT, FIELD_TILE_RADIUS, FIELD_TILE_WIDTH, HAND_CARD_HEIGHT,
-    INSPECT_CARD_HEIGHT, LAND_TINT, PILE_CARD_HEIGHT, PLAYABLE_GLOW, TAPPED_ART_DARKEN,
-    TAPPED_CARD_OPACITY, TAPPED_CARD_TILE_OFFSET,
+    INSPECT_CARD_HEIGHT, LAND_TINT, PILE_CARD_HEIGHT, TAPPED_ART_DARKEN, TAPPED_CARD_OPACITY,
+    TAPPED_CARD_TILE_OFFSET,
 };
 
 const CARD_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/");
@@ -70,6 +70,7 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         ),
     };
 
+    let shadows = view.actionable_shadows();
     let mut tile = div()
         .w(px(width))
         .h(px(height))
@@ -79,12 +80,10 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         .overflow_hidden()
         .relative()
         .bg(tint)
+        .shadow(shadows)
         .child(content);
     if matches!(view.face, CardFace::Field(_)) {
         tile = tile.border(px(FIELD_BORDER)).border_color(rgb(CARD_BORDER));
-    }
-    if view.card.playable && !matches!(view.face, CardFace::Back) {
-        tile = tile.border_2().border_color(rgb(PLAYABLE_GLOW));
     }
     let tile = tile.id(view.card.entity.to_bits());
     let tile = if let Some(on_click) = view.on_click {

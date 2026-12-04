@@ -1,7 +1,6 @@
 use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px};
 
 use crate::BoardLayout;
-use crate::layout;
 use crate::views::{AVATAR_SIZE, HandFan, PlayerArea};
 
 pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -> impl IntoElement {
@@ -11,6 +10,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
     let avatar = view.avatar();
     let piles = view.piles(layout.pile_height);
     let opponent_seat = view.opponent_seat();
+    let (pile_bottom, fan_drop, avatar_bottom) = PlayerArea::local_insets(&layout);
     let PlayerArea {
         player,
         hand,
@@ -66,14 +66,9 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
                 cx.notify();
             }
         });
-        let pile_bottom = if layout.orientation == layout::Orientation::Portrait {
-            px(AVATAR_SIZE + 200.0)
-        } else {
-            px(8.0)
-        };
         let fan_spot = div()
             .relative()
-            .bottom(px(-64.0))
+            .bottom(px(fan_drop))
             .flex()
             .flex_shrink_0()
             .flex_row()
@@ -88,18 +83,17 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
             .overflow_hidden()
             .children(rows)
             .child(div().flex_1())
-            .child(fan_spot)
             .child(
                 div()
                     .absolute()
-                    .left(px(0.0))
-                    .right(px(0.0))
-                    .bottom(px(8.0))
+                    .w_full()
+                    .bottom(px(avatar_bottom))
                     .flex()
                     .justify_center()
                     .child(avatar),
             )
-            .child(div().absolute().left(px(8.0)).bottom(pile_bottom).child(piles))
+            .child(fan_spot)
+            .child(div().absolute().left(px(8.0)).bottom(px(pile_bottom)).child(piles))
             .into_any_element()
     }
 }

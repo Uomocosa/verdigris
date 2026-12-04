@@ -4,8 +4,9 @@ use gpui::{
 };
 
 use crate::views::{
-    AVATAR_SIZE, CARD_SHADOW, GOLD_RIM, LIFE_PLATE_HEIGHT, LIFE_PLATE_WIDTH, PLATE_BACKGROUND,
-    PLAYER_ONE_SHADE, PLAYER_ONE_TINT, PLAYER_TWO_SHADE, PLAYER_TWO_TINT, PlayerArea,
+    AVATAR_SIZE, CARD_SHADOW, GOLD_RIM, LIFE_PLATE_HEIGHT, LIFE_PLATE_OVERHANG, LIFE_PLATE_WIDTH,
+    PLATE_BACKGROUND, PLAYER_ONE_SHADE, PLAYER_ONE_TINT, PLAYER_TWO_SHADE, PLAYER_TWO_TINT,
+    PlayerArea,
 };
 
 pub fn avatar(area: &PlayerArea) -> AnyElement {
@@ -18,7 +19,7 @@ pub fn avatar(area: &PlayerArea) -> AnyElement {
     let plate = div()
         .absolute()
         .left(px((AVATAR_SIZE - LIFE_PLATE_WIDTH) * 0.5))
-        .bottom(px(-8.0))
+        .bottom(px(-LIFE_PLATE_OVERHANG))
         .w(px(LIFE_PLATE_WIDTH))
         .h(px(LIFE_PLATE_HEIGHT))
         .rounded(px(10.0))

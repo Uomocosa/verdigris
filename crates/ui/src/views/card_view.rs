@@ -28,6 +28,7 @@ impl CardView {
         tile_height: f32,
     ) -> AnyElement {
     }
+    pub(crate) fn actionable_shadows(&self) -> Vec<gpui::BoxShadow> {}
 }
 
 #[cfg(test)]

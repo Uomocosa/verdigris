@@ -1,3 +1,4 @@
+mod fan_card;
 mod fan_strip;
 mod page_slider;
 mod render;
@@ -6,6 +7,7 @@ mod scroll_step;
 mod slider_track;
 mod stride;
 mod thumb_geometry;
+pub use fan_card::fan_card;
 pub use fan_strip::fan_strip;
 pub use page_slider::page_slider;
 pub use render::render;

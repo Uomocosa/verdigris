@@ -7,7 +7,13 @@ pub const CARD_ASPECT: f32 = 63.0 / 88.0;
 pub const CARD_CORNER_RATIO: f32 = 3.0 / 63.0;
 
 /// Height of a full card in a hand.
-pub const HAND_CARD_HEIGHT: f32 = 168.0;
+pub const HAND_CARD_HEIGHT: f32 = 190.0;
+
+/// Fraction of a hand card's height that stays above the window's bottom edge.
+pub const HAND_CARD_VISIBLE_FRACTION: f32 = 0.65;
+
+/// Fraction of a card's width between the centres of two neighbouring hand cards.
+pub const HAND_FAN_STRIDE_RATIO: f32 = 0.55;
 
 /// Height of a pile card (library backs, graveyard top): the same real 63:88
 /// size as a hand card so a pile reads as a deck.
@@ -54,10 +60,25 @@ pub const FIELD_TILE_HEIGHT: f32 =
     2.0_f32.mul_add(FIELD_BORDER, FIELD_TITLE_HEIGHT + FIELD_ART_HEIGHT);
 
 /// Extra vertical room below the fan in px; edge cards drop by this much.
-pub const HAND_FAN_EDGE_DROP: f32 = 14.0;
+pub const HAND_FAN_EDGE_DROP: f32 = 30.0;
 
 /// How far a hovered hand card lifts in px; un-hover eases back down.
-pub const HAND_FAN_HOVER_LIFT: f32 = 20.0;
+pub const HAND_FAN_HOVER_LIFT: f32 = 120.0;
+
+/// Size of a hovered hand card relative to its resting size.
+pub const HAND_FAN_HOVER_SCALE: f32 = 1.25;
+
+/// Distance the closest neighbours of a hovered card move aside, in px.
+pub const HAND_FAN_NEAR_SPREAD: f32 = 24.0;
+
+/// Distance the next neighbours of a hovered card move aside, in px.
+pub const HAND_FAN_FAR_SPREAD: f32 = 12.0;
+
+/// Blur of the cyan glow around an actionable card, in px.
+pub const CARD_GLOW_BLUR: f32 = 14.0;
+
+/// Spread of the cyan glow around an actionable card, in px.
+pub const CARD_GLOW_SPREAD: f32 = 2.0;
 
 /// Width of the fan slider track in px.
 pub const HAND_FAN_TRACK_WIDTH: f32 = 400.0;
@@ -89,9 +110,6 @@ pub const LIFE_BADGE_BACKGROUND: u32 = 0x003a_3a4a;
 /// Background of a library or graveyard stack.
 pub const STACK_BACKGROUND: u32 = 0x0028_2828;
 
-/// Border of a card with a legal click action for the acting player.
-pub const PLAYABLE_GLOW: u32 = 0x00d4_af37;
-
 /// Height of the enlarged card in the hover inspect panel (twice a hand card).
 pub const INSPECT_CARD_HEIGHT: f32 = 336.0;
 
@@ -121,6 +139,12 @@ pub const LIFE_PLATE_WIDTH: f32 = 44.0;
 
 /// Height of the life plate overlapping the avatar bottom.
 pub const LIFE_PLATE_HEIGHT: f32 = 28.0;
+
+/// Distance the life plate hangs below the round avatar.
+pub const LIFE_PLATE_OVERHANG: f32 = 8.0;
+
+/// Gap between the local avatar's life plate and the visible top of the hand.
+pub const AVATAR_HAND_GAP: f32 = 6.0;
 
 /// Gradient start of the local player's avatar.
 pub const PLAYER_ONE_TINT: u32 = 0x002f_6fb0;

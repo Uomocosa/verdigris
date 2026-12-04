@@ -79,6 +79,17 @@ impl HandFan {
 #[atomic_delegates]
 impl HandFan {
     pub(crate) fn rise_at(slot: f32, visible: usize) -> f32 {}
+
+    pub(crate) fn fan_card(
+        &self,
+        cx: &Context<Self>,
+        card: &CardSnapshot,
+        fan_index: usize,
+        page_visible: usize,
+        hovered_slot: Option<usize>,
+        on_click: Option<views::ClickHandler>,
+    ) -> AnyElement {
+    }
 }
 
 #[rustfmt::skip]
@@ -250,7 +261,7 @@ mod tests {
             }],
             timeline: Some(GpuiTimeline {
                 label: "hover sweep".to_owned(),
-                frames: 30,
+                frames: 60,
                 fps: 30,
                 apply: testing::PreviewPointer::apply,
             }),

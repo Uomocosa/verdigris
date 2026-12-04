@@ -44,6 +44,8 @@ impl PlayerArea {
     ) -> f32 {
     }
 
+    pub(crate) fn local_insets(layout: &layout::BoardLayout) -> (f32, f32, f32) {}
+
     pub(crate) fn battlefield_rows(&self, layout: &layout::BoardLayout) -> Vec<gpui::AnyElement> {}
 
     pub(crate) fn field_grid_extent(&self, layout: &layout::BoardLayout) -> (usize, usize) {}

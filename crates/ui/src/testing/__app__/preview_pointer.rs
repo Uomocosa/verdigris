@@ -2,6 +2,7 @@ use std::cell::Cell;
 
 use gpui::{App, Modifiers, MouseMoveEvent, Pixels, PlatformInput, Point, Window, px};
 
+use crate::layout;
 use crate::views;
 
 thread_local! {
@@ -56,13 +57,22 @@ impl PreviewPointer {
 
 impl PreviewPointer {
     pub(crate) fn fan_first_centre() -> f32 {
-        let card_width = views::HAND_CARD_HEIGHT * views::CARD_ASPECT;
-        let taken = card_width * views::HandFan::scalar_count(7);
-        card_width.mul_add(0.5, (1280.0 - taken) * 0.5)
+        let stride = views::HandFan::stride(7, layout::HAND_FAN_WIDTH);
+        let fan_origin = (layout::HAND_FAN_WIDTH
+            - stride.mul_add(
+                views::HandFan::scalar_count(6),
+                views::HAND_CARD_HEIGHT * views::CARD_ASPECT,
+            ))
+            * 0.5;
+        (views::HAND_CARD_HEIGHT * views::CARD_ASPECT).mul_add(
+            0.5,
+            (1280.0 - layout::HAND_FAN_WIDTH).mul_add(0.5, fan_origin),
+        )
     }
 
     pub(crate) fn fan_frame_point(first_centre: f32, progress: f32) -> Point<Pixels> {
-        let span = views::HandFan::scalar_count(6) * views::HAND_CARD_HEIGHT * views::CARD_ASPECT;
+        let stride = views::HandFan::stride(7, layout::HAND_FAN_WIDTH);
+        let span = stride * views::HandFan::scalar_count(6);
         Point {
             x: px(span.mul_add(progress, first_centre)),
             y: px(200.0),
@@ -70,8 +80,24 @@ impl PreviewPointer {
     }
 
     pub(crate) fn fan_point(frame: usize) -> Point<Pixels> {
-        let progress = (f32::from(u16::try_from(frame).unwrap_or(u16::MAX)) / 23.0).clamp(0.0, 1.0);
-        Self::fan_frame_point(Self::fan_first_centre(), progress)
+        let first_centre = Self::fan_first_centre();
+        if frame <= 30 {
+            let progress =
+                (f32::from(u16::try_from(frame).unwrap_or(u16::MAX)) / 23.0).clamp(0.0, 1.0);
+            Self::fan_frame_point(first_centre, progress)
+        } else {
+            let exited =
+                f32::from(u16::try_from(frame.saturating_sub(30)).unwrap_or(u16::MAX)) / 8.0;
+            let last = Self::fan_frame_point(first_centre, 1.0);
+            Point {
+                x: last.x,
+                y: px(f32::mul_add(
+                    -180.0,
+                    exited.clamp(0.0, 1.0),
+                    f32::from(last.y),
+                )),
+            }
+        }
     }
 
     pub(crate) fn field_point(frame: usize) -> Point<Pixels> {
@@ -94,6 +120,8 @@ mod tests {
         let last = PreviewPointer::path_at(23);
         assert!(first.x < last.x);
         assert_eq!(first.y, last.y);
+        let off_fan = PreviewPointer::path_at(40);
+        assert!(off_fan.y < last.y);
         PreviewPointer::reset_field_hover();
         let top = PreviewPointer::path_at(0);
         let bottom = PreviewPointer::path_at(30);

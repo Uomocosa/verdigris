@@ -41,7 +41,7 @@ mod tests {
             testing::player_snapshot_for_preview(testing::PlayerAreaPreviewState::OpeningSeat);
         let area = testing::player_area_for_preview(&snapshot);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        assert_eq!(rows_available_height(&area, &layout, 800.0), 152.0);
+        assert_eq!(rows_available_height(&area, &layout, 800.0), 114.0);
         let mut opponent = testing::player_area_for_preview(&snapshot);
         opponent.is_opponent = true;
         assert_eq!(rows_available_height(&opponent, &layout, 800.0), 262.0);
