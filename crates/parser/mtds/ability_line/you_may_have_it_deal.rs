@@ -27,7 +27,7 @@ mod tests {
         assert_eq!(
             parsed,
             YOU.may(
-                THIS.deals(card_text::damage(1)).to(card_text::target(1, card_text::any_target()))
+                THIS.deal(card_text::damage(1)).to(card_text::target(1, card_text::any_target()))
             )
         );
     }

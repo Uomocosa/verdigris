@@ -22,7 +22,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.4/double-strike");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        THIS.joins(FIRST_COMBAT_DAMAGE_STEP),
-        THIS.joins(ASSIGNS_AGAIN),
+        THIS.join(FIRST_COMBAT_DAMAGE_STEP),
+        THIS.join(ASSIGNS_AGAIN),
     ]
 }

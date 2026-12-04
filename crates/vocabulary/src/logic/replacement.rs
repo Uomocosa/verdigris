@@ -52,7 +52,7 @@ impl DamageHook {
 impl InsteadOf {
     /// Put an event in place of the named result.
     #[must_use]
-    pub fn puts(self, then: logic::Effect) -> terms::Modification {
+    pub fn put(self, then: logic::Effect) -> terms::Modification {
         terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::Result(self.result),
             change: terms::Change::Instead {
@@ -114,7 +114,7 @@ mod tests {
     fn test_usage() {
         let built = THIS
             .whenever(card_text::deals_damage())
-            .also(card_text::its_controller().gains_life(card_text::damage_amount()));
+            .also(card_text::its_controller().gain_life(card_text::damage_amount()));
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
@@ -130,7 +130,7 @@ mod tests {
             })
         );
 
-        let built = THIS.instead_of(DAMAGE_MARKED).puts(
+        let built = THIS.instead_of(DAMAGE_MARKED).put(
             MINUS_ONE_MINUS_ONE.counters(card_text::damage_amount()).on(card_text::recipient()),
         );
         assert_eq!(
@@ -150,7 +150,7 @@ mod tests {
 
         let built = THIS
             .instead_of(LOSES_LIFE)
-            .puts(POISON.counters(card_text::damage_amount()).on(card_text::recipient()));
+            .put(POISON.counters(card_text::damage_amount()).on(card_text::recipient()));
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
@@ -166,7 +166,7 @@ mod tests {
             })
         );
 
-        let built = THIS.instead_of(DAMAGE_MARKED).puts(
+        let built = THIS.instead_of(DAMAGE_MARKED).put(
             MINUS_ONE_MINUS_ONE.counters(card_text::damage_amount()).on(card_text::recipient()),
         );
         assert_eq!(

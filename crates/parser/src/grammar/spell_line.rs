@@ -125,7 +125,7 @@ mod tests {
                 "Lightning Bolt deals 3 damage to any target."
             ),
             terms::This
-                .deals(card_text::damage(3))
+                .deal(card_text::damage(3))
                 .to(card_text::target(1, card_text::any_target()))
         );
         assert_eq!(

@@ -25,8 +25,8 @@ const ID: terms::KeywordId = terms::KeywordId("702.90/infect");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        THIS.instead_of(LOSES_LIFE).puts(POISON.counters(damage_amount()).on(recipient())),
+        THIS.instead_of(LOSES_LIFE).put(POISON.counters(damage_amount()).on(recipient())),
         THIS.instead_of(DAMAGE_MARKED)
-            .puts(MINUS_ONE_MINUS_ONE.counters(damage_amount()).on(recipient())),
+            .put(MINUS_ONE_MINUS_ONE.counters(damage_amount()).on(recipient())),
     ]
 }

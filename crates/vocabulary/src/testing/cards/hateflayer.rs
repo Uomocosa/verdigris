@@ -7,7 +7,7 @@ pub const HATEFLAYER: testing::ReferenceCard = testing::ReferenceCard {
             wither(),
             activated(
                 cost![2, R] & untap(),
-                THIS.deals(damage(power().of(THIS))).to(target(1, any_target())),
+                THIS.deal(damage(power().of(THIS))).to(target(1, any_target())),
             ),
         }
     },

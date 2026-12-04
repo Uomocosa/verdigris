@@ -12,7 +12,7 @@ pub fn damage_phrase(input: &mut &str) -> ModalResult<logic::Effect> {
     literal(" damage to ").parse_next(input)?;
     let filter = grammar::spell_line::SpellLine::spell_filter.parse_next(input)?;
     literal(".").parse_next(input)?;
-    Ok(THIS.deals(card_text::damage(amount)).to(card_text::target(1, filter)))
+    Ok(THIS.deal(card_text::damage(amount)).to(card_text::target(1, filter)))
 }
 
 #[cfg(test)]
@@ -28,7 +28,7 @@ mod tests {
         let parsed = damage_phrase(&mut input).expect("damage phrase parses");
         assert_eq!(
             parsed,
-            THIS.deals(card_text::damage(2)).to(card_text::target(1, card_text::any_target()))
+            THIS.deal(card_text::damage(2)).to(card_text::target(1, card_text::any_target()))
         );
     }
 }

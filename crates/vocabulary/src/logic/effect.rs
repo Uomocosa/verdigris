@@ -119,14 +119,14 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let effect = THIS.deals(card_text::damage(3)).to(card_text::target(1, any_target()));
+        let effect = THIS.deal(card_text::damage(3)).to(card_text::target(1, any_target()));
         assert_eq!(
             effect.kind,
             terms::EffectKind::Damage(terms::Amount::Fixed(3))
         );
         assert_eq!(effect.target, Some(card_text::target(1, any_target())));
         let from_power =
-            THIS.deals(card_text::damage(power().of(THIS))).to(card_text::target(1, any_target()));
+            THIS.deal(card_text::damage(power().of(THIS))).to(card_text::target(1, any_target()));
         assert_eq!(
             from_power.kind,
             terms::EffectKind::Damage(terms::Amount::Characteristic(power().of(THIS)))

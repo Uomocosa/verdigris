@@ -169,7 +169,7 @@ mod tests {
             })
         );
 
-        let built = THIS.joins(FIRST_COMBAT_DAMAGE_STEP);
+        let built = THIS.join(FIRST_COMBAT_DAMAGE_STEP);
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
@@ -181,7 +181,7 @@ mod tests {
             })
         );
 
-        let built = THIS.joins(ASSIGNS_AGAIN);
+        let built = THIS.join(ASSIGNS_AGAIN);
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {

@@ -21,7 +21,7 @@ impl This {
         logic::Filter::source().provided(definition)
     }
     #[must_use]
-    pub fn deals<D: Dealt>(self, dealt: D) -> D::Builder { dealt.build() }
+    pub fn deal<D: Dealt>(self, dealt: D) -> D::Builder { dealt.build() }
     #[must_use]
     pub fn get(self, got: impl logic::Gets) -> logic::Effect { card_text::get(got).to(self) }
     #[must_use]
@@ -31,7 +31,7 @@ impl This {
     #[must_use]
     pub const fn ignores(self, restriction: logic::RestrictionId) -> logic::IgnoresRestriction { logic::IgnoresRestriction { restriction } }
     #[must_use]
-    pub fn joins(self, definition: impl Into<logic::Definition>) -> terms::Modification { definition.into().widened(logic::Condition::True) }
+    pub fn join(self, definition: impl Into<logic::Definition>) -> terms::Modification { definition.into().widened(logic::Condition::True) }
     #[must_use]
     pub const fn whenever(self, hook: logic::DamageHook) -> logic::DamageHook { hook }
     #[must_use]

@@ -200,3 +200,44 @@
   (`terms/arg_ref.rs:80`, `card_text/effects.rs:281`) takes a bare `u32`, not `Amount`; bushido still
   uses `pt!(+**n, +**n)` with no `Amount`. Neither had a conversion to simplify.
 - `lele.toml` unchanged: the lint banner still shows the same four vocabulary relaxations, none new.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job 1f is a mechanical rename to first-person verbs (verdigris-vocabulary §0b point 1):
+  `gains_life` -> `gain_life`, `takes_an_extra_turn` -> `take_an_extra_turn` (free fn and
+  `Target` method), `This::deals` -> `deal`, `Replacement::puts` -> `put`, `This::joins` -> `join`.
+- Conditions, states and questions (`controls`, `is_*`, `has_*`, `enters_tapped`, `counts_as`,
+  `as_long_as`) are out of scope. No behaviour change: a refactor adds no test (repo rule 6).
+- No name clash: no `put`, `deal`, `join` or `take_an_extra_turn` item existed in any crate;
+  `ArgRef::gain_life` matches the existing `Target`/`You`/`Each`/`card_text::gain_life` family.
+- Archived branch notes are append-only (`docs/branch-notes/README.md:1`), so their historical
+  `THIS.deals(..)` / `THIS.joins(..)` prose and CR/Oracle quotes were not rewritten; the live
+  snippet in `.opencode/skills/verdigris-vocabulary/SKILL.md` was updated.
+
+### Changed
+
+- `refactor: first-person verbs (ArgRef, This, Target, InsteadOf, extra turn)` (this commit):
+  renamed the five builders and updated every caller in vocabulary, rule-engine and parser plus
+  the vocabulary skill's code snippet. 27 files, no delegate-body file renamed (no `mtds/<type>/<method>.rs`
+  matched any old name). Gate: `just fmt`, `just clippy`, `just lint`, `just test`
+  (1578 passed, 23 skipped).
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared: only method names changed, no type, field, event, definition,
+  card text or behaviour; callers in rule-engine (`mtds/effect_performer/perform.rs`,
+  `src/effects/mod.rs`) and parser (four files) were updated mechanically.
+- `.opencode/skills/verdigris-vocabulary/SKILL.md`: one live code snippet now uses `gain_life`.
+- `docs/branch-notes/verdigris-datalog.md` (this entry); no `lele.toml`, `clippy.toml`, justfile
+  or hook changed.
+
+### Heads-up for other branches
+
+- Any out-of-tree caller of these five names must rename to the first-person form; the old names
+  no longer exist in this crate. The rules check (§3 step 1) was not needed: no CR text, event,
+  definition, keyword behaviour, filter or condition changed.
+- `card_text::deals_damage()`, the `GAINS_LIFE` definition and `GainLife` event keep their names:
+  they are a definition and an event, not action verbs on a builder. Parser string literals such
+  as `"it deals "` remain, because they parse printed Oracle text.

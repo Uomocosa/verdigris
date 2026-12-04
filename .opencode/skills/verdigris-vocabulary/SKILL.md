@@ -198,7 +198,7 @@ THIS.doesnt(tap()).when_caused_by(attack())                      // Skip on Tap,
 
 // Lifelink, 702.15b: damage also causes its controller to gain that much life
 THIS.whenever(deals_damage())
-    .also(its_controller().gains_life(damage_amount()))            // Hook
+    .also(its_controller().gain_life(damage_amount()))             // Hook
 
 // "Attacking creatures you control are considered to attack alone." (TEST_ATTACKS_ALONE)
 all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACKS_ALONE)              // Static + Definition

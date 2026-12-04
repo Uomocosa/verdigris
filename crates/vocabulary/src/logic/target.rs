@@ -38,7 +38,7 @@ impl Target {
     #[must_use]
     pub fn win_the_game(self) -> logic::Effect { self.do_(card_text::win_the_game()) }
     #[must_use]
-    pub fn takes_an_extra_turn(self) -> logic::Effect { self.do_(card_text::takes_an_extra_turn()) }
+    pub fn take_an_extra_turn(self) -> logic::Effect { self.do_(card_text::take_an_extra_turn()) }
     #[must_use]
     pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
     #[must_use]
@@ -115,7 +115,7 @@ mod tests {
         );
         let won = card_text::target(1, PLAYER).win_the_game();
         assert_eq!(won.kind, terms::EffectKind::WinTheGame);
-        let extra = card_text::target(1, PLAYER).takes_an_extra_turn();
+        let extra = card_text::target(1, PLAYER).take_an_extra_turn();
         assert_eq!(extra.kind, terms::EffectKind::ExtraTurn);
         assert_eq!(extra.target, Some(card_text::target(1, PLAYER)));
         let pumped = card_text::target(1, creature()).get(terms::PowerToughness {

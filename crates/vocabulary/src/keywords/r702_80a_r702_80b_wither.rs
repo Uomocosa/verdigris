@@ -27,6 +27,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.80/wither");
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
         THIS.instead_of(DAMAGE_MARKED)
-            .puts(MINUS_ONE_MINUS_ONE.counters(damage_amount()).on(recipient())),
+            .put(MINUS_ONE_MINUS_ONE.counters(damage_amount()).on(recipient())),
     ]
 }

@@ -141,7 +141,7 @@ mod tests {
                 let mut context = EffectContext::for_event(&event, &answers, &[], &[]);
                 context.chosen_target = Some(*p2.id);
                 let effect = THIS
-                    .deals(card_text::damage(card_text::power().of(THIS)))
+                    .deal(card_text::damage(card_text::power().of(THIS)))
                     .to(card_text::target(1, card_text::any_target()));
                 let outputs = perform(&rules::EffectPerformer, &effect, &context);
                 assert_eq!(outputs.len(), 1);

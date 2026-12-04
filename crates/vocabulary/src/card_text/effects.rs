@@ -294,7 +294,7 @@ pub fn sacrifice(count: u32, filter: impl Into<logic::Filter>) -> logic::Effect 
 }
 
 #[must_use]
-pub const fn takes_an_extra_turn() -> logic::Effect {
+pub const fn take_an_extra_turn() -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::ExtraTurn,
         follow_ups: [None, None, None, None],
