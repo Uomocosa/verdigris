@@ -8,6 +8,9 @@ pub use basic::messages::Resolution;
 pub use basic::resources::ResolutionMayState;
 pub use basic::structs::ResolutionLookups;
 
+mod trigger_event_args;
+pub use trigger_event_args::TriggerEventArgs;
+
 mod trigger_queue;
 pub use trigger_queue::TriggerQueue;
 

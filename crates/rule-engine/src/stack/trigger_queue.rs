@@ -34,6 +34,18 @@ impl TriggerQueue {
         ability: abilities::TriggeredAbility,
         answers: &rules::Rules,
     ) {
+        let no_trigger_event = stack::TriggerEventArgs::EMPTY;
+        self.push_checked_with_event_args(source, object, ability, answers, no_trigger_event);
+    }
+
+    pub(crate) fn push_checked_with_event_args(
+        &mut self,
+        source: Entity,
+        object: Option<Entity>,
+        ability: abilities::TriggeredAbility,
+        answers: &rules::Rules,
+        event_args: stack::TriggerEventArgs,
+    ) {
         let context = events::AbilityContext {
             spell_or_ability: source,
         };
@@ -44,6 +56,7 @@ impl TriggerQueue {
                 source,
                 object,
                 ability,
+                event_args,
             });
         }
     }
@@ -81,6 +94,7 @@ mod tests {
                 intervening_if: None,
                 effect: YOU.gain_life(1),
             },
+            event_args: stack::TriggerEventArgs::EMPTY,
         };
         let mut queue = TriggerQueue::default();
         assert!(queue.is_empty());

@@ -241,3 +241,52 @@
 - `card_text::deals_damage()`, the `GAINS_LIFE` definition and `GainLife` event keep their names:
   they are a definition and an event, not action verbs on a builder. Parser string literals such
   as `"it deals "` remain, because they parse printed Oracle text.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Step 2 job 1 of `plan-step2.md` agrees with the orchestrator's amendment: internal names approved,
+  and the job is plumbing only — carry the whole triggering event as flat data (`TriggerEventArgs`)
+  on `PendingTrigger` and `AbilityOnStack`, with no behaviour change. CR 603.2 (`docs/MagicCompRules-20250919.txt:2544`)
+  and 603.3 (`:2567`) govern when an ability triggers and goes on the stack; this job changes
+  neither.
+- Two deviations from the plan's file list are mechanical, not design: the new type lives at
+  `crates/rule-engine/src/stack/trigger_event_args.rs` (not `stack/__basic__/event_args.rs`) because
+  LELE020 says "a type with an `impl` keeps its own file" and LELETEST001 forbids tests in
+  `__basic__/`; and `r602_2_activate_ability.rs:119` plus `mtds/targeting/is_legal_target.rs:59`
+  needed `event_args: TriggerEventArgs::EMPTY` in their existing `AbilityOnStack` literals to keep
+  the crate compiling. `push_checked` cannot be overloaded in Rust, so the four-argument wrapper
+  delegates to a new `push_checked_with_event_args`; `TriggerEventArgs::EMPTY` replaces the plan's
+  `empty()` because verdigris-style §2 prefers named values.
+
+### Changed
+
+- `refactor: carry the triggering event snapshot on pending triggers` (this commit): added
+  `stack::TriggerEventArgs { event, args }`, built from `E::args()`/`E::arg(id)` in `push_provided`,
+  copied through both trigger-to-stack rules, and gave step/activated abilities an empty snapshot.
+  Red first: one assert added to `mtds/trigger_queue/push_provided.rs::test_usage` failed to compile
+  with "no field `event_args` on type `PendingTrigger`" before the field existed. Gate: `just fmt`,
+  `just clippy`, `just lint`, `just test` (1579 passed, 23 skipped).
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` untouched. The new public type is in `crates/rule-engine/src/stack/`:
+  `stack::TriggerEventArgs`, with fields `event: vocabulary::terms::EventId` and
+  `args: Vec<(vocabulary::terms::ArgId, vocabulary::logic::ArgValue)>`, plus `EMPTY`, `Default`,
+  `arg` and `From<&E>` for any `vocabulary::logic::event::Event`.
+- `crates/rule-engine/__rules__/r602_2_activate_ability.rs` and
+  `crates/rule-engine/mtds/targeting/is_legal_target.rs` (the two literal sites above) are the
+  allowed extra files; no parser, UI or frogmyr file changed.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile or
+  hook changed; the lint banner still shows the same eight rule-engine relaxations, none new.
+
+### Heads-up for other branches
+
+- `stack::PendingTrigger` and `stack::AbilityOnStack` now have a fourth field `event_args`; any
+  out-of-tree struct literal for either type must set it (`TriggerEventArgs::EMPTY` when there is
+  no triggering event). No other branch reads these types today (grep across the workspace found
+  only the rule-engine literals listed above).
+- The snapshot stores entity/player ids, amounts and event ids only, never characteristics; LKI
+  still flows through `Rules::characteristics` (plan §3). The field is currently write-only —
+  job 3 of the plan will read it when resolving `TriggerArg` roles.

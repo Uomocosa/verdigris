@@ -38,7 +38,13 @@ pub fn push_provided<E: Event>(
                         && answers.eval(definition, event, Some(*candidate))
                 });
             if let Some(subject) = held_by {
-                queue.push_checked(source, Some(subject), ability, answers);
+                queue.push_checked_with_event_args(
+                    source,
+                    Some(subject),
+                    ability,
+                    answers,
+                    stack::TriggerEventArgs::from(event),
+                );
             }
         }
     }
@@ -53,6 +59,7 @@ mod tests {
     use crate::rules;
     use crate::stack;
     use crate::testing::*;
+    use vocabulary::logic;
 
     use super::push_provided;
 
@@ -75,6 +82,10 @@ mod tests {
                 assert_eq!(queue.len(), 1);
                 assert_eq!(queue[0].source, *cause);
                 assert_eq!(queue[0].object, Some(*bears));
+                assert_eq!(
+                    queue[0].event_args.arg(events::Attack::ATTACKER),
+                    Some(logic::ArgValue::Entity(*bears))
+                );
             })
             .unwrap();
         Ok(())

@@ -67,6 +67,7 @@ pub fn r603_3b_apnap_trigger_order(
                 object: trigger.object,
                 intervening_if: trigger.ability.intervening_if,
                 effect: trigger.ability.effect,
+                event_args: trigger.event_args,
             },
         ));
     }
