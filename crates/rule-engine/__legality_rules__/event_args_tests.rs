@@ -885,7 +885,7 @@ mod tests {
         let target = Entity::PLACEHOLDER;
         let event = GainKeyword {
             target,
-            keyword: logic::Keyword::from_plain(terms::KeywordId("test/keyword"), |_| Vec::new()),
+            keyword: logic::Keyword::from_plain(terms::KeywordId("test/keyword"), Vec::new),
             cause: RESOLUTION_CAUSE,
         };
         assert_eq!(

@@ -12,6 +12,6 @@ pub fn deathtouch() -> logic::Keyword {
 
 const ID: terms::KeywordId = terms::KeywordId("702.2/deathtouch");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
+fn abilities() -> Vec<terms::Modification> {
     modifications![THIS.counts_as(LETHAL_DAMAGE).when(assigning_combat_damage().greater_than(0))]
 }

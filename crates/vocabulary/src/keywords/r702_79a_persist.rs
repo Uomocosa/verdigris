@@ -12,7 +12,7 @@ pub fn persist() -> logic::Keyword {
 
 const ID: terms::KeywordId = terms::KeywordId("702.79/persist");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
+fn abilities() -> Vec<terms::Modification> {
     modifications![when(
         THIS.provided(DIES).if_(counters(MINUS_ONE_MINUS_ONE).of(THIS).is(exactly(0))),
         |died| {

@@ -23,7 +23,7 @@ pub const CANT_BE_BLOCKED_WITHOUT_SHADOW: logic::RestrictionId =
 pub const CANT_BLOCK_WITHOUT_SHADOW: logic::RestrictionId =
     logic::RestrictionId::rule("702.28b/attackers");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
+fn abilities() -> Vec<terms::Modification> {
     modifications![
         THIS.cant_be(blocked())
             .by(creature() & !with(shadow()))

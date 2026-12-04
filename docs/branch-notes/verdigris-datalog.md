@@ -1010,3 +1010,50 @@
 - Keyword ability lists now read without `.into()`; no public type, field or method signature
   changed, so no downstream caller needs an edit. `enchant` still supplies `Vec::new()` directly
   (it has no `abilities` list).
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job 3 (decided with the user): a keyword's `abilities` fn receives its typed params directly, so
+  no keyword file calls `keyword.params::<..>()` or `map_or_else(Vec::new, ..)`. `from_plain` takes
+  `fn() -> Vec<Modification>`; `from_params<P>` takes `fn(&P) -> Vec<Modification>` and downcasts
+  its stored params once, inside the core (`logic/keyword.rs`). `params::<P>()` stays: the enchant
+  filter reader (`mtds/card_definition/enchant.rs:7`) and rule-engine tests still use it.
+  The `KeywordAmount`, `LandwalkFilter` and `EnchantFilter` newtypes are out of scope. Refactor:
+  no new test, only the existing `keyword.rs` `test_usage` updated to the new API.
+
+### Changed
+
+- `refactor(vocabulary): keyword abilities take typed params` (this commit): `Keyword.abilities`
+  is now a private `KeywordAbilities` alias for
+  `Arc<dyn Fn(&dyn KeywordParams) -> Vec<Modification> + Send + Sync>`; `from_plain` wraps its
+  `fn()` and `from_params` wraps a downcast to `P` (impossible mismatch returns `Vec::new()`, no
+  panic). `abilities()` passes `self.params.as_ref()`; equality/hash/Debug remain id + params.
+  All 26 plain keyword files use `fn abilities()`; landwalk takes `&LandwalkFilter`, and the four
+  amount keywords take `KeywordAmount` by value with a `|n| abilities(*n)` bridge at the
+  `from_params` call site (clippy `trivially_copy_pass_by_ref` forbids the decided `&KeywordAmount`
+  shape). Ten test helpers now pass `Vec::new` instead of `|_| Vec::new()` (clippy
+  `redundant_closure` also rejected `|| Vec::new()`).
+  Gates: `just check-crate vocabulary`, `just fmt`, `just clippy`, `just lint`, `just t keyword`
+  (54 passed, 1556 skipped), plus focused tests for the affected keywords (21 passed).
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` (shared): `logic/keyword.rs`, 32 keyword files, 7 `mtds` test helpers and
+  3 `logic` test helpers. No CR text, card, fixture, event, definition or prelude changed.
+- `crates/rule-engine/__legality_rules__/event_args_tests.rs` (home area): one test literal,
+  `|_| Vec::new()` → `Vec::new`.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile or
+  hook changed; every lint banner shows the same relaxations, none new.
+
+### Heads-up for other branches
+
+- `Keyword::from_plain` now takes `fn() -> Vec<Modification>` (no parameter); `from_params` still
+  takes the params value plus `fn(&P)`. Existing calls passing `|_| Vec::new()` to `from_plain`
+  must become `Vec::new`. Out-of-tree code reading `keyword.abilities()` is unchanged.
+- The `KeywordAmount` abilities fns take the amount by value; the keyword files bridge with
+  `|n| abilities(*n)`. This is a linter-forced deviation from the agreed `&KeywordAmount` shape,
+  not a behaviour change.
+- `Keyword::params::<P>()` is kept and still downcasts the stored params, so enchant-filter readers
+  and tests continue to work.

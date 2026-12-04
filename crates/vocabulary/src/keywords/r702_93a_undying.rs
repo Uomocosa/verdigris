@@ -12,7 +12,7 @@ pub fn undying() -> logic::Keyword {
 
 const ID: terms::KeywordId = terms::KeywordId("702.93/undying");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
+fn abilities() -> Vec<terms::Modification> {
     modifications![when(
         THIS.provided(DIES).if_(counters(PLUS_ONE_PLUS_ONE).of(THIS).is(exactly(0))),
         |died| {

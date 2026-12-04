@@ -5,6 +5,8 @@ use atomic_delegate_macros::atomic_delegate;
 
 use crate::logic::keyword_params::KeywordParams;
 
+type KeywordAbilities = Arc<dyn Fn(&dyn KeywordParams) -> Vec<terms::Modification> + Send + Sync>;
+
 /// 702.1.
 ///
 /// Most abilities describe exactly what they do in the card’s rules text. Some, though, are very
@@ -14,19 +16,16 @@ use crate::logic::keyword_params::KeywordParams;
 pub struct Keyword {
     pub id: terms::KeywordId,
     pub(crate) params: Arc<dyn KeywordParams>,
-    pub(crate) abilities: fn(&Self) -> Vec<terms::Modification>,
+    pub(crate) abilities: KeywordAbilities,
 }
 
 impl Keyword {
     #[must_use]
-    pub fn from_plain(
-        id: terms::KeywordId,
-        abilities: fn(&Self) -> Vec<terms::Modification>,
-    ) -> Self {
+    pub fn from_plain(id: terms::KeywordId, abilities: fn() -> Vec<terms::Modification>) -> Self {
         Self {
             id,
             params: Arc::new(()),
-            abilities,
+            abilities: Arc::new(move |_| abilities()),
         }
     }
 
@@ -34,7 +33,7 @@ impl Keyword {
     pub fn from_params<P>(
         id: terms::KeywordId,
         params: P,
-        abilities: fn(&Self) -> Vec<terms::Modification>,
+        abilities: fn(&P) -> Vec<terms::Modification>,
     ) -> Self
     where
         P: KeywordParams + Clone,
@@ -42,7 +41,9 @@ impl Keyword {
         Self {
             id,
             params: Arc::new(params),
-            abilities,
+            abilities: Arc::new(move |params: &dyn KeywordParams| {
+                params.as_any().downcast_ref::<P>().map_or_else(Vec::new, abilities)
+            }),
         }
     }
 }
@@ -69,7 +70,7 @@ impl std::fmt::Debug for Keyword {
 #[rustfmt::skip]
 impl Keyword {
     #[must_use]
-    pub fn abilities(&self) -> Vec<terms::Modification> { (self.abilities)(self) }
+    pub fn abilities(&self) -> Vec<terms::Modification> { (self.abilities)(self.params.as_ref()) }
 
     #[must_use]
     pub fn params<P: 'static>(&self) -> Option<&P> { self.params.as_any().downcast_ref::<P>() }
@@ -83,7 +84,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let plain = Keyword::from_plain(terms::KeywordId("test/plain"), |_| Vec::new());
+        let plain = Keyword::from_plain(terms::KeywordId("test/plain"), Vec::new);
         assert_eq!(plain.id, terms::KeywordId("test/plain"));
         assert_eq!(plain.abilities(), Vec::new());
         assert_eq!(plain.params::<()>(), Some(&()));

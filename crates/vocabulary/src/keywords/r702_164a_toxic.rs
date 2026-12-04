@@ -17,16 +17,14 @@ use crate::prelude::*;
 #[must_use]
 pub fn toxic(n: i32) -> logic::Keyword {
     debug_assert!(n >= 0, "keyword amount must be non-negative");
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), abilities)
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.164/toxic");
 
-fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
-    keyword.params::<terms::KeywordAmount>().map_or_else(Vec::new, |n| {
-        modifications![
-            THIS.whenever(deals_damage().provided(DEALS_COMBAT_DAMAGE & player().of(recipient())))
-                .also((*n * POISON).on(recipient())),
-        ]
-    })
+fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
+    modifications![
+        THIS.whenever(deals_damage().provided(DEALS_COMBAT_DAMAGE & player().of(recipient())))
+            .also((n * POISON).on(recipient())),
+    ]
 }

@@ -21,8 +21,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let keyword =
-            logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
+        let keyword = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), Vec::new);
         let ability = as_long_as(
             card_text::all(logic::Filter::card_type(terms::CardType::Creature)).gain(keyword),
             card_text::life().of(YOU).is(terms::Value(30).or_more()),

@@ -11,6 +11,6 @@ pub fn defender() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.3/defender");
 pub const CANT_ATTACK: logic::RestrictionId = logic::RestrictionId::rule("702.3b/defender");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
+fn abilities() -> Vec<terms::Modification> {
     modifications![THIS.cant(attack()).per(CANT_ATTACK)]
 }

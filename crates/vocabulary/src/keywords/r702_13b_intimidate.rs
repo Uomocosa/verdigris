@@ -18,7 +18,7 @@ pub fn intimidate() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.13/intimidate");
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.13b/blockers");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
+fn abilities() -> Vec<terms::Modification> {
     modifications![
         THIS.cant_be(blocked())
             .except_by(creature() & (artifact() | sharing_a_color_with(THIS)))

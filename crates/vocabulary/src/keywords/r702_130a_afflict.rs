@@ -9,15 +9,13 @@ use crate::prelude::*;
 #[must_use]
 pub fn afflict(n: i32) -> logic::Keyword {
     debug_assert!(n >= 0, "keyword amount must be non-negative");
-    logic::Keyword::from_params(ID, terms::KeywordAmount(n), abilities)
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.130/afflict");
 
-fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
-    keyword.params::<terms::KeywordAmount>().map_or_else(Vec::new, |n| {
-        modifications![whenever(THIS.provided(BECOMES_BLOCKED), |_| {
-            DEFENDING_PLAYER.lose_life(*n)
-        })]
-    })
+fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
+    modifications![whenever(THIS.provided(BECOMES_BLOCKED), |_| {
+        DEFENDING_PLAYER.lose_life(n)
+    })]
 }

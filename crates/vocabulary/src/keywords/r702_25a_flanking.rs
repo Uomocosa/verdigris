@@ -26,7 +26,7 @@ pub fn flanking() -> logic::Keyword {
 
 const ID: terms::KeywordId = terms::KeywordId("702.25/flanking");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
+fn abilities() -> Vec<terms::Modification> {
     modifications![whenever(
         (creature() & !with(flanking()))
             .provided(BLOCKS_A_CREATURE & is(THIS).of(BLOCKED_CREATURE)),

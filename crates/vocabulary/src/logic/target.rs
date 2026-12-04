@@ -139,7 +139,7 @@ mod tests {
         );
         let granted = card_text::target(1, creature()).gain(logic::Keyword::from_plain(
             terms::KeywordId("test/hexproof"),
-            |_| Vec::new(),
+            Vec::new,
         ));
         assert_eq!(
             granted.target,

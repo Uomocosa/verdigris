@@ -15,12 +15,10 @@ pub fn landwalk(land: logic::Filter) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.14/landwalk");
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.14c/blockers");
 
-fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
-    keyword.params::<terms::LandwalkFilter>().map_or_else(Vec::new, |land| {
-        modifications![
-            THIS.cant_be(blocked())
-                .as_long_as(&DEFENDING_PLAYER.control((**land).clone()))
-                .per(BLOCKERS),
-        ]
-    })
+fn abilities(land: &terms::LandwalkFilter) -> Vec<terms::Modification> {
+    modifications![
+        THIS.cant_be(blocked())
+            .as_long_as(&DEFENDING_PLAYER.control((**land).clone()))
+            .per(BLOCKERS),
+    ]
 }

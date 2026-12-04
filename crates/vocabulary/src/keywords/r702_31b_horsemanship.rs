@@ -13,7 +13,7 @@ pub fn horsemanship() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.31/horsemanship");
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.31b/blockers");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
+fn abilities() -> Vec<terms::Modification> {
     modifications![
         THIS.cant_be(blocked()).except_by(creature() & with(horsemanship())).per(BLOCKERS)
     ]

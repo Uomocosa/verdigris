@@ -21,6 +21,6 @@ pub fn first_strike() -> logic::Keyword {
 
 const ID: terms::KeywordId = terms::KeywordId("702.7/first-strike");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
+fn abilities() -> Vec<terms::Modification> {
     modifications![THIS.join(FIRST_COMBAT_DAMAGE_STEP)]
 }
