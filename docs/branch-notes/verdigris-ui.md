@@ -53,3 +53,19 @@
 - `CardSnapshot.playable` on a battlefield card now means "this creature can attack this turn" (`DeclareAttackers`, active player has priority, untapped, has P/T) rather than "click has an action"; hand cards are unchanged.
 - Preferred battlefield tiles are 110x100 (were 104x96); `CARD_BORDER` is true black (gpui `rgb()` reads `0x00RRGGBB`, not `RRGGBBAA`), `FIELD_TILE_RADIUS` is 8, `TAPPED_CARD_OPACITY` is 0.70. Three `tile_scale` rstest expectations changed with the new preferred size; no test was weakened.
 
+## 2026-12-04
+
+### Agreed with the user
+- Job D of the Arena-faithful UI brief: at 1280x800 with few permanents landscape tiles render 1.0–1.3x of 110x100 (measured 132x120 = 1.2x with 2 creatures + 1 land group per side), shrinking when the row's slots or rows need it; 12px horizontal tile gap, 16px row gap and the 24px seam clearance from job C kept. The seam's 15% end fades must be smooth — gpui 0.2.2's `linear_gradient` was confirmed in its source and used for the bright core, with 24 opacity strips per end for the dim glow.
+
+### Changed
+- `5eeb3d61` Grow battlefield tiles and smooth the seam fade (Job D). Fast gate green; `just test` 1592 passed / 23 skipped; board_view previews regenerated and all four requested captures reviewed.
+
+### Touched outside the home area
+- None; all source edits are under `crates/ui/`. This branch note and the local report under `.local-run/orchestrator/2026-12-04-ui-arena-look/report-Job-D.md` are the only other files written (report is gitignored).
+
+### Heads-up for other branches
+- New flat layout names: `layout::LANDSCAPE_MAX_TILE_SCALE = 1.2`, `layout::FIELD_TILE_GAP = 12`, `layout::FIELD_ROW_GAP = 16`; portrait still caps at `MAX_TILE_SCALE = 1.5`. `tile_scale` now subtracts those gaps from its width/height budgets before dividing.
+- `rows_available_height` for the local half is 262px at 1280x800 (was 114): it no longer reserves the whole hand-fan block, only the pile strip plus a 26px slider when the hand exceeds `hand_visible_max`. Its `test_usage` expectations changed 114→262 by design.
+- At 1.2x the local lands row overlaps the centred local avatar in landscape; moving the avatar or shrinking the fan block is a follow-up, not part of this job. Portrait is unaffected. A single permanent still renders 110px because an empty half pins the shared scale to 1.0.
+
