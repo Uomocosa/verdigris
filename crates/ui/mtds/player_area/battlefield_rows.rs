@@ -7,16 +7,30 @@ pub fn battlefield_rows(area: &views::PlayerArea, layout: &layout::BoardLayout) 
     let scale = area.tile_scale;
     let tile_width = views::FIELD_TILE_WIDTH * scale;
     let tile_height = views::FIELD_TILE_HEIGHT * scale;
-    area.shown_field_rows(layout)
+    let shown_rows = area.shown_field_rows(layout);
+    let row_count = shown_rows.len();
+    shown_rows
         .into_iter()
-        .map(|shown| {
-            let row = div().flex().flex_row().justify_center().gap_2().children(
-                shown.into_iter().map(|slot| area.field_slot(&slot, tile_width, tile_height)),
-            );
+        .enumerate()
+        .map(|(index, shown)| {
+            let row =
+                div().flex().flex_row().justify_center().gap(px(layout::FIELD_TILE_GAP)).children(
+                    shown.into_iter().map(|slot| area.field_slot(&slot, tile_width, tile_height)),
+                );
             if area.is_opponent {
-                row.mb(px(layout::BATTLEFIELD_SEAM_GAP)).into_any_element()
+                let gap = if index.saturating_add(1) == row_count {
+                    layout::BATTLEFIELD_SEAM_GAP
+                } else {
+                    layout::FIELD_ROW_GAP
+                };
+                row.mb(px(gap)).into_any_element()
             } else {
-                row.mt(px(layout::BATTLEFIELD_SEAM_GAP)).into_any_element()
+                let gap = if index == 0 {
+                    layout::BATTLEFIELD_SEAM_GAP
+                } else {
+                    layout::FIELD_ROW_GAP
+                };
+                row.mt(px(gap)).into_any_element()
             }
         })
         .collect()

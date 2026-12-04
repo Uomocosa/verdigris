@@ -13,6 +13,15 @@ pub const MIN_TILE_SCALE: f32 = 0.5;
 /// Largest uniform battlefield tile scale, relative to the preferred size.
 pub const MAX_TILE_SCALE: f32 = 1.5;
 
+/// Largest battlefield tile scale in a landscape viewport.
+pub const LANDSCAPE_MAX_TILE_SCALE: f32 = 1.2;
+
+/// Horizontal gap between adjacent battlefield tiles.
+pub const FIELD_TILE_GAP: f32 = 12.0;
+
+/// Vertical gap between adjacent battlefield rows.
+pub const FIELD_ROW_GAP: f32 = 16.0;
+
 /// Hand cards shown at once in a landscape viewport.
 pub const LANDSCAPE_HAND_VISIBLE_MAX: usize = 10;
 
