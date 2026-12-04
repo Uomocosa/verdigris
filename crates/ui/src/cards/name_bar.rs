@@ -1,0 +1,38 @@
+use atomic_delegate_macros::atomic_delegates;
+use gpui::AnyElement;
+use verdigris_rule_engine::cards::ManaSymbol;
+
+pub struct NameBar {
+    pub width: f32,
+    pub name: String,
+    pub mana_symbols: Vec<ManaSymbol>,
+    pub tint: u32,
+}
+
+#[atomic_delegates]
+impl NameBar {
+    #[must_use]
+    pub fn element(self) -> AnyElement {}
+}
+
+#[cfg(test)]
+mod tests {
+    use verdigris_rule_engine::cards::ManaSymbol;
+
+    use crate::cards;
+
+    use super::NameBar;
+
+    #[test]
+    fn test_usage() {
+        let bar = NameBar {
+            width: cards::CARD_REFERENCE_WIDTH,
+            name: "Grizzly Bears".to_owned(),
+            mana_symbols: vec![ManaSymbol::Generic(1), ManaSymbol::Green],
+            tint: cards::GREEN_TINT,
+        };
+        assert_eq!(bar.name, "Grizzly Bears");
+        assert_eq!(bar.mana_symbols.len(), 2);
+        assert_eq!(bar.tint, cards::GREEN_TINT);
+    }
+}

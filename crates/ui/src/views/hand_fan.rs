@@ -80,6 +80,8 @@ impl HandFan {
 impl HandFan {
     pub(crate) fn rise_at(slot: f32, visible: usize) -> f32 {}
 
+    pub(crate) fn spread_for(fan_index: usize, hovered_slot: Option<usize>) -> f32 {}
+
     pub(crate) fn fan_card(
         &self,
         cx: &Context<Self>,

@@ -1,10 +1,17 @@
 pub mod action_bar;
 pub mod board_layout;
 pub mod board_view;
+pub mod card_frame;
 pub mod card_snapshot;
 pub mod card_view;
 pub mod count_stack;
 pub mod engine_host;
 pub mod fonts;
+pub mod hand_card;
 pub mod hand_fan;
+pub mod mana_symbol_icon;
+pub mod name_bar;
 pub mod player_area;
+pub mod pt_box;
+pub mod text_box;
+pub mod type_bar;

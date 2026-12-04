@@ -2,6 +2,7 @@ use gpui::{App, AppContext, Bounds, WindowBounds, WindowOptions, px, size};
 use gpui_platform::application;
 
 mod board_view;
+mod cards;
 mod constants;
 mod engine_host;
 mod layout;

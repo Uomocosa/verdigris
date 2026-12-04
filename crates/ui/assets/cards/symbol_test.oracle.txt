@@ -1,0 +1,2 @@
+({T}: Add {G}.)
+{W/U}: Draw a card.
