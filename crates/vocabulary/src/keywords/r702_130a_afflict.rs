@@ -16,10 +16,9 @@ const ID: terms::KeywordId = terms::KeywordId("702.130/afflict");
 fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
     keyword.params::<terms::KeywordAmount>().map_or_else(Vec::new, |n| {
         vec![
-            whenever(
-                THIS.provided(BECOMES_BLOCKED),
-                DEFENDING_PLAYER.lose_life(*n),
-            )
+            whenever(THIS.provided(BECOMES_BLOCKED), |_| {
+                DEFENDING_PLAYER.lose_life(*n)
+            })
             .into(),
         ]
     })

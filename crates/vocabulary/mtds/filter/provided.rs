@@ -22,7 +22,6 @@ mod tests {
     use crate::YOU;
     use crate::card_text;
     use crate::card_text::abilities::typed_trigger::TypedTrigger;
-    use crate::card_text::abilities::whenever_roles;
     use crate::events;
     use crate::logic;
     use crate::pt;
@@ -53,7 +52,7 @@ mod tests {
                 ),
             }
         );
-        let exalted = whenever_roles(
+        let exalted = card_text::whenever(
             (card_text::creature() & card_text::controlled_by(YOU)).provided(ATTACKS_ALONE),
             |attack| attack.attacker().get(pt!(+1, +1)),
         );
@@ -64,7 +63,7 @@ mod tests {
                 ATTACKS_ALONE,
             ))
         );
-        let prowess = whenever_roles(
+        let prowess = card_text::whenever(
             YOU.cast(card_text::spell() & !card_text::creature()),
             |_| THIS.get(pt!(+1, +1)),
         );

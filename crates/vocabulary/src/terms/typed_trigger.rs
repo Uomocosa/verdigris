@@ -39,8 +39,13 @@ impl TypedTrigger<logic::NoRoles> {
 }
 
 #[rustfmt::skip]
-impl<E: logic::RoleSet> From<terms::TriggerEvent> for TypedTrigger<E> {
+impl From<terms::TriggerEvent> for TypedTrigger<logic::NoRoles> {
     fn from(event: terms::TriggerEvent) -> Self { Self::new(event.into()) }
+}
+
+#[rustfmt::skip]
+impl From<terms::Trigger> for TypedTrigger<logic::NoRoles> {
+    fn from(trigger: terms::Trigger) -> Self { Self::new(trigger) }
 }
 
 #[rustfmt::skip]

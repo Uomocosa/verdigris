@@ -8,7 +8,7 @@ pub const SPHINX_OF_THE_SECOND_SUN: Card = Card {
             flying(),
             at(
                 beginning_of(MAIN_2).of(YOU),
-                additional_phase(Phase::Beginning),
+                |_| additional_phase(Phase::Beginning),
             ),
         }
     },

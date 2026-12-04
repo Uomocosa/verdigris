@@ -16,7 +16,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.83/exalted");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
     vec![
-        card_text::abilities::whenever_roles(
+        whenever(
             (creature() & controlled_by(YOU)).provided(ATTACKS_ALONE),
             |attack| attack.attacker().get(pt!(+1, +1)),
         )

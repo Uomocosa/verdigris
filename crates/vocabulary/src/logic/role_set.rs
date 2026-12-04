@@ -8,11 +8,11 @@ pub trait RoleSet {
 }
 
 /// The role set of a definition backed by no roles, or by several events at once.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub struct NoRoles;
 
 impl RoleSet for NoRoles {
-    type Handle = ();
+    type Handle = Self;
 }
 
 #[cfg(test)]
@@ -24,8 +24,8 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let handle: <NoRoles as RoleSet>::Handle = ();
-        assert_eq!(handle, ());
+        let handle: <NoRoles as RoleSet>::Handle = NoRoles;
+        assert_eq!(handle, NoRoles);
         let definition = logic::Definition::<NoRoles>::from(logic::Condition::True);
         assert_eq!(*definition, logic::Condition::True);
         let id = terms::DefinitionId("test/no-roles");

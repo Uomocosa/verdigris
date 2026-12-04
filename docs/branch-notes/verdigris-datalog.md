@@ -511,3 +511,26 @@
 - S2 must change `whenever`/`at`/`when` to closure-only and sweep every card. The compile-level
   test in `mtds/filter/provided.rs::test_usage` shows both target lines compile unannotated with
   `whenever_roles` today.
+
+### Job S2 (decision A) — closure-only trigger words
+
+- `card_text::{whenever, when, at}` and the `CardDefinition` forwarders now take
+  `(impl Into<TypedTrigger<E>>, impl FnOnce(E::Handle) -> Effect)`; `whenever_roles` is deleted.
+  The closure still runs once at card-build time; the stored `TriggeredAbility` is unchanged.
+- Swept all 44 Rust call sites (keywords, reference cards, rule-engine fixtures, parser and tests)
+  plus code snippets in `.opencode/skills/**` and `docs/**` (not `docs/branch-notes/archive/**`).
+  Exalted uses `|attack| attack.attacker().get(..)`, every unused role uses `|_|`; prowess now
+  writes `YOU.cast(noncreature_spell())` and Waylay uses `TypedTrigger::beginning_of_next_cleanup()`.
+- `TypedTrigger<NoRoles>` now has concrete `From` impls for plain `TriggerEvent` and `Trigger`, and
+  `NoRoles::Handle` is `NoRoles` instead of `()` so clippy's `ignored_unit_patterns` accepts `|_|`.
+- Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (1581 passed, 23 skipped).
+  Report: `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-S2.md`.
+
+### Heads-up for other branches (S2)
+
+- Any out-of-tree caller of `card_text::whenever`/`when`/`at` or `CardDefinition::{at,when,whenever}`
+  must pass a closure; a plain `Effect` no longer compiles. `whenever_roles` no longer exists.
+- Plain `TriggerEvent`/`Trigger` triggers infer `TypedTrigger<NoRoles>`; an event-role closure
+  needs a typed trigger (e.g. `subject.provided(DEFINITION)`), no type annotations in card text.
+- `NoRoles::Handle` changed from `()` to `NoRoles`; out-of-tree code binding the handle to `()`
+  must use `NoRoles`.

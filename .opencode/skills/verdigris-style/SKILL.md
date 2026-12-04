@@ -316,15 +316,15 @@ fn default() -> logic::Definition {
 
 ```rust
 // Good
-whenever(THIS.provided(ATTACKS_ALONE), THIS.get(pt!(+2, +0)))                        // Rogue Kavu
-whenever((creature() & controlled_by(YOU)).provided(ATTACKS_ALONE), effect)          // exalted
-whenever(THIS.provided((ATTACKS_ALONE & OTHER_DEFINITION) | DEFINITION_2), effect)
+whenever(THIS.provided(ATTACKS_ALONE), |_| THIS.get(pt!(+2, +0)))                        // Rogue Kavu
+whenever((creature() & controlled_by(YOU)).provided(ATTACKS_ALONE), |_| effect)          // exalted
+whenever(THIS.provided((ATTACKS_ALONE & OTHER_DEFINITION) | DEFINITION_2), |_| effect)
 all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACKS_ALONE) // "... are considered to attack alone"
 
 // Bad
 THIS.attacks().provided(ATTACKS_ALONE)                       // .attacks() repeats what ATTACKS_ALONE says
 creature().attacks_alone()                                   // a builder per defined term
-whenever(creature().provided(ATTACKS & count(attacking() & creature()).is(exactly(1))), ..) // the default inlined
+whenever(creature().provided(ATTACKS & count(attacking() & creature()).is(exactly(1))), |_| ..) // the default inlined
 terms::ATTACKS_ALONE                                         // a domain prefix
 all(creature() & controlled_by(YOU)).counts_as(ATTACKS_ALONE) // Oracle says "attacking creatures"
 ```

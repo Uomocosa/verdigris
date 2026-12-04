@@ -16,10 +16,9 @@ const ID: terms::KeywordId = terms::KeywordId("702.86/annihilator");
 fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
     keyword.params::<terms::KeywordAmount>().map_or_else(Vec::new, |n| {
         vec![
-            whenever(
-                THIS.provided(ATTACKS),
-                DEFENDING_PLAYER.sacrifice(u32::try_from(**n).unwrap_or_default(), permanent()),
-            )
+            whenever(THIS.provided(ATTACKS), |_| {
+                DEFENDING_PLAYER.sacrifice(u32::try_from(**n).unwrap_or_default(), permanent())
+            })
             .into(),
         ]
     })

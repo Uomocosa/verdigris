@@ -16,10 +16,9 @@ const ID: terms::KeywordId = terms::KeywordId("702.45/bushido");
 fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
     keyword.params::<terms::KeywordAmount>().map_or_else(Vec::new, |n| {
         vec![
-            whenever(
-                THIS.provided(BLOCKS | BECOMES_BLOCKED),
-                THIS.get(pt!(+**n, +**n)),
-            )
+            whenever(THIS.provided(BLOCKS | BECOMES_BLOCKED), |_| {
+                THIS.get(pt!(+**n, +**n))
+            })
             .into(),
         ]
     })

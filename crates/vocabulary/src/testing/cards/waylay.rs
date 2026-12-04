@@ -5,8 +5,8 @@ pub const KNIGHT_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             cards::creature("Knight", cost![W], pt!(2, 2));
             at(
-                terms::TriggerEvent::beginning_of_next_cleanup(),
-                exile(THIS),
+                TypedTrigger::beginning_of_next_cleanup(),
+                |_| exile(THIS),
             ),
         }
     },

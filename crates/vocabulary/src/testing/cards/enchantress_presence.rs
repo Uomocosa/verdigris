@@ -4,7 +4,7 @@ pub const ENCHANTRESS_PRESENCE: testing::ReferenceCard = testing::ReferenceCard 
     definition: || {
         card! {
             logic::CardDefinition::from_enchantment("Enchantress's Presence", cost![2, G]);
-            whenever(YOU.cast(enchantment_spell()), draw(1)),
+            whenever(YOU.cast(enchantment_spell()), |_| draw(1)),
         }
     },
 };

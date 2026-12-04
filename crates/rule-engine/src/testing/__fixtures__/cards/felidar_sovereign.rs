@@ -9,7 +9,7 @@ pub const FELIDAR_SOVEREIGN: Card = Card {
             lifelink(),
             at(
                 beginning_of(UPKEEP).of(YOU).if_(life().of(YOU).is(Value(40).or_more())),
-                win_the_game(),
+                |_| win_the_game(),
             ),
         }
     },

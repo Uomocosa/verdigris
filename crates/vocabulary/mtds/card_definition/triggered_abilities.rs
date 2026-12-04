@@ -26,7 +26,8 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let ability = card_text::whenever(another_creature().provided(ENTERS), YOU.gain_life(1));
+        let ability =
+            card_text::whenever(another_creature().provided(ENTERS), |_| YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",
             logic::Cost {

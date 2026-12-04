@@ -59,7 +59,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
    - nested abilities (delayed, reflexive 603.12, `for_each`) capture outer values as plain Rust
      variables;
    - closures run once when the card is built, with symbolic handles; the card stays data;
-   - a trigger that references nothing keeps `whenever(trigger, effect)`;
+   - a trigger that references nothing keeps `whenever(trigger, |_| effect)`;
    - event roles are NOT targets (hexproof, ward and 608.2b apply only to targets): keep them
      separate types.
 
@@ -83,11 +83,11 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 
 | Oracle phrase | Block | Shape |
 |---|---|---|
-| "Whenever / When [subject] [trigger word]" | trigger = Filter subject + Definition | `whenever(subject.provided(DEFINITION), effect)` |
+| "Whenever / When [subject] [trigger word]" | trigger = Filter subject + Definition | `whenever(subject.provided(DEFINITION), |_| effect)` |
 | "a creature you control", "nonblack", "with flying" | Filter | `creature() & controlled_by(YOU)`, `!black()`, `has(flying())` |
 | "attacks", "attacks alone", "lethal damage" | Definition | `ATTACKS`, `ATTACKS_ALONE`, `LETHAL_DAMAGE` |
 | "as long as defending player controls an Island", "as long as you have 30 or more life" | Condition | `DEFENDING_PLAYER.control(land() & subtype(ISLAND))`, `life().of(YOU).is(terms::Value(30).or_more())` |
-| "At the beginning of your upkeep" | step moment | `at(beginning_of(UPKEEP).of(YOU), effect)` |
+| "At the beginning of your upkeep" | step moment | `at(beginning_of(UPKEEP).of(YOU), |_| effect)` |
 | "if [condition]" after a trigger (603.4) | intervening if | `event.if_(condition)` |
 | "[creatures ...] get +1/+1 / have flying" | Static | `all(filter).get_pt(1, 1)`, `all(filter).gain(flying())` |
 | "can't [verb]" | rule change `Restrict` | `THIS.cant_be(blocked()).except_by(filter)`, `all(filter).cant::<E>(role)` |
@@ -169,9 +169,9 @@ blocks with nothing extra. Example: "you cast" is everywhere, so `YOU.cast(filte
 
 ```rust
 // prowess: "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn."
-whenever(YOU.cast(spell() & !creature()), THIS.get(pt!(+1, +1)))
+whenever(YOU.cast(spell() & !creature()), |_| THIS.get(pt!(+1, +1)))
 // the same trigger, written out
-whenever((spell() & !creature() & controlled_by(YOU)).provided(CAST), THIS.get(pt!(+1, +1)))
+whenever((spell() & !creature() & controlled_by(YOU)).provided(CAST), |_| THIS.get(pt!(+1, +1)))
 ```
 
 The sugar's body is that one line and its test asserts the two are equal.
@@ -182,7 +182,7 @@ The sugar's body is that one line and its test asserts the two are equal.
 // Exalted, 702.83a: "Whenever a creature you control attacks alone, that creature gets +1/+1"
 whenever(
     (creature() & controlled_by(YOU)).provided(ATTACKS_ALONE), // Filter + Definition
-    THAT_CREATURE.get(pt!(+1, +1)),                                   // Role + Effect
+    |attack| attack.attacker().get(pt!(+1, +1)),               // Role + Effect
 )
 
 // Fear, 702.36b: "can't be blocked except by artifact creatures and/or black creatures"

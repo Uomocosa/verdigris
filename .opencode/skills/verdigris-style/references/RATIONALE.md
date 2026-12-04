@@ -10,7 +10,7 @@ checked against the Oracle text line by line.
 ```rust
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    abilities::whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1)),
+    abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1)),
 }
 ```
 
@@ -25,7 +25,7 @@ of item: `cards` (base card + battlefield markers like `cards::Flying`), `abilit
 ```rust
 abilities::at(
     turns::beginning_of(UPKEEP, YOU).if_(YOU.has_life_at_least(40)),
-    effects::win_the_game(),
+    |_| effects::win_the_game(),
 )
 ```
 

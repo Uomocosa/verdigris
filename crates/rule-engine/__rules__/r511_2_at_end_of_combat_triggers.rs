@@ -11,10 +11,11 @@ use crate::stack;
 /// # Notes
 ///
 /// The trigger timing of the first sentence uses the shared step-trigger path: a card writes
-/// `at(at_end_of_combat(), ..)`, which is a `BeginningOfStep(EndOfCombat, Players::All)` trigger,
-/// and `r603_4_intervening_if` queues it when that step begins. The second sentence (“until end
-/// of combat” expiry) is implemented by `r500_5`. A `destroy all <filter>` effect resolves in
-/// `r608_2_r608_2c_resolve`, which announces a `Destroy` for each matching permanent and lets
+/// `at(at_end_of_combat(), |_| ..)`, which is a `BeginningOfStep(EndOfCombat, Players::All)`
+/// trigger, and `r603_4_intervening_if` queues it when that step begins. The second sentence
+/// (“until end of combat” expiry) is implemented by `r500_5`. A `destroy all <filter>` effect
+/// resolves in `r608_2_r608_2c_resolve`, which announces a `Destroy` for each matching permanent
+/// and lets
 /// `r701_8a_destroy` move it to its owner’s graveyard. This rule needs no system of its own;
 /// VRDG002 requires one `pub fn` named after the file, so the function below is inert.
 pub fn r511_2_at_end_of_combat_triggers(

@@ -12,7 +12,7 @@ cards::creature("Soul Warden", cost![W], pt!(1, 1)).whenever(ANOTHER_CREATURE.en
 // Good
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    abilities::whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1)),
+    abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1)),
 }
 ```
 
@@ -23,11 +23,11 @@ one argument per line with trailing commas (as in
 
 ```rust
 // Bad: one 100+ char line rustfmt will not split.
-abilities::at(turns::beginning_of(UPKEEP, YOU).if_(YOU.has_life_at_least(40)), effects::win_the_game()),
+abilities::at(turns::beginning_of(UPKEEP, YOU).if_(YOU.has_life_at_least(40)), |_| effects::win_the_game()),
 // Good
 abilities::at(
     turns::beginning_of(UPKEEP, YOU).if_(YOU.has_life_at_least(40)),
-    effects::win_the_game(),
+    |_| effects::win_the_game(),
 ),
 ```
 
@@ -49,12 +49,12 @@ The body is data only; branching belongs in the engine or a domain constructor.
 // Bad
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    if lifegain { abilities::whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1)) },
+    if lifegain { abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1)) },
 }
 // Good: pick the data before the block, or add a domain item.
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    abilities::whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1)),
+    abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1)),
 }
 ```
 
@@ -64,9 +64,9 @@ wrong home; move them to the domain named after what they return.
 
 ```rust
 // Bad
-effects::whenever(ANOTHER_CREATURE.enters(), effects::gain_life(1))
+effects::whenever(ANOTHER_CREATURE.enters(), |_| effects::gain_life(1))
 // Good
-abilities::whenever(ANOTHER_CREATURE.enters(), effects::gain_life(1))
+abilities::whenever(ANOTHER_CREATURE.enters(), |_| effects::gain_life(1))
 ```
 
 **A new domain that near-duplicates an existing one.**
@@ -86,9 +86,9 @@ Short names hide which domain each item comes from; keep every path fully qualif
 ```rust
 // Bad
 use crate::abilities::*;
-whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1))
+whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1))
 // Good
-abilities::whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1))
+abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1))
 ```
 
 **A test card test weakened to check only a field or two.**
