@@ -7,6 +7,7 @@ mod basic;
 pub mod bevy_systems;
 
 pub use basic::components::LastKnown;
+pub use basic::resources::LastKnownBeforeStateBasedActions;
 
 mod move_object;
 pub use move_object::move_object;

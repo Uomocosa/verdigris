@@ -661,3 +661,49 @@
 - Known limit recorded in the report: if 704.5q cancels counters in the *same* SBA pass that kills
   the permanent, `freeze_last_known` runs at the start of the next pass and sees post-cancellation
   counters, where 704.8 requires pre-SBA values. A pre-SBA snapshot source is a follow-up, not in E1.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job E1b closes the 704.8 limit recorded in E1 §5: LKI for a permanent that leaves the battlefield
+  during a state-based-action pass must come from the game state before any of that pass's SBAs.
+- Leash limited the change to rule-engine LKI/SBA scheduling files, one test and this branch note;
+  no card, keyword, vocabulary block, fixture, `lele.toml` or config change.
+
+### Changed
+
+- (this commit): `fix: state-based actions use pre-SBA last known information (704.8)`.
+  - New `zones::LastKnownBeforeStateBasedActions` resource holds a `HashMap<Entity, LastKnown>`
+    of each battlefield permanent's characteristics and counters, refreshed at the start of every
+    `StateBasedActions` pass before 611.3a/layers.
+  - New `freeze_last_known_after_state_based_actions` freezes from that snapshot (then clears it)
+    for permanents that gained `LeftZone` in SBAs. The original `freeze_last_known` stays on the two
+    `Update` registrations for objects that left outside SBAs.
+  - Red first: `last_known_counters_are_from_before_state_based_actions` in
+    `__rules__/r603_6c_r700_4_leaves_the_battlefield.rs` (Grizzly Bears + Battlegrowth + Hateflayer
+    wither damage: 704.5f death and 704.5q cancellation in the same pass). The +1/+1 LKI condition
+    failed on `bcadd60f` and passes with the snapshot.
+  - Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1584 passed, 23 skipped). Report:
+    `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-E1b.md`.
+
+### Touched outside the home area
+
+- `crates/rule-engine/src/zones/` (`__basic__/resources.rs` new, `__basic__/mod.rs`, `mod.rs`,
+  `__bevy_systems__/snapshot_last_known_before_state_based_actions.rs` new,
+  `__bevy_systems__/freeze_last_known_after_state_based_actions.rs` new, `__bevy_systems__/mod.rs`),
+  `crates/rule-engine/mtds/rules_plugin/add_last_known_systems.rs`, and
+  `crates/rule-engine/__rules__/r603_6c_r700_4_leaves_the_battlefield.rs`: owned by
+  `verdigris-rule-engine`; changed under the E1b leash. `zones::LastKnown` and the new resource are
+  public and readable by every branch.
+- No `crates/vocabulary` file, `lele.toml`, `clippy.toml` or justfile was changed.
+
+### Heads-up for other branches
+
+- `zones::LastKnownBeforeStateBasedActions` is a new public Bevy `Resource` (a map from the old
+  permanent entity to its pre-SBA `LastKnown`). It is initialized by `add_last_known_systems` and is
+  only populated while the `StateBasedActions` schedule is running; don't read it from other sets.
+- `StateBasedActions` now has two leading systems instead of one: a snapshot system and the
+  snapshot-based LKI freeze, chained before 611.3a. The two `Update` `freeze_last_known`
+  registrations are unchanged.
+- Hateflayer 702.80b LKI tests, E1's Last Stand LKI test and deathtouch LKI test all stay green.

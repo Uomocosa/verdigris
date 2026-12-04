@@ -1,1 +1,3 @@
 pub mod freeze_last_known;
+pub mod freeze_last_known_after_state_based_actions;
+pub mod snapshot_last_known_before_state_based_actions;

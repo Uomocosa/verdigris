@@ -65,7 +65,9 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY, PLUS_ONE_PLUS_ONE, THIS};
+    use crate::{
+        BATTLEFIELD, GRAVEYARD, HAND, LIBRARY, MINUS_ONE_MINUS_ONE, PLUS_ONE_PLUS_ONE, THIS,
+    };
 
     #[test]
     fn spore_crawler_draws_a_card_when_it_dies() -> TestResult {
@@ -224,6 +226,50 @@ mod tests {
                 );
                 assert!(answers.eval(
                     &rules::counters(PLUS_ONE_PLUS_ONE).of(THIS).is(rules::Value(1).or_more()),
+                    &context,
+                    None,
+                ));
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn last_known_counters_are_from_before_state_based_actions() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([GRIZZLY_BEARS]),
+                P2.active()
+                    .battlefield_tapped([HATEFLAYER])
+                    .hand([BATTLEGROWTH])
+                    .mana_pool(mana![2, R, G]),
+            ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [hateflayer] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(HATEFLAYER)?;
+        let [growth] = game.player(p2).cards_in(HAND).exactly::<1>(BATTLEGROWTH)?;
+        game.play([
+            p2.cast(growth).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.tick();
+        game.play([
+            p2.activate_ability(hateflayer.activated_ability()).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        let context = events::AbilityContext {
+            spell_or_ability: *bears,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(answers.eval(
+                    &rules::counters(PLUS_ONE_PLUS_ONE).of(THIS).is(rules::Value(1).or_more()),
+                    &context,
+                    None,
+                ));
+                assert!(answers.eval(
+                    &rules::counters(MINUS_ONE_MINUS_ONE).of(THIS).is(rules::Value(5).or_more()),
                     &context,
                     None,
                 ));
