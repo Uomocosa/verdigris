@@ -80,6 +80,19 @@ impl HandFan {
 impl HandFan {
     pub(crate) fn rise_at(slot: f32, visible: usize) -> f32 {}
 
+    pub(crate) fn tilt_at(slot: f32, visible: usize) -> f32 {}
+
+    pub(crate) fn fan_card_face(
+        card: &CardSnapshot,
+        slot: f32,
+        spawn_from: f32,
+        page_visible: usize,
+        is_hovered: bool,
+        scale: f32,
+        on_click: Option<views::ClickHandler>,
+    ) -> gpui::AnyElement {
+    }
+
     pub(crate) fn spread_for(fan_index: usize, hovered_slot: Option<usize>) -> f32 {}
 
     pub(crate) fn scaled_card_face(

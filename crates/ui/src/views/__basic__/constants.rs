@@ -54,6 +54,9 @@ pub const FIELD_TILE_HEIGHT: f32 = 2.0_f32.mul_add(FIELD_BORDER, FIELD_ART_HEIGH
 /// Extra vertical room below the fan in px; edge cards drop by this much.
 pub const HAND_FAN_EDGE_DROP: f32 = 30.0;
 
+/// Maximum tilt of a hand-fan edge card in degrees; the centre card sits at zero.
+pub const HAND_FAN_MAX_TILT_DEG: f32 = 12.0;
+
 /// How far a hovered hand card lifts in px; un-hover eases back down.
 pub const HAND_FAN_HOVER_LIFT: f32 = 120.0;
 

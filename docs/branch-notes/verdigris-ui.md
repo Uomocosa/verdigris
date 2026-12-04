@@ -256,3 +256,20 @@
 - A2 API change: `TiltedImage::rotated` now takes `width_px: u32, height_px: u32`. Callers pass display pixels (`logical size × window.scale_factor()`, rounded); the render body does this itself, but jobs B/C must use the four-argument form if they call `rotated` directly. There are separate cached stages for decoded+masked scan, display-size downscale and rotated frame, so a new angle only pays the ≈19 ms rotate.
 - `cards::RotatedFrameKey` is a public type alias (clippy shape) internal to the private `cards` module; it is not crate-root API. New crate-private delegates: `TiltedImage::{decoded_source, display_source, rounded_corner_coverage, fixed_point_index, blend_opaque, blend_premultiplied}`.
 
+## 2026-12-04
+
+### Agreed with the user
+- Job B of the card-tilt brief: resting hand-fan cards use their printed `<snake_name>__normal.jpg` scan rotated about its centre, linear from -12° at the left edge to +12° at the right edge with the centre card straight; a hovered card keeps today's live data-drawn face and is straight. The scan carries its own printed cost, so no floating `CostPlate` is drawn on a tilted card; opacity/brightness, lift, spread and slot springs stay unchanged. Rotation reuses Job A's `cards::TiltedImage`.
+
+### Changed
+- `feat(ui): tilt resting hand-fan cards like a held hand` (this commit). `just fmt`, `just check-crate verdigris-ui`, `just t hand_fan` (82/82) and one `TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= just previews hand_fan` run (11/11) are green; full `just test` is 1657 passed / 27 skipped. The acceptance PNGs and eight frames extracted from each MP4 under `crates/ui/ui_preview/_unsent/` were read and described.
+
+### Touched outside the home area
+- None beyond the leash: `crates/ui/src/views/__basic__/constants.rs`, `crates/ui/src/views/mod.rs`, `crates/ui/src/views/hand_fan.rs` (shells), `crates/ui/mtds/hand_fan/**` (two new delegate bodies), and `crates/ui/mtds/mod.rs` via `just sync-methods`. This branch note and the gitignored report/captures under `.local-run/orchestrator/2026-12-04-card-tilt/` are the only other files written.
+
+### Heads-up for other branches
+- New flat constant `views::HAND_FAN_MAX_TILT_DEG = 12.0`, next to `HAND_FAN_EDGE_DROP`.
+- New `pub(crate)` delegates: `HandFan::tilt_at(slot, visible)` (body `crates/ui/mtds/hand_fan/tilt_at.rs`) and `HandFan::fan_card_face(card, slot, spawn_from, page_visible, is_hovered, scale, on_click)` (body `crates/ui/mtds/hand_fan/fan_card_face.rs`). The face logic was extracted from `fan_card.rs` because inlining it took that body over clippy's 100-line limit; no `#[allow]` was added. It still runs inside the `hand-fan-scale` spring.
+- A new keyed `("hand-fan-tilt", <entity bits>)` spring shares `FAN_SPRING` with `hand-fan-slot` and interpolates `tilt_at(spawn_from) → tilt_at(slot)`; because `tilt_at` is linear in the slot, its value equals `tilt_at(animated slot)` on every frame, so the scan rotates smoothly while spreading/drawing. Hover bypasses the tilt spring with `scaled_card_face` (straight live face); the spring target does not change on hover, so un-hovering a settled card does not jump.
+- Resting cards with a face-down `CardVisibility` or without a `__normal.jpg` scan keep the live `scaled_card_face` including its `CostPlate`, as before. New delegate call sites must pass `spawn_from` (the slot spring's `from`) for the tilt spring's start.
+

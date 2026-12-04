@@ -61,8 +61,12 @@ pub fn fan_card(
                             ("hand-fan-scale", bits),
                             SpringAnimation::new(FAN_SPRING).to(scale).from(1.0),
                             move |element, scale| {
-                                element.child(views::HandFan::scaled_card_face(
+                                element.child(views::HandFan::fan_card_face(
                                     &scale_card,
+                                    slot,
+                                    spawn_from,
+                                    page_visible,
+                                    is_hovered,
                                     scale,
                                     on_click.clone(),
                                 ))
