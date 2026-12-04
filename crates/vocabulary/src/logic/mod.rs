@@ -57,7 +57,7 @@ pub use card_definition::CardDefinition;
 pub use comparison::Comparison;
 pub use component_ref::ComponentRef;
 pub use condition::Condition;
-pub use cost::Cost;
+pub use cost::{Cost, CostFromSymbolError};
 pub use counters::Counters;
 pub use damage::Damage;
 pub use dealt::Dealt;

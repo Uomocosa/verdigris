@@ -147,7 +147,7 @@ mod tests {
             testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
         let bolt = cards::instant(
             "Lightning Bolt",
-            cards::Cost::default().plus(cards::ManaSymbol::Red),
+            cards::Cost::default().plus(cards::ManaSymbol::Red).expect("red mana cost"),
         );
         let other = PreviewCard::new(bolt).build();
         let forest = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);

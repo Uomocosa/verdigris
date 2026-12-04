@@ -8,11 +8,11 @@ pub use crate::events::*;
 pub use crate::logic;
 pub use crate::logic::{
     Ability, ArgValue, BlockedBy, Blocking, CardDefinition, Comparison, ComponentRef, Condition,
-    Cost, Counters, Damage, Dealt, Definition, Each, Effect, EffectiveColors, EntityComponent,
-    Event, EventArgs, EventPattern, EventRule, Filter, Forbidden, ForbiddenEventRule, Gets,
-    HookEvent, Hooked, Keyword, KeywordParams, KeywordRuleChange, LandType, LandsPlayedThisTurn,
-    Limit, ManaType, Phase, Players, RestrictionId, Step, TokenDefinition, TurnOrder, TypeLine,
-    ValueRule, Would, You,
+    Cost, CostFromSymbolError, Counters, Damage, Dealt, Definition, Each, Effect, EffectiveColors,
+    EntityComponent, Event, EventArgs, EventPattern, EventRule, Filter, Forbidden,
+    ForbiddenEventRule, Gets, HookEvent, Hooked, Keyword, KeywordParams, KeywordRuleChange,
+    LandType, LandsPlayedThisTurn, Limit, ManaType, Phase, Players, RestrictionId, Step,
+    TokenDefinition, TurnOrder, TypeLine, ValueRule, Would, You,
 };
 pub use crate::terms;
 pub use crate::terms::arg_ref::{BLOCKED_CREATURE, DEFENDING_PLAYER, HOOKED_PLAYER, THAT_CREATURE};
@@ -29,8 +29,9 @@ pub use crate::terms::{
     PlayerQuantityOf, PowerToughness, ReplacedAttempt, Replacement, ReplacementInstance,
     Restriction, ResultId, RuleChange, RuleId, SharedZone, Statement, StaticAbility, Status,
     StatusItem, StillInTheGame, Subject, SubtypeId, SummoningSick, Supertype, Symbol, Tapped, Then,
-    This, Token, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn, Value,
-    VariableName, Why, Window, Won, WorldSince, Zone, ZoneContents, ZoneRef,
+    This, Token, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn,
+    UnsupportedManaSymbol, Value, VariableName, Why, Window, Won, WorldSince, Zone, ZoneContents,
+    ZoneRef,
 };
 #[cfg(feature = "testing")]
 pub use crate::testing;
