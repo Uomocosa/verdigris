@@ -21,22 +21,60 @@ pub fn bilinear_rotate(source: &RgbaImage, degrees: f32) -> RgbaImage {
             value
         }
     };
+    let snap_whole_angles = (degrees - degrees.round()).abs() < 1.0e-4;
     for target_y in 0..target_height {
         let offset_y = box_height.mul_add(
             -0.5,
             f32::from(u16::try_from(target_y).unwrap_or(u16::MAX)) + 0.5,
         );
-        for target_x in 0..target_width {
+        let mut low = f32::NEG_INFINITY;
+        let mut high = f32::INFINITY;
+        if cosine.abs() > 1.0e-6 {
+            let limit = (source_width_f - 1.0) * 0.5;
+            let first = f32::mul_add(offset_y, -sine, -limit) / cosine;
+            let last = f32::mul_add(offset_y, -sine, limit) / cosine;
+            low = low.max(first.min(last));
+            high = high.min(first.max(last));
+        }
+        if sine.abs() > 1.0e-6 {
+            let limit = (source_height_f - 1.0) * 0.5;
+            let first = f32::mul_add(offset_y, -cosine, -limit) / sine;
+            let last = f32::mul_add(offset_y, -cosine, limit) / sine;
+            low = low.max(first.min(last));
+            high = high.min(first.max(last));
+        }
+        let centre = box_width.mul_add(0.5, -0.5);
+        let start = cards::TiltedImage::whole_number(low + centre - 2.0);
+        let end = cards::TiltedImage::whole_number(high + centre + 2.0).min(target_width);
+        if low > high || start >= end {
+            continue;
+        }
+        for target_x in start..end {
             let offset_x = box_width.mul_add(
                 -0.5,
                 f32::from(u16::try_from(target_x).unwrap_or(u16::MAX)) + 0.5,
             );
-            let source_x = snap_to_integer(
-                (source_width_f - 1.0).mul_add(0.5, offset_x.mul_add(cosine, offset_y * sine)),
-            );
-            let source_y = snap_to_integer(
-                (source_height_f - 1.0).mul_add(0.5, offset_y.mul_add(cosine, -offset_x * sine)),
-            );
+            let mapped_x =
+                (source_width_f - 1.0).mul_add(0.5, offset_x.mul_add(cosine, offset_y * sine));
+            let mapped_y =
+                (source_height_f - 1.0).mul_add(0.5, offset_y.mul_add(cosine, -offset_x * sine));
+            let source_x = if snap_whole_angles {
+                snap_to_integer(mapped_x)
+            } else {
+                mapped_x
+            };
+            let source_y = if snap_whole_angles {
+                snap_to_integer(mapped_y)
+            } else {
+                mapped_y
+            };
+            if source_x < 0.0
+                || source_y < 0.0
+                || source_x > source_width_f - 1.0
+                || source_y > source_height_f - 1.0
+            {
+                continue;
+            }
             let pixel = cards::TiltedImage::bilinear_pixel(source, source_x, source_y);
             target.put_pixel(target_x, target_y, pixel);
         }

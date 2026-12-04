@@ -13,96 +13,46 @@ pub fn bilinear_pixel(source: &RgbaImage, source_x: f32, source_y: f32) -> Rgba<
     {
         return Rgba([0, 0, 0, 0]);
     }
-    let left_float = source_x.floor();
-    let top_float = source_y.floor();
-    let right_weight = source_x - left_float;
-    let bottom_weight = source_y - top_float;
-    let left = cards::TiltedImage::whole_number(left_float);
-    let top = cards::TiltedImage::whole_number(top_float);
-    let right = cards::TiltedImage::whole_number((left_float + 1.0).min(source_width_f - 1.0));
-    let bottom = cards::TiltedImage::whole_number((top_float + 1.0).min(source_height_f - 1.0));
-    let Rgba([top_left_red, top_left_green, top_left_blue, top_left_alpha]) =
-        *source.get_pixel(left, top);
-    let Rgba(
-        [
-            top_right_red,
-            top_right_green,
-            top_right_blue,
-            top_right_alpha,
-        ],
-    ) = *source.get_pixel(right, top);
-    let Rgba(
-        [
-            bottom_left_red,
-            bottom_left_green,
-            bottom_left_blue,
-            bottom_left_alpha,
-        ],
-    ) = *source.get_pixel(left, bottom);
-    let Rgba(
-        [
-            bottom_right_red,
-            bottom_right_green,
-            bottom_right_blue,
-            bottom_right_alpha,
-        ],
-    ) = *source.get_pixel(right, bottom);
-    let top_left_weight = (1.0 - right_weight) * (1.0 - bottom_weight);
-    let top_right_weight = right_weight * (1.0 - bottom_weight);
-    let bottom_left_weight = (1.0 - right_weight) * bottom_weight;
-    let bottom_right_weight = right_weight * bottom_weight;
-    let alpha_top = f32::mul_add(
-        top_left_weight,
-        f32::from(top_left_alpha),
-        top_right_weight * f32::from(top_right_alpha),
-    );
-    let alpha_bottom = f32::mul_add(
-        bottom_left_weight,
-        f32::from(bottom_left_alpha),
-        bottom_right_weight * f32::from(bottom_right_alpha),
-    );
-    let alpha = alpha_top + alpha_bottom;
-    if alpha <= 0.0 {
-        return Rgba([0, 0, 0, 0]);
+    let horizontal_fixed = cards::TiltedImage::fixed_point_index(source_x * 256.0);
+    let vertical_fixed = cards::TiltedImage::fixed_point_index(source_y * 256.0);
+    let horizontal = horizontal_fixed & 0xFF;
+    let vertical = vertical_fixed & 0xFF;
+    let left = horizontal_fixed >> 8;
+    let top = vertical_fixed >> 8;
+    let right = left.saturating_add(1).min(source_width.saturating_sub(1));
+    let bottom = top.saturating_add(1).min(source_height.saturating_sub(1));
+    let top_left = *source.get_pixel(left, top);
+    let top_right = *source.get_pixel(right, top);
+    let bottom_left = *source.get_pixel(left, bottom);
+    let bottom_right = *source.get_pixel(right, bottom);
+    let Rgba([_, _, _, top_left_alpha]) = top_left;
+    let Rgba([_, _, _, top_right_alpha]) = top_right;
+    let Rgba([_, _, _, bottom_left_alpha]) = bottom_left;
+    let Rgba([_, _, _, bottom_right_alpha]) = bottom_right;
+    if top_left_alpha == u8::MAX
+        && top_right_alpha == u8::MAX
+        && bottom_left_alpha == u8::MAX
+        && bottom_right_alpha == u8::MAX
+    {
+        return cards::TiltedImage::blend_opaque(
+            horizontal,
+            vertical,
+            top_left,
+            top_right,
+            bottom_left,
+            bottom_right,
+        );
     }
-    let red_top = f32::mul_add(
-        top_left_weight,
-        f32::from(top_left_alpha) * f32::from(top_left_red),
-        top_right_weight * f32::from(top_right_alpha) * f32::from(top_right_red),
-    );
-    let red_bottom = f32::mul_add(
-        bottom_left_weight,
-        f32::from(bottom_left_alpha) * f32::from(bottom_left_red),
-        bottom_right_weight * f32::from(bottom_right_alpha) * f32::from(bottom_right_red),
-    );
-    let green_top = f32::mul_add(
-        top_left_weight,
-        f32::from(top_left_alpha) * f32::from(top_left_green),
-        top_right_weight * f32::from(top_right_alpha) * f32::from(top_right_green),
-    );
-    let green_bottom = f32::mul_add(
-        bottom_left_weight,
-        f32::from(bottom_left_alpha) * f32::from(bottom_left_green),
-        bottom_right_weight * f32::from(bottom_right_alpha) * f32::from(bottom_right_green),
-    );
-    let blue_top = f32::mul_add(
-        top_left_weight,
-        f32::from(top_left_alpha) * f32::from(top_left_blue),
-        top_right_weight * f32::from(top_right_alpha) * f32::from(top_right_blue),
-    );
-    let blue_bottom = f32::mul_add(
-        bottom_left_weight,
-        f32::from(bottom_left_alpha) * f32::from(bottom_left_blue),
-        bottom_right_weight * f32::from(bottom_right_alpha) * f32::from(bottom_right_blue),
-    );
-    let channel =
-        |value: f32| u8::try_from(cards::TiltedImage::whole_number(value)).unwrap_or(u8::MAX);
-    Rgba([
-        channel((red_top + red_bottom) / alpha),
-        channel((green_top + green_bottom) / alpha),
-        channel((blue_top + blue_bottom) / alpha),
-        channel(alpha),
-    ])
+    let right_weight = f32::from(u16::try_from(horizontal).unwrap_or(u16::MAX)) / 256.0;
+    let bottom_weight = f32::from(u16::try_from(vertical).unwrap_or(u16::MAX)) / 256.0;
+    cards::TiltedImage::blend_premultiplied(
+        right_weight,
+        bottom_weight,
+        top_left,
+        top_right,
+        bottom_left,
+        bottom_right,
+    )
 }
 
 #[cfg(test)]

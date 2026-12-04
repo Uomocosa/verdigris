@@ -38,5 +38,6 @@ pub use name_bar::NameBar;
 pub use pt_box::PtBox;
 pub use stack_card::StackCard;
 pub use text_box::TextBox;
+pub use tilted_image::RotatedFrameKey;
 pub use tilted_image::TiltedImage;
 pub use type_bar::TypeBar;

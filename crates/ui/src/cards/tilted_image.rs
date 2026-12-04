@@ -5,6 +5,8 @@ use atomic_delegate_macros::atomic_delegates;
 use gpui::{App, IntoElement, RenderImage, RenderOnce, Window};
 use image::RgbaImage;
 
+pub type RotatedFrameKey = (PathBuf, i32, u32, u32);
+
 #[derive(IntoElement)]
 pub struct TiltedImage {
     pub path: PathBuf,
@@ -21,11 +23,59 @@ impl RenderOnce for TiltedImage {
 #[atomic_delegates]
 impl TiltedImage {
     #[must_use]
-    pub fn rotated(path: &Path, degrees: i32) -> Option<Arc<RenderImage>> {}
+    pub fn rotated(
+        path: &Path,
+        degrees: i32,
+        width_px: u32,
+        height_px: u32,
+    ) -> Option<Arc<RenderImage>> {
+    }
 }
 
 #[atomic_delegates]
 impl TiltedImage {
+    pub(crate) fn decoded_source(path: &Path) -> Option<Arc<RgbaImage>> {}
+
+    pub(crate) fn display_source(
+        path: &Path,
+        width_px: u32,
+        height_px: u32,
+    ) -> Option<Arc<RgbaImage>> {
+    }
+
+    pub(crate) fn rounded_corner_coverage(
+        x: f32,
+        y: f32,
+        width: f32,
+        height: f32,
+        radius: f32,
+    ) -> f32 {
+    }
+
+    pub(crate) fn whole_number(value: f32) -> u32 {}
+
+    pub(crate) fn fixed_point_index(value: f32) -> u32 {}
+
+    pub(crate) fn blend_opaque(
+        horizontal: u32,
+        vertical: u32,
+        top_left: image::Rgba<u8>,
+        top_right: image::Rgba<u8>,
+        bottom_left: image::Rgba<u8>,
+        bottom_right: image::Rgba<u8>,
+    ) -> image::Rgba<u8> {
+    }
+
+    pub(crate) fn blend_premultiplied(
+        right_weight: f32,
+        bottom_weight: f32,
+        top_left: image::Rgba<u8>,
+        top_right: image::Rgba<u8>,
+        bottom_left: image::Rgba<u8>,
+        bottom_right: image::Rgba<u8>,
+    ) -> image::Rgba<u8> {
+    }
+
     pub(crate) fn bilinear_rotate(source: &RgbaImage, degrees: f32) -> RgbaImage {}
 
     pub(crate) fn bilinear_pixel(
@@ -41,7 +91,6 @@ impl TiltedImage {
 #[rustfmt::skip]
 impl TiltedImage {
     pub(crate) fn whole_degrees(degrees: f32) -> i32 { degrees.round().to_string().parse().unwrap_or(0) }
-    pub(crate) fn whole_number(value: f32) -> u32 { value.round().to_string().parse().unwrap_or(0) }
 }
 
 #[cfg(test)]
@@ -95,12 +144,35 @@ mod tests {
 
     #[test]
     fn rotating_grizzly_bears_scan_by_45_degrees() {
+        let path = Path::new(GRIZZLY_BEARS_SCAN);
+        let (width_px, height_px) = (292_u32, 408_u32);
+
         let started = Instant::now();
-        let image = TiltedImage::rotated(Path::new(GRIZZLY_BEARS_SCAN), 45)
+        let _decoded = TiltedImage::decoded_source(path).expect("scan decodes");
+        let decode = started.elapsed();
+
+        let started = Instant::now();
+        let _display = TiltedImage::display_source(path, width_px, height_px)
+            .expect("scan scales to the display size");
+        let resize = started.elapsed();
+
+        let display = TiltedImage::display_source(path, width_px, height_px)
+            .expect("display source is cached");
+        let started = Instant::now();
+        let rotated_pixels = TiltedImage::bilinear_rotate(&display, 45.0);
+        let bilinear = started.elapsed();
+
+        let started = Instant::now();
+        let image = TiltedImage::rotated(path, 45, width_px, height_px)
             .expect("grizzly bears scan rotates");
-        let elapsed = started.elapsed();
+        let rotate = started.elapsed();
+
         assert_eq!(image.frame_count(), 1);
-        eprintln!("45-degree rotate of grizzly_bears__normal.jpg: {elapsed:?}");
+        eprintln!(
+            "45-degree rotate of grizzly_bears__normal.jpg at {width_px}x{height_px}: decode+mask {decode:?}, resize {resize:?}, bilinear {bilinear:?}, rotate {rotate:?} (bilinear pixels {}x{})",
+            rotated_pixels.width(),
+            rotated_pixels.height()
+        );
     }
 
     #[test]

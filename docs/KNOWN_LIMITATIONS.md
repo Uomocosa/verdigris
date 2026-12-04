@@ -10,7 +10,11 @@ limitation (rotating an `<Image>` scales it instead of turning it):
 https://github.com/longbridge/nsh/issues/1257
 
 **Workaround:** `cards::TiltedImage` rotates the card scan (`<name>__normal.jpg`) on the CPU
-with the `image` crate and caches one frame per whole degree.
+with the `image` crate. It decodes and masks each scan once, downscales it once to the display
+size (`width × window.scale_factor()`), and caches one frame per
+`(path, whole degree, display size)`. The mask makes the scan's square JPEG corners transparent
+outside a rounded rectangle of radius `0.045 × source width`, so the light pixels outside the
+card's printed rounded edge cannot show as corner specks when it is turned.
 
 **Consequences**
 - A tilted card is a flat picture: no live counters, P/T or glow while it is turned.
@@ -18,8 +22,11 @@ with the `image` crate and caches one frame per whole degree.
   draws the live PT box and counters upright on top of the sideways picture.
 - A card with no `__normal.jpg` scan is not tilted (it falls back to today's look).
 - The first frame at each new angle costs a CPU rotate. Measured for
-  `grizzly_bears__normal.jpg` at 45°: 283 ms (debug build, single rotation, cold cache;
-  measured by `cards::tilted_image::tests::rotating_grizzly_bears_scan_by_45_degrees`).
+  `grizzly_bears__normal.jpg` at 45° and 292×408 px (146×204 at 2× scale), debug build,
+  cold caches: decode + rounded-corner mask ≈23 ms once per scan; downscale to the display
+  size ≈8 ms once per size; the rotation itself ≈19 ms per new angle (three runs: 19.0–19.1 ms).
+  The old source-size rotate measured 283 ms; rotating the cached display-size copy is about
+  15× faster. Measured by `cards::tilted_image::tests::rotating_grizzly_bears_scan_by_45_degrees`.
 
 **Remove when** gpui gets transforms for images or elements. Then delete `TiltedImage`
 and rotate the live card instead. Watch the Zed/gpui changelog.

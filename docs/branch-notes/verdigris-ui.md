@@ -242,6 +242,7 @@
 
 ### Changed
 - `feat(ui): add TiltedImage CPU card rotation and known-limitations doc` (this commit). `just fmt`, `just check-crate verdigris-ui`, `just t tilted_image` (12/12), full crate nextest (197/197), and one `just previews tilted_image` run all green; five PNGs read and described. Full report: `.local-run/orchestrator/2026-12-04-card-tilt/report-A.md` (gitignored).
+- `fix(ui): rotate card scans at display size and mask scan corners` (A2 review fix, this commit). Decode+mask cached per scan, downscale cached per display size, frame cached per (path, whole degree, width, height); rounded-rectangle alpha mask removes the scan's square-corner specks. Debug 45° at 292×408: decode ≈23 ms once, resize ≈8 ms once, rotate ≈19 ms per new angle (was 283 ms). `just fmt`, `just check-crate verdigris-ui`, `just t tilted_image` (29/29) green; one preview run, all five PNGs and zoomed corners read.
 
 ### Touched outside the home area
 - Root `Cargo.toml` `[workspace.dependencies]` gained pinned `image = "=0.25.10"` (jpeg only) and `smallvec = "=1.16.6"`; `Cargo.lock` gained those two dependency lines for `verdigris-ui`. `docs/KNOWN_LIMITATIONS.md` is new, this branch note was appended, and the gitignored report is under `.local-run/`. No `lele.toml`, `clippy.toml`, justfile, prek.toml, hook or other repo was changed.
@@ -252,4 +253,6 @@
 - `rotated()` returns `None` when the scan is missing/unreadable and the element then renders an empty `width×height` div. A fan/tap caller must keep the live card when there is no `__normal.jpg` scan.
 - The rotated picture overflows the unrotated layout box to its `ceil()` bounding box; the fan/tap caller must not clip the overflow. Positive `degrees` is clockwise on screen, negative counter-clockwise.
 - Measured cold-cache 45° rotate of `grizzly_bears__normal.jpg`: 283 ms in a debug build (`cards::tilted_image::tests::rotating_grizzly_bears_scan_by_45_degrees` prints it). Cache is never evicted, so use whole degrees only.
+- A2 API change: `TiltedImage::rotated` now takes `width_px: u32, height_px: u32`. Callers pass display pixels (`logical size × window.scale_factor()`, rounded); the render body does this itself, but jobs B/C must use the four-argument form if they call `rotated` directly. There are separate cached stages for decoded+masked scan, display-size downscale and rotated frame, so a new angle only pays the ≈19 ms rotate.
+- `cards::RotatedFrameKey` is a public type alias (clippy shape) internal to the private `cards` module; it is not crate-root API. New crate-private delegates: `TiltedImage::{decoded_source, display_source, rounded_corner_coverage, fixed_point_index, blend_opaque, blend_premultiplied}`.
 
