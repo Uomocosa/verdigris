@@ -6834,9 +6834,11 @@ dependencies = [
  "bevy",
  "gpui",
  "gpui_platform",
+ "image",
  "lele-gpui-preview",
  "lele-preview-core",
  "rstest",
+ "smallvec",
  "verdigris-rule-engine",
 ]
 

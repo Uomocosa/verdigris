@@ -13,6 +13,8 @@ atomic-delegate-macros.workspace = true
 bevy.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
+image.workspace = true
+smallvec.workspace = true
 verdigris-rule-engine = { path = "../rule-engine", features = ["testing"] }
 
 [dev-dependencies]

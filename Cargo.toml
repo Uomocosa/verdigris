@@ -23,11 +23,13 @@ clap = { version = "=4.6.7", features = ["derive"] }
 derive_more = { version = "=2.1.1" }
 gpui = { git = "https://github.com/zed-industries/zed", rev = "9fa23a0cf0d173f29afc19998b029855ba298326" }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "9fa23a0cf0d173f29afc19998b029855ba298326", features = ["wayland", "x11"] }
+image = { version = "=0.25.10", default-features = false, features = ["jpeg"] }
 proc-macro2 = { version = "=1.0.107" }
 quote = { version = "=1.0.47" }
 rstest = { version = "=0.28.0" }
 serde = { version = "=1.0.229" }
 serde_json = { version = "=1.0.154" }
+smallvec = "=1.16.6"
 syn = { version = "=2.0.119", features = ["full"] }
 tempfile = "=3.27.0"
 thiserror = "=2.0.21"

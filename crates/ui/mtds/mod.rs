@@ -17,4 +17,5 @@ pub mod player_area;
 pub mod pt_box;
 pub mod stack_card;
 pub mod text_box;
+pub mod tilted_image;
 pub mod type_bar;

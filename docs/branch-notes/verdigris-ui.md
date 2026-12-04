@@ -233,3 +233,23 @@
 - The `cost!` macro still yields a `Cost`, not a `Result`, for its closed token set (W/U/B/R/G/C/numeric literal, X), but its expansion no longer calls `Cost::plus`: it folds direct field updates at `crates/vocabulary/src/card_text/macros.rs:34-59`. Any future change to `Cost`'s fields or pip semantics must update those arms. `cost![W/U]`, `cost![Snow]`, etc. are compile errors ("no rules expected `/`"), not runtime errors.
 - `ManaPool::plus` was deliberately left unchanged (it still ignores unrepresentable symbols); payment and `ManaPool` belong to `verdigris-rule-engine`.
 - Open CR gap (report only): `cost.rs:69-72` still maps `ManaSymbol::Colorless` (`{C}`) into `generic`, so `{C}` can be paid with any colour through `mtds/mana_pool/pay.rs:17-44`. CR 107.4c (`docs/MagicCompRules-20250919.txt:499`) says `{C}` is payable only with one colorless mana, while CR 107.4b (`:497`) and the glossary (`:7826`) reserve "any type" for numerical/variable symbols. Proposed fix for `verdigris-rule-engine` (payment owner): add a distinct `colorless: u32` field to `Cost`, map `Colorless` to it, require `pool.colorless >= cost.colorless` and spend it first in `pay`, and update the `cost!` macro's `C` arm. Coordinate with the parser (`parsed_cost.rs` already reads `C` as `Colorless`) and UI printed-symbol rendering.
+
+
+## 2026-12-04
+
+### Agreed with the user
+- Job A of the card-tilt brief: `cards::TiltedImage` rotates a card's `__normal.jpg` scan on the CPU because gpui `9fa23a0` can transform only SVGs. Decided shape: `{ path, degrees: f32, width, height }`, whole-degree cache, exact `imageops::rotate*` for 0/90/180/270 and premultiplied bilinear inverse mapping otherwise, transparent corners, layout box stays `width×height`. No fan or tap changes in this job.
+
+### Changed
+- `feat(ui): add TiltedImage CPU card rotation and known-limitations doc` (this commit). `just fmt`, `just check-crate verdigris-ui`, `just t tilted_image` (12/12), full crate nextest (197/197), and one `just previews tilted_image` run all green; five PNGs read and described. Full report: `.local-run/orchestrator/2026-12-04-card-tilt/report-A.md` (gitignored).
+
+### Touched outside the home area
+- Root `Cargo.toml` `[workspace.dependencies]` gained pinned `image = "=0.25.10"` (jpeg only) and `smallvec = "=1.16.6"`; `Cargo.lock` gained those two dependency lines for `verdigris-ui`. `docs/KNOWN_LIMITATIONS.md` is new, this branch note was appended, and the gitignored report is under `.local-run/`. No `lele.toml`, `clippy.toml`, justfile, prek.toml, hook or other repo was changed.
+- Scope exception: `crates/ui/src/lib.rs:17` re-exports `TiltedImage` from the crate root; without it clippy's `dead_code` (denied) rejects the private-module type. It is an additive public path only.
+
+### Heads-up for other branches
+- New element: `crate::cards::TiltedImage { path, degrees, width, height }` (also `verdigris_ui::TiltedImage`). `rotated(&Path, i32)` normalises with `rem_euclid(360)` and caches one `Arc<RenderImage>` per `(path, whole degree)` in a thread local; callers pass whole degrees (`TiltedImage::whole_degrees` is crate-private for f32 callers).
+- `rotated()` returns `None` when the scan is missing/unreadable and the element then renders an empty `width×height` div. A fan/tap caller must keep the live card when there is no `__normal.jpg` scan.
+- The rotated picture overflows the unrotated layout box to its `ceil()` bounding box; the fan/tap caller must not clip the overflow. Positive `degrees` is clockwise on screen, negative counter-clockwise.
+- Measured cold-cache 45° rotate of `grizzly_bears__normal.jpg`: 283 ms in a debug build (`cards::tilted_image::tests::rotating_grizzly_bears_scan_by_45_degrees` prints it). Cache is never evicted, so use whole degrees only.
+

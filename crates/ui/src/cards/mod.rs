@@ -11,6 +11,7 @@ mod name_bar;
 mod pt_box;
 mod stack_card;
 mod text_box;
+mod tilted_image;
 mod type_bar;
 
 pub use basic::enums::PrintedSymbol;
@@ -37,4 +38,5 @@ pub use name_bar::NameBar;
 pub use pt_box::PtBox;
 pub use stack_card::StackCard;
 pub use text_box::TextBox;
+pub use tilted_image::TiltedImage;
 pub use type_bar::TypeBar;
