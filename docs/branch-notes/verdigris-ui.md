@@ -197,3 +197,20 @@
 - gpui 0.2.2 positions `.absolute()` children against their immediate parent even when that parent is a zero-size flex wrapper; nesting the plate in a wrapper made it invisible. Root-level absolute children are required for seam-relative placement.
 - With Telegram disabled and no prior baseline, the preview pipeline stashes fresh captures under `crates/ui/ui_preview/_unsent/` instead of overwriting the delivered PNGs; the reviewed acceptance images were copied from there to `crates/ui/ui_preview/*.png`.
 
+
+## 2026-12-04
+
+### Agreed with the user
+- Job J of the Arena-faithful UI brief: the local avatar moves out of the column above the hand to the window's bottom-left, beside the fan; its bottom is 12px above the window bottom and its nominal centre is 24px left of the leftmost visible card's left edge, raised when needed so it never overlaps the hand, the piles or a hovered card's lift path. The local battlefield ends 16px above the hand fan's visible top (not above the avatar), so two landscape rows must render at least 110px-wide tiles. The opponent avatar stays top-centre, portrait follows the same rule, and floating hand cost plates move above the card frame so they no longer cover the name start.
+
+### Changed
+- `5a1f4825` Local avatar beside the hand, fan-relative field clearance and cost plates above the frame (Job J). `just fmt`, `just clippy`, `just lint` green; `just test` 1617 passed / 26 skipped. One narrow `TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= just previews board_view` and the final full `TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= just previews` (22/22) passed; all requested landscape/portrait PNGs plus both hover-sweep MP4 frame sets were read. Measured: avatar circle x=213-284, top y=716 with an 8-card hand at 1280x800 (x=86-157, top y=1196 in portrait); landscape tiles 121px wide (74px before), portrait 165px; plates fully above the frames with the name starts visible. Full report: `.local-run/orchestrator/2026-12-04-ui-arena-look/report-J.md` (gitignored).
+
+### Touched outside the home area
+- None; all source edits are under `crates/ui/`. This branch note and the gitignored report are the only other files written.
+
+### Heads-up for other branches
+- New flat `views` constants: `AVATAR_BOTTOM_INSET = 12`, `AVATAR_FAN_CENTRE_OFFSET = 24` (nominal, raised to clear the hover path), `AVATAR_SIDE_CLEARANCE = 8`. `AVATAR_HAND_GAP` and `cards::COST_PLATE_OVERLAP` are gone; `cards::COST_PLATE_ABOVE_GAP = 2` replaces the overlap.
+- `PlayerArea::local_insets` now returns `(pile_bottom, fan_drop)`; new `PlayerArea::local_avatar_insets(layout, viewport_width) -> (avatar_left, fan_shift)` with its body in `mtds/player_area/local_avatar_insets.rs`. `PlayerArea::rows_available_height` no longer takes `layout`: callers pass only `viewport_height`.
+- `rows_available_height` local expectations changed 150.5→236.5 (1280x800) and 390.5→476.5 (portrait), still with `AVATAR_FIELD_CLEARANCE = 16`; opponent is unchanged at 272/512. Two landscape rows now scale to 1.1025 (121px tiles) instead of 0.6725 (74px).
+- Cost plates stay inside each fan card's animated stack so they lift and scale with the card. At the previewed 1-2 pip costs no later card paints over a plate, so no separate top layer was added; a card with many pips may still lose its rightmost pip under the next card (G2 open question).
