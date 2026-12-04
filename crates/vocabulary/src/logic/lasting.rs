@@ -17,7 +17,23 @@ use derive_more::{Deref, From};
 /// worded “for as long as . . . .” If the “for as long as” duration never starts, the effect does
 /// nothing. Similarly, if that duration ends before the moment the effect would first be applied
 /// and doesn’t begin again during that spell or ability’s resolution, the effect does nothing. It
-/// doesn’t start and immediately stop again, and it doesn’t last forever.
+/// doesn't start and immediately stop again, and it doesn't last forever.
+///
+/// ```
+/// use vocabulary::{card_text, pt, ATTACKS, THIS};
+///
+/// card_text::whenever(THIS.provided(ATTACKS), |_| {
+///     THIS.get(pt!(+1, +1)).until_end_of_turn()
+/// });
+/// ```
+///
+/// A continuous change without a duration is not an [`logic::Effect`]:
+///
+/// ```compile_fail
+/// use vocabulary::{card_text, pt, ATTACKS, THIS};
+///
+/// let _ = card_text::whenever(THIS.provided(ATTACKS), |_| THIS.get(pt!(+1, +1)));
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref, From)]
 #[must_use]
 pub struct Lasting(logic::Effect);

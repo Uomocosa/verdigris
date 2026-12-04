@@ -10,6 +10,21 @@ pub struct PutEffect {
 impl PutEffect {
     /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
     /// it goes to its owner’s corresponding zone.
+    ///
+    /// ```
+    /// use vocabulary::{card_text, creature, terms, ANY, GRAVEYARD};
+    ///
+    /// let effect = card_text::put(card_text::target(1, creature())).into(GRAVEYARD.of(ANY));
+    /// assert!(matches!(effect.kind, terms::EffectKind::PutIntoZone { .. }));
+    /// ```
+    ///
+    /// A bare owned-zone name is not a complete zone:
+    ///
+    /// ```compile_fail
+    /// use vocabulary::{card_text, creature, HAND};
+    ///
+    /// let _ = card_text::put(card_text::target(1, creature())).into(HAND);
+    /// ```
     #[must_use]
     pub fn into(self, zone: terms::Zone) -> logic::Effect {
         let (target, object) = match self.object {

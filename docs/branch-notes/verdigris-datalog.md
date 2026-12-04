@@ -1579,3 +1579,40 @@
 - The temporary conversions listed in the Z2 report are all gone: in-zone call sites use `.of(..)`,
   struct literals and zone arrays use the marker's `Deref` (`*HAND`, `*BATTLEFIELD`, ...) and the
   shared-zone array entries name `ZoneName::Exile` directly. No Datalog symbol or string changed.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job 5 (plan `job5b-plan.md` §3) only: doctests proving the compile-time zone and duration
+  contracts; no production or card-text change. Every `compile_fail` snippet must fail for the
+  intended type error, not a stray import error; doctests run with
+  `cargo test -p vocabulary --doc` (the package is `vocabulary`, not `verdigris-vocabulary`;
+  nextest does not run doctests).
+- The `under` examples use `terms::arg_ref::YOU`: the root `vocabulary::YOU` is `logic::You`
+  (`constants.rs:18`), which has no `Into<ArgRef>`; `terms/arg_ref.rs:20` defines the ArgRef one.
+
+### Changed
+
+- `test(vocabulary): compile-time zone and duration contracts` (this commit): four positive and
+  four `compile_fail` doctests on `OwnedZoneName` (`HAND.of`, `HAND.under` fails),
+  `BattlefieldName` (`BATTLEFIELD.under`, `BATTLEFIELD.of` fails), `PutEffect::into`
+  (`GRAVEYARD.of(ANY)` works, bare `HAND` fails) and `logic::Lasting`
+  (`get(pt!(+1, +1))` without a duration fails where an `Effect` is required). Verified the four
+  failing snippets with the fences temporarily removed: E0599 ×2, E0308 ×2, all from the intended
+  type mismatch. Gates: `just fmt`, `just clippy`, `just lint`, `cargo test -p vocabulary --doc`.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/terms/{owned_zone_name.rs,battlefield_name.rs}` and
+  `crates/vocabulary/src/logic/{put_effect.rs,lasting.rs}`: doc comments only; no API change.
+  `docs/branch-notes/verdigris-datalog.md` (this entry).
+
+### Heads-up for other branches
+
+- No shared API change. The documented contracts are: `OwnedZoneName` has `of`, never `under`;
+  `BattlefieldName` has `under`, never `of`; `PutEffect::into` takes an exact `terms::Zone`, so a
+  bare zone marker does not compile; `get(pt!(..))` yields `logic::Lasting` until a duration
+  (`until_end_of_turn` / `until_end_of_combat`) is stated.
+- Doctests are not part of `just test` (nextest); run `cargo test -p vocabulary --doc` to exercise
+  them.
