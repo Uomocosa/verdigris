@@ -7,7 +7,8 @@ use crate::prelude::*;
 /// an event puts one or more permanents onto the battlefield, all permanents on the battlefield
 /// (including the newcomers) are checked for any enters-the-battlefield triggers that match the
 /// event.
-pub const ENTERS: logic::Definition = logic::Definition::new(ID, default);
+pub const ENTERS: logic::Definition<events::EnterTheBattlefield> =
+    logic::Definition::new(ID, default);
 
 const ID: terms::DefinitionId = terms::DefinitionId("603.6a/enters");
 

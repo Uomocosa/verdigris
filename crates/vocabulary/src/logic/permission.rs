@@ -206,7 +206,7 @@ mod tests {
         );
 
         let counted = CountsAsDefinition {
-            definition: LETHAL_DAMAGE,
+            definition: LETHAL_DAMAGE.into(),
         }
         .when(AssignedDamageAmount.greater_than(0));
         assert_eq!(

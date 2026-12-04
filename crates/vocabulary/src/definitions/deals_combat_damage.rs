@@ -4,7 +4,8 @@ use crate::prelude::*;
 ///
 /// Damage dealt during the combat damage step by attacking creatures and blocking creatures as a
 /// consequence of combat. See rule 510, “Combat Damage Step.”
-pub const DEALS_COMBAT_DAMAGE: logic::Definition = logic::Definition::new(ID, default);
+pub const DEALS_COMBAT_DAMAGE: logic::Definition<events::DealDamage> =
+    logic::Definition::new(ID, default);
 
 const ID: terms::DefinitionId = terms::DefinitionId("glossary/combat-damage");
 

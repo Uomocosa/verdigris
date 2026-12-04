@@ -26,10 +26,7 @@ impl<E: RoleSet> Definition<E> {
     pub const fn new(id: terms::DefinitionId, default: fn() -> Definition) -> Self {
         Self(logic::Condition::Defines(logic::DefinitionRef { id, default }), PhantomData)
     }
-}
 
-#[rustfmt::skip]
-impl Definition {
     /// The moment an event of type `Ev` happens to the subject (its holder).
     #[must_use]
     pub const fn event<Ev: logic::event::Event>() -> Self {
@@ -44,7 +41,7 @@ impl Definition {
 }
 
 #[atomic_delegates]
-impl Definition {
+impl<E: RoleSet> Definition<E> {
     /// The rule change "the subject also counts as this definition when `when` holds", held by the
     /// argument of the definition's event that holds the subject.
     #[must_use]
@@ -65,6 +62,13 @@ impl<E: RoleSet> Definition<E> {
             _ => None,
         }
     }
+}
+
+#[rustfmt::skip]
+impl<E: RoleSet> Definition<E> {
+    /// The same definition with its role set forgotten, for stored card data.
+    #[must_use]
+    pub fn erase(self) -> Definition { Definition((*self).clone(), PhantomData) }
 }
 
 #[rustfmt::skip]
@@ -89,15 +93,27 @@ impl<E: RoleSet> std::ops::Not for Definition<E> {
 }
 
 #[rustfmt::skip]
-impl<E: RoleSet, R: Into<Definition>> std::ops::BitAnd<R> for Definition<E> {
-    type Output = Definition;
-    fn bitand(self, rhs: R) -> Definition { Definition((*self).clone() & (*rhs.into()).clone(), PhantomData) }
+impl<E: RoleSet> std::ops::BitAnd<logic::Condition> for Definition<E> {
+    type Output = Self;
+    fn bitand(self, rhs: logic::Condition) -> Self { Self((*self).clone() & rhs, PhantomData) }
 }
 
 #[rustfmt::skip]
-impl<E: RoleSet, R: Into<Definition>> std::ops::BitOr<R> for Definition<E> {
+impl<E: RoleSet, F: RoleSet> std::ops::BitAnd<Definition<F>> for Definition<E> {
+    type Output = Self;
+    fn bitand(self, rhs: Definition<F>) -> Self { Self((*self).clone() & (*rhs).clone(), PhantomData) }
+}
+
+#[rustfmt::skip]
+impl<E: RoleSet> std::ops::BitOr<logic::Condition> for Definition<E> {
     type Output = Definition;
-    fn bitor(self, rhs: R) -> Definition { Definition((*self).clone() | (*rhs.into()).clone(), PhantomData) }
+    fn bitor(self, rhs: logic::Condition) -> Definition { Definition((*self).clone() | rhs, PhantomData) }
+}
+
+#[rustfmt::skip]
+impl<E: RoleSet, F: RoleSet> std::ops::BitOr<Definition<F>> for Definition<E> {
+    type Output = Definition;
+    fn bitor(self, rhs: Definition<F>) -> Definition { Definition((*self).clone() | (*rhs).clone(), PhantomData) }
 }
 
 #[cfg(test)]
@@ -123,7 +139,7 @@ mod tests {
             logic::Condition::from(ATTACKS) | !logic::Condition::from(ATTACKS_ALONE)
         );
         assert_eq!(
-            Definition::event::<events::Attack>(),
+            Definition::<logic::NoRoles>::event::<events::Attack>(),
             Definition::from(logic::Condition::EventIs(
                 terms::EventId("508.1a/attack"),
                 terms::ArgRef::Arg(events::Attack::ATTACKER)

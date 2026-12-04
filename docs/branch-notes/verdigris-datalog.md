@@ -464,3 +464,50 @@
   was added.
 - Test names containing `enters_tapped` (e.g. `card_macro_accepts_an_enters_tapped_replacement`)
   describe the printed behaviour, not the method; they were deliberately left unchanged.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job S1: decision (A) — `whenever` will always take a closure (`whenever(trigger, |roles| effect)`,
+  `|_|` when unused). This job types the trigger side only; S2 sweeps the cards and changes
+  `whenever` itself. No behaviour or printed-text change here. Internal names `RoleSet`, `NoRoles`,
+  `TypedTrigger`, `EffectArg`, `TriggerEventArgs`, `ArgRef::TriggerArg` and `<Event>Roles` were
+  already approved by the orchestrator.
+- Red-first rule relaxed to a compile-level check as the job directs: extend the existing
+  `mtds/filter/provided.rs::test_usage` with a typed `&` case, not a new scenario test (refactor).
+
+### Changed
+
+- Typed shared definitions: all 14 `src/definitions/*.rs` consts are `logic::Definition<E>` for their
+  one backing event; `default()` stays erased. `Definition<E> & Condition` and
+  `Definition<E> & Definition<F>` keep `E`; `|` erases to `Definition` (`NoRoles`).
+- Trigger constructors (`Filter::provided`, `This::provided`, `You::provided`, `YOU.cast`,
+  `Players::cast`, `BeginningOf::of`) return `TypedTrigger<E>`, which converts to the old
+  `terms::Trigger` / `TriggerEvent`; event-role handles derive `Default` in `event-derive`.
+- `DEFINITIONS` is now a `LazyLock<Vec<Definition>>` (erased copies) because const-context drop
+  rules forbid erasing a typed const in place; ids/defaults are unchanged.
+- Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (1581 passed, 23 skipped).
+  Report: `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-S1.md`.
+
+### Touched outside the home area
+
+- `crates/parser/mtds/ability_line/trigger_event.rs`: six parser branches and three test literals
+  convert the typed triggers back to `terms::TriggerEvent` at the parser boundary. Forced by the
+  `provided` signature change; the parser crate is not in this job's leash and had to be edited for
+  the workspace to compile.
+- `crates/rule-engine/src/rules/rules.rs` and `mtds/rules/defines.rs`: `Rules::defines` is generic
+  over the definition's role set and erases a clone for `eval`.
+- `crates/rule-engine/src/stack/trigger_queue.rs`: one test literal adds `.into()`.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile or
+  hook changed; lint banners show the same 8 rule-engine and 4 vocabulary relaxations.
+
+### Heads-up for other branches
+
+- `vocabulary::DEFINITIONS` changed from `pub const &[Definition]` to
+  `pub static LazyLock<Vec<Definition>>`; `.iter()` still works, but `const` users must adapt.
+- `Rules::defines` now takes `&Definition<D>` for any `RoleSet`; out-of-tree callers passing
+  typed definitions compile without an explicit erasure.
+- S2 must change `whenever`/`at`/`when` to closure-only and sweep every card. The compile-level
+  test in `mtds/filter/provided.rs::test_usage` shows both target lines compile unannotated with
+  `whenever_roles` today.

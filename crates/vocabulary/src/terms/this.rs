@@ -17,7 +17,10 @@ impl This {
     }
     /// "Whenever this ..." with a definition: `THIS.provided(ATTACKS_ALONE)`.
     #[must_use]
-    pub fn provided(self, definition: impl Into<logic::Definition>) -> terms::TriggerEvent {
+    pub fn provided<E: logic::RoleSet>(
+        self,
+        definition: logic::Definition<E>,
+    ) -> card_text::abilities::typed_trigger::TypedTrigger<E> {
         logic::Filter::source().provided(definition)
     }
     #[must_use]

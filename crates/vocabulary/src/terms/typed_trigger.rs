@@ -1,12 +1,11 @@
-use crate::events;
 use crate::logic;
 use crate::terms;
 use std::marker::PhantomData;
 
 /// The trigger of a triggered ability with the role set of its backing event attached.
 ///
-/// A card that names an event argument in its effect builds this from the plain trigger the card
-/// text produces; no role type reaches the finished ability.
+/// A card names an event argument in its effect by taking a closure over this trigger's handle;
+/// the closure runs once when the card is built and only plain data reaches the finished ability.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TypedTrigger<E: logic::RoleSet = logic::NoRoles> {
     pub trigger: terms::Trigger,
@@ -14,12 +13,28 @@ pub struct TypedTrigger<E: logic::RoleSet = logic::NoRoles> {
 }
 
 impl<E: logic::RoleSet> TypedTrigger<E> {
+    /// Wrap a plain trigger, attaching the role set of the definition that backs it.
     #[must_use]
     pub fn new(trigger: terms::Trigger) -> Self {
         Self {
             trigger,
             roles: PhantomData,
         }
+    }
+
+    /// 603.4: an intervening `if` is checked both when the ability triggers and as it resolves.
+    #[must_use]
+    pub fn if_(mut self, condition: logic::Condition) -> Self {
+        self.trigger.intervening_if = Some(condition);
+        self
+    }
+}
+
+impl TypedTrigger<logic::NoRoles> {
+    /// The beginning of the next cleanup step, a moment that has no event roles.
+    #[must_use]
+    pub fn beginning_of_next_cleanup() -> Self {
+        Self::new(terms::TriggerEvent::beginning_of_next_cleanup().into())
     }
 }
 
@@ -28,10 +43,14 @@ impl<E: logic::RoleSet> From<terms::TriggerEvent> for TypedTrigger<E> {
     fn from(event: terms::TriggerEvent) -> Self { Self::new(event.into()) }
 }
 
-impl Default for events::attack::AttackRoles {
-    fn default() -> Self {
-        Self
-    }
+#[rustfmt::skip]
+impl<E: logic::RoleSet> From<TypedTrigger<E>> for terms::TriggerEvent {
+    fn from(typed: TypedTrigger<E>) -> Self { typed.trigger.event }
+}
+
+#[rustfmt::skip]
+impl<E: logic::RoleSet> From<TypedTrigger<E>> for terms::Trigger {
+    fn from(typed: TypedTrigger<E>) -> Self { typed.trigger }
 }
 
 // no test_usage necessary

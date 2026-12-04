@@ -4,7 +4,10 @@ use crate::terms;
 const NOT_A_NAMED_DEFINITION: terms::DefinitionId = terms::DefinitionId("not-a-named-definition");
 const NO_EVENT_HOLDER: terms::ArgRef = terms::ArgRef::Arg(terms::ArgId("no-event-holder"));
 
-pub fn widened(definition: &logic::Definition, when: logic::Condition) -> terms::Modification {
+pub fn widened<E: logic::RoleSet>(
+    definition: &logic::Definition<E>,
+    when: logic::Condition,
+) -> terms::Modification {
     let id = definition.named().map_or(NOT_A_NAMED_DEFINITION, |named| named.id);
     let holder = definition.events().first().map_or(NO_EVENT_HOLDER, |(_, holder)| *holder);
     terms::Modification::Rule(terms::RuleChange {

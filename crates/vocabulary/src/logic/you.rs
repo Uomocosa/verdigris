@@ -1,4 +1,5 @@
 use crate::card_text;
+use crate::events;
 use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
@@ -21,10 +22,13 @@ impl You {
     pub fn mill(self, count: u32) -> logic::Effect { self.do_(card_text::mill(count)) }
     /// "Whenever you [definition]": `YOU.provided(GAINS_LIFE)`.
     #[must_use]
-    pub fn provided(self, definition: impl Into<logic::Definition>) -> terms::TriggerEvent { logic::Filter::from(self).provided(definition) }
+    pub fn provided<E: logic::RoleSet>(
+        self,
+        definition: logic::Definition<E>,
+    ) -> card_text::abilities::typed_trigger::TypedTrigger<E> { logic::Filter::from(self).provided(definition) }
     /// "Whenever you cast [a spell]": `(spell & controlled_by(YOU)).provided(CAST)` (601.2a, 601.2i).
     #[must_use]
-    pub fn cast(self, spell: logic::Filter) -> terms::TriggerEvent { logic::Players::from(self).cast(spell) }
+    pub fn cast(self, spell: logic::Filter) -> card_text::abilities::typed_trigger::TypedTrigger<events::Cast> { logic::Players::from(self).cast(spell) }
     #[must_use]
     pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
     #[must_use]

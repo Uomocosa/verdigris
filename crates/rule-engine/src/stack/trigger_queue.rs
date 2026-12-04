@@ -86,7 +86,7 @@ mod tests {
         let trigger = stack::PendingTrigger {
             source: Entity::PLACEHOLDER,
             ability: abilities::TriggeredAbility {
-                event: another_creature().provided(vocabulary::ENTERS),
+                event: another_creature().provided(vocabulary::ENTERS).into(),
                 intervening_if: None,
                 effect: YOU.gain_life(1),
             },

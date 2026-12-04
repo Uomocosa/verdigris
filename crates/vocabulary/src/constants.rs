@@ -85,19 +85,22 @@ pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
 pub const ZOMBIE: terms::SubtypeId = terms::SubtypeId("205.3m/zombie");
 
 /// Every named definition (`src/definitions/`), for the rule registry.
-pub const DEFINITIONS: &[logic::Definition] = &[
-    ASSIGNS_AGAIN,
-    ATTACKS,
-    ATTACKS_ALONE,
-    ATTACKS_AND_ISNT_BLOCKED,
-    BECOMES_BLOCKED,
-    BLOCKS,
-    BLOCKS_A_CREATURE,
-    CAST,
-    DEALS_COMBAT_DAMAGE,
-    DIES,
-    ENTERS,
-    FIRST_COMBAT_DAMAGE_STEP,
-    GAINS_LIFE,
-    LETHAL_DAMAGE,
-];
+pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
+    std::sync::LazyLock::new(|| {
+        vec![
+            ASSIGNS_AGAIN.into(),
+            ATTACKS.into(),
+            ATTACKS_ALONE.into(),
+            ATTACKS_AND_ISNT_BLOCKED.into(),
+            BECOMES_BLOCKED.into(),
+            BLOCKS.into(),
+            BLOCKS_A_CREATURE.into(),
+            CAST.into(),
+            DEALS_COMBAT_DAMAGE.into(),
+            DIES.into(),
+            ENTERS.into(),
+            FIRST_COMBAT_DAMAGE_STEP.into(),
+            GAINS_LIFE.into(),
+            LETHAL_DAMAGE.into(),
+        ]
+    });

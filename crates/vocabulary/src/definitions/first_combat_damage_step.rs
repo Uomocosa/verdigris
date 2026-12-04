@@ -7,7 +7,8 @@ use crate::terms;
 /// If at least one attacking or blocking creature has first strike (see rule 702.7) or
 /// double strike (see rule 702.4) as the combat damage step begins, the only creatures that assign
 /// combat damage in that step are those with first strike or double strike.
-pub const FIRST_COMBAT_DAMAGE_STEP: logic::Definition = logic::Definition::new(ID, default);
+pub const FIRST_COMBAT_DAMAGE_STEP: logic::Definition<events::JoinCombatDamageStep> =
+    logic::Definition::new(ID, default);
 
 const ID: terms::DefinitionId = terms::DefinitionId("510.4/first-step");
 

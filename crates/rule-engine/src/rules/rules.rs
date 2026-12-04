@@ -113,9 +113,9 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn defines<E: vocabulary::logic::event::Event>(
+    pub fn defines<D: vocabulary::logic::RoleSet, E: vocabulary::logic::event::Event>(
         &self,
-        definition: &rules::Definition,
+        definition: &rules::Definition<D>,
         event: &E,
     ) -> bool {
     }

@@ -1,4 +1,5 @@
 pub use crate::card_text;
+pub use crate::card_text::abilities::typed_trigger::TypedTrigger;
 pub use crate::card_text::cards;
 pub use crate::card_text::*;
 pub use crate::constants::*;

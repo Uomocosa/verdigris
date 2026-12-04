@@ -110,7 +110,7 @@ impl EventArgsExpansion {
             impl #name {
                 #(#consts)*
             }
-            #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+            #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
             pub struct #roles_name;
             impl #roles_name {
                 #(#role_methods)*
@@ -211,6 +211,7 @@ mod tests {
         assert!(expanded.contains("pub const SOURCE"));
         assert!(expanded.contains("pub const AMOUNT"));
         assert!(expanded.contains("pub struct DealDamageRoles"));
+        assert!(expanded.contains("Default"));
         assert!(expanded.contains("TriggerArg (DealDamage :: SOURCE)"));
         assert!(expanded.contains("type Handle = DealDamageRoles"));
         assert!(!expanded.contains("OTHER_FIELD"));
