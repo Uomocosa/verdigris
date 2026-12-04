@@ -1,0 +1,2 @@
+forest=Basic Land — Forest
+grizzly_bears=Creature — Bear

@@ -63,7 +63,6 @@ pub fn rows(
 #[cfg(test)]
 mod tests {
     use crate::CardSnapshot;
-    use crate::CardVisibility;
     use crate::layout;
     use crate::testing;
 
@@ -145,13 +144,15 @@ mod tests {
         let bears =
             testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
         let other = CardSnapshot {
-            entity: bears.entity,
             name: "Lightning Bolt".to_string(),
-            tapped: bears.tapped,
-            is_land: bears.is_land,
             power_toughness: None,
-            visibility: CardVisibility::Front,
-            playable: bears.playable,
+            mana_cost: Vec::new(),
+            type_line: String::new(),
+            rules_text: Vec::new(),
+            colors: Vec::new(),
+            base_power_toughness: None,
+            counters: Vec::new(),
+            ..bears
         };
         let forest = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
 
