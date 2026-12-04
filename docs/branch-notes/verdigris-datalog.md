@@ -1161,3 +1161,51 @@
 ### Touched outside the home area
 
 - `crates/rule-engine/src/effects/__basic__/card_text.rs` (one literal).
+
+## 2026-12-04 — trample 702.19d characterization and same-step scenario
+
+### Agreed with the user
+
+- Job 7a is tests and notes only: no production change. The GREEN test guards the trample refactor
+  that follows; it characterizes current behaviour, it is not a red-first fix.
+- The plan's RED step in §4 was ignored: a Raging Goblin cannot block two attackers (CR 509.1a), so
+  the 702.19b same-step-damage scenario is written as a realistic ignored MockGame test instead
+  (repo rule 7). Verified by grep that no fixture can block an additional creature.
+- Existing trample tests checked first (repo rules 6/8): `trample_assigns_excess_damage_to_the_defending_player`,
+  `trample_assigns_excess_damage_past_two_blockers_to_the_defending_player` and
+  `deathtouch_assigns_one_damage_to_a_blocker_and_tramples_the_rest` (same file, previously at
+  :315, :355, :401). None reaches "attacker blocked, blocker gone before damage".
+- The characterization test casts a real Lightning Bolt off a Mountain: unspent mana empties at a
+  step start (500.4), and the defending player keeps priority after declaring blockers (117.3c), so
+  preloaded mana plus an immediate cast by the active player is rejected.
+
+### Changed
+
+- `test(rule-engine): trample 702.19d characterization and same-step scenario` (this commit):
+  added `trample_with_no_blockers_left_assigns_all_damage_to_the_defending_player` (GREEN: Garruk's
+  Companion blocked by Raging Goblin, Lightning Bolt removes the blocker after blockers, life 17,
+  blocker in the graveyard) and ignored
+  `trample_counts_damage_from_another_creature_in_the_same_damage_step` (one 2/2 blocker of a 1/1
+  and a 3/3 trampler, CR 702.19b's own example, expected life 18), plus a `# Notes` section on the
+  trample keyword quoting the unmodelled 702.19b words and naming 702.19c/e/f as unmodelled.
+  Gate: `just t trample` (4 passed, 1 ignored; the three pre-existing trample tests stay green),
+  `just fmt`, `just clippy`, `just lint` green.
+
+### Touched outside the home area
+
+- `crates/rule-engine/__rules__/r510_1_r510_1a_r510_1b_r510_1c_r510_1d_r510_2_combat_damage.rs`:
+  test-only changes in a file owned by `verdigris-rule-engine`, added under this job's leash.
+- `crates/vocabulary/src/keywords/r702_19b_r702_19d_trample.rs`: doc-comment `# Notes` only; the
+  crate is shared by every branch, no behaviour or public API changed.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile or
+  hook changed; both lint banners show only the pre-existing relaxations.
+
+### Heads-up for other branches
+
+- No production code changed: the keyword's `abilities()` body, `blocked_damage_ext.rs` and the
+  combat-damage systems are untouched. The next job can refactor trample against these tests.
+- `trample_counts_damage_from_another_creature_in_the_same_damage_step` is ignored until a blocker
+  that can block an additional creature exists; when un-ignored it should be RED (life 19 vs 18)
+  until same-step assignments are counted toward lethal.
+- The trample keyword doc now records three known differences from the CR (planeswalker/battle
+  targets, same-step damage, trample over planeswalkers); no rule file was renamed.
