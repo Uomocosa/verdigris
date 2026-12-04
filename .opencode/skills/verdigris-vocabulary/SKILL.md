@@ -39,6 +39,30 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
   `use crate::prelude::*;` and write `whenever`, `draw`, `creature()`, `THAT_CREATURE`, never
   `card_text::whenever` (lele.toml `glob_import` allows the prelude there).
 
+## 0b. Syntax preferences (user-decided, 2026-12-04)
+
+1. **First-person verbs, always.** Methods and builders use the base form: `.lose_life(n)`,
+   `.sacrifice(n)`, `.get(..)`, `.deal(..)`, `.gain_life(..)`. Never `.loses_life`/`.sacrifices`.
+2. **General over specific.** One shared piece beats several specific ones: every "keyword N"
+   uses `terms::KeywordAmount(N)` (no `BushidoN`); zone moves use `put(x).into(ZONE)`.
+   A keyword-only type or verb is a smell (§6).
+3. **"Return" is `put`.** "Return" is not a CR term (not in 701, no glossary); it is a zone
+   change. `put(x).into(BATTLEFIELD)`, plus `.under(OWNER)` for 610.3c. "Is returned to a hand"
+   triggers are zone-change definitions.
+4. **Build a fix only when a test goes red without it.** Proposed helpers are hypotheses.
+5. **References are named values, never global "that" constants** (target design; `THAT_CREATURE`
+   still exists until the migration lands):
+   - a target is the value `target(..)` returns: `let victim = target(1, creature());` then
+     reuse `victim` (each `target(..)` is its own target, in written order, 601.2c);
+   - a role of the trigger event is a closure argument:
+     `whenever(THIS.provided(BECOMES_BLOCKED), |blocked| blocked.blocker().get(pt!(-1, -1)))`;
+   - nested abilities (delayed, reflexive 603.12, `for_each`) capture outer values as plain Rust
+     variables;
+   - closures run once when the card is built, with symbolic handles; the card stays data;
+   - a trigger that references nothing keeps `whenever(trigger, effect)`;
+   - event roles are NOT targets (hexproof, ward and 608.2b apply only to targets): keep them
+     separate types.
+
 ## 1. The building blocks
 
 | Block | What it is | Where it lives | Combines with |
