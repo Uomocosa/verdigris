@@ -114,7 +114,7 @@ mod tests {
                 let effect = vocabulary::logic::Effect {
                     kind: terms::EffectKind::Discard(terms::Amount::Fixed(7)),
                     follow_ups: [None, None, None, None],
-                    duration: terms::Duration::UntilEndOfTurn,
+                    duration: terms::Duration::Instant,
                     target: None,
                     affected: None,
                     may: None,

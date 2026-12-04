@@ -5,7 +5,7 @@ pub fn exile(id: terms::ArgId) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::Exile,
         follow_ups: [None, None, None, None],
-        duration: terms::Duration::UntilEndOfTurn,
+        duration: terms::Duration::Instant,
         target: None,
         affected: None,
         may: None,
@@ -28,7 +28,7 @@ mod tests {
             logic::Effect {
                 kind: terms::EffectKind::Exile,
                 follow_ups: [None, None, None, None],
-                duration: terms::Duration::UntilEndOfTurn,
+                duration: terms::Duration::Instant,
                 target: None,
                 affected: None,
                 may: None,

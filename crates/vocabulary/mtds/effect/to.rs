@@ -26,7 +26,7 @@ mod tests {
             follow_ups: [None, None, None, None],
             target: None,
             affected: None,
-            duration: terms::Duration::UntilEndOfTurn,
+            duration: terms::Duration::Instant,
             may: None,
             object: None,
         };

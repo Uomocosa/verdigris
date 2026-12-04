@@ -1068,3 +1068,46 @@
 
 - Uses of the old constant names in `crates/rule-engine/__rules__/r510_4_combat_damage_steps.rs`
   and keyword files must use the new names.
+
+## 2026-12-04 — one-shot effects have Instant duration
+
+### Agreed with the user
+
+- Decision: add `terms::Duration::Instant` (CR 610.1: a one-shot effect does something just once
+  and has no duration) and use it for every vocabulary effect constructor that does NOT create a
+  continuous effect. Continuous constructors keep `UntilEndOfTurn` in this job; a later job makes
+  their duration explicit. Refactor: no new test, only existing test literals updated.
+
+### Changed
+
+- `refactor(vocabulary): one-shot effects have Instant duration` (this commit): 19 one-shot
+  constructors in `card_text/effects.rs`, plus `put_effect`, `arg_id::exile`,
+  `DealsDamage::to`, the `get` constructor for non-continuous `Gets` kinds, and the one-shot
+  test literals in `you::may`, `effect::to`, `effect_deals_damage` and two rule-engine tests.
+  `get` now picks `UntilEndOfTurn` for `ModifyPowerToughness`/`GainKeyword`/`BecomeColor` kinds
+  and `Instant` otherwise. Continuous constructors `gain`, `become_color`, `regenerate`,
+  `double_power` keep `UntilEndOfTurn`. No behaviour change: `logic::Effect.duration` is read
+  only by `mtds/effect_performer/perform_continuous_effects.rs:24` for `ModifyPowerToughness`.
+  Gates: `just check-crate vocabulary`, `just fmt`, `just clippy`, `just lint`, focused
+  `just t` (73 passed).
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` (shared): `src/terms/duration.rs` (new enum variant — a type every
+  crate reads), `src/card_text/effects.rs`, `src/logic/put_effect.rs`,
+  `src/terms/effect_deals_damage.rs`, `mtds/arg_id/exile.rs`, `mtds/you/may.rs`,
+  `mtds/effect/to.rs`.
+- `crates/rule-engine/__legality_rules__/arg_id_tests.rs` (home area) and
+  `crates/rule-engine/mtds/effect_performer/resolve_effect_inputs.rs`: one test literal each.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile
+  or hook changed; every lint banner shows the same relaxations, none new.
+
+### Heads-up for other branches
+
+- `terms::Duration::Instant` is new and re-exported as `effects::Duration::Instant` by
+  `crates/rule-engine/src/effects/mod.rs:16`. There is no vocabulary→engine conversion function
+  and no exhaustive `match` on `Duration`; cleanup, combat and static-effect rules use equality
+  checks, so `Instant` falls through without changing their behaviour.
+- `get(PowerToughness)`, `gain`, `become_color`, `regenerate` and `double_power` still carry
+  `UntilEndOfTurn` by decision; a later job makes continuous durations explicit. Callers reading
+  `Effect.duration` for a one-shot effect must not: nothing in the engine does today.
