@@ -6839,6 +6839,7 @@ dependencies = [
  "lele-preview-core",
  "rstest",
  "smallvec",
+ "swash",
  "verdigris-rule-engine",
 ]
 

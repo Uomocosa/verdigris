@@ -5,7 +5,9 @@ use atomic_delegate_macros::atomic_delegates;
 use gpui::{App, IntoElement, RenderImage, RenderOnce, Window};
 use image::RgbaImage;
 
-pub type RotatedFrameKey = (PathBuf, i32, u32, u32);
+use crate::cards;
+
+pub type RotatedFrameKey = (cards::TiltSourceKey, i32, u32, u32);
 
 #[derive(IntoElement)]
 pub struct TiltedImage {
@@ -24,7 +26,7 @@ impl RenderOnce for TiltedImage {
 impl TiltedImage {
     #[must_use]
     pub fn rotated(
-        path: &Path,
+        source: &cards::TiltSource,
         degrees: i32,
         width_px: u32,
         height_px: u32,
@@ -101,6 +103,7 @@ mod tests {
     use gpui::{App, IntoElement as _};
     use lele_preview_core::scene::Kind;
 
+    use crate::cards;
     use crate::testing::{self, PreviewElement};
     use crate::views::{CARD_ASPECT, HAND_CARD_HEIGHT};
 
@@ -163,8 +166,13 @@ mod tests {
         let bilinear = started.elapsed();
 
         let started = Instant::now();
-        let image = TiltedImage::rotated(path, 45, width_px, height_px)
-            .expect("grizzly bears scan rotates");
+        let image = TiltedImage::rotated(
+            &cards::TiltSource::Scan(path.to_path_buf()),
+            45,
+            width_px,
+            height_px,
+        )
+        .expect("grizzly bears scan rotates");
         let rotate = started.elapsed();
 
         assert_eq!(image.frame_count(), 1);

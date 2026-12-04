@@ -4,6 +4,8 @@ mod battlefield_card;
 mod card_frame;
 mod constants;
 mod cost_plate;
+mod field_tile_face;
+mod field_tile_picture;
 mod hand_card;
 mod inspect_card;
 mod mana_symbol_icon;
@@ -11,10 +13,13 @@ mod name_bar;
 mod pt_box;
 mod stack_card;
 mod text_box;
+mod tile_shape;
+mod tile_text;
+mod tilt_source;
 mod tilted_image;
 mod type_bar;
 
-pub use basic::enums::PrintedSymbol;
+pub use basic::enums::{PrintedSymbol, TiltSourceKey};
 pub use battlefield_card::BattlefieldCard;
 pub use card_frame::CardFrame;
 pub use constants::{
@@ -31,6 +36,8 @@ pub use constants::{
     TEXT_RADIUS, TYPE_BAR_HEIGHT_RATIO, TYPE_TEXT_RATIO, WEAKENED_TEXT, WHITE_TINT,
 };
 pub use cost_plate::CostPlate;
+pub use field_tile_face::FieldTileFace;
+pub use field_tile_picture::FieldTilePicture;
 pub use hand_card::HandCard;
 pub use inspect_card::InspectCard;
 pub use mana_symbol_icon::ManaSymbolIcon;
@@ -38,6 +45,9 @@ pub use name_bar::NameBar;
 pub use pt_box::PtBox;
 pub use stack_card::StackCard;
 pub use text_box::TextBox;
+pub use tile_shape::TileShape;
+pub use tile_text::TileText;
+pub use tilt_source::TiltSource;
 pub use tilted_image::RotatedFrameKey;
 pub use tilted_image::TiltedImage;
 pub use type_bar::TypeBar;

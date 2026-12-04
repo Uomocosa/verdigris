@@ -17,8 +17,9 @@ pub fn render_once_render(
     let scale = window.scale_factor();
     let width_px = cards::TiltedImage::whole_number(width * scale);
     let height_px = cards::TiltedImage::whole_number(height * scale);
+    let source = cards::TiltSource::Scan(path);
     let Some(image) = cards::TiltedImage::rotated(
-        &path,
+        &source,
         cards::TiltedImage::whole_degrees(degrees),
         width_px,
         height_px,

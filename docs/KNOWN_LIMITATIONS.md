@@ -22,6 +22,10 @@ card's printed rounded edge cannot show as corner specks when it is turned.
   live card's glow when playable; the live data-drawn face appears there only for
   face-down cards or cards without a scan. A tapped card at rest still draws the
   live PT box and counters upright on top of the sideways picture.
+- Battlefield tiles are also drawn on the CPU while turned: `cards::FieldTileFace` rasterises
+  the tile (frame, name bar, art, P/T and counters) into an `RgbaImage`, and `TiltSource::Picture`
+  routes that picture through the same rotation core. No playable glow is baked into the picture.
+  The 0° picture is close to but not yet identical to the live tile (see the D1 report).
 - A card with no `__normal.jpg` scan is not tilted (it falls back to today's look).
 - The first frame at each new angle costs a CPU rotate. Measured for
   `grizzly_bears__normal.jpg` at 45° and 292×408 px (146×204 at 2× scale), debug build,

@@ -275,3 +275,19 @@
 - A new keyed `("hand-fan-tilt", <entity bits>)` spring shares `FAN_SPRING` with `hand-fan-slot` and interpolates `tilt_at(spawn_from) → tilt_at(tilt_target)`, where the target is `0` while hovered and `tilt_at(slot, visible)` otherwise; because `tilt_at` is linear in the slot, the resting value equals `tilt_at(animated slot)` on every frame, so the scan rotates smoothly while spreading/drawing and straightens on hover. The same scan is kept on hover (no style pop); hovered cards get `cards::CardFrame::actionable_shadows` on the rounded face div, and only card backs / cards without a scan use the live `scaled_card_face`.
 - Resting cards with a face-down `CardVisibility` or without a `__normal.jpg` scan keep the live `scaled_card_face` including its `CostPlate`, as before. New delegate call sites must pass `spawn_from` (the slot spring's `from`) for the tilt spring's start.
 
+
+## 2026-12-04
+
+### Agreed with the user
+- Job D1 of the card-tilt brief: draw a battlefield tile on the CPU into an `RgbaImage` using the live tile's constants/colours, then rotate that picture with the existing `TiltedImage` core. Text is rasterised with `swash` from the bundled Cinzel/Inter TTFs; the fan keeps its `TiltedImage { path, .. }` API and scan behaviour. The tap wiring is a later job.
+
+### Changed
+- `feat(ui): draw battlefield tiles on the CPU for rotation` (this commit). New `cards::FieldTileFace` (from a `CardSnapshot`, cached draw), `cards::FieldTilePicture` (0°/40° element), `cards::TiltSource::{Scan, Picture}` and `cards::TiltSourceKey` (basic enum). `TiltedImage::rotated` now takes a `TiltSource`; the scan path and per-angle cache are unchanged. `just fmt`, `just check-crate verdigris-ui` and `just t 'cards::|mtds::'` green (drawing unit tests: size, transparent corners, dark name pixels, buffed counter text). Two `just previews battlefield_card` runs; four comparison PNGs and 5× crops were read. Cold draw at 242×220 px (121×110 at 2×) measured ≈28 ms in a debug build. 0° fidelity is still visibly off after one fix attempt (square name-bar corners, clipped name text, larger counter badge) — see the D1 report crops; hand back per the stop rule. Full report: `.local-run/orchestrator/2026-12-04-card-tilt/report-D1.md` (gitignored).
+
+### Touched outside the home area
+- Root `Cargo.toml` `[workspace.dependencies]` gained pinned `swash = "=0.2.10"`; `crates/ui/Cargo.toml` uses `swash.workspace = true`; `Cargo.lock` gained the dependency line for `verdigris-ui`. `crates/ui/src/lib.rs` re-exports `FieldTileFace` and `FieldTilePicture` (clippy `dead_code`). `docs/KNOWN_LIMITATIONS.md` gained the CPU-drawn-tile bullet; this branch note and the gitignored report/crops under `.local-run/` are the only other writes. No `lele.toml`, `clippy.toml`, justfile, prek.toml, hook or other repo changed.
+
+### Heads-up for other branches
+- `TiltedImage::rotated` now takes `&cards::TiltSource` instead of `&Path`; wrap a scan path as `TiltSource::Scan(path)`. `RotatedFrameKey` is now `(TiltSourceKey, whole degree, width_px, height_px)`; the fan's `TiltedImage { path, degrees, width, height }` construction is unchanged.
+- `FieldTilePicture { face, degrees, width, height }` renders a cached drawn tile, rotated through the same core. `FieldTileFace::from(&CardSnapshot)` supplies the face; draw/cached_picture are keyed by the face's fields plus display pixels. The next job can swap this element in for the live tile during a tap.
+- The CPU picture currently differs from the live tile: the name bar corners are square, the name text is clipped at the plate edge, and the counter badge is wider than the live badge. Do not wire it into tap until 0° fidelity is accepted.

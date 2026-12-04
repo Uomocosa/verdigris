@@ -18,29 +18,84 @@ impl RenderOnce for BattlefieldCard {
 }
 
 #[cfg(test)]
+impl BattlefieldCard {
+    fn stack_preview_element(width: f32, height: f32) -> gpui::AnyElement {
+        use gpui::{IntoElement as _, ParentElement, Styled, div, px, rgb};
+        use verdigris_rule_engine::testing::FOREST;
+
+        use crate::cards;
+        use crate::testing::{self, PreviewCard};
+        use crate::views;
+
+        let card = PreviewCard::new((FOREST.definition)()).build();
+        let shift = 5.0;
+        div()
+            .relative()
+            .w(px(2.0_f32.mul_add(shift, width)))
+            .h(px(2.0_f32.mul_add(shift, height)))
+            .children((0..2).map(|index| {
+                let offset = shift * views::HandFan::scalar_count(index);
+                div()
+                    .absolute()
+                    .left(px(offset))
+                    .top(px(offset))
+                    .w(px(width))
+                    .h(px(height))
+                    .rounded(px(width * cards::FIELD_FRAME_CORNER_RATIO))
+                    .border(px(cards::FIELD_RIM_PX))
+                    .border_color(rgb(cards::GREEN_TINT))
+                    .bg(rgb(cards::FRAME_FILL))
+            }))
+            .child(
+                div()
+                    .absolute()
+                    .left(px(2.0 * shift))
+                    .top(px(2.0 * shift))
+                    .child(testing::battlefield_card_for_preview(&card, width, height)),
+            )
+            .child(
+                div()
+                    .absolute()
+                    .bottom(px(2.0))
+                    .right(px(2.0))
+                    .rounded(px(4.0))
+                    .bg(rgb(0x003a_3a4a))
+                    .px(px(4.0))
+                    .child("x3"),
+            )
+            .into_any_element()
+    }
+}
+
+#[cfg(test)]
 mod tests {
-    use gpui::{App, IntoElement as _, ParentElement, Styled, div, px, rgb};
+    use gpui::{App, IntoElement as _, ParentElement, Styled, div, px};
     use lele_gpui_preview::scene::GpuiTimeline;
     use lele_preview_core::scene::Kind;
     use verdigris_rule_engine::PLUS_ONE_PLUS_ONE;
     use verdigris_rule_engine::testing::{FOREST, GRIZZLY_BEARS};
 
+    use super::BattlefieldCard;
     use crate::cards;
     use crate::layout;
+    use crate::testing;
     use crate::testing::{
-        self, CardPreviewState, PreviewCard, PreviewCardTap, PreviewElement,
-        card_snapshot_for_preview,
+        CardPreviewState, PreviewCard, PreviewCardTap, PreviewElement, card_snapshot_for_preview,
     };
-    use crate::views::HandFan;
-
-    use super::BattlefieldCard;
 
     #[test]
     fn battlefield_card_ui_png_preview() {
         let config = testing::preview_config(1200, 760);
         let width = layout::PREFERRED_FIELD_TILE_WIDTH;
         let height = layout::PREFERRED_FIELD_TILE_HEIGHT;
-        let cases = [
+        let bears = card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
+        let buffed = PreviewCard::new((GRIZZLY_BEARS.definition)())
+            .with_counter(PLUS_ONE_PLUS_ONE, 2)
+            .with_current_power_toughness(4, 4)
+            .build();
+        let live = [
+            ("Grizzly Bears", bears.clone()),
+            ("Grizzly Bears buffed with counter", buffed.clone()),
             (
                 "tapped Grizzly Bears",
                 card_snapshot_for_preview(CardPreviewState::TappedGrizzlyBears),
@@ -51,87 +106,63 @@ mod tests {
                 PreviewCard::new((GRIZZLY_BEARS.definition)()).playable().build(),
             ),
         ];
-        let mut elements: Vec<PreviewElement> = cases
+        let mut elements: Vec<PreviewElement> = live
             .into_iter()
             .map(|(label, card)| PreviewElement {
                 label: label.to_owned(),
                 build: Box::new(move |_cx: &mut App| {
-                    testing::battlefield_card_for_preview(&card, width, height).into_any_element()
+                    BattlefieldCard {
+                        card: card.clone(),
+                        width,
+                        height,
+                        on_click: None,
+                    }
+                    .into_any_element()
                 }),
             })
             .collect();
-        elements.insert(
-            0,
-            PreviewElement {
-                label: "Grizzly Bears".to_owned(),
+        let comparisons = [
+            ("Grizzly Bears · live | drawn 0°", bears.clone(), 0.0),
+            ("Grizzly Bears buffed · live | drawn 0°", buffed, 0.0),
+            (
+                "Forest · live | drawn 0°",
+                PreviewCard::new((FOREST.definition)()).build(),
+                0.0,
+            ),
+            ("Grizzly Bears · drawn 40°", bears, 40.0),
+        ];
+        for (label, card, degrees) in comparisons {
+            elements.push(PreviewElement {
+                label: label.to_owned(),
                 build: Box::new(move |_cx: &mut App| {
-                    BattlefieldCard {
-                        card: card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears),
+                    let drawn = cards::FieldTilePicture {
+                        face: cards::FieldTileFace::from(&card),
+                        degrees,
                         width,
                         height,
-                        on_click: None,
+                    };
+                    if degrees == 0.0 {
+                        div()
+                            .flex()
+                            .gap(px(10.0))
+                            .child(BattlefieldCard {
+                                card: card.clone(),
+                                width,
+                                height,
+                                on_click: None,
+                            })
+                            .child(drawn)
+                            .into_any_element()
+                    } else {
+                        drawn.into_any_element()
                     }
-                    .into_any_element()
                 }),
-            },
-        );
-        elements.insert(
-            1,
-            PreviewElement {
-                label: "Grizzly Bears buffed with counter".to_owned(),
-                build: Box::new(move |_cx: &mut App| {
-                    BattlefieldCard {
-                        card: PreviewCard::new((GRIZZLY_BEARS.definition)())
-                            .with_counter(PLUS_ONE_PLUS_ONE, 2)
-                            .with_current_power_toughness(4, 4)
-                            .build(),
-                        width,
-                        height,
-                        on_click: None,
-                    }
-                    .into_any_element()
-                }),
-            },
-        );
+            });
+        }
         elements.push(PreviewElement {
             label: "Forest x3 stack".to_owned(),
             build: Box::new(move |_cx: &mut App| {
-                let card = PreviewCard::new((FOREST.definition)()).build();
-                let shift = 5.0;
-                div()
-                    .relative()
-                    .w(px(2.0_f32.mul_add(shift, width)))
-                    .h(px(2.0_f32.mul_add(shift, height)))
-                    .children((0..2).map(|index| {
-                        let offset = shift * HandFan::scalar_count(index);
-                        div()
-                            .absolute()
-                            .left(px(offset))
-                            .top(px(offset))
-                            .w(px(width))
-                            .h(px(height))
-                            .rounded(px(width * cards::FIELD_FRAME_CORNER_RATIO))
-                            .border(px(cards::FIELD_RIM_PX))
-                            .border_color(rgb(cards::GREEN_TINT))
-                            .bg(rgb(cards::FRAME_FILL))
-                    }))
-                    .child(
-                        div().absolute().left(px(2.0 * shift)).top(px(2.0 * shift)).child(
-                            testing::battlefield_card_for_preview(&card, width, height)
-                                .into_any_element(),
-                        ),
-                    )
-                    .child(
-                        div()
-                            .absolute()
-                            .bottom(px(2.0))
-                            .right(px(2.0))
-                            .rounded(px(4.0))
-                            .bg(rgb(0x003a_3a4a))
-                            .px(px(4.0))
-                            .child("x3"),
-                    )
-                    .into_any_element()
+                BattlefieldCard::stack_preview_element(width, height)
             }),
         });
         let scene = testing::preview_scene("battlefield_card", Kind::Component, elements);
