@@ -6,10 +6,10 @@ use gpui::{
 };
 use verdigris_rule_engine::BATTLEFIELD;
 
+use crate::cards;
 use crate::views::{
-    CARD_BORDER, CREATURE_TINT, CardClickTarget, CardFace, CardView, ClickHandler, FIELD_BORDER,
-    FIELD_TILE_HEIGHT, FIELD_TILE_RADIUS, FIELD_TILE_WIDTH, HandFan, LAND_TINT,
-    LIFE_BADGE_BACKGROUND, PlayerArea,
+    CARD_BORDER, CardClickTarget, ClickHandler, CountStack, FIELD_BORDER, FIELD_TILE_HEIGHT,
+    FIELD_TILE_RADIUS, FIELD_TILE_WIDTH, HandFan, LIFE_BADGE_BACKGROUND, PlayerArea,
 };
 use crate::{CardSnapshot, CardVisibility, FieldSlot};
 
@@ -39,9 +39,24 @@ pub fn field_slot(
     };
     let face_for = |card: &CardSnapshot| {
         if card.visibility == CardVisibility::Back {
-            CardFace::Back
+            let radius = FIELD_TILE_RADIUS * tile_height / FIELD_TILE_HEIGHT;
+            div()
+                .w(px(tile_width))
+                .h(px(tile_height))
+                .rounded(px(radius))
+                .overflow_hidden()
+                .border(px(FIELD_BORDER))
+                .border_color(rgb(CARD_BORDER))
+                .child(CountStack::back_layer(radius))
+                .into_any_element()
         } else {
-            CardFace::Field(tile_height)
+            cards::BattlefieldCard {
+                card: card.clone(),
+                width: tile_width,
+                height: tile_height,
+                on_click: click_for(card),
+            }
+            .into_any_element()
         }
     };
     let top_entity = match slot {
@@ -51,11 +66,7 @@ pub fn field_slot(
     let tile = match slot {
         FieldSlot::Single(card) => {
             debug_assert_ne!(card.visibility, CardVisibility::Hidden);
-            div().child(CardView {
-                card: card.clone(),
-                face: face_for(card),
-                on_click: click_for(card),
-            })
+            div().child(face_for(card))
         }
         FieldSlot::Group { top, count } => {
             debug_assert_ne!(top.visibility, CardVisibility::Hidden);
@@ -66,28 +77,19 @@ pub fn field_slot(
                 .w(px(tile_width + pad))
                 .h(px(tile_height + pad))
                 .children((0..underlayers).map(|index| {
-                    let shift =
-                        GROUP_OFFSET * HandFan::scalar_count(index) * tile_width / FIELD_TILE_WIDTH;
+                    let shift = pad * HandFan::scalar_count(index);
                     div()
                         .absolute()
                         .left(px(shift))
                         .top(px(shift))
                         .w(px(tile_width))
                         .h(px(tile_height))
-                        .rounded(px(FIELD_TILE_RADIUS * tile_height / FIELD_TILE_HEIGHT))
-                        .border(px(FIELD_BORDER))
-                        .border_color(rgb(CARD_BORDER))
-                        .bg(rgb(if top.is_land() {
-                            LAND_TINT
-                        } else {
-                            CREATURE_TINT
-                        }))
+                        .rounded(px(tile_width * cards::FIELD_FRAME_CORNER_RATIO))
+                        .border(px(cards::FIELD_RIM_PX * tile_width / FIELD_TILE_WIDTH))
+                        .border_color(rgb(cards::CardFrame::frame_tint(&top.colors())))
+                        .bg(rgb(cards::FRAME_FILL))
                 }))
-                .child(div().absolute().left(px(pad)).top(px(pad)).child(CardView {
-                    card: top.clone(),
-                    face: face_for(top),
-                    on_click: click_for(top),
-                }))
+                .child(div().absolute().left(px(pad)).top(px(pad)).child(face_for(top)))
                 .child(
                     div()
                         .absolute()

@@ -20,8 +20,8 @@ pub fn element(bar: cards::NameBar) -> AnyElement {
         .collect();
     div()
         .w(px(width))
-        .h(px(width * cards::NAME_BAR_HEIGHT_RATIO))
-        .rounded(px(width * cards::NAME_BAR_HEIGHT_RATIO * 0.5))
+        .h(px(bar.height))
+        .rounded(px(bar.height * 0.5))
         .bg(linear_gradient(
             180.0,
             linear_color_stop(rgb(cards::PARCHMENT_FROM), 0.0),
@@ -43,7 +43,7 @@ pub fn element(bar: cards::NameBar) -> AnyElement {
                 .truncate()
                 .font_family("Cinzel")
                 .font_weight(FontWeight::BOLD)
-                .text_size(px(width * cards::NAME_TEXT_RATIO))
+                .text_size(px(bar.text_size))
                 .text_color(rgb(cards::INK))
                 .child(bar.name),
         )

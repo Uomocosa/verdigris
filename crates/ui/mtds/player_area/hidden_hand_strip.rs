@@ -1,9 +1,10 @@
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px, rgb};
 
 use crate::CardVisibility;
+use crate::cards;
 use crate::views::{
-    CARD_BORDER, CARD_CORNER_RATIO, CardFace, CardView, CountStack, HIDDEN_HAND_CARD_HEIGHT,
-    HIDDEN_HAND_STRIDE, HandFan, PlayerArea,
+    CARD_ASPECT, CARD_BORDER, CARD_CORNER_RATIO, CountStack, HAND_CARD_HEIGHT,
+    HIDDEN_HAND_CARD_HEIGHT, HIDDEN_HAND_STRIDE, HandFan, PlayerArea,
 };
 
 pub fn hidden_hand_strip(area: &PlayerArea) -> AnyElement {
@@ -25,9 +26,10 @@ pub fn hidden_hand_strip(area: &PlayerArea) -> AnyElement {
                     .absolute()
                     .left(px(left))
                     .top(px(sag))
-                    .child(CardView {
+                    .child(cards::HandCard {
                         card: (*card).clone(),
-                        face: CardFace::Full,
+                        mana_symbols: card.mana_cost(),
+                        width: HAND_CARD_HEIGHT * CARD_ASPECT,
                         on_click: None,
                     })
                     .into_any_element(),

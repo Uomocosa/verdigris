@@ -2,10 +2,15 @@ use atomic_delegate_macros::atomic_delegates;
 use gpui::{AnyElement, BoxShadow};
 use verdigris_rule_engine::cards::Color;
 
+use crate::CardSnapshot;
 use crate::cards;
 
 pub struct CardFrame {
     pub width: f32,
+    pub height: f32,
+    pub corner_radius: f32,
+    pub padding: f32,
+    pub rim_width: f32,
     pub colors: Vec<Color>,
     pub shadows: Vec<BoxShadow>,
     pub children: Vec<AnyElement>,
@@ -15,6 +20,9 @@ pub struct CardFrame {
 impl CardFrame {
     #[must_use]
     pub fn element(self) -> AnyElement {}
+
+    #[must_use]
+    pub fn actionable_shadows(card: &CardSnapshot) -> Vec<BoxShadow> {}
 }
 
 impl CardFrame {
@@ -38,6 +46,7 @@ mod tests {
     use verdigris_rule_engine::cards::Color;
 
     use crate::cards;
+    use crate::views;
 
     use super::CardFrame;
 
@@ -45,6 +54,10 @@ mod tests {
     fn test_usage() {
         let frame = CardFrame {
             width: cards::CARD_REFERENCE_WIDTH,
+            height: cards::CARD_REFERENCE_WIDTH / views::CARD_ASPECT,
+            corner_radius: cards::CARD_REFERENCE_WIDTH * cards::FRAME_CORNER_RATIO,
+            padding: cards::CARD_REFERENCE_WIDTH * cards::FRAME_PADDING_RATIO,
+            rim_width: cards::CARD_REFERENCE_WIDTH * cards::RIM_WIDTH_RATIO,
             colors: vec![Color::Green],
             shadows: Vec::<BoxShadow>::new(),
             children: vec![div().into_any_element()],

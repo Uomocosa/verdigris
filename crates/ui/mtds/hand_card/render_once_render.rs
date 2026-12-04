@@ -38,6 +38,8 @@ pub fn render_once_render(
     let children: Vec<AnyElement> = vec![
         cards::NameBar {
             width: inner_width,
+            height: width * cards::NAME_BAR_HEIGHT_RATIO,
+            text_size: width * cards::NAME_TEXT_RATIO,
             name,
             mana_symbols: view.mana_symbols.clone(),
             tint,
@@ -62,24 +64,30 @@ pub fn render_once_render(
         }
         .element(),
     ];
-    let probe = views::CardView {
-        card: view.card.clone(),
-        face: views::CardFace::Full,
-        on_click: None,
-    };
     let mut tile = div().id(view.card.entity.to_bits()).relative().child(
         cards::CardFrame {
             width,
+            height: width / views::CARD_ASPECT,
+            corner_radius: width * cards::FRAME_CORNER_RATIO,
+            padding: width * cards::FRAME_PADDING_RATIO,
+            rim_width: width * cards::RIM_WIDTH_RATIO,
             colors: view.card.colors(),
-            shadows: probe.actionable_shadows(),
+            shadows: cards::CardFrame::actionable_shadows(&view.card),
             children,
         }
         .element(),
     );
     if view.card.is_creature() && view.card.power_toughness().is_some() {
+        let frame_inset = width * (cards::FRAME_PADDING_RATIO + cards::RIM_WIDTH_RATIO);
         tile = tile.child(
             cards::PtBox {
-                width,
+                width: width * cards::PT_WIDTH_RATIO,
+                height: width * cards::PT_HEIGHT_RATIO,
+                corner_radius: width * cards::PT_RADIUS_RATIO,
+                border_width: width * cards::RIM_WIDTH_RATIO,
+                text_size: width * cards::PT_TEXT_RATIO,
+                bottom_inset: width.mul_add(cards::PT_BOTTOM_INSET_RATIO, frame_inset),
+                right_inset: frame_inset,
                 card: view.card.clone(),
             }
             .element(),

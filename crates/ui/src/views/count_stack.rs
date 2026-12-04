@@ -63,7 +63,7 @@ mod tests {
 
     use crate::testing;
     use crate::testing::PreviewElement;
-    use crate::views::PILE_CARD_HEIGHT;
+    use crate::views::HAND_CARD_HEIGHT;
 
     use super::CountStack;
 
@@ -77,7 +77,7 @@ mod tests {
                     label: "Library".to_owned(),
                     count: 20,
                     top: None,
-                    card_height: PILE_CARD_HEIGHT,
+                    card_height: HAND_CARD_HEIGHT,
                     on_hover: None,
                 }
                 .into_any_element()
@@ -93,7 +93,7 @@ mod tests {
                     label: "Graveyard".to_owned(),
                     count: 3,
                     top: Some(top),
-                    card_height: PILE_CARD_HEIGHT,
+                    card_height: HAND_CARD_HEIGHT,
                     on_hover: None,
                 }
                 .into_any_element()
@@ -119,7 +119,7 @@ mod tests {
             label: "Library".to_owned(),
             count: 20,
             top: None,
-            card_height: PILE_CARD_HEIGHT,
+            card_height: HAND_CARD_HEIGHT,
             on_hover: None,
         };
         assert_eq!(stack.label, "Library");

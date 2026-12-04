@@ -1,10 +1,11 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
-use gpui::{Context, IntoElement, Render, Window};
+use gpui::{AnyElement, Context, IntoElement, Render, Window};
 use verdigris_rule_engine::actions;
 use verdigris_rule_engine::testing;
 use verdigris_rule_engine::turns;
 
+use crate::cards;
 use crate::layout;
 use crate::views::{self, CardClickResolver, CardClickTarget};
 use crate::{BoardLayout, BoardSnapshot, CardSnapshot, EngineHost, PlayerSnapshot};
@@ -92,6 +93,14 @@ impl BoardView {
     }
 }
 
+impl BoardView {
+    #[must_use]
+    pub(crate) fn inspect_panel(card: &CardSnapshot) -> AnyElement {
+        let view = cards::InspectCard::from(card);
+        view.into_any_element()
+    }
+}
+
 #[atomic_delegates]
 impl BoardView {
     pub(crate) fn refresh(&mut self, rejected: Option<actions::Rejected>, cx: &mut Context<Self>) {}
@@ -99,7 +108,6 @@ impl BoardView {
     pub(crate) fn choice_label(board: &BoardSnapshot) -> Option<String> {}
     pub(crate) fn label_for(board: &BoardSnapshot, entity: Entity) -> String {}
     pub(crate) fn hovered_card(&self) -> Option<CardSnapshot> {}
-    pub(crate) fn inspect_panel(card: &CardSnapshot) -> gpui::AnyElement {}
     pub(crate) fn inspect_overlay(
         card: &CardSnapshot,
         orientation: layout::Orientation,

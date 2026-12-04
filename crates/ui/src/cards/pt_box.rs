@@ -6,6 +6,12 @@ use crate::cards;
 
 pub struct PtBox {
     pub width: f32,
+    pub height: f32,
+    pub corner_radius: f32,
+    pub border_width: f32,
+    pub text_size: f32,
+    pub bottom_inset: f32,
+    pub right_inset: f32,
     pub card: CardSnapshot,
 }
 
@@ -42,8 +48,16 @@ mod tests {
         let card = PreviewCard::new((GRIZZLY_BEARS.definition)())
             .with_current_power_toughness(4, 4)
             .build();
+        let width = cards::CARD_REFERENCE_WIDTH;
+        let frame_inset = width * (cards::FRAME_PADDING_RATIO + cards::RIM_WIDTH_RATIO);
         let view = PtBox {
-            width: cards::CARD_REFERENCE_WIDTH,
+            width: width * cards::PT_WIDTH_RATIO,
+            height: width * cards::PT_HEIGHT_RATIO,
+            corner_radius: width * cards::PT_RADIUS_RATIO,
+            border_width: width * cards::RIM_WIDTH_RATIO,
+            text_size: width * cards::PT_TEXT_RATIO,
+            bottom_inset: width.mul_add(cards::PT_BOTTOM_INSET_RATIO, frame_inset),
+            right_inset: frame_inset,
             card,
         };
         assert_eq!(PtBox::text_color(&view.card), cards::BUFFED_TEXT);

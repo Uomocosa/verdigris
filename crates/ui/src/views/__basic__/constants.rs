@@ -15,10 +15,6 @@ pub const HAND_CARD_VISIBLE_FRACTION: f32 = 0.65;
 /// Fraction of a card's width between the centres of two neighbouring hand cards.
 pub const HAND_FAN_STRIDE_RATIO: f32 = 0.55;
 
-/// Height of a pile card (library backs, graveyard top): the same real 63:88
-/// size as a hand card so a pile reads as a deck.
-pub const PILE_CARD_HEIGHT: f32 = HAND_CARD_HEIGHT;
-
 /// Height of one face-down card in the opponent's hidden hand strip.
 pub const HIDDEN_HAND_CARD_HEIGHT: f32 = 56.0;
 
@@ -45,9 +41,6 @@ pub const FIELD_ART_HEIGHT: f32 = 96.0;
 
 /// Corner radius of a battlefield field tile, which is not card-shaped.
 pub const FIELD_TILE_RADIUS: f32 = 8.0;
-
-/// Height of the name strip laid over a battlefield card's art.
-pub const FIELD_TITLE_HEIGHT: f32 = 20.0;
 
 /// Width of the border around a battlefield card.
 pub const FIELD_BORDER: f32 = 2.0;
@@ -97,20 +90,11 @@ pub const TAPPED_ART_DARKEN: f32 = 0.45;
 /// Opacity of a tapped card tile: 70% brightness.
 pub const TAPPED_CARD_OPACITY: f32 = 0.70;
 
-/// Tint of a land card tile.
-pub const LAND_TINT: u32 = 0x002f_5a3c;
-
-/// Tint of a creature card tile.
-pub const CREATURE_TINT: u32 = 0x0054_3b2e;
-
 /// Background of the life badge.
 pub const LIFE_BADGE_BACKGROUND: u32 = 0x003a_3a4a;
 
 /// Background of a library or graveyard stack.
 pub const STACK_BACKGROUND: u32 = 0x0028_2828;
-
-/// Height of the enlarged card in the hover inspect panel (twice a hand card).
-pub const INSPECT_CARD_HEIGHT: f32 = 336.0;
 
 /// Dark rounded plate shared by life, phase and count badges (RRGGBBAA, 85%).
 pub const PLATE_BACKGROUND: u32 = 0x1418_1cd9;

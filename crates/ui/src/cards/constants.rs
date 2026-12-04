@@ -1,6 +1,36 @@
 /// Reference card width; every card measurement scales with `width / 190`.
 pub const CARD_REFERENCE_WIDTH: f32 = 190.0;
 
+/// Corner radius of a battlefield card's frame as a fraction of its tile width.
+pub const FIELD_FRAME_CORNER_RATIO: f32 = 0.07;
+
+/// Padding inside a battlefield card's frame, in px at a 110px tile.
+pub const FIELD_PADDING_PX: f32 = 3.0;
+
+/// Width of a battlefield card's colour rim, in px at a 110px tile.
+pub const FIELD_RIM_PX: f32 = 2.0;
+
+/// Height of a battlefield card's name bar as a fraction of its tile width.
+pub const FIELD_NAME_BAR_RATIO: f32 = 0.17;
+
+/// Name font size on a battlefield card as a fraction of its tile width.
+pub const FIELD_NAME_TEXT_RATIO: f32 = 0.10;
+
+/// Width of a battlefield card's power/toughness box as a fraction of its tile width.
+pub const FIELD_PT_WIDTH_RATIO: f32 = 0.36;
+
+/// Height of a battlefield card's power/toughness box as a fraction of its tile width.
+pub const FIELD_PT_HEIGHT_RATIO: f32 = 0.19;
+
+/// Power/toughness font size on a battlefield card as a fraction of its tile width.
+pub const FIELD_PT_TEXT_RATIO: f32 = 0.12;
+
+/// Width of the enlarged card in the inspect panel.
+pub const INSPECT_CARD_WIDTH: f32 = 300.0;
+
+/// Width of a card drawn for a stack zone.
+pub const STACK_CARD_WIDTH: f32 = 120.0;
+
 /// Corner radius of the card's outer frame as a fraction of card width.
 pub const FRAME_CORNER_RATIO: f32 = 0.045;
 
@@ -70,6 +100,9 @@ pub const TEXT_RADIUS: f32 = 4.0;
 
 /// Diameter of a mana symbol circle in the name bar as a fraction of card width.
 pub const MANA_ICON_RATIO: f32 = 0.085;
+
+/// Diameter of a mana symbol on a floating cost plate as a fraction of card width.
+pub const COST_PLATE_ICON_RATIO: f32 = 0.11;
 
 /// Diameter of an inline mana symbol in the rules text as a fraction of card width.
 pub const RULES_ICON_RATIO: f32 = 0.050;
