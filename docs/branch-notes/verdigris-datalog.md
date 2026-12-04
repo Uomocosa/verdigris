@@ -76,3 +76,47 @@
   through `answers.eval` → `answers.resolve` → the fixed `resolve.rs`; its Datalog legality
   translation is a separate join (`vocabulary/mtds/condition/to_datalog_as.rs:153-165`) and was
   not changed. The swampwalk test compares both paths (`r509_1a_declare_blockers.rs:931`).
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Annihilator N (702.86a) is a keyword with `THIS.provided(ATTACKS)` and
+  `DEFENDING_PLAYER.sacrifice(N, permanent())`; it reuses `terms::KeywordAmount` and first-person
+  verbs. 702.86b ("each triggers separately") is quoted under `# Restates`.
+- Sacrifice takes the filter as data: `card_text::sacrifice(count, filter)`,
+  `EffectKind::Sacrifice { count, filter }`, `SacrificeRequest.filter`, and the 701.21a choice
+  (`request.filter & controlled_by(You)`). Diabolic Edict now spells out `creature()`.
+- Scryfall's current Eldrazi Devastator text is only "Trample"; the real fixture is Ulamog's
+  Crusher ({8} 8/8 Eldrazi, annihilator 2 and "attacks each combat if able", expressible with
+  `this().must_attack()`).
+
+### Changed
+
+- `feat: add annihilator keyword and generalise sacrifice with a filter` (this commit):
+  `annihilator(n)`, `permanent()`, `ArgRef::sacrifice`, the filter-carrying sacrifice effect and
+  request, an `ELDAZI` subtype constant, a real Ulamog's Crusher fixture, and a red-first extension
+  of the existing `declared_creatures_become_attacking` test (land and creature both sacrificed).
+  Red: no trigger source with the keyword stubbed; GREEN after implementation. Gate: `just fmt`,
+  `just clippy`, `just lint`, `just test` (1577 passed, 23 skipped).
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/**`: shared keyword, builder, verb, effect/request types, constants and
+  test-fixture additions; every branch reads these types.
+- `crates/rule-engine/__rules__/r701_21a_sacrifice.rs`: choice filter now comes from the effect;
+  helper names renamed from creature to permanent.
+- `crates/rule-engine/mtds/effect_performer/perform_card_effects.rs`: carries the filter into
+  `SacrificeRequest`.
+- `crates/rule-engine/__rules__/r508_1k_becomes_attacking.rs`: test only; uses a local
+  `Card::from_reference` const rather than adding a rule-engine fixture wrapper outside the leash.
+
+### Heads-up for other branches
+
+- `EffectKind::Sacrifice` is now a struct variant `{ count, filter }` and
+  `card_text::sacrifice` / `Target::sacrifice` / `ArgRef::sacrifice` take a filter argument;
+  `SacrificeRequest` gained a `filter` field. Any downstream card or tool constructing these must
+  pass the filter (`creature()` restores the old behaviour).
+- `annihilator` uses the `DEFENDING_PLAYER` resolution fixed in the previous commit, so no new
+  engine rule was needed; the pick already uses `Count::exactly(count)` (CR 701.21a).
+- `ELDAZI` is a new subtype constant in `crates/vocabulary/src/constants.rs` / `lib.rs`.

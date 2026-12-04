@@ -1,6 +1,12 @@
 use crate::logic;
 use crate::terms;
 
+/// 110.1. A permanent is a card or token on the battlefield.
+#[must_use]
+pub fn permanent() -> logic::Filter {
+    logic::Filter::permanent()
+}
+
 /// A creature is a permanent of the creature card type on the battlefield.
 ///
 /// 109.2. If a spell or ability uses a description of an object that includes a card type

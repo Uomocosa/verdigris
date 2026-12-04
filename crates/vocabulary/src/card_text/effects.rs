@@ -278,9 +278,12 @@ pub const fn set_life_total(total: u32) -> logic::Effect {
 }
 
 #[must_use]
-pub const fn sacrifice(count: u32) -> logic::Effect {
+pub fn sacrifice(count: u32, filter: impl Into<logic::Filter>) -> logic::Effect {
     logic::Effect {
-        kind: terms::EffectKind::Sacrifice(count),
+        kind: terms::EffectKind::Sacrifice {
+            count,
+            filter: filter.into(),
+        },
         follow_ups: [None, None, None, None],
         duration: terms::Duration::UntilEndOfTurn,
         target: None,

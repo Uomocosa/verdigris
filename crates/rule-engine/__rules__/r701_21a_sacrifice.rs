@@ -29,14 +29,14 @@ use vocabulary::logic::event::Event;
 /// battlefield”, so an exiled permanent does not die.
 pub fn r701_21a_sacrifice() -> ScheduleConfigs<ScheduleSystem> {
     (
-        ask_which_creature,
-        sacrifice_chosen_creature,
+        ask_which_permanent,
+        sacrifice_chosen_permanent,
         Attempt::<events::Sacrifice>::resolved_by(sacrifice_permanent),
     )
         .chain()
 }
 
-fn ask_which_creature(
+fn ask_which_permanent(
     mut requests: MessageReader<events::sacrifice::SacrificeRequest>,
     mut asks: MessageWriter<actions::Ask>,
     mut sacrifices: MessageWriter<Attempt<events::Sacrifice>>,
@@ -54,7 +54,7 @@ fn ask_which_creature(
             player: affected.id,
             source: None,
             among: actions::Candidates::Matching {
-                filter: effects::creature() & effects::controlled_by(rules::You),
+                filter: request.filter.clone() & effects::controlled_by(rules::You),
                 context: events::AbilityContext {
                     spell_or_ability: *affected.id,
                 },
@@ -86,7 +86,7 @@ fn ask_which_creature(
     }
 }
 
-fn sacrifice_chosen_creature(
+fn sacrifice_chosen_permanent(
     mut answers: MessageReader<actions::Answered>,
     mut sacrifices: MessageWriter<Attempt<events::Sacrifice>>,
 ) {

@@ -28,7 +28,12 @@ pub enum EffectKind {
     GainLife(terms::Amount),
     SetLifeTotal(u32),
     Discard(terms::Amount),
-    Sacrifice(u32),
+    /// 701.21a. A player can’t sacrifice something that isn’t a permanent, or something that’s a
+    /// permanent they don’t control. The filter says which permanents the effect may sacrifice.
+    Sacrifice {
+        count: u32,
+        filter: logic::Filter,
+    },
     ModifyPowerToughness {
         power: i32,
         toughness: i32,

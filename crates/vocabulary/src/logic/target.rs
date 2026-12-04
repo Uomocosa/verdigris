@@ -26,7 +26,9 @@ impl Target {
     #[must_use]
     pub fn discard(self, count: u32) -> logic::Effect { self.do_(card_text::discard(count)) }
     #[must_use]
-    pub fn sacrifice(self, count: u32) -> logic::Effect { self.do_(card_text::sacrifice(count)) }
+    pub fn sacrifice(self, count: u32, filter: impl Into<logic::Filter>) -> logic::Effect {
+        self.do_(card_text::sacrifice(count, filter))
+    }
     #[must_use]
     pub fn gain_life(self, life: u32) -> logic::Effect { self.do_(card_text::gain_life(life)) }
     #[must_use]
@@ -83,8 +85,14 @@ mod tests {
             terms::EffectKind::Discard(terms::Amount::Fixed(2))
         );
         assert_eq!(effect.target, Some(target));
-        let sacrificed = card_text::target(1, PLAYER).sacrifice(1);
-        assert_eq!(sacrificed.kind, terms::EffectKind::Sacrifice(1));
+        let sacrificed = card_text::target(1, PLAYER).sacrifice(1, creature());
+        assert_eq!(
+            sacrificed.kind,
+            terms::EffectKind::Sacrifice {
+                count: 1,
+                filter: creature(),
+            }
+        );
         assert_eq!(sacrificed.target, Some(card_text::target(1, PLAYER)));
         assert_eq!(effect.affected, None);
         let drawn = card_text::target(1, PLAYER).draw(3);

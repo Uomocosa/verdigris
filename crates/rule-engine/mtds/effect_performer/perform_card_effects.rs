@@ -52,13 +52,14 @@ pub fn perform_card_effects<E: Event>(
                 )));
             }
         }
-        terms::EffectKind::Sacrifice(count) => {
+        terms::EffectKind::Sacrifice { count, filter } => {
             for player in affected {
                 outputs.push(rules::EffectOutput::Event(
                     rules::AnyEvent::RequestSacrifice(events::sacrifice::SacrificeRequest {
                         player: *player,
                         count: *count,
                         cause,
+                        filter: filter.clone(),
                     }),
                 ));
             }

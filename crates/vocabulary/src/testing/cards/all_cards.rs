@@ -64,6 +64,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::TOME_SCOUR,
     testing::TRAGIC_SLIP,
     testing::TUNDRA,
+    testing::ULAMOGS_CRUSHER,
     testing::UNLEASH_FURY,
     testing::UPWELLING,
     testing::WALKING_CORPSE,
