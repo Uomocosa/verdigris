@@ -133,6 +133,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TUNDRA,
     testing::TYPHOID_RATS,
     testing::UNLEASH_FURY,
+    testing::UNSUMMON,
     testing::UPWELLING,
     testing::WALKING_CORPSE,
     testing::WALL_OF_STONE,

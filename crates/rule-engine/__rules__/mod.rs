@@ -29,6 +29,7 @@ pub mod r122_6a_enters_with_counters;
 pub mod r302_6_summoning_sickness;
 pub mod r305_1_r305_2_r305_3_play_land;
 pub mod r305_6_basic_land_mana_ability;
+pub mod r400_3_put_into_zone;
 pub mod r404_1_graveyard_top;
 pub mod r404_1_put_into_graveyard;
 pub mod r404_3_graveyard_order;

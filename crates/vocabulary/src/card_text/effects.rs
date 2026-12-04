@@ -28,6 +28,13 @@ pub fn exile(target: impl Into<logic::Target>) -> logic::Effect {
 }
 
 #[must_use]
+pub fn put(object: impl Into<logic::PutObject>) -> logic::PutEffect {
+    logic::PutEffect {
+        object: object.into(),
+    }
+}
+
+#[must_use]
 pub fn counter(target: impl Into<logic::Target>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::Counter,

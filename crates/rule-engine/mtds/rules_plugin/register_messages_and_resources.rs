@@ -32,6 +32,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::Sacrifice::register(app);
     app.add_message::<events::sacrifice::SacrificeRequest>();
     events::GainLife::register(app);
+    events::PutIntoZone::register(app);
     events::PutCounters::register(app);
     events::ModifyPowerToughness::register(app);
     events::GainKeyword::register(app);

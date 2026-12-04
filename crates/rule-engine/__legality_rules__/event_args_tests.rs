@@ -34,6 +34,7 @@ mod tests {
     use crate::events::Play;
     use crate::events::PutCounters;
     use crate::events::PutIntoGraveyard;
+    use crate::events::PutIntoZone;
     use crate::events::Regenerate;
     use crate::events::RegenerationApplied;
     use crate::events::RemoveCounters;
@@ -652,6 +653,30 @@ mod tests {
         assert_eq!(
             PutIntoGraveyard::args(),
             &[PutIntoGraveyard::OBJECT, PutIntoGraveyard::CAUSE,]
+        );
+    }
+    #[test]
+    fn put_into_zone_args_are_bound() {
+        let object = Entity::PLACEHOLDER;
+        let event = PutIntoZone {
+            object,
+            cause: terms::EventId("608.2/resolve"),
+            zone: terms::Zone::Hand,
+        };
+        assert_eq!(
+            event.arg(PutIntoZone::OBJECT),
+            Some(logic::ArgValue::Entity(object))
+        );
+        assert_eq!(
+            event.arg(PutIntoZone::CAUSE),
+            Some(logic::ArgValue::Event(terms::EventId("608.2/resolve")))
+        );
+        assert_eq!(PutIntoZone::ID, terms::EventId("400.3/put-into-zone"));
+        assert_eq!(PutIntoZone::HOLDER, terms::ArgRef::Arg(PutIntoZone::OBJECT));
+        assert_eq!(event.zone, terms::Zone::Hand);
+        assert_eq!(
+            PutIntoZone::args(),
+            &[PutIntoZone::OBJECT, PutIntoZone::CAUSE,]
         );
     }
     #[test]

@@ -707,3 +707,47 @@
   snapshot-based LKI freeze, chained before 611.3a. The two `Update` `freeze_last_known`
   registrations are unchanged.
 - Hateflayer 702.80b LKI tests, E1's Last Stand LKI test and deathtouch LKI test all stay green.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job E2 lands stage 2 of persist: ONE general zone-move effect `put(x).into(ZONE)` (no "Return"
+  verb), reusing `zones::move_object` and the normal ETB path, with Unsummon as its first card.
+- `.under(OWNER)` and `.with(counters)` were explicitly optional this job and are NOT carried yet;
+  the BATTLEFIELD branch uses the 610.3c owner-control default and announces `Attempt<ETB>`.
+- Leash: `crates/vocabulary/src/**`/`mtds/**`, rule-engine effect-performer/zone/rule files, tests,
+  this note. Stop rule: a new engine concept beyond one EffectKind + its performer requires two
+  options and a stop; none fired (the new `PutIntoZone` event is the performer's pipeline carrier).
+
+### Changed
+
+- (this commit): `feat: put(x).into(zone), the general zone-move effect (Unsummon)`.
+  - `vocabulary`: `EffectKind::PutIntoZone { zone }`, `events::PutIntoZone { object, cause, zone }`,
+    `put(object).into(zone)` with `PutEffect`/`PutObject`, and the Unsummon reference card.
+  - `rule-engine`: performer arm → `AnyEvent::PutIntoZone`; new `__rules__/r400_3_put_into_zone.rs`
+    reuses `zones::move_object` (non-battlefield) or announces `Attempt<EnterTheBattlefield>` after
+    inserting `Controller(owner)` (battlefield); event registration, pipeline, registry id/args.
+  - Red first: `doom_blade_destroys_a_green_creature` extended into
+    `instant_spells_move_creatures_to_their_owners_corresponding_zones` (creature owned by P2,
+    controlled by P1): failed on `game.moved(owned_bears).to(HAND).of(p2)` before the engine arm.
+  - Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1588 passed, 23 skipped). Report:
+    `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-E2.md`.
+
+### Touched outside the home area
+
+- All `crates/rule-engine` paths touched by this job (`__rules__/`, `src/rules/`, `mtds/`,
+  `src/testing/`, `__legality_rules__/`) are owned by `verdigris-rule-engine` or its legality paths;
+  changed under the E2 leash. No `lele.toml`, `clippy.toml`, justfile or hook was changed.
+- `crates/vocabulary` is shared: every additive change is listed under `### Changed` above and in
+  the report; no existing type signature was changed (only new variants, items and re-exports).
+
+### Heads-up for other branches
+
+- New shared names: `vocabulary::terms::EffectKind::PutIntoZone { zone }`,
+  `vocabulary::events::PutIntoZone` (id `400.3/put-into-zone`, args `object`/`cause`, `zone` is not
+  an `#[arg]`), `vocabulary::card_text::put`, `vocabulary::logic::{PutEffect, PutObject}`, and
+  `testing::UNSUMMON`. Don't rely on `.under`/`.with` yet: they are E3 work.
+- A BATTLEFIELD `put` enters under its owner's control and goes through the normal ETB pipeline
+  (so ETB triggers/replacements apply), but no card reaches that branch yet; it is untested until
+  E3 adds persist. Replacement conditions cannot yet ask about the destination zone.

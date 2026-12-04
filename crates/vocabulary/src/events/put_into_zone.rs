@@ -1,0 +1,34 @@
+use crate::logic::event::Event;
+use crate::terms;
+
+use bevy::prelude::Entity;
+use verdigris_event_derive::EventArgs;
+
+/// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
+/// it goes to its owner’s corresponding zone.
+///
+/// # See also
+///
+/// 400.6. If an object would move from one zone to another, determine what event is moving the
+/// object. If the object is moving to a public zone and its owner will be able to look at it in
+/// that zone, its owner looks at it to see if it has any abilities that would affect the move. If
+/// the object is moving to the battlefield, each other player who will be able to look at it in
+/// that zone does so. Then any appropriate replacement effects, whether they come from that object
+/// or from elsewhere, are applied to that event. If any effects or rules try to do two or more
+/// contradictory or mutually exclusive things to a particular object, that object’s controller—or
+/// its owner if it has no controller—chooses which effect to apply, and what that effect does.
+/// (Note that multiple instances of the same thing may be mutually exclusive; for example, two
+/// simultaneous “destroy” effects.) Then the event moves the object.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
+pub struct PutIntoZone {
+    #[arg]
+    pub object: Entity,
+    #[arg]
+    pub cause: terms::EventId,
+    pub zone: terms::Zone,
+}
+
+impl Event for PutIntoZone {
+    const ID: terms::EventId = terms::EventId("400.3/put-into-zone");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::OBJECT);
+}

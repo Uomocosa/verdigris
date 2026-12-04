@@ -25,8 +25,8 @@ pub use conditions::{
 pub use effects::{
     additional_phase, become_color, begin_the_game_on_the_battlefield, counter, creates, destroy,
     destroy_all, discard, double_power, draw, exile, gain, gain_life, get, lose_life,
-    lose_the_game, mill, put_counters, regenerate, regeneration_applied, sacrifice, set_life_total,
-    take_an_extra_turn, target, win_the_game,
+    lose_the_game, mill, put, put_counters, regenerate, regeneration_applied, sacrifice,
+    set_life_total, take_an_extra_turn, target, win_the_game,
 };
 pub use filters::{
     another_creature, any_target, artifact, attacking, black, blocking_or_blocked_by, blue, card,

@@ -37,6 +37,8 @@ pub mod mana_type;
 pub mod permission;
 pub mod phase;
 pub mod players;
+pub mod put_effect;
+pub mod put_object;
 pub mod replacement;
 pub mod restriction_filter;
 pub mod restriction_id;
@@ -91,6 +93,8 @@ pub use permission::{
 };
 pub use phase::Phase;
 pub use players::Players;
+pub use put_effect::PutEffect;
+pub use put_object::PutObject;
 pub use replacement::{DamageHook, EventVerb, InsteadOf, SkipEvent};
 pub use restriction_filter::RestrictionFilter;
 pub use restriction_id::RestrictionId;

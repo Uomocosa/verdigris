@@ -38,6 +38,9 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
         Attempt::<events::EnterTheBattlefield>::resolved_by(
             comprehensive_rules::r110_1_enter_the_battlefield::r110_1_enter_the_battlefield,
         ),
+        Attempt::<events::PutIntoZone>::resolved_by(
+            comprehensive_rules::r400_3_put_into_zone::r400_3_put_into_zone,
+        ),
         comprehensive_rules::r122_6a_enters_with_counters::r122_6a_enters_with_counters,
         Attempt::<events::PutCounters>::resolved_by(
             comprehensive_rules::r122_6_put_counters::r122_6_put_counters,

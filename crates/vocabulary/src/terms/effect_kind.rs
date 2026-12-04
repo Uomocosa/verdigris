@@ -9,6 +9,11 @@ pub enum EffectKind {
     Destroy,
     Regenerate,
     Exile,
+    /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
+    /// it goes to its owner’s corresponding zone.
+    PutIntoZone {
+        zone: terms::Zone,
+    },
     Counter,
     CreateTokens {
         count: u32,

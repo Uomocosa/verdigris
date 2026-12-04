@@ -356,19 +356,30 @@ mod tests {
     }
 
     #[test]
-    fn doom_blade_destroys_a_green_creature() -> TestResult {
+    fn instant_spells_move_creatures_to_their_owners_corresponding_zones() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([DOOM_BLADE]).mana_pool(mana![1, B]),
+            P1.hand([DOOM_BLADE, UNSUMMON])
+                .mana_pool(mana![1, B, U])
+                .battlefield_owned_by(&P2, [GRIZZLY_BEARS]),
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
-        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [controlled_bears] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [owned_bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [doom_blade] = game.player(p1).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;
+        let [unsummon] = game.player(p1).cards_in(HAND).exactly::<1>(UNSUMMON)?;
         game.play([
-            p1.cast(doom_blade).targeting(bears).end_turn(),
-            p2.end_turn(),
+            p1.cast(doom_blade).targeting(controlled_bears).pass_priority(),
+            p2.pass_priority(),
         ])?;
-        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        game.play([
+            p1.cast(unsummon).targeting(owned_bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(controlled_bears).to(GRAVEYARD).of(p2));
         assert!(game.moved(doom_blade).to(GRAVEYARD).of(p1));
+        assert!(game.moved(owned_bears).to(HAND).of(p2));
+        assert!(game.player(p2).cards_in(HAND).has(GRIZZLY_BEARS));
         Ok(())
     }
 }
