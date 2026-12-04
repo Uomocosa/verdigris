@@ -1,5 +1,5 @@
 mod constants;
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 pub mod rules;
 mod verdigris_linter;

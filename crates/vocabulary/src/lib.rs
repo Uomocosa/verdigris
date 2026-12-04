@@ -29,5 +29,5 @@ pub use definitions::{
 #[cfg(feature = "testing")]
 pub mod testing;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;

@@ -49,7 +49,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
 | **Condition** | A question about game state (`count(..).is(..)`, `has::<C>()`, `life().of(YOU).is(..)`, `.of(role)`). | `logic::Condition`, `card_text/conditions.rs` | `&` `|` `!`; `as_long_as`, `if_`, `when`, inside definitions |
 | **Role** | A pronoun of the text: `THIS`, `YOU`, `OPPONENT`, `THAT_CREATURE`, `DEFENDING_PLAYER`, an event's `ArgId`. | constants, `terms/arg_ref.rs` | `.of(role)`, `.get(..)`, `.controls(filter)` |
 | **Effect** | What a spell or ability does once (`draw(1)`, `destroy(target(1, creature()))`, `THIS.get(pt!(+1, +1))`). | `card_text/effects.rs`, `logic::Effect` | `&` (several effects), durations, targets |
-| **Static** | A continuous ability over a filter: `all(filter).<change>()`. | `terms::All`, `__methods__/all/` | any Filter, `.as_long_as(condition)` |
+| **Static** | A continuous ability over a filter: `all(filter).<change>()`. | `terms::All`, `mtds/all/` | any Filter, `.as_long_as(condition)` |
 | **Rule change** | `RuleChange { target, change }`: a card changing a rule (can't, may, instead, also, skip, counts as, quantities). | `CHANGEABLE_RULES.md` §1 | targets: event, restriction, definition, result, value |
 | **Keyword** | A named bundle of the above, one file per CR keyword. | `crates/vocabulary/src/keywords/r702_*.rs` | `.keyword(flying())`, `has(flying())` |
 

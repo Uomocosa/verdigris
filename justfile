@@ -76,14 +76,14 @@ lint:
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/frogmyr
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/frogmyr-macros
 
-# Regenerate the __methods__ indexes after adding or removing #[atomic_delegates] shells.
+# Regenerate the mtds indexes after adding or removing #[atomic_delegates] shells.
 [group('dev')]
-[doc('Regenerate __methods__ indexes after adding/removing atomic shells.')]
+[doc('Regenerate mtds indexes after adding/removing atomic shells.')]
 sync-methods:
     #!/usr/bin/env bash
     set -euo pipefail
     for dir in crates/*/; do
-        if [ -d "${dir}__methods__" ]; then
+        if [ -d "${dir}mtds" ]; then
             cargo run --quiet -p verdigris-lint -- --sync-methods --config lele.toml "${dir%/}"
         fi
     done
