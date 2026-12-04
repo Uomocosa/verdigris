@@ -17,7 +17,21 @@ pub fn eval_player_value(
             .get(subject)
             .ok()
             .and_then(|entity| {
-                entity.get::<players::Player>()?;
+                if entity.get::<players::Player>().is_none() {
+                    return match quantity {
+                        rules::PlayerQuantity::Counters(kind) => entity
+                            .get::<zones::LastKnown>()
+                            .map(|last_known| last_known.counters.get(kind))
+                            .or_else(|| {
+                                entity.get::<counters::Counters>().map(|held| held.get(kind))
+                            })
+                            .and_then(|value| i32::try_from(value).ok())
+                            .map(|value| comparison.holds(value)),
+                        rules::PlayerQuantity::Life
+                        | rules::PlayerQuantity::CardsInHand
+                        | rules::PlayerQuantity::CardsInLibrary => None,
+                    };
+                }
                 match quantity {
                     rules::PlayerQuantity::Life => {
                         entity.get::<players::Life>().map(|life| comparison.holds(**life))

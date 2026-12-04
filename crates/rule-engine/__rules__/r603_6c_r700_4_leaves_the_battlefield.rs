@@ -65,7 +65,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
+    use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY, PLUS_ONE_PLUS_ONE, THIS};
 
     #[test]
     fn spore_crawler_draws_a_card_when_it_dies() -> TestResult {
@@ -185,17 +185,25 @@ mod tests {
         let (mut game, [p1, p2]) =
             MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
                 P1.battlefield([TEST_LAST_STAND]).library([LIGHTNING_BOLT]),
-                P2.active().hand([DISFIGURE, LIGHTNING_BOLT]).mana_pool(mana![B, R]),
+                P2.active()
+                    .hand([BATTLEGROWTH, DISFIGURE, LIGHTNING_BOLT])
+                    .mana_pool(mana![G, B, R]),
             ]);
         let [stand] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_LAST_STAND)?;
+        let [growth] = game.player(p2).cards_in(HAND).exactly::<1>(BATTLEGROWTH)?;
         let [disfigure] = game.player(p2).cards_in(HAND).exactly::<1>(DISFIGURE)?;
         let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([
+            p2.cast(growth).targeting(stand).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.tick();
         game.play([
             p2.cast(disfigure).targeting(stand).pass_priority(),
             p1.pass_priority(),
         ])?;
         game.tick();
-        assert_eq!(game.pt(stand), Some(pt!(1, 1)));
+        assert_eq!(game.pt(stand), Some(pt!(2, 2)));
         game.play([
             p2.cast(bolt).targeting(stand).pass_priority(),
             p1.pass_priority(),
@@ -204,13 +212,21 @@ mod tests {
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert_eq!(game.player(p1).cards_in(HAND).count(), 0);
         game.play([p1.end_turn(), p2.end_turn()])?;
+        let context = events::AbilityContext {
+            spell_or_ability: *stand,
+        };
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
                     answers.characteristics(*stand).power_toughness,
-                    Some(pt!(1, 1))
+                    Some(pt!(2, 2))
                 );
+                assert!(answers.eval(
+                    &rules::counters(PLUS_ONE_PLUS_ONE).of(THIS).is(rules::Value(1).or_more()),
+                    &context,
+                    None,
+                ));
             })
             .unwrap();
         Ok(())

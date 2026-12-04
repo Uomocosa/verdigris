@@ -1,5 +1,6 @@
 use bevy::prelude::{Added, Commands, Entity, Query, Without};
 
+use crate::counters;
 use crate::rules;
 use crate::zones;
 
@@ -16,6 +17,15 @@ pub fn freeze_last_known(
     answers: rules::Rules,
 ) {
     for (old, _) in &moved {
-        commands.entity(old).insert(zones::LastKnown(answers.characteristics(old)));
+        let counters = answers
+            .entities
+            .get(old)
+            .ok()
+            .and_then(|entity| entity.get::<counters::Counters>().map(|held| (*held).clone()))
+            .unwrap_or_default();
+        commands.entity(old).insert(zones::LastKnown {
+            characteristics: answers.characteristics(old),
+            counters,
+        });
     }
 }

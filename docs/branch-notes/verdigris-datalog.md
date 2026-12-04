@@ -620,3 +620,44 @@
 - `flanking()` is now also available bare from the prelude via the `card_text::keywords`
   re-export; `keywords::flanking()` still works.
 
+## 2026-12-04
+
+### Agreed with the user
+
+- Job E1 is Option 2 stage 1 of the persist plan: land only the two reusable seams (last-known
+  counters and an object counter condition). No keyword, no zone-move effect, no new card fixture.
+- Card-facing form chosen: reuse `counters(K).of(<role>).is(V)` (existing `card_text::conditions`
+  builder) and let the same condition atom answer for a player or an object; no persist-only helper
+  and no vocabulary change.
+
+### Changed
+
+- (this commit): `feat: last-known counters and an object counter condition`.
+  - `zones::LastKnown` is now a named struct with `#[deref] characteristics` (so every existing
+    caller keeps working) plus a frozen `counters::Counters` snapshot; `freeze_last_known` writes it
+    when `LeftZone` is added.
+  - `mtds/rules/eval_player_value.rs` answers `counters(K)` on a non-player entity from
+    `LastKnown.counters` first, then the live component, so `THIS` on a dead creature reads LKI.
+  - Red first: extended `test_last_stand_uses_last_known_power` with Battlegrowth (+1/+1 counter),
+    an LKI power assertion (1/1 -> 2/2) and the new counter condition on the dead creature's LKI.
+    The new assert failed at `r603_6c...:225` before the engine change and passed after it.
+  - Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1583 passed, 23 skipped). Report:
+    `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-E1.md`.
+
+### Touched outside the home area
+
+- `crates/rule-engine/src/zones/__basic__/components.rs`, `src/zones/__bevy_systems__/freeze_last_known.rs`,
+  `mtds/rules/eval_player_value.rs`, `__rules__/r603_6c_r700_4_leaves_the_battlefield.rs`: owned by
+  `verdigris-rule-engine`; changed under the E1 leash. `LastKnown` is read by every branch.
+- No `crates/vocabulary` file, `lele.toml`, `clippy.toml` or justfile was changed.
+
+### Heads-up for other branches
+
+- `LastKnown` is no longer a tuple newtype. Construct it with
+  `LastKnown { characteristics, counters }`; field access through deref (`last_known.power_toughness`,
+  `.colors`, `.keywords`) is unchanged.
+- `rules::counters(K).of(<object role>).is(V)` now evaluates on objects as well as players; on an
+  object that has left its zone it reads the frozen LKI snapshot, not the live `Counters` component.
+- Known limit recorded in the report: if 704.5q cancels counters in the *same* SBA pass that kills
+  the permanent, `freeze_last_known` runs at the start of the next pass and sees post-cancellation
+  counters, where 704.8 requires pre-SBA values. A pre-SBA snapshot source is a follow-up, not in E1.
