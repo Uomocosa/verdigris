@@ -34,6 +34,6 @@ pub use crate::terms::{
 };
 #[cfg(feature = "testing")]
 pub use crate::testing;
-pub use crate::{card, cost, mana_symbol, pt};
+pub use crate::{card, cost, mana_symbol, modifications, pt};
 
 // no test_usage necessary

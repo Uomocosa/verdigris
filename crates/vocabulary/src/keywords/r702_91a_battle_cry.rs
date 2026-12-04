@@ -14,10 +14,7 @@ pub fn battle_cry() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.91/battle-cry");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![
-        whenever(THIS.provided(ATTACKS), |_| {
-            each(another_creature() & attacking()).get(pt!(+1, +0))
-        })
-        .into(),
-    ]
+    modifications![whenever(THIS.provided(ATTACKS), |_| {
+        each(another_creature() & attacking()).get(pt!(+1, +0))
+    })]
 }

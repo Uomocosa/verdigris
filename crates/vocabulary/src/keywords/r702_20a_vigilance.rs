@@ -11,5 +11,5 @@ pub fn vigilance() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.20/vigilance");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.doesnt(tap()).when_caused_by(attack())]
+    modifications![THIS.doesnt(tap()).when_caused_by(attack())]
 }

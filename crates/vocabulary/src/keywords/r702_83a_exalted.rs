@@ -15,11 +15,8 @@ pub fn exalted() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.83/exalted");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![
-        whenever(
-            (creature() & controlled_by(YOU)).provided(ATTACKS_ALONE),
-            |attack| attack.attacker().get(pt!(+1, +1)),
-        )
-        .into(),
-    ]
+    modifications![whenever(
+        (creature() & controlled_by(YOU)).provided(ATTACKS_ALONE),
+        |attack| attack.attacker().get(pt!(+1, +1)),
+    )]
 }

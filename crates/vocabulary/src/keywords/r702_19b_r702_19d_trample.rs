@@ -25,7 +25,7 @@ pub fn trample() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.19/trample");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![
+    modifications![
         THIS.may(&assign_combat_damage())
             .past(events::assign_combat_damage::NOT_A_BLOCKER)
             .if_target_is::<terms::Player>(),

@@ -17,5 +17,5 @@ const ID: terms::KeywordId = terms::KeywordId("702.18/shroud");
 pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("702.18a/shroud");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.cant_be(targeted()).per(CANT_BE_TARGETED)]
+    modifications![THIS.cant_be(targeted()).per(CANT_BE_TARGETED)]
 }

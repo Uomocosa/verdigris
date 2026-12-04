@@ -13,5 +13,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.36/fear");
 pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.36b/blockers");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.cant_be(blocked()).except_by(creature() & (artifact() | black())).per(BLOCKERS)]
+    modifications![
+        THIS.cant_be(blocked()).except_by(creature() & (artifact() | black())).per(BLOCKERS)
+    ]
 }

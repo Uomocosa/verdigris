@@ -98,3 +98,10 @@ macro_rules! card {
             .with_card(module_path!())
     };
 }
+
+#[macro_export]
+macro_rules! modifications {
+    ($($modification:expr),* $(,)?) => {
+        vec![$($crate::terms::Modification::from($modification)),*]
+    };
+}

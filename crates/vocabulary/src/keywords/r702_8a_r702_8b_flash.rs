@@ -16,5 +16,5 @@ pub fn flash() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.8/flash");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.ignores(events::cast::SORCERY_TIMING).when(&casting())]
+    modifications![THIS.ignores(events::cast::SORCERY_TIMING).when(&casting())]
 }

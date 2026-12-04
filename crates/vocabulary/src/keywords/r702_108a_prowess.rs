@@ -10,5 +10,5 @@ pub fn prowess() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.108/prowess");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![whenever(YOU.cast(noncreature_spell()), |_| THIS.get(pt!(+1, +1))).into()]
+    modifications![whenever(YOU.cast(noncreature_spell()), |_| THIS.get(pt!(+1, +1)))]
 }

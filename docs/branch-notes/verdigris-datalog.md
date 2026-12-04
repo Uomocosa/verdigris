@@ -974,3 +974,39 @@
 - `just check-crate verdigris-vocabulary` is rejected by this repo's justfile (`justfile:47`);
   the supported name is `just check-crate vocabulary`. `just t annihilator` matches no test name;
   the annihilator behaviour is covered by `declared_creatures_become_attacking`.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job 2 (orchestrator decision): keyword `abilities` lists use a declarative `modifications![a, b]`
+  macro that expands to `vec![terms::Modification::from(a), ...]`; `whenever`'s return type and
+  `CardDefinition::triggered` (`crates/vocabulary/src/logic/card_definition.rs:58`) stay unchanged.
+  The macro mirrors `pt!`/`cost!`: `#[macro_export]` in `src/card_text/macros.rs`, re-exported from
+  `src/prelude.rs:37`. No CR text, card, definition, keyword behaviour or engine code changed, so
+  this refactor adds no test and needed no rules check.
+
+### Changed
+
+- `refactor(vocabulary): modifications! macro for keyword abilities` (this commit): added the
+  exported `modifications!` macro and its prelude re-export, replaced all 31 keyword `vec![ ... ]`
+  ability lists with `modifications![ ... ]`, and dropped the nine `.into()` calls on
+  `whenever`/`when` results (prowess, bushido, afflict, annihilator, flanking, undying, persist,
+  exalted, battle cry). `grep -rn '\.into()' crates/vocabulary/src/keywords` is now empty.
+  Gates: `just check-crate vocabulary`, `just fmt`, `just t keyword` (54 passed, 1556 skipped);
+  the full suite runs on pre-push.
+
+### Touched outside the home area
+
+- `docs/branch-notes/verdigris-datalog.md` (this entry) only. Every code change is under
+  `crates/vocabulary/src/**`; no rule-engine, parser, UI, `lele.toml`, `clippy.toml` or justfile
+  changed. The lint banner shows the same four vocabulary relaxations, none new.
+
+### Heads-up for other branches
+
+- `vocabulary::modifications!` is a new exported macro, available bare from the prelude: it accepts
+  a comma-separated list (optional trailing comma) of anything convertible into
+  `terms::Modification`, including `terms::TriggeredAbility`, and returns `Vec<terms::Modification>`.
+- Keyword ability lists now read without `.into()`; no public type, field or method signature
+  changed, so no downstream caller needs an edit. `enchant` still supplies `Vec::new()` directly
+  (it has no `abilities` list).

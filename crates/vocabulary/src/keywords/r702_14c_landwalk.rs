@@ -17,7 +17,7 @@ pub const BLOCKERS: logic::RestrictionId = logic::RestrictionId::rule("702.14c/b
 
 fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
     keyword.params::<terms::LandwalkFilter>().map_or_else(Vec::new, |land| {
-        vec![
+        modifications![
             THIS.cant_be(blocked())
                 .as_long_as(&DEFENDING_PLAYER.control((**land).clone()))
                 .per(BLOCKERS),

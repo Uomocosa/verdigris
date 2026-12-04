@@ -14,5 +14,5 @@ pub const CANT_BE_DESTROYED: logic::RestrictionId =
     logic::RestrictionId::rule("702.12b/indestructible");
 
 fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.cant_be(destroyed()).per(CANT_BE_DESTROYED)]
+    modifications![THIS.cant_be(destroyed()).per(CANT_BE_DESTROYED)]
 }
