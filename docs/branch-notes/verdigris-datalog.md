@@ -335,3 +335,43 @@
 - `vocabulary::logic::RoleSet` / `NoRoles` are new public names; generated `events::<E>Roles` handles
   are public in their event modules. Role methods take `self`, so call them on a handle value.
 - `THAT_CREATURE` and `ArgRef::TriggeringObjectOf` still exist; job 3 removes them.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Step 2 job 3 of `plan-step2.md`: the orchestrator approved typing `ATTACKS_ALONE`, keeping `&`'s
+  role set, replacing job 2's temporary `TriggerArg` arms with the job-1 snapshot lookup, and
+  deferring prelude cleanup if the 9-file leash was over budget.
+- CR 702.83a (`docs/MagicCompRules-20250919.txt:4551`): exalted's "that creature" is the attacker of
+  the triggering `Attack`; 603.2 says the ability does nothing when it triggers, so the closure runs
+  once at card-build time.
+
+### Changed
+
+- `refactor: resolve exalted's role from the triggering event snapshot` (this commit): new
+  `TypedTrigger<E>`, a `pub(crate) whenever_roles` with a direct `FnOnce(E::Handle)` bound, exalted
+  rewritten to name `Attack::ATTACKER` through the closure, and `ArgRef::TriggerArg` resolved from
+  `AbilityOnStack.event_args` (the context event's spell/ability). Gate: `just fmt`, `just clippy`,
+  `just lint`, `just test` (1581 passed, 23 skipped; exalted and `resolve::test_usage` both pass).
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared: one additive new type in `terms/typed_trigger.rs`, one additive
+  `pub(crate)` builder in `card_text/abilities.rs`, and the exalted keyword's effect rewritten to an
+  equivalent role reference. No card fixture, prelude, definition registry or `lele.toml` changed.
+- `crates/rule-engine/mtds/rules/resolve.rs` (job 3's file): `TriggerArg` now reads the job-1
+  snapshot instead of the on-stack object slot.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No extra files were needed.
+
+### Heads-up for other branches
+
+- The closure form is `|attack| attack.attacker().get(..)`, but the trigger must be wrapped explicitly
+  as `TypedTrigger::<events::Attack>::from(<plain trigger>)`; a trait-based `EffectArg` cannot infer
+  an unannotated closure parameter (E0282), and a generic `provided`/`whenever` breaks several
+  out-of-leash callers. Evidence and the two follow-up options are in
+  `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-2-3.md`.
+- `ATTACKS_ALONE` stays erased; `ArgRef::TriggeringObjectOf`, `THAT_CREATURE` and both prelude
+  re-exports stay until a later job with a wider leash. Typing `&`'s role set is deferred too.
+- `impl Default for AttackRoles` lives in `terms/typed_trigger.rs`; another event's role handle needs
+  the same impl (or a `Default` derive from `event-derive`) before its closure builder can run.

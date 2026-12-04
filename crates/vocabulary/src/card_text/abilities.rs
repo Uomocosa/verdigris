@@ -1,3 +1,6 @@
+#[path = "../terms/typed_trigger.rs"]
+pub mod typed_trigger;
+
 use crate::card_text;
 use crate::events;
 use crate::logic;
@@ -13,6 +16,22 @@ pub fn whenever(
         event: trigger.event,
         intervening_if: trigger.intervening_if,
         effect,
+    }
+}
+
+#[must_use]
+pub(crate) fn whenever_roles<E: logic::RoleSet>(
+    trigger: typed_trigger::TypedTrigger<E>,
+    effect: impl FnOnce(E::Handle) -> logic::Effect,
+) -> terms::TriggeredAbility
+where
+    E::Handle: Default,
+{
+    let trigger = trigger.trigger;
+    terms::TriggeredAbility {
+        event: trigger.event,
+        intervening_if: trigger.intervening_if,
+        effect: effect(E::Handle::default()),
     }
 }
 

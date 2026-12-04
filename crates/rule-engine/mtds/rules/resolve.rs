@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
 
 use crate::cards;
+use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -18,14 +19,23 @@ pub fn resolve<E: EventArgs>(
             .find(|entity| entity.get::<players::DefendingPlayer>().is_some())
             .map(|entity| entity.id())
     };
+    if let rules::ArgRef::TriggerArg(id) = reference {
+        let Some(rules::ArgValue::Entity(spell_or_ability)) =
+            event.arg(events::AbilityContext::SPELL_OR_ABILITY)
+        else {
+            return None;
+        };
+        let ability = answers.entities.get(spell_or_ability).ok()?;
+        return ability.get::<stack::AbilityOnStack>()?.event_args.arg(id);
+    }
     let id = match reference {
         rules::ArgRef::Arg(id) => return event.arg(id),
         rules::ArgRef::ControllerOf(id)
         | rules::ArgRef::OwnerOf(id)
         | rules::ArgRef::SourceOf(id)
         | rules::ArgRef::DefendingPlayerOf(id)
-        | rules::ArgRef::TriggeringObjectOf(id)
-        | rules::ArgRef::TriggerArg(id) => id,
+        | rules::ArgRef::TriggeringObjectOf(id) => id,
+        rules::ArgRef::TriggerArg(_) => return None,
     };
     let entity = match event.arg(id)? {
         rules::ArgValue::Entity(entity) => entity,
