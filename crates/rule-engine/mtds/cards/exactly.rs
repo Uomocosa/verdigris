@@ -38,7 +38,7 @@ mod tests {
             Err(CardsError::WrongCount {
                 owner: p1.into(),
                 card: "Lightning Bolt".to_string(),
-                zone: HAND.into(),
+                zone: *HAND,
                 count: 1,
                 expected: 2,
             })

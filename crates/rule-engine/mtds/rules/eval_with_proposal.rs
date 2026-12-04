@@ -72,6 +72,9 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::InZone(zone, reference) => {
             answers.eval_in_zone(*zone, *reference, event, viewpoint)
         }
+        rules::Condition::InZoneOf(zone, players) => {
+            answers.eval_in_zone_of(*zone, *players, event, viewpoint)
+        }
         rules::Condition::StepIs(step) => state.is_some_and(|state| state.turn.step == *step),
         rules::Condition::StackEmpty => answers
             .zones
@@ -127,6 +130,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
+    use crate::zones;
 
     use super::eval_with_proposal;
 
@@ -561,11 +565,11 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let on_own_battlefield =
-                    rules::in_zone(BATTLEFIELD.into(), TestRule::PLAYER).of(TestRule::ATTACKER);
+                    rules::Condition::InZone(zones::ZoneName::Battlefield, TestRule::PLAYER.into())
+                        .of(TestRule::ATTACKER);
                 assert!(answers.eval(&on_own_battlefield, &own, None));
                 assert!(!answers.eval(&on_own_battlefield, &foreign, None));
-                let in_own_hand =
-                    rules::in_zone(HAND.into(), TestRule::PLAYER).of(TestRule::ATTACKER);
+                let in_own_hand = rules::in_zone(HAND.of(TestRule::PLAYER)).of(TestRule::ATTACKER);
                 assert!(!answers.eval(&in_own_hand, &own, None));
             })
             .unwrap();

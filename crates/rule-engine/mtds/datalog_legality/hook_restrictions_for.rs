@@ -27,11 +27,8 @@ mod tests {
         let through_lookup = hook_restrictions_for::<events::OpeningHandAction>();
         let expected = [
             events::opening_hand_action::NOT_IN_OPENING_HAND.restriction(
-                !!rules::in_zone(
-                    HAND.into(),
-                    rules::Hooked::<events::OpeningHandAction>::PLAYER,
-                )
-                .of(rules::Hooked::<events::OpeningHandAction>::CARD),
+                !!rules::in_zone(HAND.of(rules::Hooked::<events::OpeningHandAction>::PLAYER))
+                    .of(rules::Hooked::<events::OpeningHandAction>::CARD),
             ),
         ];
         assert_eq!(through_lookup.len(), expected.len());

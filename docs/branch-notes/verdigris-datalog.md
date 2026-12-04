@@ -1517,3 +1517,65 @@
   object goes to its owner's corresponding zone; only `Zone::Battlefield` reads `under`.
 - `Condition::InZone`, `Filter::from_in_zone` and `All::play_lands_from` are unchanged; Z4 still
   owns those. Datalog atoms and symbols are untouched.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job Z4 (plan Job 4) only: zone filters/conditions and parser output. Card-text `in_zone`,
+  `play_lands_from`, `Filter::from_in_zone` and `ArgId::is_in` take a complete `terms::Zone`;
+  `Condition::InZone` stays engine-internal and `Condition::InZoneOf(ZoneName, Players)` is added for
+  player-qualified owned zones. Crucible reads `GRAVEYARD.of(YOU)` in both the fixture and the
+  parser; `dies` (700.4) reads `GRAVEYARD.of(ANY)`. Every temporary zone `.into()` listed in the
+  Z2 report is removed. Commit `refactor: zone filters take a complete zone`, then push.
+- No new public name beyond the orchestrator-approved `InZoneOf`; the battlefield warning was
+  honoured: the one battlefield `in_zone` call site is an engine-internal `Condition::InZone`
+  characterization (zone + owner), not card text, so no "any battlefield permanent" qualifier was
+  invented. See the report for the options that were considered.
+- `play_lands_from`'s visible card text is `GRAVEYARD.of(YOU)`; its builder lowers the qualifier to
+  `events::Play::PLAYER`, the holder of the `NOT_IN_HAND` waiver, so the produced condition is
+  byte-for-byte the old one (behaviour-preserving). `play_lands_from` on a non-owned zone yields an
+  unsatisfiable condition rather than a silently wrong waiver.
+
+### Changed
+
+- `refactor: zone filters take a complete zone` (this commit): 35 files. `vocabulary`:
+  `in_zone(terms::Zone)` lowers `Owned.of(One)` to `InZone`, `Owned.of(Each|An)` and shared zones to
+  `InZoneOf`; `from_in_zone`, `is_in` and `play_lands_from` take `terms::Zone`; `Condition::InZoneOf`
+  added; `dies` uses `GRAVEYARD.of(ANY)`, Crucible `GRAVEYARD.of(YOU)`; unsupported `InZoneOf`
+  marked explicitly in the condition translators. `rule-engine`: `eval_in_zone_of` (new method +
+  delegate with `test_usage`), `InZoneOf` eval arm, both Datalog translators extended (`You` to
+  `IN_ZONE(C, sym, P)`, other groups `Untranslatable`), all in-zone call sites and legality rules
+  moved to `.of(..)`, temporary conversions in struct literals and zone arrays removed.
+  `parser`: both graveyard-play outputs read `GRAVEYARD.of(YOU)`. `ui`: two click-target fields use
+  the marker's `Deref`. No `lele.toml`, `clippy.toml`, justfile or hook change.
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared: `src/{card_text/conditions.rs,logic/condition.rs,logic/filter.rs,
+  terms/arg_id.rs,terms/all.rs,definitions/dies.rs,testing/cards/crucible_of_worlds.rs}`,
+  `mtds/{all/play_lands_from.rs,condition/supported.rs,condition/unsupported.rs}`.
+- `crates/parser/**` is owned by `verdigris-parser`: `src/grammar/static_line.rs` and
+  `mtds/static_line/static_rest.rs` change only the two graveyard-play outputs.
+- `crates/rule-engine/**`: `__legality_rules__` and `mtds/datalog_legality` are in this branch's home
+  area; the other rule-engine paths are shared and were changed only where the new API required it.
+- `crates/ui/mtds/{hand_fan/fan_strip.rs,player_area/field_slot.rs}` are shared and changed only in
+  two `CardClickTarget` literals (`*HAND` / `*BATTLEFIELD`).
+- `docs/branch-notes/verdigris-datalog.md` (this entry).
+
+### Heads-up for other branches
+
+- Breaking shared API: `vocabulary::card_text::in_zone` now takes `terms::Zone` only (the `role`
+  parameter is gone); `logic::Filter::from_in_zone` and `terms::ArgId::is_in` likewise;
+  `terms::All::play_lands_from` takes `terms::Zone`. `logic::Condition::InZoneOf(ZoneName, Players)`
+  is new; exhaustive matches over `Condition` in other branches must add an arm.
+- `condition/supported.rs` does not translate `InZoneOf`; it returns `Untranslatable` via
+  `condition/unsupported.rs`. In `verdigris-rule-engine`, `translate_condition` handles `InZoneOf(
+  You)` and `InZone(.., YOU)` as `IN_ZONE(C, sym, P)`, and reports all other groups as unsupported;
+  `translate_pick_filter` reports every `InZoneOf` as unsupported.
+- `dies` is now `GRAVEYARD.of(ANY)` (700.4, "a graveyard"): characterizable behaviour only, since
+  CR 400.3 always sends a dying permanent to its owner's graveyard. `Crucible of Worlds` reads
+  `GRAVEYARD.of(YOU)` in the Oracle fixture and the parser output.
+- The temporary conversions listed in the Z2 report are all gone: in-zone call sites use `.of(..)`,
+  struct literals and zone arrays use the marker's `Deref` (`*HAND`, `*BATTLEFIELD`, ...) and the
+  shared-zone array entries name `ZoneName::Exile` directly. No Datalog symbol or string changed.

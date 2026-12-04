@@ -117,6 +117,7 @@ pub fn supported(
 
 #[cfg(test)]
 mod tests {
+    use crate::HAND;
     use crate::SWAMP;
     use crate::card_text;
     use crate::datalog;
@@ -210,7 +211,7 @@ mod tests {
             assert_eq!(atom.rel, relation);
         }
         let in_zone = supported(
-            &card_text::in_zone(terms::ZoneName::Hand, events::Play::PLAYER),
+            &card_text::in_zone(HAND.of(events::Play::PLAYER)),
             &mut scope,
             subject,
         )

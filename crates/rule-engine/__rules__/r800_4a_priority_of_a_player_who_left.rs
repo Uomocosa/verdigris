@@ -95,11 +95,11 @@ mod tests {
         assert!(game.moved(bears).to(EXILE).of(p2));
         assert!(game.player(p2).cards_in(EXILE).exactly::<1>(GRIZZLY_BEARS).is_ok());
         let zone_names: [zones::ZoneName; 5] = [
-            BATTLEFIELD.into(),
-            HAND.into(),
-            LIBRARY.into(),
-            GRAVEYARD.into(),
-            EXILE.into(),
+            *BATTLEFIELD,
+            *HAND,
+            *LIBRARY,
+            *GRAVEYARD,
+            zones::ZoneName::Exile,
         ];
         for zone in zone_names {
             for player in [p1, p2, p3] {

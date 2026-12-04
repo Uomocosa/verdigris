@@ -283,6 +283,15 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
+    pub(crate) fn eval_in_zone_of<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        zone: zones::ZoneName,
+        players: rules::Players,
+        event: &E,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
     pub(crate) fn eval_land_play_available<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         who: rules::ArgRef,

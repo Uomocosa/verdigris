@@ -9,7 +9,7 @@ use crate::players;
 use crate::testing;
 use crate::turns;
 use crate::zones;
-use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND, LIBRARY};
+use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
 
 pub fn spawn_game(
     builder: &testing::MockGameBuilder,
@@ -40,11 +40,11 @@ pub fn spawn_game(
         .iter()
         .map(|player| {
             let zone_names: [zones::ZoneName; 5] = [
-                LIBRARY.into(),
-                HAND.into(),
-                BATTLEFIELD.into(),
-                GRAVEYARD.into(),
-                EXILE.into(),
+                *LIBRARY,
+                *HAND,
+                *BATTLEFIELD,
+                *GRAVEYARD,
+                zones::ZoneName::Exile,
             ];
             zone_names
                 .into_iter()

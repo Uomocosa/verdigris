@@ -1,5 +1,7 @@
 #[cfg(test)]
 mod tests {
+    use crate::HAND;
+
     use vocabulary::card_text;
     use vocabulary::logic;
     use vocabulary::terms;
@@ -45,8 +47,8 @@ mod tests {
             card_text::card_type(terms::CardType::Land).of(card)
         );
         assert_eq!(
-            card.is_in(terms::ZoneName::Hand, player),
-            card_text::in_zone(terms::ZoneName::Hand, player).of(card)
+            card.is_in(HAND.of(player)),
+            card_text::in_zone(HAND.of(player)).of(card)
         );
         assert_eq!(
             card.is_owned_by(player),

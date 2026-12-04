@@ -27,6 +27,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         logic::Condition::EventIs(_, _) => error("Condition::EventIs"),
         logic::Condition::Defines(_) => error("Condition::Defines"),
         logic::Condition::EachAssigned(_, _) => error("Condition::EachAssigned"),
+        logic::Condition::InZoneOf(_, _) => error("Condition::InZoneOf"),
         logic::Condition::True
         | logic::Condition::Has(_)
         | logic::Condition::HasKeyword(_)
