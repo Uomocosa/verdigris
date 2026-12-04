@@ -86,3 +86,21 @@
 - `tile_scale(0, 0, …)` now returns the orientation cap (1.2 landscape / 1.5 portrait) instead of 1.0, so an empty half no longer pins a single permanent to the preferred size. The `tile_scale` empty-case expectation changed 1.0→1.2 by design.
 - The local `PlayerArea` flex container lost its 4px `.gap`: the effective row gap is now the documented 16px, so two rows consume exactly the height `tile_scale` budgets. Portrait rows moved up 4px; avatar and hand fan positions are unchanged.
 
+## 2026-12-04
+
+### Agreed with the user
+- Job F of the Arena-faithful UI brief: `CardSnapshot` carries the printed card data (mana pips, type line, rules text, colours, printed P/T, counters) so jobs G/H can draw a card frame from data with no visual change yet. `ManaPip::from_cost` emits X, Generic(n), W/U/B/R/G in printed order, with Phyrexian(c) replacing one coloured pip. Rules text comes from bundled `<snake_name>.oracle.txt` (one line per paragraph, missing file → empty). Red-first acceptance: Grizzly Bears in hand must have `[Generic(1), Colored(Green)]`, `Creature — Bear`, base P/T 2/2 and no counters.
+
+### Changed
+- `7a7681d4` Printed card data on `CardSnapshot` (Job F). `just fmt`, `just clippy`, `just lint` green; `just test` 1597 passed / 23 skipped. No previews regenerated.
+
+### Touched outside the home area
+- None; all source and asset edits are under `crates/ui/`. This branch note and the local report under `.local-run/orchestrator/2026-12-04-ui-arena-look/report-F.md` are the only other files written (report is gitignored).
+
+### Heads-up for other branches
+- `CardSnapshot` has six new public fields: `mana_cost: Vec<ManaPip>`, `type_line: String`, `rules_text: Vec<String>`, `colors: Vec<cards::Color>`, `base_power_toughness: Option<PowerToughness>` and `counters: Vec<CounterSnapshot>`. All are re-exported from the crate root. Any literal `CardSnapshot` construction outside `from_zone` must set them (the only current one is in `mtds/board_layout/rows.rs` tests).
+- `ManaPip` lives in `src/snapshot/mana_pip.rs`, not `__basic__/enums.rs`, because it owns `from_cost` and LELE020 keeps types with impls in their own file. `brief-F2.md` plans to replace it with vocabulary `ManaSymbol` later.
+- The engine's Grizzly Bears fixture has no Bear subtype (`crates/vocabulary/src/testing/cards/grizzly_bears.rs:4`), and `SubtypeId` values are CR IDs (`205.3i/forest`). The UI therefore bundles `assets/cards/type_lines.txt` (`<snake_name>=Printed — Line`) and falls back to formatting `CardDefinition.type_line` for other cards. No vocabulary/parser files were edited.
+- Counter labels are UI-side: `CounterId` values are CR IDs (`122.1a/plus-one-plus-one`); `CardSnapshot::counter_label` prints `+1/+1`, `-1/-1`, `Poison`. Counters are read read-only from `verdigris_rule_engine::counters::Counters` on the live card entity and sorted by label.
+- `assets/cards/forest.oracle.txt` holds exactly `({T}: Add {G}.)`; `grizzly_bears.oracle.txt` is empty (vanilla). More cards need their own oracle files to show rules text.
+
