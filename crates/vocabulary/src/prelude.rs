@@ -19,18 +19,19 @@ pub use crate::terms;
 pub use crate::terms::arg_ref::{BLOCKED_CREATURE, DEFENDING_PLAYER, HOOKED_PLAYER, OWNER};
 pub use crate::terms::{
     ALL, ActivatedAbility, ActivationCost, All, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,
-    Attacking, AttemptedDrawFromEmptyLibrary, BeginningOf, Blocked, BlocksPerCreature, CardId,
-    CardName, CardType, Change, Characteristic, CharacteristicOf, ChoiceId, Color, Continuous,
-    Controller, Count, CounterAmount, CounterId, Creature, CurrentMarkers, CurrentMarkersItem,
-    DealtByDeathtouch, DefendingPlayer, DefinitionId, DrawsPerTurn, Duration, EffectKind,
-    EffectivePT, EnchantFilter, Enchanting, EventId, GameIsADraw, HadFirstStrikeAsDamageBegan,
-    Happened, If, InCombat, InZone, KeywordId, LandPlays, Layered, LeftTheGame, LeftZone, Legality,
-    Life, Lost, LostOrGameIsADraw, ManaSymbol, MaximumHandSize, Modification, OnBattlefield, Owner,
-    PermanentActivation, Player, PlayerId, PlayerQuantity, PlayerQuantityOf, PowerToughness,
-    ReplacedAttempt, Replacement, ReplacementInstance, Restriction, ResultId, RuleChange, RuleId,
-    SharedZone, Statement, StaticAbility, Status, StatusItem, StillInTheGame, Subject, SubtypeId,
-    SummoningSick, Supertype, Tapped, Then, This, Token, Trigger, TriggerEvent, TriggeredAbility,
-    TriggeredAtStep, Turn, Value, Why, Window, Won, WorldSince, ZoneContents, ZoneName, ZoneRef,
+    Attacking, AttemptedDrawFromEmptyLibrary, BattlefieldName, BeginningOf, Blocked,
+    BlocksPerCreature, CardId, CardName, CardType, Change, Characteristic, CharacteristicOf,
+    ChoiceId, Color, Continuous, Controller, Count, CounterAmount, CounterId, Creature,
+    CurrentMarkers, CurrentMarkersItem, DealtByDeathtouch, DefendingPlayer, DefinitionId,
+    DrawsPerTurn, Duration, EffectKind, EffectivePT, EnchantFilter, Enchanting, EventId,
+    GameIsADraw, HadFirstStrikeAsDamageBegan, Happened, If, InCombat, InZone, KeywordId, LandPlays,
+    Layered, LeftTheGame, LeftZone, Legality, Life, Lost, LostOrGameIsADraw, ManaSymbol,
+    MaximumHandSize, Modification, OnBattlefield, OwnedZoneName, Owner, PermanentActivation,
+    Player, PlayerId, PlayerQuantity, PlayerQuantityOf, PowerToughness, ReplacedAttempt,
+    Replacement, ReplacementInstance, Restriction, ResultId, RuleChange, RuleId, Statement,
+    StaticAbility, Status, StatusItem, StillInTheGame, Subject, SubtypeId, SummoningSick,
+    Supertype, Tapped, Then, This, Token, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep,
+    Turn, Value, Why, Window, Won, WorldSince, Zone, ZoneContents, ZoneName,
 };
 #[cfg(feature = "testing")]
 pub use crate::testing;

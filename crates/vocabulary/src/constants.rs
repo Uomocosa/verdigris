@@ -19,6 +19,13 @@ pub const YOU: logic::You = logic::You;
 pub const OPPONENT: logic::Players = logic::Players::Opponents;
 pub const PLAYER: logic::Players = logic::Players::All;
 
+/// The players a card names with "any" or "a" rather than one specific player.
+///
+/// 400.1: "Each player has their own library, hand, and graveyard. The other zones are shared by
+/// all players." 400.3 sends an object that would go to any library, graveyard, or hand other than
+/// its owner's to its owner's corresponding zone.
+pub const ANY: logic::Players = logic::Players::All;
+
 pub const HAND: terms::ZoneName = terms::ZoneName::Hand;
 pub const BATTLEFIELD: terms::ZoneName = terms::ZoneName::Battlefield;
 pub const GRAVEYARD: terms::ZoneName = terms::ZoneName::Graveyard;

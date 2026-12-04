@@ -1,4 +1,3 @@
-use crate::logic;
 use crate::terms;
 use bevy::prelude::Component;
 
@@ -11,8 +10,8 @@ use bevy::prelude::Component;
 ///
 /// # Notes
 ///
-/// `ZoneName` names the kind of zone, not a specific player's zone; `ZoneRef` pairs a `ZoneName`
-/// with the player whose zone it is.
+/// `ZoneName` names the kind of zone, not a specific player's zone; `terms::Zone` pairs it with
+/// the player or controller named by card text.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ZoneName {
     Library,
@@ -23,19 +22,22 @@ pub enum ZoneName {
     Stack,
 }
 
-impl From<terms::SharedZone> for ZoneName {
-    fn from(_: terms::SharedZone) -> Self {
-        Self::Stack
-    }
-}
+#[rustfmt::skip]
+impl From<terms::OwnedZoneName> for ZoneName { fn from(zone: terms::OwnedZoneName) -> Self { *zone } }
 
 #[rustfmt::skip]
-impl PartialEq<terms::SharedZone> for ZoneName {
-    fn eq(&self, other: &terms::SharedZone) -> bool { *self == Self::from(*other) }
-}
+impl PartialEq<terms::OwnedZoneName> for ZoneName { fn eq(&self, other: &terms::OwnedZoneName) -> bool { *self == **other } }
 
 #[rustfmt::skip]
-impl ZoneName {
-    #[must_use]
-    pub fn of(self, player: impl Into<logic::Players>) -> terms::ZoneRef { terms::ZoneRef::from(self).of(player.into()) }
-}
+impl PartialEq<ZoneName> for terms::OwnedZoneName { fn eq(&self, other: &ZoneName) -> bool { **self == *other } }
+
+#[rustfmt::skip]
+impl From<terms::BattlefieldName> for ZoneName { fn from(zone: terms::BattlefieldName) -> Self { *zone } }
+
+#[rustfmt::skip]
+impl PartialEq<terms::BattlefieldName> for ZoneName { fn eq(&self, other: &terms::BattlefieldName) -> bool { *self == **other } }
+
+#[rustfmt::skip]
+impl PartialEq<ZoneName> for terms::BattlefieldName { fn eq(&self, other: &ZoneName) -> bool { **self == *other } }
+
+// no test_usage necessary

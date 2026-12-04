@@ -1368,3 +1368,52 @@
   `zone_name.rs` remain for the next job.
 - The `From<ZoneName> for ZoneRef` delegate body is `mtds/zone_ref/from_zone_name.rs`; any branch
   with a local copy of that path must follow the rename.
+
+## 2026-12-04 — zone type surface (job Z1)
+
+### Agreed with the user
+
+- Orchestrator decisions in `.local-run/orchestrator/2026-12-04-keyword-syntax/zones-decisions.md`:
+  `ANY` is approved; `OwnedZoneName`, `BattlefieldName`, `InZoneOf` are approved names;
+  `BattlefieldName::under` takes `impl Into<ArgRef>`; `OwnedZoneName::of` accepts both a player
+  group (`YOU`, `OPPONENT`, `ANY`, `PLAYER`) and a single-object player reference (`OWNER`).
+- The `of` parameter is the existing `terms::Subject` (`src/terms/subject.rs:5-36`), which already
+  converts from `ArgRef` (:14), `Players` (:24) and `You` (:34); no new player-reference type.
+- Job 1 is a pure type-surface change: the six constants stay `terms::ZoneName`, no card, rule,
+  event or behaviour changes, and no new test for a refactor.
+
+### Changed
+
+- `refactor(vocabulary): complete terms::Zone and typed zone names` (this commit): added the
+  `Zone` enum (`Owned { name, of }`, `Battlefield { name, under }`, `Exile`, `Stack`), the
+  `OwnedZoneName` and `BattlefieldName` marker newtypes with `new`, `of` and `under`, `ANY`, and
+  two-way `ZoneName` bridges. Retired `ZoneRef`, `SharedZone`, `ZoneName::of` and the
+  `from_zone_name`/`of` delegates; the two `SharedZone::Stack` readers now use `ZoneName::Stack`.
+  Gates: `just sync-methods`, `just check-crate vocabulary`, `just check-crate verdigris-rule-engine`,
+  `just fmt`, `just t test_usage`, `just t symbols::tests::test_usage`, `just clippy`, `just lint` —
+  all green. Full suite via push.
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared by every branch: `src/constants.rs`, `src/lib.rs`,
+  `src/prelude.rs`, `src/terms/{mod.rs,zone.rs,zone_name.rs,owned_zone_name.rs,battlefield_name.rs}`;
+  deleted `src/terms/{zone_ref.rs,shared_zone.rs}`; `mtds/mod.rs` plus new delegate files
+  `mtds/owned_zone_name/of.rs` and `mtds/battlefield_name/under.rs`; deleted `mtds/zone_ref/**`.
+- `crates/rule-engine/src/effects/mod.rs`, `src/zones/mod.rs` re-exports and the two legality-path
+  readers `mtds/rules/eval_with_proposal.rs:78`, `mtds/datalog_legality/stack_facts.rs:16`.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile or
+  hook changed; both lint banners show only pre-existing relaxations.
+
+### Heads-up for other branches
+
+- New public API in `vocabulary::terms`: `Zone`, `OwnedZoneName`, `BattlefieldName`; in
+  `vocabulary::prelude` and the crate root: `ANY`. `Zone::Battlefield` carries a `name` field as
+  well as `under` (it keeps the marker's identity and gives the type a second user as the linter
+  requires); destructure with `..` when only `under` is needed.
+- Removed public API: `terms::ZoneRef`, `terms::SharedZone`, `ZoneName::of`,
+  `From<ZoneName> for ZoneRef`, `From<SharedZone> for ZoneName` and its `PartialEq`. The delegate
+  paths `mtds/zone_ref/{from_zone_name.rs,of.rs}` are gone; new bodies are
+  `mtds/owned_zone_name/of.rs` and `mtds/battlefield_name/under.rs`.
+- All six zone constants still have type `terms::ZoneName`; the put path, `in_zone` and the engine
+  signatures are unchanged and are the subject of later jobs. Datalog symbols and string values
+  are unchanged.

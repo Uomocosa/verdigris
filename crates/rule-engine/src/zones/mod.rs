@@ -1,4 +1,4 @@
-pub use vocabulary::terms::{InZone, LeftZone, SharedZone, ZoneContents, ZoneName};
+pub use vocabulary::terms::{InZone, LeftZone, Zone, ZoneContents, ZoneName};
 
 #[path = "__basic__/mod.rs"]
 mod basic;

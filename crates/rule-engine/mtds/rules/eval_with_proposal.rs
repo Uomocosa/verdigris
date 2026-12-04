@@ -75,7 +75,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::StepIs(step) => state.is_some_and(|state| state.turn.step == *step),
         rules::Condition::StackEmpty => answers
             .zones
-            .find(zones::SharedZone::Stack, None)
+            .find(zones::ZoneName::Stack, None)
             .is_none_or(|stack| !answers.in_zone.iter().any(|in_zone| **in_zone == stack)),
         rules::Condition::ActivePlayer(reference) => {
             entity(reference).is_some_and(|holder| state.is_some_and(|s| *s.turn.active == holder))
