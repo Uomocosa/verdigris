@@ -9,7 +9,7 @@ mod basic;
 mod relations_expansion;
 mod rules_expansion;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 
 #[proc_macro]

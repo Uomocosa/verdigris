@@ -21,7 +21,7 @@ workers are launched from it.
 `verdigris-rule-engine`. If it does not, stop and tell the user; never switch branches yourself.
 
 **Scope.** Read `docs/WORKFLOW.md`. This loop owns `crates/rule-engine/` except the legality paths
-(`__legality_rules__/`, `src/legality/`, `__methods__/datalog_legality/`), which belong to
+(`__legality_rules__/`, `src/legality/`, `mtds/datalog_legality/`), which belong to
 `verdigris-datalog`. Legality rules ("may this player do this?": play, cast, attack and block
 restrictions) are not picked. A legality bug found on the way becomes an ignored test
 (`#[ignore = "legality bug: <CR rule>, owned by verdigris-datalog"]`) listed in the report.

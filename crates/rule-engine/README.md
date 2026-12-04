@@ -71,7 +71,7 @@ per event, so either side drifts red.
 ### The oracle
 
 Tests replay the real `MockGame` scenarios and pin the literal `rules::Legality` answer
-with its CR citation (52 tests in `__methods__/datalog_legality/legality.rs` across
+with its CR citation (52 tests in `mtds/datalog_legality/legality.rs` across
 Play/Cast/Attack/DeclareBlocker), plus sync tests pinning registry coverage.
 `assert_legal_actions_agree` still runs in the rule tests and compares the full
 `LegalActions` resource against engine acceptance; while a `Pick` is pending it compares

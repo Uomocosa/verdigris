@@ -1,7 +1,7 @@
 # crates/rule-engine/__legality_rules__
 
 Owned by branch `verdigris-datalog`, together with `src/legality/` and
-`__methods__/datalog_legality/` (see `docs/WORKFLOW.md`). No other branch writes here.
+`mtds/datalog_legality/` (see `docs/WORKFLOW.md`). No other branch writes here.
 
 - One CR rule per file, `r<num>_<slug>.rs`; its `pub fn <stem>() -> Vec<rules::Restriction>`
   states the event's legality as `Restriction` values with `Condition` syntax (the same

@@ -49,7 +49,7 @@ workspace = true
 workspace = true
 [[rules.lint.helpers_are_methods.exempt]]
 path = "__rules__"
-reason = "A rule file keeps the small helpers its Bevy system needs as module-private fns; there is no owner type to turn them into methods, and a helper type or a __methods__ body would break the one-system-per-rule-file convention."
+reason = "A rule file keeps the small helpers its Bevy system needs as module-private fns; there is no owner type to turn them into methods, and a helper type or a mtds body would break the one-system-per-rule-file convention."
 
 # LELECORE006 · Every non-trivial file has a `#[cfg(test)] mod tests` with a `test_usage` test, or ends with…
 [rules.lint.test_usage]
@@ -94,11 +94,11 @@ workspace = true
 [rules.lint.clippy_config_clippy]
 workspace = true
 
-# LELECORE014 · Every `#[atomic_delegates]` shell has a body at `__methods__/<type>/<method>.rs` with…
+# LELECORE014 · Every `#[atomic_delegates]` shell has a body at `mtds/<type>/<method>.rs` with `pub fn <method>`…
 [rules.lint.methods_layout]
 workspace = true
 
-# LELECORE015 · No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and under a…
+# LELECORE015 · No comments in `src/` or `mtds/`, except `///` doc comments in `constants.rs` and under a `docs`…
 [rules.lint.no_comments]
 workspace = true
 [[rules.lint.no_comments.exempt]]
@@ -116,7 +116,7 @@ reason = "CR 400.7 zone-move primitive called by every zone-change rule; neither
 path = "__rules__"
 reason = "A rule file holds exactly one pub fn Bevy system named after the CR rule; the system takes Bevy system parameters and has no owner type to become a method of, so it stays a free function by convention."
 
-# LELECORE017 · A `__methods__/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
+# LELECORE017 · A `mtds/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
 [rules.lint.methods_are_delegates]
 workspace = true
 

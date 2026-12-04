@@ -126,7 +126,7 @@ add an event, restriction or value rule, register it.
 4. Register the event (section 2).
 
 **A card that changes a rule**: pick the target (whole event, one restriction, or a value) and the
-change; if the target event is missing, add it (above). Add one `statics::all(...)` builder in `src/statics/all.rs` + `__methods__/all/` if no
+change; if the target event is missing, add it (above). Add one `statics::all(...)` builder in `src/statics/all.rs` + `mtds/all/` if no
 existing builder fits. Prefer reusing `as_though`, `allow`, `restriction`, `instead`.
 
 **Replacement order** (616): earliest timestamp first; a replacement applies at most once to an

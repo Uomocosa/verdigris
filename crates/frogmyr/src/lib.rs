@@ -32,7 +32,7 @@ pub use program::Program;
 pub use scope::Scope;
 pub(crate) use wired_rule::WiredRule;
 
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 
 #[cfg(test)]
