@@ -12,8 +12,9 @@ pub enum EffectKind {
     /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
     /// it goes to its owner’s corresponding zone.
     ///
-    /// `under` names the player the object enters under (110.2a, 610.3c); `counters` are put on
-    /// the new permanent as it enters (122.6a).
+    /// `zone` names the destination; `terms::Zone::Battlefield` carries the player the object
+    /// enters under (110.2a, 610.3c); `counters` are put on the new permanent as it enters
+    /// (122.6a).
     ///
     /// # See also
     ///
@@ -24,8 +25,7 @@ pub enum EffectKind {
     /// object to be given counters may specify which player puts those counters on it. If the
     /// effect doesn’t specify a player, the object’s controller puts those counters on it.
     PutIntoZone {
-        zone: terms::ZoneName,
-        under: terms::ArgRef,
+        zone: terms::Zone,
         counters: Vec<terms::CounterAmount>,
     },
     Counter,

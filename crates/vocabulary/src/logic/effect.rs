@@ -106,16 +106,6 @@ impl Effect {
         }
     }
 
-    /// 110.2a If an effect instructs a player to put an object onto the battlefield, that object
-    /// enters the battlefield under that player’s control unless the effect states otherwise.
-    #[must_use]
-    pub fn under(mut self, under: impl Into<terms::ArgRef>) -> Self {
-        if let terms::EffectKind::PutIntoZone { under: slot, .. } = &mut self.kind {
-            *slot = under.into();
-        }
-        self
-    }
-
     /// 122.6a If an object enters the battlefield with counters on it, the effect causing the
     /// object to be given counters may specify which player puts those counters on it. If the
     /// effect doesn’t specify a player, the object’s controller puts those counters on it.
@@ -184,14 +174,12 @@ mod tests {
             })
         );
         let entered = card_text::put(card_text::target(1, card_text::any_target()))
-            .into(BATTLEFIELD.into())
-            .under(OWNER)
+            .into(BATTLEFIELD.under(OWNER))
             .with(1 * MINUS_ONE_MINUS_ONE);
         assert_eq!(
             entered.kind,
             terms::EffectKind::PutIntoZone {
-                zone: BATTLEFIELD.into(),
-                under: OWNER,
+                zone: BATTLEFIELD.under(OWNER),
                 counters: vec![1 * MINUS_ONE_MINUS_ONE],
             }
         );

@@ -2,12 +2,12 @@ use crate::events;
 use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query};
 
 use crate::Attempt;
-use crate::BATTLEFIELD;
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::rules;
 use crate::zones;
+use vocabulary::terms;
 
 /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
 /// it goes to its owner’s corresponding zone.
@@ -24,6 +24,13 @@ use crate::zones;
 /// its owner if it has no controller—chooses which effect to apply, and what that effect does.
 /// (Note that multiple instances of the same thing may be mutually exclusive; for example, two
 /// simultaneous “destroy” effects.) Then the event moves the object.
+///
+/// # Notes
+///
+/// The `of` recorded in the event is what the card text names; CR 400.3 decides the destination:
+/// "If an object would go to any library, graveyard, or hand other than its owner’s, it goes to
+/// its owner’s corresponding zone." Battlefield control follows `under` (110.2a, 610.3c); exile
+/// and the stack are shared (400.1).
 pub fn r400_3_put_into_zone(
     mut moves: MessageReader<Resolve<events::PutIntoZone>>,
     mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
@@ -37,22 +44,31 @@ pub fn r400_3_put_into_zone(
         let Ok((definition, owner, has_token)) = objects.get(event.object) else {
             continue;
         };
-        if event.zone == BATTLEFIELD {
-            let controller = answers
-                .resolve(event.under, &**event)
-                .and_then(|value| match value {
-                    rules::ArgValue::Player(player) => Some(player),
-                    _ => None,
-                })
-                .unwrap_or(**owner);
-            commands.entity(event.object).insert(cards::Controller(controller));
-            entering.write(Attempt(events::EnterTheBattlefield {
-                permanent: event.object,
-            }));
-            did_moves.write(Did((**event).clone()));
+        let destination = match event.zone {
+            terms::Zone::Battlefield { under, .. } => {
+                let controller = answers
+                    .resolve(under, &**event)
+                    .and_then(|value| match value {
+                        rules::ArgValue::Player(player) => Some(player),
+                        _ => None,
+                    })
+                    .unwrap_or(**owner);
+                commands.entity(event.object).insert(cards::Controller(controller));
+                entering.write(Attempt(events::EnterTheBattlefield {
+                    permanent: event.object,
+                }));
+                did_moves.write(Did((**event).clone()));
+                None
+            }
+            terms::Zone::Owned { name, .. } => Some((terms::ZoneName::from(name), Some(**owner))),
+            terms::Zone::Exile | terms::Zone::Stack => {
+                Some((terms::ZoneName::from(event.zone), None))
+            }
+        };
+        let Some((zone_name, zone_owner)) = destination else {
             continue;
-        }
-        let Some(zone) = zones.find(event.zone, Some(**owner)) else {
+        };
+        let Some(zone) = zones.find(zone_name, zone_owner) else {
             continue;
         };
         zones::move_object(

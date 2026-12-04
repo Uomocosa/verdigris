@@ -44,6 +44,7 @@ mod tests {
     use crate::events::Untap;
     use crate::events::WinGame;
     use bevy::prelude::Entity;
+    use vocabulary::HAND;
     use vocabulary::PLUS_ONE_PLUS_ONE;
     use vocabulary::POISON;
     use vocabulary::logic;
@@ -51,6 +52,7 @@ mod tests {
     use vocabulary::logic::event_args::EventArgs;
     use vocabulary::logic::hook_event::HookEvent;
     use vocabulary::terms;
+    use vocabulary::terms::arg_ref::OWNER;
 
     #[test]
     fn ability_context_args_are_bound() {
@@ -658,11 +660,11 @@ mod tests {
     #[test]
     fn put_into_zone_args_are_bound() {
         let object = Entity::PLACEHOLDER;
+        let hand = HAND.of(OWNER);
         let event = PutIntoZone {
             object,
             cause: terms::EventId("608.2/resolve"),
-            zone: terms::ZoneName::Hand,
-            under: terms::arg_ref::OWNER,
+            zone: hand,
             counters: Vec::new(),
         };
         assert_eq!(
@@ -675,7 +677,7 @@ mod tests {
         );
         assert_eq!(PutIntoZone::ID, terms::EventId("400.3/put-into-zone"));
         assert_eq!(PutIntoZone::HOLDER, terms::ArgRef::Arg(PutIntoZone::OBJECT));
-        assert_eq!(event.zone, terms::ZoneName::Hand);
+        assert_eq!(event.zone, hand);
         assert_eq!(
             PutIntoZone::args(),
             &[PutIntoZone::OBJECT, PutIntoZone::CAUSE,]

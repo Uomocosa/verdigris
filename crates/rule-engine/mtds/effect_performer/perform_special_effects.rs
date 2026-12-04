@@ -21,18 +21,13 @@ pub fn perform_special_effects<E: Event>(
                 owner: context.controller,
             });
         }
-        terms::EffectKind::PutIntoZone {
-            zone,
-            under,
-            counters,
-        } => {
+        terms::EffectKind::PutIntoZone { zone, counters } => {
             if let Some(object) = context.chosen_target.or(permanent_target) {
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PutIntoZone(
                     events::PutIntoZone {
                         object,
                         cause,
                         zone: *zone,
-                        under: *under,
                         counters: counters.clone(),
                     },
                 )));

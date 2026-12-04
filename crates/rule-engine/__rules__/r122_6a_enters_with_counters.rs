@@ -1,7 +1,6 @@
 use bevy::prelude::{MessageReader, MessageWriter, Query};
 
 use crate::Attempt;
-use crate::BATTLEFIELD;
 use crate::Did;
 use crate::cards;
 use crate::events;
@@ -41,7 +40,7 @@ pub fn r122_6a_enters_with_counters(
         }));
     }
     for event in moved.read() {
-        if event.zone != BATTLEFIELD {
+        if !matches!(event.zone, terms::Zone::Battlefield { .. }) {
             continue;
         }
         let Ok(entered_from) = left_zones.get(event.object) else {

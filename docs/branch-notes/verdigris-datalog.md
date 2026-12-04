@@ -1473,3 +1473,47 @@
   `PutEffect::into` are still `ZoneName` and are the subject of Z3/Z4.
 - The temporary conversions listed in the report are replaced by `.under(..)` / `.of(..)` and
   `terms::Zone` in Z3/Z4. Datalog symbols and string values are unchanged.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job Z3 (plan Job 3) only: put path and CR 400.3. `PutEffect::into` takes `terms::Zone`
+  exactly; `EffectKind::PutIntoZone`/`events::PutIntoZone` lose `under`; `Effect::under` and the
+  `OWNER` default are removed; `under` now lives in `BATTLEFIELD.under(OWNER)`. Refactor, no new
+  test. Commit `refactor: put into a complete zone; CR 400.3 decides owned zones`, then push.
+- VRDG007 forbids inline comments in `__rules__/`, so the 400.3 explanation is in the rule's doc
+  comment (`# Notes`), which already quotes 400.3 verbatim; no lint rule was changed.
+
+### Changed
+
+- `refactor: put into a complete zone; CR 400.3 decides owned zones` (this commit): 12 files.
+  `vocabulary`: `PutEffect::into(terms::Zone)` with no OWNER default, `EffectKind::PutIntoZone`
+  and `events::PutIntoZone` carry `{ zone: terms::Zone, counters }`, `Effect::under` removed,
+  `Zone` derives `Hash`, Unsummon uses `HAND.of(OWNER)`, Undying/Persist use
+  `BATTLEFIELD.under(OWNER)`. `rule-engine`: `r400_3` matches the zone (battlefield `under`,
+  owned zones the object's owner per 400.3, Exile/Stack shared), `r122_6a` matches
+  `Zone::Battlefield { .. }`, effect performer and event-args test updated. Gates: both
+  `check-crate`, `fmt`, workspace `clippy`, workspace `lint`, and `t put_into_zone` /
+  `t unsummon` / `t counters` green; full suite via push.
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared: `src/logic/{put_effect.rs,effect.rs}`,
+  `src/terms/{zone.rs,effect_kind.rs}`, `src/events/put_into_zone.rs`,
+  `src/keywords/{r702_93a_undying.rs,r702_79a_persist.rs}`,
+  `src/testing/cards/unsummon.rs`.
+- `crates/rule-engine/**`: `__rules__/{r400_3_put_into_zone.rs,r122_6a_enters_with_counters.rs}`,
+  `__legality_rules__/event_args_tests.rs`, `mtds/effect_performer/perform_special_effects.rs`.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`,
+  justfile or hook changed; both lint banners showed only pre-existing relaxations.
+
+### Heads-up for other branches
+
+- Breaking shared API: `PutEffect::into` now needs a complete `terms::Zone`; `EffectKind::PutIntoZone`
+  and `events::PutIntoZone` have no `under` and `zone: terms::Zone`; `Effect::under` is deleted.
+  Spell controller as `BATTLEFIELD.under(OWNER|YOU)` on the zone value. `terms::Zone: Hash` added.
+- CR 400.3 is decided in `r400_3`: an owned-zone qualifier (`HAND.of(OWNER)`) is recorded but the
+  object goes to its owner's corresponding zone; only `Zone::Battlefield` reads `under`.
+- `Condition::InZone`, `Filter::from_in_zone` and `All::play_lands_from` are unchanged; Z4 still
+  owns those. Datalog atoms and symbols are untouched.

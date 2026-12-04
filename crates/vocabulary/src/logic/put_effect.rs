@@ -11,7 +11,7 @@ impl PutEffect {
     /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
     /// it goes to its owner’s corresponding zone.
     #[must_use]
-    pub fn into(self, zone: terms::ZoneName) -> logic::Effect {
+    pub fn into(self, zone: terms::Zone) -> logic::Effect {
         let (target, object) = match self.object {
             logic::PutObject::Target(found) => (Some(found), None),
             logic::PutObject::Arg(reference) => (None, Some(reference)),
@@ -19,7 +19,6 @@ impl PutEffect {
         logic::Effect {
             kind: terms::EffectKind::PutIntoZone {
                 zone,
-                under: terms::arg_ref::OWNER,
                 counters: Vec::new(),
             },
             follow_ups: [None, None, None, None],
@@ -39,6 +38,7 @@ mod tests {
     use crate::creature;
     use crate::logic;
     use crate::terms;
+    use crate::terms::arg_ref::OWNER;
 
     use super::PutEffect;
 
@@ -47,12 +47,11 @@ mod tests {
         let effect = PutEffect {
             object: logic::PutObject::Target(card_text::target(1, creature())),
         }
-        .into(HAND.into());
+        .into(HAND.of(OWNER));
         assert_eq!(
             effect.kind,
             terms::EffectKind::PutIntoZone {
-                zone: HAND.into(),
-                under: terms::arg_ref::OWNER,
+                zone: HAND.of(OWNER),
                 counters: Vec::new(),
             }
         );
@@ -63,7 +62,7 @@ mod tests {
                 "603.6c/leave-the-battlefield/new-object",
             ))),
         }
-        .into(HAND.into());
+        .into(HAND.of(OWNER));
         assert!(from_role.target.is_none());
         assert!(from_role.object.is_some());
     }
