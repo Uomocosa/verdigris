@@ -146,7 +146,10 @@ impl Rules<'_, '_> {
     pub fn eval<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None) }
 
     #[must_use]
-    pub fn legal<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool { self.illegal_reasons(event).is_empty() }
+    pub fn legal<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool { self.illegal_reasons(event, None).is_empty() }
+
+    #[must_use]
+    pub fn legal_with_proposal<E: vocabulary::logic::event::Event>(&self, event: &E, proposal: &HashMap<Entity, u32>) -> bool { self.illegal_reasons(event, Some(proposal)).is_empty() }
 
     #[must_use]
     pub fn required<E: vocabulary::logic::event::Event>(&self, entity: Entity) -> bool {
@@ -171,6 +174,7 @@ impl Rules<'_, '_> {
     pub(crate) fn illegal_reasons<E: vocabulary::logic::event::Event>(
         &self,
         event: &E,
+        proposal: Option<&HashMap<Entity, u32>>,
     ) -> Vec<rules::Why> {
     }
 
@@ -355,6 +359,7 @@ impl Rules<'_, '_> {
         event: &E,
         target: rules::Target,
         unwaivable: bool,
+        proposal: Option<&HashMap<Entity, u32>>,
     ) -> bool {
     }
 }

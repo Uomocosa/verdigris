@@ -11,6 +11,7 @@ pub struct CantRestriction {
     pub(crate) subject: terms::ArgId,
     pub(crate) other: terms::ArgId,
     pub(crate) condition: logic::Condition,
+    pub(crate) citation: logic::RestrictionId,
 }
 
 impl CantRestriction {
@@ -24,7 +25,19 @@ impl CantRestriction {
             subject,
             other,
             condition: card_text::always(),
+            citation: logic::RestrictionId {
+                card: logic::RestrictionId::UNSET,
+                kind: logic::RestrictionId::UNSET,
+                event: E::ID,
+            },
         }
+    }
+
+    /// Name the CR restriction this verb waives, for permissions that read it from the verb.
+    #[must_use]
+    pub const fn citing(mut self, id: logic::RestrictionId) -> Self {
+        self.citation = id;
+        self
     }
 
     /// Forbid the event when the filter holds of the other role.

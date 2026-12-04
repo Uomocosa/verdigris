@@ -45,9 +45,11 @@ impl Each {
 impl Each {
     /// CR 702.19b: “Once all those blocking creatures are assigned lethal damage”.
     #[must_use]
-    pub fn is_assigned(self, definition: logic::DefinitionRef) -> logic::Condition {
+    pub fn is_assigned(self, definition: impl Into<logic::DefinitionRef>) -> logic::Condition {
         match self {
-            Self::Objects(filter) => logic::Condition::EachAssigned(Box::new(filter), definition),
+            Self::Objects(filter) => {
+                logic::Condition::EachAssigned(Box::new(filter), definition.into())
+            }
             Self::Players(_) => !logic::Condition::True,
         }
     }

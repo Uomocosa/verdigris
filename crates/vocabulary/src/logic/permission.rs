@@ -3,8 +3,6 @@ use crate::events;
 use crate::logic;
 use crate::terms;
 
-use bevy::prelude::Component;
-
 /// A restriction that is being ignored until a verb says who ignores it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct IgnoresRestriction {
@@ -22,14 +20,16 @@ pub struct CountsAsDefinition {
 pub struct MayPermission {
     pub(crate) holder: terms::ArgId,
     pub(crate) other: terms::ArgId,
+    pub(crate) restriction: logic::RestrictionId,
 }
 
-/// A permission that has named the restriction it may ignore, awaiting a target.
+/// A permission that has named the target it may reach, awaiting the condition that permits it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct MayPastRestriction {
+pub struct MayTo {
     pub(crate) holder: terms::ArgId,
     pub(crate) other: terms::ArgId,
     pub(crate) restriction: logic::RestrictionId,
+    pub(crate) target: logic::Condition,
 }
 
 /// The amount of combat damage being assigned, before a comparison is named.
@@ -57,23 +57,33 @@ impl CountsAsDefinition {
     }
 }
 
-#[rustfmt::skip]
 impl MayPermission {
+    /// Permit the event when its target is the named player or permanent, once a condition holds.
+    ///
+    /// The restriction id comes from the verb: `card_text::assign_combat_damage()` cites 510.1c.
     #[must_use]
-    pub const fn past(self, restriction: logic::RestrictionId) -> MayPastRestriction {
-        MayPastRestriction { holder: self.holder, other: self.other, restriction }
+    pub const fn to(self, target: logic::Condition) -> MayTo {
+        MayTo {
+            holder: self.holder,
+            other: self.other,
+            restriction: self.restriction,
+            target,
+        }
     }
 }
 
-impl MayPastRestriction {
-    /// Allow the event when its target has the component.
+impl MayTo {
+    /// Permit the event only once every object matching the filter satisfies the definition.
     #[must_use]
-    pub fn if_target_is<C: Component>(self) -> terms::Modification {
+    pub fn once(self, when: impl Into<logic::Condition>) -> terms::Modification {
+        let when = when.into();
+        let target = self.target.substitute_this(self.holder).of(self.other);
+        let once = when.substitute_this(self.holder);
         terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::Restriction(self.restriction),
             change: terms::Change::Allow {
                 holder: self.holder.into(),
-                when: card_text::has::<C>().of(self.other),
+                when: target & once,
             },
         })
     }
@@ -141,15 +151,27 @@ mod tests {
 
         let built = THIS
             .may(&card_text::assign_combat_damage())
-            .past(events::assign_combat_damage::NOT_A_BLOCKER)
-            .if_target_is::<terms::Player>();
+            .to(card_text::attacked_by(THIS))
+            .once(card_text::each(card_text::creature_blocking(THIS)).is_assigned(LETHAL_DAMAGE));
+        let target = logic::Condition::Of(
+            events::AssignCombatDamage::TARGET.into(),
+            Box::new(logic::Condition::Is(terms::ArgRef::DefendingPlayerOf(
+                events::AssignCombatDamage::SOURCE,
+            ))),
+        );
+        let once = logic::Condition::EachAssigned(
+            Box::new(card_text::creature_blocking(
+                events::AssignCombatDamage::SOURCE,
+            )),
+            LETHAL_DAMAGE.into(),
+        );
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::Restriction(events::assign_combat_damage::NOT_A_BLOCKER),
                 change: terms::Change::Allow {
                     holder: events::AssignCombatDamage::SOURCE.into(),
-                    when: card_text::has::<terms::Player>().of(events::AssignCombatDamage::TARGET),
+                    when: target & once,
                 },
             })
         );
@@ -220,15 +242,17 @@ mod tests {
         let may = MayPermission {
             holder: events::AssignCombatDamage::SOURCE,
             other: events::AssignCombatDamage::TARGET,
+            restriction: events::assign_combat_damage::NOT_A_BLOCKER,
         };
-        let past = may.past(events::assign_combat_damage::NOT_A_BLOCKER);
-        assert_eq!(past.holder, events::AssignCombatDamage::SOURCE);
-        assert_eq!(past.other, events::AssignCombatDamage::TARGET);
+        let to = may.to(card_text::attacked_by(THIS));
+        assert_eq!(to.holder, events::AssignCombatDamage::SOURCE);
+        assert_eq!(to.other, events::AssignCombatDamage::TARGET);
+        assert_eq!(to.restriction, events::assign_combat_damage::NOT_A_BLOCKER);
         assert_eq!(
-            past.if_target_is::<terms::Player>(),
-            THIS.may(&card_text::assign_combat_damage())
-                .past(events::assign_combat_damage::NOT_A_BLOCKER)
-                .if_target_is::<terms::Player>()
+            to.once(card_text::each(card_text::creature_blocking(THIS)).is_assigned(LETHAL_DAMAGE)),
+            THIS.may(&card_text::assign_combat_damage()).to(card_text::attacked_by(THIS)).once(
+                card_text::each(card_text::creature_blocking(THIS)).is_assigned(LETHAL_DAMAGE)
+            )
         );
     }
 }

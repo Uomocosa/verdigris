@@ -20,6 +20,9 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
+/// With no creatures blocking it, `once` checks every member of an empty set and holds: that is
+/// 702.19d's “as though all blocking creatures have been assigned lethal damage”.
+///
 /// Planeswalkers and battles are not modelled: 702.19b's "the player, planeswalker, or battle the
 /// creature is attacking" is only ever the defending player, so trample damage cannot be assigned
 /// to a planeswalker or a battle.
@@ -44,7 +47,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.19/trample");
 fn abilities() -> Vec<terms::Modification> {
     modifications![
         THIS.may(&assign_combat_damage())
-            .past(events::assign_combat_damage::NOT_A_BLOCKER)
-            .if_target_is::<terms::Player>(),
+            .to(attacked_by(THIS))
+            .once(each(creature_blocking(THIS)).is_assigned(LETHAL_DAMAGE))
     ]
 }

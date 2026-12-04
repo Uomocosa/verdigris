@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
 use frogmyr::Facts;
@@ -277,6 +279,7 @@ impl DatalogLegality {
         card: &rules::ArgRef,
         holder: &rules::ArgRef,
         candidate: &frogmyr::Atom,
+        proposal: Option<&HashMap<Entity, u32>>,
     ) -> bool {
     }
     pub(crate) fn waiver_rules<E: vocabulary::logic::event::Event>(

@@ -64,8 +64,7 @@ mod tests {
                 what: "Condition::Enchanted",
             })
         );
-        let assigned =
-            logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACKS.named().unwrap());
+        let assigned = logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACKS);
         assert_eq!(
             unsupported(&assigned),
             Err(EngineError::Untranslatable {

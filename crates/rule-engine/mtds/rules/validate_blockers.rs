@@ -28,7 +28,7 @@ pub fn validate_blockers(
     let declaration = events::DeclareBlockers {
         blockers: assignments.iter().map(|a| a.blocker).collect(),
     };
-    for why in answers.illegal_reasons(&declaration) {
+    for why in answers.illegal_reasons(&declaration, None) {
         if !whys.iter().any(|existing: &actions::DeclarationWhy| existing.why == why) {
             whys.push(actions::DeclarationWhy {
                 creature: None,

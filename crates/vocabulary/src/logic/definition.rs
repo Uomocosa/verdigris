@@ -82,6 +82,11 @@ impl<E: RoleSet> From<Definition<E>> for logic::Condition {
 }
 
 #[rustfmt::skip]
+impl<E: RoleSet> From<Definition<E>> for logic::DefinitionRef {
+    fn from(definition: Definition<E>) -> Self { definition.named().unwrap_or(Self::NEVER) }
+}
+
+#[rustfmt::skip]
 impl<E: logic::event::Event + RoleSet> From<Definition<E>> for Definition {
     fn from(definition: Definition<E>) -> Self { Self((*definition).clone(), PhantomData) }
 }

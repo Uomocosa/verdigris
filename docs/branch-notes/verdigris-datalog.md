@@ -1263,3 +1263,63 @@
   resource), `EachAssigned` will evaluate false during `answers.legal`.
 - `creature_blocking(who)`, `attacked_by(THIS)` and `each(..).is_assigned(..)` are new public names
   decided by the orchestrator; the keyword file will use them in the next job.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- 702.19b is stated by the trample keyword's `Allow.when`; the validator asks `answers.legal` with
+  the proposed split instead of reading ad-hoc choice fields. The keyword rewrite and validator
+  rewiring are one commit, because the keyword alone would be decoration over the old gate.
+- The 510.1c restriction id is stamped on `CantRestriction` by `.citing(..)` in
+  `card_text::assign_combat_damage()` and read from `MayPermission` by `.to(..)`: the keyword
+  spells only the CR condition, not the id. `RestrictionId::UNSET` avoids an `Option` fall-back.
+- `each(..).is_assigned(..)` takes `impl Into<logic::DefinitionRef>`, so the keyword passes the
+  glossary constant `LETHAL_DAMAGE` directly; a combined definition maps to `DefinitionRef::NEVER`.
+- The first push was rejected by the pre-push full suite because 510.1d blocker-direction choices
+  were run through the 510.1c restriction; the orchestrator authorised the fix in this same commit.
+- Job 7b's open question is resolved as option (a): thread an optional proposal through the two
+  procedural `Allow.when` paths; `answers.legal(event)` keeps working with no proposal.
+
+### Changed
+
+- `refactor(trample): keyword states 702.19b; validator asks the rules` (this commit): trample now
+  emits `Allow { holder: SOURCE, when: attacked-by-target & each-blocker-is-assigned-lethal }`;
+  `MayPermission::to(..)`/`MayTo::once(..)` replace `.past(..)`/`.if_target_is(..)`; 702.19d is the
+  empty-set case of `once`. `Rules::legal_with_proposal`, the `waived`/`illegal_reasons`/
+  `untranslated_waiver` proposal parameters, and validator rewiring replace `trample_defender`
+  and `lethal_by_target`. Only attackers' assignments go through `legal_with_proposal`;
+  `cards::Attacking` gates it so 510.1d choices stay governed by `RequiredCombatDamage.legal`.
+  Gates: `just fmt`, `just clippy`, `just lint`, `just t trample`, `just t combat_damage`,
+  `just t r510_1c`, `just t untranslated_waiver` and
+  `just t a_blocker_blocking_two_creatures_triggers_only_once` — all green; full suite via push.
+
+### Touched outside the home area
+
+- `crates/rule-engine/src/actions/__basic__/structs.rs`, `src/actions/combat_damage_choice.rs`,
+  `src/cards/__traits__/blocked_damage_ext.rs`, `src/rules/rules.rs`,
+  `src/legality/datalog_legality.rs`, `mtds/combat_damage_choice/assigned_damage.rs`,
+  `mtds/rules/{waived,illegal_reasons,validate_attackers,validate_blockers,eval_defines}.rs`,
+  `mtds/datalog_legality/{untranslated_waiver,pair_facts_for,pick_candidate_facts}.rs`,
+  `mtds/choice/accepts.rs` and `__rules__/r510_1_r510_1a_r510_1b_r510_1c_r510_1d_r510_2_combat_damage.rs`
+  are owned by `verdigris-rule-engine`: edited under this job's explicit leash, with this note.
+  No file under `crates/ui/` needed changes; no `lele.toml`, `clippy.toml`, justfile or hook changed.
+- `crates/vocabulary/**` is shared: `CantRestriction` gained a citation field and `.citing(..)`,
+  `MayTo` replaces `MayPastRestriction`, `Each::is_assigned` takes `impl Into<DefinitionRef>` via a
+  `From<Definition<E>>` impl, and the keyword body was rewritten. No existing definition,
+  condition variant or event changed.
+
+### Heads-up for other branches
+
+- Public/crate API changes: `vocabulary::logic::MayTo` replaces `MayPastRestriction`;
+  `This::may(..).to(condition).once(condition)` is the new permission chain; the cited restriction
+  id comes from the verb. `each(..).is_assigned(LETHAL_DAMAGE)` now accepts the definition itself.
+  `rules::Rules::legal_with_proposal(event, &HashMap<Entity,u32>)` is new; `Rules::waived`,
+  `Rules::illegal_reasons`, `CombatDamageChoice::assigned_damage(answers, assignments)` and
+  `DatalogLegality::untranslated_waiver(.., proposal)` gained parameters — callers must pass
+  `None` (or the proposal) explicitly. `answers.eval` and `answers.legal` are unchanged.
+- `actions::RequiredCombatDamage` lost `trample_defender` and `lethal_by_target`. Any branch
+  constructing it must drop those fields; lethal amounts are computed locally from
+  `answers.defines(LETHAL_DAMAGE, ..)` where a default assignment is needed.
+- The 702.19b same-step clause and planeswalker/battle trample remain unmodelled (see the keyword
+  file's `# Notes` and the ignored test in the 510.1 rule file).

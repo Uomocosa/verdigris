@@ -12,6 +12,7 @@ pub const fn assign_combat_damage() -> logic::CantRestriction {
         events::AssignCombatDamage::SOURCE,
         events::AssignCombatDamage::TARGET,
     )
+    .citing(events::assign_combat_damage::NOT_A_BLOCKER)
 }
 
 #[must_use]

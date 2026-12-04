@@ -35,6 +35,7 @@ pub fn pair_facts_for<E: Event>(
                 card_ref,
                 holder_ref,
                 &candidate,
+                None,
             )
         {
             let _ = facts.add(
@@ -60,6 +61,7 @@ pub fn pair_facts_for<E: Event>(
                 card_ref,
                 holder_ref,
                 &candidate,
+                None,
             )
         {
             let _ = facts.add(

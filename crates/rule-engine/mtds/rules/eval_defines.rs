@@ -16,7 +16,7 @@ pub fn eval_defines<E: Event>(
     let its_events = default.events();
     let is_one_of_its_events =
         its_events.is_empty() || its_events.iter().any(|(id, _)| *id == E::ID);
-    is_one_of_its_events && answers.waived(event, rules::Target::Definition(named.id), false)
+    is_one_of_its_events && answers.waived(event, rules::Target::Definition(named.id), false, None)
 }
 
 #[cfg(test)]

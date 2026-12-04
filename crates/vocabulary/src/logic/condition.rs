@@ -165,8 +165,7 @@ mod tests {
         );
         let combined = tapped.clone() & Condition::True;
         assert_eq!(combined, Condition::All(vec![tapped, Condition::True]));
-        let assigned =
-            logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACKS.named().unwrap());
+        let assigned = logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACKS);
         assert_eq!(
             assigned,
             Condition::EachAssigned(

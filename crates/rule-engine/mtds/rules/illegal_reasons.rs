@@ -1,13 +1,22 @@
+use std::collections::HashMap;
+
+use bevy::prelude::Entity;
+
 use crate::legality;
 use crate::rules;
 use vocabulary::logic::event::Event;
 
-pub fn illegal_reasons<E: Event>(answers: &rules::Rules, event: &E) -> Vec<rules::Why> {
+pub fn illegal_reasons<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+    proposal: Option<&HashMap<Entity, u32>>,
+) -> Vec<rules::Why> {
     let waived = |restriction: &rules::Restriction| {
         answers.waived(
             event,
             rules::Target::Restriction(restriction.id),
             restriction.unwaivable,
+            proposal,
         )
     };
     let added: Vec<rules::Restriction> = answers
@@ -22,7 +31,9 @@ pub fn illegal_reasons<E: Event>(answers: &rules::Rules, event: &E) -> Vec<rules
         .into_iter()
         .chain(added)
         .filter(|restriction| !waived(restriction))
-        .filter(|restriction| !answers.eval(&restriction.condition.bind(event), event, None))
+        .filter(|restriction| {
+            !answers.eval_with_proposal(&restriction.condition.bind(event), event, None, proposal)
+        })
         .map(|restriction| rules::Why::Restriction(restriction.id))
         .collect();
     if !answers.performs(event) {
@@ -59,7 +70,8 @@ mod tests {
                         &TestRule {
                             attacker: *bears,
                             player: p1.id
-                        }
+                        },
+                        None,
                     ),
                     Vec::new()
                 );
@@ -82,7 +94,8 @@ mod tests {
                         &TestRule {
                             attacker: *bears,
                             player: p2.id
-                        }
+                        },
+                        None,
                     ),
                     vec![rules::Why::Restriction(UNTAPPED)]
                 );
@@ -105,7 +118,8 @@ mod tests {
                         &TestRule {
                             attacker: *waiver,
                             player: p1.id
-                        }
+                        },
+                        None,
                     ),
                     Vec::new()
                 );
@@ -129,7 +143,8 @@ mod tests {
                         &RestrictedRule {
                             attacker: *restriction,
                             player: p1.id
-                        }
+                        },
+                        None,
                     ),
                     vec![rules::Why::Restriction(
                         TEST_RULE_RESTRICTION.restriction::<RestrictedRule>().unwrap(),
@@ -165,7 +180,8 @@ mod tests {
                         &TestRule {
                             attacker: *drake,
                             player: p2.id
-                        }
+                        },
+                        None,
                     ),
                     Vec::new()
                 );
@@ -199,7 +215,8 @@ mod tests {
                         &TestRule {
                             attacker: *bears,
                             player: p2.id
-                        }
+                        },
+                        None,
                     ),
                     vec![rules::Why::Restriction(UNTAPPED)]
                 );
@@ -222,7 +239,8 @@ mod tests {
                         &AbsoluteRule {
                             attacker: *waiver,
                             player: p1.id
-                        }
+                        },
+                        None,
                     ),
                     vec![rules::Why::Restriction(UNTAPPED)]
                 );
@@ -246,7 +264,8 @@ mod tests {
                         &TestRule {
                             attacker: *bears,
                             player: p1.id
-                        }
+                        },
+                        None,
                     ),
                     vec![rules::Why::Restriction(
                         TEST_PLAYER_RESTRICTION.restriction::<TestRule>().unwrap(),
@@ -271,7 +290,8 @@ mod tests {
                         &events::GainLife {
                             player: p1.id,
                             amount: 3
-                        }
+                        },
+                        None,
                     ),
                     vec![rules::Why::Restriction(
                         TEST_CANT_DISCARD.restriction::<events::GainLife>().unwrap(),
@@ -283,7 +303,8 @@ mod tests {
                         &events::GainLife {
                             player: p2.id,
                             amount: 3
-                        }
+                        },
+                        None,
                     ),
                     Vec::new()
                 );
@@ -307,7 +328,8 @@ mod tests {
                             player: p1.id,
                             amount: 5,
                             cause: rules::EventId("608.2/resolve"),
-                        }
+                        },
+                        None,
                     ),
                     vec![rules::Why::Restriction(
                         TEST_CANT_DISCARD.restriction::<events::Mill>().unwrap(),
@@ -320,7 +342,8 @@ mod tests {
                             player: p2.id,
                             amount: 5,
                             cause: rules::EventId("608.2/resolve"),
-                        }
+                        },
+                        None,
                     ),
                     Vec::new()
                 );
@@ -342,7 +365,8 @@ mod tests {
                 assert_eq!(
                     illegal_reasons::<events::Create>(
                         &answers,
-                        &events::Create { token: own_token }
+                        &events::Create { token: own_token },
+                        None,
                     ),
                     vec![rules::Why::Restriction(
                         TEST_CANT_DISCARD.restriction::<events::Create>().unwrap(),
@@ -351,7 +375,8 @@ mod tests {
                 assert_eq!(
                     illegal_reasons::<events::Create>(
                         &answers,
-                        &events::Create { token: other_token }
+                        &events::Create { token: other_token },
+                        None,
                     ),
                     Vec::new()
                 );
@@ -374,7 +399,8 @@ mod tests {
                         &events::GainLife {
                             player: p1.id,
                             amount: 3
-                        }
+                        },
+                        None,
                     ),
                     vec![rules::Why::Restriction(
                         TEST_CANT_DISCARD.restriction::<events::GainLife>().unwrap(),
@@ -386,7 +412,8 @@ mod tests {
                         &events::LoseLife {
                             player: p1.id,
                             amount: 3
-                        }
+                        },
+                        None,
                     ),
                     Vec::new()
                 );
@@ -413,7 +440,8 @@ mod tests {
                         &events::Destroy {
                             permanent: *protected,
                             cause: crate::RESOLUTION_CAUSE,
-                        }
+                        },
+                        None,
                     ),
                     vec![rules::Why::Restriction(
                         TEST_SAFE_HAVEN.restriction::<events::Destroy>().unwrap(),
@@ -425,7 +453,8 @@ mod tests {
                         &events::Destroy {
                             permanent: *exposed,
                             cause: crate::RESOLUTION_CAUSE,
-                        }
+                        },
+                        None,
                     ),
                     Vec::new()
                 );
@@ -453,6 +482,7 @@ mod tests {
                             spell: *protected,
                             cause: crate::RESOLUTION_CAUSE,
                         },
+                        None,
                     ),
                     vec![rules::Why::Restriction(
                         TEST_SAFE_HAVEN.restriction::<events::Counter>().unwrap(),
@@ -464,7 +494,8 @@ mod tests {
                         &events::Counter {
                             spell: *exposed,
                             cause: crate::RESOLUTION_CAUSE,
-                        }
+                        },
+                        None,
                     ),
                     Vec::new()
                 );
@@ -489,7 +520,8 @@ mod tests {
                         &answers,
                         &events::EnterTheBattlefield {
                             permanent: *protected,
-                        }
+                        },
+                        None,
                     ),
                     vec![rules::Why::Restriction(
                         TEST_NO_TOKENS.restriction::<events::EnterTheBattlefield>().unwrap(),
@@ -512,7 +544,8 @@ mod tests {
                         &answers,
                         &events::EnterTheBattlefield {
                             permanent: *protected,
-                        }
+                        },
+                        None,
                     ),
                     Vec::new()
                 );
@@ -541,7 +574,8 @@ mod tests {
                             recipient: *protected,
                             amount: 3,
                             cause: RESOLUTION_CAUSE,
-                        }
+                        },
+                        None,
                     ),
                     vec![rules::Why::Restriction(
                         TEST_SAFE_HAVEN.restriction::<events::DealDamage>().unwrap(),
@@ -555,7 +589,8 @@ mod tests {
                             recipient: *exposed,
                             amount: 3,
                             cause: RESOLUTION_CAUSE,
-                        }
+                        },
+                        None,
                     ),
                     Vec::new()
                 );
@@ -567,7 +602,8 @@ mod tests {
                             recipient: *exposed,
                             amount: 3,
                             cause: RESOLUTION_CAUSE,
-                        }
+                        },
+                        None,
                     ),
                     Vec::new()
                 );
@@ -592,10 +628,10 @@ mod tests {
                 };
                 let one = events::DealDamage { amount: 1, ..zero };
                 assert_eq!(
-                    illegal_reasons(&answers, &zero),
+                    illegal_reasons(&answers, &zero, None),
                     vec![rules::Why::Restriction(events::deal_damage::ZERO_DAMAGE)]
                 );
-                assert_eq!(illegal_reasons(&answers, &one), Vec::new());
+                assert_eq!(illegal_reasons(&answers, &one, None), Vec::new());
             })
             .unwrap();
         Ok(())

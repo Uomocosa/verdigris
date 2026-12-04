@@ -93,7 +93,7 @@ pub fn validate_attackers(
     let declaration = events::DeclareAttackers {
         attackers: attackers.to_vec(),
     };
-    for why in answers.illegal_reasons(&declaration) {
+    for why in answers.illegal_reasons(&declaration, None) {
         if !whys.iter().any(|existing: &actions::DeclarationWhy| existing.why == why) {
             whys.push(actions::DeclarationWhy {
                 creature: None,

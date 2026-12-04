@@ -152,6 +152,7 @@ fn announce_combat_damage(
 fn deal_assigned_combat_damage(
     mut answers: MessageReader<actions::Answered>,
     mut dealt: MessageWriter<Attempt<events::DealDamage>>,
+    rules: rules::Rules,
 ) {
     for answered in answers.read() {
         let actions::Choice::CombatDamage(choice) = &answered.choice else {
@@ -160,7 +161,7 @@ fn deal_assigned_combat_damage(
         let actions::Action::AssignCombatDamage(assignments) = &answered.answer else {
             continue;
         };
-        if let Some(writes) = choice.assigned_damage(assignments) {
+        if let Some(writes) = choice.assigned_damage(&rules, assignments) {
             for write in writes {
                 dealt.write(announce_damage(write));
             }

@@ -1,3 +1,7 @@
+use std::collections::HashMap;
+
+use bevy::prelude::Entity;
+
 use crate::rules;
 use frogmyr::Atom;
 use vocabulary::logic::event::Event;
@@ -11,6 +15,7 @@ pub fn untranslated_waiver<E: Event>(
     card: &rules::ArgRef,
     holder: &rules::ArgRef,
     candidate: &Atom,
+    proposal: Option<&HashMap<Entity, u32>>,
 ) -> bool {
     legality::DatalogLegality::holder_changes(answers, event, rules::Target::Restriction(id))
         .iter()
@@ -29,7 +34,7 @@ pub fn untranslated_waiver<E: Event>(
                     &mut scratch_next,
                 )
                 .is_err()
-                    && answers.eval(&bound, event, None)
+                    && answers.eval_with_proposal(&bound, event, None, proposal)
             }
             _ => false,
         })
@@ -37,6 +42,8 @@ pub fn untranslated_waiver<E: Event>(
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
     use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::events;
@@ -47,6 +54,7 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::turns;
 
     use super::untranslated_waiver;
     use crate::testing;
@@ -58,6 +66,12 @@ mod tests {
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
         let [companion] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GARRUKS_COMPANION).unwrap();
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([companion]),
+        ])
+        .unwrap();
         game.read_rules(|answers, _legal| {
             let play = events::Play {
                 card: *forest,
@@ -70,12 +84,23 @@ mod tests {
                 &rules::ArgRef::Arg(events::Play::CARD),
                 &rules::ArgRef::Arg(events::Play::PLAYER),
                 &testing::play_candidate(),
+                None,
             ));
             let strike = events::AssignCombatDamage {
                 target: *p2,
                 source: *companion,
                 amount: 3,
             };
+            let no_blockers = HashMap::new();
+            assert!(!untranslated_waiver(
+                answers,
+                &strike,
+                events::assign_combat_damage::NOT_A_BLOCKER,
+                &rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE),
+                &rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE),
+                &testing::play_candidate(),
+                None,
+            ));
             assert!(untranslated_waiver(
                 answers,
                 &strike,
@@ -83,6 +108,7 @@ mod tests {
                 &rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE),
                 &rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE),
                 &testing::play_candidate(),
+                Some(&no_blockers),
             ));
         })
         .unwrap();

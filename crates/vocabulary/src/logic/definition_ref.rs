@@ -11,6 +11,14 @@ pub struct DefinitionRef {
     pub default: fn() -> logic::Definition,
 }
 
+impl DefinitionRef {
+    /// A combined definition has no name of its own, so it cannot be asked for by reference.
+    pub const NEVER: Self = Self {
+        id: terms::DefinitionId("logic/never"),
+        default: || logic::Definition::from(!logic::Condition::True),
+    };
+}
+
 #[rustfmt::skip]
 impl PartialEq for DefinitionRef {
     fn eq(&self, other: &Self) -> bool { self.id == other.id }

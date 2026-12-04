@@ -91,7 +91,7 @@ pub use lasting::Lasting;
 pub use limit::Limit;
 pub use mana_type::ManaType;
 pub use permission::{
-    AssignedDamageAmount, CountsAsDefinition, IgnoresRestriction, MayPastRestriction, MayPermission,
+    AssignedDamageAmount, CountsAsDefinition, IgnoresRestriction, MayPermission, MayTo,
 };
 pub use phase::Phase;
 pub use players::Players;
