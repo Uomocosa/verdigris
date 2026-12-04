@@ -1,10 +1,12 @@
+use derive_more::Deref;
+
 use crate::events;
 use crate::logic;
 use crate::terms;
 
 /// A damage event whose source is the subject of a rule hook.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub struct DamageHook;
+#[derive(Debug, Clone, Deref, PartialEq, Eq, Hash)]
+pub struct DamageHook(pub(crate) logic::Condition);
 
 /// An event result that another event replaces.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -25,14 +27,22 @@ pub struct EventVerb {
 }
 
 impl DamageHook {
+    /// Narrow the hooked damage to the definition asked of its source.
+    #[must_use]
+    pub fn provided(self, definition: impl Into<logic::Definition>) -> Self {
+        let definition: logic::Definition = definition.into();
+        Self(logic::Condition::from(definition).of(events::DealDamage::SOURCE))
+    }
+
     /// Add an event that happens alongside the hooked damage event.
     #[must_use]
     pub fn also(self, then: logic::Effect) -> terms::Modification {
+        let Self(when) = self;
         terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::event::<events::DealDamage>(),
             change: terms::Change::Hook {
                 holder: events::DealDamage::SOURCE.into(),
-                when: logic::Condition::True,
+                when,
                 then: terms::Then::Effects(vec![then]),
             },
         })
@@ -89,6 +99,7 @@ impl From<logic::CantRestriction> for EventVerb {
 #[cfg(test)]
 mod tests {
     use crate::DAMAGE_MARKED;
+    use crate::DEALS_COMBAT_DAMAGE;
     use crate::LOSES_LIFE;
     use crate::MINUS_ONE_MINUS_ONE;
     use crate::POISON;
@@ -182,6 +193,29 @@ mod tests {
                     when: logic::Condition::CausedBy(events::Attack::ID),
                 },
             })
+        );
+    }
+
+    #[test]
+    fn narrowed_hook_asks_the_definition_of_the_damage_source() {
+        let narrowed = THIS
+            .whenever(
+                card_text::deals_damage()
+                    .provided(DEALS_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())),
+            )
+            .also(card_text::gain_life(1));
+        let terms::Modification::Rule(change) = narrowed else {
+            panic!("a damage hook is a rule change");
+        };
+        let terms::Change::Hook { when, .. } = change.change else {
+            panic!("a damage hook is a Hook change");
+        };
+        assert_eq!(
+            when,
+            logic::Condition::from(
+                DEALS_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())
+            )
+            .of(events::DealDamage::SOURCE)
         );
     }
 }

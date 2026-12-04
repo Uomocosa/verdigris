@@ -120,3 +120,48 @@
 - `annihilator` uses the `DEFENDING_PLAYER` resolution fixed in the previous commit, so no new
   engine rule was needed; the pick already uses `Count::exactly(count)` (CR 701.21a).
 - `ELDAZI` is a new subtype constant in `crates/vocabulary/src/constants.rs` / `lib.rs`.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Toxic N (702.164a–c) is a static Hook, not a replacement: 702.164c says “in addition to the damage’s
+  other results”, so the player still loses life and gets N poison counters from the same damage.
+- The narrowing is general: `deals_damage().provided(DEALS_COMBAT_DAMAGE & player().of(recipient()))`.
+  `DamageHook::provided` asks the definition of `DealDamage::SOURCE`, which gives the hook condition a
+  viewpoint without changing any rule-engine file (`mtds/rules/hooks.rs` evaluates with `None`).
+- The keyword file is `r702_164a_toxic.rs`: clippy's `too_long_first_doc_paragraph` rejects the
+  42-word 702.164c as the first doc paragraph; 702.164a (the static ability) is the owning rule and
+  702.164c stays verbatim under `# Restates`. VRDG003 also excludes the CR's 702.164b example line,
+  so that line is quoted in the report, not in the keyword doc.
+
+### Changed
+
+- `feat: add toxic keyword and a general narrowable damage hook` (this commit): `toxic(n)`,
+  `DamageHook::provided`, a real Scryfall-verified Bilious Skulldweller fixture, `INSECT`/`PHYREXIAN`
+  subtype constants, vocabulary wiring, and a red-first extension of the existing
+  `damage_is_announced_so_a_damage_trigger_fires` test. RED: poison counters `None` vs `Some(1)`;
+  GREEN after the keyword body. Gate: `just fmt`, `just clippy`, `just lint`, `just test`
+  (1578 passed, 23 skipped).
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/logic/replacement.rs` and `card_text/replacements.rs`: `DamageHook` is now a
+  single-field newtype carrying the hook's condition; every branch's lifelink hook still has
+  `Condition::True` and is unchanged in behaviour.
+- `crates/vocabulary/src/constants.rs` / `lib.rs`: new `INSECT` and `PHYREXIAN` subtype constants for
+  the fixture's printed type line; every branch reads these types.
+- `crates/rule-engine/__rules__/r120_3_damage_results.rs`: test only; uses a local
+  `Card::from_reference` const instead of a wrapper fixture outside the leash. No rule-engine hook
+  evaluation file was changed.
+
+### Heads-up for other branches
+
+- `logic::DamageHook` is no longer a unit struct and no longer `Copy`; callers that construct it
+  directly must use `DamageHook(Condition::True)` (normal cards call `card_text::deals_damage()`).
+  `DamageHook::provided(definition)` is the general way to narrow a hook to a defined term.
+- `toxic(n)` bridges `KeywordAmount`'s `i32` to `terms::Amount::Fixed(u32)` with
+  `u32::try_from(..).unwrap_or_default()`, like afflict and annihilator; no new amount type.
+- Multiple toxic instances are not deduplicated: each keyword in `CardDefinition::keywords()`
+  contributes its own `abilities()` (`mtds/rules/mods.rs:8-13`), so two instances add their N values
+  to the same damage event, which is 702.164b's total toxic value.
