@@ -534,3 +534,44 @@
   needs a typed trigger (e.g. `subject.provided(DEFINITION)`), no type annotations in card text.
 - `NoRoles::Handle` changed from `()` to `NoRoles`; out-of-tree code binding the handle to `()`
   must use `NoRoles`.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- 5a was dropped by the orchestrator: flanking (702.25a) triggers once per blocker on that
+  blocker's own `DeclareBlocker` event, not on `BecomeBlocked`; the closure's role is the blocker.
+- Mtenda Herder is the fixture, verified on Scryfall (`{W}`, Human Scout 1/1, reminder text
+  "Whenever a creature without flanking blocks this creature, the blocking creature gets -1/-1
+  until end of turn.").
+
+### Changed
+
+- (this commit): `feat: add flanking keyword with blocker role`. New
+  `keywords/r702_25a_flanking.rs` with the CR 702.25a/b quotes and one `whenever` ability on
+  `BLOCKS_A_CREATURE`; the subject is a creature without flanking that is blocking THIS, and the
+  effect uses the event's BLOCKER role to give it -1/-1.
+- Red first: extended the existing `a_blocker_triggers_then_grows_once_the_trigger_resolves` with
+  a Mtenda Herder / Grizzly Bears scenario (2/2 -> 1/1) and a second scenario where the blocker
+  also has flanking (no trigger). The first run failed on `trigger_sources().len() == 1` (0 found).
+- Updated the stale note in `r509_3b_r509_3f_blocks_a_creature.rs` and ticked 702.25 in
+  `docs/KEYWORDS.md` (25 / 187).
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test`.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/testing/cards/mod.rs` and `crates/vocabulary/src/testing/mod.rs` (two
+  extra files): register and re-export the new reference card so the rule-engine test can name
+  `vocabulary::testing::MTENDA_HERDER`. Vocabulary is shared by every branch.
+- `crates/rule-engine/__rules__/r509_3b_r509_3f_blocks_a_creature.rs`: doc-only note update.
+- `docs/KEYWORDS.md`: documentation checklist.
+
+### Heads-up for other branches
+
+- New public API `keywords::flanking()`. It is deliberately not added to the `card_text::keywords`
+  re-export list (outside the leash), so card fixtures call `keywords::flanking()` qualified.
+- The vocabulary `REFERENCE_CARDS` registry does not list Mtenda Herder (leash limit); add it in a
+  follow-up if parser-fixture coverage is wanted. The card itself builds and is used by the test.
+- Flanking's condition uses `points_to::<Blocking>(THIS)` in the trigger subject rather than
+  `is(THIS).of(BLOCKED_CREATURE)`: `THIS` resolves against the `AbilityContext` used to evaluate a
+  trigger's subject, not against the triggering event, so the direct `is` form is always false.
