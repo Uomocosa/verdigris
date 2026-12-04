@@ -6,7 +6,7 @@ pub const MTENDA_HERDER: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             cards::creature("Mtenda Herder", cost![W], pt!(1, 1))
                 .subtype(HUMAN)
-                .subtype(terms::SubtypeId("205.3m/scout"));
+                .subtype(SCOUT);
             keywords::flanking(),
         }
     },

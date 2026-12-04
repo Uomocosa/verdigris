@@ -575,3 +575,48 @@
 - Flanking's condition uses `points_to::<Blocking>(THIS)` in the trigger subject rather than
   `is(THIS).of(BLOCKED_CREATURE)`: `THIS` resolves against the `AbilityContext` used to evaluate a
   trigger's subject, not against the triggering event, so the direct `is` form is always false.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- FL2 (orchestrator brief): flanking must trigger on THIS block event's attacker, so a blocker
+  that blocks Mtenda Herder and another attacker via High Ground triggers flanking only for the
+  block of the Herder. The brief permits rule-engine files only if the condition needs engine
+  support (max 2).
+
+### Changed
+
+- (this commit): `fix: flanking triggers on the block of this creature (702.25a)`. The keyword now
+  writes `(creature() & !with(flanking())).provided(BLOCKS_A_CREATURE & is(THIS).of(BLOCKED_CREATURE))`
+  with the blocker-role closure; RED first: the High Ground scenario found 0 triggers instead of 1.
+- `Rule-engine support (1 file)`: `mtds/trigger_queue/push_provided.rs` evaluates a trigger's
+  definition against a new `vocabulary::logic::EventWithSource` view, so `THIS` in a definition
+  condition resolves to the ability's source while event roles still resolve from the event. The
+  subject check and the stored `TriggerEventArgs` still use the original event/context.
+- Registry hygiene: Mtenda Herder added to `REFERENCE_CARDS`; `SCOUT` subtype constant added and
+  exported (Mtenda Herder's type line now uses it); `flanking()` re-exported in
+  `card_text::keywords`. Gate: `just fmt`, `just clippy`, `just lint`, `just test`
+  (1583 passed, 23 skipped). Report:
+  `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-FL2.md`.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/keywords/r702_25a_flanking.rs`, `constants.rs`, `lib.rs`, `logic/mod.rs`,
+  new `logic/event_with_source.rs`, `card_text/keywords.rs`, `testing/cards/all_cards.rs`,
+  `testing/cards/mtenda_herder.rs`: shared crate, additive only; all changes listed above.
+- `crates/rule-engine/__rules__/r509_1i_r509_2a_r509_3a_r509_3c_blocker_triggers.rs`: new
+  behaviour-named test (event-based flanking trigger with a dual blocker). The original flanking
+  test was left unchanged because clippy's `too_many_lines` (deny) rejects an extended version.
+
+### Heads-up for other branches
+
+- New public API `vocabulary::logic::EventWithSource<E>`: a check-time event view that adds the
+  ability's source as `AbilityContext::SPELL_OR_ABILITY`. Its `args()` is the wrapped event's args
+  (the source is not enumerated); do not store it as a trigger snapshot — `push_provided` still
+  snapshots the original event.
+- Trigger definitions can now use `THIS` in a condition (e.g. `is(THIS).of(BLOCKED_CREATURE)`);
+  previously such a condition always evaluated false. Existing definitions are unchanged.
+- `flanking()` is now also available bare from the prelude via the `card_text::keywords`
+  re-export; `keywords::flanking()` still works.
+

@@ -1,4 +1,5 @@
 use bevy::prelude::Entity;
+use vocabulary::logic::EventWithSource;
 use vocabulary::logic::event::Event;
 
 use crate::abilities;
@@ -24,6 +25,10 @@ pub fn push_provided<E: Event>(
             else {
                 continue;
             };
+            let checked = EventWithSource {
+                event: event.clone(),
+                source,
+            };
             let held_by = definition
                 .events()
                 .into_iter()
@@ -35,7 +40,7 @@ pub fn push_provided<E: Event>(
                 })
                 .find(|candidate| {
                     answers.eval(subject, &context, Some(*candidate))
-                        && answers.eval(definition, event, Some(*candidate))
+                        && answers.eval(definition, &checked, Some(*candidate))
                 });
             if held_by.is_some() {
                 queue.push_checked_with_event_args(
