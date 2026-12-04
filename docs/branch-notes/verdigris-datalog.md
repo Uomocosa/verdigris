@@ -1152,3 +1152,12 @@
 - `Effect::until_end_of_combat` was removed; use `Lasting::until_end_of_combat`. There is no
   `From`/`Into<Effect>` for `Lasting` (only `From<Effect>` for `Lasting`), so forgetting a duration
   is a type error. `Lasting` is re-exported at `logic::Lasting`.
+
+## 2026-12-04 — CreateTokens is a one-shot effect
+
+- `crates/rule-engine/src/effects/__basic__/card_text.rs` `creates`: duration `UntilEndOfTurn` → `Instant`
+  (CR 610.1), completing the one-shot duration change. No behaviour change.
+
+### Touched outside the home area
+
+- `crates/rule-engine/src/effects/__basic__/card_text.rs` (one literal).
