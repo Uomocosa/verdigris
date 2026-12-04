@@ -163,3 +163,21 @@
 - `BUFFED_TEXT` is now `0x1f6fd1` and `WEAKENED_TEXT` `0xc0392b`; `PT_TEXT_RATIO` is 0.08, `PT_RADIUS_RATIO` 0.03, `PT_BOTTOM_INSET_RATIO` 0.02. `PT_OVERHANG_RATIO` and the unused `PARCHMENT_FLAT` constant were removed.
 - The P/T box is a sibling of the frame inside `HandCard`'s tile (painted after it), so the frame rim stays continuous underneath. Cost plates are appended after the card in the fan stack so they remain visible over overlapping neighbours; lands get none because `mana_cost()` is empty.
 
+## 2026-12-04
+
+### Agreed with the user
+- Job H of the Arena-faithful brief: battlefield permanents are drawn from `CardSnapshot` data on a black rounded tile (cream name bar with the name only, big art, bottom-right P/T box, counter badge), using the current layout tile size and the existing cyan attack glow, tap spring and land-group `xN` badge. Inspect shows a 300px data-drawn `HandCard` with the orange rim; a 120px `StackCard` view and preview were added even though no stack zone is on screen yet. Numbers use bold Inter (Cinzel's variable bold face is not selected by gpui); hand-fan cost icons grow to 0.11W. `CardView`/`CardFace` and their bodies are removed except the pile/card-back image path.
+
+### Changed
+- `2f1b7570` New `cards::BattlefieldCard`, `cards::InspectCard` and `cards::StackCard` (flat files, bodies in `mtds/`), generalized `CardFrame`/`NameBar`/`PtBox` metrics, moved the glow helper to `CardFrame::actionable_shadows`, and removed `CardView`/`CardFace`, their `mtds/`, the two obsolete preview fixtures and the now-unused view constants. Fast gate green; `just test` 1616 passed / 26 skipped. Three Telegram-disabled preview runs (narrow `battlefield_card`, narrow `inspect_card|stack_card`, then full `just previews` 22/22) all passed; every acceptance PNG and the tap MP4 frames were read. Full report: `.local-run/orchestrator/2026-12-04-ui-arena-look/report-H.md` (gitignored).
+
+### Touched outside the home area
+- None; every source edit is under `crates/ui/`. This branch note and the gitignored report are the only other files written.
+
+### Heads-up for other branches
+- New UI-only types `cards::BattlefieldCard { card, width, height, on_click }`, `cards::InspectCard { card, width }` and `cards::StackCard { card, width }`; bodies live in `crates/ui/mtds/{battlefield_card,inspect_card,stack_card}/render_once_render.rs`. `StackCard` and `STACK_CARD_WIDTH` are re-exported from `lib.rs` only because there is no on-screen stack zone yet and clippy denies unconstructed private types.
+- `CardFrame`, `NameBar` and `PtBox` now take explicit `height`/`corner_radius`/`padding`/`rim_width`, `height`/`text_size` and `corner_radius`/`border_width`/`bottom_inset`/`right_inset` instead of deriving everything from one card width; hand-card call sites pass the same values as before, battlefield passes `T/110`-scaled ones.
+- `views::CardView`, `views::CardFace`, the crate-root `pub use views::CardFace`, `mtds/card_view/*` and fixtures `card_view_for_preview`/`animated_card_view_for_preview` are gone. `BoardView::inspect_panel` is now an inline two-statement method in `src/board_view.rs` (the linter rejects a one-line delegate). Card backs/pile underlayers still use `CountStack::back_layer` (`crates/ui/src/views/count_stack.rs:42`) with `assets/cards/card_back.jpg`.
+- `views` no longer re-exports `PILE_CARD_HEIGHT`, `FIELD_TITLE_HEIGHT`, `LAND_TINT`, `CREATURE_TINT` or `INSPECT_CARD_HEIGHT` (their only users were `CardView`); the height constants now live in `cards::INSPECT_CARD_WIDTH = 300` and `cards::STACK_CARD_WIDTH = 120`.
+- The tap MP4 preview moved from `card_view_tap__untapped_to_tapped` to `battlefield_card_tap__untapped_to_tapped` (scene `battlefield_card_tap`); the spring key, 70% brightness and 45% art darkening are unchanged.
+
