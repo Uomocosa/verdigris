@@ -5,7 +5,7 @@ mod board_view;
 mod constants;
 mod engine_host;
 mod layout;
-#[path = "../__methods__/mod.rs"]
+#[path = "../mtds/mod.rs"]
 mod methods;
 mod snapshot;
 #[cfg(test)]

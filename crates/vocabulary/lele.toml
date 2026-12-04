@@ -20,7 +20,7 @@ reason = "One term per file, companions inline."
 
 [[flat_dir]]
 path = "src/events"
-reason = "Holds only game event types, one file per event; event bodies stay in the crate-root __methods__/."
+reason = "Holds only game event types, one file per event; event bodies stay in the crate-root mtds/."
 
 [[flat_dir]]
 path = "src/definitions"
@@ -76,11 +76,11 @@ workspace = true
 [rules.lint.clippy_config_clippy]
 workspace = true
 
-# LELECORE014 · Every `#[atomic_delegates]` shell has a body at `__methods__/<type>/<method>.rs` with…
+# LELECORE014 · Every `#[atomic_delegates]` shell has a body at `mtds/<type>/<method>.rs` with `pub fn <method>`…
 [rules.lint.methods_layout]
 workspace = true
 
-# LELECORE015 · No comments in `src/` or `__methods__/`, except `///` doc comments in `constants.rs` and under a…
+# LELECORE015 · No comments in `src/` or `mtds/`, except `///` doc comments in `constants.rs` and under a `docs`…
 [rules.lint.no_comments]
 workspace = true
 [[rules.lint.no_comments.exempt]]
@@ -94,7 +94,7 @@ reason = "Every definition file starts with a doc comment quoting the Comprehens
 path = "src/card_text/filters.rs"
 reason = "F2 user decision: each vocabulary fn keeps the CR citation its constants.rs const had (109.2, 115.5/115.2, 105.1/202.2); the citations moved with the vocabulary from constants.rs, where doc comments are allowed, to the builders file."
 
-# LELECORE017 · A `__methods__/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
+# LELECORE017 · A `mtds/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
 [rules.lint.methods_are_delegates]
 workspace = true
 
