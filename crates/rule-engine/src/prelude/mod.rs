@@ -35,4 +35,4 @@ pub use crate::{
 };
 pub use vocabulary::card_text::with;
 pub use vocabulary::definitions::*;
-pub use vocabulary::terms::arg_ref::{BLOCKED_CREATURE, DEFENDING_PLAYER, THAT_CREATURE};
+pub use vocabulary::terms::arg_ref::{BLOCKED_CREATURE, DEFENDING_PLAYER};

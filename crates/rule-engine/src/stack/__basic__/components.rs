@@ -13,7 +13,6 @@ pub struct ChosenTarget(pub Entity);
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct PendingTrigger {
     pub source: Entity,
-    pub object: Option<Entity>,
     pub ability: abilities::TriggeredAbility,
     pub event_args: stack::TriggerEventArgs,
 }
@@ -27,7 +26,6 @@ pub enum CastingStage {
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct AbilityOnStack {
     pub source: Entity,
-    pub object: Option<Entity>,
     pub intervening_if: Option<rules::Condition>,
     pub effect: effects::Effect,
     pub event_args: stack::TriggerEventArgs,

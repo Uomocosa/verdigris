@@ -57,7 +57,7 @@ pub fn r603_4_intervening_if(
                 continue;
             }
             let ability = (**at_step).clone();
-            queue.push_checked(source, None, ability, &answers);
+            queue.push_checked(source, ability, &answers);
         }
     }
 }

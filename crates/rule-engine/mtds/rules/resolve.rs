@@ -33,8 +33,7 @@ pub fn resolve<E: EventArgs>(
         rules::ArgRef::ControllerOf(id)
         | rules::ArgRef::OwnerOf(id)
         | rules::ArgRef::SourceOf(id)
-        | rules::ArgRef::DefendingPlayerOf(id)
-        | rules::ArgRef::TriggeringObjectOf(id) => id,
+        | rules::ArgRef::DefendingPlayerOf(id) => id,
         rules::ArgRef::TriggerArg(_) => return None,
     };
     let entity = match event.arg(id)? {
@@ -54,9 +53,6 @@ pub fn resolve<E: EventArgs>(
                         rules::ArgRef::OwnerOf(_) => {
                             found.get::<cards::Owner>().map(|owner| ***owner)
                         }
-                        rules::ArgRef::TriggeringObjectOf(_) => {
-                            found.get::<stack::AbilityOnStack>().and_then(|ability| ability.object)
-                        }
                         rules::ArgRef::DefendingPlayerOf(_) => defending_player(),
                         rules::ArgRef::Arg(_)
                         | rules::ArgRef::SourceOf(_)
@@ -74,12 +70,6 @@ pub fn resolve<E: EventArgs>(
     let found = answers.entities.get(entity).ok()?;
     if found.get::<players::Player>().is_some() {
         return Some(rules::ArgValue::Player(players::PlayerId(entity)));
-    }
-    if let rules::ArgRef::TriggeringObjectOf(_) = reference {
-        return found
-            .get::<stack::AbilityOnStack>()
-            .and_then(|ability| ability.object)
-            .map(rules::ArgValue::Entity);
     }
     if let rules::ArgRef::DefendingPlayerOf(_) = reference {
         return defending_player().map(|player| rules::ArgValue::Player(players::PlayerId(player)));
@@ -100,7 +90,6 @@ pub fn resolve<E: EventArgs>(
         rules::ArgRef::Arg(_)
         | rules::ArgRef::SourceOf(_)
         | rules::ArgRef::DefendingPlayerOf(_)
-        | rules::ArgRef::TriggeringObjectOf(_)
         | rules::ArgRef::TriggerArg(_) => None,
     }
 }

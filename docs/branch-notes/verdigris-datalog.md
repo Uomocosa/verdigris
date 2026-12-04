@@ -375,3 +375,48 @@
   re-exports stay until a later job with a wider leash. Typing `&`'s role set is deferred too.
 - `impl Default for AttackRoles` lives in `terms/typed_trigger.rs`; another event's role handle needs
   the same impl (or a `Default` derive from `event-derive`) before its closure builder can run.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Step 2 jobs 4a + 4b of `plan-step2.md` run together, with the orchestrator's added scope: delete
+  `THAT_CREATURE`, `ArgRef::TriggeringObjectOf`, both prelude re-exports, and the `object` slot on
+  both stack components. No new test (refactor); card syntax is untouched (the `whenever_roles`
+  wrapper stays pending a user decision).
+- CR 608.2c (`:2778`) and 608.2k (`:2799`) still govern the self-target fallback: an untargeted
+  object named by a trigger condition is affected after it changes characteristics, so the fallback
+  reads entity ids from the job-1 `event_args` snapshot instead of a stored `object`.
+
+### Changed
+
+- `refactor: delete the trigger object slot and resolve roles from the snapshot` (this commit):
+  both stack components lose `object`; `push_checked`/`push_checked_with_event_args` and their
+  callers drop the slot; both trigger-to-stack rules, step triggers and activated abilities stop
+  copying it; `resolve.rs`'s `TriggeringObjectOf` arms, the variant, `THAT_CREATURE`, both prelude
+  exports and the vocabulary test that used it are gone; `self_target_on_battlefield` now builds its
+  candidate list from `AbilityOnStack.event_args`. Gate: `just fmt`, `just clippy`, `just lint`,
+  `just test` (1581 passed, 23 skipped), including exalted, the 608.2b suite and Hateflayer LKI.
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared: this job **removes** public items (`ArgRef::TriggeringObjectOf`,
+  `terms::arg_ref::THAT_CREATURE`, and both prelude re-exports). Every branch reads these types; no
+  card, keyword or definition uses them today (grep across `crates/` was clean after the change).
+- `crates/rule-engine/__rules__/r603_4_intervening_if.rs` (one extra file): the only remaining
+  `push_checked` caller outside the leash; it dropped its `None` object argument so the queue API
+  change compiles.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile or
+  hook changed; lint banners show the same 8 rule-engine and 4 vocabulary relaxations.
+
+### Heads-up for other branches
+
+- `vocabulary::terms::ArgRef` now has five variants; `TriggeringObjectOf` and `THAT_CREATURE` are
+  gone. Use `ArgRef::TriggerArg(<event ArgId>)` (resolved from the triggering event snapshot) for
+  "that creature" in new card text.
+- `stack::PendingTrigger` and `stack::AbilityOnStack` lose `.object`; constructors now pass only
+  `source`, `ability`/`intervening_if`/`effect` and `event_args`.
+- `TriggerQueue::push_checked` is now `(source, ability, answers)`;
+  `push_checked_with_event_args` is `(source, ability, answers, event_args)`.
+- `r608_2_r608_2c_resolve::self_target_on_battlefield` tries the ability's source first, then entity
+  ids from the snapshot; a role that has left the battlefield still needs the LKI path (608.2k).

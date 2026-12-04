@@ -24,14 +24,6 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let that = terms::arg_ref::THAT_CREATURE;
-        assert_eq!(
-            get(that, pt!(+1, +1)).target,
-            Some(logic::Target {
-                count: 1,
-                filter: creature() & logic::Filter::from_condition(card_text::is(that)),
-            })
-        );
         let role = attack::AttackRoles.attacker();
         assert_eq!(role, terms::ArgRef::TriggerArg(events::Attack::ATTACKER));
         assert_eq!(

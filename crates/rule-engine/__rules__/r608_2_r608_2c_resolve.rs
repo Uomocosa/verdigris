@@ -208,7 +208,16 @@ fn self_target_on_battlefield(
     let context = events::AbilityContext {
         spell_or_ability: spell,
     };
-    [Some(ability.source), ability.object].into_iter().flatten().find(|candidate| {
+    let mut candidates = vec![ability.source];
+    for (_, value) in &ability.event_args.args {
+        if let Some(entity) = value.entity() {
+            candidates.push(entity);
+        }
+        if let Some(entities) = value.entities() {
+            candidates.extend(entities);
+        }
+    }
+    candidates.into_iter().find(|candidate| {
         answers.eval(&target.filter, &context, Some(*candidate))
             && lookups.in_zone.get(*candidate).is_ok_and(|zone| zones.contains(BATTLEFIELD, **zone))
     })

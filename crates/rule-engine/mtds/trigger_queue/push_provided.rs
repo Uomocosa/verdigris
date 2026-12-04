@@ -37,10 +37,9 @@ pub fn push_provided<E: Event>(
                     answers.eval(subject, &context, Some(*candidate))
                         && answers.eval(definition, event, Some(*candidate))
                 });
-            if let Some(subject) = held_by {
+            if held_by.is_some() {
                 queue.push_checked_with_event_args(
                     source,
-                    Some(subject),
                     ability,
                     answers,
                     stack::TriggerEventArgs::from(event),
@@ -81,7 +80,6 @@ mod tests {
                 push_provided(&mut queue, &attack, [*cause, *bears], &answers);
                 assert_eq!(queue.len(), 1);
                 assert_eq!(queue[0].source, *cause);
-                assert_eq!(queue[0].object, Some(*bears));
                 assert_eq!(
                     queue[0].event_args.arg(events::Attack::ATTACKER),
                     Some(logic::ArgValue::Entity(*bears))

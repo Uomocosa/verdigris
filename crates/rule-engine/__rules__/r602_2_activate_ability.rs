@@ -118,7 +118,6 @@ pub fn r602_2_activate_ability(
             *controller,
             stack::AbilityOnStack {
                 source: permanent,
-                object: None,
                 intervening_if: None,
                 effect: (**effect).clone(),
                 event_args: stack::TriggerEventArgs::EMPTY,

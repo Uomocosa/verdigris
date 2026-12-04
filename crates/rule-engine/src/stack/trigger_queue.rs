@@ -30,18 +30,16 @@ impl TriggerQueue {
     pub(crate) fn push_checked(
         &mut self,
         source: Entity,
-        object: Option<Entity>,
         ability: abilities::TriggeredAbility,
         answers: &rules::Rules,
     ) {
         let no_trigger_event = stack::TriggerEventArgs::EMPTY;
-        self.push_checked_with_event_args(source, object, ability, answers, no_trigger_event);
+        self.push_checked_with_event_args(source, ability, answers, no_trigger_event);
     }
 
     pub(crate) fn push_checked_with_event_args(
         &mut self,
         source: Entity,
-        object: Option<Entity>,
         ability: abilities::TriggeredAbility,
         answers: &rules::Rules,
         event_args: stack::TriggerEventArgs,
@@ -54,7 +52,6 @@ impl TriggerQueue {
         if triggers {
             self.push(stack::PendingTrigger {
                 source,
-                object,
                 ability,
                 event_args,
             });
@@ -88,7 +85,6 @@ mod tests {
     fn test_usage() {
         let trigger = stack::PendingTrigger {
             source: Entity::PLACEHOLDER,
-            object: None,
             ability: abilities::TriggeredAbility {
                 event: another_creature().provided(vocabulary::ENTERS),
                 intervening_if: None,
