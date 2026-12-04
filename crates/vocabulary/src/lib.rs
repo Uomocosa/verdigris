@@ -30,4 +30,4 @@ pub use definitions::{
 pub mod testing;
 
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
