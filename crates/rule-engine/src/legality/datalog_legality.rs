@@ -448,7 +448,7 @@ impl DatalogLegality {
 #[rustfmt::skip]
 impl DatalogLegality {
     #[must_use]
-    pub(crate) const fn zone_name(zone: zones::Zone) -> &'static str { vocabulary::datalog::Symbols::zone(zone) }
+    pub(crate) const fn zone_name(zone: zones::ZoneName) -> &'static str { vocabulary::datalog::Symbols::zone(zone) }
 }
 
 impl DatalogLegality {

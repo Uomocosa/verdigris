@@ -200,7 +200,7 @@ mod tests {
             assert_eq!(
                 translate_pick_filter(
                     answers,
-                    &effects::Filter::from_in_zone(zones::Zone::Hand, rules::YOU),
+                    &effects::Filter::from_in_zone(zones::ZoneName::Hand, rules::YOU),
                     player_context
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {

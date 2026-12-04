@@ -24,7 +24,7 @@ impl CardSnapshot {
     pub fn from_zone(
         game: &mut testing::MockGame,
         owner: testing::TestPlayer,
-        zone: zones::Zone,
+        zone: zones::ZoneName,
         viewer: testing::TestPlayer,
     ) -> Vec<Self> {
     }
@@ -35,7 +35,7 @@ impl CardSnapshot {
     #[must_use]
     pub fn click_action(
         &self,
-        zone: zones::Zone,
+        zone: zones::ZoneName,
         is_acting_player: bool,
     ) -> Option<actions::Action> {
     }

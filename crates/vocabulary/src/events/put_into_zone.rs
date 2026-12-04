@@ -37,7 +37,7 @@ pub struct PutIntoZone {
     pub object: Entity,
     #[arg]
     pub cause: terms::EventId,
-    pub zone: terms::Zone,
+    pub zone: terms::ZoneName,
     pub under: terms::ArgRef,
     pub counters: Vec<terms::CounterAmount>,
 }

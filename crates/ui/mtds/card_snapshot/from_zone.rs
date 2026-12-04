@@ -8,12 +8,12 @@ use crate::{CardSnapshot, CardVisibility};
 pub fn from_zone(
     game: &mut testing::MockGame,
     owner: testing::TestPlayer,
-    zone: zones::Zone,
+    zone: zones::ZoneName,
     viewer: testing::TestPlayer,
 ) -> Vec<CardSnapshot> {
     let visibility = match zone {
-        zones::Zone::Hand if owner == viewer => CardVisibility::Front,
-        zones::Zone::Hand | zones::Zone::Library => CardVisibility::Back,
+        zones::ZoneName::Hand if owner == viewer => CardVisibility::Front,
+        zones::ZoneName::Hand | zones::ZoneName::Library => CardVisibility::Back,
         _ => CardVisibility::Front,
     };
     let zone_entity = game.zone_entity(owner, zone);

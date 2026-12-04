@@ -6,7 +6,7 @@ use vocabulary::logic::event_args::EventArgs;
 
 pub fn eval_in_zone<E: EventArgs>(
     answers: &rules::Rules,
-    zone: zones::Zone,
+    zone: zones::ZoneName,
     reference: rules::ArgRef,
     event: &E,
     viewpoint: Option<Entity>,

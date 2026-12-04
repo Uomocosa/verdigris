@@ -1,4 +1,4 @@
-mod from_zone;
+mod from_zone_name;
 mod of;
-pub use from_zone::from_zone;
+pub use from_zone_name::from_zone_name;
 pub use of::of;

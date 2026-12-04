@@ -45,8 +45,8 @@ mod tests {
             card_text::card_type(terms::CardType::Land).of(card)
         );
         assert_eq!(
-            card.is_in(terms::Zone::Hand, player),
-            card_text::in_zone(terms::Zone::Hand, player).of(card)
+            card.is_in(terms::ZoneName::Hand, player),
+            card_text::in_zone(terms::ZoneName::Hand, player).of(card)
         );
         assert_eq!(
             card.is_owned_by(player),

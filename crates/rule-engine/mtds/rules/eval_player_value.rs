@@ -43,9 +43,9 @@ pub fn eval_player_value(
                     }
                     rules::PlayerQuantity::CardsInHand | rules::PlayerQuantity::CardsInLibrary => {
                         let wanted = if quantity == rules::PlayerQuantity::CardsInHand {
-                            zones::Zone::Hand
+                            zones::ZoneName::Hand
                         } else {
-                            zones::Zone::Library
+                            zones::ZoneName::Library
                         };
                         let found = answers
                             .in_zone

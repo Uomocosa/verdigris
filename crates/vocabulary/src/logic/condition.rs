@@ -34,7 +34,7 @@ pub enum Condition {
     Any(Vec<Self>),
     Not(Box<Self>),
     True,
-    InZone(terms::Zone, terms::ArgRef),
+    InZone(terms::ZoneName, terms::ArgRef),
     StepIs(logic::Step),
     StackEmpty,
     ActivePlayer(terms::ArgRef),

@@ -25,7 +25,7 @@ impl Display for ZoneOwner {
 }
 
 impl ZoneOwner {
-    pub(crate) fn location(self, zone: zones::Zone) -> String {
+    pub(crate) fn location(self, zone: zones::ZoneName) -> String {
         match self {
             Self::Player(_) => format!(" in {zone:?}"),
             Self::Shared => " on the stack".to_string(),

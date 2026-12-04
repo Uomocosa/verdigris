@@ -276,7 +276,7 @@ impl Rules<'_, '_> {
 
     pub(crate) fn eval_in_zone<E: vocabulary::logic::event_args::EventArgs>(
         &self,
-        zone: zones::Zone,
+        zone: zones::ZoneName,
         reference: rules::ArgRef,
         event: &E,
         viewpoint: Option<Entity>,

@@ -54,7 +54,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             .copied()
             .and_then(|in_zone| answers.zones.get(*in_zone).ok())
         {
-            if *zone == zones::Zone::Stack {
+            if *zone == zones::ZoneName::Stack {
                 add(L::ON_STACK, vec![entity_value]);
             }
             if let Some(owner) = owner {

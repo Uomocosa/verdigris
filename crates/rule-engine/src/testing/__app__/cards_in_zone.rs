@@ -5,14 +5,14 @@ use crate::zones;
 
 pub struct CardsInZone {
     pub(crate) objects: Vec<testing::ZoneObject>,
-    zone: zones::Zone,
+    zone: zones::ZoneName,
     owner: testing::ZoneOwner,
 }
 
 impl CardsInZone {
     pub(crate) const fn from_objects(
         objects: Vec<testing::ZoneObject>,
-        zone: zones::Zone,
+        zone: zones::ZoneName,
         owner: testing::ZoneOwner,
     ) -> Self {
         Self {
@@ -72,7 +72,7 @@ impl CardsInZone {
 impl CardsInZone {
     pub(crate) const fn owner(&self) -> testing::ZoneOwner { self.owner }
 
-    pub(crate) const fn zone(&self) -> zones::Zone { self.zone }
+    pub(crate) const fn zone(&self) -> zones::ZoneName { self.zone }
 }
 
 #[cfg(test)]

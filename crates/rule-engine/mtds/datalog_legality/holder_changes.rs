@@ -59,7 +59,7 @@ mod tests {
         let first = players::PlayerId(
             app.world_mut().spawn((players::Player, players::LandsPlayedThisTurn::NONE)).id(),
         );
-        let hand = app.world_mut().spawn((zones::Zone::Hand, cards::Owner(first))).id();
+        let hand = app.world_mut().spawn((zones::ZoneName::Hand, cards::Owner(first))).id();
         let forest = app
             .world_mut()
             .spawn((

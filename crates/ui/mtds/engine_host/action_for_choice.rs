@@ -9,12 +9,12 @@ pub fn action_for_choice(
     host: &EngineHost,
     player: Entity,
     card: &CardSnapshot,
-    zone: zones::Zone,
+    zone: zones::ZoneName,
 ) -> Option<(verdigris_rule_engine::testing::TestPlayer, actions::Action)> {
     let actions::Choice::Pick(pick) = &host.game.pending_choice()? else {
         return None;
     };
-    if pick.id != events::discard::DISCARD || zone != zones::Zone::Hand {
+    if pick.id != events::discard::DISCARD || zone != zones::ZoneName::Hand {
         return None;
     }
     let chooser: Entity = *pick.player;

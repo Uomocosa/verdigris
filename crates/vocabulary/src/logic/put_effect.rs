@@ -11,7 +11,7 @@ impl PutEffect {
     /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
     /// it goes to its owner’s corresponding zone.
     #[must_use]
-    pub fn into(self, zone: terms::Zone) -> logic::Effect {
+    pub fn into(self, zone: terms::ZoneName) -> logic::Effect {
         let (target, object) = match self.object {
             logic::PutObject::Target(found) => (Some(found), None),
             logic::PutObject::Arg(reference) => (None, Some(reference)),

@@ -8,8 +8,13 @@ use bevy::prelude::Component;
 /// hand, battlefield, graveyard, stack, exile, and command. Some older cards also use the ante
 /// zone. Each player has their own library, hand, and graveyard. The other zones are shared by all
 /// players.
+///
+/// # Notes
+///
+/// `ZoneName` names the kind of zone, not a specific player's zone; `ZoneRef` pairs a `ZoneName`
+/// with the player whose zone it is.
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum Zone {
+pub enum ZoneName {
     Library,
     Hand,
     Battlefield,
@@ -18,19 +23,19 @@ pub enum Zone {
     Stack,
 }
 
-impl From<terms::SharedZone> for Zone {
+impl From<terms::SharedZone> for ZoneName {
     fn from(_: terms::SharedZone) -> Self {
         Self::Stack
     }
 }
 
 #[rustfmt::skip]
-impl PartialEq<terms::SharedZone> for Zone {
+impl PartialEq<terms::SharedZone> for ZoneName {
     fn eq(&self, other: &terms::SharedZone) -> bool { *self == Self::from(*other) }
 }
 
 #[rustfmt::skip]
-impl Zone {
+impl ZoneName {
     #[must_use]
     pub fn of(self, player: impl Into<logic::Players>) -> terms::ZoneRef { terms::ZoneRef::from(self).of(player.into()) }
 }

@@ -19,12 +19,12 @@ pub const YOU: logic::You = logic::You;
 pub const OPPONENT: logic::Players = logic::Players::Opponents;
 pub const PLAYER: logic::Players = logic::Players::All;
 
-pub const HAND: terms::Zone = terms::Zone::Hand;
-pub const BATTLEFIELD: terms::Zone = terms::Zone::Battlefield;
-pub const GRAVEYARD: terms::Zone = terms::Zone::Graveyard;
-pub const LIBRARY: terms::Zone = terms::Zone::Library;
-pub const EXILE: terms::Zone = terms::Zone::Exile;
-pub const STACK: terms::SharedZone = terms::SharedZone::Stack;
+pub const HAND: terms::ZoneName = terms::ZoneName::Hand;
+pub const BATTLEFIELD: terms::ZoneName = terms::ZoneName::Battlefield;
+pub const GRAVEYARD: terms::ZoneName = terms::ZoneName::Graveyard;
+pub const LIBRARY: terms::ZoneName = terms::ZoneName::Library;
+pub const EXILE: terms::ZoneName = terms::ZoneName::Exile;
+pub const STACK: terms::ZoneName = terms::ZoneName::Stack;
 
 pub const UNTAP: logic::Step = logic::Step::Untap;
 pub const UPKEEP: logic::Step = logic::Step::Upkeep;

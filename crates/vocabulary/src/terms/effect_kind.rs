@@ -24,7 +24,7 @@ pub enum EffectKind {
     /// object to be given counters may specify which player puts those counters on it. If the
     /// effect doesn’t specify a player, the object’s controller puts those counters on it.
     PutIntoZone {
-        zone: terms::Zone,
+        zone: terms::ZoneName,
         under: terms::ArgRef,
         counters: Vec<terms::CounterAmount>,
     },

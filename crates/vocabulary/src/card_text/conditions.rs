@@ -106,7 +106,7 @@ pub fn is(role: impl Into<terms::ArgRef>) -> logic::Condition {
 }
 
 #[must_use]
-pub fn in_zone(zone: terms::Zone, role: impl Into<terms::ArgRef>) -> logic::Condition {
+pub fn in_zone(zone: terms::ZoneName, role: impl Into<terms::ArgRef>) -> logic::Condition {
     logic::Condition::InZone(zone, role.into())
 }
 

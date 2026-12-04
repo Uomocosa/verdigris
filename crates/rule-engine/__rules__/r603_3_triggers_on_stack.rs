@@ -118,9 +118,11 @@ fn apnap_position(order: &[players::PlayerId], player: players::PlayerId) -> usi
 }
 
 fn put_on_stack(world: &mut World, instance: Entity) {
-    let mut zones = world.query::<(Entity, &zones::Zone)>();
-    let Some(stack) =
-        zones.iter(world).find(|(_, zone)| **zone == zones::Zone::Stack).map(|(entity, _)| entity)
+    let mut zones = world.query::<(Entity, &zones::ZoneName)>();
+    let Some(stack) = zones
+        .iter(world)
+        .find(|(_, zone)| **zone == zones::ZoneName::Stack)
+        .map(|(entity, _)| entity)
     else {
         return;
     };

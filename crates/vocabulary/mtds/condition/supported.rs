@@ -210,7 +210,7 @@ mod tests {
             assert_eq!(atom.rel, relation);
         }
         let in_zone = supported(
-            &card_text::in_zone(terms::Zone::Hand, events::Play::PLAYER),
+            &card_text::in_zone(terms::ZoneName::Hand, events::Play::PLAYER),
             &mut scope,
             subject,
         )

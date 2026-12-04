@@ -80,7 +80,7 @@ pub fn r602_2_activate_ability(
     permanents: ActivatedPermanent<'_, '_>,
     zones: zones::ZoneLookup,
 ) {
-    let Some(stack) = zones.find(zones::Zone::Stack, None) else {
+    let Some(stack) = zones.find(zones::ZoneName::Stack, None) else {
         return;
     };
     let state = state.into_inner();

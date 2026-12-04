@@ -19,15 +19,15 @@ pub fn record_did<E: Event>(
 ) {
     let answers = sets.p0();
     let turn = answers.state.single().map_or(0, |state| state.turn.number);
-    let zone_name = |zone: zones::Zone| match zone {
-        zones::Zone::Library => "Library",
-        zones::Zone::Hand => "Hand",
-        zones::Zone::Battlefield => "Battlefield",
-        zones::Zone::Graveyard => "Graveyard",
-        zones::Zone::Exile => "Exile",
-        zones::Zone::Stack => "Stack",
+    let zone_name = |zone: zones::ZoneName| match zone {
+        zones::ZoneName::Library => "Library",
+        zones::ZoneName::Hand => "Hand",
+        zones::ZoneName::Battlefield => "Battlefield",
+        zones::ZoneName::Graveyard => "Graveyard",
+        zones::ZoneName::Exile => "Exile",
+        zones::ZoneName::Stack => "Stack",
     };
-    let zone_of = |entity: Entity| -> Option<zones::Zone> {
+    let zone_of = |entity: Entity| -> Option<zones::ZoneName> {
         let found = answers.entities.get(entity).ok()?;
         let in_zone = found.get::<zones::InZone>().copied().or_else(|| {
             found

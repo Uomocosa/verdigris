@@ -95,7 +95,7 @@ impl Filter {
     }
 
     #[must_use]
-    pub fn from_in_zone(zone: terms::Zone, role: impl Into<terms::ArgRef>) -> Self {
+    pub fn from_in_zone(zone: terms::ZoneName, role: impl Into<terms::ArgRef>) -> Self {
         Self(card_text::in_zone(zone, role))
     }
 

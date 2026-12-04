@@ -1,7 +1,7 @@
 use crate::logic;
 use crate::terms;
 
-pub const fn from_zone(zone: terms::Zone) -> terms::ZoneRef {
+pub const fn from_zone_name(zone: terms::ZoneName) -> terms::ZoneRef {
     terms::ZoneRef {
         zone,
         of: logic::Players::All,
@@ -16,12 +16,12 @@ mod tests {
 
     use crate::terms;
 
-    use super::from_zone;
+    use super::from_zone_name;
 
     #[test]
     fn test_usage() {
         assert_eq!(
-            from_zone(HAND),
+            from_zone_name(HAND),
             terms::ZoneRef {
                 zone: HAND,
                 of: logic::Players::All,

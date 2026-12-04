@@ -14,7 +14,7 @@ pub type HoverResolver = Rc<dyn Fn(&Option<Entity>, &mut Window, &mut App) + 'st
 pub struct CardClickTarget {
     pub card: CardSnapshot,
     pub player: Entity,
-    pub zone: zones::Zone,
+    pub zone: zones::ZoneName,
 }
 
 pub type CardClickResolver = Rc<dyn Fn(&CardClickTarget, &mut Window, &mut App) + 'static>;

@@ -36,7 +36,7 @@ pub fn spawn_game(
     app.add_plugins(RulesPlugin);
     let entities = testing::MockGameBuilder::spawn_players(&mut app, players);
 
-    let zone_maps: Vec<BTreeMap<zones::Zone, Entity>> = entities
+    let zone_maps: Vec<BTreeMap<zones::ZoneName, Entity>> = entities
         .iter()
         .map(|player| {
             [LIBRARY, HAND, BATTLEFIELD, GRAVEYARD, EXILE]
@@ -48,7 +48,7 @@ pub fn spawn_game(
                 .collect()
         })
         .collect();
-    let stack = app.world_mut().spawn((zones::Zone::Stack,)).id();
+    let stack = app.world_mut().spawn((zones::ZoneName::Stack,)).id();
 
     for (index, (player, setup)) in entities.iter().zip(players).enumerate() {
         let Some(player_zones) = zone_maps.get(index) else {
@@ -133,8 +133,8 @@ mod tests {
         assert_eq!(game.priority_player(), None);
         assert_eq!(game.app.world().resource::<turns::TurnOrder>().len(), 2);
         assert_eq!(
-            game.get::<zones::Zone>(game.stack),
-            Some(zones::Zone::Stack)
+            game.get::<zones::ZoneName>(game.stack),
+            Some(zones::ZoneName::Stack)
         );
     }
 }

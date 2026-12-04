@@ -6,16 +6,16 @@ use crate::CardSnapshot;
 
 pub fn click_action(
     card: &CardSnapshot,
-    zone: zones::Zone,
+    zone: zones::ZoneName,
     is_acting_player: bool,
 ) -> Option<actions::Action> {
     if !is_acting_player {
         return None;
     }
     match zone {
-        zones::Zone::Hand if card.is_land => Some(actions::Action::Play(card.entity)),
-        zones::Zone::Hand => Some(actions::Action::Cast(card.entity)),
-        zones::Zone::Battlefield if card.is_land && !card.tapped => {
+        zones::ZoneName::Hand if card.is_land => Some(actions::Action::Play(card.entity)),
+        zones::ZoneName::Hand => Some(actions::Action::Cast(card.entity)),
+        zones::ZoneName::Battlefield if card.is_land && !card.tapped => {
             Some(actions::Action::ActivateManaAbility {
                 source: card.entity,
                 produces: cards::ManaType::from(cards::Color::Green),

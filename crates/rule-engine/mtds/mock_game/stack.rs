@@ -4,7 +4,7 @@ use crate::zones;
 pub fn stack(game: &testing::MockGame) -> testing::CardsInZone {
     testing::CardsInZone::from_objects(
         game.stack_objects(),
-        zones::Zone::Stack,
+        zones::ZoneName::Stack,
         testing::ZoneOwner::Shared,
     )
 }

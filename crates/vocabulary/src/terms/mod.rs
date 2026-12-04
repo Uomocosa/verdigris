@@ -101,8 +101,8 @@ pub mod why;
 pub mod window;
 pub mod won;
 pub mod world_since;
-pub mod zone;
 pub mod zone_contents;
+pub mod zone_name;
 pub mod zone_ref;
 
 pub use activated_ability::ActivatedAbility;
@@ -206,6 +206,6 @@ pub use why::Why;
 pub use window::Window;
 pub use won::Won;
 pub use world_since::WorldSince;
-pub use zone::Zone;
 pub use zone_contents::ZoneContents;
+pub use zone_name::ZoneName;
 pub use zone_ref::ZoneRef;

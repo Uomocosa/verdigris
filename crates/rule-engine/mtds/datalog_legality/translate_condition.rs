@@ -173,7 +173,7 @@ mod tests {
             translate_condition(&always, &card, &holder, legality::DatalogLegality::CARD_VAR),
             Ok(Vec::new())
         );
-        let graveyard = rules::in_zone(zones::Zone::Graveyard, events::Play::PLAYER);
+        let graveyard = rules::in_zone(zones::ZoneName::Graveyard, events::Play::PLAYER);
         assert_eq!(
             translate_condition(
                 &graveyard,

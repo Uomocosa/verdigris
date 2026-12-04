@@ -389,7 +389,8 @@ mod tests {
                 rules![holds_0(C, P) <- candidate(PLAY, C, P), active(P)],
             ),
             (
-                rules::in_zone(zones::Zone::Graveyard, events::Play::PLAYER).of(events::Play::CARD),
+                rules::in_zone(zones::ZoneName::Graveyard, events::Play::PLAYER)
+                    .of(events::Play::CARD),
                 rules![holds_0(C, P) <- candidate(PLAY, C, P), in_zone(C, GRAVEYARD, P)],
             ),
             (

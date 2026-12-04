@@ -1323,3 +1323,48 @@
   `answers.defines(LETHAL_DAMAGE, ..)` where a default assignment is needed.
 - The 702.19b same-step clause and planeswalker/battle trample remain unmodelled (see the keyword
   file's `# Notes` and the ignored test in the 510.1 rule file).
+
+## 2026-12-04
+
+### Agreed with the user
+
+- `terms::Zone` is a kind of zone, not a particular player's zone, so it is renamed `terms::ZoneName`
+  and its file becomes `src/terms/zone_name.rs`; the CR 400.1 quote stays verbatim and the
+  clarification sits under `# Notes` (VRDG003).
+- The public constants keep their names (`HAND`, `BATTLEFIELD`, `LIBRARY`, `GRAVEYARD`, `EXILE`,
+  `STACK`) and all six become `terms::ZoneName`; Datalog symbols keep their string values.
+- Mechanical rename only: `ZoneRef`, `SharedZone`, `From<ZoneName> for ZoneRef`, and every other
+  zone-related type stay as they are for a later job.
+
+### Changed
+
+- `refactor: terms::Zone is terms::ZoneName` (this commit): renamed the enum, its file and every
+  qualified use across all crates; `STACK` now has type `terms::ZoneName` (its value is
+  `ZoneName::Stack`, equivalent through the kept `From<SharedZone>`/`PartialEq<SharedZone>` impls).
+  The `From<ZoneName> for ZoneRef` delegate body moved to
+  `mtds/zone_ref/from_zone_name.rs` because the atomic-delegate macro names it after the source
+  type. Gates: `just build`, `just fmt`, `just clippy`, `just lint`, `just check-crate vocabulary`,
+  `just sync-methods`, `just t from_zone_name`, `just t symbols::tests::test_usage` — all green.
+  Full suite via push.
+
+### Touched outside the home area
+
+- `crates/**` throughout (vocabulary, rule-engine, parser, ui, game, verdigris-lint, frogmyr*):
+  type paths and re-exports only; `rule-engine/src/zones/mod.rs` now re-exports `ZoneName` where it
+  re-exported `Zone`. No rule, card definition, event, condition or behaviour changed.
+- `crates/vocabulary/**` is shared by every branch: the rename touches its enum file, constants,
+  prelude, terms index, one delegate body, and type signatures only.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile or
+  hook changed; both lint banners show only pre-existing relaxations.
+
+### Heads-up for other branches
+
+- API change: `terms::Zone` and the `terms::zone` module no longer exist; use `terms::ZoneName`
+  (`vocabulary::prelude` re-exports it flat). `rule-engine::zones::Zone` is now
+  `rule-engine::zones::ZoneName`. The Datalog symbol function `Symbols::zone(..)` and its string
+  values (`"Library"`, `"Hand"`, `"Battlefield"`, `"Graveyard"`, `"Exile"`, `"Stack"`) are unchanged.
+- `STACK` is now `terms::ZoneName` instead of `terms::SharedZone`; code that typed a variable as
+  `SharedZone` and assigned `STACK` must use `ZoneName`. `SharedZone` and its bridge impls in
+  `zone_name.rs` remain for the next job.
+- The `From<ZoneName> for ZoneRef` delegate body is `mtds/zone_ref/from_zone_name.rs`; any branch
+  with a local copy of that path must follow the rename.

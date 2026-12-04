@@ -2,7 +2,7 @@ use crate::card_text;
 use crate::events;
 use crate::terms;
 
-pub fn play_lands_from(all: &terms::All, zone: terms::Zone) -> terms::Continuous {
+pub fn play_lands_from(all: &terms::All, zone: terms::ZoneName) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,

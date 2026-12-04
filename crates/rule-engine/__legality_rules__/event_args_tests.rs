@@ -661,7 +661,7 @@ mod tests {
         let event = PutIntoZone {
             object,
             cause: terms::EventId("608.2/resolve"),
-            zone: terms::Zone::Hand,
+            zone: terms::ZoneName::Hand,
             under: terms::arg_ref::OWNER,
             counters: Vec::new(),
         };
@@ -675,7 +675,7 @@ mod tests {
         );
         assert_eq!(PutIntoZone::ID, terms::EventId("400.3/put-into-zone"));
         assert_eq!(PutIntoZone::HOLDER, terms::ArgRef::Arg(PutIntoZone::OBJECT));
-        assert_eq!(event.zone, terms::Zone::Hand);
+        assert_eq!(event.zone, terms::ZoneName::Hand);
         assert_eq!(
             PutIntoZone::args(),
             &[PutIntoZone::OBJECT, PutIntoZone::CAUSE,]
