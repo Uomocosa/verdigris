@@ -75,7 +75,11 @@ pub fn phase_bar(
                         .gap_2()
                         .text_sm()
                         .text_color(rgb(MUTED_TEXT))
-                        .child(format!("Turn {} · {:?}", board.turn_number, board.step))
+                        .child(format!(
+                            "Turn {} · {}",
+                            board.turn_number,
+                            BoardView::step_label(board.step)
+                        ))
                         .child(dot),
                 )
                 .child(action_bar),

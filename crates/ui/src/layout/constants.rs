@@ -1,8 +1,11 @@
 /// Preferred battlefield tile width in pixels; tiles shrink below this to fit.
-pub const PREFERRED_FIELD_TILE_WIDTH: f32 = 104.0;
+pub const PREFERRED_FIELD_TILE_WIDTH: f32 = 110.0;
 
 /// Preferred battlefield tile height in pixels; mirrors the field tile size.
-pub const PREFERRED_FIELD_TILE_HEIGHT: f32 = 96.0;
+pub const PREFERRED_FIELD_TILE_HEIGHT: f32 = 100.0;
+
+/// Clearance between the midline seam and each player's nearest battlefield row.
+pub const BATTLEFIELD_SEAM_GAP: f32 = 24.0;
 
 /// Smallest uniform battlefield tile scale, relative to the preferred size.
 pub const MIN_TILE_SCALE: f32 = 0.5;

@@ -1,4 +1,5 @@
 use bevy::prelude::Entity;
+use verdigris_rule_engine::turns;
 use verdigris_rule_engine::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
 
 use crate::{BoardSnapshot, CardSnapshot, EngineHost, PlayerSnapshot};
@@ -16,13 +17,16 @@ pub fn snapshot(host: &mut EngineHost) -> BoardSnapshot {
         graveyard: CardSnapshot::from_zone(&mut host.game, player, GRAVEYARD, viewer),
         battlefield: CardSnapshot::from_zone(&mut host.game, player, BATTLEFIELD, viewer),
     });
+    let can_attack = turn.step == turns::Step::DeclareAttackers
+        && priority.map(|player| *player) == Some(*turn.active);
     for (seat, player) in seats.iter().zip(players.iter_mut()) {
         let id: Entity = (*seat).into();
         for card in &mut player.hand {
             card.playable = host.action_for_click(id, card, HAND).is_some();
         }
         for card in &mut player.battlefield {
-            card.playable = host.action_for_click(id, card, BATTLEFIELD).is_some();
+            card.playable =
+                can_attack && id == *turn.active && !card.tapped && card.power_toughness.is_some();
         }
     }
     let winner = seats.iter().copied().find(|player| host.game.has_won(*player)).or_else(|| {
@@ -45,6 +49,8 @@ pub fn snapshot(host: &mut EngineHost) -> BoardSnapshot {
 #[cfg(test)]
 mod tests {
     use crate::EngineHost;
+    use crate::testing;
+    use crate::testing::PreviewBoardState;
 
     use super::snapshot;
 
@@ -60,5 +66,17 @@ mod tests {
         assert_eq!(board.pending_choice, None);
         assert_eq!(board.winner, None);
         assert!(!board.is_game_over);
+    }
+
+    #[test]
+    fn a_creature_that_can_attack_is_marked_actionable() {
+        let mut host = testing::engine_for_preview(PreviewBoardState::CanAttack);
+        let board = snapshot(&mut host);
+        let bears = board.players[0]
+            .battlefield
+            .iter()
+            .find(|card| card.name == "Grizzly Bears")
+            .expect("Grizzly Bears on the battlefield");
+        assert!(bears.playable);
     }
 }

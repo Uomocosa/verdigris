@@ -66,7 +66,7 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
         .text_color(rgb(TEXT))
         .font_family("Inter")
         .child(BoardView::mat(width, height))
-        .child(BoardView::midline(height))
+        .child(BoardView::midline(width, height))
         .child(opponent)
         .child(active)
         .child(BoardView::phase_bar(

@@ -38,16 +38,16 @@ pub const PILE_STACK_MEDIUM: usize = 3;
 pub const PILE_STACK_LARGE: usize = 4;
 
 /// Width of the artwork on a battlefield card.
-pub const FIELD_ART_WIDTH: f32 = 100.0;
+pub const FIELD_ART_WIDTH: f32 = 106.0;
 
 /// Height of the artwork on a battlefield card.
-pub const FIELD_ART_HEIGHT: f32 = 74.0;
+pub const FIELD_ART_HEIGHT: f32 = 96.0;
 
 /// Corner radius of a battlefield field tile, which is not card-shaped.
-pub const FIELD_TILE_RADIUS: f32 = 4.0;
+pub const FIELD_TILE_RADIUS: f32 = 8.0;
 
-/// Height of the title strip on a battlefield card.
-pub const FIELD_TITLE_HEIGHT: f32 = 18.0;
+/// Height of the name strip laid over a battlefield card's art.
+pub const FIELD_TITLE_HEIGHT: f32 = 20.0;
 
 /// Width of the border around a battlefield card.
 pub const FIELD_BORDER: f32 = 2.0;
@@ -56,8 +56,7 @@ pub const FIELD_BORDER: f32 = 2.0;
 pub const FIELD_TILE_WIDTH: f32 = 2.0_f32.mul_add(FIELD_BORDER, FIELD_ART_WIDTH);
 
 /// Height of a battlefield card, border included.
-pub const FIELD_TILE_HEIGHT: f32 =
-    2.0_f32.mul_add(FIELD_BORDER, FIELD_TITLE_HEIGHT + FIELD_ART_HEIGHT);
+pub const FIELD_TILE_HEIGHT: f32 = 2.0_f32.mul_add(FIELD_BORDER, FIELD_ART_HEIGHT);
 
 /// Extra vertical room below the fan in px; edge cards drop by this much.
 pub const HAND_FAN_EDGE_DROP: f32 = 30.0;
@@ -83,8 +82,8 @@ pub const CARD_GLOW_SPREAD: f32 = 2.0;
 /// Width of the fan slider track in px.
 pub const HAND_FAN_TRACK_WIDTH: f32 = 400.0;
 
-/// Border of a card tile or count stack.
-pub const CARD_BORDER: u32 = 0x0088_8888;
+/// Thin black frame around a card tile or count stack.
+pub const CARD_BORDER: u32 = 0x0000_0000;
 
 /// Background of a face-down card back.
 pub const CARD_BACK_TINT: u32 = 0x001b_2a44;
@@ -95,8 +94,8 @@ pub const TAPPED_CARD_TILE_OFFSET: f32 = 8.0;
 /// Strength of the black overlay that darkens a tapped card's art.
 pub const TAPPED_ART_DARKEN: f32 = 0.45;
 
-/// Opacity of a tapped card tile.
-pub const TAPPED_CARD_OPACITY: f32 = 0.75;
+/// Opacity of a tapped card tile: 70% brightness.
+pub const TAPPED_CARD_OPACITY: f32 = 0.70;
 
 /// Tint of a land card tile.
 pub const LAND_TINT: u32 = 0x002f_5a3c;

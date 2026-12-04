@@ -3,6 +3,7 @@ use bevy::prelude::Entity;
 use gpui::{Context, IntoElement, Render, Window};
 use verdigris_rule_engine::actions;
 use verdigris_rule_engine::testing;
+use verdigris_rule_engine::turns;
 
 use crate::layout;
 use crate::views::{self, CardClickResolver, CardClickTarget};
@@ -139,7 +140,8 @@ impl BoardView {
     ) -> gpui::AnyElement {
     }
     pub(crate) fn mat(width: f32, height: f32) -> gpui::AnyElement {}
-    pub(crate) fn midline(height: f32) -> gpui::AnyElement {}
+    pub(crate) fn midline(width: f32, height: f32) -> gpui::AnyElement {}
+    pub(crate) fn step_label(step: turns::Step) -> String {}
     pub(crate) fn win_overlay(board: &BoardSnapshot) -> Option<gpui::AnyElement> {}
 }
 

@@ -1,4 +1,4 @@
-use gpui::{AnyElement, IntoElement, ParentElement, Styled, div};
+use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px};
 
 use crate::layout;
 use crate::views;
@@ -10,15 +10,14 @@ pub fn battlefield_rows(area: &views::PlayerArea, layout: &layout::BoardLayout) 
     area.shown_field_rows(layout)
         .into_iter()
         .map(|shown| {
-            div()
-                .flex()
-                .flex_row()
-                .justify_center()
-                .gap_2()
-                .children(
-                    shown.into_iter().map(|slot| area.field_slot(&slot, tile_width, tile_height)),
-                )
-                .into_any_element()
+            let row = div().flex().flex_row().justify_center().gap_2().children(
+                shown.into_iter().map(|slot| area.field_slot(&slot, tile_width, tile_height)),
+            );
+            if area.is_opponent {
+                row.mb(px(layout::BATTLEFIELD_SEAM_GAP)).into_any_element()
+            } else {
+                row.mt(px(layout::BATTLEFIELD_SEAM_GAP)).into_any_element()
+            }
         })
         .collect()
 }
