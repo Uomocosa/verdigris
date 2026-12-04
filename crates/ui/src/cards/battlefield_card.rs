@@ -1,5 +1,7 @@
+use std::path::Path;
+
 use atomic_delegate_macros::atomic_delegates;
-use gpui::{App, IntoElement, RenderOnce, Window};
+use gpui::{AnyElement, App, IntoElement, RenderOnce, Window};
 
 use crate::CardSnapshot;
 use crate::views;
@@ -15,6 +17,17 @@ pub struct BattlefieldCard {
 #[atomic_delegates]
 impl RenderOnce for BattlefieldCard {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {}
+}
+
+#[atomic_delegates]
+impl BattlefieldCard {
+    pub(crate) fn live_frame_element(&self, scale: f32, snake_name: &str) -> AnyElement {}
+
+    pub(crate) fn live_pt_box_element(&self, scale: f32) -> Option<AnyElement> {}
+
+    pub(crate) fn rotated_card_face(&self, path: &Path, degrees: f32) -> AnyElement {}
+
+    pub(crate) fn upright_counter_plate(&self, scale: f32) -> Option<AnyElement> {}
 }
 
 #[cfg(test)]
@@ -42,8 +55,12 @@ mod tests {
         let height = layout::PREFERRED_FIELD_TILE_HEIGHT;
         let cases = [
             (
-                "tapped Grizzly Bears",
-                card_snapshot_for_preview(CardPreviewState::TappedGrizzlyBears),
+                "tapped Grizzly Bears with counter",
+                PreviewCard::new((GRIZZLY_BEARS.definition)())
+                    .tapped()
+                    .with_counter(PLUS_ONE_PLUS_ONE, 2)
+                    .with_current_power_toughness(4, 4)
+                    .build(),
             ),
             ("Forest", PreviewCard::new((FOREST.definition)()).build()),
             (
@@ -60,39 +77,30 @@ mod tests {
                 }),
             })
             .collect();
-        elements.insert(
-            0,
-            PreviewElement {
-                label: "Grizzly Bears".to_owned(),
-                build: Box::new(move |_cx: &mut App| {
-                    BattlefieldCard {
-                        card: card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears),
-                        width,
-                        height,
-                        on_click: None,
-                    }
-                    .into_any_element()
-                }),
-            },
-        );
-        elements.insert(
-            1,
-            PreviewElement {
-                label: "Grizzly Bears buffed with counter".to_owned(),
-                build: Box::new(move |_cx: &mut App| {
-                    BattlefieldCard {
-                        card: PreviewCard::new((GRIZZLY_BEARS.definition)())
-                            .with_counter(PLUS_ONE_PLUS_ONE, 2)
-                            .with_current_power_toughness(4, 4)
-                            .build(),
-                        width,
-                        height,
-                        on_click: None,
-                    }
-                    .into_any_element()
-                }),
-            },
-        );
+        elements.push(PreviewElement {
+            label: "Grizzly Bears".to_owned(),
+            build: Box::new(move |_cx: &mut App| {
+                BattlefieldCard {
+                    card: card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears),
+                    width,
+                    height,
+                    on_click: None,
+                }
+                .into_any_element()
+            }),
+        });
+        elements.push(PreviewElement {
+            label: "tapped Grizzly Bears".to_owned(),
+            build: Box::new(move |_cx: &mut App| {
+                BattlefieldCard {
+                    card: card_snapshot_for_preview(CardPreviewState::TappedGrizzlyBears),
+                    width,
+                    height,
+                    on_click: None,
+                }
+                .into_any_element()
+            }),
+        });
         elements.push(PreviewElement {
             label: "Forest x3 stack".to_owned(),
             build: Box::new(move |_cx: &mut App| {
@@ -150,7 +158,7 @@ mod tests {
         }];
         let timeline = GpuiTimeline {
             label: "untapped to tapped".to_owned(),
-            frames: 18,
+            frames: 30,
             fps: 30,
             apply: PreviewCardTap::apply,
         };

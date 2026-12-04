@@ -275,3 +275,20 @@
 - A new keyed `("hand-fan-tilt", <entity bits>)` spring shares `FAN_SPRING` with `hand-fan-slot` and interpolates `tilt_at(spawn_from) → tilt_at(tilt_target)`, where the target is `0` while hovered and `tilt_at(slot, visible)` otherwise; because `tilt_at` is linear in the slot, the resting value equals `tilt_at(animated slot)` on every frame, so the scan rotates smoothly while spreading/drawing and straightens on hover. The same scan is kept on hover (no style pop); hovered cards get `cards::CardFrame::actionable_shadows` on the rounded face div, and only card backs / cards without a scan use the live `scaled_card_face`.
 - Resting cards with a face-down `CardVisibility` or without a `__normal.jpg` scan keep the live `scaled_card_face` including its `CostPlate`, as before. New delegate call sites must pass `spawn_from` (the slot spring's `from`) for the tilt spring's start.
 
+## 2026-12-04
+
+### Agreed with the user
+- Job C of the card-tilt brief: tapping a battlefield card turns its `__normal.jpg` scan 90° clockwise with the existing `card-tap-<bits>` spring, replacing the old width/height swap. At `tap_progress == 0` the live tile is unchanged; for `0 < progress < 1` only a centred `cards::TiltedImage` at `90 * progress` degrees is drawn inside the animating tile box; at rest tapped the 90° scan is joined by an upright P/T box at bottom-right and an upright counter plate at top-left. Cards without a scan keep today's behaviour in every state. Opacity, darkening, margin and the click target stay on the same spring/tile. The playable glow remains only on the live face. This job also extends the existing battlefield-card PNG/MP4 previews (no new preview tests).
+
+### Changed
+- `feat(ui): turn battlefield cards with a 90-degree card scan on tap` (this commit). `just fmt`, `just check-crate verdigris-ui`, `just t battlefield_card` (8/8) are green. One `TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= just previews battlefield_card` run (2/2) and one `just previews board_view` run (3/3) passed; the tapped PNGs, 32 extracted tap frames and one board frame were read. Full report: `.local-run/orchestrator/2026-12-04-card-tilt/report-C.md` (gitignored).
+
+### Touched outside the home area
+- Only `crates/ui/mtds/battlefield_card/**` (four new delegate bodies plus the rewritten `render_once_render.rs`), `crates/ui/src/cards/battlefield_card.rs` (shells + existing previews) and `crates/ui/mtds/mod.rs` via `just sync-methods`. This branch note and the gitignored report/captures under `.local-run/orchestrator/2026-12-04-card-tilt/` are the only other files written. No `lele.toml`, `clippy.toml`, justfile, prek.toml, hook or other repo was changed.
+
+### Heads-up for other branches
+- New crate-private delegates on `BattlefieldCard`: `live_frame_element(scale, snake_name)`, `live_pt_box_element(scale)`, `rotated_card_face(path, degrees)` and `upright_counter_plate(scale)` (bodies under `crates/ui/mtds/battlefield_card/`). They were extracted because the combined body passed clippy's 100-line limit; no `#[allow]` was added.
+- The tile keeps the `card-tap-<entity bits>` spring at `SpringConfig::new(256.0, 32.0, 1.0)`. Its closure now swaps children by progress; `TiltedImage::whole_degrees` rounds the requested angle, so the cache stays bounded, and `90.0` uses the exact `imageops::rotate90` path. The rotated picture is centred on the animating tile box and deliberately overflows it mid-turn: callers must not add `overflow_hidden` around `BattlefieldCard` (none exists in `field_slot`/`battlefield_rows` today).
+- At tapped rest the dark overlay is painted *before* the upright P/T box and counter plate so those stay readable; at `progress == 0` the overlay order is unchanged. A tapped card that is nevertheless `is_playable()` (for example an untap ability) loses the cyan glow as soon as the turn starts, because `CardFrame::actionable_shadows` is only on the live face.
+- `battlefield_card_ui_png_preview` gained a "tapped Grizzly Bears with counter" state and `battlefield_card_ui_mp4_preview` now runs 30 frames (was 18) so the settled, upright-P/T rest state appears in the clip.
+
