@@ -4,11 +4,8 @@ use gpui::{
 };
 
 use crate::CardSnapshot;
-use crate::CardVisibility;
-use crate::cards;
 use crate::views::{
-    self, CARD_ASPECT, CardFace, CardView, HAND_CARD_HEIGHT, HAND_FAN_HOVER_LIFT,
-    HAND_FAN_HOVER_SCALE,
+    self, CARD_ASPECT, HAND_CARD_HEIGHT, HAND_FAN_HOVER_LIFT, HAND_FAN_HOVER_SCALE,
 };
 
 const FAN_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
@@ -33,7 +30,6 @@ pub fn fan_card(
     let lift = f32::from(is_hovered) * HAND_FAN_HOVER_LIFT;
     let scale = f32::from(is_hovered).mul_add(HAND_FAN_HOVER_SCALE - 1.0, 1.0);
     let spread = views::HandFan::spread_for(fan_index, hovered_slot);
-    let is_front = card.visibility == CardVisibility::Front;
     let brightness = if card.is_playable() { 1.0 } else { 0.85 };
     let entering = view.entering.contains(&card.entity);
     let fade_from = f32::from(!entering);
@@ -65,23 +61,11 @@ pub fn fan_card(
                             ("hand-fan-scale", bits),
                             SpringAnimation::new(FAN_SPRING).to(scale).from(1.0),
                             move |element, scale| {
-                                let child = if is_front {
-                                    cards::HandCard {
-                                        card: scale_card.clone(),
-                                        mana_symbols: scale_card.mana_cost(),
-                                        width: HAND_CARD_HEIGHT * CARD_ASPECT * scale,
-                                        on_click: on_click.clone(),
-                                    }
-                                    .into_any_element()
-                                } else {
-                                    CardView {
-                                        card: scale_card.clone(),
-                                        face: CardFace::Back,
-                                        on_click: on_click.clone(),
-                                    }
-                                    .into_any_element()
-                                };
-                                element.child(child)
+                                element.child(views::HandFan::scaled_card_face(
+                                    &scale_card,
+                                    scale,
+                                    on_click.clone(),
+                                ))
                             },
                         )),
                 ),

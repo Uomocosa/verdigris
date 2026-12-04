@@ -4,6 +4,7 @@ pub mod board_view;
 pub mod card_frame;
 pub mod card_snapshot;
 pub mod card_view;
+pub mod cost_plate;
 pub mod count_stack;
 pub mod engine_host;
 pub mod fonts;

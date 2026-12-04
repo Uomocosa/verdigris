@@ -4,19 +4,18 @@ use crate::cards;
 
 pub fn element(view: &cards::PtBox) -> AnyElement {
     let width = view.width;
+    let frame_inset = cards::FRAME_PADDING_RATIO + cards::RIM_WIDTH_RATIO;
     let power_toughness = view.card.power_toughness();
     div()
         .absolute()
-        .bottom(px(
-            -width * (cards::PT_OVERHANG_RATIO + cards::FRAME_PADDING_RATIO)
-        ))
-        .right(px(0.0))
+        .bottom(px(width * (frame_inset + cards::PT_BOTTOM_INSET_RATIO)))
+        .right(px(width * frame_inset))
         .w(px(width * cards::PT_WIDTH_RATIO))
         .h(px(width * cards::PT_HEIGHT_RATIO))
-        .rounded(px(width * cards::TEXT_RADIUS / cards::CARD_REFERENCE_WIDTH))
-        .bg(rgb(cards::PARCHMENT_FLAT))
+        .rounded(px(width * cards::PT_RADIUS_RATIO))
+        .bg(rgb(cards::PARCHMENT_FROM))
         .border(px(width * cards::RIM_WIDTH_RATIO))
-        .border_color(rgb(cards::INK))
+        .border_color(rgb(cards::FRAME_FILL))
         .flex()
         .items_center()
         .justify_center()

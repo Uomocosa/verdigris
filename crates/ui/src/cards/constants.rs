@@ -22,9 +22,6 @@ pub const PARCHMENT_FROM: u32 = 0x00f2_ead8;
 /// Bottom colour of the parchment bars.
 pub const PARCHMENT_TO: u32 = 0x00d9_cfb8;
 
-/// Flat parchment used where a gradient is not needed.
-pub const PARCHMENT_FLAT: u32 = 0x00e9_e0cc;
-
 /// Fill of the rules text box (RRGGBBAA, 92%).
 pub const TEXT_BOX_FILL: u32 = 0xeee7_d7eb;
 
@@ -50,7 +47,7 @@ pub const TYPE_TEXT_RATIO: f32 = 0.06;
 pub const RULES_TEXT_RATIO: f32 = 0.058;
 
 /// Power/toughness font size as a fraction of card width.
-pub const PT_TEXT_RATIO: f32 = 0.075;
+pub const PT_TEXT_RATIO: f32 = 0.08;
 
 /// Width of the power/toughness box as a fraction of card width.
 pub const PT_WIDTH_RATIO: f32 = 0.26;
@@ -58,8 +55,12 @@ pub const PT_WIDTH_RATIO: f32 = 0.26;
 /// Height of the power/toughness box as a fraction of card width.
 pub const PT_HEIGHT_RATIO: f32 = 0.12;
 
-/// How far the power/toughness box hangs below the frame, as a fraction of card width.
-pub const PT_OVERHANG_RATIO: f32 = 0.03;
+/// Corner radius of the power/toughness box as a fraction of card width.
+pub const PT_RADIUS_RATIO: f32 = 0.03;
+
+/// Gap between the power/toughness box's bottom and the frame's inner bottom, as a fraction of card
+/// width.
+pub const PT_BOTTOM_INSET_RATIO: f32 = 0.02;
 
 /// Padding of the rules text box as a fraction of card width.
 pub const TEXT_PADDING_RATIO: f32 = 0.04;
@@ -79,11 +80,23 @@ pub const COUNTER_TEXT_RATIO: f32 = 0.055;
 /// Dark counter plate (RRGGBBAA, 85%).
 pub const COUNTER_PLATE: u32 = 0x1418_1cd9;
 
+/// Dark plate behind a hand card's floating cost icons (RRGGBBAA, 85%).
+pub const COST_PLATE: u32 = 0x1418_1cd9;
+
+/// Padding of the floating cost plate (3px at the reference size).
+pub const COST_PLATE_PADDING_RATIO: f32 = 3.0 / CARD_REFERENCE_WIDTH;
+
+/// Left inset of the floating cost plate as a fraction of card width.
+pub const COST_PLATE_LEFT_RATIO: f32 = 0.04;
+
+/// Fraction of the cost plate's height that overlaps the name bar.
+pub const COST_PLATE_OVERLAP: f32 = 0.30;
+
 /// Colour of buffed power/toughness numbers.
-pub const BUFFED_TEXT: u32 = 0x004a_a8ff;
+pub const BUFFED_TEXT: u32 = 0x001f_6fd1;
 
 /// Colour of weakened power/toughness numbers.
-pub const WEAKENED_TEXT: u32 = 0x00ff_5a4a;
+pub const WEAKENED_TEXT: u32 = 0x00c0_392b;
 
 /// Frame tint of a white card.
 pub const WHITE_TINT: u32 = 0x00e8_e0c8;

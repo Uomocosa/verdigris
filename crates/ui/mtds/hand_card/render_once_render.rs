@@ -35,7 +35,7 @@ pub fn render_once_render(
         div().size_full().bg(rgb(tint)).into_any_element()
     };
     let counter_badge = cards::HandCard::counter_badge(&view.card.counter_labels(), width);
-    let mut children: Vec<AnyElement> = vec![
+    let children: Vec<AnyElement> = vec![
         cards::NameBar {
             width: inner_width,
             name,
@@ -62,21 +62,12 @@ pub fn render_once_render(
         }
         .element(),
     ];
-    if view.card.is_creature() && view.card.power_toughness().is_some() {
-        children.push(
-            cards::PtBox {
-                width,
-                card: view.card.clone(),
-            }
-            .element(),
-        );
-    }
     let probe = views::CardView {
         card: view.card.clone(),
         face: views::CardFace::Full,
         on_click: None,
     };
-    let tile = div().id(view.card.entity.to_bits()).child(
+    let mut tile = div().id(view.card.entity.to_bits()).relative().child(
         cards::CardFrame {
             width,
             colors: view.card.colors(),
@@ -85,6 +76,15 @@ pub fn render_once_render(
         }
         .element(),
     );
+    if view.card.is_creature() && view.card.power_toughness().is_some() {
+        tile = tile.child(
+            cards::PtBox {
+                width,
+                card: view.card.clone(),
+            }
+            .element(),
+        );
+    }
     if let Some(on_click) = view.on_click {
         tile.on_click(
             move |event: &ClickEvent, window: &mut Window, app: &mut App| {
