@@ -17,3 +17,21 @@
 - New palette constants live in `crates/ui/src/constants.rs` and `crates/ui/src/views/__basic__/constants.rs`; gpui `rgba()` takes `RRGGBBAA`, not ARGB.
 - `LANDSCAPE_PILE_HEIGHT`/`PORTRAIT_PILE_HEIGHT` are now 70px; `rows_available_height` opponent expectation updated from 220 to 262.
 - `views/HandFan::render` no longer draws the "Hand (N)" label; job B should keep it removed when changing the fan curve.
+
+## 2026-12-04
+
+### Agreed with the user
+- Job B of the Arena-faithful UI brief: local hand is a curved fan (190px cards, -12°..+12° rotation requested, 30px parabolic end sag, 55% stride, bottom 35% clipped), hovered card lifts 120px/scales 1.25/spreads neighbours 24px and 12px with 150ms-in/120ms-out springs, local avatar centred 6px above the fan's visible top edge, playable cyan ACTIONABLE_GLOW box-shadow, slider restyled as a plate, "Hand (N)" stays removed.
+- Rotation was dropped by the brief's own fallback: gpui 0.2.2 (zed rev 9fa23a0) exposes `Transformation::rotate` only on `Svg` (`gpui/src/elements/svg.rs:279`, setter at `:69`); `Div`/`Styled` have no rotate/scale/transform API. Arc + overlap carry the fan shape.
+
+### Changed
+- `d4c19b1c` Curved hand fan, hover motion and local avatar placement (Job B). Fast gate green; `just test` 1583 passed / 23 skipped; hand_fan and board_view previews regenerated and reviewed.
+
+### Touched outside the home area
+- None; all source edits are under `crates/ui/`. This branch note and the local report under `.local-run/orchestrator/2026-12-04-ui-arena-look/report-Job-B.md` are the only other files written (report is gitignored).
+
+### Heads-up for other branches
+- `views::PLAYABLE_GLOW` was removed (no users left); use `views::ACTIONABLE_GLOW` with `CARD_GLOW_BLUR`/`CARD_GLOW_SPREAD` box-shadows instead.
+- New `pub(crate)` delegates: `CardView::actionable_shadows`, `HandFan::fan_card`, `PlayerArea::local_insets`; bodies live in `mtds/card_view/actionable_shadows.rs`, `mtds/hand_fan/fan_card.rs`, `mtds/player_area/local_insets.rs`.
+- `HAND_CARD_HEIGHT` is now 190px and also feeds `PILE_CARD_HEIGHT`; `HAND_FAN_EDGE_DROP` is 30px, `HAND_FAN_HOVER_LIFT` is 120px. `rows_available_height` local expectation changed 152→114 for the taller fan block.
+- `hand_fan_hover` preview timeline is 60 frames @ 30fps; `PreviewPointer::fan_point` now includes an exit segment after frame 30 so the hover return is visible.
