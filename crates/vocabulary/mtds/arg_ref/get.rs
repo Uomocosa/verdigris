@@ -3,11 +3,11 @@ use crate::creature;
 use crate::logic;
 use crate::terms;
 
-pub fn get(who: terms::ArgRef, got: impl logic::Gets) -> logic::Effect {
-    card_text::get(got).to(logic::Target {
+pub fn get<G: logic::Gets>(who: terms::ArgRef, got: G) -> G::Output {
+    G::build(logic::Effect::from_kind(got.kind()).to(logic::Target {
         count: 1,
         filter: creature() & logic::Filter::from_condition(card_text::is(who)),
-    })
+    }))
 }
 
 #[cfg(test)]

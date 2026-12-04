@@ -4,7 +4,7 @@ pub const ROGUE_KAVU: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Rogue Kavu", cost![1, R], pt!(1, 1));
-            whenever(THIS.provided(ATTACKS_ALONE), |_| THIS.get(pt!(+2, +0))),
+            whenever(THIS.provided(ATTACKS_ALONE), |_| THIS.get(pt!(+2, +0)).until_end_of_turn()),
         }
     },
 };

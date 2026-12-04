@@ -30,7 +30,7 @@ impl You {
     #[must_use]
     pub fn cast(self, spell: logic::Filter) -> card_text::abilities::typed_trigger::TypedTrigger<events::Cast> { logic::Players::from(self).cast(spell) }
     #[must_use]
-    pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
+    pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(self.do_(logic::Effect::from_kind(got.kind()))) }
     #[must_use]
     pub fn win_the_game(self) -> logic::Effect { card_text::win_the_game().affected_by(terms::arg_ref::YOU) }
 }

@@ -32,6 +32,7 @@ pub mod keyword_params;
 pub mod keyword_rule_change;
 pub mod land_type;
 pub mod lands_played_this_turn;
+pub mod lasting;
 pub mod limit;
 pub mod mana_type;
 pub mod permission;
@@ -86,6 +87,7 @@ pub use keyword_params::KeywordParams;
 pub use keyword_rule_change::KeywordRuleChange;
 pub use land_type::LandType;
 pub use lands_played_this_turn::LandsPlayedThisTurn;
+pub use lasting::Lasting;
 pub use limit::Limit;
 pub use mana_type::ManaType;
 pub use permission::{

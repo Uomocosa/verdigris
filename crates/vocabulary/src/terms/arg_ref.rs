@@ -60,7 +60,7 @@ impl From<terms::This> for ArgRef {
 impl ArgRef {
     /// This object gets the change (as `THIS.get(..)`, for an object named by a reference).
     #[must_use]
-    pub fn get(self, got: impl logic::Gets) -> logic::Effect {}
+    pub fn get<G: logic::Gets>(self, got: G) -> G::Output {}
 
     /// This player controls at least one permanent matching the filter (CR 108.4).
     #[must_use]

@@ -46,7 +46,9 @@ pub fn targeted_rest(input: &mut &str) -> ModalResult<logic::Effect> {
             literal("/").parse_next(input)?;
             let toughness = grammar::spell_line::SpellLine::signed.parse_next(input)?;
             literal(" until end of turn.").parse_next(input)?;
-            Ok(card_text::target(1, filter).get(terms::PowerToughness { power, toughness }))
+            Ok(card_text::target(1, filter)
+                .get(terms::PowerToughness { power, toughness })
+                .until_end_of_turn())
         }
     }
 }
@@ -77,10 +79,12 @@ mod tests {
         let parsed = targeted_rest(&mut input).expect("boost parses");
         assert_eq!(
             parsed,
-            card_text::target(1, card_text::creature()).get(terms::PowerToughness {
-                power: 3,
-                toughness: 3
-            })
+            card_text::target(1, card_text::creature())
+                .get(terms::PowerToughness {
+                    power: 3,
+                    toughness: 3
+                })
+                .until_end_of_turn()
         );
     }
 

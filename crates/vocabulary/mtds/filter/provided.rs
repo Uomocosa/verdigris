@@ -54,7 +54,7 @@ mod tests {
         );
         let exalted = card_text::whenever(
             (card_text::creature() & card_text::controlled_by(YOU)).provided(ATTACKS_ALONE),
-            |attack| attack.attacker().get(pt!(+1, +1)),
+            |attack| attack.attacker().get(pt!(+1, +1)).until_end_of_turn(),
         );
         assert_eq!(
             exalted.event,
@@ -65,7 +65,7 @@ mod tests {
         );
         let prowess = card_text::whenever(
             YOU.cast(card_text::spell() & !card_text::creature()),
-            |_| THIS.get(pt!(+1, +1)),
+            |_| THIS.get(pt!(+1, +1)).until_end_of_turn(),
         );
         assert_eq!(
             prowess.event,

@@ -91,12 +91,21 @@ impl Effect {
 
     #[must_use]
     pub fn object_from(self, object: impl Into<terms::ArgRef>) -> Self {}
-
-    #[must_use]
-    pub fn until_end_of_combat(self) -> Self {}
 }
 
 impl Effect {
+    pub(crate) const fn from_kind(kind: terms::EffectKind) -> Self {
+        Self {
+            kind,
+            follow_ups: [None, None, None, None],
+            duration: terms::Duration::Instant,
+            target: None,
+            affected: None,
+            may: None,
+            object: None,
+        }
+    }
+
     /// 110.2a If an effect instructs a player to put an object onto the battlefield, that object
     /// enters the battlefield under that player’s control unless the effect states otherwise.
     #[must_use]

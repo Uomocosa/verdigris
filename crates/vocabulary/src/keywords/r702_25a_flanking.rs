@@ -30,6 +30,6 @@ fn abilities() -> Vec<terms::Modification> {
     modifications![whenever(
         (creature() & !with(flanking()))
             .provided(BLOCKS_A_CREATURE & is(THIS).of(BLOCKED_CREATURE)),
-        |block| block.blocker().get(pt!(-1, -1)),
+        |block| block.blocker().get(pt!(-1, -1)).until_end_of_turn(),
     )]
 }

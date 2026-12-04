@@ -16,6 +16,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.45/bushido");
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     modifications![whenever(THIS.provided(BLOCKS | BECOMES_BLOCKED), |_| {
-        THIS.get(pt!(+*n, +*n))
+        THIS.get(pt!(+*n, +*n)).until_end_of_turn()
     })]
 }

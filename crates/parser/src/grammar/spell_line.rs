@@ -197,20 +197,24 @@ mod tests {
         );
         assert_eq!(
             parsed("Disfigure", "Target creature gets -2/-2 until end of turn."),
-            card_text::target(1, card_text::creature()).get(terms::PowerToughness {
-                power: -2,
-                toughness: -2
-            })
+            card_text::target(1, card_text::creature())
+                .get(terms::PowerToughness {
+                    power: -2,
+                    toughness: -2
+                })
+                .until_end_of_turn()
         );
         assert_eq!(
             parsed(
                 "Giant Growth",
                 "Target creature gets +3/+3 until end of turn."
             ),
-            card_text::target(1, card_text::creature()).get(terms::PowerToughness {
-                power: 3,
-                toughness: 3
-            })
+            card_text::target(1, card_text::creature())
+                .get(terms::PowerToughness {
+                    power: 3,
+                    toughness: 3
+                })
+                .until_end_of_turn()
         );
     }
 

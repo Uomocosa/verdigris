@@ -17,6 +17,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.83/exalted");
 fn abilities() -> Vec<terms::Modification> {
     modifications![whenever(
         (creature() & controlled_by(YOU)).provided(ATTACKS_ALONE),
-        |attack| attack.attacker().get(pt!(+1, +1)),
+        |attack| attack.attacker().get(pt!(+1, +1)).until_end_of_turn(),
     )]
 }

@@ -36,6 +36,7 @@ mod tests {
                 power: 2,
                 toughness: 0
             })
+            .until_end_of_turn()
         );
         let mut input = "draw a card.";
         let parsed = this_effect(&mut input).expect("draw parses");

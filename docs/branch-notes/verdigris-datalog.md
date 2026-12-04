@@ -1111,3 +1111,44 @@
 - `get(PowerToughness)`, `gain`, `become_color`, `regenerate` and `double_power` still carry
   `UntilEndOfTurn` by decision; a later job makes continuous durations explicit. Callers reading
   `Effect.duration` for a one-shot effect must not: nothing in the engine does today.
+
+## 2026-12-04 — resolving get/gain must state a duration
+
+### Agreed with the user
+
+- A resolving `get` / `gain` / `become_color` that creates a continuous effect must state its
+  duration as the Oracle text does; omitting it is a compile error. `logic::Lasting` is the builder
+  for such an effect, with only `until_end_of_turn()` / `until_end_of_combat()` returning an
+  `Effect`. One-shot counter `get` keeps no duration. Static `All::gain` / `All::get_pt` are
+  untouched. Refactor: no new test, only existing call sites and assertions updated.
+
+### Changed
+
+- `refactor(vocabulary): resolving get/gain must state a duration` (this commit): added
+  `src/logic/lasting.rs` (`logic::Lasting`, CR 611.2/611.2a/611.2b), moved `until_end_of_combat`
+  off `Effect` onto `Lasting`, gave `logic::Gets` an associated `Output` and a `build` step, and
+  propagated the output through every `get` wrapper. `gain` and `become_color` return `Lasting`.
+  Every resolving call site in `crates/vocabulary`, `crates/parser` and `crates/rule-engine` now
+  states its duration; counter gets are unchanged. Gates: `check-crate vocabulary`, `fmt`,
+  `clippy`, `lint`, two focused `just t` runs (98 + 11 passed) green; pre-push runs the full suite.
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` (shared): `src/logic/lasting.rs` (new type every caller of `get` sees),
+  `src/logic/{mod,effect,gets,each,target,you}.rs`, `src/card_text/effects.rs`,
+  `src/terms/{this,arg_ref,power_toughness,counter_amount}.rs`, `mtds/arg_ref/get.rs`,
+  `mtds/effect/{mod,until_end_of_combat}.rs`, five keyword files, nine test cards and two tests.
+- `crates/parser/**` (other branch's home, mechanical call-site updates only): five files.
+- `crates/rule-engine/src/testing/__fixtures__/cards/**`: six keyword/spell fixtures.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile
+  or hook changed; the lint banners show the same pre-existing relaxations.
+
+### Heads-up for other branches
+
+- `card_text::get(PowerToughness)`, `card_text::gain`, `card_text::become_color`,
+  `THIS/ArgRef/YOU/Target/Each::get`, `Target::gain` and `Target::become_color` now return
+  `logic::Lasting`, not `logic::Effect`. New call sites must end with `.until_end_of_turn()` or
+  `.until_end_of_combat()`; `get(CounterAmount)` still returns `Effect` and takes no duration.
+- `Effect::until_end_of_combat` was removed; use `Lasting::until_end_of_combat`. There is no
+  `From`/`Into<Effect>` for `Lasting` (only `From<Effect>` for `Lasting`), so forgetting a duration
+  is a type error. `Lasting` is re-exported at `logic::Lasting`.

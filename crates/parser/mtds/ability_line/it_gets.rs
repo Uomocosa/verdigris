@@ -14,7 +14,7 @@ pub fn it_gets(input: &mut &str) -> ModalResult<logic::Effect> {
     cut_err(literal("/")).parse_next(input)?;
     let toughness = cut_err(grammar::spell_line::SpellLine::signed).parse_next(input)?;
     cut_err(literal(" until end of turn.")).parse_next(input)?;
-    Ok(THIS.get(terms::PowerToughness { power, toughness }))
+    Ok(THIS.get(terms::PowerToughness { power, toughness }).until_end_of_turn())
 }
 
 #[cfg(test)]
@@ -35,6 +35,7 @@ mod tests {
                 power: 2,
                 toughness: 2
             })
+            .until_end_of_turn()
         );
     }
 }

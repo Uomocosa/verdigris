@@ -80,10 +80,12 @@ mod tests {
             line.abilities().expect("marauder parses"),
             [card_text::whenever(
                 THIS.provided(vocabulary::ATTACKS),
-                |_| THIS.get(vocabulary::terms::PowerToughness {
-                    power: 2,
-                    toughness: 0
-                })
+                |_| THIS
+                    .get(vocabulary::terms::PowerToughness {
+                        power: 2,
+                        toughness: 0
+                    })
+                    .until_end_of_turn()
             )]
         );
     }

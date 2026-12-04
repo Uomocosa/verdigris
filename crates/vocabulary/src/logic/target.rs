@@ -40,13 +40,9 @@ impl Target {
     #[must_use]
     pub fn take_an_extra_turn(self) -> logic::Effect { self.do_(card_text::take_an_extra_turn()) }
     #[must_use]
-    pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
-    #[must_use]
-    pub fn gain(self, kw: logic::Keyword) -> logic::Effect { self.do_(card_text::gain(kw)) }
-    #[must_use]
-    pub fn become_color(self, color: terms::Color) -> logic::Effect {
-        self.do_(card_text::become_color(color))
-    }
+    pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(self.do_(logic::Effect::from_kind(got.kind()))) }
+    pub fn gain(self, kw: logic::Keyword) -> logic::Lasting { logic::Lasting::from(self.do_(logic::Effect::from_kind(terms::EffectKind::GainKeyword(kw)))) }
+    pub fn become_color(self, color: terms::Color) -> logic::Lasting { card_text::become_color(color).to(self) }
 }
 
 impl Target {
@@ -118,10 +114,12 @@ mod tests {
         let extra = card_text::target(1, PLAYER).take_an_extra_turn();
         assert_eq!(extra.kind, terms::EffectKind::ExtraTurn);
         assert_eq!(extra.target, Some(card_text::target(1, PLAYER)));
-        let pumped = card_text::target(1, creature()).get(terms::PowerToughness {
-            power: 3,
-            toughness: 3,
-        });
+        let pumped = card_text::target(1, creature())
+            .get(terms::PowerToughness {
+                power: 3,
+                toughness: 3,
+            })
+            .until_end_of_turn();
         assert_eq!(
             pumped.kind,
             terms::EffectKind::ModifyPowerToughness {
@@ -137,10 +135,12 @@ mod tests {
                 amount: terms::Amount::Fixed(3),
             }
         );
-        let granted = card_text::target(1, creature()).gain(logic::Keyword::from_plain(
-            terms::KeywordId("test/hexproof"),
-            Vec::new,
-        ));
+        let granted = card_text::target(1, creature())
+            .gain(logic::Keyword::from_plain(
+                terms::KeywordId("test/hexproof"),
+                Vec::new,
+            ))
+            .until_end_of_turn();
         assert_eq!(
             granted.target,
             Some(Target {
@@ -148,7 +148,8 @@ mod tests {
                 filter: creature(),
             })
         );
-        let recoloured = card_text::target(1, creature()).become_color(terms::Color::Blue);
+        let recoloured =
+            card_text::target(1, creature()).become_color(terms::Color::Blue).until_end_of_turn();
         assert_eq!(
             recoloured.kind,
             terms::EffectKind::BecomeColor(vec![terms::Color::Blue])

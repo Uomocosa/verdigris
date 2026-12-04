@@ -39,7 +39,7 @@ impl Each {
     #[must_use]
     pub fn win_the_game(self) -> logic::Effect { self.do_(card_text::win_the_game()) }
     #[must_use]
-    pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
+    pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(self.do_(logic::Effect::from_kind(got.kind()))) }
 }
 
 impl Each {
@@ -109,7 +109,8 @@ mod tests {
             done.affected,
             Some(terms::Subject::Each(logic::Players::All))
         );
-        let objects = Each::Objects(logic::Filter::attacking()).get(pt!(+1, +0));
+        let objects =
+            Each::Objects(logic::Filter::attacking()).get(pt!(+1, +0)).until_end_of_turn();
         assert_eq!(
             objects.kind,
             terms::EffectKind::Each(

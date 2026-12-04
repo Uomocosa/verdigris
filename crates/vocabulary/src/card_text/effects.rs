@@ -87,23 +87,8 @@ pub fn lose_life(amount: impl Into<terms::Amount>) -> logic::Effect {
 }
 
 #[must_use]
-pub fn get(got: impl logic::Gets) -> logic::Effect {
-    let kind = got.kind();
-    let duration = match &kind {
-        terms::EffectKind::ModifyPowerToughness { .. }
-        | terms::EffectKind::GainKeyword(_)
-        | terms::EffectKind::BecomeColor(_) => terms::Duration::UntilEndOfTurn,
-        _ => terms::Duration::Instant,
-    };
-    logic::Effect {
-        kind,
-        follow_ups: [None, None, None, None],
-        duration,
-        target: None,
-        affected: None,
-        may: None,
-        object: None,
-    }
+pub fn get<G: logic::Gets>(got: G) -> G::Output {
+    G::build(logic::Effect::from_kind(got.kind()))
 }
 
 #[must_use]
@@ -132,30 +117,16 @@ pub fn discard(count: impl Into<terms::Amount>) -> logic::Effect {
     }
 }
 
-#[must_use]
-pub const fn gain(keyword: logic::Keyword) -> logic::Effect {
-    logic::Effect {
-        kind: terms::EffectKind::GainKeyword(keyword),
-        follow_ups: [None, None, None, None],
-        duration: terms::Duration::UntilEndOfTurn,
-        target: None,
-        affected: None,
-        may: None,
-        object: None,
-    }
+pub fn gain(keyword: logic::Keyword) -> logic::Lasting {
+    logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::GainKeyword(
+        keyword,
+    )))
 }
 
-#[must_use]
-pub fn become_color(color: terms::Color) -> logic::Effect {
-    logic::Effect {
-        kind: terms::EffectKind::BecomeColor(vec![color]),
-        follow_ups: [None, None, None, None],
-        duration: terms::Duration::UntilEndOfTurn,
-        target: None,
-        affected: None,
-        may: None,
-        object: None,
-    }
+pub fn become_color(color: terms::Color) -> logic::Lasting {
+    logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::BecomeColor(
+        vec![color],
+    )))
 }
 
 #[must_use]

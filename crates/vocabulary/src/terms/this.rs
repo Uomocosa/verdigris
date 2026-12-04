@@ -26,9 +26,8 @@ impl This {
     #[must_use]
     pub fn deal<D: Dealt>(self, dealt: D) -> D::Builder { dealt.build() }
     #[must_use]
-    pub fn get(self, got: impl logic::Gets) -> logic::Effect { card_text::get(got).to(self) }
-    #[must_use]
-    pub fn gain(self, kw: logic::Keyword) -> logic::Effect { card_text::gain(kw).to(self) }
+    pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(logic::Effect::from_kind(got.kind()).to(self)) }
+    pub fn gain(self, kw: logic::Keyword) -> logic::Lasting { logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::GainKeyword(kw)).to(self)) }
     #[must_use]
     pub const fn cant_be(self, restriction: logic::CantRestriction) -> logic::CantRestriction { self.cant(restriction) }
     #[must_use]

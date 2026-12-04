@@ -25,8 +25,14 @@ impl CounterAmount {
 }
 
 impl logic::Gets for CounterAmount {
+    type Output = logic::Effect;
+
     #[atomic_delegate(CounterAmount, Gets)]
     fn kind(self) -> terms::EffectKind {}
+
+    fn build(effect: logic::Effect) -> Self::Output {
+        effect
+    }
 }
 
 impl std::ops::Mul<terms::CounterId> for u32 {

@@ -15,6 +15,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.91/battle-cry");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![whenever(THIS.provided(ATTACKS), |_| {
-        each(another_creature() & attacking()).get(pt!(+1, +0))
+        each(another_creature() & attacking()).get(pt!(+1, +0)).until_end_of_turn()
     })]
 }
