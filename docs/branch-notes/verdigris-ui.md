@@ -35,3 +35,21 @@
 - New `pub(crate)` delegates: `CardView::actionable_shadows`, `HandFan::fan_card`, `PlayerArea::local_insets`; bodies live in `mtds/card_view/actionable_shadows.rs`, `mtds/hand_fan/fan_card.rs`, `mtds/player_area/local_insets.rs`.
 - `HAND_CARD_HEIGHT` is now 190px and also feeds `PILE_CARD_HEIGHT`; `HAND_FAN_EDGE_DROP` is 30px, `HAND_FAN_HOVER_LIFT` is 120px. `rows_available_height` local expectation changed 152→114 for the taller fan block.
 - `hand_fan_hover` preview timeline is 60 frames @ 30fps; `PreviewPointer::fan_point` now includes an exit segment after frame 30 so the hover return is visible.
+
+## 2026-12-04
+
+### Agreed with the user
+- Job C of the Arena-faithful UI brief: lit playmat with a strong vignette and soft warm highlights, 3px red midline with a 40px fading glow and 15% end fades, 24px seam clearance for battlefield rows, 110x100 tiles with black frames/name strips/P-T plates/cyan attack glow, humanised phase step names, and the big right-side inspect panel (already present from Job A). Rotation was kept out per job B's gpui finding; the tap animation stays as-is at 70% brightness.
+
+### Changed
+- `76c3500e` Arena battlefield tiles, mat polish and phase labels (Job C). Fast gate green; `just test` 1589 passed / 23 skipped; board_view and card_view previews regenerated and reviewed.
+
+### Touched outside the home area
+- None; all source edits are under `crates/ui/`. This branch note and the local report under `.local-run/orchestrator/2026-12-04-ui-arena-look/report-Job-C.md` are the only other files written (report is gitignored).
+
+### Heads-up for other branches
+- `BoardView::midline` now takes `(width, height)`; callers must pass both (`crates/ui/src/board_view.rs`, `crates/ui/mtds/board_view/render.rs`).
+- New names: `layout::BATTLEFIELD_SEAM_GAP`, `constants::MAT_HIGHLIGHT`, `BoardView::step_label` (body in `mtds/board_view/step_label.rs`). `views` no longer re-exports `FIELD_ART_WIDTH`/`FIELD_ART_HEIGHT` (no external users).
+- `CardSnapshot.playable` on a battlefield card now means "this creature can attack this turn" (`DeclareAttackers`, active player has priority, untapped, has P/T) rather than "click has an action"; hand cards are unchanged.
+- Preferred battlefield tiles are 110x100 (were 104x96); `CARD_BORDER` is true black (gpui `rgb()` reads `0x00RRGGBB`, not `RRGGBBAA`), `FIELD_TILE_RADIUS` is 8, `TAPPED_CARD_OPACITY` is 0.70. Three `tile_scale` rstest expectations changed with the new preferred size; no test was weakened.
+
