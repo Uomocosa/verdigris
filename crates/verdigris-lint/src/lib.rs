@@ -1,6 +1,6 @@
 mod constants;
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 pub mod rules;
 mod verdigris_linter;
 pub use verdigris_linter::VerdigrisLinter;

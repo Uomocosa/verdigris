@@ -6,7 +6,7 @@ mod constants;
 mod engine_host;
 mod layout;
 #[path = "../mtds/mod.rs"]
-mod methods;
+mod mtds;
 mod snapshot;
 #[cfg(test)]
 mod testing;
