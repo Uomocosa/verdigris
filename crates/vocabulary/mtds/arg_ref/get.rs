@@ -14,6 +14,8 @@ pub fn get(who: terms::ArgRef, got: impl logic::Gets) -> logic::Effect {
 mod tests {
     use crate::card_text;
     use crate::creature;
+    use crate::events;
+    use crate::events::attack;
     use crate::logic;
     use crate::pt;
     use crate::terms;
@@ -28,6 +30,15 @@ mod tests {
             Some(logic::Target {
                 count: 1,
                 filter: creature() & logic::Filter::from_condition(card_text::is(that)),
+            })
+        );
+        let role = attack::AttackRoles.attacker();
+        assert_eq!(role, terms::ArgRef::TriggerArg(events::Attack::ATTACKER));
+        assert_eq!(
+            get(role, pt!(-1, -1)).target,
+            Some(logic::Target {
+                count: 1,
+                filter: creature() & logic::Filter::from_condition(card_text::is(role)),
             })
         );
     }

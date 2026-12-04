@@ -290,3 +290,48 @@
 - The snapshot stores entity/player ids, amounts and event ids only, never characteristics; LKI
   still flows through `Rules::characteristics` (plan §3). The field is currently write-only —
   job 3 of the plan will read it when resolving `TriggerArg` roles.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Step 2 job 2 of `plan-step2.md`: type-level event roles as closure handles, with the orchestrator's
+  approved internal names (`RoleSet`, `NoRoles`, generated `<Event>Roles`, `ArgRef::TriggerArg`).
+  No behaviour change: 603.2 (`docs/MagicCompRules-20250919.txt:2544`) says the ability does nothing
+  when it triggers, and 608.2b (`:2774`) applies to targets only, so a role is a symbolic non-target
+  reference. CR 608.2k (`:2799`) is why the eventual value is an entity id, not characteristics.
+- Mechanical deviations from the plan are recorded in
+  `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-2-2.md`: `AttackRoles.attacker()`
+  needs a receiver (E0061); `Definition::event::<E>()` and `BitAnd` stay erased so the 14 definition
+  files and the job-3-owned `attacks_alone.rs` keep compiling; `ATTACKS` stays erased because typing
+  it needs three files outside the leash. Job 3 types `ATTACKS_ALONE` via `Definition::new`'s
+  inferred `E`.
+
+### Changed
+
+- `refactor: add type-level event roles and TriggerArg references` (this commit): new
+  `vocabulary::logic::RoleSet`/`NoRoles` and derive-generated `<Event>Roles` handles, a defaulted
+  role-set parameter on `logic::Definition`, `ArgRef::TriggerArg`, and the affected-player dispatch.
+  Red first: `mtds/arg_ref/get.rs::test_usage` gained two asserts that failed to compile before the
+  handle and variant existed. Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1581 passed,
+  23 skipped).
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared: additive changes only — one new `ArgRef` variant, one new trait
+  plus marker and generated zero-sized role handles, and a defaulted type parameter on `Definition`.
+  No card definition, prelude, keyword or existing definition changed.
+- `crates/rule-engine/mtds/rules/resolve.rs` (job 3's file) gained three temporary compile-only
+  `TriggerArg` arms; job 3 replaces them with the real snapshot lookup.
+- `crates/vocabulary/src/logic/mod.rs` re-exports `RoleSet`/`NoRoles` at `logic::`, matching the
+  planned public path. Both are the two allowed extra files.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile or
+  hook changed; lint banners show no new relaxation.
+
+### Heads-up for other branches
+
+- `vocabulary::logic::Definition` is now `Definition<E: RoleSet = NoRoles>`; existing uses need no
+  change, and typed definitions erase through `From<Definition<E>> for Definition` for the registry.
+- `vocabulary::logic::RoleSet` / `NoRoles` are new public names; generated `events::<E>Roles` handles
+  are public in their event modules. Role methods take `self`, so call them on a handle value.
+- `THAT_CREATURE` and `ArgRef::TriggeringObjectOf` still exist; job 3 removes them.

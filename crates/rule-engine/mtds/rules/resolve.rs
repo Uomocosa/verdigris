@@ -24,7 +24,8 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::OwnerOf(id)
         | rules::ArgRef::SourceOf(id)
         | rules::ArgRef::DefendingPlayerOf(id)
-        | rules::ArgRef::TriggeringObjectOf(id) => id,
+        | rules::ArgRef::TriggeringObjectOf(id)
+        | rules::ArgRef::TriggerArg(id) => id,
     };
     let entity = match event.arg(id)? {
         rules::ArgValue::Entity(entity) => entity,
@@ -47,7 +48,9 @@ pub fn resolve<E: EventArgs>(
                             found.get::<stack::AbilityOnStack>().and_then(|ability| ability.object)
                         }
                         rules::ArgRef::DefendingPlayerOf(_) => defending_player(),
-                        rules::ArgRef::Arg(_) | rules::ArgRef::SourceOf(_) => None,
+                        rules::ArgRef::Arg(_)
+                        | rules::ArgRef::SourceOf(_)
+                        | rules::ArgRef::TriggerArg(_) => None,
                     }
                 }
             });
@@ -87,7 +90,8 @@ pub fn resolve<E: EventArgs>(
         rules::ArgRef::Arg(_)
         | rules::ArgRef::SourceOf(_)
         | rules::ArgRef::DefendingPlayerOf(_)
-        | rules::ArgRef::TriggeringObjectOf(_) => None,
+        | rules::ArgRef::TriggeringObjectOf(_)
+        | rules::ArgRef::TriggerArg(_) => None,
     }
 }
 

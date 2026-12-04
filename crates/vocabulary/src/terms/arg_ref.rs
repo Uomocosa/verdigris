@@ -13,6 +13,8 @@ pub enum ArgRef {
     SourceOf(terms::ArgId),
     DefendingPlayerOf(terms::ArgId),
     TriggeringObjectOf(terms::ArgId),
+    /// A role of the triggering event stored on the ability being resolved.
+    TriggerArg(terms::ArgId),
 }
 
 /// The controller of the spell or ability being written.

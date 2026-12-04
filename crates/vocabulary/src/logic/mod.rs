@@ -62,6 +62,7 @@ pub use counters::Counters;
 pub use damage::Damage;
 pub use dealt::Dealt;
 pub use definition::Definition;
+pub use definition::{NoRoles, RoleSet};
 pub use definition_ref::DefinitionRef;
 pub use each::Each;
 pub use effect::Effect;

@@ -2,86 +2,102 @@ use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
+use std::marker::PhantomData;
+
+#[path = "role_set.rs"]
+pub mod role_set;
+
+pub use role_set::{NoRoles, RoleSet};
 
 /// A CR-defined term ("attacks", "attacks alone"), or several combined with `&` / `|` / `!`.
 ///
 /// Each named definition is a const in its own file under `src/definitions/`, used bare
 /// (`ATTACKS_ALONE`); its default meaning is the `default()` fn in that same file. A card widens it
-/// with `counts_as`.
+/// with `counts_as`. `E` is the type-level set of roles of the event that backs the definition;
+/// card data holds a plain `Condition`, never a role handle.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
-pub struct Definition(logic::Condition);
+pub struct Definition<E: RoleSet = NoRoles>(#[deref] logic::Condition, PhantomData<fn() -> E>);
+
+#[rustfmt::skip]
+impl<E: RoleSet> Definition<E> {
+    /// A named definition whose default meaning is built by `default`. The default is stored
+    /// erased, so definitions backed by different role sets share one registry type.
+    #[must_use]
+    pub const fn new(id: terms::DefinitionId, default: fn() -> Definition) -> Self {
+        Self(logic::Condition::Defines(logic::DefinitionRef { id, default }), PhantomData)
+    }
+}
 
 #[rustfmt::skip]
 impl Definition {
-    /// A named definition whose default meaning is built by `default`.
+    /// The moment an event of type `Ev` happens to the subject (its holder).
     #[must_use]
-    pub const fn new(id: terms::DefinitionId, default: fn() -> Self) -> Self {
-        Self(logic::Condition::Defines(logic::DefinitionRef { id, default }))
+    pub const fn event<Ev: logic::event::Event>() -> Self {
+        Self(logic::Condition::EventIs(Ev::ID, Ev::HOLDER), PhantomData)
     }
 
-    /// The moment an event of type `E` happens to the subject (its holder).
+    /// The moment an event of type `Ev` happens, with `holder` (not `Ev::HOLDER`) as the subject.
     #[must_use]
-    pub const fn event<E: logic::event::Event>() -> Self {
-        Self(logic::Condition::EventIs(E::ID, E::HOLDER))
-    }
-
-    /// The moment an event of type `E` happens, with `holder` (not `E::HOLDER`) as the subject.
-    #[must_use]
-    pub const fn event_by<E: logic::event::Event>(holder: terms::ArgId) -> Self {
-        Self(logic::Condition::EventIs(E::ID, terms::ArgRef::Arg(holder)))
+    pub const fn event_by<Ev: logic::event::Event>(holder: terms::ArgId) -> Self {
+        Self(logic::Condition::EventIs(Ev::ID, terms::ArgRef::Arg(holder)), PhantomData)
     }
 }
 
 #[atomic_delegates]
 impl Definition {
-    /// Every event this definition is about, with the argument that holds the subject,
-    /// read through the defaults of the named definitions inside it.
-    #[must_use]
-    pub fn events(&self) -> Vec<(terms::EventId, terms::ArgRef)> {}
-
     /// The rule change "the subject also counts as this definition when `when` holds", held by the
     /// argument of the definition's event that holds the subject.
     #[must_use]
     pub fn widened(&self, when: logic::Condition) -> terms::Modification {}
+
+    /// Every event this definition is about, with the argument that holds the subject,
+    /// read through the defaults of the named definitions inside it.
+    #[must_use]
+    pub fn events(&self) -> Vec<(terms::EventId, terms::ArgRef)> {}
 }
 
-impl Definition {
+impl<E: RoleSet> Definition<E> {
     /// The named definition this is, if it is exactly one (not a combination).
     #[must_use]
     pub const fn named(&self) -> Option<logic::DefinitionRef> {
         match self {
-            Self(logic::Condition::Defines(named)) => Some(*named),
+            Self(logic::Condition::Defines(named), _) => Some(*named),
             _ => None,
         }
     }
 }
 
 #[rustfmt::skip]
-impl From<logic::Condition> for Definition {
-    fn from(condition: logic::Condition) -> Self { Self(condition) }
+impl<E: RoleSet> From<logic::Condition> for Definition<E> {
+    fn from(condition: logic::Condition) -> Self { Self(condition, PhantomData) }
 }
 
 #[rustfmt::skip]
-impl From<Definition> for logic::Condition {
-    fn from(definition: Definition) -> Self { (*definition).clone() }
+impl<E: RoleSet> From<Definition<E>> for logic::Condition {
+    fn from(definition: Definition<E>) -> Self { (*definition).clone() }
 }
 
 #[rustfmt::skip]
-impl std::ops::Not for Definition {
+impl<E: logic::event::Event + RoleSet> From<Definition<E>> for Definition {
+    fn from(definition: Definition<E>) -> Self { Self((*definition).clone(), PhantomData) }
+}
+
+#[rustfmt::skip]
+impl<E: RoleSet> std::ops::Not for Definition<E> {
     type Output = Self;
-    fn not(self) -> Self { Self(!(*self).clone()) }
+    fn not(self) -> Self { Self(!(*self).clone(), PhantomData) }
 }
 
 #[rustfmt::skip]
-impl<R: Into<Self>> std::ops::BitAnd<R> for Definition {
-    type Output = Self;
-    fn bitand(self, rhs: R) -> Self { Self((*self).clone() & (*rhs.into()).clone()) }
+impl<E: RoleSet, R: Into<Definition>> std::ops::BitAnd<R> for Definition<E> {
+    type Output = Definition;
+    fn bitand(self, rhs: R) -> Definition { Definition((*self).clone() & (*rhs.into()).clone(), PhantomData) }
 }
 
 #[rustfmt::skip]
-impl<R: Into<Self>> std::ops::BitOr<R> for Definition {
-    type Output = Self;
-    fn bitor(self, rhs: R) -> Self { Self((*self).clone() | (*rhs.into()).clone()) }
+impl<E: RoleSet, R: Into<Definition>> std::ops::BitOr<R> for Definition<E> {
+    type Output = Definition;
+    fn bitor(self, rhs: R) -> Definition { Definition((*self).clone() | (*rhs.into()).clone(), PhantomData) }
 }
 
 #[cfg(test)]
@@ -113,5 +129,15 @@ mod tests {
                 terms::ArgRef::Arg(events::Attack::ATTACKER)
             ))
         );
+    }
+
+    #[test]
+    fn a_typed_definition_erases_to_its_named_identity() {
+        const TYPED: Definition<events::Attack> = Definition::new(
+            terms::DefinitionId("test/typed-attack"),
+            Definition::event::<events::Attack>,
+        );
+        let erased: Definition = TYPED.into();
+        assert_eq!(erased.named(), TYPED.named());
     }
 }
