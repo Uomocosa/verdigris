@@ -51,6 +51,9 @@ pub enum Condition {
     EventIs(terms::EventId, terms::ArgRef),
     /// A named definition holds: its default holds, or a card says the subject counts as it.
     Defines(logic::DefinitionRef),
+    /// Every object matching the filter is assigned an amount that satisfies the definition
+    /// (CR 702.19b, “Once all those blocking creatures are assigned lethal damage”).
+    EachAssigned(Box<logic::Filter>, logic::DefinitionRef),
 }
 
 #[rustfmt::skip]
@@ -146,6 +149,7 @@ impl Condition {
 
 #[cfg(test)]
 mod tests {
+    use crate::ATTACKS;
     use crate::card_text;
     use crate::logic;
     use crate::terms;
@@ -161,5 +165,14 @@ mod tests {
         );
         let combined = tapped.clone() & Condition::True;
         assert_eq!(combined, Condition::All(vec![tapped, Condition::True]));
+        let assigned =
+            logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACKS.named().unwrap());
+        assert_eq!(
+            assigned,
+            Condition::EachAssigned(
+                Box::new(logic::Filter::attacking()),
+                ATTACKS.named().unwrap()
+            )
+        );
     }
 }

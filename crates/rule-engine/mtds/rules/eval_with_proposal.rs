@@ -1,22 +1,23 @@
+use std::collections::HashMap;
+
 use bevy::prelude::Entity;
 
 use crate::rules;
 use crate::zones;
 
-pub fn eval<E: vocabulary::logic::event::Event>(
+pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
     answers: &rules::Rules,
     condition: &rules::Condition,
     event: &E,
     viewpoint: Option<Entity>,
+    proposal: Option<&HashMap<Entity, u32>>,
 ) -> bool {
     let entity = |reference: &rules::ArgRef| match answers.resolve(*reference, event) {
         Some(rules::ArgValue::Entity(found)) => Some(found),
         Some(rules::ArgValue::Player(player)) => Some(*player),
-        Some(
-            rules::ArgValue::Entities(_) | rules::ArgValue::Amount(_) | rules::ArgValue::Event(_),
-        )
-        | None => None,
+        Some(_) | None => None,
     };
+    let state = answers.state.single().ok();
     let amount = |id: &rules::ArgId| match event.arg(*id) {
         Some(rules::ArgValue::Amount(found)) => Some(found),
         Some(rules::ArgValue::Entities(found)) => found.len().try_into().ok(),
@@ -49,40 +50,38 @@ pub fn eval<E: vocabulary::logic::event::Event>(
             answers.eval_player_value(*quantity, *comparison, viewpoint)
         }
         rules::Condition::Of(reference, inner) => match answers.resolve(*reference, event) {
-            Some(rules::ArgValue::Entities(elements)) => {
-                elements.iter().all(|candidate| eval(answers, inner, event, Some(*candidate)))
-            }
-            _ => entity(reference)
-                .is_some_and(|candidate| eval(answers, inner, event, Some(candidate))),
+            Some(rules::ArgValue::Entities(elements)) => elements.iter().all(|candidate| {
+                answers.eval_with_proposal(inner, event, Some(*candidate), proposal)
+            }),
+            _ => entity(reference).is_some_and(|candidate| {
+                answers.eval_with_proposal(inner, event, Some(candidate), proposal)
+            }),
         },
         rules::Condition::Each(set, inner) => answers.eval_each(*set, inner, event),
         rules::Condition::AnyPlayer(set, inner) => answers.eval_any_player(*set, inner, event),
-        rules::Condition::All(conditions) => {
-            conditions.iter().all(|inner| eval(answers, inner, event, viewpoint))
+        rules::Condition::All(conditions) => conditions
+            .iter()
+            .all(|inner| answers.eval_with_proposal(inner, event, viewpoint, proposal)),
+        rules::Condition::Any(conditions) => conditions
+            .iter()
+            .any(|inner| answers.eval_with_proposal(inner, event, viewpoint, proposal)),
+        rules::Condition::Not(inner) => {
+            !answers.eval_with_proposal(inner, event, viewpoint, proposal)
         }
-        rules::Condition::Any(conditions) => {
-            conditions.iter().any(|inner| eval(answers, inner, event, viewpoint))
-        }
-        rules::Condition::Not(inner) => !eval(answers, inner, event, viewpoint),
         rules::Condition::True => true,
         rules::Condition::InZone(zone, reference) => {
             answers.eval_in_zone(*zone, *reference, event, viewpoint)
         }
-        rules::Condition::StepIs(step) => {
-            answers.state.single().is_ok_and(|state| state.turn.step == *step)
-        }
+        rules::Condition::StepIs(step) => state.is_some_and(|state| state.turn.step == *step),
         rules::Condition::StackEmpty => answers
             .zones
             .find(zones::SharedZone::Stack, None)
             .is_none_or(|stack| !answers.in_zone.iter().any(|in_zone| **in_zone == stack)),
-        rules::Condition::ActivePlayer(reference) => entity(reference).is_some_and(|holder| {
-            answers.state.single().is_ok_and(|state| *state.turn.active == holder)
-        }),
+        rules::Condition::ActivePlayer(reference) => {
+            entity(reference).is_some_and(|holder| state.is_some_and(|s| *s.turn.active == holder))
+        }
         rules::Condition::HasPriority(reference) => entity(reference).is_some_and(|holder| {
-            answers
-                .state
-                .single()
-                .is_ok_and(|state| state.priority.holder.is_some_and(|id| *id == holder))
+            state.is_some_and(|s| s.priority.holder.is_some_and(|id| *id == holder))
         }),
         rules::Condition::CountOf(filter, comparison) => {
             answers.eval_count_of(filter, *comparison, event)
@@ -106,6 +105,9 @@ pub fn eval<E: vocabulary::logic::event::Event>(
             answers.eval_event_is(*id, *holder, event, viewpoint)
         }
         rules::Condition::Defines(named) => answers.eval_defines(*named, event, viewpoint),
+        rules::Condition::EachAssigned(filter, definition) => {
+            answers.eval_each_assigned(filter, *definition, event, proposal)
+        }
     }
 }
 
@@ -126,10 +128,44 @@ mod tests {
     use crate::testing::*;
     use crate::turns;
 
-    use super::eval;
+    use super::eval_with_proposal;
 
     #[test]
     fn test_usage() -> TestResult {
+        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let event = TestRule {
+            attacker: *bears,
+            player: p1.id,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(eval_with_proposal(
+                    &answers,
+                    &rules::Condition::True,
+                    &event,
+                    None,
+                    None,
+                ));
+                let each_assigned = rules::Condition::EachAssigned(
+                    Box::new(vocabulary::logic::Filter::permanent()),
+                    vocabulary::LETHAL_DAMAGE.named().unwrap(),
+                );
+                assert!(!eval_with_proposal(
+                    &answers,
+                    &each_assigned,
+                    &event,
+                    None,
+                    None,
+                ));
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn eval_answers_basic_conditions() -> TestResult {
         let (mut game, [_p1, p2]) = MockGame::new([P1, P2.battlefield_tapped([GRIZZLY_BEARS])]);
         let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let tapped = TestRule {
@@ -139,26 +175,27 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(eval(
-                    &answers,
+                assert!(answers.eval(
                     &rules::has::<cards::Tapped>().of(TestRule::ATTACKER),
                     &tapped,
                     None,
                 ));
-                assert!(eval(
-                    &answers,
-                    &rules::count(effects::Filter::card_type(cards::CardType::Creature))
-                        .is(rules::exactly(25)),
-                    &tapped,
-                    None,
-                ));
-                assert!(!eval(
-                    &answers,
-                    &rules::count(effects::Filter::card_type(cards::CardType::Creature))
-                        .is(rules::exactly(24)),
-                    &tapped,
-                    None,
-                ));
+                assert!(
+                    answers.eval(
+                        &rules::count(effects::Filter::card_type(cards::CardType::Creature))
+                            .is(rules::exactly(25)),
+                        &tapped,
+                        None,
+                    )
+                );
+                assert!(
+                    !answers.eval(
+                        &rules::count(effects::Filter::card_type(cards::CardType::Creature))
+                            .is(rules::exactly(24)),
+                        &tapped,
+                        None,
+                    )
+                );
             })
             .unwrap();
         Ok(())
@@ -175,8 +212,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(!eval(
-                    &answers,
+                assert!(!answers.eval(
                     &rules::has::<cards::Tapped>().of(TestRule::ATTACKER),
                     &attack,
                     None,
@@ -201,7 +237,7 @@ mod tests {
                 let awake_and_airborne = (!rules::has::<cards::Tapped>()
                     & rules::has_keyword(keywords::flying().id))
                 .of(TestRule::ATTACKER);
-                assert!(eval(&answers, &awake_and_airborne, &attack, None));
+                assert!(answers.eval(&awake_and_airborne, &attack, None));
             })
             .unwrap();
         Ok(())
@@ -222,7 +258,7 @@ mod tests {
                 let awake_and_airborne = (!rules::has::<cards::Tapped>()
                     & rules::has_keyword(keywords::flying().id))
                 .of(TestRule::ATTACKER);
-                assert!(!eval(&answers, &awake_and_airborne, &attack, None));
+                assert!(!answers.eval(&awake_and_airborne, &attack, None));
             })
             .unwrap();
         Ok(())
@@ -250,8 +286,8 @@ mod tests {
                 let tapped_or_flying = (rules::has::<cards::Tapped>()
                     | rules::has_keyword(keywords::flying().id))
                 .of(TestRule::ATTACKER);
-                assert!(!eval(&answers, &tapped_or_flying, &rest, None));
-                assert!(eval(&answers, &tapped_or_flying, &tap, None));
+                assert!(!answers.eval(&tapped_or_flying, &rest, None));
+                assert!(answers.eval(&tapped_or_flying, &tap, None));
             })
             .unwrap();
         Ok(())
@@ -276,8 +312,8 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let big = rules::power().of(TestRule::ATTACKER).is(rules::Value(3).or_more());
-                assert!(!eval(&answers, &big, &small, None));
-                assert!(eval(&answers, &big, &big_attack, None));
+                assert!(!answers.eval(&big, &small, None));
+                assert!(answers.eval(&big, &big_attack, None));
             })
             .unwrap();
         Ok(())
@@ -307,8 +343,8 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 let attacker_flies =
                     rules::has_keyword(keywords::flying().id).of(events::DeclareBlocker::ATTACKER);
-                assert!(eval(&answers, &attacker_flies, &bears_blocked, None));
-                assert!(!eval(&answers, &attacker_flies, &drake_blocked, None));
+                assert!(answers.eval(&attacker_flies, &bears_blocked, None));
+                assert!(!answers.eval(&attacker_flies, &drake_blocked, None));
             })
             .unwrap();
         Ok(())
@@ -327,7 +363,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let missing = rules::has_keyword(keywords::flying().id).of(rules::ArgId("missing"));
-                assert!(!eval(&answers, &missing, &attack, None));
+                assert!(!answers.eval(&missing, &attack, None));
             })
             .unwrap();
         Ok(())
@@ -346,7 +382,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 let owned_by_player =
                     rules::points_to::<cards::Owner>(TestRule::PLAYER).of(TestRule::ATTACKER);
-                assert!(eval(&answers, &owned_by_player, &attack, None));
+                assert!(answers.eval(&owned_by_player, &attack, None));
             })
             .unwrap();
         Ok(())
@@ -365,7 +401,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 let owned_by_player =
                     rules::points_to::<cards::Owner>(TestRule::PLAYER).of(TestRule::ATTACKER);
-                assert!(!eval(&answers, &owned_by_player, &attack, None));
+                assert!(!answers.eval(&owned_by_player, &attack, None));
             })
             .unwrap();
         Ok(())
@@ -384,7 +420,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 let blocking_player =
                     rules::points_to::<cards::Blocking>(TestRule::PLAYER).of(TestRule::ATTACKER);
-                assert!(!eval(&answers, &blocking_player, &attack, None));
+                assert!(!answers.eval(&blocking_player, &attack, None));
             })
             .unwrap();
         Ok(())
@@ -407,12 +443,12 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let is_land = rules::card_type(cards::CardType::Land).of(TestRule::ATTACKER);
-                assert!(eval(&answers, &is_land, &cast_forest, None));
-                assert!(!eval(&answers, &is_land, &cast_bears, None));
+                assert!(answers.eval(&is_land, &cast_forest, None));
+                assert!(!answers.eval(&is_land, &cast_bears, None));
                 let is_creature =
                     rules::card_type(cards::CardType::Creature).of(TestRule::ATTACKER);
-                assert!(!eval(&answers, &is_creature, &cast_forest, None));
-                assert!(eval(&answers, &is_creature, &cast_bears, None));
+                assert!(!answers.eval(&is_creature, &cast_forest, None));
+                assert!(answers.eval(&is_creature, &cast_bears, None));
             })
             .unwrap();
         Ok(())
@@ -430,37 +466,34 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let on_player = rules::Condition::True.of(TestRule::PLAYER);
-                assert!(eval(&answers, &on_player, &attack, None));
+                assert!(answers.eval(&on_player, &attack, None));
                 let missing = rules::Condition::True.of(rules::ArgId("missing"));
-                assert!(!eval(&answers, &missing, &attack, None));
-                assert!(eval(
-                    &answers,
+                assert!(!answers.eval(&missing, &attack, None));
+                assert!(answers.eval(
                     &rules::life().of(TestRule::PLAYER).is(rules::Value(20).or_more()),
                     &attack,
                     None
                 ));
-                assert!(!eval(
-                    &answers,
+                assert!(!answers.eval(
                     &rules::life().of(TestRule::PLAYER).is(rules::Value(21).or_more()),
                     &attack,
                     None
                 ));
-                assert!(eval(
-                    &answers,
-                    &rules::counters(counters::POISON)
-                        .of(TestRule::PLAYER)
-                        .is(rules::Value(0).or_less()),
-                    &attack,
-                    None,
-                ));
-                assert!(eval(
-                    &answers,
+                assert!(
+                    answers.eval(
+                        &rules::counters(counters::POISON)
+                            .of(TestRule::PLAYER)
+                            .is(rules::Value(0).or_less()),
+                        &attack,
+                        None,
+                    )
+                );
+                assert!(answers.eval(
                     &rules::cards_in_hand().of(TestRule::PLAYER).is(rules::Value(0).or_more()),
                     &attack,
                     None,
                 ));
-                assert!(!eval(
-                    &answers,
+                assert!(!answers.eval(
                     &rules::cards_in_hand().of(TestRule::PLAYER).is(rules::Value(1000).or_more()),
                     &attack,
                     None,
@@ -473,36 +506,35 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(eval(
-                    &answers,
+                assert!(answers.eval(
                     &rules::life().is(rules::Value(20).or_more()).of(rules::Players::Opponents),
                     &context,
                     None,
                 ));
-                assert!(!eval(
-                    &answers,
+                assert!(!answers.eval(
                     &rules::life().is(rules::Value(21).or_more()).of(rules::Players::Opponents),
                     &context,
                     None,
                 ));
-                assert!(eval(
-                    &answers,
-                    &rules::life()
-                        .is(rules::Value(20).or_less())
-                        .of(rules::an(rules::Players::All)),
-                    &context,
-                    None,
-                ));
-                assert!(!eval(
-                    &answers,
-                    &rules::life()
-                        .is(rules::Value(19).or_less())
-                        .of(rules::an(rules::Players::Opponents)),
-                    &context,
-                    None,
-                ));
-                assert!(eval(
-                    &answers,
+                assert!(
+                    answers.eval(
+                        &rules::life()
+                            .is(rules::Value(20).or_less())
+                            .of(rules::an(rules::Players::All)),
+                        &context,
+                        None,
+                    )
+                );
+                assert!(
+                    !answers.eval(
+                        &rules::life()
+                            .is(rules::Value(19).or_less())
+                            .of(rules::an(rules::Players::Opponents)),
+                        &context,
+                        None,
+                    )
+                );
+                assert!(answers.eval(
                     &rules::life().is(rules::Value(20).or_more()).of(rules::Players::You),
                     &context,
                     None,
@@ -530,10 +562,10 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 let on_own_battlefield =
                     rules::in_zone(BATTLEFIELD, TestRule::PLAYER).of(TestRule::ATTACKER);
-                assert!(eval(&answers, &on_own_battlefield, &own, None));
-                assert!(!eval(&answers, &on_own_battlefield, &foreign, None));
+                assert!(answers.eval(&on_own_battlefield, &own, None));
+                assert!(!answers.eval(&on_own_battlefield, &foreign, None));
                 let in_own_hand = rules::in_zone(HAND, TestRule::PLAYER).of(TestRule::ATTACKER);
-                assert!(!eval(&answers, &in_own_hand, &own, None));
+                assert!(!answers.eval(&in_own_hand, &own, None));
             })
             .unwrap();
         Ok(())
@@ -552,18 +584,8 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(eval(
-                    &answers,
-                    &rules::step_is(turns::Step::Upkeep),
-                    &attack,
-                    None,
-                ));
-                assert!(!eval(
-                    &answers,
-                    &rules::step_is(turns::Step::PrecombatMain),
-                    &attack,
-                    None,
-                ));
+                assert!(answers.eval(&rules::step_is(turns::Step::Upkeep), &attack, None,));
+                assert!(!answers.eval(&rules::step_is(turns::Step::PrecombatMain), &attack, None,));
             })
             .unwrap();
         Ok(())
@@ -580,7 +602,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(eval(&answers, &rules::main_phase(), &attack, None));
+                assert!(answers.eval(&rules::main_phase(), &attack, None));
             })
             .unwrap();
         let (mut upkeep, [q1, _q2]) = MockGame::builder()
@@ -595,7 +617,7 @@ mod tests {
             .app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(!eval(&answers, &rules::main_phase(), &upkeep_attack, None));
+                assert!(!answers.eval(&rules::main_phase(), &upkeep_attack, None));
             })
             .unwrap();
         Ok(())
@@ -612,7 +634,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(eval(&answers, &rules::stack_empty(), &attack, None));
+                assert!(answers.eval(&rules::stack_empty(), &attack, None));
             })
             .unwrap();
         Ok(())
@@ -634,7 +656,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(!eval(&answers, &rules::stack_empty(), &cast, None));
+                assert!(!answers.eval(&rules::stack_empty(), &cast, None));
             })
             .unwrap();
         Ok(())
@@ -656,8 +678,8 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let active = rules::active_player(TestRule::PLAYER);
-                assert!(eval(&answers, &active, &own, None));
-                assert!(!eval(&answers, &active, &foreign, None));
+                assert!(answers.eval(&active, &own, None));
+                assert!(!answers.eval(&active, &foreign, None));
             })
             .unwrap();
         Ok(())
@@ -680,8 +702,8 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let priority = rules::has_priority(TestRule::PLAYER);
-                assert!(eval(&answers, &priority, &own, None));
-                assert!(!eval(&answers, &priority, &foreign, None));
+                assert!(answers.eval(&priority, &own, None));
+                assert!(!answers.eval(&priority, &foreign, None));
             })
             .unwrap();
         Ok(())
@@ -704,10 +726,10 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(eval(&answers, &effects::card(), &context, Some(*bears)));
-                assert!(eval(&answers, &effects::card(), &context, Some(*alarm)));
-                assert!(!eval(&answers, &effects::card(), &context, Some(*soldier)));
-                assert!(!eval(&answers, &effects::card(), &context, None));
+                assert!(answers.eval(&effects::card(), &context, Some(*bears)));
+                assert!(answers.eval(&effects::card(), &context, Some(*alarm)));
+                assert!(!answers.eval(&effects::card(), &context, Some(*soldier)));
+                assert!(!answers.eval(&effects::card(), &context, None));
             })
             .unwrap();
         Ok(())

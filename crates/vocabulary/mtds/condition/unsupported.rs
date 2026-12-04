@@ -26,6 +26,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         logic::Condition::Happened(_, _) => error("Condition::Happened"),
         logic::Condition::EventIs(_, _) => error("Condition::EventIs"),
         logic::Condition::Defines(_) => error("Condition::Defines"),
+        logic::Condition::EachAssigned(_, _) => error("Condition::EachAssigned"),
         logic::Condition::True
         | logic::Condition::Has(_)
         | logic::Condition::HasKeyword(_)
@@ -48,6 +49,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
 
 #[cfg(test)]
 mod tests {
+    use crate::ATTACKS;
     use crate::logic;
 
     use super::unsupported;
@@ -60,6 +62,14 @@ mod tests {
             unsupported(&logic::Condition::Enchanted),
             Err(EngineError::Untranslatable {
                 what: "Condition::Enchanted",
+            })
+        );
+        let assigned =
+            logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACKS.named().unwrap());
+        assert_eq!(
+            unsupported(&assigned),
+            Err(EngineError::Untranslatable {
+                what: "Condition::EachAssigned",
             })
         );
     }

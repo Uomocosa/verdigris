@@ -1209,3 +1209,57 @@
   until same-step assignments are counted toward lethal.
 - The trample keyword doc now records three known differences from the CR (planeswalker/battle
   targets, same-step damage, trample over planeswalkers); no rule file was renamed.
+
+## 2026-12-04 — each(..).is_assigned(..) condition and proposed-split eval
+
+### Agreed with the user
+
+- Job 7b adds only the vocabulary building block and its engine evaluation. The trample keyword file,
+  `blocked_damage_ext.rs`, `assigned_damage.rs` and `actions/__basic__/structs.rs` stay untouched.
+- Orchestrator corrections to the read-only plan override it: no `CombatDamageAssignments` resource,
+  no `AssignedAtLeastRemainingToughness`, no `AmountIsExcess`/`excess_damage_for`/`EXCESS`, and the
+  ignored same-step test stays ignored. The gate is one
+  `.once(each(creature_blocking(THIS)).is_assigned(LETHAL_DAMAGE))` condition evaluated against the
+  attacker's own proposed `(target -> amount)` assignments, not against a resource written later by
+  `deal_assigned_combat_damage`.
+- `answers.eval`'s public signature is unchanged: the proposal travels through a new
+  `answers.eval_with_proposal(.., proposal)` method, so every existing caller is behaviour-preserving.
+  Without a proposal, `EachAssigned` is false (conservative); over an empty match set it is true
+  (CR 702.19d).
+
+### Changed
+
+- `feat(vocabulary): each(..).is_assigned(..) condition evaluated against the proposed split`
+  (this commit): `logic::Condition::EachAssigned(Box<Filter>, DefinitionRef)` with `unsupported`,
+  `bind` and `substitute_this` arms; `each(filter).is_assigned(definition)`, `creature_blocking(who)`
+  and `attacked_by(THIS)` sugar exported through the prelude. In the rule engine, `eval.rs`'s match
+  moved to `mtds/rules/eval_with_proposal.rs` and now threads an optional proposal map to
+  `eval_each_assigned`, which builds one `AssignCombatDamage` per matching object (amount from the
+  proposal, default 0) and asks `answers.defines`, so deathtouch still widens lethal damage.
+  Gates: `just check-crate vocabulary`, `just check-crate verdigris-rule-engine`, `just fmt`,
+  `just clippy`, `just lint`, 41 new/touched unit tests, `just t trample` (4 passed; the ignored
+  same-step test is hidden by nextest's default filter).
+
+### Touched outside the home area
+
+- `crates/rule-engine/mtds/rules/{eval.rs (deleted; tests moved to eval_with_proposal.rs),
+  eval_with_proposal.rs (new), eval_each_assigned.rs (new), mod.rs}` and
+  `crates/rule-engine/src/rules/rules.rs` are owned by `verdigris-rule-engine`: added under this
+  job's explicit leash, with this note. No `__rules__/` file changed.
+- `crates/vocabulary/**` is shared by every branch; additions are small and additive, no existing
+  variant, signature or behaviour changed.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile or
+  hook changed; both lint banners show only pre-existing relaxations.
+
+### Heads-up for other branches
+
+- New public API: `rules::Rules::eval_with_proposal(condition, event, viewpoint,
+  Option<&HashMap<Entity, u32>>)` and `pub(crate) Rules::eval_each_assigned(..)`. `answers.eval`
+  and `answers.legal` keep their signatures and pass no proposal.
+- The keyword/validator wiring is deliberately NOT done here. When the next job makes trample ask
+  the keyword, the proposal must reach the two procedural paths that evaluate `Allow.when`:
+  `mtds/rules/waived.rs:15` and `mtds/datalog_legality/untranslated_waiver.rs:32` both call
+  `answers.eval(..)` with no proposal. Without changing those two call sites (or making the map a
+  resource), `EachAssigned` will evaluate false during `answers.legal`.
+- `creature_blocking(who)`, `attacked_by(THIS)` and `each(..).is_assigned(..)` are new public names
+  decided by the orchestrator; the keyword file will use them in the next job.

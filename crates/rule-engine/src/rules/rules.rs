@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::resource::IsResource;
 use bevy::ecs::system::SystemParam;
@@ -52,11 +54,12 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn eval<E: vocabulary::logic::event::Event>(
+    pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         &self,
         condition: &rules::Condition,
         event: &E,
-        viewpoint: Option<bevy::prelude::Entity>,
+        viewpoint: Option<Entity>,
+        proposal: Option<&HashMap<Entity, u32>>,
     ) -> bool {
     }
 
@@ -139,6 +142,9 @@ impl Rules<'_, '_> {
 
 #[rustfmt::skip]
 impl Rules<'_, '_> {
+    #[must_use]
+    pub fn eval<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None) }
+
     #[must_use]
     pub fn legal<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool { self.illegal_reasons(event).is_empty() }
 
@@ -293,6 +299,15 @@ impl Rules<'_, '_> {
         named: vocabulary::logic::DefinitionRef,
         event: &E,
         viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_each_assigned<E: vocabulary::logic::event::Event>(
+        &self,
+        filter: &rules::Condition,
+        definition: vocabulary::logic::DefinitionRef,
+        event: &E,
+        proposal: Option<&HashMap<Entity, u32>>,
     ) -> bool {
     }
 

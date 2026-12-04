@@ -29,12 +29,17 @@ pub fn substitute_this(condition: &logic::Condition, subject: terms::ArgId) -> l
         logic::Condition::CountOf(inner, comparison) => {
             logic::Condition::CountOf(recurse(inner), *comparison)
         }
+        logic::Condition::EachAssigned(filter, definition) => logic::Condition::EachAssigned(
+            Box::new(logic::Filter::from_condition(*recurse(filter))),
+            *definition,
+        ),
         other => other.clone(),
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::ATTACKS;
     use crate::THIS;
     use crate::card_text;
     use crate::events;
@@ -52,6 +57,17 @@ mod tests {
         assert_eq!(
             terms::arg_ref::DEFENDING_PLAYER.control(lands.clone()).substitute_this(attacker),
             terms::ArgRef::DefendingPlayerOf(attacker).control(lands)
+        );
+        let blockers = logic::Filter::from_condition(card_text::points_to::<logic::Blocking>(THIS));
+        let assigned = logic::Condition::EachAssigned(Box::new(blockers), ATTACKS.named().unwrap());
+        let substituted_blockers =
+            logic::Filter::from_condition(card_text::points_to::<logic::Blocking>(attacker));
+        assert_eq!(
+            assigned.substitute_this(attacker),
+            logic::Condition::EachAssigned(
+                Box::new(substituted_blockers),
+                ATTACKS.named().unwrap()
+            )
         );
     }
 }

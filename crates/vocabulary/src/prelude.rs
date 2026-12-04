@@ -9,11 +9,11 @@ pub use crate::events::*;
 pub use crate::logic;
 pub use crate::logic::{
     Ability, ArgValue, BlockedBy, Blocking, CardDefinition, Comparison, ComponentRef, Condition,
-    Cost, Counters, Damage, Dealt, Definition, Each, Effect, EffectiveColors, EntityComponent,
-    Event, EventArgs, EventPattern, EventRule, Filter, Forbidden, ForbiddenEventRule, Gets,
-    HookEvent, Hooked, Keyword, KeywordParams, KeywordRuleChange, LandType, LandsPlayedThisTurn,
-    Limit, ManaType, Phase, Players, RestrictionId, Step, TokenDefinition, TurnOrder, TypeLine,
-    ValueRule, Would, You,
+    Cost, Counters, Damage, Dealt, Definition, DefinitionRef, Each, Effect, EffectiveColors,
+    EntityComponent, Event, EventArgs, EventPattern, EventRule, Filter, Forbidden,
+    ForbiddenEventRule, Gets, HookEvent, Hooked, Keyword, KeywordParams, KeywordRuleChange,
+    LandType, LandsPlayedThisTurn, Limit, ManaType, Phase, Players, RestrictionId, Step,
+    TokenDefinition, TurnOrder, TypeLine, ValueRule, Would, You,
 };
 pub use crate::terms;
 pub use crate::terms::arg_ref::{BLOCKED_CREATURE, DEFENDING_PLAYER, HOOKED_PLAYER, OWNER};

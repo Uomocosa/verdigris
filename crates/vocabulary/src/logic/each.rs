@@ -43,6 +43,15 @@ impl Each {
 }
 
 impl Each {
+    /// CR 702.19b: “Once all those blocking creatures are assigned lethal damage”.
+    #[must_use]
+    pub fn is_assigned(self, definition: logic::DefinitionRef) -> logic::Condition {
+        match self {
+            Self::Objects(filter) => logic::Condition::EachAssigned(Box::new(filter), definition),
+            Self::Players(_) => !logic::Condition::True,
+        }
+    }
+
     #[must_use]
     pub fn do_(self, effect: logic::Effect) -> logic::Effect {
         match self {
@@ -61,6 +70,7 @@ impl Each {
 
 #[cfg(test)]
 mod tests {
+    use crate::ATTACKS;
     use crate::card_text;
     use crate::logic;
     use crate::pt;
@@ -104,7 +114,7 @@ mod tests {
             terms::EffectKind::WinTheGame
         );
         let chained = card_text::draw(1) & card_text::lose_life(1);
-        let done = each.do_(chained);
+        let done = each.clone().do_(chained);
         assert_eq!(
             done.affected,
             Some(terms::Subject::Each(logic::Players::All))
@@ -121,5 +131,11 @@ mod tests {
                 }),
             )
         );
+        let definition = ATTACKS.named().unwrap();
+        assert_eq!(
+            Each::Objects(logic::Filter::attacking()).is_assigned(definition),
+            logic::Condition::EachAssigned(Box::new(logic::Filter::attacking()), definition)
+        );
+        assert_eq!(each.is_assigned(definition), !logic::Condition::True);
     }
 }
