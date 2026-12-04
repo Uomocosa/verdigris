@@ -29,6 +29,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::HATEFLAYER,
     testing::HIGH_GROUND,
     testing::ISAMARU_HOUND_OF_KONDA,
+    testing::KHENRA_ETERNAL,
     testing::LABORATORY_MANIAC,
     testing::LEYLINE_OF_ANTICIPATION,
     testing::LEYLINE_OF_THE_VOID,

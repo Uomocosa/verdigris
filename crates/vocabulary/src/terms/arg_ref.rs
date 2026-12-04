@@ -68,4 +68,10 @@ impl ArgRef {
     pub fn gains_life(self, amount: impl Into<terms::Amount>) -> logic::Effect {
         card_text::gain_life(amount).affected_by(self)
     }
+
+    /// Lose the given amount of life.
+    #[must_use]
+    pub fn lose_life(self, amount: impl Into<terms::Amount>) -> logic::Effect {
+        card_text::lose_life(amount).affected_by(self)
+    }
 }

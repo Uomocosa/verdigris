@@ -7,9 +7,9 @@ use crate::card_text;
 use crate::logic;
 
 pub use crate::keywords::{
-    bushido, deathtouch, defender, double_strike, enchant, exalted, fear, first_strike, flash,
-    flying, haste, hexproof, horsemanship, indestructible, infect, intimidate, landwalk, lifelink,
-    prowess, reach, shadow, shroud, trample, vigilance, wither,
+    afflict, bushido, deathtouch, defender, double_strike, enchant, exalted, fear, first_strike,
+    flash, flying, haste, hexproof, horsemanship, indestructible, infect, intimidate, landwalk,
+    lifelink, prowess, reach, shadow, shroud, trample, vigilance, wither,
 };
 
 #[must_use]

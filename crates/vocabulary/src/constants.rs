@@ -67,6 +67,7 @@ pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
 pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");
 pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
 pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
+pub const JACKAL: terms::SubtypeId = terms::SubtypeId("205.3m/jackal");
 pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
 pub const MOUNTAIN: terms::SubtypeId = terms::SubtypeId("205.3i/mountain");
 pub const MYR: terms::SubtypeId = terms::SubtypeId("205.3m/myr");
@@ -76,7 +77,9 @@ pub const SAMURAI: terms::SubtypeId = terms::SubtypeId("205.3m/samurai");
 pub const SOLDIER: terms::SubtypeId = terms::SubtypeId("205.3m/soldier");
 pub const SPIRIT: terms::SubtypeId = terms::SubtypeId("205.3m/spirit");
 pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
+pub const WARRIOR: terms::SubtypeId = terms::SubtypeId("205.3m/warrior");
 pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
+pub const ZOMBIE: terms::SubtypeId = terms::SubtypeId("205.3m/zombie");
 
 /// Every named definition (`src/definitions/`), for the rule registry.
 pub const DEFINITIONS: &[logic::Definition] = &[
