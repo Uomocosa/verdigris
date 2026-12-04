@@ -50,7 +50,7 @@ pub enum EffectKind {
     /// 701.21a. A player can’t sacrifice something that isn’t a permanent, or something that’s a
     /// permanent they don’t control. The filter says which permanents the effect may sacrifice.
     Sacrifice {
-        count: u32,
+        count: terms::Amount,
         filter: logic::Filter,
     },
     ModifyPowerToughness {

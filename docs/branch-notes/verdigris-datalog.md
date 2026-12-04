@@ -927,3 +927,50 @@
 - `undying()` is available from the vocabulary prelude and the rule-engine card-prelude; no new
   event, definition, filter, condition or effect kind was added, and no engine code changed.
 - `WOLF` is a new public subtype constant (`205.3m/wolf`); existing subtype paths are unchanged.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job 1 is a refactor: every card-text verb counting objects/cards takes `impl Into<terms::Amount>`
+  so keyword code passes `terms::KeywordAmount` directly; annihilator reads
+  `DEFENDING_PLAYER.sacrifice(*n, permanent())` with no `u32::try_from(..)`. No behaviour, CR text,
+  card, keyword effect or definition changed, so a refactor adds no test and no rules check was
+  needed.
+- `terms::KeywordAmount` stays `i32`; the existing clamping `From<KeywordAmount> for Amount`
+  (`terms/amount.rs:13-16`) is kept. The four keyword constructors taking `n: i32` gain
+  `debug_assert!(n >= 0, "keyword amount must be non-negative")`.
+- Out of scope: `target(count, ..)`, `play_additional_lands`, `limit_draws_per_turn`,
+  `logic/counters.rs`; no lint/clippy config, justfile or hook was changed.
+
+### Changed
+
+- `refactor(vocabulary): count verbs take impl Into<Amount>` (this commit): `EffectKind::Sacrifice.count`
+  becomes `terms::Amount`; `card_text::sacrifice`, `ArgRef::sacrifice`, `Target::sacrifice`, and the
+  `draw`/`discard`/`mill` methods on `Target`, `You` and `Each` take `impl Into<terms::Amount>`;
+  annihilator passes `*n`; one mechanical performer line mirrors Draw's `amount(..)` bridge.
+  Gates: `just fmt`, `just check-crate vocabulary`, `just t annihilator` (0 matching tests),
+  `just t sacrifice` (11 passed), `just t declared_creatures_become_attacking` (1 passed, the test
+  that actually exercises annihilator). Full suite is the orchestrator's gate.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/**` is shared: 10 files (effect kind, four verb wrappers, four keyword
+  files, one test literal); every change is listed in the report. No card, fixture, event,
+  definition or prelude changed.
+- `crates/rule-engine/mtds/effect_performer/perform_card_effects.rs` (owned by
+  `verdigris-rule-engine`): one line — `SacrificeRequest.count` now uses the performer's existing
+  `amount(..)` closure, exactly as Draw/Mill/Discard already do. `SacrificeRequest.count` stays `u32`.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile or
+  hook changed; the lint banner shows the same four vocabulary relaxations, none new.
+
+### Heads-up for other branches
+
+- `EffectKind::Sacrifice.count` is now `terms::Amount`, not `u32`: fixed-count readers must match
+  `Amount::Fixed` (or use the performer's `amount(..)` closure). Out-of-tree code reading or
+  constructing that field must adapt; downstream `SacrificeRequest.count` is unchanged.
+- The public verb signatures above now take `impl Into<terms::Amount>`; existing calls with `u32`
+  literals still compile unchanged. `card_text::draw`/`mill`/`discard` already had this signature.
+- `just check-crate verdigris-vocabulary` is rejected by this repo's justfile (`justfile:47`);
+  the supported name is `just check-crate vocabulary`. `just t annihilator` matches no test name;
+  the annihilator behaviour is covered by `declared_creatures_become_attacking`.

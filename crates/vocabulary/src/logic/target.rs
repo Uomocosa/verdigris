@@ -22,11 +22,11 @@ impl From<terms::This> for Target {
 #[rustfmt::skip]
 impl Target {
     #[must_use]
-    pub fn draw(self, count: u32) -> logic::Effect { self.do_(card_text::draw(count)) }
+    pub fn draw(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::draw(count)) }
     #[must_use]
-    pub fn discard(self, count: u32) -> logic::Effect { self.do_(card_text::discard(count)) }
+    pub fn discard(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::discard(count)) }
     #[must_use]
-    pub fn sacrifice(self, count: u32, filter: impl Into<logic::Filter>) -> logic::Effect {
+    pub fn sacrifice(self, count: impl Into<terms::Amount>, filter: impl Into<logic::Filter>) -> logic::Effect {
         self.do_(card_text::sacrifice(count, filter))
     }
     #[must_use]
@@ -34,7 +34,7 @@ impl Target {
     #[must_use]
     pub fn lose_life(self, life: u32) -> logic::Effect { self.do_(card_text::lose_life(life)) }
     #[must_use]
-    pub fn mill(self, count: u32) -> logic::Effect { self.do_(card_text::mill(count)) }
+    pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]
     pub fn win_the_game(self) -> logic::Effect { self.do_(card_text::win_the_game()) }
     #[must_use]
@@ -89,7 +89,7 @@ mod tests {
         assert_eq!(
             sacrificed.kind,
             terms::EffectKind::Sacrifice {
-                count: 1,
+                count: terms::Amount::Fixed(1),
                 filter: creature(),
             }
         );

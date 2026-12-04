@@ -83,7 +83,11 @@ impl ArgRef {
 
     /// Sacrifice the given number of permanents matching the filter (CR 701.21a).
     #[must_use]
-    pub fn sacrifice(self, count: u32, filter: impl Into<logic::Filter>) -> logic::Effect {
+    pub fn sacrifice(
+        self,
+        count: impl Into<terms::Amount>,
+        filter: impl Into<logic::Filter>,
+    ) -> logic::Effect {
         card_text::sacrifice(count, filter).affected_by(self)
     }
 }

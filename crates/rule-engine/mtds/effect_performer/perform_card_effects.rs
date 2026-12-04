@@ -57,7 +57,7 @@ pub fn perform_card_effects<E: Event>(
                 outputs.push(rules::EffectOutput::Event(
                     rules::AnyEvent::RequestSacrifice(events::sacrifice::SacrificeRequest {
                         player: *player,
-                        count: *count,
+                        count: amount(*count),
                         cause,
                         filter: filter.clone(),
                     }),
