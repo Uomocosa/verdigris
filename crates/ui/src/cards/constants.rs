@@ -122,8 +122,8 @@ pub const COST_PLATE_PADDING_RATIO: f32 = 3.0 / CARD_REFERENCE_WIDTH;
 /// Left inset of the floating cost plate as a fraction of card width.
 pub const COST_PLATE_LEFT_RATIO: f32 = 0.04;
 
-/// Fraction of the cost plate's height that overlaps the name bar.
-pub const COST_PLATE_OVERLAP: f32 = 0.30;
+/// Gap between the cost plate's bottom edge and the card frame's top edge.
+pub const COST_PLATE_ABOVE_GAP: f32 = 2.0;
 
 /// Colour of buffed power/toughness numbers.
 pub const BUFFED_TEXT: u32 = 0x001f_6fd1;

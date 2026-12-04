@@ -126,11 +126,19 @@ pub const LIFE_PLATE_HEIGHT: f32 = 28.0;
 /// Distance the life plate hangs below the round avatar.
 pub const LIFE_PLATE_OVERHANG: f32 = 8.0;
 
-/// Gap between an avatar's nearest edge and the battlefield rows in its half.
+/// Gap between the local hand's visible top and the lowest battlefield row; for the
+/// opponent, between the avatar's life plate and the highest battlefield row.
 pub const AVATAR_FIELD_CLEARANCE: f32 = 16.0;
 
-/// Gap between the local avatar's life plate and the visible top of the hand.
-pub const AVATAR_HAND_GAP: f32 = 6.0;
+/// Bottom inset of the local avatar from the window's bottom edge.
+pub const AVATAR_BOTTOM_INSET: f32 = 12.0;
+
+/// Nominal distance from the unshifted leftmost hand card's left edge to the avatar's
+/// centre; raised when needed to clear the hovered card's lift path.
+pub const AVATAR_FAN_CENTRE_OFFSET: f32 = 24.0;
+
+/// Minimum clear space between the avatar and the fan, the piles and the hover lift path.
+pub const AVATAR_SIDE_CLEARANCE: f32 = 8.0;
 
 /// Top inset of the opponent's avatar within its half of the board.
 pub const OPPONENT_SEAT_TOP: f32 = 8.0;

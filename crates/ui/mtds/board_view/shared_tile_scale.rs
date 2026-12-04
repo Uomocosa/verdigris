@@ -14,13 +14,13 @@ pub fn shared_tile_scale(
         opponent_widest,
         opponent_rows,
         available_width,
-        opponent.rows_available_height(layout, viewport_height),
+        opponent.rows_available_height(viewport_height),
     );
     let mine_scale = layout.tile_scale(
         mine_widest,
         mine_rows,
         available_width,
-        mine.rows_available_height(layout, viewport_height),
+        mine.rows_available_height(viewport_height),
     );
     opponent_scale.min(mine_scale)
 }

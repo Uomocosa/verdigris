@@ -7,8 +7,7 @@ pub fn element(plate: &cards::CostPlate) -> AnyElement {
     let padding = width * cards::COST_PLATE_PADDING_RATIO;
     let icon_diameter = width * cards::COST_PLATE_ICON_RATIO;
     let height = padding.mul_add(2.0, icon_diameter);
-    let name_bar_top = width * (cards::FRAME_PADDING_RATIO + cards::RIM_WIDTH_RATIO);
-    let top = height.mul_add(cards::COST_PLATE_OVERLAP - 1.0, name_bar_top);
+    let top = -(height + cards::COST_PLATE_ABOVE_GAP);
     let icons: Vec<AnyElement> = plate
         .mana_symbols
         .iter()

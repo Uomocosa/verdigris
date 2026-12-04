@@ -37,14 +37,16 @@ impl PlayerArea {
 
     pub(crate) fn piles(&self, pile_height: f32) -> gpui::AnyElement {}
 
-    pub(crate) fn rows_available_height(
+    pub(crate) fn rows_available_height(&self, viewport_height: f32) -> f32 {}
+
+    pub(crate) fn local_insets(layout: &layout::BoardLayout) -> (f32, f32) {}
+
+    pub(crate) fn local_avatar_insets(
         &self,
         layout: &layout::BoardLayout,
-        viewport_height: f32,
-    ) -> f32 {
+        viewport_width: f32,
+    ) -> (f32, f32) {
     }
-
-    pub(crate) fn local_insets(layout: &layout::BoardLayout) -> (f32, f32, f32) {}
 
     pub(crate) fn battlefield_rows(&self, layout: &layout::BoardLayout) -> Vec<gpui::AnyElement> {}
 

@@ -1,7 +1,7 @@
 use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px};
 
 use crate::BoardLayout;
-use crate::views::{AVATAR_SIZE, HandFan, OPPONENT_SEAT_TOP, PlayerArea};
+use crate::views::{AVATAR_BOTTOM_INSET, AVATAR_SIZE, HandFan, OPPONENT_SEAT_TOP, PlayerArea};
 
 pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let viewport = window.viewport_size();
@@ -10,7 +10,8 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
     let avatar = view.avatar();
     let piles = view.piles(layout.pile_height);
     let opponent_seat = view.opponent_seat();
-    let (pile_bottom, fan_drop, avatar_bottom) = PlayerArea::local_insets(&layout);
+    let (pile_bottom, fan_drop) = PlayerArea::local_insets(&layout);
+    let (avatar_left, fan_shift) = view.local_avatar_insets(&layout, f32::from(viewport.width));
     let PlayerArea {
         player,
         hand,
@@ -68,6 +69,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
         });
         let fan_spot = div()
             .relative()
+            .left(px(fan_shift))
             .bottom(px(fan_drop))
             .flex()
             .flex_shrink_0()
@@ -85,10 +87,8 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
             .child(
                 div()
                     .absolute()
-                    .w_full()
-                    .bottom(px(avatar_bottom))
-                    .flex()
-                    .justify_center()
+                    .left(px(avatar_left))
+                    .bottom(px(AVATAR_BOTTOM_INSET))
                     .child(avatar),
             )
             .child(fan_spot)
