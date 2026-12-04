@@ -6854,6 +6854,7 @@ dependencies = [
  "bevy",
  "derive_more",
  "frogmyr",
+ "thiserror 2.0.21",
  "verdigris-event-derive",
 ]
 

@@ -4,7 +4,7 @@ use verdigris_rule_engine::counters;
 use verdigris_rule_engine::testing;
 use verdigris_rule_engine::zones;
 
-use crate::{CardSnapshot, CardVisibility, CounterSnapshot, ManaPip};
+use crate::{CardSnapshot, CardVisibility, CounterSnapshot};
 
 pub fn from_zone(
     game: &mut testing::MockGame,
@@ -34,8 +34,8 @@ pub fn from_zone(
                 tapped,
                 is_land: definition.type_line.types.contains(&cards::CardType::Land),
                 power_toughness: definition.power_toughness,
-                mana_cost: ManaPip::from_cost(&definition.cost),
-                type_line: CardSnapshot::type_line(definition.name.as_str(), &definition.type_line),
+                mana_cost: definition.cost.printed_symbols(),
+                type_line: CardSnapshot::type_line(&definition.type_line),
                 rules_text: CardSnapshot::rules_text(definition.name.as_str()),
                 colors: definition.colors(),
                 base_power_toughness: definition.power_toughness,

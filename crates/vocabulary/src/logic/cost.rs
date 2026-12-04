@@ -72,8 +72,32 @@ impl Cost {
                 generic: self.generic.saturating_add(amount),
                 ..self
             },
+            terms::ManaSymbol::Variable(_) => self.with_variable(),
+            terms::ManaSymbol::Phyrexian(color) => self.with_phyrexian(color),
+            terms::ManaSymbol::Snow
+            | terms::ManaSymbol::Hybrid(_, _)
+            | terms::ManaSymbol::TwoHybrid(_)
+            | terms::ManaSymbol::ColorlessHybrid(_)
+            | terms::ManaSymbol::PhyrexianHybrid(_, _)
+            | terms::ManaSymbol::Half(_)
+            | terms::ManaSymbol::Infinity => self,
         }
     }
+}
+
+impl TryFrom<terms::Symbol> for Cost {
+    type Error = terms::NotManaSymbol;
+
+    fn try_from(symbol: terms::Symbol) -> Result<Self, Self::Error> {
+        let mana = terms::ManaSymbol::try_from(symbol)?;
+        Ok(Self::default().plus(mana))
+    }
+}
+
+#[atomic_delegates]
+impl Cost {
+    #[must_use]
+    pub fn printed_symbols(&self) -> Vec<terms::ManaSymbol> {}
 }
 
 #[atomic_delegates]
@@ -89,6 +113,32 @@ mod tests {
     use crate::terms;
 
     use crate::cost;
+
+    #[test]
+    fn symbols_convert_to_and_from_mana_symbols() {
+        let green = terms::ManaSymbol::Green;
+        assert_eq!(terms::Symbol::from(green), terms::Symbol::Mana(green));
+        assert_eq!(
+            terms::ManaSymbol::try_from(terms::Symbol::Mana(green)),
+            Ok(green)
+        );
+        assert_eq!(
+            terms::ManaSymbol::try_from(terms::Symbol::Tap),
+            Err(terms::NotManaSymbol)
+        );
+        assert_eq!(
+            terms::ManaSymbol::try_from(terms::Symbol::Loyalty(terms::LoyaltyCost::MinusX)),
+            Err(terms::NotManaSymbol)
+        );
+        assert_eq!(
+            logic::Cost::try_from(terms::Symbol::Mana(green)),
+            Ok(cost![G])
+        );
+        assert_eq!(
+            logic::Cost::try_from(terms::Symbol::Tap),
+            Err(terms::NotManaSymbol)
+        );
+    }
 
     #[test]
     fn test_usage() {

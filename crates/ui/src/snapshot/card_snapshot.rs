@@ -5,7 +5,7 @@ use verdigris_rule_engine::cards;
 use verdigris_rule_engine::testing;
 use verdigris_rule_engine::zones;
 
-use crate::{CardVisibility, CounterSnapshot, ManaPip};
+use crate::{CardVisibility, CounterSnapshot};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CardSnapshot {
@@ -14,7 +14,7 @@ pub struct CardSnapshot {
     pub tapped: bool,
     pub is_land: bool,
     pub power_toughness: Option<cards::PowerToughness>,
-    pub mana_cost: Vec<ManaPip>,
+    pub mana_cost: Vec<cards::ManaSymbol>,
     pub type_line: String,
     pub rules_text: Vec<String>,
     pub colors: Vec<cards::Color>,
@@ -50,10 +50,13 @@ impl CardSnapshot {
 #[atomic_delegates]
 impl CardSnapshot {
     #[must_use]
-    pub(crate) fn type_line(name: &str, line: &cards::TypeLine) -> String {}
-
-    #[must_use]
     pub(crate) fn rules_text(name: &str) -> Vec<String> {}
+}
+
+#[rustfmt::skip]
+impl CardSnapshot {
+    #[must_use]
+    pub(crate) fn type_line(line: &cards::TypeLine) -> String { line.to_string() }
 }
 
 impl CardSnapshot {
@@ -76,7 +79,7 @@ mod tests {
     use verdigris_rule_engine::cards;
     use verdigris_rule_engine::counters;
 
-    use crate::{CounterSnapshot, EngineHost, ManaPip};
+    use crate::{CounterSnapshot, EngineHost};
 
     use super::CardSnapshot;
 
@@ -94,7 +97,7 @@ mod tests {
             cards.iter().find(|card| card.name == "Grizzly Bears").expect("Grizzly Bears in hand");
         assert_eq!(
             bears.mana_cost,
-            vec![ManaPip::Generic(1), ManaPip::Colored(cards::Color::Green)]
+            vec![cards::ManaSymbol::Generic(1), cards::ManaSymbol::Green]
         );
         assert_eq!(bears.type_line, "Creature — Bear");
         assert_eq!(

@@ -1,3 +1,7 @@
+use std::fmt;
+
+use atomic_delegate_macros::atomic_delegate;
+
 use crate::logic;
 use crate::terms;
 
@@ -15,6 +19,11 @@ pub struct TypeLine {
 #[rustfmt::skip]
 impl TypeLine {
     pub fn land_types(&self) -> impl Iterator<Item = logic::LandType> + '_ { self.subtypes.iter().copied().filter_map(logic::LandType::from_subtype) }
+}
+
+impl fmt::Display for TypeLine {
+    #[atomic_delegate(TypeLine, Display)]
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {}
 }
 
 #[cfg(test)]
@@ -36,6 +45,22 @@ mod tests {
         };
         assert_eq!(type_line.supertypes, vec![terms::Supertype::Basic]);
         assert_eq!(type_line.types, vec![terms::CardType::Land]);
+    }
+
+    #[test]
+    fn display_prints_supertypes_types_and_subtypes() {
+        let forest = TypeLine {
+            supertypes: vec![terms::Supertype::Basic],
+            types: vec![terms::CardType::Land],
+            subtypes: vec![FOREST],
+        };
+        assert_eq!(forest.to_string(), "Basic Land — Forest");
+        let bears = TypeLine {
+            types: vec![terms::CardType::Creature],
+            subtypes: vec![terms::SubtypeId("205.3m/bear")],
+            ..TypeLine::default()
+        };
+        assert_eq!(bears.to_string(), "Creature — Bear");
     }
 
     #[test]

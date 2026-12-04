@@ -24,12 +24,13 @@ pub use crate::terms::{
     DealtByDeathtouch, DefendingPlayer, DefinitionId, DrawsPerTurn, Duration, EffectKind,
     EffectivePT, EnchantFilter, Enchanting, EventId, GameIsADraw, HadFirstStrikeAsDamageBegan,
     Happened, If, InCombat, InZone, KeywordId, LandPlays, Layered, LeftTheGame, LeftZone, Legality,
-    Life, Lost, LostOrGameIsADraw, ManaSymbol, MaximumHandSize, Modification, OnBattlefield, Owner,
-    PermanentActivation, Player, PlayerId, PlayerQuantity, PlayerQuantityOf, PowerToughness,
-    ReplacedAttempt, Replacement, ReplacementInstance, Restriction, ResultId, RuleChange, RuleId,
-    SharedZone, Statement, StaticAbility, Status, StatusItem, StillInTheGame, Subject, SubtypeId,
-    SummoningSick, Supertype, Tapped, Then, This, Token, Trigger, TriggerEvent, TriggeredAbility,
-    TriggeredAtStep, Turn, Value, Why, Window, Won, WorldSince, Zone, ZoneContents, ZoneRef,
+    Life, Lost, LostOrGameIsADraw, LoyaltyCost, ManaSymbol, MaximumHandSize, Modification,
+    NotManaSymbol, OnBattlefield, Owner, PermanentActivation, Player, PlayerId, PlayerQuantity,
+    PlayerQuantityOf, PowerToughness, ReplacedAttempt, Replacement, ReplacementInstance,
+    Restriction, ResultId, RuleChange, RuleId, SharedZone, Statement, StaticAbility, Status,
+    StatusItem, StillInTheGame, Subject, SubtypeId, SummoningSick, Supertype, Symbol, Tapped, Then,
+    This, Token, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn, Value,
+    VariableName, Why, Window, Won, WorldSince, Zone, ZoneContents, ZoneRef,
 };
 #[cfg(feature = "testing")]
 pub use crate::testing;

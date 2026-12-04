@@ -60,6 +60,7 @@ pub const PLANESWALKER: terms::CardType = terms::CardType::Planeswalker;
 pub const SORCERY: terms::CardType = terms::CardType::Sorcery;
 
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
+pub const BEAR: terms::SubtypeId = terms::SubtypeId("205.3m/bear");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
 pub const ELEMENTAL: terms::SubtypeId = terms::SubtypeId("205.3m/elemental");
