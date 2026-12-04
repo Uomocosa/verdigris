@@ -76,6 +76,9 @@ pub enum EffectKind {
     /// player taking this action puts that card onto the battlefield.
     BeginTheGameOnTheBattlefield,
     DestroyAll(logic::Filter),
+    /// Each object matching the filter is affected by the nested effect. The matched set is fixed
+    /// when the effect resolves, so each object gets its own copy of the nested effect.
+    Each(logic::Filter, Box<Self>),
     Conditional {
         when: logic::Condition,
         then: Box<Self>,

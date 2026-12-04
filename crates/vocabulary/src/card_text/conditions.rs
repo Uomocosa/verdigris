@@ -178,8 +178,8 @@ pub fn cast_by(players: impl Into<logic::Players>) -> logic::EventPattern {
 }
 
 #[must_use]
-pub fn each(players: impl Into<logic::Players>) -> logic::Each {
-    logic::Each(players.into())
+pub fn each(subjects: impl Into<logic::Each>) -> logic::Each {
+    subjects.into()
 }
 
 #[must_use]

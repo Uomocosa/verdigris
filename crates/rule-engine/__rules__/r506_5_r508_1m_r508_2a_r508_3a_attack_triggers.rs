@@ -65,6 +65,7 @@ mod tests {
 
     #[test]
     fn an_attack_trigger_waits_on_the_stack_then_pumps_the_attacker() -> TestResult {
+        const GOBLIN_WARDRIVER: Card = Card::from_reference(vocabulary::testing::GOBLIN_WARDRIVER);
         let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([BORDERLAND_MARAUDER]), P2]);
         let [marauder] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BORDERLAND_MARAUDER)?;
         game.play([
@@ -81,6 +82,36 @@ mod tests {
 
         assert_eq!(game.pt(marauder), Some(pt!(3, 2)));
         assert!(game.card(marauder).is_in(BATTLEFIELD).of(p1));
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([
+                GOBLIN_WARDRIVER,
+                GRIZZLY_BEARS,
+                GRIZZLY_BEARS,
+                GRIZZLY_BEARS,
+            ]),
+            P2,
+        ]);
+        let [wardriver] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOBLIN_WARDRIVER)?;
+        let [bears_1, bears_2, bears_3] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([wardriver, bears_1, bears_2]),
+        ])?;
+
+        assert!(game.trigger_sources().contains(&wardriver.into()));
+        assert_eq!(game.pt(wardriver), Some(pt!(2, 2)));
+        assert_eq!(game.pt(bears_1), Some(pt!(2, 2)));
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
+
+        assert_eq!(game.pt(wardriver), Some(pt!(2, 2)));
+        assert_eq!(game.pt(bears_1), Some(pt!(3, 2)));
+        assert_eq!(game.pt(bears_2), Some(pt!(3, 2)));
+        assert_eq!(game.pt(bears_3), Some(pt!(2, 2)));
         Ok(())
     }
 

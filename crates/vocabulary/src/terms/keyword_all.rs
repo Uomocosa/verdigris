@@ -3,6 +3,7 @@ use crate::logic;
 
 /// Every keyword ability the engine knows.
 pub const ALL: &[fn() -> logic::Keyword] = &[
+    card_text::battle_cry,
     card_text::deathtouch,
     card_text::defender,
     card_text::double_strike,

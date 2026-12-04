@@ -797,3 +797,50 @@
 - `Attempt::<EnterTheBattlefield>::resolved_by(r110_1)` now runs *after* the PutIntoZone resolver;
   this fixes E2's previously untested battlefield-arrival path for every caller.
 
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job 4 design preview adapted to the approved wording: `each(filter)` is written with the existing
+  general `another_creature()` filter (`creature() & !source()`) instead of adding a `!THIS`
+  operator, so "other" excludes the source exactly as `card_text/filters.rs` already does.
+- Names (user preview, adapted): `EffectKind::Each(filter, Box<EffectKind>)` for the general
+  "each [object filter] gets/does X" group effect, `logic::Each::{Players, Objects}`,
+  `keywords::battle_cry()`, fixture `GOBLIN_WARDRIVER`. The keyword file is named
+  `r702_91a_battle_cry.rs` (702.91b is quoted under `# Restates`) because VRDG003 requires every
+  rule id in a file name to have its own implemented doc paragraph.
+
+### Changed
+
+- `feat: battle cry and each(filter) group effects` (this commit): general object-filter group
+  effect (`each(filter).get(pt!(..))`), resolution-time expansion in `EffectPerformer::perform`
+  (one `ModifyPowerToughness` event per matched permanent, so 611.2c captures a fixed set), real
+  Goblin Wardriver fixture and battle cry keyword, and a red-first extension of
+  `an_attack_trigger_waits_on_the_stack_then_pumps_the_attacker`. Gate: `just fmt`,
+  `just clippy`, `just lint`, `just test` (1588 passed, 23 skipped). Report:
+  `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-4.md`.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/**` is shared: new `EffectKind::Each`, `logic::Each::{Players, Objects}`,
+  `From<Filter>/<You> for Each`, `From<Players> for Subject`, keyword + fixture + re-exports;
+  `From<Each> for Players` and `From<Each> for Subject` were removed (the latter had no users after
+  `Each` became an enum; `mtds/rules/eval.rs` tests now pass `Players` straight to `.of(..)`).
+- `crates/rule-engine/mtds/effect_performer/perform.rs` is owned by `verdigris-rule-engine`;
+  changed under the Job 4 leash. The three `mtds/rules/eval.rs` test call sites were adapted to the
+  removed conversion. No `lele.toml`, `clippy.toml`, justfile or hook was changed; the banner is
+  unchanged.
+
+### Heads-up for other branches
+
+- `EffectKind::Each(filter, inner)` is a new general effect kind. The performer expands it at
+  resolution against the battlefield and the ability context, so nested effects that use a single
+  `permanent_target` (get/gain keyword/become color/destroy/etc.) apply once per matching object.
+  A group with nested follow-ups applies only the main kind per object.
+- `logic::Each` is now an enum (`Players(logic::Players)` / `Objects(logic::Filter)`) and is no
+  longer `Copy` or `Deref<Target = Players>`; callers that pattern-match or move it must adapt.
+  `card_text::each(..)` still accepts anything `Into<logic::Each>` (Players, You, Filter), so
+  `each(OPPONENT).draw(1)` is unchanged.
+- `From<Each> for Subject` and `From<Each> for Players` are gone; `From<Players> for Subject`
+  produces `Subject::Each(players)` for condition `.of(..)` calls.

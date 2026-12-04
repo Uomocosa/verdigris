@@ -1,3 +1,4 @@
+use crate::BATTLEFIELD;
 use crate::rules;
 use vocabulary::logic;
 use vocabulary::logic::ArgValue;
@@ -9,7 +10,7 @@ pub fn perform<E: Event>(
     effect: &logic::Effect,
     context: &rules::EffectContext<'_, E>,
 ) -> Vec<rules::EffectOutput> {
-    let (affected, permanent_target, object) = performer.resolve_effect_inputs(effect, context);
+    let (affected, permanent_target, _) = performer.resolve_effect_inputs(effect, context);
     let amount = |amount: terms::Amount| -> u32 {
         match amount {
             terms::Amount::Fixed(fixed) => fixed,
@@ -43,31 +44,38 @@ pub fn perform<E: Event>(
             kinds.insert(index, *chosen);
             continue;
         }
+        let (kind, targets) =
+            match kind {
+                terms::EffectKind::Each(filter, affected_effect) => (
+                    (*affected_effect).clone(),
+                    context
+                        .answers
+                        .entities
+                        .iter()
+                        .filter(|entity| {
+                            context.answers.in_zone.get(entity.id()).is_ok_and(|zone| {
+                                context.answers.zones.contains(BATTLEFIELD, **zone)
+                            }) && context.answers.eval(&filter, context.event, Some(entity.id()))
+                        })
+                        .map(|entity| Some(entity.id()))
+                        .collect(),
+                ),
+                kind => (kind, vec![permanent_target]),
+            };
         let cause = context.cause;
-        outputs.extend(performer.perform_life_effects(&kind, context, &affected, cause, amount));
-        outputs.extend(performer.perform_card_effects(
-            &kind,
-            context,
-            &affected,
-            permanent_target,
-            cause,
-            amount,
-        ));
-        outputs.extend(performer.perform_game_effects(&kind, context, &affected, cause));
-        outputs.extend(performer.perform_destruction_effects(
-            &kind,
-            context,
-            permanent_target,
-            cause,
-        ));
-        outputs.extend(performer.perform_damage_effect(&kind, context, object, cause, amount));
-        outputs.extend(performer.perform_special_effects(&kind, context, permanent_target, cause));
-        outputs.extend(performer.perform_continuous_effects(
-            &kind,
-            effect,
-            permanent_target,
-            cause,
-        ));
+        for target in targets {
+            let object = target.or(context.chosen_target);
+            outputs
+                .extend(performer.perform_life_effects(&kind, context, &affected, cause, amount));
+            outputs.extend(
+                performer.perform_card_effects(&kind, context, &affected, target, cause, amount),
+            );
+            outputs.extend(performer.perform_game_effects(&kind, context, &affected, cause));
+            outputs.extend(performer.perform_destruction_effects(&kind, context, target, cause));
+            outputs.extend(performer.perform_damage_effect(&kind, context, object, cause, amount));
+            outputs.extend(performer.perform_special_effects(&kind, context, target, cause));
+            outputs.extend(performer.perform_continuous_effects(&kind, effect, target, cause));
+        }
     }
     outputs
 }

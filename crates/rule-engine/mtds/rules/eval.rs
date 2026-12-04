@@ -475,17 +475,13 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(eval(
                     &answers,
-                    &rules::life()
-                        .is(rules::Value(20).or_more())
-                        .of(rules::each(rules::Players::Opponents)),
+                    &rules::life().is(rules::Value(20).or_more()).of(rules::Players::Opponents),
                     &context,
                     None,
                 ));
                 assert!(!eval(
                     &answers,
-                    &rules::life()
-                        .is(rules::Value(21).or_more())
-                        .of(rules::each(rules::Players::Opponents)),
+                    &rules::life().is(rules::Value(21).or_more()).of(rules::Players::Opponents),
                     &context,
                     None,
                 ));
@@ -507,9 +503,7 @@ mod tests {
                 ));
                 assert!(eval(
                     &answers,
-                    &rules::life()
-                        .is(rules::Value(20).or_more())
-                        .of(rules::each(rules::Players::You)),
+                    &rules::life().is(rules::Value(20).or_more()).of(rules::Players::You),
                     &context,
                     None,
                 ));

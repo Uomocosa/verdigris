@@ -1,10 +1,28 @@
 use crate::card_text;
 use crate::logic;
-use derive_more::Deref;
+use crate::terms;
 
-/// The players named by 'each player' in card text.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
-pub struct Each(pub logic::Players);
+/// The players or objects named by “each” in card text.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub enum Each {
+    Players(logic::Players),
+    Objects(logic::Filter),
+}
+
+#[rustfmt::skip]
+impl From<logic::Players> for Each {
+    fn from(players: logic::Players) -> Self { Self::Players(players) }
+}
+
+#[rustfmt::skip]
+impl From<logic::You> for Each {
+    fn from(you: logic::You) -> Self { Self::Players(logic::Players::from(you)) }
+}
+
+#[rustfmt::skip]
+impl From<logic::Filter> for Each {
+    fn from(filter: logic::Filter) -> Self { Self::Objects(filter) }
+}
 
 #[rustfmt::skip]
 impl Each {
@@ -27,13 +45,16 @@ impl Each {
 impl Each {
     #[must_use]
     pub fn do_(self, effect: logic::Effect) -> logic::Effect {
-        if effect.affected.is_some() {
-            effect
-        } else {
-            logic::Effect {
-                affected: Some(self.into()),
+        match self {
+            Self::Players(_) if effect.affected.is_some() => effect,
+            Self::Players(players) => logic::Effect {
+                affected: Some(terms::Subject::Each(players)),
                 ..effect
-            }
+            },
+            Self::Objects(filter) => logic::Effect {
+                kind: terms::EffectKind::Each(filter, Box::new(effect.kind)),
+                ..effect
+            },
         }
     }
 }
@@ -42,6 +63,7 @@ impl Each {
 mod tests {
     use crate::card_text;
     use crate::logic;
+    use crate::pt;
     use crate::terms;
 
     use crate::OPPONENT;
@@ -60,29 +82,43 @@ mod tests {
             Some(terms::Subject::Each(logic::Players::Opponents))
         );
         assert_eq!(effect.target, None);
-        let each = Each(logic::Players::All);
+        let each = Each::Players(logic::Players::All);
         assert_eq!(
-            each.discard(2).kind,
+            each.clone().discard(2).kind,
             terms::EffectKind::Discard(terms::Amount::Fixed(2))
         );
         assert_eq!(
-            each.gain_life(1).kind,
+            each.clone().gain_life(1).kind,
             terms::EffectKind::GainLife(terms::Amount::Fixed(1))
         );
         assert_eq!(
-            each.lose_life(2).kind,
+            each.clone().lose_life(2).kind,
             terms::EffectKind::LoseLife(terms::Amount::Fixed(2))
         );
         assert_eq!(
-            each.mill(5).kind,
+            each.clone().mill(5).kind,
             terms::EffectKind::Mill(terms::Amount::Fixed(5))
         );
-        assert_eq!(each.win_the_game().kind, terms::EffectKind::WinTheGame);
+        assert_eq!(
+            each.clone().win_the_game().kind,
+            terms::EffectKind::WinTheGame
+        );
         let chained = card_text::draw(1) & card_text::lose_life(1);
         let done = each.do_(chained);
         assert_eq!(
             done.affected,
             Some(terms::Subject::Each(logic::Players::All))
+        );
+        let objects = Each::Objects(logic::Filter::attacking()).get(pt!(+1, +0));
+        assert_eq!(
+            objects.kind,
+            terms::EffectKind::Each(
+                logic::Filter::attacking(),
+                Box::new(terms::EffectKind::ModifyPowerToughness {
+                    power: 1,
+                    toughness: 0,
+                }),
+            )
         );
     }
 }

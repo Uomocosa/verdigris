@@ -13,11 +13,6 @@ pub enum Players {
 }
 
 #[rustfmt::skip]
-impl From<logic::Each> for Players {
-    fn from(each: logic::Each) -> Self { *each }
-}
-
-#[rustfmt::skip]
 impl From<logic::You> for Players {
     fn from(_: logic::You) -> Self { Self::You }
 }
