@@ -74,13 +74,22 @@ mod tests {
     fn spore_crawler_draws_a_card_when_it_dies() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
-                P1.battlefield([SPORE_CRAWLER, SAFEHOLD_ELITE]).library([LIGHTNING_BOLT, MURDER]),
-                P2.active().hand([MURDER, MURDER, MURDER]).mana_pool(mana![3, B, B, B, B, B, B]),
+                P1.battlefield([SPORE_CRAWLER, SAFEHOLD_ELITE, YOUNG_WOLF])
+                    .library([LIGHTNING_BOLT, MURDER]),
+                P2.active()
+                    .hand([MURDER, MURDER, MURDER, MURDER, MURDER])
+                    .mana_pool(mana![5, B, B, B, B, B, B, B, B, B, B]),
             ]);
         let [crawler] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SPORE_CRAWLER)?;
         let [elite] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SAFEHOLD_ELITE)?;
-        let [murder, murder_elite, murder_returned] =
-            game.player(p2).cards_in(HAND).exactly::<3>(MURDER)?;
+        let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(YOUNG_WOLF)?;
+        let [
+            murder,
+            murder_elite,
+            murder_returned,
+            murder_wolf,
+            murder_returned_wolf,
+        ] = game.player(p2).cards_in(HAND).exactly::<5>(MURDER)?;
         game.play([
             p2.cast(murder).targeting(crawler).pass_priority(),
             p1.pass_priority(),
@@ -113,6 +122,28 @@ mod tests {
         ])?;
         assert!(game.moved(returned).to(GRAVEYARD).of(p1));
         assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(SAFEHOLD_ELITE));
+
+        game.play([
+            p2.cast(murder_wolf).targeting(wolf).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(wolf).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        let [returned_wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(YOUNG_WOLF)?;
+        assert!(game.moved(wolf).to(BATTLEFIELD).of(p1));
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 1);
+        assert_eq!(
+            game.get::<counters::Counters>(returned_wolf),
+            Some(expected)
+        );
+
+        game.play([
+            p2.cast(murder_returned_wolf).targeting(returned_wolf).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(returned_wolf).to(GRAVEYARD).of(p1));
+        assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(YOUNG_WOLF));
         Ok(())
     }
 

@@ -74,6 +74,7 @@ mod walking_corpse;
 mod watchwolf;
 mod waylay;
 mod wei_elite_companions;
+mod young_wolf;
 
 pub use ajanis_pridemate::AJANIS_PRIDEMATE;
 pub use akrasan_squire::AKRASAN_SQUIRE;
@@ -151,6 +152,7 @@ pub use walking_corpse::WALKING_CORPSE;
 pub use watchwolf::WATCHWOLF;
 pub use waylay::{KNIGHT_TOKEN, WAYLAY};
 pub use wei_elite_companions::WEI_ELITE_COMPANIONS;
+pub use young_wolf::YOUNG_WOLF;
 
 mod all_cards;
 pub use all_cards::REFERENCE_CARDS;

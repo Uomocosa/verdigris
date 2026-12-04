@@ -137,6 +137,7 @@ mod wall_of_stone;
 mod watchwolf;
 mod waylay;
 mod wind_drake;
+mod young_wolf;
 
 pub use ajanis_pridemate::AJANIS_PRIDEMATE;
 pub use always_watching::ALWAYS_WATCHING;
@@ -277,6 +278,7 @@ pub use wall_of_stone::WALL_OF_STONE;
 pub use watchwolf::WATCHWOLF;
 pub use waylay::{KNIGHT_TOKEN, WAYLAY};
 pub use wind_drake::WIND_DRAKE;
+pub use young_wolf::YOUNG_WOLF;
 
 mod all_cards;
 pub use all_cards::ALL_CARDS;

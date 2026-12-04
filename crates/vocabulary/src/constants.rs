@@ -84,6 +84,7 @@ pub const SPIRIT: terms::SubtypeId = terms::SubtypeId("205.3m/spirit");
 pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
 pub const WARRIOR: terms::SubtypeId = terms::SubtypeId("205.3m/warrior");
 pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
+pub const WOLF: terms::SubtypeId = terms::SubtypeId("205.3m/wolf");
 pub const ZOMBIE: terms::SubtypeId = terms::SubtypeId("205.3m/zombie");
 
 /// Every named definition (`src/definitions/`), for the rule registry.

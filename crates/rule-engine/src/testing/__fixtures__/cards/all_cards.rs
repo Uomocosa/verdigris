@@ -142,6 +142,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::KNIGHT_TOKEN,
     testing::WAYLAY,
     testing::WIND_DRAKE,
+    testing::YOUNG_WOLF,
 ];
 
 #[cfg(test)]

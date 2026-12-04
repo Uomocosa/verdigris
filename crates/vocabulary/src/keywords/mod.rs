@@ -28,6 +28,7 @@ pub mod r702_86a_annihilator;
 pub mod r702_8a_r702_8b_flash;
 pub mod r702_90b_infect;
 pub mod r702_91a_battle_cry;
+pub mod r702_93a_undying;
 pub mod r702_9b_flying;
 
 pub use r702_2c_deathtouch as deathtouch;
@@ -86,6 +87,8 @@ pub use r702_90b_infect as infect;
 pub use r702_90b_infect::infect;
 pub use r702_91a_battle_cry as battle_cry;
 pub use r702_91a_battle_cry::battle_cry;
+pub use r702_93a_undying as undying;
+pub use r702_93a_undying::undying;
 pub use r702_108a_prowess as prowess;
 pub use r702_108a_prowess::prowess;
 pub use r702_130a_afflict as afflict;

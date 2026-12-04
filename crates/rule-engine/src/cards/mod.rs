@@ -18,7 +18,7 @@ pub use vocabulary::terms::{CurrentMarkers, CurrentMarkersItem};
 pub use vocabulary::terms::{EffectivePT, TriggeredAtStep};
 pub use vocabulary::{
     ANGEL, AURA, CAT, ELF, FOREST, HUMAN, ISLAND, MONK, MOUNTAIN, PLAINS, SCOUT, SOLDIER, SPIRIT,
-    SWAMP, WIZARD,
+    SWAMP, WIZARD, WOLF,
 };
 
 pub use vocabulary::logic::BlockedBy;

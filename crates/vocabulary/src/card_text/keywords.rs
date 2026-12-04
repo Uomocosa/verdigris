@@ -10,7 +10,7 @@ pub use crate::keywords::{
     afflict, annihilator, battle_cry, bushido, deathtouch, defender, double_strike, enchant,
     exalted, fear, first_strike, flanking, flash, flying, haste, hexproof, horsemanship,
     indestructible, infect, intimidate, landwalk, lifelink, persist, prowess, reach, shadow,
-    shroud, toxic, trample, vigilance, wither,
+    shroud, toxic, trample, undying, vigilance, wither,
 };
 
 #[must_use]

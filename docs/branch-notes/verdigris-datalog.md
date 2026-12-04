@@ -892,3 +892,38 @@
   therefore keeps struct literals with `count: n.into()`.
 - The suite went from 1588 to 1587 tests: the `CounterId::counters` delegate's `test_usage` was
   removed with the API. No behaviour test was added or deleted.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Undying mirrors persist exactly: the user-decided dies/intervening-if syntax
+  `when(THIS.provided(DIES).if_(counters(PLUS_ONE_PLUS_ONE).of(THIS).is(exactly(0))),
+  |died| put(died.new_object()).into(BATTLEFIELD).under(OWNER).with(1 * PLUS_ONE_PLUS_ONE))`.
+  There is no 702.93b in the 2025-09-19 Comprehensive Rules; only 702.93a exists.
+- Young Wolf is the real fixture ({G}, Creature — Wolf, 1/1, Undying), verified on Scryfall
+  (`ed2ca825-b029-495f-83fc-54366229d417`); the CR's own 704.8 example uses the same card.
+
+### Changed
+
+- `feat: undying (702.93a)` (this commit): `undying()` keyword (702.93a), `WOLF` subtype const,
+  real Young Wolf reference card and rule-engine fixture, and a red-first extension of the existing
+  `spore_crawler_draws_a_card_when_it_dies` test (dies with no +1/+1 counter → returns under its
+  owner's control with one +1/+1 counter, dies again → stays in the graveyard). RED on the first
+  run (Young Wolf battlefield count 0 vs 1 with the keyword stubbed), GREEN after the body landed.
+  Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1587 passed, 23 skipped). Report:
+  `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-U.md`.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/**`: shared additive keyword, `WOLF` constant and reference-card wiring;
+  every change is listed in the report.
+- `crates/rule-engine/{__rules__,src}/**`: prelude/keywords/cards re-exports, fixture registration
+  and one test under the Job U leash.
+- No `lele.toml`, `clippy.toml`, justfile or hook was changed; the lint banner is unchanged.
+
+### Heads-up for other branches
+
+- `undying()` is available from the vocabulary prelude and the rule-engine card-prelude; no new
+  event, definition, filter, condition or effect kind was added, and no engine code changed.
+- `WOLF` is a new public subtype constant (`205.3m/wolf`); existing subtype paths are unchanged.

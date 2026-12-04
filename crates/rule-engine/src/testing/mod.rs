@@ -45,7 +45,7 @@ pub use fixtures::{
     TEST_TIMID_FIELD, TEST_WALL_OF_DREAD, TEST_WAR_DRUMS, TEST_WEIGHT_OF_COMMAND,
     TEST_ZERO_LIFE_GAIN, THOUGHT_REFLECTION, TIME_WARP, TOME_SCOUR, TRAGIC_SLIP, TUNDRA,
     TYPHOID_RATS, UNLEASH_FURY, UNSUMMON, UPWELLING, WALKING_CORPSE, WALL_OF_STONE, WATCHWOLF,
-    WAYLAY, WIND_DRAKE, attack_candidate, block_candidate, pick, play_candidate,
+    WAYLAY, WIND_DRAKE, YOUNG_WOLF, attack_candidate, block_candidate, pick, play_candidate,
 };
 
 pub(crate) use app::{ActiveAutoPass, PassBudget};
