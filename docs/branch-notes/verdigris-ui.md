@@ -214,3 +214,22 @@
 - `PlayerArea::local_insets` now returns `(pile_bottom, fan_drop)`; new `PlayerArea::local_avatar_insets(layout, viewport_width) -> (avatar_left, fan_shift)` with its body in `mtds/player_area/local_avatar_insets.rs`. `PlayerArea::rows_available_height` no longer takes `layout`: callers pass only `viewport_height`.
 - `rows_available_height` local expectations changed 150.5→236.5 (1280x800) and 390.5→476.5 (portrait), still with `AVATAR_FIELD_CLEARANCE = 16`; opponent is unchanged at 272/512. Two landscape rows now scale to 1.1025 (121px tiles) instead of 0.6725 (74px).
 - Cost plates stay inside each fan card's animated stack so they lift and scale with the card. At the previewed 1-2 pip costs no later card paints over a plate, so no separate top layer was added; a card with many pips may still lose its rightmost pip under the next card (G2 open question).
+
+
+## 2026-12-04
+
+### Agreed with the user
+- Job K of the Arena-faithful UI brief: `Cost::plus` must not silently drop a mana symbol it cannot represent (CR 107.4, 202). Decided design: `Cost::plus(ManaSymbol) -> Result<Self, UnsupportedManaSymbol>`, represented symbols keep their exact old behaviour, `TryFrom<Symbol>` gets a two-variant enum error, the parser propagates to its existing `ParseError::Header`, and the `cost!` macro stays restricted to its supported token set so an unsupported symbol is a compile error. The `{C}` → `generic` mapping was check-and-report only; no code change.
+
+### Changed
+- `a77456c9` `Cost::plus` rejects Snow/Hybrid/TwoHybrid/ColorlessHybrid/PhyrexianHybrid/Half/Infinity with a typed error; macro and call sites adapted. Red first (existing `cost.rs` test made to fail on `is_err()`), then green. `just fmt`, `just clippy`, `just lint` green; `just test` 1617 passed / 26 skipped. Full report: `.local-run/orchestrator/2026-12-04-ui-arena-look/report-K.md` (gitignored).
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared bottom layer; small additive API change, listed above), `crates/parser/mtds/oracle_card/parsed_cost.rs` and one test call site in `crates/ui/mtds/board_layout/rows.rs`. No `lele.toml`, `clippy.toml`, justfile or hook was changed.
+
+### Heads-up for other branches
+- `Cost::plus` now returns `Result<Self, terms::UnsupportedManaSymbol>` instead of `Self`; every direct caller must handle the error. `impl TryFrom<Symbol> for Cost` now fails with `logic::CostFromSymbolError` (`NotManaSymbol` or `UnsupportedManaSymbol`), so callers that matched the old `terms::NotManaSymbol` error must be updated.
+- `terms::UnsupportedManaSymbol` is a new error newtype carrying the rejected `ManaSymbol` (`#[error("unsupported mana symbol: {0:?}")]`); `logic::CostFromSymbolError` is its colocated companion in `cost.rs`. Both are re-exported from `terms/mod.rs`, `logic/mod.rs` and the vocabulary prelude.
+- The `cost!` macro still yields a `Cost`, not a `Result`, for its closed token set (W/U/B/R/G/C/numeric literal, X), but its expansion no longer calls `Cost::plus`: it folds direct field updates at `crates/vocabulary/src/card_text/macros.rs:34-59`. Any future change to `Cost`'s fields or pip semantics must update those arms. `cost![W/U]`, `cost![Snow]`, etc. are compile errors ("no rules expected `/`"), not runtime errors.
+- `ManaPool::plus` was deliberately left unchanged (it still ignores unrepresentable symbols); payment and `ManaPool` belong to `verdigris-rule-engine`.
+- Open CR gap (report only): `cost.rs:69-72` still maps `ManaSymbol::Colorless` (`{C}`) into `generic`, so `{C}` can be paid with any colour through `mtds/mana_pool/pay.rs:17-44`. CR 107.4c (`docs/MagicCompRules-20250919.txt:499`) says `{C}` is payable only with one colorless mana, while CR 107.4b (`:497`) and the glossary (`:7826`) reserve "any type" for numerical/variable symbols. Proposed fix for `verdigris-rule-engine` (payment owner): add a distinct `colorless: u32` field to `Cost`, map `Colorless` to it, require `pool.colorless >= cost.colorless` and spend it first in `pay`, and update the `cost!` macro's `C` arm. Coordinate with the parser (`parsed_cost.rs` already reads `C` as `Colorless`) and UI printed-symbol rendering.
