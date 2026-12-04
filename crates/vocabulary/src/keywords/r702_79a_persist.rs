@@ -17,10 +17,7 @@ fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
         when(
             THIS.provided(DIES).if_(counters(MINUS_ONE_MINUS_ONE).of(THIS).is(exactly(0))),
             |died| {
-                put(died.new_object())
-                    .into(BATTLEFIELD)
-                    .under(OWNER)
-                    .with(MINUS_ONE_MINUS_ONE.counters(1))
+                put(died.new_object()).into(BATTLEFIELD).under(OWNER).with(1 * MINUS_ONE_MINUS_ONE)
             },
         )
         .into(),
