@@ -6832,14 +6832,17 @@ version = "0.0.2"
 dependencies = [
  "atomic-delegate-macros",
  "bevy",
+ "fontdb 0.24.0",
  "gpui",
  "gpui_platform",
  "image",
  "lele-gpui-preview",
  "lele-preview-core",
+ "resvg",
  "rstest",
  "smallvec",
- "swash",
+ "tiny-skia",
+ "usvg",
  "verdigris-rule-engine",
 ]
 

@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use image::RgbaImage;
 
 use crate::cards;
@@ -7,49 +9,31 @@ pub fn draw(face: &cards::FieldTileFace, width_px: u32, height_px: u32) -> Optio
     if width_px == 0 || height_px == 0 {
         return None;
     }
-    let width = f32::from(u16::try_from(width_px).unwrap_or(u16::MAX));
-    let height = f32::from(u16::try_from(height_px).unwrap_or(u16::MAX));
-    let scale = width / layout::PREFERRED_FIELD_TILE_WIDTH;
-    let inset = (cards::FIELD_PADDING_PX + cards::FIELD_RIM_PX) * scale;
-    let inner_width = 2.0_f32.mul_add(-inset, width);
-    let name_height = width * cards::FIELD_NAME_BAR_RATIO;
-    let art_height = 2.0_f32.mul_add(-inset, height) - name_height;
-    let corner_radius = width * cards::FIELD_FRAME_CORNER_RATIO;
-    let rim = cards::FIELD_RIM_PX * scale;
-    let mut tile = RgbaImage::new(width_px, height_px);
-    face.draw_frame(&mut tile, width, height, corner_radius, rim);
-    face.draw_name_bar(
-        &mut tile,
-        inset,
-        inner_width,
-        name_height,
-        inner_width * cards::RIM_WIDTH_RATIO,
-        width * cards::FIELD_NAME_TEXT_RATIO,
+    let art_bytes = std::fs::read(&face.art_path).ok().map(Arc::new);
+    let options = face.svg_options(art_bytes.clone().unwrap_or_else(|| Arc::new(Vec::new())));
+    let counter_text = face
+        .counter_labels
+        .iter()
+        .map(|counter| format!("{} ×{}", counter.label, counter.amount))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let counter_size = cards::CARD_REFERENCE_WIDTH * cards::COUNTER_TEXT_RATIO;
+    let (counter_width, counter_height) =
+        cards::FieldTileFace::measure_text(&counter_text, counter_size, 700, &options)
+            .unwrap_or((0.0, counter_size));
+    let svg = face.tile_svg(art_bytes.is_some(), counter_width, counter_height);
+    let tree = usvg::Tree::from_str(&svg, &options).ok()?;
+    let mut pixmap = tiny_skia::Pixmap::new(width_px, height_px)?;
+    let scale_x =
+        f32::from(u16::try_from(width_px).unwrap_or(u16::MAX)) / layout::PREFERRED_FIELD_TILE_WIDTH;
+    let scale_y = f32::from(u16::try_from(height_px).unwrap_or(u16::MAX))
+        / layout::PREFERRED_FIELD_TILE_HEIGHT;
+    resvg::render(
+        &tree,
+        tiny_skia::Transform::from_scale(scale_x, scale_y),
+        &mut pixmap.as_mut(),
     );
-    face.draw_art(&mut tile, inset, name_height, inner_width, art_height, rim);
-    if !face.counter_labels.is_empty() {
-        let art_x = i32::try_from(cards::TiltedImage::whole_number(inset)).unwrap_or(i32::MAX);
-        let art_y = i32::try_from(cards::TiltedImage::whole_number(inset + name_height))
-            .unwrap_or(i32::MAX);
-        face.draw_counter_badge(&mut tile, art_x, art_y, inner_width, scale);
-    }
-    if let Some(text) = &face.power_toughness {
-        let pt_width = width * cards::FIELD_PT_WIDTH_RATIO;
-        let pt_height = width * cards::FIELD_PT_HEIGHT_RATIO;
-        face.draw_pt(
-            &mut tile,
-            text,
-            width - inset - pt_width,
-            height - inset - pt_height,
-            pt_width,
-            pt_height,
-            width * cards::PT_RADIUS_RATIO,
-            rim,
-            width * cards::FIELD_PT_TEXT_RATIO,
-        );
-    }
-    cards::TileShape::mask_corners(&mut tile, width, height, corner_radius);
-    Some(tile)
+    RgbaImage::from_raw(width_px, height_px, pixmap.data().to_vec())
 }
 
 #[cfg(test)]
@@ -74,10 +58,10 @@ mod tests {
         let tile = draw(&face, 242, 220).expect("drawn tile");
         let elapsed = started.elapsed();
         assert_eq!(tile.dimensions(), (242, 220));
-        eprintln!("cold draw of a 121x110 tile at 2x (242x220): {elapsed:?}");
+        eprintln!("cold resvg draw of a 121x110 tile at 2x (242x220): {elapsed:?}");
         let Rgba([_, _, _, corner]) = *tile.get_pixel(0, 0);
         assert_eq!(corner, 0);
-        let Rgba([_, _, _, centre]) = *tile.get_pixel(60, 55);
+        let Rgba([_, _, _, centre]) = *tile.get_pixel(120, 110);
         assert_eq!(centre, 255);
     }
 
@@ -104,13 +88,21 @@ mod tests {
             .build();
         let face = cards::FieldTileFace::from(&card);
         let tile = draw(&face, 121, 110).expect("buffed tile");
-        let cyan = tile
+        let white = tile
             .pixels()
             .filter(|pixel| {
                 let Rgba([red, green, blue, alpha]) = *pixel;
-                *red < 40 && *green > 200 && *blue > 200 && *alpha > 200
+                *red > 200 && *green > 200 && *blue > 200 && *alpha > 200
             })
             .count();
-        assert!(cyan > 10, "expected cyan counter text, got {cyan}");
+        let blue = tile
+            .pixels()
+            .filter(|pixel| {
+                let Rgba([red, green, blue, alpha]) = *pixel;
+                *red < 80 && *green < 130 && *blue > 150 && *alpha > 200
+            })
+            .count();
+        assert!(white > 10, "expected white counter text, got {white}");
+        assert!(blue > 10, "expected blue buffed P/T text, got {blue}");
     }
 }

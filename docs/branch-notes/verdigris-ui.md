@@ -291,3 +291,17 @@
 - `TiltedImage::rotated` now takes `&cards::TiltSource` instead of `&Path`; wrap a scan path as `TiltSource::Scan(path)`. `RotatedFrameKey` is now `(TiltSourceKey, whole degree, width_px, height_px)`; the fan's `TiltedImage { path, degrees, width, height }` construction is unchanged.
 - `FieldTilePicture { face, degrees, width, height }` renders a cached drawn tile, rotated through the same core. `FieldTileFace::from(&CardSnapshot)` supplies the face; draw/cached_picture are keyed by the face's fields plus display pixels. The next job can swap this element in for the live tile during a tap.
 - The CPU picture currently differs from the live tile: the name bar corners are square, the name text is clipped at the plate edge, and the counter badge is wider than the live badge. Do not wire it into tap until 0° fidelity is accepted.
+
+## 2026-12-04
+
+### Agreed with the user
+- Orchestrator review of D1: replace the hand-rolled shape/text rasterisation with an SVG built from `FieldTileFace` and rendered by `resvg 0.49` / `usvg 0.49` / `tiny-skia 0.12`, using only the bundled Cinzel/Inter fonts via a cached `fontdb`. Keep the value type, cache, `TiltSource::Picture` and the fan untouched. Premultiplied tiny-skia bytes go straight to the rotation core because `blend_premultiplied` expects premultiplied input.
+
+### Changed
+- `fix(ui): draw battlefield tiles with resvg for faithful rotation` (this commit). Deleted `TileShape`, `TileText` and the five hand-drawn field-tile delegates plus the direct `swash` dependency; added `tile_svg`, `counter_svg`, `pt_svg`, `font_database`, `svg_options` and `measure_text` delegates. Layout mirrors `crates/ui/mtds/battlefield_card/render_once_render.rs:21-91`, including the corrected `inset = (FIELD_PADDING_PX + FIELD_RIM_PX) * scale` (D1 had used a 190-unit scale by mistake). `just fmt`, `just check-crate verdigris-ui` and `just t 'cards::|mtds::' --no-fail-fast` green (898/898). Two `just previews battlefield_card` runs; four PNGs and 5× crops read. Cold draw at 242×220 px measured ≈9.9 ms in a debug build (was ≈28 ms with swash). 0° now matches within ~1–2 px; the 40° picture is one intact rotated tile. Report section D1b: `.local-run/orchestrator/2026-12-04-card-tilt/report-D1.md`.
+
+### Touched outside the home area
+- Root `Cargo.toml` `[workspace.dependencies]` dropped `swash` and gained pinned `fontdb = "=0.24.0"`, `resvg = "=0.49.0"`, `tiny-skia = "=0.12.0"`, `usvg = "=0.49.0"`; `crates/ui/Cargo.toml` follows suit; `Cargo.lock` updated. `docs/KNOWN_LIMITATIONS.md` bullet updated, this branch note appended, report/crops under `.local-run/`. No `lele.toml`, `clippy.toml`, justfile, prek.toml, hook or other repo changed.
+
+### Heads-up for other branches
+- `FieldTileFace::draw` no longer uses swash; it parses the SVG with a fontdb containing only the two bundled TTFs and renders with `resvg::render` at `(width_px / 110, height_px / 100)`. The art is supplied through a custom `ImageHrefResolver` closure reading `face.art_path`; no filesystem-facing default resolver is needed. Keep `TiltSource::Picture` for the tap wiring.

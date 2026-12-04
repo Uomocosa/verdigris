@@ -58,61 +58,29 @@ impl FieldTileFace {
 
 #[atomic_delegates]
 impl FieldTileFace {
-    pub(crate) fn draw_counter_badge(
-        &self,
-        target: &mut RgbaImage,
-        art_x: i32,
-        art_y: i32,
-        inner_width: f32,
-        scale: f32,
-    ) {
-    }
+    pub(crate) fn font_database() -> &'static Arc<fontdb::Database> {}
 
-    pub(crate) fn draw_frame(
-        &self,
-        target: &mut RgbaImage,
-        width: f32,
-        height: f32,
-        corner_radius: f32,
-        rim: f32,
-    ) {
-    }
+    pub(crate) fn svg_options(&self, art_bytes: Arc<Vec<u8>>) -> usvg::Options<'static> {}
 
-    pub(crate) fn draw_name_bar(
-        &self,
-        target: &mut RgbaImage,
-        inset: f32,
-        inner_width: f32,
-        name_height: f32,
-        bar_border: f32,
-        text_size: f32,
-    ) {
-    }
-
-    pub(crate) fn draw_art(
-        &self,
-        target: &mut RgbaImage,
-        inset: f32,
-        name_height: f32,
-        inner_width: f32,
-        art_height: f32,
-        rim: f32,
-    ) {
-    }
-
-    pub(crate) fn draw_pt(
-        &self,
-        target: &mut RgbaImage,
+    pub(crate) fn measure_text(
         text: &str,
-        x: f32,
-        y: f32,
-        box_width: f32,
-        box_height: f32,
-        radius: f32,
-        rim: f32,
-        text_size: f32,
-    ) {
+        size: f32,
+        weight: u16,
+        options: &usvg::Options,
+    ) -> Option<(f32, f32)> {
     }
+
+    pub(crate) fn tile_svg(
+        &self,
+        has_art: bool,
+        counter_width: f32,
+        counter_height: f32,
+    ) -> String {
+    }
+
+    pub(crate) fn counter_svg(&self, counter_width: f32, counter_height: f32) -> String {}
+
+    pub(crate) fn pt_svg(&self) -> String {}
 }
 
 #[cfg(test)]

@@ -11,11 +11,14 @@ workspace = true
 [dependencies]
 atomic-delegate-macros.workspace = true
 bevy.workspace = true
+fontdb.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
 image.workspace = true
+resvg.workspace = true
 smallvec.workspace = true
-swash.workspace = true
+tiny-skia.workspace = true
+usvg.workspace = true
 verdigris-rule-engine = { path = "../rule-engine", features = ["testing"] }
 
 [dev-dependencies]

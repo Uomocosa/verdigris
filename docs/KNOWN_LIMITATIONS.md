@@ -25,7 +25,8 @@ card's printed rounded edge cannot show as corner specks when it is turned.
 - Battlefield tiles are also drawn on the CPU while turned: `cards::FieldTileFace` rasterises
   the tile (frame, name bar, art, P/T and counters) into an `RgbaImage`, and `TiltSource::Picture`
   routes that picture through the same rotation core. No playable glow is baked into the picture.
-  The 0° picture is close to but not yet identical to the live tile (see the D1 report).
+  The tile is an SVG rendered by `resvg`/`usvg` with the bundled fonts; the 0° picture matches
+  the live tile within 1–2 px in the preview crops (see the D1 report, section D1b).
 - A card with no `__normal.jpg` scan is not tilted (it falls back to today's look).
 - The first frame at each new angle costs a CPU rotate. Measured for
   `grizzly_bears__normal.jpg` at 45° and 292×408 px (146×204 at 2× scale), debug build,
