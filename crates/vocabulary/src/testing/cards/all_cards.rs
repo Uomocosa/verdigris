@@ -9,6 +9,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::CARESS_OF_PHYREXIA,
     testing::CHUB_TOAD,
     testing::CRUCIBLE_OF_WORLDS,
+    testing::DEVOTED_RETAINER,
     testing::DEMYSTIFY,
     testing::DIABOLIC_EDICT,
     testing::DISFIGURE,

@@ -49,6 +49,8 @@ mod tests {
     use crate::testing::*;
     use crate::turns;
 
+    const DEVOTED_RETAINER: Card = Card::from_reference(vocabulary::testing::DEVOTED_RETAINER);
+
     #[test]
     fn a_blocker_triggers_then_grows_once_the_trigger_resolves() -> TestResult {
         let (mut game, [p1, p2]) =
@@ -79,10 +81,12 @@ mod tests {
 
     #[test]
     fn an_attacker_triggers_once_it_becomes_blocked() -> TestResult {
-        let (mut game, [p1, p2]) =
-            MockGame::new([P1.battlefield([CHUB_TOAD]), P2.battlefield([GRIZZLY_BEARS])]);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([CHUB_TOAD]),
+            P2.battlefield([DEVOTED_RETAINER]),
+        ]);
         let [toad] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CHUB_TOAD)?;
-        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [retainer] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(DEVOTED_RETAINER)?;
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -92,16 +96,29 @@ mod tests {
             p1.pass_to(turns::Step::DeclareBlockers),
             p2.pass_to(turns::Step::DeclareBlockers),
             p1.pass_priority(),
-            p2.declare_blockers([(bears, toad)]),
+            p2.declare_blockers([(retainer, toad)]),
         ])?;
 
-        assert_eq!(game.trigger_sources().len(), 1);
+        assert_eq!(game.trigger_sources().len(), 2);
         assert!(game.trigger_sources().contains(&toad.into()));
+        assert!(game.trigger_sources().contains(&retainer.into()));
+        assert_eq!(game.pt(toad), Some(pt!(1, 1)));
+        assert_eq!(game.pt(retainer), Some(pt!(1, 1)));
 
-        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        let mut on_stack = game.trigger_sources().len();
+        let mut rounds = 0;
+        while on_stack > 0 {
+            game.pass_priority_all()?;
+            let remaining = game.trigger_sources().len();
+            assert!(remaining <= on_stack, "trigger count grew while resolving");
+            on_stack = remaining;
+            rounds += 1;
+            assert!(rounds <= 4, "triggers did not leave the stack");
+        }
         game.pass_priority()?;
 
         assert_eq!(game.pt(toad), Some(pt!(4, 4)));
+        assert_eq!(game.pt(retainer), Some(pt!(2, 2)));
         Ok(())
     }
 

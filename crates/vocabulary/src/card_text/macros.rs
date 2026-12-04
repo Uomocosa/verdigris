@@ -59,6 +59,30 @@ macro_rules! pt {
             toughness: -$toughness,
         }
     };
+    (+$power:expr, +$toughness:expr $(,)?) => {
+        $crate::terms::PowerToughness {
+            power: $power,
+            toughness: $toughness,
+        }
+    };
+    (+$power:expr, -$toughness:expr $(,)?) => {
+        $crate::terms::PowerToughness {
+            power: $power,
+            toughness: -$toughness,
+        }
+    };
+    (-$power:expr, +$toughness:expr $(,)?) => {
+        $crate::terms::PowerToughness {
+            power: -$power,
+            toughness: $toughness,
+        }
+    };
+    (-$power:expr, -$toughness:expr $(,)?) => {
+        $crate::terms::PowerToughness {
+            power: -$power,
+            toughness: -$toughness,
+        }
+    };
     ($power:expr, $toughness:expr $(,)?) => {
         $crate::terms::PowerToughness {
             power: $power,
