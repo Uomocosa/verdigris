@@ -37,8 +37,8 @@ pub use filters::{
 pub use keywords::{
     afflict, annihilator, bushido, deathtouch, defender, double_strike, enchant, exalted, fear,
     first_strike, flash, flying, forestwalk, haste, hexproof, horsemanship, indestructible, infect,
-    intimidate, islandwalk, landwalk, lifelink, mountainwalk, plainswalk, prowess, reach, shadow,
-    shroud, swampwalk, toxic, trample, vigilance, wither,
+    intimidate, islandwalk, landwalk, lifelink, mountainwalk, persist, plainswalk, prowess, reach,
+    shadow, shroud, swampwalk, toxic, trample, vigilance, wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};

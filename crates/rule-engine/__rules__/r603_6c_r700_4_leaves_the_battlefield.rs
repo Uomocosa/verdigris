@@ -59,6 +59,7 @@ pub fn r603_6c_r700_4_leaves_the_battlefield(
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
+    use crate::counters;
     use crate::events;
     use crate::mana;
     use crate::pt;
@@ -73,11 +74,13 @@ mod tests {
     fn spore_crawler_draws_a_card_when_it_dies() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
-                P1.battlefield([SPORE_CRAWLER]).library([LIGHTNING_BOLT, MURDER]),
-                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
+                P1.battlefield([SPORE_CRAWLER, SAFEHOLD_ELITE]).library([LIGHTNING_BOLT, MURDER]),
+                P2.active().hand([MURDER, MURDER, MURDER]).mana_pool(mana![3, B, B, B, B, B, B]),
             ]);
         let [crawler] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SPORE_CRAWLER)?;
-        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [elite] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SAFEHOLD_ELITE)?;
+        let [murder, murder_elite, murder_returned] =
+            game.player(p2).cards_in(HAND).exactly::<3>(MURDER)?;
         game.play([
             p2.cast(murder).targeting(crawler).pass_priority(),
             p1.pass_priority(),
@@ -91,6 +94,25 @@ mod tests {
         assert!(game.player(p1).cards_in(LIBRARY).has(LIGHTNING_BOLT));
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert!(game.player(p1).cards_in(HAND).has(LIGHTNING_BOLT));
+
+        game.play([
+            p2.cast(murder_elite).targeting(elite).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(elite).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        let [returned] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SAFEHOLD_ELITE)?;
+        assert!(game.moved(elite).to(BATTLEFIELD).of(p1));
+        let mut expected = counters::Counters::default();
+        expected.add(MINUS_ONE_MINUS_ONE, 1);
+        assert_eq!(game.get::<counters::Counters>(returned), Some(expected));
+
+        game.play([
+            p2.cast(murder_returned).targeting(returned).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(returned).to(GRAVEYARD).of(p1));
+        assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(SAFEHOLD_ELITE));
         Ok(())
     }
 

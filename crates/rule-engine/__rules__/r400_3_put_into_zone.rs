@@ -6,6 +6,7 @@ use crate::BATTLEFIELD;
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
+use crate::rules;
 use crate::zones;
 
 /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
@@ -30,17 +31,25 @@ pub fn r400_3_put_into_zone(
     mut commands: Commands,
     objects: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
     zones: zones::ZoneLookup,
+    answers: rules::Rules,
 ) {
     for event in moves.read() {
         let Ok((definition, owner, has_token)) = objects.get(event.object) else {
             continue;
         };
         if event.zone == BATTLEFIELD {
-            commands.entity(event.object).insert(cards::Controller(**owner));
+            let controller = answers
+                .resolve(event.under, &**event)
+                .and_then(|value| match value {
+                    rules::ArgValue::Player(player) => Some(player),
+                    _ => None,
+                })
+                .unwrap_or(**owner);
+            commands.entity(event.object).insert(cards::Controller(controller));
             entering.write(Attempt(events::EnterTheBattlefield {
                 permanent: event.object,
             }));
-            did_moves.write(Did(**event));
+            did_moves.write(Did((**event).clone()));
             continue;
         }
         let Some(zone) = zones.find(event.zone, Some(**owner)) else {
@@ -54,7 +63,7 @@ pub fn r400_3_put_into_zone(
             has_token.then_some(cards::Token),
             zone,
         );
-        did_moves.write(Did(**event));
+        did_moves.write(Did((**event).clone()));
     }
 }
 

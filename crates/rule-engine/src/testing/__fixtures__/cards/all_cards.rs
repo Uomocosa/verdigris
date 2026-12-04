@@ -70,6 +70,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::REGENERATE,
     testing::RULE_OF_LAW,
     testing::RUSH_OF_ADRENALINE,
+    testing::SAFEHOLD_ELITE,
     testing::RELIQUARY_TOWER,
     testing::SCROLL_THIEF,
     testing::SEA_KINGS_BLESSING,

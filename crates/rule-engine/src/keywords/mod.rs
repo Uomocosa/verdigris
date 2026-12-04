@@ -1,7 +1,7 @@
 pub use vocabulary::keywords::{
     deathtouch, defender, double_strike, enchant, fear, first_strike, flash, flying, haste,
-    hexproof, horsemanship, indestructible, infect, intimidate, lifelink, reach, shadow, shroud,
-    trample, vigilance, wither,
+    hexproof, horsemanship, indestructible, infect, intimidate, lifelink, persist, reach, shadow,
+    shroud, trample, vigilance, wither,
 };
 pub use vocabulary::terms::{ALL, EnchantFilter, KeywordId};
 

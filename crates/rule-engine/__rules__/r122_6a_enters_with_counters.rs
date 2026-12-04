@@ -1,9 +1,11 @@
 use bevy::prelude::{MessageReader, MessageWriter, Query};
 
 use crate::Attempt;
+use crate::BATTLEFIELD;
 use crate::Did;
 use crate::cards;
 use crate::events;
+use crate::zones;
 
 /// 122.6a If an object enters the battlefield with counters on it, the effect causing the object to
 /// be given counters may specify which player puts those counters on it. If the effect doesn’t
@@ -17,8 +19,10 @@ use crate::events;
 /// express who puts the counters on the entering permanent.
 pub fn r122_6a_enters_with_counters(
     mut entered: MessageReader<Did<events::EnterTheBattlefield>>,
+    mut moved: MessageReader<Did<events::PutIntoZone>>,
     mut given: MessageWriter<Attempt<events::PutCounters>>,
     definitions: Query<&cards::CardDefinition>,
+    left_zones: Query<&zones::LeftZone>,
 ) {
     for event in entered.read() {
         let Ok(definition) = definitions.get(event.permanent) else {
@@ -27,6 +31,22 @@ pub fn r122_6a_enters_with_counters(
         given.write_batch(definition.enters_with_counters().map(|amount| {
             Attempt(events::PutCounters {
                 recipient: event.permanent,
+                kind: amount.kind,
+                amount: amount.count,
+            })
+        }));
+    }
+    for event in moved.read() {
+        if event.zone != BATTLEFIELD {
+            continue;
+        }
+        let Ok(entered_from) = left_zones.get(event.object) else {
+            continue;
+        };
+        let permanent = **entered_from;
+        given.write_batch(event.counters.iter().copied().map(|amount| {
+            Attempt(events::PutCounters {
+                recipient: permanent,
                 kind: amount.kind,
                 amount: amount.count,
             })

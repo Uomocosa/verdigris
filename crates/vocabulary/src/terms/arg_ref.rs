@@ -19,6 +19,15 @@ pub enum ArgRef {
 /// The controller of the spell or ability being written.
 pub const YOU: terms::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controller();
 
+/// 110.2a If an effect instructs a player to put an object onto the battlefield, that object enters
+/// the battlefield under that player’s control unless the effect states otherwise.
+///
+/// # See also
+///
+/// 610.3c An object returned to the battlefield this way returns under its owner’s control unless
+/// otherwise specified.
+pub const OWNER: terms::ArgRef = terms::ArgRef::OwnerOf(events::PutIntoZone::OBJECT);
+
 /// The player taking a hook action (`Hooked::<E>::PLAYER`). Resolves against any event's arguments
 /// because a hook's player argument is named `player` (103.6, 603.5).
 pub const HOOKED_PLAYER: terms::ArgRef = terms::ArgRef::Arg(terms::ArgId("player"));

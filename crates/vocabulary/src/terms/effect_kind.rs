@@ -11,8 +11,22 @@ pub enum EffectKind {
     Exile,
     /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
     /// it goes to its owner’s corresponding zone.
+    ///
+    /// `under` names the player the object enters under (110.2a, 610.3c); `counters` are put on
+    /// the new permanent as it enters (122.6a).
+    ///
+    /// # See also
+    ///
+    /// 110.2a If an effect instructs a player to put an object onto the battlefield, that object
+    /// enters the battlefield under that player’s control unless the effect states otherwise.
+    ///
+    /// 122.6a If an object enters the battlefield with counters on it, the effect causing the
+    /// object to be given counters may specify which player puts those counters on it. If the
+    /// effect doesn’t specify a player, the object’s controller puts those counters on it.
     PutIntoZone {
         zone: terms::Zone,
+        under: terms::ArgRef,
+        counters: Vec<terms::CounterAmount>,
     },
     Counter,
     CreateTokens {

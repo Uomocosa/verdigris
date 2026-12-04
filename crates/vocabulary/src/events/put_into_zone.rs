@@ -19,13 +19,27 @@ use verdigris_event_derive::EventArgs;
 /// its owner if it has no controller—chooses which effect to apply, and what that effect does.
 /// (Note that multiple instances of the same thing may be mutually exclusive; for example, two
 /// simultaneous “destroy” effects.) Then the event moves the object.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
+///
+/// # See also
+///
+/// 110.2a If an effect instructs a player to put an object onto the battlefield, that object
+/// enters the battlefield under that player’s control unless the effect states otherwise.
+///
+/// 610.3c An object returned to the battlefield this way returns under its owner’s control unless
+/// otherwise specified.
+///
+/// 122.6a If an object enters the battlefield with counters on it, the effect causing the object
+/// to be given counters may specify which player puts those counters on it. If the effect doesn’t
+/// specify a player, the object’s controller puts those counters on it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]
 pub struct PutIntoZone {
     #[arg]
     pub object: Entity,
     #[arg]
     pub cause: terms::EventId,
     pub zone: terms::Zone,
+    pub under: terms::ArgRef,
+    pub counters: Vec<terms::CounterAmount>,
 }
 
 impl Event for PutIntoZone {

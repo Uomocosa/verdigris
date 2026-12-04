@@ -13,7 +13,8 @@ use derive_more::Deref;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
 pub struct CounterId(pub &'static str);
 
-/// A number of counters of one kind, before the recipient is named.
+/// A number of counters of one kind, before the recipient is named. A conversion to `CounterAmount`
+/// reads the count only when it is fixed (`N.counters(n)`).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CounterTemplate {
     pub(crate) kind: CounterId,
@@ -32,5 +33,18 @@ impl CounterTemplate {
     #[must_use]
     pub fn on(self, who: impl Into<terms::ArgRef>) -> logic::Effect {
         card_text::put_counters(self.kind, self.amount).object_from(who)
+    }
+}
+
+impl From<CounterTemplate> for terms::CounterAmount {
+    fn from(template: CounterTemplate) -> Self {
+        let count = match template.amount {
+            terms::Amount::Fixed(fixed) => fixed,
+            terms::Amount::FromArg(_) | terms::Amount::Characteristic(_) => 0,
+        };
+        Self {
+            count,
+            kind: template.kind,
+        }
     }
 }

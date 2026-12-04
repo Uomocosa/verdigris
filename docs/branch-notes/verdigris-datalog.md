@@ -751,3 +751,49 @@
 - A BATTLEFIELD `put` enters under its owner's control and goes through the normal ETB pipeline
   (so ETB triggers/replacements apply), but no card reaches that branch yet; it is untested until
   E3 adds persist. Replacement conditions cannot yet ask about the destination zone.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Persist uses the user-decided syntax
+  `when(THIS.provided(DIES).if_(counters(MINUS_ONE_MINUS_ONE).of(THIS).is(exactly(0))),
+  |died| put(died.new_object()).into(BATTLEFIELD).under(OWNER).with(MINUS_ONE_MINUS_ONE.counters(1)))`.
+- `OWNER` is the moved object's owner, resolved at rule time (`OwnerOf(PutIntoZone::OBJECT)`).
+  `.with` takes the card-text counter template, so fixtures keep their Oracle spelling.
+- The E2 pipeline-order fix (PutIntoZone resolver before the ETB resolver) is bundled into this
+  commit: without it the `Attempt<EnterTheBattlefield>` written by `r400_3` was never read.
+- The orchestrator chose Option 1 for the E3 retry (fix assertion, doc, counter spelling, deref).
+
+### Changed
+
+- `feat: persist (702.79a)` (this commit): `persist()` keyword (702.79a), `OWNER`, `Effect::under` /
+  `Effect::with`, `EffectKind::PutIntoZone { zone, under, counters }` and the matching event fields,
+  `CounterTemplate -> CounterAmount` conversion for fixed counts, `ELF` subtype const, real Safehold
+  Elite fixture (both crates), and a red-first extension of `spore_crawler_draws_a_card_when_it_dies`
+  (dies without a counter → returns under its owner's control with one -1/-1 counter, dies again →
+  stays in the graveyard). Also generalised `r122_6a` to carry effect-supplied counters onto the new
+  battlefield object and reordered the resolution pipeline. Gate: `just fmt`, `just clippy`,
+  `just lint`, `just test` (1588 passed, 23 skipped). Report:
+  `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-E3.md`.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/**`: shared additive keyword, consts, effect/event fields, conversion and
+  reference-card wiring; every change is listed in the report.
+- `crates/rule-engine/{__rules__,mtds,src}/**` and `__legality_rules__/event_args_tests.rs`: rule
+  systems, pipeline, performer, preludes, fixtures and tests under the E3 leash. Legality paths are
+  owned by this branch; the other rule-engine paths were changed under the job leash.
+- No `lele.toml`, `clippy.toml`, justfile or hook was changed; the lint banner is unchanged.
+
+### Heads-up for other branches
+
+- `EffectKind::PutIntoZone` and `events::PutIntoZone` gained `under: ArgRef` and
+  `counters: Vec<CounterAmount>`; existing `put(x).into(zone)` calls still compile and default to
+  `OWNER` with no counters.
+- `Effect::under` / `Effect::with` are no-ops on non-put effects.
+- `CounterTemplate -> CounterAmount` reads the count only for `Amount::Fixed(n)`; variable counter
+  amounts are not supported by "enters with counters" yet.
+- `Attempt::<EnterTheBattlefield>::resolved_by(r110_1)` now runs *after* the PutIntoZone resolver;
+  this fixes E2's previously untested battlefield-arrival path for every caller.
+

@@ -17,7 +17,8 @@ pub use vocabulary::terms::{CardType, Color, InCombat, ManaSymbol, Supertype};
 pub use vocabulary::terms::{CurrentMarkers, CurrentMarkersItem};
 pub use vocabulary::terms::{EffectivePT, TriggeredAtStep};
 pub use vocabulary::{
-    ANGEL, AURA, CAT, FOREST, HUMAN, ISLAND, MONK, MOUNTAIN, PLAINS, SOLDIER, SPIRIT, SWAMP, WIZARD,
+    ANGEL, AURA, CAT, ELF, FOREST, HUMAN, ISLAND, MONK, MOUNTAIN, PLAINS, SCOUT, SOLDIER, SPIRIT,
+    SWAMP, WIZARD,
 };
 
 pub use vocabulary::logic::BlockedBy;

@@ -17,7 +17,11 @@ impl PutEffect {
             logic::PutObject::Arg(reference) => (None, Some(reference)),
         };
         logic::Effect {
-            kind: terms::EffectKind::PutIntoZone { zone },
+            kind: terms::EffectKind::PutIntoZone {
+                zone,
+                under: terms::arg_ref::OWNER,
+                counters: Vec::new(),
+            },
             follow_ups: [None, None, None, None],
             duration: terms::Duration::UntilEndOfTurn,
             target,
@@ -44,7 +48,14 @@ mod tests {
             object: logic::PutObject::Target(card_text::target(1, creature())),
         }
         .into(HAND);
-        assert_eq!(effect.kind, terms::EffectKind::PutIntoZone { zone: HAND });
+        assert_eq!(
+            effect.kind,
+            terms::EffectKind::PutIntoZone {
+                zone: HAND,
+                under: terms::arg_ref::OWNER,
+                counters: Vec::new(),
+            }
+        );
         assert_eq!(effect.target, Some(card_text::target(1, creature())));
         assert_eq!(effect.object, None);
         let from_role = PutEffect {

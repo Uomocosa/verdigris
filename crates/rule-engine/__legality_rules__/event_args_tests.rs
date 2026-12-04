@@ -662,6 +662,8 @@ mod tests {
             object,
             cause: terms::EventId("608.2/resolve"),
             zone: terms::Zone::Hand,
+            under: terms::arg_ref::OWNER,
+            counters: Vec::new(),
         };
         assert_eq!(
             event.arg(PutIntoZone::OBJECT),
