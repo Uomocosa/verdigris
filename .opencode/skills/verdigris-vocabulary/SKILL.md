@@ -36,7 +36,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
   (`verdigris-style` §1).
 
 - **Card text uses bare words.** Fixtures, keyword files and definition files start with
-  `use crate::prelude::*;` and write `whenever`, `draw`, `creature()`, `THAT_CREATURE`, never
+  `use crate::prelude::*;` and write `whenever`, `draw`, `creature()`, `DEFENDING_PLAYER`, never
   `card_text::whenever` (lele.toml `glob_import` allows the prelude there).
 
 ## 0b. Syntax preferences (user-decided, 2026-12-04)
@@ -50,16 +50,19 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
    change. `put(x).into(BATTLEFIELD)`, plus `.under(OWNER)` for 610.3c. "Is returned to a hand"
    triggers are zone-change definitions.
 4. **Build a fix only when a test goes red without it.** Proposed helpers are hypotheses.
-5. **References are named values, never global "that" constants** (target design; `THAT_CREATURE`
-   still exists until the migration lands):
+5. **References are named values, never global "that" constants** (`THAT_CREATURE` was removed
+   2026-12-04):
    - a target is the value `target(..)` returns: `let victim = target(1, creature());` then
      reuse `victim` (each `target(..)` is its own target, in written order, 601.2c);
    - a role of the trigger event is a closure argument:
-     `whenever(THIS.provided(BECOMES_BLOCKED), |blocked| blocked.blocker().get(pt!(-1, -1)))`;
+     `whenever((creature() & !with(flanking())).provided(BLOCKS_A_CREATURE & is(THIS).of(BLOCKED_CREATURE)), |block| block.blocker().get(pt!(-1, -1)))`
+     (flanking); accessors (`.attacker()`, `.blocker()`) exist only for the event's real roles;
    - nested abilities (delayed, reflexive 603.12, `for_each`) capture outer values as plain Rust
      variables;
    - closures run once when the card is built, with symbolic handles; the card stays data;
-   - a trigger that references nothing keeps `whenever(trigger, |_| effect)`;
+   - `whenever` / `when` / `at` ALWAYS take a closure; write `|_|` when no role is used:
+     `whenever(YOU.cast(noncreature_spell()), |_| THIS.get(pt!(+1, +1)))`;
+   - `Definition<E> & condition` keeps the event roles; `|` of different events erases them (`|_|` only);
    - event roles are NOT targets (hexproof, ward and 608.2b apply only to targets): keep them
      separate types.
 
@@ -71,7 +74,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
 | **Definition** | A CR-defined term or trigger word, a `logic::Definition` const with its default meaning. | `crates/vocabulary/src/definitions/` (one per file) | `&` `|` `!`, conditions; `subject.provided(..)`, `counts_as(..)` |
 | **Filter** | A quality of an object or player (`creature()`, `controlled_by(YOU)`, `attacking()`). | `logic::Filter`, `card_text/filters.rs` | `&` `|` `!`; every "which objects" slot |
 | **Condition** | A question about game state (`count(..).is(..)`, `has::<C>()`, `life().of(YOU).is(..)`, `.of(role)`). | `logic::Condition`, `card_text/conditions.rs` | `&` `|` `!`; `as_long_as`, `if_`, `when`, inside definitions |
-| **Role** | A pronoun of the text: `THIS`, `YOU`, `OPPONENT`, `THAT_CREATURE`, `DEFENDING_PLAYER`, an event's `ArgId`. | constants, `terms/arg_ref.rs` | `.of(role)`, `.get(..)`, `.control(filter)` |
+| **Role** | A pronoun of the text: `THIS`, `YOU`, `OPPONENT`, `DEFENDING_PLAYER`, an event's `ArgId`; in a trigger, the closure's role handle (`|attack| attack.attacker()`). | constants, `terms/arg_ref.rs` | `.of(role)`, `.get(..)`, `.control(filter)` |
 | **Effect** | What a spell or ability does once (`draw(1)`, `destroy(target(1, creature()))`, `THIS.get(pt!(+1, +1))`). | `card_text/effects.rs`, `logic::Effect` | `&` (several effects), durations, targets |
 | **Static** | A continuous ability over a filter: `all(filter).<change>()`. | `terms::All`, `mtds/all/` | any Filter, `.as_long_as(condition)` |
 | **Rule change** | `RuleChange { target, change }`: a card changing a rule (can't, may, instead, also, skip, counts as, quantities). | `CHANGEABLE_RULES.md` §1 | targets: event, restriction, definition, result, value |
@@ -229,5 +232,6 @@ a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).pro
   sources, &answers)`; a new trigger word on an event no rule reads yet needs that one call in the
   rule that owns the event. Leaves-the-battlefield definitions also pass the leaving permanent as a
   source (603.10a look back).
-- Known gap: the trigger's object is its subject, so "that creature" for a different object of the
-  event (the blocked creature of `BLOCKS_A_CREATURE`) can't be written yet.
+- A trigger stores its whole event (`TriggerEventArgs`); any role of it is reachable through the
+  closure (`|block| block.attacker()`), resolved from that snapshot at resolution. Typed shared
+  definitions (`Definition<E>`) give the closure its accessors.
