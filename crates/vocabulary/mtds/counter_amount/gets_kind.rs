@@ -3,7 +3,7 @@ use crate::terms;
 pub const fn gets_kind(counter_amount: terms::CounterAmount) -> terms::EffectKind {
     terms::EffectKind::PutCounters {
         kind: counter_amount.kind,
-        amount: terms::Amount::Fixed(counter_amount.count),
+        amount: counter_amount.count,
     }
 }
 
@@ -15,10 +15,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let amount = terms::CounterAmount {
-            count: 3,
-            kind: terms::CounterId("poison"),
-        };
+        let amount = 3 * terms::CounterId("poison");
         assert_eq!(
             gets_kind(amount),
             terms::EffectKind::PutCounters {

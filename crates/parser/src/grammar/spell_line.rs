@@ -190,9 +190,9 @@ mod tests {
                 card_text::draw(3)
                     & card_text::lose_life(3)
                     & card_text::get(terms::CounterAmount {
-                        count: 3,
+                        count: 3.into(),
                         kind: POISON,
-                    })
+                    }),
             )
         );
         assert_eq!(

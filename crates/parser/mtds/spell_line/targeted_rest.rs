@@ -94,7 +94,7 @@ mod tests {
                 card_text::draw(3)
                     & card_text::lose_life(3)
                     & card_text::get(vocabulary::terms::CounterAmount {
-                        count: 3,
+                        count: 3.into(),
                         kind: vocabulary::POISON,
                     })
             )

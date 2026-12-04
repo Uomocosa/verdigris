@@ -177,16 +177,13 @@ mod tests {
         let entered = card_text::put(card_text::target(1, card_text::any_target()))
             .into(BATTLEFIELD)
             .under(OWNER)
-            .with(MINUS_ONE_MINUS_ONE.counters(1));
+            .with(1 * MINUS_ONE_MINUS_ONE);
         assert_eq!(
             entered.kind,
             terms::EffectKind::PutIntoZone {
                 zone: BATTLEFIELD,
                 under: OWNER,
-                counters: vec![terms::CounterAmount {
-                    count: 1,
-                    kind: MINUS_ONE_MINUS_ONE
-                }],
+                counters: vec![1 * MINUS_ONE_MINUS_ONE],
             }
         );
         let full = longer & card_text::gain_life(1) & card_text::discard(1);

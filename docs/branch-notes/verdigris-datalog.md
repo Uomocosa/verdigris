@@ -844,3 +844,51 @@
   `each(OPPONENT).draw(1)` is unchanged.
 - `From<Each> for Subject` and `From<Each> for Players` are gone; `From<Players> for Subject`
   produces `Subject::Each(players)` for condition `.of(..)` calls.
+
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job C (user decision): every counter in card text is written `N * COUNTER`. One `CounterAmount`
+  type holds a `terms::Amount` (fixed or in-game); `Mul<CounterId>` is implemented for `u32`,
+  `terms::Amount`, `terms::KeywordAmount` and `&terms::KeywordAmount`; `.on(who)` lives on that
+  type. `CounterTemplate` and `CounterId::counters` are removed.
+
+### Changed
+
+- `refactor: one counter amount, written N * COUNTER` (this commit): rewritten card text for
+  infect, wither and toxic; every struct literal replaced by `N * KIND` where permitted; the
+  engine's fixed-count readers keep the old non-fixed fallback of 0; stale skill snippet updated.
+  Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1587 passed, 23 skipped). Report:
+  `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-C.md`.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/**` and `crates/vocabulary/mtds/**` are shared: `CounterAmount.count` is
+  now `terms::Amount`, `CounterTemplate` / `CounterId::counters` / their delegate files and the
+  `From<CounterTemplate>` impl are gone, plus three re-export/index lines.
+- `crates/rule-engine/__rules__/r122_6a_enters_with_counters.rs` (owned by `verdigris-rule-engine`)
+  reads `Amount::Fixed` at both `PutCounters` write sites; changed under the Job C leash.
+- `crates/parser/{src/grammar/spell_line.rs,mtds/spell_line/gets_counters_phrase.rs,mtds/spell_line/targeted_rest.rs}`
+  (owned by `verdigris-parser`): struct literals now use `count: n.into()`. `N * KIND` cannot be
+  written here: the `clippy.toml` arithmetic allowance is crate-relative
+  (`terms::counter_id::CounterId`) and only applies inside `crates/vocabulary`.
+- `.opencode/skills/verdigris-rules-style/references/CHANGEABLE_RULES.md`: infect example now reads
+  `(card_text::damage_amount() * counters::POISON).on(card_text::recipient())`.
+- No `lele.toml`, `clippy.toml`, justfile or hook was changed; the lint banner is unchanged.
+
+### Heads-up for other branches
+
+- `terms::CounterAmount.count` is now `terms::Amount`, not `u32`. Code that needs the fixed count
+  (printed "enters with", `.with(..)` on put) must read `Amount::Fixed`; `FromArg` /
+  `Characteristic` still resolve to 0 there, exactly as the old `From<CounterTemplate>` did.
+- Write counters in card text as `N * KIND` followed by `.on(who)` where a recipient is named.
+  `CounterId::counters(..)`, `CounterTemplate` and `From<CounterTemplate> for CounterAmount` no
+  longer exist; the `mtds/counter_id/` delegate folder was deleted.
+- `Mul<CounterId>` is available for `u32`, `terms::Amount`, `terms::KeywordAmount` and
+  `&terms::KeywordAmount`. Outside `crates/vocabulary` clippy still rejects the multiplication
+  unless the user extends the crate-relative `arithmetic-side-effects-allowed` entry; parser
+  therefore keeps struct literals with `count: n.into()`.
+- The suite went from 1588 to 1587 tests: the `CounterId::counters` delegate's `test_usage` was
+  removed with the API. No behaviour test was added or deleted.

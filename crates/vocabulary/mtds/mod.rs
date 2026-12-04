@@ -10,7 +10,6 @@ pub mod condition;
 pub mod continuous;
 pub mod cost;
 pub mod counter_amount;
-pub mod counter_id;
 pub mod definition;
 pub mod effect;
 pub mod event_rule;

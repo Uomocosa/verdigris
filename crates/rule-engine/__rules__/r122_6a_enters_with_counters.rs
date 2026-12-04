@@ -6,6 +6,7 @@ use crate::Did;
 use crate::cards;
 use crate::events;
 use crate::zones;
+use vocabulary::terms;
 
 /// 122.6a If an object enters the battlefield with counters on it, the effect causing the object to
 /// be given counters may specify which player puts those counters on it. If the effect doesn’t
@@ -32,7 +33,10 @@ pub fn r122_6a_enters_with_counters(
             Attempt(events::PutCounters {
                 recipient: event.permanent,
                 kind: amount.kind,
-                amount: amount.count,
+                amount: match amount.count {
+                    terms::Amount::Fixed(count) => count,
+                    terms::Amount::FromArg(_) | terms::Amount::Characteristic(_) => 0,
+                },
             })
         }));
     }
@@ -48,7 +52,10 @@ pub fn r122_6a_enters_with_counters(
             Attempt(events::PutCounters {
                 recipient: permanent,
                 kind: amount.kind,
-                amount: amount.count,
+                amount: match amount.count {
+                    terms::Amount::Fixed(count) => count,
+                    terms::Amount::FromArg(_) | terms::Amount::Characteristic(_) => 0,
+                },
             })
         }));
     }
