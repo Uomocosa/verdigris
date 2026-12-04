@@ -1057,3 +1057,14 @@
   not a behaviour change.
 - `Keyword::params::<P>()` is kept and still downcasts the stored params, so enchant-filter readers
   and tests continue to work.
+
+## 2026-12-04 — rename combat damage step definitions
+
+- `FIRST_COMBAT_DAMAGE_STEP` → `FIRST_STRIKE_DAMAGE_STEP` (id `510.4/first-strike-damage-step`),
+  `ASSIGNS_AGAIN` → `REGULAR_DAMAGE_STEP` (id `510.4/regular-damage-step`); files renamed to match.
+  Pure rename, no behaviour change.
+
+### Heads-up for other branches
+
+- Uses of the old constant names in `crates/rule-engine/__rules__/r510_4_combat_damage_steps.rs`
+  and keyword files must use the new names.

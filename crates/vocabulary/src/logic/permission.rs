@@ -89,9 +89,9 @@ impl AssignedDamageAmount {
 
 #[cfg(test)]
 mod tests {
-    use crate::ASSIGNS_AGAIN;
-    use crate::FIRST_COMBAT_DAMAGE_STEP;
+    use crate::FIRST_STRIKE_DAMAGE_STEP;
     use crate::LETHAL_DAMAGE;
+    use crate::REGULAR_DAMAGE_STEP;
     use crate::THIS;
     use crate::card_text;
     use crate::events;
@@ -169,11 +169,13 @@ mod tests {
             })
         );
 
-        let built = THIS.join(FIRST_COMBAT_DAMAGE_STEP);
+        let built = THIS.join(FIRST_STRIKE_DAMAGE_STEP);
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::Definition(terms::DefinitionId("510.4/first-step")),
+                target: terms::Target::Definition(terms::DefinitionId(
+                    "510.4/first-strike-damage-step"
+                )),
                 change: terms::Change::Allow {
                     holder: events::JoinCombatDamageStep::CREATURE.into(),
                     when: logic::Condition::True,
@@ -181,11 +183,11 @@ mod tests {
             })
         );
 
-        let built = THIS.join(ASSIGNS_AGAIN);
+        let built = THIS.join(REGULAR_DAMAGE_STEP);
         assert_eq!(
             built,
             terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::Definition(terms::DefinitionId("510.4/assigns-again")),
+                target: terms::Target::Definition(terms::DefinitionId("510.4/regular-damage-step")),
                 change: terms::Change::Allow {
                     holder: events::JoinCombatDamageStep::CREATURE.into(),
                     when: logic::Condition::True,

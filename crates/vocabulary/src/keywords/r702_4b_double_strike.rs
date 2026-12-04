@@ -2,7 +2,7 @@ use crate::THIS;
 use crate::logic;
 use crate::modifications;
 use crate::terms;
-use crate::{ASSIGNS_AGAIN, FIRST_COMBAT_DAMAGE_STEP};
+use crate::{FIRST_STRIKE_DAMAGE_STEP, REGULAR_DAMAGE_STEP};
 
 /// 702.4b
 ///
@@ -23,7 +23,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.4/double-strike");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![
-        THIS.join(FIRST_COMBAT_DAMAGE_STEP),
-        THIS.join(ASSIGNS_AGAIN),
+        THIS.join(FIRST_STRIKE_DAMAGE_STEP),
+        THIS.join(REGULAR_DAMAGE_STEP),
     ]
 }

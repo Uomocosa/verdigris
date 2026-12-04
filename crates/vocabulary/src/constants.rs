@@ -1,4 +1,3 @@
-use crate::ASSIGNS_AGAIN;
 use crate::ATTACKS;
 use crate::ATTACKS_ALONE;
 use crate::ATTACKS_AND_ISNT_BLOCKED;
@@ -9,9 +8,10 @@ use crate::CAST;
 use crate::DEALS_COMBAT_DAMAGE;
 use crate::DIES;
 use crate::ENTERS;
-use crate::FIRST_COMBAT_DAMAGE_STEP;
+use crate::FIRST_STRIKE_DAMAGE_STEP;
 use crate::GAINS_LIFE;
 use crate::LETHAL_DAMAGE;
+use crate::REGULAR_DAMAGE_STEP;
 use crate::logic;
 use crate::terms;
 
@@ -91,7 +91,7 @@ pub const ZOMBIE: terms::SubtypeId = terms::SubtypeId("205.3m/zombie");
 pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
     std::sync::LazyLock::new(|| {
         vec![
-            ASSIGNS_AGAIN.into(),
+            REGULAR_DAMAGE_STEP.into(),
             ATTACKS.into(),
             ATTACKS_ALONE.into(),
             ATTACKS_AND_ISNT_BLOCKED.into(),
@@ -102,7 +102,7 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             DEALS_COMBAT_DAMAGE.into(),
             DIES.into(),
             ENTERS.into(),
-            FIRST_COMBAT_DAMAGE_STEP.into(),
+            FIRST_STRIKE_DAMAGE_STEP.into(),
             GAINS_LIFE.into(),
             LETHAL_DAMAGE.into(),
         ]

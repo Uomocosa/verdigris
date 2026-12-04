@@ -10,7 +10,7 @@ use crate::events;
 use crate::rules;
 use crate::turns;
 use crate::turns::traits::step_begins_ext::StepBeginsExt;
-use crate::{ASSIGNS_AGAIN, FIRST_COMBAT_DAMAGE_STEP};
+use crate::{FIRST_STRIKE_DAMAGE_STEP, REGULAR_DAMAGE_STEP};
 
 /// 510.4. If at least one attacking or blocking creature has first strike (see rule 702.7) or
 /// double strike (see rule 702.4) as the combat damage step begins, the only creatures that assign
@@ -48,7 +48,7 @@ fn the_first_combat_damage_step(
             .iter()
             .filter(|entity| {
                 answers.defines(
-                    &FIRST_COMBAT_DAMAGE_STEP,
+                    &FIRST_STRIKE_DAMAGE_STEP,
                     &events::JoinCombatDamageStep { creature: *entity },
                 )
             })
@@ -79,7 +79,7 @@ fn the_second_combat_damage_step(
         .filter(|(entity, had_first_strike)| {
             !had_first_strike
                 || answers.defines(
-                    &ASSIGNS_AGAIN,
+                    &REGULAR_DAMAGE_STEP,
                     &events::JoinCombatDamageStep { creature: *entity },
                 )
         })

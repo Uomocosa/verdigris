@@ -1,4 +1,3 @@
-mod assigns_again;
 mod attacks;
 mod attacks_alone;
 mod attacks_and_isnt_blocked;
@@ -9,11 +8,11 @@ mod cast;
 mod deals_combat_damage;
 mod dies;
 mod enters;
-mod first_combat_damage_step;
+mod first_strike_damage_step;
 mod gains_life;
 mod lethal_damage;
+mod regular_damage_step;
 
-pub use assigns_again::ASSIGNS_AGAIN;
 pub use attacks::ATTACKS;
 pub use attacks_alone::ATTACKS_ALONE;
 pub use attacks_and_isnt_blocked::ATTACKS_AND_ISNT_BLOCKED;
@@ -24,6 +23,7 @@ pub use cast::CAST;
 pub use deals_combat_damage::DEALS_COMBAT_DAMAGE;
 pub use dies::DIES;
 pub use enters::ENTERS;
-pub use first_combat_damage_step::FIRST_COMBAT_DAMAGE_STEP;
+pub use first_strike_damage_step::FIRST_STRIKE_DAMAGE_STEP;
 pub use gains_life::GAINS_LIFE;
 pub use lethal_damage::LETHAL_DAMAGE;
+pub use regular_damage_step::REGULAR_DAMAGE_STEP;
