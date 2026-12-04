@@ -9,3 +9,9 @@ pub enum Amount {
     FromArg(terms::ArgId),
     Characteristic(terms::CharacteristicOf),
 }
+
+impl From<terms::KeywordAmount> for Amount {
+    fn from(amount: terms::KeywordAmount) -> Self {
+        Self::Fixed(u32::try_from(*amount).unwrap_or_default())
+    }
+}

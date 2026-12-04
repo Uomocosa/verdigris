@@ -165,3 +165,38 @@
 - Multiple toxic instances are not deduplicated: each keyword in `CardDefinition::keywords()`
   contributes its own `abilities()` (`mtds/rules/mods.rs:8-13`), so two instances add their N values
   to the same damage event, which is 702.164b's total toxic value.
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job 1e is a refactor with no behaviour change: card text keeps reading like card text. The
+  conversion chosen is `u32::try_from(..).unwrap_or_default()`, the exact fallback the three keyword
+  call sites already used; `Damage::signed_amount` (`logic/damage.rs:15`) is the opposite direction
+  (`u32 -> i32`, `unwrap_or(i32::MAX)`) and was not copied.
+- No rules check was needed: no CR text, card effect, keyword behaviour or definition changed; the
+  quoted CR text in every touched keyword file stays verbatim.
+
+### Changed
+
+- `refactor(vocabulary): convert KeywordAmount into Amount` (this commit): added
+  `From<terms::KeywordAmount> for Amount` (`terms/amount.rs`), made `terms::KeywordAmount` `Copy`,
+  and simplified toxic to `POISON.counters(*n).on(recipient())` and afflict to
+  `DEFENDING_PLAYER.lose_life(*n)`. No test added (repo rule 6). Gate: `just fmt`, `just clippy`,
+  `just lint`, `just test` (1578 passed, 23 skipped).
+
+### Touched outside the home area
+
+- `docs/branch-notes/verdigris-datalog.md` (this entry) only. All code changes are under
+  `crates/vocabulary/src/**`; no rule-engine, parser or UI file changed.
+
+### Heads-up for other branches
+
+- `terms::Amount::from(KeywordAmount)` is now available: negative or overflowing keyword N maps to
+  `Amount::Fixed(0)`, identical to the old inline conversion. Any `impl Into<Amount>` slot now
+  accepts `*n`.
+- `terms::KeywordAmount` is now `Copy` (a wrapper over `i32`); additive only.
+- Annihilator still uses `u32::try_from(**n).unwrap_or_default()` because `sacrifice(count: u32, ..)`
+  (`terms/arg_ref.rs:80`, `card_text/effects.rs:281`) takes a bare `u32`, not `Amount`; bushido still
+  uses `pt!(+**n, +**n)` with no `Amount`. Neither had a conversion to simplify.
+- `lele.toml` unchanged: the lint banner still shows the same four vocabulary relaxations, none new.

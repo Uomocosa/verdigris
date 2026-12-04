@@ -18,8 +18,7 @@ fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
         vec![
             whenever(
                 THIS.provided(BECOMES_BLOCKED),
-                DEFENDING_PLAYER
-                    .lose_life(terms::Amount::Fixed(u32::try_from(**n).unwrap_or_default())),
+                DEFENDING_PLAYER.lose_life(*n),
             )
             .into(),
         ]
