@@ -6,17 +6,16 @@ pub fn rows_available_height(
     layout: &layout::BoardLayout,
     viewport_height: f32,
 ) -> f32 {
-    let chrome = match layout.orientation {
-        layout::Orientation::Landscape => 80.0,
-        layout::Orientation::Portrait => 100.0,
-    };
-    let half_share = ((viewport_height - chrome) / 2.0).max(1.0);
-    let slider = if area.hand.len() > layout.hand_visible_max {
-        26.0
+    let field_span_from_seam = viewport_height.mul_add(0.5, -layout::BATTLEFIELD_SEAM_GAP);
+    if area.is_opponent {
+        let seat_bottom =
+            views::OPPONENT_SEAT_TOP + views::AVATAR_SIZE + views::LIFE_PLATE_OVERHANG;
+        (field_span_from_seam - seat_bottom - views::AVATAR_FIELD_CLEARANCE).max(1.0)
     } else {
-        0.0
-    };
-    (half_share - (layout.pile_height + 28.0 + slider)).max(1.0)
+        let (_, _, avatar_bottom) = views::PlayerArea::local_insets(layout);
+        (field_span_from_seam - avatar_bottom - views::AVATAR_SIZE - views::AVATAR_FIELD_CLEARANCE)
+            .max(1.0)
+    }
 }
 
 #[cfg(test)]
@@ -32,9 +31,12 @@ mod tests {
             testing::player_snapshot_for_preview(testing::PlayerAreaPreviewState::OpeningSeat);
         let area = testing::player_area_for_preview(&snapshot);
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
-        assert_eq!(rows_available_height(&area, &layout, 800.0), 262.0);
+        assert_eq!(rows_available_height(&area, &layout, 800.0), 150.5);
         let mut opponent = testing::player_area_for_preview(&snapshot);
         opponent.is_opponent = true;
-        assert_eq!(rows_available_height(&opponent, &layout, 800.0), 262.0);
+        assert_eq!(rows_available_height(&opponent, &layout, 800.0), 272.0);
+        let portrait = layout::BoardLayout::from_viewport(800.0, 1280.0);
+        assert_eq!(rows_available_height(&area, &portrait, 1280.0), 390.5);
+        assert_eq!(rows_available_height(&opponent, &portrait, 1280.0), 512.0);
     }
 }

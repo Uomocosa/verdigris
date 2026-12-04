@@ -1,7 +1,7 @@
 use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px};
 
 use crate::BoardLayout;
-use crate::views::{AVATAR_SIZE, HandFan, PlayerArea};
+use crate::views::{AVATAR_SIZE, HandFan, OPPONENT_SEAT_TOP, PlayerArea};
 
 pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -> impl IntoElement {
     let viewport = window.viewport_size();
@@ -31,7 +31,7 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
                     .absolute()
                     .left(px(0.0))
                     .right(px(0.0))
-                    .top(px(8.0))
+                    .top(px(OPPONENT_SEAT_TOP))
                     .flex()
                     .justify_center()
                     .child(opponent_seat),
@@ -79,7 +79,6 @@ pub fn render_once_render(view: PlayerArea, window: &mut Window, cx: &mut App) -
             .flex()
             .flex_1()
             .flex_col()
-            .gap(px(4.0))
             .overflow_hidden()
             .children(rows)
             .child(div().flex_1())

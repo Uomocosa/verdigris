@@ -142,8 +142,14 @@ pub const LIFE_PLATE_HEIGHT: f32 = 28.0;
 /// Distance the life plate hangs below the round avatar.
 pub const LIFE_PLATE_OVERHANG: f32 = 8.0;
 
+/// Gap between an avatar's nearest edge and the battlefield rows in its half.
+pub const AVATAR_FIELD_CLEARANCE: f32 = 16.0;
+
 /// Gap between the local avatar's life plate and the visible top of the hand.
 pub const AVATAR_HAND_GAP: f32 = 6.0;
+
+/// Top inset of the opponent's avatar within its half of the board.
+pub const OPPONENT_SEAT_TOP: f32 = 8.0;
 
 /// Gradient start of the local player's avatar.
 pub const PLAYER_ONE_TINT: u32 = 0x002f_6fb0;

@@ -69,3 +69,20 @@
 - `rows_available_height` for the local half is 262px at 1280x800 (was 114): it no longer reserves the whole hand-fan block, only the pile strip plus a 26px slider when the hand exceeds `hand_visible_max`. Its `test_usage` expectations changed 114→262 by design.
 - At 1.2x the local lands row overlaps the centred local avatar in landscape; moving the avatar or shrinking the fan block is a follow-up, not part of this job. Portrait is unaffected. A single permanent still renders 110px because an empty half pins the shared scale to 1.0.
 
+## 2026-12-04
+
+### Agreed with the user
+- Job E of the Arena-faithful UI brief: the local battlefield must not overlap the local avatar. The battlefield's available height ends 16px above the avatar's top edge (mirrored: begins 16px below the opponent's life-plate bottom), the tile scale follows from that height (landscape still capped at 1.2x, shrink if needed), portrait uses the same rule, and a single permanent uses the larger scale when the other half is empty. Acceptance: fast gate and `just test` green, all previews regenerated and reviewed, commit and push.
+
+### Changed
+- `<hash>` Keep battlefield rows clear of the avatar and grow single permanents (Job E). Fast gate green; `just test` 1593 passed / 23 skipped; all previews regenerated with Telegram disabled and the eight requested landscape/portrait captures plus the hover MP4 reviewed.
+
+### Touched outside the home area
+- None; all source edits are under `crates/ui/`. This branch note and the local report under `.local-run/orchestrator/2026-12-04-ui-arena-look/report-Job-E.md` are the only other files written (report is gitignored).
+
+### Heads-up for other branches
+- New flat `views` constants: `AVATAR_FIELD_CLEARANCE = 16`, `OPPONENT_SEAT_TOP = 8`; `OPPONENT_SEAT_TOP` now backs the opponent seat's absolute top inset in `render_once_render`, replacing a bare 8.0.
+- `rows_available_height` no longer reserves the pile strip/slider block: it computes the row region from the 24px seam gap to the avatar clearance (150.5 local / 272 opponent at 1280x800; 390.5 / 512 at 800x1280). Its `test_usage` expectations changed 262→150.5 and 262→272 by design.
+- `tile_scale(0, 0, …)` now returns the orientation cap (1.2 landscape / 1.5 portrait) instead of 1.0, so an empty half no longer pins a single permanent to the preferred size. The `tile_scale` empty-case expectation changed 1.0→1.2 by design.
+- The local `PlayerArea` flex container lost its 4px `.gap`: the effective row gap is now the documented 16px, so two rows consume exactly the height `tile_scale` budgets. Portrait rows moved up 4px; avatar and hand fan positions are unchanged.
+
