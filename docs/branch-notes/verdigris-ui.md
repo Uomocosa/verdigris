@@ -6,7 +6,7 @@
 - Job A of the Arena-faithful UI brief: procedural playmat with vignette and red seam, centred avatars/life plates, fanned opponent hand, side-edge piles with round count badges, compact phase strip and one glowing primary button (landscape and portrait). Local hand fan curve/hover and battlefield tile glow/shadows belong to jobs B and C and were left alone.
 
 ### Changed
-- (pending commit hash) Arena board backdrop, seat layout, piles and action bar (Job A).
+- `1bddbc45` Arena board backdrop, seat layout, piles and action bar (Job A).
 
 ### Touched outside the home area
 - None; all edits are under `crates/ui/` apart from this branch note.
