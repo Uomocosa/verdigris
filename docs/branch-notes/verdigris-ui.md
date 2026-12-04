@@ -75,7 +75,7 @@
 - Job E of the Arena-faithful UI brief: the local battlefield must not overlap the local avatar. The battlefield's available height ends 16px above the avatar's top edge (mirrored: begins 16px below the opponent's life-plate bottom), the tile scale follows from that height (landscape still capped at 1.2x, shrink if needed), portrait uses the same rule, and a single permanent uses the larger scale when the other half is empty. Acceptance: fast gate and `just test` green, all previews regenerated and reviewed, commit and push.
 
 ### Changed
-- `<hash>` Keep battlefield rows clear of the avatar and grow single permanents (Job E). Fast gate green; `just test` 1593 passed / 23 skipped; all previews regenerated with Telegram disabled and the eight requested landscape/portrait captures plus the hover MP4 reviewed.
+- `45ad2fc1` Keep battlefield rows clear of the avatar and grow single permanents (Job E). Fast gate green; `just test` 1593 passed / 23 skipped; all previews regenerated with Telegram disabled and the eight requested landscape/portrait captures plus the hover MP4 reviewed.
 
 ### Touched outside the home area
 - None; all source edits are under `crates/ui/`. This branch note and the local report under `.local-run/orchestrator/2026-12-04-ui-arena-look/report-Job-E.md` are the only other files written (report is gitignored).
