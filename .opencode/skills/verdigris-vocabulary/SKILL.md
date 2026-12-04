@@ -71,7 +71,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
 | **Definition** | A CR-defined term or trigger word, a `logic::Definition` const with its default meaning. | `crates/vocabulary/src/definitions/` (one per file) | `&` `|` `!`, conditions; `subject.provided(..)`, `counts_as(..)` |
 | **Filter** | A quality of an object or player (`creature()`, `controlled_by(YOU)`, `attacking()`). | `logic::Filter`, `card_text/filters.rs` | `&` `|` `!`; every "which objects" slot |
 | **Condition** | A question about game state (`count(..).is(..)`, `has::<C>()`, `life().of(YOU).is(..)`, `.of(role)`). | `logic::Condition`, `card_text/conditions.rs` | `&` `|` `!`; `as_long_as`, `if_`, `when`, inside definitions |
-| **Role** | A pronoun of the text: `THIS`, `YOU`, `OPPONENT`, `THAT_CREATURE`, `DEFENDING_PLAYER`, an event's `ArgId`. | constants, `terms/arg_ref.rs` | `.of(role)`, `.get(..)`, `.controls(filter)` |
+| **Role** | A pronoun of the text: `THIS`, `YOU`, `OPPONENT`, `THAT_CREATURE`, `DEFENDING_PLAYER`, an event's `ArgId`. | constants, `terms/arg_ref.rs` | `.of(role)`, `.get(..)`, `.control(filter)` |
 | **Effect** | What a spell or ability does once (`draw(1)`, `destroy(target(1, creature()))`, `THIS.get(pt!(+1, +1))`). | `card_text/effects.rs`, `logic::Effect` | `&` (several effects), durations, targets |
 | **Static** | A continuous ability over a filter: `all(filter).<change>()`. | `terms::All`, `mtds/all/` | any Filter, `.as_long_as(condition)` |
 | **Rule change** | `RuleChange { target, change }`: a card changing a rule (can't, may, instead, also, skip, counts as, quantities). | `CHANGEABLE_RULES.md` §1 | targets: event, restriction, definition, result, value |
@@ -86,7 +86,7 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "Whenever / When [subject] [trigger word]" | trigger = Filter subject + Definition | `whenever(subject.provided(DEFINITION), effect)` |
 | "a creature you control", "nonblack", "with flying" | Filter | `creature() & controlled_by(YOU)`, `!black()`, `has(flying())` |
 | "attacks", "attacks alone", "lethal damage" | Definition | `ATTACKS`, `ATTACKS_ALONE`, `LETHAL_DAMAGE` |
-| "as long as defending player controls an Island", "as long as you have 30 or more life" | Condition | `DEFENDING_PLAYER.controls(land() & subtype(ISLAND))`, `life().of(YOU).is(terms::Value(30).or_more())` |
+| "as long as defending player controls an Island", "as long as you have 30 or more life" | Condition | `DEFENDING_PLAYER.control(land() & subtype(ISLAND))`, `life().of(YOU).is(terms::Value(30).or_more())` |
 | "At the beginning of your upkeep" | step moment | `at(beginning_of(UPKEEP).of(YOU), effect)` |
 | "if [condition]" after a trigger (603.4) | intervening if | `event.if_(condition)` |
 | "[creatures ...] get +1/+1 / have flying" | Static | `all(filter).get_pt(1, 1)`, `all(filter).gain(flying())` |

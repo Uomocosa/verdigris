@@ -1,7 +1,7 @@
 use crate::logic;
 use crate::terms;
 
-pub fn enters_tapped(definition: &logic::CardDefinition) -> bool {
+pub fn enter_tapped(definition: &logic::CardDefinition) -> bool {
     definition.text.iter().any(|ability| {
         matches!(
             ability,
@@ -16,11 +16,11 @@ pub fn enters_tapped(definition: &logic::CardDefinition) -> bool {
 mod tests {
     use crate::card_text::cards;
 
-    use super::enters_tapped;
+    use super::enter_tapped;
 
     #[test]
     fn test_usage() {
-        let definition = cards::land("Gruul Guildgate", []).with_enters_tapped();
-        assert!(enters_tapped(&definition));
+        let definition = cards::land("Gruul Guildgate", []).with_enter_tapped();
+        assert!(enter_tapped(&definition));
     }
 }

@@ -255,7 +255,7 @@ is a definition, not a builder (§10).
 // Good
 THIS.cant_be(blocked()).except_by(creature() & (artifact() | black())).per(BLOCKERS)
 THIS.cant_be(blocked()).except_by(creature() & (has(flying()) | has(reach()))).per(BLOCKERS)
-DEFENDING_PLAYER.controls(land() & subtype(SWAMP))
+DEFENDING_PLAYER.control(land() & subtype(SWAMP))
 count(attacking() & creature()).is(exactly(1))        // "exactly one attacking creature"
 YOU.cast(spell() & !creature())
 green() & red()   /   green() | red()                 // both colors / either color
@@ -270,7 +270,7 @@ spells().noncreature()
 **Why:** one small grammar reads like the Oracle text, and every new quality (a colour, a type,
 a keyword, a count) works in every slot at once instead of growing one builder per slot.
 
-**How to apply:** before adding a builder, check whether a Filter (plus `count`, `controls`,
+**How to apply:** before adding a builder, check whether a Filter (plus `count`, `control`,
 `has`) already says it. If a slot only takes a special struct, grow the slot to take a Filter.
 A relational quality ("shares a color with X") is still one general Filter taking the other
 object. Missing translation to Datalog is a reason to add the translation, not a special case.

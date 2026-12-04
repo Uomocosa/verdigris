@@ -19,7 +19,7 @@ fn abilities(keyword: &logic::Keyword) -> Vec<terms::Modification> {
     keyword.params::<terms::LandwalkFilter>().map_or_else(Vec::new, |land| {
         vec![
             THIS.cant_be(blocked())
-                .as_long_as(&DEFENDING_PLAYER.controls((**land).clone()))
+                .as_long_as(&DEFENDING_PLAYER.control((**land).clone()))
                 .per(BLOCKERS),
         ]
     })

@@ -420,3 +420,47 @@
   `push_checked_with_event_args` is `(source, ability, answers, event_args)`.
 - `r608_2_r608_2c_resolve::self_target_on_battlefield` tries the ability's source first, then entity
   ids from the snapshot; a role that has left the battlefield still needs the LKI path (608.2k).
+
+## 2026-12-04
+
+### Agreed with the user
+
+- Job R: the user decided first-person verbs also for these two names (verdigris-vocabulary §0b
+  point 1): `ArgRef::controls` -> `control`, card-text `enters_tapped()` -> `enter_tapped()`,
+  `CardDefinition::enters_tapped` -> `enter_tapped`, `with_enters_tapped` -> `with_enter_tapped`.
+- Mechanical only: no behaviour, CR text, event, definition, filter or condition changed, and a
+  refactor adds no test (repo rule 6). The §3 step 1 rules check was not needed: nothing model-level
+  changed. `controls_creature`, the local `controls` variable in `mtds/datalog_legality/legality.rs`,
+  `RestrictionId("508.1a/controls")`, English CR/Oracle prose and behaviour-named tests keep their
+  names; archive branch notes are append-only.
+
+### Changed
+
+- `refactor: first-person control and enter_tapped` (this commit): renamed the two delegate files
+  (`mtds/arg_ref/controls.rs` -> `control.rs`, `mtds/card_definition/enters_tapped.rs` ->
+  `enter_tapped.rs`), their `mod`/`pub use` indexes, the two shells, `card_text::enter_tapped()`,
+  its two re-exports and every caller in vocabulary and rule-engine. 14 files, no new test.
+  Gate: `just fmt` (two rustfmt line-wrap fixes applied first), `just clippy`, `just lint`,
+  `just test` (1581 passed, 23 skipped). Zero failing tests, so the 3-run cap was not reached.
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared: public method names changed, no type, field, event, definition,
+  card text or behaviour. Callers updated: `crates/vocabulary/mtds/condition/substitute_this.rs`,
+  `crates/vocabulary/src/keywords/r702_14c_landwalk.rs`, `crates/rule-engine/src/statics/mod.rs`
+  and `crates/rule-engine/__rules__/r110_5b_enters_untapped.rs`. The two rule-engine files belong to
+  branch `verdigris-rule-engine` (crates/rule-engine/AGENTS.md); this is a mechanical caller update.
+- `.opencode/skills/verdigris-style/SKILL.md` and `.opencode/skills/verdigris-vocabulary/SKILL.md`:
+  four live snippets now use `control`. Left alone: `docs/MagicCompRules-20250919.txt`,
+  `.opencode/skills/*/references/**`, `docs/branch-notes/archive/**`, and the historical note at
+  `docs/branch-notes/verdigris-datalog.md:211` (prose, CR text and history, not code snippets).
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile or
+  hook changed; lint banners show the same 8 rule-engine and 4 vocabulary relaxations.
+
+### Heads-up for other branches
+
+- The old names no longer exist: out-of-tree callers must use `ArgRef::control(filter)`,
+  `card_text::enter_tapped()`, `CardDefinition::enter_tapped()` and `with_enter_tapped()`. No alias
+  was added.
+- Test names containing `enters_tapped` (e.g. `card_macro_accepts_an_enters_tapped_replacement`)
+  describe the printed behaviour, not the method; they were deliberately left unchanged.

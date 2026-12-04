@@ -50,8 +50,8 @@ mod tests {
         );
         let lands = logic::Filter::card_type(terms::CardType::Land);
         assert_eq!(
-            terms::arg_ref::DEFENDING_PLAYER.controls(lands.clone()).substitute_this(attacker),
-            terms::ArgRef::DefendingPlayerOf(attacker).controls(lands)
+            terms::arg_ref::DEFENDING_PLAYER.control(lands.clone()).substitute_this(attacker),
+            terms::ArgRef::DefendingPlayerOf(attacker).control(lands)
         );
     }
 }

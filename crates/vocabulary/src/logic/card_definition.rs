@@ -75,7 +75,7 @@ impl CardDefinition {
     pub fn has_mana_ability(&self) -> bool {}
 
     #[must_use]
-    pub fn enters_tapped(&self) -> bool {}
+    pub fn enter_tapped(&self) -> bool {}
 
     #[must_use]
     pub fn enters_with_counters(&self) -> impl Iterator<Item = terms::CounterAmount> + '_ {}
@@ -122,7 +122,7 @@ impl CardDefinition {
     }
 
     #[must_use]
-    pub fn with_enters_tapped(mut self) -> Self {
+    pub fn with_enter_tapped(mut self) -> Self {
         self.text.push(logic::Ability::from(terms::Replacement::EntersTapped));
         self
     }
@@ -232,8 +232,8 @@ mod tests {
 
     #[test]
     fn card_macro_accepts_an_enters_tapped_replacement() {
-        let definition = cards::land("Gruul Guildgate", []).with_enters_tapped();
-        assert!(definition.enters_tapped());
+        let definition = cards::land("Gruul Guildgate", []).with_enter_tapped();
+        assert!(definition.enter_tapped());
     }
 
     #[test]

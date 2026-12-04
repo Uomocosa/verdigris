@@ -31,7 +31,7 @@ pub fn enchanted() -> terms::All {
 }
 
 #[must_use]
-pub const fn enters_tapped() -> terms::Replacement {
+pub const fn enter_tapped() -> terms::Replacement {
     terms::Replacement::EntersTapped
 }
 

@@ -55,7 +55,7 @@ impl ArgRef {
 
     /// This player controls at least one permanent matching the filter (CR 108.4).
     #[must_use]
-    pub fn controls(self, filter: logic::Filter) -> logic::Condition {}
+    pub fn control(self, filter: logic::Filter) -> logic::Condition {}
 }
 
 #[rustfmt::skip]

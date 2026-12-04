@@ -47,7 +47,7 @@ pub use restrictions::{
 };
 pub use rules::may;
 pub use statics::{
-    all, each_opponent, enters_tapped, enters_with, if_a, if_a_player, if_an_opponent, if_you,
-    this, you,
+    all, each_opponent, enter_tapped, enters_with, if_a, if_a_player, if_an_opponent, if_you, this,
+    you,
 };
 pub use turns::beginning_of;

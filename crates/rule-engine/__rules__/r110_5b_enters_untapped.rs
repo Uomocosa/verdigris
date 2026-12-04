@@ -15,7 +15,7 @@ pub fn r110_5b_enters_untapped(
         let Ok(definition) = definitions.get(entry.permanent) else {
             continue;
         };
-        if definition.enters_tapped() {
+        if definition.enter_tapped() {
             commands.entity(entry.permanent).insert(cards::Tapped);
         } else {
             commands.entity(entry.permanent).remove::<cards::Tapped>();
@@ -31,7 +31,7 @@ mod tests {
 
     const GRUUL_GUILDGATE: Card = Card {
         name: TestCardName("Gruul Guildgate"),
-        definition: || cards::land("Gruul Guildgate", []).with_enters_tapped(),
+        definition: || cards::land("Gruul Guildgate", []).with_enter_tapped(),
     };
 
     #[test]
