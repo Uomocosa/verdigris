@@ -29,7 +29,7 @@ pub fn field_slot(
                 player: area.player,
                 zone: BATTLEFIELD,
             };
-            let handler: ClickHandler = Box::new(
+            let handler: ClickHandler = Rc::new(
                 move |_event: &ClickEvent, window: &mut Window, app: &mut App| {
                     resolver(&target, window, app);
                 },

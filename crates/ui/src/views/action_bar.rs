@@ -6,6 +6,7 @@ use crate::views;
 #[derive(IntoElement)]
 pub struct ActionBar {
     pub can_attack: bool,
+    pub has_priority: bool,
     pub on_pass: Option<views::ClickHandler>,
     pub on_next: Option<views::ClickHandler>,
     pub on_attack: Option<views::ClickHandler>,
@@ -19,6 +20,8 @@ impl RenderOnce for ActionBar {
 
 #[cfg(test)]
 mod tests {
+    use std::rc::Rc;
+
     use gpui::{App, ClickEvent, IntoElement as _, Window};
     use lele_preview_core::scene::Kind;
 
@@ -40,11 +43,12 @@ mod tests {
             label: label.to_owned(),
             build: Box::new(move |_cx: &mut App| {
                 let click_handler = || -> Option<ClickHandler> {
-                    Some(Box::new(|_: &ClickEvent, _: &mut Window, _: &mut App| {}))
+                    Some(Rc::new(|_: &ClickEvent, _: &mut Window, _: &mut App| {}))
                 };
                 let bar = match state {
                     ActionBarPreviewState::Enabled => ActionBar {
                         can_attack: true,
+                        has_priority: true,
                         on_pass: click_handler(),
                         on_next: click_handler(),
                         on_attack: click_handler(),
@@ -52,6 +56,7 @@ mod tests {
                     },
                     ActionBarPreviewState::Disabled => ActionBar {
                         can_attack: false,
+                        has_priority: false,
                         on_pass: None,
                         on_next: None,
                         on_attack: None,
@@ -70,6 +75,7 @@ mod tests {
     fn test_usage() {
         let bar = ActionBar {
             can_attack: false,
+            has_priority: false,
             on_pass: None,
             on_next: None,
             on_attack: None,

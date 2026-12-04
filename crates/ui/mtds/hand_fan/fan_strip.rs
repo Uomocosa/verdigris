@@ -42,7 +42,7 @@ pub fn fan_strip(view: &views::HandFan, cx: &Context<views::HandFan>) -> AnyElem
                     player: view.player,
                     zone: HAND,
                 };
-                let handler: ClickHandler = Box::new(
+                let handler: ClickHandler = Rc::new(
                     move |_event: &ClickEvent, window: &mut Window, app: &mut App| {
                         resolver(&target, window, app);
                     },

@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
 use gpui::{
-    AnimationExt, App, InteractiveElement, IntoElement, ObjectFit, ParentElement, SpringAnimation,
-    SpringConfig, StatefulInteractiveElement, Styled, StyledImage as _, Window, div, hsla, img, px,
-    rgb,
+    AnimationExt, App, ClickEvent, InteractiveElement, IntoElement, ObjectFit, ParentElement,
+    SpringAnimation, SpringConfig, StatefulInteractiveElement, Styled, StyledImage as _, Window,
+    div, hsla, img, px, rgb,
 };
 
 use crate::views::{
@@ -88,7 +88,11 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
     }
     let tile = tile.id(view.card.entity.to_bits());
     let tile = if let Some(on_click) = view.on_click {
-        tile.on_click(on_click)
+        tile.on_click(
+            move |event: &ClickEvent, window: &mut Window, app: &mut App| {
+                on_click(event, window, app);
+            },
+        )
     } else {
         tile
     };

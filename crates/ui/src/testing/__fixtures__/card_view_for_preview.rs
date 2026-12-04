@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use crate::CardSnapshot;
 use crate::views;
 
@@ -8,7 +10,7 @@ pub fn card_view_for_preview(
     is_clickable: bool,
 ) -> views::CardView {
     let on_click: Option<views::ClickHandler> = if is_clickable {
-        Some(Box::new(
+        Some(Rc::new(
             |_: &gpui::ClickEvent, _: &mut gpui::Window, _: &mut gpui::App| {},
         ))
     } else {

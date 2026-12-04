@@ -94,3 +94,64 @@ pub const PLAYABLE_GLOW: u32 = 0x00d4_af37;
 
 /// Height of the enlarged card in the hover inspect panel (twice a hand card).
 pub const INSPECT_CARD_HEIGHT: f32 = 336.0;
+
+/// Dark rounded plate shared by life, phase and count badges (RRGGBBAA, 85%).
+pub const PLATE_BACKGROUND: u32 = 0x1418_1cd9;
+
+/// Thin gold rim around a plate (RRGGBBAA, 60%).
+pub const GOLD_RIM: u32 = 0xc9a2_4a99;
+
+/// Faint gold rim used by an empty pile (RRGGBBAA, 25%).
+pub const GOLD_RIM_FAINT: u32 = 0xc9a2_4a40;
+
+/// Cyan rim/shadow for a card or action that can be taken (RRGGBBAA, 90%).
+pub const ACTIONABLE_GLOW: u32 = 0x35d0_ffe6;
+
+/// Orange-gold rim for a hovered or inspected card.
+pub const SELECTED_GLOW: u32 = 0xffa5_31ff;
+
+/// Drop shadow under every card and plate: black at 60% (RRGGBBAA).
+pub const CARD_SHADOW: u32 = 0x0000_0099;
+
+/// Diameter of a player's round avatar.
+pub const AVATAR_SIZE: f32 = 72.0;
+
+/// Width of the life plate overlapping the avatar bottom.
+pub const LIFE_PLATE_WIDTH: f32 = 44.0;
+
+/// Height of the life plate overlapping the avatar bottom.
+pub const LIFE_PLATE_HEIGHT: f32 = 28.0;
+
+/// Gradient start of the local player's avatar.
+pub const PLAYER_ONE_TINT: u32 = 0x002f_6fb0;
+
+/// Gradient end of the local player's avatar.
+pub const PLAYER_ONE_SHADE: u32 = 0x001d_4a78;
+
+/// Gradient start of the opponent's avatar.
+pub const PLAYER_TWO_TINT: u32 = 0x00b0_3a2f;
+
+/// Gradient end of the opponent's avatar.
+pub const PLAYER_TWO_SHADE: u32 = 0x007a_2018;
+
+/// Gradient start of the glowing primary action button.
+pub const PRIMARY_FROM: u32 = 0x002a_7fd4;
+
+/// Gradient end of the glowing primary action button.
+pub const PRIMARY_TO: u32 = 0x001a_4f9a;
+
+/// Width of the primary action button.
+pub const PRIMARY_WIDTH: f32 = 180.0;
+
+/// Height of the primary action button.
+pub const PRIMARY_HEIGHT: f32 = 48.0;
+
+/// Muted grey for phase text and secondary actions.
+pub const MUTED_TEXT: u32 = 0x00c8_c8c8;
+
+/// Diameter of the round count badge on a pile.
+pub const COUNT_BADGE_SIZE: f32 = 20.0;
+
+/// Blur and spread of the primary button's cyan glow in pixels.
+pub const PRIMARY_GLOW_BLUR: f32 = 14.0;
+pub const PRIMARY_GLOW_SPREAD: f32 = 2.0;

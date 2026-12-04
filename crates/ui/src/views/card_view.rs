@@ -96,7 +96,7 @@ mod tests {
                         | CardFace::Inspect => CardView {
                             card,
                             face,
-                            on_click: Some(Box::new(
+                            on_click: Some(std::rc::Rc::new(
                                 |_: &ClickEvent, _: &mut Window, _: &mut App| {},
                             )),
                         },

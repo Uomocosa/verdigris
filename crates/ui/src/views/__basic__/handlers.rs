@@ -6,7 +6,7 @@ use verdigris_rule_engine::zones;
 
 use crate::CardSnapshot;
 
-pub type ClickHandler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
+pub type ClickHandler = Rc<dyn Fn(&ClickEvent, &mut Window, &mut App) + 'static>;
 
 pub type HoverResolver = Rc<dyn Fn(&Option<Entity>, &mut Window, &mut App) + 'static>;
 

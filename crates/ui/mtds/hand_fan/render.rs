@@ -16,7 +16,6 @@ pub fn render(
         .flex_col()
         .gap(px(4.0))
         .id(("hand-fan", view.player.to_bits()))
-        .child(div().text_sm().child(format!("Hand ({total})")))
         .child(view.fan_strip(cx));
     if total > visible {
         root = root.child(view.page_slider(cx));

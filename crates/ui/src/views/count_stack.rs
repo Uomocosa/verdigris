@@ -9,7 +9,7 @@ use crate::views;
 
 const CARD_BACK_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/card_back.jpg");
 
-#[derive(IntoElement)]
+#[derive(Clone, IntoElement)]
 pub struct CountStack {
     pub label: String,
     pub count: usize,

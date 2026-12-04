@@ -20,9 +20,8 @@ pub const PORTRAIT_HAND_VISIBLE_MAX: usize = 6;
 /// fill it. Narrower viewports shrink the fan to fit.
 pub const HAND_FAN_WIDTH: f32 = 900.0;
 
-/// Pile card height in a landscape viewport: an 800 px tall window has no room
-/// for full-size piles next to the rows.
-pub const LANDSCAPE_PILE_HEIGHT: f32 = 112.0;
+/// Pile card height in a landscape viewport: a side-edge pile stays compact.
+pub const LANDSCAPE_PILE_HEIGHT: f32 = 70.0;
 
 /// Pile card height in a portrait viewport compact strip.
-pub const PORTRAIT_PILE_HEIGHT: f32 = 72.0;
+pub const PORTRAIT_PILE_HEIGHT: f32 = 70.0;

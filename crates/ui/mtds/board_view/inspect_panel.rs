@@ -1,15 +1,19 @@
-use gpui::{AnyElement, IntoElement};
+use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px, rgba};
 
 use crate::CardSnapshot;
-use crate::views::{CardFace, CardView};
+use crate::views::{CardFace, CardView, SELECTED_GLOW};
 
 pub fn inspect_panel(card: &CardSnapshot) -> AnyElement {
-    CardView {
-        card: card.clone(),
-        face: CardFace::Inspect,
-        on_click: None,
-    }
-    .into_any_element()
+    div()
+        .rounded(px(12.0))
+        .border_2()
+        .border_color(rgba(SELECTED_GLOW))
+        .child(CardView {
+            card: card.clone(),
+            face: CardFace::Inspect,
+            on_click: None,
+        })
+        .into_any_element()
 }
 
 #[cfg(test)]

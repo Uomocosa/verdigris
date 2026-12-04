@@ -1,3 +1,5 @@
+use std::rc::Rc;
+
 use gpui::{App, ClickEvent, Window};
 
 use crate::testing;
@@ -8,13 +10,14 @@ pub fn action_bar_for_preview(state: testing::ActionBarPreviewState) -> ActionBa
     let is_enabled = state == testing::ActionBarPreviewState::Enabled;
     let handler = || -> Option<views::ClickHandler> {
         if is_enabled {
-            Some(Box::new(|_: &ClickEvent, _: &mut Window, _: &mut App| {}))
+            Some(Rc::new(|_: &ClickEvent, _: &mut Window, _: &mut App| {}))
         } else {
             None
         }
     };
     ActionBar {
         can_attack: is_enabled,
+        has_priority: is_enabled,
         on_pass: handler(),
         on_next: handler(),
         on_attack: handler(),

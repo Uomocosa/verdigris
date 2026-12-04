@@ -135,8 +135,11 @@ impl BoardView {
         board: &BoardSnapshot,
         toast: Option<String>,
         action_bar: views::ActionBar,
+        orientation: layout::Orientation,
     ) -> gpui::AnyElement {
     }
+    pub(crate) fn mat(width: f32, height: f32) -> gpui::AnyElement {}
+    pub(crate) fn midline(height: f32) -> gpui::AnyElement {}
     pub(crate) fn win_overlay(board: &BoardSnapshot) -> Option<gpui::AnyElement> {}
 }
 

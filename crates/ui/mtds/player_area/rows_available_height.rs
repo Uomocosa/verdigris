@@ -44,6 +44,6 @@ mod tests {
         assert_eq!(rows_available_height(&area, &layout, 800.0), 152.0);
         let mut opponent = testing::player_area_for_preview(&snapshot);
         opponent.is_opponent = true;
-        assert_eq!(rows_available_height(&opponent, &layout, 800.0), 220.0);
+        assert_eq!(rows_available_height(&opponent, &layout, 800.0), 262.0);
     }
 }
