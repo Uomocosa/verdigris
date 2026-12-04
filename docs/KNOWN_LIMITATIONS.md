@@ -18,8 +18,10 @@ card's printed rounded edge cannot show as corner specks when it is turned.
 
 **Consequences**
 - A tilted card is a flat picture: no live counters, P/T or glow while it is turned.
-  The fan straightens the hovered card to the live card; a tapped card at rest
-  draws the live PT box and counters upright on top of the sideways picture.
+  The hand fan keeps the scan when hovered and straightens it smoothly, adding the
+  live card's glow when playable; the live data-drawn face appears there only for
+  face-down cards or cards without a scan. A tapped card at rest still draws the
+  live PT box and counters upright on top of the sideways picture.
 - A card with no `__normal.jpg` scan is not tilted (it falls back to today's look).
 - The first frame at each new angle costs a CPU rotate. Measured for
   `grizzly_bears__normal.jpg` at 45° and 292×408 px (146×204 at 2× scale), debug build,
