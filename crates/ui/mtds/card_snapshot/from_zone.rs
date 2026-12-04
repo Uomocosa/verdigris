@@ -4,7 +4,7 @@ use verdigris_rule_engine::counters;
 use verdigris_rule_engine::testing;
 use verdigris_rule_engine::zones;
 
-use crate::{CardSnapshot, CardVisibility, CounterSnapshot};
+use crate::{CardSnapshot, CardVisibility};
 
 pub fn from_zone(
     game: &mut testing::MockGame,
@@ -28,35 +28,21 @@ pub fn from_zone(
         found
             .iter()
             .filter(|(_, _, in_zone, _, _)| Some(***in_zone) == zone_entity)
-            .map(|(entity, definition, _, tapped, held)| CardSnapshot {
-                entity,
-                name: definition.name.as_str().to_owned(),
-                tapped,
-                is_land: definition.type_line.types.contains(&cards::CardType::Land),
-                power_toughness: definition.power_toughness,
-                mana_cost: definition.cost.printed_symbols(),
-                type_line: CardSnapshot::type_line(&definition.type_line),
-                rules_text: CardSnapshot::rules_text(definition.name.as_str()),
-                colors: definition.colors(),
-                base_power_toughness: definition.power_toughness,
-                counters: held.map_or_else(Vec::new, |held| {
-                    let mut counters: Vec<CounterSnapshot> = held
-                        .iter()
-                        .map(|(kind, amount)| CounterSnapshot {
-                            label: CardSnapshot::counter_label(kind),
-                            amount: *amount,
-                        })
-                        .collect();
-                    counters.sort_by(|left, right| left.label.cmp(&right.label));
-                    counters
-                }),
-                visibility,
-                playable: false,
+            .map(|(entity, definition, _, tapped, held)| {
+                CardSnapshot::from_engine(
+                    entity,
+                    definition.clone(),
+                    None,
+                    held,
+                    visibility,
+                    tapped,
+                    false,
+                )
             })
             .collect()
     });
     for snapshot in &mut snapshots {
-        snapshot.power_toughness = game.pt(snapshot.entity).or(snapshot.power_toughness);
+        snapshot.current_power_toughness = game.pt(snapshot.entity);
     }
     snapshots
 }

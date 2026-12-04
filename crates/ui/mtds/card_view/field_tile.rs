@@ -51,9 +51,9 @@ pub fn field_tile(
                 .font_family("Cinzel")
                 .text_size(px(NAME_TEXT_SIZE * scale))
                 .text_color(rgb(0x00ff_ffff))
-                .child(view.card.name.clone()),
+                .child(view.card.name().to_owned()),
         )
-        .children(view.card.power_toughness.map(|pt| {
+        .children(view.card.power_toughness().map(|pt| {
             div()
                 .absolute()
                 .bottom(px(0.0))

@@ -22,11 +22,31 @@ pub fn snapshot(host: &mut EngineHost) -> BoardSnapshot {
     for (seat, player) in seats.iter().zip(players.iter_mut()) {
         let id: Entity = (*seat).into();
         for card in &mut player.hand {
-            card.playable = host.action_for_click(id, card, HAND).is_some();
+            let is_playable = host.action_for_click(id, card, HAND).is_some();
+            *card = CardSnapshot::from_engine(
+                card.entity,
+                card.definition.clone(),
+                card.current_power_toughness,
+                Some(&card.counters),
+                card.visibility,
+                card.is_tapped(),
+                is_playable,
+            );
         }
         for card in &mut player.battlefield {
-            card.playable =
-                can_attack && id == *turn.active && !card.tapped && card.power_toughness.is_some();
+            let is_playable = can_attack
+                && id == *turn.active
+                && !card.is_tapped()
+                && card.power_toughness().is_some();
+            *card = CardSnapshot::from_engine(
+                card.entity,
+                card.definition.clone(),
+                card.current_power_toughness,
+                Some(&card.counters),
+                card.visibility,
+                card.is_tapped(),
+                is_playable,
+            );
         }
     }
     let winner = seats.iter().copied().find(|player| host.game.has_won(*player)).or_else(|| {
@@ -75,8 +95,8 @@ mod tests {
         let bears = board.players[0]
             .battlefield
             .iter()
-            .find(|card| card.name == "Grizzly Bears")
+            .find(|card| card.name() == "Grizzly Bears")
             .expect("Grizzly Bears on the battlefield");
-        assert!(bears.playable);
+        assert!(bears.is_playable());
     }
 }

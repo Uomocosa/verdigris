@@ -44,7 +44,7 @@ pub fn fan_card(
         }
     });
     let is_front = card.visibility == CardVisibility::Front;
-    let brightness = if card.playable { 1.0 } else { 0.85 };
+    let brightness = if card.is_playable() { 1.0 } else { 0.85 };
     let entering = view.entering.contains(&card.entity);
     let fade_from = f32::from(!entering);
     let spawn_from = if entering { spawn } else { slot };

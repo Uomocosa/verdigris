@@ -60,7 +60,7 @@ mod tests {
         let card = testing::card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
         let report: views::HoverResolver = Rc::new(|_, _, _| {});
         inspect_overlay(&card, layout::Orientation::Landscape, &report);
-        assert_eq!(card.name, "Grizzly Bears");
+        assert_eq!(card.name(), "Grizzly Bears");
     }
 
     #[test]
@@ -68,6 +68,6 @@ mod tests {
         let card = testing::card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
         let report: views::HoverResolver = Rc::new(|_, _, _| {});
         inspect_overlay(&card, layout::Orientation::Portrait, &report);
-        assert_eq!(card.name, "Grizzly Bears");
+        assert_eq!(card.name(), "Grizzly Bears");
     }
 }

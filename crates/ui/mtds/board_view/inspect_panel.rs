@@ -27,6 +27,6 @@ mod tests {
     fn test_usage() {
         let card = testing::card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears);
         inspect_panel(&card);
-        assert_eq!(card.name, "Grizzly Bears");
+        assert_eq!(card.name(), "Grizzly Bears");
     }
 }

@@ -152,7 +152,7 @@ mod tests {
             face: CardFace::Full,
             on_click: None,
         };
-        assert_eq!(view.card.name, "Forest");
-        assert!(view.card.is_land);
+        assert_eq!(view.card.name(), "Forest");
+        assert!(view.card.is_land());
     }
 }

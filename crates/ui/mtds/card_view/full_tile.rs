@@ -16,10 +16,10 @@ pub fn full_tile(view: &views::CardView, image: Option<&Path>, corner_radius: f3
                 .flex_col()
                 .justify_between()
                 .p(px(6.0))
-                .child(div().text_xs().child(view.card.name.clone()))
+                .child(div().text_xs().child(view.card.name().to_owned()))
                 .child(
                     div().text_xs().justify_end().child(
-                        view.card.power_toughness.map_or_else(String::new, |pt| {
+                        view.card.power_toughness().map_or_else(String::new, |pt| {
                             format!("{}/{}", pt.power, pt.toughness)
                         }),
                     ),

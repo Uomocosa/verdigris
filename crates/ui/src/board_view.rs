@@ -193,7 +193,7 @@ mod tests {
                     .players
                     .first()
                     .and_then(|player| {
-                        player.battlefield.iter().find(|card| card.name == "Grizzly Bears")
+                        player.battlefield.iter().find(|card| card.name() == "Grizzly Bears")
                     })
                     .map(|card| card.entity);
                 let view: gpui::AnyView = cx
@@ -249,7 +249,7 @@ mod tests {
                     .players
                     .first()
                     .and_then(|player| {
-                        player.battlefield.iter().find(|card| card.name == "Grizzly Bears")
+                        player.battlefield.iter().find(|card| card.name() == "Grizzly Bears")
                     })
                     .map(|card| card.entity);
                 let view: gpui::AnyView = cx

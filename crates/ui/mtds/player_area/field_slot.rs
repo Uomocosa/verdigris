@@ -77,7 +77,7 @@ pub fn field_slot(
                         .rounded(px(FIELD_TILE_RADIUS * tile_height / FIELD_TILE_HEIGHT))
                         .border(px(FIELD_BORDER))
                         .border_color(rgb(CARD_BORDER))
-                        .bg(rgb(if top.is_land {
+                        .bg(rgb(if top.is_land() {
                             LAND_TINT
                         } else {
                             CREATURE_TINT

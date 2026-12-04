@@ -18,7 +18,7 @@ const CARD_BACK_PATH: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/
 const TAP_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
 
 pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -> impl IntoElement {
-    let tint = if view.card.is_land {
+    let tint = if view.card.is_land() {
         rgb(LAND_TINT)
     } else {
         rgb(CREATURE_TINT)
@@ -39,7 +39,7 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
         }
         CardFace::Field(tile_height) => FIELD_TILE_RADIUS * tile_height / FIELD_TILE_HEIGHT,
     };
-    let snake_name = view.card.name.to_lowercase().replace(' ', "_");
+    let snake_name = view.card.name().to_lowercase().replace(' ', "_");
     let image_path = view
         .face
         .image_suffix()
@@ -95,7 +95,7 @@ pub fn render_once_render(view: CardView, _window: &mut Window, _cx: &mut App) -
     } else {
         tile
     };
-    let is_tapped = view.card.tapped;
+    let is_tapped = view.card.is_tapped();
     let tap_target = if is_tapped { 1.0 } else { 0.0 };
     tile.with_spring(
         format!("card-tap-{}", view.card.entity.to_bits()),

@@ -102,7 +102,7 @@ mod tests {
                 .players
                 .into_iter()
                 .find(|seat| seat.id == Entity::from(player))
-                .and_then(|seat| seat.hand.into_iter().find(|card| card.name == name))
+                .and_then(|seat| seat.hand.into_iter().find(|card| card.name() == name))
                 .expect("a card in hand")
         };
         let battlefield_card = |host: &mut EngineHost, name: &str| -> CardSnapshot {
@@ -110,7 +110,7 @@ mod tests {
                 .players
                 .into_iter()
                 .find(|seat| seat.id == Entity::from(player))
-                .and_then(|seat| seat.battlefield.into_iter().find(|card| card.name == name))
+                .and_then(|seat| seat.battlefield.into_iter().find(|card| card.name() == name))
                 .expect("a card on the battlefield")
         };
         assert_eq!(host.snapshot().priority_player, Some(Entity::from(player)));
@@ -136,7 +136,7 @@ mod tests {
             }
         );
         assert_eq!(host.submit(seat, action), None);
-        assert!(battlefield_card(&mut host, "Forest").tapped);
+        assert!(battlefield_card(&mut host, "Forest").is_tapped());
         assert_eq!(host.game.mana_pool(player).green, 1);
 
         let bears = hand_card(&mut host, "Grizzly Bears");
@@ -178,7 +178,7 @@ mod tests {
             .snapshot()
             .players
             .first()
-            .and_then(|seat| seat.battlefield.iter().find(|card| card.name == "Grizzly Bears"))
+            .and_then(|seat| seat.battlefield.iter().find(|card| card.name() == "Grizzly Bears"))
             .expect("Grizzly Bears")
             .clone();
         let action = BoardView::attack_action(&host.snapshot()).expect("attack with Bears");
@@ -214,7 +214,7 @@ mod tests {
                 .players
                 .into_iter()
                 .find(|seat| seat.id == Entity::from(player))
-                .and_then(|seat| seat.hand.into_iter().find(|card| card.name == name))
+                .and_then(|seat| seat.hand.into_iter().find(|card| card.name() == name))
                 .expect("a card in hand")
         };
         let battlefield_card = |host: &mut EngineHost, name: &str| -> CardSnapshot {
@@ -222,7 +222,7 @@ mod tests {
                 .players
                 .into_iter()
                 .find(|seat| seat.id == Entity::from(player))
-                .and_then(|seat| seat.battlefield.into_iter().find(|card| card.name == name))
+                .and_then(|seat| seat.battlefield.into_iter().find(|card| card.name() == name))
                 .expect("a card on the battlefield")
         };
         let forest = hand_card(&mut host, "Forest");
@@ -238,7 +238,7 @@ mod tests {
                 .expect("P1")
                 .battlefield
                 .iter()
-                .find(|card| card.name == "Forest" && !card.tapped)
+                .find(|card| card.name() == "Forest" && !card.is_tapped())
                 .expect("an untapped Forest")
                 .clone();
             let (seat, action) = host

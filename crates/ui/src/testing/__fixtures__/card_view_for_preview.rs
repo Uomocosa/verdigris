@@ -34,7 +34,7 @@ mod tests {
     fn test_usage() {
         let card = card_snapshot_for_preview(CardPreviewState::UntappedForest);
         let view = card_view_for_preview(card, CardFace::Full, true);
-        assert_eq!(view.card.name, "Forest");
+        assert_eq!(view.card.name(), "Forest");
         assert_eq!(view.face, CardFace::Full);
         assert!(view.on_click.is_some());
     }
