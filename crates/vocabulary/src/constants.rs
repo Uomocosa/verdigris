@@ -26,12 +26,13 @@ pub const PLAYER: logic::Players = logic::Players::All;
 /// its owner's to its owner's corresponding zone.
 pub const ANY: logic::Players = logic::Players::All;
 
-pub const HAND: terms::ZoneName = terms::ZoneName::Hand;
-pub const BATTLEFIELD: terms::ZoneName = terms::ZoneName::Battlefield;
-pub const GRAVEYARD: terms::ZoneName = terms::ZoneName::Graveyard;
-pub const LIBRARY: terms::ZoneName = terms::ZoneName::Library;
-pub const EXILE: terms::ZoneName = terms::ZoneName::Exile;
-pub const STACK: terms::ZoneName = terms::ZoneName::Stack;
+pub const HAND: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Hand);
+pub const BATTLEFIELD: terms::BattlefieldName =
+    terms::BattlefieldName::new(terms::ZoneName::Battlefield);
+pub const GRAVEYARD: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Graveyard);
+pub const LIBRARY: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Library);
+pub const EXILE: terms::Zone = terms::Zone::Exile;
+pub const STACK: terms::Zone = terms::Zone::Stack;
 
 pub const UNTAP: logic::Step = logic::Step::Untap;
 pub const UPKEEP: logic::Step = logic::Step::Upkeep;

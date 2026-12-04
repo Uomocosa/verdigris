@@ -6,9 +6,10 @@ use crate::CardSnapshot;
 
 pub fn click_action(
     card: &CardSnapshot,
-    zone: zones::ZoneName,
+    zone: impl Into<zones::ZoneName>,
     is_acting_player: bool,
 ) -> Option<actions::Action> {
+    let zone = zone.into();
     if !is_acting_player {
         return None;
     }

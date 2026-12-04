@@ -9,8 +9,9 @@ pub fn action_for_choice(
     host: &EngineHost,
     player: Entity,
     card: &CardSnapshot,
-    zone: zones::ZoneName,
+    zone: impl Into<zones::ZoneName>,
 ) -> Option<(verdigris_rule_engine::testing::TestPlayer, actions::Action)> {
+    let zone = zone.into();
     let actions::Choice::Pick(pick) = &host.game.pending_choice()? else {
         return None;
     };

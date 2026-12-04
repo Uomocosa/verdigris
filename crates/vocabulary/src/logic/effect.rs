@@ -184,13 +184,13 @@ mod tests {
             })
         );
         let entered = card_text::put(card_text::target(1, card_text::any_target()))
-            .into(BATTLEFIELD)
+            .into(BATTLEFIELD.into())
             .under(OWNER)
             .with(1 * MINUS_ONE_MINUS_ONE);
         assert_eq!(
             entered.kind,
             terms::EffectKind::PutIntoZone {
-                zone: BATTLEFIELD,
+                zone: BATTLEFIELD.into(),
                 under: OWNER,
                 counters: vec![1 * MINUS_ONE_MINUS_ONE],
             }

@@ -26,7 +26,7 @@ use crate::legality::prelude::*;
 pub fn r601_2a_cast() -> Vec<rules::Restriction> {
     vec![
         forbid(!Cast::CASTER.has_priority()).citing(cast::NO_PRIORITY),
-        forbid(!Cast::SPELL.is_in(HAND_ZONE, Cast::CASTER)).citing(cast::NOT_IN_HAND),
+        forbid(!Cast::SPELL.is_in(HAND_ZONE.into(), Cast::CASTER)).citing(cast::NOT_IN_HAND),
         forbid(!Cast::SPELL.is_owned_by(Cast::CASTER)).citing(cast::NOT_OWNED),
         forbid(Cast::SPELL.is_a(cards::CardType::Land)).citing(cast::NOT_A_LAND).unwaivable(),
         forbid(

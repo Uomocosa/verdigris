@@ -34,7 +34,7 @@ mod tests {
             Err(CardsError::OutOfRange {
                 owner: p1.into(),
                 card: "Lightning Bolt".to_string(),
-                zone: HAND,
+                zone: HAND.into(),
                 count: 1,
                 index: 3,
             })

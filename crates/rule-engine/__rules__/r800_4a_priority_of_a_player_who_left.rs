@@ -80,6 +80,7 @@ fn priority_passes_to_the_next_player_still_in_the_game(mut game: GameMut) {
 #[cfg(test)]
 mod tests {
     use crate::testing::*;
+    use crate::zones;
     use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND, LIBRARY};
 
     #[test]
@@ -93,7 +94,14 @@ mod tests {
         assert_eq!(game.priority_player(), Some(p2.id));
         assert!(game.moved(bears).to(EXILE).of(p2));
         assert!(game.player(p2).cards_in(EXILE).exactly::<1>(GRIZZLY_BEARS).is_ok());
-        for zone in [BATTLEFIELD, HAND, LIBRARY, GRAVEYARD, EXILE] {
+        let zone_names: [zones::ZoneName; 5] = [
+            BATTLEFIELD.into(),
+            HAND.into(),
+            LIBRARY.into(),
+            GRAVEYARD.into(),
+            EXILE.into(),
+        ];
+        for zone in zone_names {
             for player in [p1, p2, p3] {
                 assert!(!game.card(bears).is_in(zone).of(player));
             }

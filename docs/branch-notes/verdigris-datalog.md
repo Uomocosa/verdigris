@@ -1417,3 +1417,59 @@
 - All six zone constants still have type `terms::ZoneName`; the put path, `in_zone` and the engine
   signatures are unchanged and are the subject of later jobs. Datalog symbols and string values
   are unchanged.
+
+## 2026-12-04 — zone constants become typed markers (job Z2)
+
+### Agreed with the user
+
+- Do only plan `job5b-plan.md` §3 Job 2, adjusted to what Z1 actually built (`of` takes
+  `terms::Subject`; `Zone::Battlefield` carries `name`): the six constants become the marker
+  types and engine/UI signatures are generalised. Purely mechanical, no behaviour change;
+  temporary `.into()` at put/in-zone call sites is allowed and listed in the report.
+- This job may exceed eight files because it is purely mechanical; a non-mechanical change would
+  stop the job. Acceptance uses the real justfile crate names (`just check-crate vocabulary`,
+  `just check-crate verdigris-rule-engine`, `just check-crate verdigris-ui`) plus `just clippy`
+  and `just lint`. Commit message `refactor: zone constants are typed zone names`, then push.
+
+### Changed
+
+- `refactor: zone constants are typed zone names` (this commit): `LIBRARY`/`HAND`/`GRAVEYARD`
+  are `terms::OwnedZoneName`, `BATTLEFIELD` is `terms::BattlefieldName`, `EXILE`/`STACK` are
+  `terms::Zone`. Generalised ~16 engine/UI/card-text parameters to `impl Into<ZoneName>`
+  (testing helpers `cards_in`, `to`, `is_in`, `location`, `eval_in_zone`, `cards_in_zone`,
+  `cards_in_zone` mock-game helper, `Game` `zone_entity`-adjacent APIs, `All::play_lands_from`,
+  `CardSnapshot::from_zone`/`click_action`, `EngineHost::action_for_click`/`action_for_choice`
+  and their delegate bodies); de-const'd `to` and `is_in`. Annotated the two zone arrays
+  `[ZoneName; 5]`; added temporary `.into()` conversions at the put/in-zone/field/bundle sites
+  listed in `.local-run/orchestrator/2026-12-04-keyword-syntax/jobZ2-report.md`.
+  Gates: `just build`, the three `just check-crate` runs, `just fmt`, `just t in_zone`,
+  `just clippy`, `just lint` — all green; full suite via push.
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared: `src/constants.rs`, `src/terms/all.rs`,
+  `src/definitions/dies.rs`, `src/logic/{effect.rs,put_effect.rs}`,
+  `src/keywords/{r702_93a_undying.rs,r702_79a_persist.rs}`, `src/testing/cards/unsummon.rs`,
+  `mtds/all/play_lands_from.rs`.
+- `crates/rule-engine/**`: both legality-owned files under `__legality_rules__/`
+  (`r103_6_opening_hand_action.rs`, `r305_1_play.rs`, `r601_2a_cast.rs`), two `__rules__/` files
+  (`r701_9b_choose_discards.rs`, `r800_4a_priority_of_a_player_who_left.rs`), testing/app helpers,
+  `mtds/{cards,characteristics,datalog_legality,mock_game,mock_game_builder,rules}/**`.
+- `crates/ui/**`: `src/{engine_host.rs,snapshot/card_snapshot.rs}` and
+  `mtds/{card_snapshot,engine_host,hand_fan,player_area}/**`.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`, justfile
+  or hook changed; both lint banners show only pre-existing relaxations.
+
+### Heads-up for other branches
+
+- The six zone constants are no longer `terms::ZoneName`: `HAND`/`GRAVEYARD`/`LIBRARY` are
+  `terms::OwnedZoneName`, `BATTLEFIELD` is `terms::BattlefieldName`, `EXILE`/`STACK` are
+  `terms::Zone`. Code needing `ZoneName` uses `Into`/`PartialEq` bridges from `zone_name.rs`
+  and `zone.rs`, which Z1 already added.
+- Generalised public signatures (widenings only): `vocabulary::terms::All::play_lands_from`,
+  `rule-engine::testing` `PlayerView::cards_in`, `CardCheck::is_in` (no longer `const`),
+  `MoveCheck::to` (no longer `const`), `ZoneOwner::location`, and the UI `CardSnapshot` /
+  `EngineHost` zone-taking methods. `Condition::InZone`, `EffectKind::PutIntoZone` and
+  `PutEffect::into` are still `ZoneName` and are the subject of Z3/Z4.
+- The temporary conversions listed in the report are replaced by `.under(..)` / `.of(..)` and
+  `terms::Zone` in Z3/Z4. Datalog symbols and string values are unchanged.

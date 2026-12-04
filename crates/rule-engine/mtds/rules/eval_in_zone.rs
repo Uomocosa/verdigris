@@ -6,11 +6,12 @@ use vocabulary::logic::event_args::EventArgs;
 
 pub fn eval_in_zone<E: EventArgs>(
     answers: &rules::Rules,
-    zone: zones::ZoneName,
+    zone: impl Into<zones::ZoneName>,
     reference: rules::ArgRef,
     event: &E,
     viewpoint: Option<Entity>,
 ) -> bool {
+    let zone = zone.into();
     let holders: Vec<Entity> = match answers.resolve(reference, event) {
         Some(rules::ArgValue::Entity(found)) => vec![found],
         Some(rules::ArgValue::Player(player)) => vec![*player],

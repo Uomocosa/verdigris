@@ -27,7 +27,7 @@ pub fn field_slot(
             let target = CardClickTarget {
                 card: card.clone(),
                 player: area.player,
-                zone: BATTLEFIELD,
+                zone: BATTLEFIELD.into(),
             };
             let handler: ClickHandler = Box::new(
                 move |_event: &ClickEvent, window: &mut Window, app: &mut App| {

@@ -6,8 +6,9 @@ use crate::zones;
 pub fn cards_in_zone(
     game: &testing::MockGame,
     player: players::PlayerId,
-    zone: zones::ZoneName,
+    zone: impl Into<zones::ZoneName>,
 ) -> Vec<testing::ZoneObject> {
+    let zone = zone.into();
     let world = game.app.world();
     let Some(zone_entity) = world
         .iter_entities()

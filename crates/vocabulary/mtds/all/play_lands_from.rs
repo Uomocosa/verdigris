@@ -2,7 +2,7 @@ use crate::card_text;
 use crate::events;
 use crate::terms;
 
-pub fn play_lands_from(all: &terms::All, zone: terms::ZoneName) -> terms::Continuous {
+pub fn play_lands_from(all: &terms::All, zone: impl Into<terms::ZoneName>) -> terms::Continuous {
     terms::Continuous {
         filter: all.into(),
         as_long_as: None,
@@ -10,7 +10,7 @@ pub fn play_lands_from(all: &terms::All, zone: terms::ZoneName) -> terms::Contin
             target: terms::Target::Restriction(events::play::NOT_IN_HAND),
             change: terms::Change::Allow {
                 holder: events::Play::PLAYER.into(),
-                when: card_text::in_zone(zone, events::Play::PLAYER).of(events::Play::CARD),
+                when: card_text::in_zone(zone.into(), events::Play::PLAYER).of(events::Play::CARD),
             },
         }),
     }
@@ -40,7 +40,7 @@ mod tests {
                 target: terms::Target::Restriction(events::play::NOT_IN_HAND),
                 change: terms::Change::Allow {
                     holder: events::Play::PLAYER.into(),
-                    when: card_text::in_zone(GRAVEYARD, events::Play::PLAYER)
+                    when: card_text::in_zone(GRAVEYARD.into(), events::Play::PLAYER)
                         .of(events::Play::CARD),
                 },
             })

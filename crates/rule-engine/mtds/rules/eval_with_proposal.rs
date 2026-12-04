@@ -561,10 +561,11 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let on_own_battlefield =
-                    rules::in_zone(BATTLEFIELD, TestRule::PLAYER).of(TestRule::ATTACKER);
+                    rules::in_zone(BATTLEFIELD.into(), TestRule::PLAYER).of(TestRule::ATTACKER);
                 assert!(answers.eval(&on_own_battlefield, &own, None));
                 assert!(!answers.eval(&on_own_battlefield, &foreign, None));
-                let in_own_hand = rules::in_zone(HAND, TestRule::PLAYER).of(TestRule::ATTACKER);
+                let in_own_hand =
+                    rules::in_zone(HAND.into(), TestRule::PLAYER).of(TestRule::ATTACKER);
                 assert!(!answers.eval(&in_own_hand, &own, None));
             })
             .unwrap();

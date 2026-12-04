@@ -16,7 +16,10 @@ fn abilities() -> Vec<terms::Modification> {
     modifications![when(
         THIS.provided(DIES).if_(counters(MINUS_ONE_MINUS_ONE).of(THIS).is(exactly(0))),
         |died| {
-            put(died.new_object()).into(BATTLEFIELD).under(OWNER).with(1 * MINUS_ONE_MINUS_ONE)
+            put(died.new_object())
+                .into(BATTLEFIELD.into())
+                .under(OWNER)
+                .with(1 * MINUS_ONE_MINUS_ONE)
         },
     )]
 }

@@ -118,7 +118,7 @@ mod tests {
             Err(CardsError::WrongCount {
                 owner: p1.into(),
                 card: "Grizzly Bears".to_string(),
-                zone: BATTLEFIELD,
+                zone: BATTLEFIELD.into(),
                 count: 0,
                 expected: 1,
             })

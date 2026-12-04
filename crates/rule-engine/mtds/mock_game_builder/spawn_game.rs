@@ -39,7 +39,14 @@ pub fn spawn_game(
     let zone_maps: Vec<BTreeMap<zones::ZoneName, Entity>> = entities
         .iter()
         .map(|player| {
-            [LIBRARY, HAND, BATTLEFIELD, GRAVEYARD, EXILE]
+            let zone_names: [zones::ZoneName; 5] = [
+                LIBRARY.into(),
+                HAND.into(),
+                BATTLEFIELD.into(),
+                GRAVEYARD.into(),
+                EXILE.into(),
+            ];
+            zone_names
                 .into_iter()
                 .map(|zone| {
                     let zone_entity = app.world_mut().spawn((zone, cards::Owner(*player))).id();
@@ -54,12 +61,12 @@ pub fn spawn_game(
         let Some(player_zones) = zone_maps.get(index) else {
             continue;
         };
-        let hand = player_zones.get(&HAND).copied().unwrap_or(Entity::PLACEHOLDER);
+        let hand = player_zones.get(&*HAND).copied().unwrap_or(Entity::PLACEHOLDER);
         for definition in setup.hand.iter().cloned() {
             let _ = app.world_mut().spawn((definition, zones::InZone(hand), cards::Owner(*player)));
         }
 
-        let battlefield = player_zones.get(&BATTLEFIELD).copied().unwrap_or(Entity::PLACEHOLDER);
+        let battlefield = player_zones.get(&*BATTLEFIELD).copied().unwrap_or(Entity::PLACEHOLDER);
         for definition in setup.battlefield.iter().cloned() {
             let _ = app.world_mut().spawn((
                 definition,
@@ -81,7 +88,7 @@ pub fn spawn_game(
         }
         testing::MockGameBuilder::spawn_tapped_battlefield(&mut app, *player, setup, battlefield);
 
-        let library = player_zones.get(&LIBRARY).copied().unwrap_or(Entity::PLACEHOLDER);
+        let library = player_zones.get(&*LIBRARY).copied().unwrap_or(Entity::PLACEHOLDER);
         let library_cards = setup
             .library
             .clone()

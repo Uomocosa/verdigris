@@ -50,7 +50,7 @@ fn ask_which_cards(
             player: request.player,
             source: None,
             among: actions::Candidates::Matching {
-                filter: effects::Filter::from_in_zone(HAND, rules::YOU),
+                filter: effects::Filter::from_in_zone(HAND.into(), rules::YOU),
                 context: events::AbilityContext {
                     spell_or_ability: *request.player,
                 },
@@ -177,7 +177,7 @@ mod tests {
             player: p2.id,
             source: None,
             among: actions::Candidates::Matching {
-                filter: effects::Filter::from_in_zone(HAND, rules::YOU),
+                filter: effects::Filter::from_in_zone(HAND.into(), rules::YOU),
                 context: events::AbilityContext {
                     spell_or_ability: *p2,
                 },

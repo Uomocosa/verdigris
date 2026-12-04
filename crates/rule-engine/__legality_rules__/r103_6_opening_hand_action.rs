@@ -8,7 +8,7 @@ pub fn r103_6_opening_hand_action() -> Vec<rules::Restriction> {
     vec![
         forbid(
             !rules::Hooked::<OpeningHandAction>::CARD
-                .is_in(HAND_ZONE, rules::Hooked::<OpeningHandAction>::PLAYER),
+                .is_in(HAND_ZONE.into(), rules::Hooked::<OpeningHandAction>::PLAYER),
         )
         .citing(opening_hand_action::NOT_IN_OPENING_HAND),
     ]
@@ -38,7 +38,7 @@ mod tests {
         assert_eq!(
             restrictions[0].condition,
             !!rules::Hooked::<OpeningHandAction>::CARD
-                .is_in(HAND_ZONE, rules::Hooked::<OpeningHandAction>::PLAYER)
+                .is_in(HAND_ZONE.into(), rules::Hooked::<OpeningHandAction>::PLAYER)
         );
     }
 

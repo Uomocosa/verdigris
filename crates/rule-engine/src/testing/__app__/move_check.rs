@@ -18,7 +18,7 @@ impl<'g> MoveCheck<'g> {
 #[rustfmt::skip]
 impl<'g> MoveCheck<'g> {
     #[must_use]
-    pub const fn to(self, zone: zones::ZoneName) -> testing::MoveDestination<'g> { testing::MoveDestination::from_game_card_and_zone(self.game, self.card, zone) }
+    pub fn to(self, zone: impl Into<zones::ZoneName>) -> testing::MoveDestination<'g> { testing::MoveDestination::from_game_card_and_zone(self.game, self.card, zone.into()) }
 }
 
 #[cfg(test)]

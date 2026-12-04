@@ -87,7 +87,7 @@ impl All {
     pub fn perform<E: logic::event::Event>(&self) -> terms::Continuous {}
 
     #[must_use]
-    pub fn play_lands_from(&self, zone: terms::ZoneName) -> terms::Continuous {}
+    pub fn play_lands_from(&self, zone: impl Into<terms::ZoneName>) -> terms::Continuous {}
 
     #[must_use]
     pub fn no_maximum_hand_size(&self) -> terms::Continuous {}

@@ -27,7 +27,7 @@ impl CardCheck<'_> {
 #[rustfmt::skip]
 impl<'g> CardCheck<'g> {
     #[must_use]
-    pub const fn is_in(self, zone: zones::ZoneName) -> testing::ZoneCheck<'g> { testing::ZoneCheck::from_game_card_and_zone(self.game, self.card, zone) }
+    pub fn is_in(self, zone: impl Into<zones::ZoneName>) -> testing::ZoneCheck<'g> { testing::ZoneCheck::from_game_card_and_zone(self.game, self.card, zone.into()) }
 }
 
 #[cfg(test)]

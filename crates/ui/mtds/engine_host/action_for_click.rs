@@ -9,8 +9,9 @@ pub fn action_for_click(
     host: &EngineHost,
     player: Entity,
     card: &CardSnapshot,
-    zone: zones::ZoneName,
+    zone: impl Into<zones::ZoneName>,
 ) -> Option<(testing::TestPlayer, actions::Action)> {
+    let zone = zone.into();
     if let Some(answer) = host.action_for_choice(player, card, zone) {
         return Some(answer);
     }

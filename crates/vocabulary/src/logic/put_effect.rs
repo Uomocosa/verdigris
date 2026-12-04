@@ -47,11 +47,11 @@ mod tests {
         let effect = PutEffect {
             object: logic::PutObject::Target(card_text::target(1, creature())),
         }
-        .into(HAND);
+        .into(HAND.into());
         assert_eq!(
             effect.kind,
             terms::EffectKind::PutIntoZone {
-                zone: HAND,
+                zone: HAND.into(),
                 under: terms::arg_ref::OWNER,
                 counters: Vec::new(),
             }
@@ -63,7 +63,7 @@ mod tests {
                 "603.6c/leave-the-battlefield/new-object",
             ))),
         }
-        .into(HAND);
+        .into(HAND.into());
         assert!(from_role.target.is_none());
         assert!(from_role.object.is_some());
     }

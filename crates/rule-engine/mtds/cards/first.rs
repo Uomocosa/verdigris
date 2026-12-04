@@ -32,7 +32,7 @@ mod tests {
             Err(CardsError::Missing {
                 owner: p1.into(),
                 card: "Murder".to_string(),
-                zone: HAND,
+                zone: HAND.into(),
             })
         );
     }

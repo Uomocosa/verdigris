@@ -8,6 +8,9 @@ const ID: terms::DefinitionId = terms::DefinitionId("700.4/dies");
 
 fn default() -> logic::Definition {
     logic::Definition::event::<events::LeaveTheBattlefield>()
-        & in_zone(GRAVEYARD, events::LeaveTheBattlefield::NEW_OBJECT.owner())
-            .of(events::LeaveTheBattlefield::NEW_OBJECT)
+        & in_zone(
+            GRAVEYARD.into(),
+            events::LeaveTheBattlefield::NEW_OBJECT.owner(),
+        )
+        .of(events::LeaveTheBattlefield::NEW_OBJECT)
 }
