@@ -15,6 +15,7 @@ Find your branch with `git branch --show-current` before you change anything.
 | `verdigris-datalog` | `verdigris-datalog/` | legality — `crates/frogmyr/`, `__legality_rules__/`, `src/legality/`, `mtds/datalog_legality/` |
 | `verdigris-parser` | `verdigris-parser/` | `crates/parser/` |
 | `verdigris-ui` | `verdigris-ui/` | `crates/ui/` |
+| `verdigris-casebook` | `verdigris-casebook/` | `crates/casebook/`, `crates/rule-engine/tests/casebook/` |
 
 ## Rules
 

@@ -10,6 +10,7 @@ members = [
     "crates/frogmyr",
     "crates/frogmyr-macros",
     "crates/vocabulary",
+    "crates/casebook",
 ]
 
 [workspace.package]
@@ -31,6 +32,7 @@ serde_json = { version = "=1.0.154" }
 syn = { version = "=2.0.119", features = ["full"] }
 tempfile = "=3.27.0"
 thiserror = "=2.0.21"
+toml = "=0.8.23"
 winnow = { version = "=1.0.5" }
 frogmyr-macros = { path = "crates/frogmyr-macros" }
 verdigris-event-derive = { path = "crates/event-derive" }

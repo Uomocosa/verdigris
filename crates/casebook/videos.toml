@@ -1,0 +1,7 @@
+max_comments = 50
+
+# [[video]]
+# name = "snake_case_name"
+# url = "https://www.youtube.com/shorts/<id>"
+# discarded = true
+# reason = "why"

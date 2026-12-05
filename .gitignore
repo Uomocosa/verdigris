@@ -2,3 +2,4 @@ target/
 .local-run/
 .env
 ui_preview/
+crates/casebook/downloads/

@@ -1169,6 +1169,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "casebook"
+version = "0.0.2"
+dependencies = [
+ "atomic-delegate-macros",
+ "clap",
+ "derive_more",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml 0.8.23",
+]
+
+[[package]]
 name = "cast"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
