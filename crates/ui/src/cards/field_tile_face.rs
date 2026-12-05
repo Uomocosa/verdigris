@@ -17,31 +17,16 @@ pub struct FieldTileFace {
     pub art_path: PathBuf,
 }
 
-const CARD_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/");
-
 impl From<&CardSnapshot> for FieldTileFace {
     fn from(card: &CardSnapshot) -> Self {
-        let name = card.name().to_owned();
-        let snake_name = name.to_lowercase().replace(' ', "_");
-        Self {
-            tint: cards::CardFrame::frame_tint(&card.colors()),
-            name,
-            power_toughness: card
-                .is_creature()
-                .then(|| card.power_toughness())
-                .flatten()
-                .map(|pt| format!("{}/{}", pt.power, pt.toughness)),
-            power_toughness_color: if card.is_buffed() {
-                cards::BUFFED_TEXT
-            } else if card.is_weakened() {
-                cards::WEAKENED_TEXT
-            } else {
-                cards::INK
-            },
-            counter_labels: card.counter_labels(),
-            art_path: PathBuf::from(format!("{CARD_ASSET_DIR}{snake_name}__art_crop.jpg")),
-        }
+        Self::from_card(card, &cards::CardImageCache::offline())
     }
+}
+
+#[atomic_delegates]
+impl FieldTileFace {
+    #[must_use]
+    pub fn from_card(card: &CardSnapshot, cache: &cards::CardImageCache) -> Self {}
 }
 
 #[atomic_delegates]

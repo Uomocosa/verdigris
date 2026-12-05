@@ -3,7 +3,7 @@ use gpui::{
     SpringAnimation, SpringConfig, StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 
-use crate::cards;
+use crate::cards::{self, CardImageCache};
 use crate::views::{TAPPED_CARD_OPACITY, TAPPED_TILT_DEG};
 
 const TAP_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
@@ -11,8 +11,10 @@ const TAP_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
 pub fn render_once_render(
     view: cards::BattlefieldCard,
     _window: &mut Window,
-    _cx: &mut App,
+    cx: &mut App,
 ) -> impl IntoElement {
+    cx.default_global::<CardImageCache>();
+    let images = cx.global::<CardImageCache>().clone();
     let width = view.width;
     let height = view.height;
     let card = view.card;
@@ -32,13 +34,13 @@ pub fn render_once_render(
             let angle = TAPPED_TILT_DEG * tap_progress;
             let (rotated_width, _) = cards::TiltedImage::rotated_bounds(width, height, angle);
             let face = if cards::TiltedImage::whole_degrees(angle) == 0 {
-                cards::BattlefieldCard::live_tile(&card, width, height)
+                cards::BattlefieldCard::live_tile(&card, width, height, &images)
             } else {
                 div()
                     .absolute()
                     .left(px((rotated_width - width) * 0.5))
                     .child(cards::FieldTilePicture {
-                        face: cards::FieldTileFace::from(&card),
+                        face: cards::FieldTileFace::from_card(&card, &images),
                         degrees: angle,
                         width,
                         height,

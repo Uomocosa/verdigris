@@ -393,3 +393,20 @@
 - `cards::CardImageCache`, `cards::CardImageKind`, `cards::CardImageRequest` are new public names; `CardImageCache` is a gpui `Global` seeded with `offline()` so callers can use `cx.global::<CardImageCache>()` without network. `path_for` currently always returns the committed snake_case path because the name→id index/cache dir arrive in a later job; `request` is a no-op offline.
 - LELE001/LELE010 reject direct colocation of the companion types and a single named-field request in this repo's config, so the companions live in a private `image_cache_types` module inside `card_image_cache.rs` and are re-exported from it, and `CardImageRequest` is a `Deref` tuple newtype over `String`. No config change was made. Later jobs should keep that shape or get explicit approval for standalone companion files.
 - Cargo prints `unused workspace dependency dirs/reqwest` warnings until jobs 4 and 6 consume them; no gate fails on them.
+
+## 2026-12-05 (card images — job C2)
+
+### Agreed with the user
+- Orchestrator plan-C jobs 2+3, images only: every `__art_crop.jpg` / `__normal.jpg` path builder now goes through `cx.global::<CardImageCache>()` and calls `request` on a miss; `From<&CardSnapshot>` stays as the offline wrapper for existing tests. Decision 3 keeps `rules_text.rs` and `card_snapshot.rs` untouched (no OracleText kind). Add the redraw bridge from plan-C §3 with a minimal offline `subscribe` stub. Rendering must stay pixel-identical.
+
+### Changed
+- `refactor(ui): load card images through CardImageCache` (this commit). New `FieldTileFace::from_card`; `BattlefieldCard::live_tile` takes a cache; hand card and hand fan render paths read the global; new `BoardView::start_card_image_refresh` bridge and `CardImageCache::subscribe` stub. `just fmt`, `just sync-methods`, `just check-crate verdigris-ui`, `just clippy`, `just lint` and `just t 'field_tile_face|battlefield_card|hand_card|hand_fan|board_view|card_image_cache' --no-fail-fast` (132 passed, 1602 skipped) are green. `just previews 'hand_card|battlefield_card'` ran once; both Grizzly Bears PNGs were read and show the unchanged art. Full report: `.local-run/orchestrator/2026-12-05-mtg-symbols/report-C2.md` (gitignored).
+
+### Touched outside the home area
+- `docs/branch-notes/verdigris-ui.md` and the gitignored report only. All source edits are under `crates/ui/` and within the job leash; no config, hooks, justfile, Cargo.toml or other repo changed.
+
+### Heads-up for other branches
+- `cards::CardImageCache` now has `impl Default` (= `offline()`) so gpui `App::default_global` can seed it in previews; `&mut App` render bodies call `default_global` then `global`. `hand_fan::fan_card` has only `&Context`, so it uses `try_global` with an offline fallback.
+- `CardImageCache::subscribe() -> UnboundedReceiver<()>` is a stub (no sender yet). It needs to become `UnboundedReceiver<ImageReady>` in job 5, which must also re-export `ImageReady` from `src/cards/mod.rs` (outside this job's leash).
+- `BoardView::start_card_image_refresh` is `pub`, unused until job 6 wires it once from `run()`. It spawns a detached task that calls `cx.notify()` on each ready signal; no global observers are registered yet.
+- No test was added for the bridge (offline stub never sends); `subscribe` has a `test_usage` that asserts the stream is closed.

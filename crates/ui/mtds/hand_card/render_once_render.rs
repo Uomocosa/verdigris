@@ -1,28 +1,28 @@
-use std::path::PathBuf;
-
 use gpui::{
     AnyElement, App, ClickEvent, InteractiveElement as _, IntoElement, ObjectFit, ParentElement,
     StatefulInteractiveElement as _, Styled, StyledImage as _, Window, div, img, px, rgb,
 };
 
-use crate::cards;
+use crate::cards::{self, CardImageCache, CardImageKind};
 use crate::views;
-
-const CARD_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/");
 
 pub fn render_once_render(
     view: cards::HandCard,
     _window: &mut Window,
-    _cx: &mut App,
+    cx: &mut App,
 ) -> impl IntoElement {
+    cx.default_global::<CardImageCache>();
+    let images = cx.global::<CardImageCache>();
     let width = view.width;
     let inner_width =
         width * 2.0_f32.mul_add(-(cards::FRAME_PADDING_RATIO + cards::RIM_WIDTH_RATIO), 1.0);
     let scale = width / cards::CARD_REFERENCE_WIDTH;
     let tint = cards::CardFrame::frame_tint(&view.card.colors());
     let name = view.card.name().to_owned();
-    let snake_name = name.to_lowercase().replace(' ', "_");
-    let art_path = PathBuf::from(format!("{CARD_ASSET_DIR}{snake_name}__art_crop.jpg"));
+    let art_path = images.path_for(&name, CardImageKind::ArtCrop);
+    if !art_path.exists() {
+        images.request(&name);
+    }
     let art = if art_path.exists() {
         img(art_path.as_path())
             .object_fit(ObjectFit::Cover)

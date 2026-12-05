@@ -1,25 +1,26 @@
-use std::path::PathBuf;
-
 use gpui::{
     AnyElement, IntoElement, ObjectFit, ParentElement, Styled, StyledImage as _, div, img, px, rgb,
 };
 
 use crate::CardSnapshot;
-use crate::cards;
+use crate::cards::{self, CardImageCache, CardImageKind};
 use crate::layout;
 
-const CARD_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/");
-
-pub fn live_tile(card: &CardSnapshot, width: f32, height: f32) -> AnyElement {
+pub fn live_tile(
+    card: &CardSnapshot,
+    width: f32,
+    height: f32,
+    cache: &CardImageCache,
+) -> AnyElement {
     let scale = width / layout::PREFERRED_FIELD_TILE_WIDTH;
     let inset = (cards::FIELD_PADDING_PX + cards::FIELD_RIM_PX) * scale;
     let inner_width = 2.0_f32.mul_add(-inset, width);
     let tint = cards::CardFrame::frame_tint(&card.colors());
     let name = card.name().to_owned();
-    let art_path = PathBuf::from(format!(
-        "{CARD_ASSET_DIR}{}__art_crop.jpg",
-        name.to_lowercase().replace(' ', "_"),
-    ));
+    let art_path = cache.path_for(&name, CardImageKind::ArtCrop);
+    if !art_path.exists() {
+        cache.request(&name);
+    }
     let art_height = width.mul_add(
         -cards::FIELD_NAME_BAR_RATIO,
         2.0_f32.mul_add(-inset, height),
@@ -87,6 +88,7 @@ pub fn live_tile(card: &CardSnapshot, width: f32, height: f32) -> AnyElement {
 #[cfg(test)]
 mod tests {
     use crate::CardSnapshot;
+    use crate::cards::CardImageCache;
     use crate::layout;
     use crate::testing::{CardPreviewState, card_snapshot_for_preview};
 
@@ -99,6 +101,7 @@ mod tests {
             &card,
             layout::PREFERRED_FIELD_TILE_WIDTH,
             layout::PREFERRED_FIELD_TILE_HEIGHT,
+            &CardImageCache::offline(),
         );
         assert_eq!(card.name(), "Grizzly Bears");
     }

@@ -4,6 +4,7 @@ use gpui::{
 };
 
 use crate::CardSnapshot;
+use crate::cards;
 use crate::views::{
     self, CARD_ASPECT, HAND_CARD_HEIGHT, HAND_FAN_HOVER_LIFT, HAND_FAN_HOVER_SCALE,
 };
@@ -37,6 +38,10 @@ pub fn fan_card(
     let entity = card.entity;
     let report = view.on_hover.clone();
     let scale_card = card.clone();
+    let images = cx
+        .try_global::<cards::CardImageCache>()
+        .cloned()
+        .unwrap_or_else(cards::CardImageCache::offline);
     let positioned_card = div()
         .with_spring(
             ("hand-fan-spread", bits),
@@ -69,6 +74,7 @@ pub fn fan_card(
                                     is_hovered,
                                     scale,
                                     on_click.clone(),
+                                    &images,
                                 ))
                             },
                         )),

@@ -1,5 +1,3 @@
-use std::path::PathBuf;
-
 use gpui::{
     AnimationExt, AnyElement, App, ClickEvent, InteractiveElement as _, IntoElement,
     ParentElement as _, SpringAnimation, SpringConfig, StatefulInteractiveElement as _, Styled,
@@ -8,10 +6,9 @@ use gpui::{
 
 use crate::CardSnapshot;
 use crate::CardVisibility;
-use crate::cards;
+use crate::cards::{self, CardImageCache, CardImageKind};
 use crate::views;
 
-const CARD_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards/");
 const FAN_SPRING: SpringConfig = SpringConfig::new(256.0, 32.0, 1.0);
 const SCAN_CORNER_RATIO: f32 = 0.045;
 
@@ -23,9 +20,12 @@ pub fn fan_card_face(
     is_hovered: bool,
     scale: f32,
     on_click: Option<views::ClickHandler>,
+    cache: &CardImageCache,
 ) -> AnyElement {
-    let snake_name = card.name().to_lowercase().replace(' ', "_");
-    let path = PathBuf::from(format!("{CARD_ASSET_DIR}{snake_name}__normal.jpg"));
+    let path = cache.path_for(card.name(), CardImageKind::Normal);
+    if !path.exists() {
+        cache.request(card.name());
+    }
     if card.visibility != CardVisibility::Front || !path.exists() {
         return views::HandFan::scaled_card_face(card, scale, on_click);
     }

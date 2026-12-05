@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use atomic_delegate_macros::atomic_delegates;
-use futures::channel::mpsc::UnboundedSender;
+use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender};
 use gpui::Global;
 
 mod image_cache_types {
@@ -25,6 +25,12 @@ pub struct CardImageCache {
     pub(crate) requests: Option<UnboundedSender<CardImageRequest>>,
 }
 
+impl Default for CardImageCache {
+    fn default() -> Self {
+        Self::offline()
+    }
+}
+
 impl CardImageCache {
     #[must_use]
     pub fn offline() -> Self {
@@ -43,6 +49,8 @@ impl CardImageCache {
     pub fn path_for(&self, name: &str, kind: CardImageKind) -> PathBuf {}
 
     pub fn request(&self, name: &str) {}
+
+    pub fn subscribe(&self) -> UnboundedReceiver<()> {}
 }
 
 #[cfg(test)]

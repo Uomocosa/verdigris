@@ -5,6 +5,7 @@ use bevy::prelude::Entity;
 use gpui::{AnyElement, Context, IntoElement, Render, ScrollDelta, Window};
 
 use crate::CardSnapshot;
+use crate::cards;
 use crate::views;
 
 pub struct HandFan {
@@ -90,6 +91,7 @@ impl HandFan {
         is_hovered: bool,
         scale: f32,
         on_click: Option<views::ClickHandler>,
+        cache: &cards::CardImageCache,
     ) -> gpui::AnyElement {
     }
 

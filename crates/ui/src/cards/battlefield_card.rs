@@ -2,6 +2,7 @@ use atomic_delegate_macros::atomic_delegates;
 use gpui::{AnyElement, App, IntoElement, RenderOnce, Window};
 
 use crate::CardSnapshot;
+use crate::cards;
 use crate::views;
 
 #[derive(IntoElement)]
@@ -19,7 +20,13 @@ impl RenderOnce for BattlefieldCard {
 
 #[atomic_delegates]
 impl BattlefieldCard {
-    pub(crate) fn live_tile(card: &CardSnapshot, width: f32, height: f32) -> AnyElement {}
+    pub(crate) fn live_tile(
+        card: &CardSnapshot,
+        width: f32,
+        height: f32,
+        cache: &cards::CardImageCache,
+    ) -> AnyElement {
+    }
 }
 
 #[cfg(test)]

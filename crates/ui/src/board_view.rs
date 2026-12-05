@@ -93,6 +93,11 @@ impl BoardView {
     }
 }
 
+#[atomic_delegates]
+impl BoardView {
+    pub fn start_card_image_refresh(&mut self, cx: &Context<Self>) {}
+}
+
 impl BoardView {
     #[must_use]
     pub(crate) fn inspect_panel(card: &CardSnapshot) -> AnyElement {
