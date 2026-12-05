@@ -30,3 +30,14 @@ rules; boundaries are workspace-relative.
 4. Start with a red `MockGame` test named after the rule, then make it green.
 
 Card text is the syntax: a `CardDefinition` uses the card's own words (`YOU`, `target`, `damage(3)`), never engine terms.
+
+## License and legal
+
+The code is licensed under MIT OR Apache-2.0. Third-party assets are listed in [`NOTICE.md`](NOTICE.md).
+
+verdigris is unofficial Fan Content permitted under the
+[Wizards of the Coast Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy).
+It is not approved or endorsed by Wizards. Portions of the materials used are property of
+Wizards of the Coast. ©Wizards of the Coast LLC.
+
+verdigris is and will stay free and non-commercial. It ships no official card art or card scans.
