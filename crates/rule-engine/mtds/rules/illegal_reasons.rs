@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use bevy::prelude::Entity;
 
+use crate::events;
 use crate::legality;
 use crate::rules;
 use vocabulary::logic::event::Event;
@@ -19,14 +20,19 @@ pub fn illegal_reasons<E: Event>(
             proposal,
         )
     };
-    let added: Vec<rules::Restriction> = answers
-        .holder_changes(event, rules::Target::event::<E>())
-        .into_iter()
-        .filter_map(|change| match change {
-            rules::Change::Restrict { restriction, .. } => Some(restriction),
-            _ => None,
-        })
-        .collect();
+    let restriction_checked_by_declaration = *E::ID == *events::DeclareBlocker::ID;
+    let added: Vec<rules::Restriction> = if restriction_checked_by_declaration {
+        Vec::new()
+    } else {
+        answers
+            .holder_changes(event, rules::Target::event::<E>())
+            .into_iter()
+            .filter_map(|change| match change {
+                rules::Change::Restrict { restriction, .. } => Some(restriction),
+                _ => None,
+            })
+            .collect()
+    };
     let mut reasons: Vec<rules::Why> = legality::DatalogLegality::restrictions_for::<E>()
         .into_iter()
         .chain(added)

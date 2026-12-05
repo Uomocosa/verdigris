@@ -60,6 +60,13 @@ impl CantRestriction {
         self.condition = !filter.into().condition(self.subject, self.other);
         self
     }
+
+    /// Forbid the event unless the condition holds (`THIS` is the restricted object).
+    #[must_use]
+    pub fn unless(mut self, condition: &logic::Condition) -> Self {
+        self.condition = !condition.substitute_this(self.subject);
+        self
+    }
 }
 
 #[atomic_delegates]

@@ -1,0 +1,121 @@
+use frogmyr::Value;
+use vocabulary::logic::event::Event;
+
+use crate::legality;
+use crate::players;
+use crate::rules;
+
+pub fn legality_with_facts<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+    viewer: players::PlayerId,
+    facts: &frogmyr::Facts,
+) -> Result<Option<rules::Legality>, legality::TranslationError> {
+    let Some(candidate) = legality::Candidate::from_event(event) else {
+        return Ok(None);
+    };
+    let in_game = answers.players_in_game(rules::Players::All, Some(viewer));
+    if !in_game.contains(&viewer) {
+        return Ok(None);
+    }
+    let visible = legality::DatalogLegality::visible_entities(answers, viewer);
+    let mut argued: Vec<Value> = Vec::new();
+    for argument in &candidate.arguments {
+        match argument {
+            rules::ArgValue::Entity(found) => {
+                if !visible.contains(found) {
+                    return Ok(None);
+                }
+                argued.push(Value::Entity(found.to_bits()));
+            }
+            rules::ArgValue::Player(found) => {
+                if !in_game.contains(found) {
+                    return Ok(None);
+                }
+                argued.push(Value::Entity(found.to_bits()));
+            }
+            rules::ArgValue::Amount(found) => argued.push(Value::Int(i64::from(*found))),
+            rules::ArgValue::Event(found) => argued.push(Value::Sym(**found)),
+            rules::ArgValue::Entities(_) => return Ok(None),
+        }
+    }
+    let (card_value, holder_value) = match argued.as_slice() {
+        [first, second, ..] => (*first, *second),
+        [only] => (*only, Value::Entity(viewer.to_bits())),
+        [] => return Ok(None),
+    };
+    let program = legality::DatalogLegality::build_program(answers, event)?;
+    let derived = program.evaluate(facts)?;
+    let violated = |id: rules::RestrictionId| {
+        derived.contains(
+            &legality::DatalogLegality::VIOLATES,
+            &[
+                Value::Sym(*E::ID),
+                card_value,
+                holder_value,
+                Value::Sym(id.card),
+            ],
+        )
+    };
+    let mut reasons: Vec<rules::Why> = Vec::new();
+    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+        if violated(restriction.id) {
+            reasons.push(rules::Why::Restriction(restriction.id));
+        }
+    }
+    for change in
+        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
+    {
+        let rules::Change::Restrict { restriction, .. } = change else {
+            continue;
+        };
+        if violated(restriction.id) {
+            reasons.push(rules::Why::Restriction(restriction.id));
+        }
+    }
+    if !answers.performs(event) {
+        reasons.push(rules::Why::NotPerformable);
+    }
+    if reasons.is_empty() {
+        Ok(Some(rules::Legality::Legal))
+    } else {
+        Ok(Some(rules::Legality::Illegal(reasons)))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::HAND;
+    use crate::events;
+    use crate::legality;
+    use crate::players;
+    use crate::testing::FOREST;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use crate::testing::TestResult;
+
+    use super::legality_with_facts;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
+        game.pass_priority()?;
+        game.read_rules(|answers, _legal| {
+            let event = events::Play {
+                card: *forest,
+                player: players::PlayerId(*p1),
+            };
+            let facts = legality::DatalogLegality::project_facts(answers, players::PlayerId(*p1));
+            let expected =
+                legality::DatalogLegality::legality(answers, &event, players::PlayerId(*p1));
+            assert_eq!(
+                legality_with_facts(answers, &event, players::PlayerId(*p1), &facts),
+                expected
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+}

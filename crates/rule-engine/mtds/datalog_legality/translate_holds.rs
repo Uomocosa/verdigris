@@ -81,9 +81,11 @@ pub fn translate_holds(
                 holds,
                 next_hold,
             ),
-            rules::Condition::CountOf(filter, rules::Comparison::OrMore(1)) => {
+            rules::Condition::CountOf(filter, rules::Comparison::OrMore(threshold))
+                if *threshold >= 1 =>
+            {
                 legality::DatalogLegality::count_holds(
-                    filter, card, holder, candidate, holds, next_hold,
+                    filter, *threshold, card, holder, candidate, holds, next_hold,
                 )
             }
             rules::Condition::Happened(..) => {

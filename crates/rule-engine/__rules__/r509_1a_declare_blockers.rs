@@ -463,6 +463,7 @@ mod tests {
 
     #[test]
     fn creatures_with_power_two_or_less_cannot_block_under_timid_field() -> TestResult {
+        const BOGGART_BRUTE: Card = Card::from_reference(vocabulary::testing::BOGGART_BRUTE);
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([TYPHOID_RATS]),
             P2.battlefield([GRIZZLY_BEARS, WATCHWOLF, MOGG_FLUNKIES, TEST_TIMID_FIELD]),
@@ -523,6 +524,45 @@ mod tests {
 
         game.play([p2.declare_blockers([(flunkies, rats), (wolf, rats)])])?;
         assert!(game.is_blocking(flunkies));
+        assert!(game.is_blocking(wolf));
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BOGGART_BRUTE]),
+            P2.battlefield([GRIZZLY_BEARS, WATCHWOLF]),
+        ]);
+        let [brute] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BOGGART_BRUTE)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [wolf] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([brute]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority()])?;
+        let assignments = vec![actions::BlockAssignment {
+            blocker: bears.into(),
+            attacker: brute.into(),
+        }];
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotBlock {
+                assignments,
+                why: vec![actions::DeclarationWhy {
+                    creature: Some(bears.into()),
+                    why: rules::Why::Restriction(keywords::menace::BLOCKERS),
+                }],
+            }),
+            "menace: one creature cannot block"
+        );
+        assert!(!game.is_blocking(bears));
+
+        game.play([p2.declare_blockers([(bears, brute), (wolf, brute)])])?;
+        assert!(game.is_blocking(bears));
         assert!(game.is_blocking(wolf));
         Ok(())
     }

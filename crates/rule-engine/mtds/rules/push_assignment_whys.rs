@@ -45,7 +45,7 @@ pub fn push_assignment_whys(
             }
         }
         if let Some(rules::Legality::Illegal(reasons)) =
-            legality::DatalogLegality::legality_or_illegal(
+            legality::DatalogLegality::legality_or_illegal_with_proposal(
                 answers,
                 &events::DeclareBlocker {
                     blocker: assignment.blocker,
@@ -54,6 +54,7 @@ pub fn push_assignment_whys(
                 },
                 player,
                 failure,
+                assignments,
             )
         {
             for why in reasons {

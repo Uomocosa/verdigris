@@ -136,6 +136,13 @@ impl Condition {
     ) -> Result<Vec<Literal>, EngineError> {
     }
 
+    pub(crate) fn count_to_datalog(
+        &self,
+        scope: &mut Scope,
+        subject: Term,
+    ) -> Result<Vec<Literal>, EngineError> {
+    }
+
     pub(crate) fn supported(&self, scope: &mut Scope, subject: Term) -> Option<Vec<Literal>> {}
 
     /// Replace `THIS` (the ability's source) with the event's own role.

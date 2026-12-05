@@ -24,6 +24,13 @@ impl DatalogLegality {
     #[must_use]
     pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts {}
     #[must_use]
+    pub fn project_facts_with_blocking(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        assignments: &[actions::BlockAssignment],
+    ) -> Facts {
+    }
+    #[must_use]
     pub fn build_program<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
@@ -33,6 +40,13 @@ impl DatalogLegality {
         answers: &rules::Rules,
         event: &E,
         viewer: players::PlayerId,
+    ) -> Result<Option<rules::Legality>, legality::TranslationError> {
+    }
+    pub fn legality_with_proposal<E: vocabulary::logic::event::Event>(
+        answers: &rules::Rules,
+        event: &E,
+        viewer: players::PlayerId,
+        assignments: &[actions::BlockAssignment],
     ) -> Result<Option<rules::Legality>, legality::TranslationError> {
     }
     #[must_use]
@@ -64,6 +78,14 @@ impl DatalogLegality {
         event: &E,
         viewer: players::PlayerId,
         failure: &mut legality::LegalityFailure,
+    ) -> Option<rules::Legality> {
+    }
+    pub(crate) fn legality_or_illegal_with_proposal<E: vocabulary::logic::event::Event>(
+        answers: &rules::Rules,
+        event: &E,
+        viewer: players::PlayerId,
+        failure: &mut legality::LegalityFailure,
+        assignments: &[actions::BlockAssignment],
     ) -> Option<rules::Legality> {
     }
     #[must_use]
@@ -304,8 +326,16 @@ impl DatalogLegality {
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
+    pub(crate) fn legality_with_facts<E: vocabulary::logic::event::Event>(
+        answers: &rules::Rules,
+        event: &E,
+        viewer: players::PlayerId,
+        facts: &frogmyr::Facts,
+    ) -> Result<Option<rules::Legality>, legality::TranslationError> {
+    }
     pub(crate) fn count_holds(
         filter: &rules::Condition,
+        threshold: i32,
         card: &rules::ArgRef,
         holder: &rules::ArgRef,
         candidate: &frogmyr::Atom,

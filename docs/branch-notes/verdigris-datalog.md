@@ -1665,3 +1665,56 @@
 - `EffectPerformer::perform_continuous_effects` takes one more `amount` closure argument;
   `EffectPerformer::resolve_amount` is new. Rampage is the first keyword whose bonus is computed
   from a filter at resolution; other branches can reuse `Amount::Count` for counted effects.
+
+## 2026-12-05
+
+### Agreed with the user
+
+- Job 3 of `2026-12-05-next-keywords/PLAN.md`: menace (702.111b) as one keyword file plus the
+  blocker-count restriction shape. Decided design:
+  `THIS.cant_be(blocked()).unless(count(creature_blocking(THIS)).is(at_least(2))).per(BLOCKERS)`,
+  checked on the whole proposed block declaration (509.1b/c), not per blocker.
+- Forced adjustments: clippy `needless_pass_by_value` makes `unless` take `&Condition`;
+  clippy `too_many_lines` moves the `CountOf` Datalog arm into `Condition::count_to_datalog`;
+  VRDG003 rejects the CR example paragraphs inside the keyword doc comment, so only the numbered
+  rule texts are quoted (702.111a/c under `# Restates`, 509.1b/c under `# See also`).
+- Rules check from `docs/MagicCompRules-20250919.txt`: 702.111a/b/c (lines 4757-4761), 509.1a-c
+  (2330-2337, including the menace example), 509.1g/h, 509.3e, the glossary "Evasion Ability"
+  and "Menace" entries, 122.1b keyword counters and 701.60c suspected. No CR case was knowingly
+  omitted in the modelled scope.
+
+### Changed
+
+- `feat(vocabulary): menace 702.111` (this commit): keyword file
+  `crates/vocabulary/src/keywords/r702_111b_menace.rs`, `at_least(..)` comparison builder,
+  `CantRestriction::unless`, a real Boggart Brute fixture, `at_least(2)` Datalog translation in both
+  the vocabulary and rule-engine paths, and proposal-aware block legality
+  (`project_facts_with_blocking`, `legality_with_proposal`, `legality_or_illegal_with_proposal`,
+  `legality_with_facts`). Red-first: extended
+  `creatures_with_power_two_or_less_cannot_block_under_timid_field` with a Boggart Brute attacker;
+  RED = `NotPerformable` (2 runs), GREEN = single block rejected with `702.111b/blockers` and double
+  block accepted. Gates: `just fmt`, `just clippy`, `just lint`, `just test` (1602 passed).
+
+### Touched outside the home area
+
+- `crates/rule-engine/__rules__/r509_1a_declare_blockers.rs`: extended an existing MockGame test
+  only; no rule system changed.
+- `crates/rule-engine/src/keywords/mod.rs` and `crates/rule-engine/src/testing/mod.rs` (via
+  vocabulary card list): registration of the shared keyword/fixture, no behaviour change.
+- `crates/vocabulary/**` is shared: additive only (`at_least`, `unless`, `count_to_datalog`,
+  keyword, fixture); no existing API was removed.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). `crates/parser/**` needed no change;
+  `lele.toml`/`clippy.toml` untouched.
+
+### Heads-up for other branches
+
+- New shared vocabulary names: `card_text::at_least(i32)` (alias of `Comparison::OrMore`),
+  `CantRestriction::unless(&Condition)`, `menace()` and `menace::BLOCKERS`. `terms::Keyword::ALL`
+  gains menace.
+- `Condition::count(filter).is(at_least(n))` now translates to a frogmyr `Literal::Count` for
+  `n >= 2` (was unsupported); `n == 1` behaviour is unchanged.
+- `illegal_reasons::<DeclareBlocker>` no longer re-applies card-side `Restrict` changes in the
+  event pipeline; they are enforced on the whole declaration by `validate_blockers` with the
+  proposal. Base 509.1a restrictions still apply in both places.
+- Rule-engine legality gained new methods rather than signature changes: `legality`,
+  `project_facts`, `legality_or_illegal` keep their old signatures.

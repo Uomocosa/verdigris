@@ -17,10 +17,10 @@ pub use abilities::{
     when, whenever,
 };
 pub use conditions::{
-    a, active_player, always, an, attacked_by, cards_in_hand, cards_in_library, cast_by, count,
-    counters, damage, each, enchanted, exactly, forbid, greater_than, happened, has, has_keyword,
-    has_priority, in_zone, is, land_play_available, less_than, life, main_phase, never, points_to,
-    power, stack_empty, step_is, toughness,
+    a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
+    count, counters, damage, each, enchanted, exactly, forbid, greater_than, happened, has,
+    has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
+    never, points_to, power, stack_empty, step_is, toughness,
 };
 pub use effects::{
     additional_phase, become_color, begin_the_game_on_the_battlefield, counter, creates, destroy,
@@ -37,9 +37,9 @@ pub use filters::{
 pub use keywords::{
     afflict, annihilator, battle_cry, bushido, deathtouch, defender, double_strike, enchant,
     exalted, fear, first_strike, flash, flying, forestwalk, haste, hexproof, horsemanship,
-    indestructible, infect, intimidate, islandwalk, landwalk, lifelink, mountainwalk, persist,
-    plainswalk, prowess, rampage, reach, shadow, shroud, swampwalk, toxic, trample, undying,
-    vigilance, wither,
+    indestructible, infect, intimidate, islandwalk, landwalk, lifelink, menace, mountainwalk,
+    persist, plainswalk, prowess, rampage, reach, shadow, shroud, swampwalk, toxic, trample,
+    undying, vigilance, wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};

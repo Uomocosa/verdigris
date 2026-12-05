@@ -9,8 +9,8 @@ use crate::logic;
 pub use crate::keywords::{
     afflict, annihilator, battle_cry, bushido, deathtouch, defender, double_strike, enchant,
     exalted, fear, first_strike, flanking, flash, flying, haste, hexproof, horsemanship,
-    indestructible, infect, intimidate, landwalk, lifelink, persist, prowess, rampage, reach,
-    shadow, shroud, toxic, trample, undying, vigilance, wither,
+    indestructible, infect, intimidate, landwalk, lifelink, menace, persist, prowess, rampage,
+    reach, shadow, shroud, toxic, trample, undying, vigilance, wither,
 };
 
 #[must_use]

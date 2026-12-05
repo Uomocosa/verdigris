@@ -86,6 +86,11 @@ pub const fn exactly(threshold: i32) -> logic::Comparison {
 }
 
 #[must_use]
+pub const fn at_least(threshold: i32) -> logic::Comparison {
+    logic::Comparison::OrMore(threshold)
+}
+
+#[must_use]
 pub const fn greater_than(threshold: i32) -> logic::Comparison {
     logic::Comparison::GreaterThan(threshold)
 }
