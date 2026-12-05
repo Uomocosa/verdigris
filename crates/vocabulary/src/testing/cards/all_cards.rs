@@ -43,6 +43,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::LIGHTNING_BOLT,
     testing::LLANOWAR_ELVES,
     testing::MIND_ROT,
+    testing::MINISTRANT_OF_OBLIGATION,
     testing::MOGG_FLUNKIES,
     testing::MOUNTAIN,
     testing::MTENDA_HERDER,

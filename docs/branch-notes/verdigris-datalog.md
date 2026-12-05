@@ -2218,3 +2218,22 @@
 ### Heads-up for other branches
 
 - New keyword `poisonous(n)` and `VIRULENT_SLIVER` fixture are available. Trigger uses `THIS.provided(DEALS_COMBAT_DAMAGE & player().of(recipient()))` and effect `|dealt| (n * POISON).on(dealt.recipient())` (TriggerArg recipient).
+
+## 2026-12-05 (afterlife)
+
+### Agreed with the user
+
+- Implemented afterlife N (CR 702.135) as a dies-trigger keyword that creates N 1/1 white and black Spirit creature tokens with flying.
+- Test card: Ministrant of Obligation ({2}{W}, Human Cleric 2/1, Afterlife 2), Oracle-verified on Scryfall.
+
+### Changed
+
+- `feat(vocabulary): afterlife 702.135`: added `afterlife(n)` keyword (`r702_135a_afterlife.rs`), keyword-owned Spirit token definition reused by testing fixture, added `SPIRIT_TOKEN` + `MINISTRANT_OF_OBLIGATION` fixtures (vocabulary + rule-engine), registered exports, and added MockGame dies-trigger test in `r603_6c_r700_4_leaves_the_battlefield.rs`.
+
+### Touched outside the home area
+
+- None (vocabulary + rule-engine + branch note/report).
+
+### Heads-up for other branches
+
+- New keyword `afterlife(n)` and `SPIRIT_TOKEN` / `MINISTRANT_OF_OBLIGATION` fixtures are available. Spirit token color is modeled via `cost![W,B]` (existing token color convention).
