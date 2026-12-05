@@ -37,6 +37,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::ModifyPowerToughness::register(app);
     events::GainKeyword::register(app);
     events::BecomeColor::register(app);
+    events::BecomeDesignation::register(app);
     events::SetLifeTotal::register(app);
     events::RemoveCounters::register(app);
     events::Mill::register(app);

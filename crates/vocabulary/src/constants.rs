@@ -57,6 +57,22 @@ pub const PLUS_ONE_PLUS_ONE: terms::CounterId = terms::CounterId("122.1a/plus-on
 pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus-one-minus-one");
 pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
 
+/// 702.112b
+///
+/// Renowned is a designation that has no rules meaning other than to act as a marker that
+/// the renown ability and other spells and abilities can identify. Only permanents can be or become
+/// renowned. Once a permanent becomes renowned, it stays renowned until it leaves the battlefield.
+/// Renowned is neither an ability nor part of the permanent’s copiable values.
+pub const RENOWNED: terms::Designation = terms::Designation("702.112/renowned");
+
+/// 701.37b
+///
+/// Monstrous is a designation that has no rules meaning other than to act as a marker that
+/// the monstrosity action and other spells and abilities can identify. Only permanents can be or
+/// become monstrous. Once a permanent becomes monstrous, it stays monstrous until it leaves the
+/// battlefield. Monstrous is neither an ability nor part of the permanent’s copiable values.
+pub const MONSTROUS: terms::Designation = terms::Designation("701.37/monstrous");
+
 pub const RESOLUTION_CAUSE: terms::EventId = terms::EventId("608.2/resolve");
 
 pub const ARTIFACT: terms::CardType = terms::CardType::Artifact;

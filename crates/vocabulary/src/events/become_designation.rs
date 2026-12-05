@@ -1,0 +1,25 @@
+use bevy::prelude::Entity;
+use verdigris_event_derive::EventArgs;
+
+use crate::logic::event::Event;
+use crate::terms;
+
+/// 702.112b
+///
+/// Renowned is a designation that has no rules meaning other than to act as a marker that
+/// the renown ability and other spells and abilities can identify. Only permanents can be or become
+/// renowned. Once a permanent becomes renowned, it stays renowned until it leaves the battlefield.
+/// Renowned is neither an ability nor part of the permanent’s copiable values.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
+pub struct BecomeDesignation {
+    #[arg]
+    pub permanent: Entity,
+    pub designation: terms::Designation,
+    #[arg]
+    pub cause: terms::EventId,
+}
+
+impl Event for BecomeDesignation {
+    const ID: terms::EventId = terms::EventId("702.112b/become-designation");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PERMANENT);
+}

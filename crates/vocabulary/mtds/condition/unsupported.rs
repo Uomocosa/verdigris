@@ -8,6 +8,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
     match condition {
         logic::Condition::PointsTo(_, _) => error("Condition::PointsTo"),
         logic::Condition::Is(_) => error("Condition::Is"),
+        logic::Condition::HasDesignation(_) => error("Condition::HasDesignation"),
         logic::Condition::Spell => error("Condition::Spell"),
         logic::Condition::ControlledBy(_) => error("Condition::ControlledBy"),
         logic::Condition::OwnedBy(_) => error("Condition::OwnedBy"),

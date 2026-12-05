@@ -9,8 +9,8 @@ pub use crate::events::*;
 pub use crate::logic;
 pub use crate::logic::{
     Ability, ArgValue, BlockedBy, Blocking, CardDefinition, Comparison, ComponentRef, Condition,
-    Cost, Counters, Damage, Dealt, Definition, DefinitionRef, Each, Effect, EffectiveColors,
-    EntityComponent, Event, EventArgs, EventPattern, EventRule, Filter, Forbidden,
+    Cost, Counters, Damage, Dealt, Definition, DefinitionRef, Designations, Each, Effect,
+    EffectiveColors, EntityComponent, Event, EventArgs, EventPattern, EventRule, Filter, Forbidden,
     ForbiddenEventRule, Gets, HookEvent, Hooked, Keyword, KeywordParams, KeywordRuleChange,
     LandType, LandsPlayedThisTurn, Limit, ManaType, Phase, Players, RestrictionId, Step,
     TokenDefinition, TurnOrder, TypeLine, ValueRule, Would, You,
@@ -23,9 +23,9 @@ pub use crate::terms::{
     BlocksPerCreature, CardId, CardName, CardType, Change, Characteristic, CharacteristicOf,
     ChoiceId, Color, Continuous, Controller, Count, CounterAmount, CounterId, Creature,
     CurrentMarkers, CurrentMarkersItem, DealtByDeathtouch, DefendingPlayer, DefinitionId,
-    DrawsPerTurn, Duration, EffectKind, EffectivePT, EnchantFilter, Enchanting, EventId,
-    GameIsADraw, HadFirstStrikeAsDamageBegan, Happened, If, InCombat, InZone, KeywordId, LandPlays,
-    Layered, LeftTheGame, LeftZone, Legality, Life, Lost, LostOrGameIsADraw, ManaSymbol,
+    Designation, DrawsPerTurn, Duration, EffectKind, EffectivePT, EnchantFilter, Enchanting,
+    EventId, GameIsADraw, HadFirstStrikeAsDamageBegan, Happened, If, InCombat, InZone, KeywordId,
+    LandPlays, Layered, LeftTheGame, LeftZone, Legality, Life, Lost, LostOrGameIsADraw, ManaSymbol,
     MaximumHandSize, Modification, OnBattlefield, OwnedZoneName, Owner, PermanentActivation,
     Player, PlayerId, PlayerQuantity, PlayerQuantityOf, PowerToughness, ReplacedAttempt,
     Replacement, ReplacementInstance, Restriction, ResultId, RuleChange, RuleId, Statement,

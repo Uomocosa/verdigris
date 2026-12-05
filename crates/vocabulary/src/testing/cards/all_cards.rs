@@ -69,6 +69,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::SPORE_CRAWLER,
     testing::THOUGHT_REFLECTION,
     testing::TIME_WARP,
+    testing::TOPAN_FREEBLADE,
     testing::TOME_SCOUR,
     testing::TRAGIC_SLIP,
     testing::TUNDRA,

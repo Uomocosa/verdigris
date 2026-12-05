@@ -1918,3 +1918,54 @@
 - The 2026-12-04 "untested CR case" note is now resolved; no follow-up needed.
 
 
+
+## 2026-12-05
+
+### Agreed with the user
+
+- Job 5a: renown per 702.112a-c (`docs/MagicCompRules-20250919.txt:4763-4769`), with `renowned`
+  as a designation (702.112b) rather than a keyword/characteristic. Monstrous is deliberately
+  left to the next job; its constant is declared but has no effect yet.
+- The agreed DSL is `whenever(THIS.provided(DEALS_COMBAT_DAMAGE & player().of(recipient())).if_(!THIS.is(RENOWNED)), ..)`;
+  `.then(..)` was replaced with the existing effect chain `&` (`logic::Effect::follow_ups`), which
+  keeps the first effect's `object` for its follow-up. Compiler/clippy forced two spelling changes:
+  `card_text::becomes` is `const fn` (clippy::missing_const_for_fn), and the condition evaluator
+  moved the designation check into `Rules::eval_has_designation` (clippy::too_many_lines).
+
+### Changed
+
+- `feat(vocabulary): renown 702.112 + designations` (this commit): one keyword file
+  `crates/vocabulary/src/keywords/r702_112a_renown.rs` (`pub fn renown(i32)`, ID private), a new
+  `terms::Designation` value with `RENOWNED`/`MONSTROUS` constants, a `logic::Designations`
+  component on the permanent, a `BecomeDesignation` event, `card_text::becomes(designation)` effect
+  and `THIS.is(designation)` condition, and the performer rule
+  `__rules__/r702_112b_becomes_designation.rs` registered in the resolution pipeline.
+- RED: extended `an_unblocked_thief_draws_a_card_once_its_trigger_resolves`
+  (`__rules__/r510_3a_combat_damage_triggers.rs`) with a Topan Freeblade scenario; with the keyword
+  stubbed to no abilities it failed at `assert!(game.trigger_sources().contains(&freeblade.into()))`.
+  The scenario was then split into its own behaviour-named test
+  `renown_puts_one_counter_on_a_creature_dealing_combat_damage_to_a_player_once`, which now asserts
+  one +1/+1 counter and the renowned designation after the first combat, and no second counter on
+  the next combat (life 15 confirms both damage events).
+- Gates: `just fmt`, `just clippy`, `just lint`, `just test` all green (1614 passed, 24 skipped).
+
+### Touched outside the home area
+
+- Almost all edits are outside the datalog home area, per the job leash: `crates/vocabulary/**`
+  (shared, additive), `crates/rule-engine/**` including `src/testing/**` fixtures for
+  Topan Freeblade, and `docs/branch-notes/verdigris-datalog.md`. No `crates/parser/**` change was
+  needed: the parser has no exhaustive match on the new condition/effect/event kinds.
+- New types other crates read: `vocabulary::terms::Designation`, `vocabulary::logic::Designations`,
+  `vocabulary::events::BecomeDesignation`, `vocabulary::Condition::HasDesignation`,
+  `vocabulary::terms::EffectKind::BecomeDesignation`, constants `RENOWNED` and `MONSTROUS`, and
+  the `renown(i32)` keyword. No `lele.toml` or `clippy.toml` change; no new lint relaxations.
+
+### Heads-up for other branches
+
+- The designation is not removed when its permanent leaves the battlefield; 702.112b is quoted
+  under `# Notes` in the keyword file as a recorded CR gap. An attempted `Did<LeaveTheBattlefield>`
+  cleanup did not take effect within the test's ticks and was removed rather than guessed at.
+- `r702_112b_becomes_designation` writes `Did<BecomeDesignation>` and adds two systems to the
+  resolution schedule; the system-count characterization test is now 60 (was 58).
+- Next job (monstrous): add `monstrosity(N)` as a keyword action using the same
+  `becomes(MONSTROUS)` effect; `MONSTROUS` is already declared.

@@ -16,6 +16,9 @@ pub use add_turn::AddTurn;
 mod become_color;
 pub use become_color::BecomeColor;
 
+mod become_designation;
+pub use become_designation::BecomeDesignation;
+
 mod become_target;
 pub use become_target::BecomeTarget;
 

@@ -117,6 +117,11 @@ pub fn discard(count: impl Into<terms::Amount>) -> logic::Effect {
     }
 }
 
+#[must_use]
+pub const fn becomes(designation: terms::Designation) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::BecomeDesignation(designation))
+}
+
 pub fn gain(keyword: logic::Keyword) -> logic::Lasting {
     logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::GainKeyword(
         keyword,

@@ -18,6 +18,8 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         Some(_) | None => None,
     };
     let state = answers.state.single().ok();
+    let eval =
+        |inner: &rules::Condition| answers.eval_with_proposal(inner, event, viewpoint, proposal);
     let amount = |id: &rules::ArgId| match event.arg(*id) {
         Some(rules::ArgValue::Amount(found)) => Some(found),
         Some(rules::ArgValue::Entities(found)) => found.len().try_into().ok(),
@@ -26,6 +28,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
     match condition {
         rules::Condition::Has(component) => answers.eval_has(component, viewpoint),
         rules::Condition::HasKeyword(id) => answers.eval_has_keyword(*id, viewpoint),
+        rules::Condition::HasDesignation(d) => answers.eval_has_designation(*d, viewpoint),
         rules::Condition::PointsTo(component, reference) => {
             answers.eval_points_to(component, *reference, event, viewpoint)
         }
@@ -59,15 +62,9 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         },
         rules::Condition::Each(set, inner) => answers.eval_each(*set, inner, event),
         rules::Condition::AnyPlayer(set, inner) => answers.eval_any_player(*set, inner, event),
-        rules::Condition::All(conditions) => conditions
-            .iter()
-            .all(|inner| answers.eval_with_proposal(inner, event, viewpoint, proposal)),
-        rules::Condition::Any(conditions) => conditions
-            .iter()
-            .any(|inner| answers.eval_with_proposal(inner, event, viewpoint, proposal)),
-        rules::Condition::Not(inner) => {
-            !answers.eval_with_proposal(inner, event, viewpoint, proposal)
-        }
+        rules::Condition::All(conditions) => conditions.iter().all(&eval),
+        rules::Condition::Any(conditions) => conditions.iter().any(&eval),
+        rules::Condition::Not(inner) => !eval(inner),
         rules::Condition::True => true,
         rules::Condition::InZone(zone, reference) => {
             answers.eval_in_zone(*zone, *reference, event, viewpoint)

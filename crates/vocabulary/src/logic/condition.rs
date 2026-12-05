@@ -15,6 +15,13 @@ use frogmyr::traits::to_datalog::ToDatalog;
 pub enum Condition {
     Has(logic::ComponentRef),
     HasKeyword(terms::KeywordId),
+    /// 702.112b
+    ///
+    /// Renowned is a designation that has no rules meaning other than to act as a marker that the
+    /// renown ability and other spells and abilities can identify. Only permanents can be or become
+    /// renowned. Once a permanent becomes renowned, it stays renowned until it leaves the
+    /// battlefield. Renowned is neither an ability nor part of the permanent’s copiable values.
+    HasDesignation(terms::Designation),
     PointsTo(logic::ComponentRef, terms::ArgRef),
     Is(terms::ArgRef),
     CardType(terms::CardType),

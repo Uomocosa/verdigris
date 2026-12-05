@@ -41,6 +41,17 @@ pub fn perform_card_effects<E: Event>(
                 )));
             }
         }
+        terms::EffectKind::BecomeDesignation(designation) => {
+            if let Some(permanent) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(
+                    rules::AnyEvent::BecomeDesignation(events::BecomeDesignation {
+                        permanent,
+                        designation: *designation,
+                        cause,
+                    }),
+                ));
+            }
+        }
         terms::EffectKind::Discard(count) => {
             for player in affected {
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::RequestDiscard(

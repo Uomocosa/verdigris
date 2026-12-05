@@ -6,6 +6,7 @@ pub mod traits;
 
 pub use vocabulary::card_text::cards::{artifact_creature, creature, instant, land, sorcery};
 pub use vocabulary::logic::Blocking;
+pub use vocabulary::logic::Designations;
 pub use vocabulary::logic::EffectiveColors;
 pub use vocabulary::terms::SubtypeId;
 pub use vocabulary::terms::{

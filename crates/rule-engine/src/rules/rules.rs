@@ -206,6 +206,13 @@ impl Rules<'_, '_> {
     pub(crate) fn eval_has_keyword(&self, id: terms::KeywordId, viewpoint: Option<Entity>) -> bool {
     }
 
+    pub(crate) fn eval_has_designation(
+        &self,
+        designation: terms::Designation,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
     pub(crate) fn eval_points_to<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         component: &rules::ComponentRef,

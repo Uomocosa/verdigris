@@ -99,6 +99,7 @@ pub mod r701_7a_create_tokens;
 pub mod r701_8a_destroy;
 pub mod r701_9a_discard;
 pub mod r701_9b_choose_discards;
+pub mod r702_112b_becomes_designation;
 pub mod r704_5a_zero_life;
 pub mod r704_5b_empty_library;
 pub mod r704_5c_poison;
