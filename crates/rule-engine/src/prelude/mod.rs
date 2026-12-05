@@ -17,17 +17,17 @@ pub use crate::events::{
     OpeningHandAction, PutIntoGraveyard, Untap, attack, declare_blocker,
 };
 pub use crate::keywords::{
-    deathtouch, defender, double_strike, enchant, first_strike, flash, flying, haste, hexproof,
-    indestructible, infect, lifelink, persist, reach, shadow, shroud, trample, undying, vigilance,
-    wither,
+    deathtouch, defender, double_strike, enchant, equip, first_strike, flash, flying, haste,
+    hexproof, indestructible, infect, lifelink, persist, reach, shadow, shroud, trample, undying,
+    vigilance, wither,
 };
 pub use crate::rules::{
     Amount, Change, Condition, Hooked, RestrictionId, RuleChange, Target, Then, Value, a,
     active_player, always, an, count, damage, each, has_keyword, life, may, never, power, step_is,
 };
 pub use crate::statics::{
-    all, each_opponent, enchanted, enters_with, if_a, if_a_player, if_an_opponent, if_you, this,
-    you,
+    all, each_opponent, enchanted, enters_with, equipped, if_a, if_a_player, if_an_opponent,
+    if_you, this, you,
 };
 pub use crate::turns::{Phase, at_end_of_combat, beginning_of};
 pub use crate::{

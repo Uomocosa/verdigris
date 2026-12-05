@@ -7,6 +7,9 @@ pub use cast::Cast;
 mod ability_context;
 pub use ability_context::AbilityContext;
 
+mod attach;
+pub use attach::Attach;
+
 mod add_phase;
 pub use add_phase::AddPhase;
 

@@ -18,15 +18,15 @@ pub use abilities::{
 };
 pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
-    count, counters, damage, each, enchanted, exactly, forbid, greater_than, happened, has,
-    has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
+    count, counters, damage, each, enchanted, equipped, exactly, forbid, greater_than, happened,
+    has, has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
     never, points_to, power, stack_empty, step_is, toughness,
 };
 pub use effects::{
-    additional_phase, become_color, becomes, begin_the_game_on_the_battlefield, counter, creates,
-    destroy, destroy_all, discard, double_power, draw, exile, gain, gain_life, get, lose_life,
-    lose_the_game, mill, monstrosity, put, put_counters, regenerate, regeneration_applied,
-    sacrifice, set_life_total, take_an_extra_turn, target, win_the_game,
+    additional_phase, attach, become_color, becomes, begin_the_game_on_the_battlefield, counter,
+    creates, destroy, destroy_all, discard, double_power, draw, exile, gain, gain_life, get,
+    lose_life, lose_the_game, mill, monstrosity, put, put_counters, regenerate,
+    regeneration_applied, sacrifice, set_life_total, take_an_extra_turn, target, win_the_game,
 };
 pub use filters::{
     another_creature, any_target, artifact, attacking, black, blocking_or_blocked_by, blue, card,
@@ -36,10 +36,10 @@ pub use filters::{
 };
 pub use keywords::{
     afflict, annihilator, battle_cry, bushido, cycling, deathtouch, defender, double_strike,
-    enchant, evolve, exalted, fear, first_strike, flash, flying, forestwalk, haste, hexproof,
-    horsemanship, indestructible, infect, intimidate, islandwalk, landwalk, lifelink, menace,
-    mountainwalk, persist, plainswalk, prowess, rampage, reach, renown, shadow, shroud, skulk,
-    swampwalk, toxic, training, trample, undying, vigilance, wither,
+    enchant, equip, evolve, exalted, fear, first_strike, flash, flying, forestwalk, haste,
+    hexproof, horsemanship, indestructible, infect, intimidate, islandwalk, landwalk, lifelink,
+    menace, mountainwalk, persist, plainswalk, prowess, rampage, reach, renown, shadow, shroud,
+    skulk, swampwalk, toxic, training, trample, undying, vigilance, wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};

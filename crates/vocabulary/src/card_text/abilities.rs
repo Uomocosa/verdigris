@@ -63,6 +63,7 @@ pub fn activated(
         cost: cost.into(),
         effect: Box::new(effect),
         zone: terms::ZoneName::Battlefield,
+        timing: terms::Timing::Instant,
     }
 }
 
@@ -76,6 +77,7 @@ pub fn tap_add(produces: logic::ManaType) -> terms::ActivatedAbility {
         },
         produces,
         zone: terms::ZoneName::Battlefield,
+        timing: terms::Timing::Instant,
     }
 }
 

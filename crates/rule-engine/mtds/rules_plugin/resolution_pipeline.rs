@@ -27,7 +27,7 @@ mod tests {
         resolution_pipeline(&mut app);
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(60)
+            Some(62)
         );
     }
 }

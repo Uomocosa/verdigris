@@ -2126,3 +2126,35 @@
 - After a zone move, look cards up again or use `game.moved(..)`; an `Entity` from before the move
   is stale. `AbilityOnStack.source` also keeps the pre-move entity; effects reading source
   characteristics after cycling need LKI (CR 113.7a) in a later job.
+
+## 2026-12-05 (equip 702.6)
+
+### Agreed with the user
+
+- Orchestrator approved the handback's H1 (the attach test asserted before priority passed) and
+  granted two further runs of that test. Plain `activated(cost, attach(THIS).to(target(..)))`
+  was used instead of the closure form: `activated` takes a finished effect, so the closure needs a
+  new overload; the plain form reads like the printed Oracle text.
+
+### Changed
+
+- `feat(vocabulary): equip 702.6 + sorcery-speed activation and attach` (this commit): keyword
+  `equip`, `terms::Timing` + `.only_as_a_sorcery()`, `attach(THIS).to(..)` via a new `Attach` event
+  and `r701_3_attach` reusing `cards::Enchanting`, `equipped()` reusing the same attachment,
+  sorcery-timing legality in `r602_2`, Bonesplitter fixture and four MockGame tests. Updated the
+  resolution-pipeline system-count characterization from 60 to 62.
+- Gates all green: `just fmt`, `just clippy`, `just lint`, `just test` (1625 passed, 24 skipped).
+  Full detail in `.local-run/orchestrator/2026-12-05-next-keywords/report-4b-equip.md`.
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared and was changed additively: new `Timing`, `EffectKind::Attach`,
+  `events::Attach`, `card_text::effects::attach`, `equipped()` condition/filter/static, `EQUIPMENT`
+  subtype, keyword `r702_6a_equip`, and a `timing` field on both `ActivatedAbility` variants
+  (default `Instant`). No `lele.toml` or `clippy.toml` change.
+
+### Heads-up for other branches
+
+- The new `timing` field breaks exhaustive `ActivatedAbility` literals; use `..` or set it.
+  `equipped()` and `enchanted()` share the `Enchanting` component — do not add a second one.
+  301.5c unattach SBA, 701.3c timestamps and 702.6c/d/e remain unimplemented (noted in files).

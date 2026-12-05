@@ -31,6 +31,11 @@ pub fn enchanted() -> terms::All {
 }
 
 #[must_use]
+pub fn equipped() -> terms::All {
+    card_text::all(creature() & logic::Filter::equipped())
+}
+
+#[must_use]
 pub const fn enter_tapped() -> terms::Replacement {
     terms::Replacement::EntersTapped
 }

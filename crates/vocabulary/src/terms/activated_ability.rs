@@ -27,12 +27,14 @@ pub enum ActivatedAbility {
         cost: terms::ActivationCost,
         produces: logic::ManaType,
         zone: terms::ZoneName,
+        timing: terms::Timing,
     },
     /// An ability with an effect that uses the stack.
     Effect {
         cost: terms::ActivationCost,
         effect: Box<logic::Effect>,
         zone: terms::ZoneName,
+        timing: terms::Timing,
     },
 }
 
@@ -40,4 +42,7 @@ pub enum ActivatedAbility {
 impl ActivatedAbility {
     #[must_use]
     pub fn from(self, zone: impl Into<terms::ZoneName>) -> Self {}
+
+    #[must_use]
+    pub const fn only_as_a_sorcery(self) -> Self {}
 }

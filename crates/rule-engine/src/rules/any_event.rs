@@ -10,6 +10,7 @@ use vocabulary::logic::event::Event;
 pub enum AnyEvent {
     WinGame(events::WinGame),
     LoseGame(events::LoseGame),
+    Attach(events::Attach),
     AddPhase(events::AddPhase),
     AddTurn(events::AddTurn),
     DrawFromEmptyLibrary(events::DrawFromEmptyLibrary),
@@ -55,6 +56,9 @@ impl AnyEvent {
                 commands.write_message(Attempt(happened));
             }
             Self::LoseGame(happened) => {
+                commands.write_message(Attempt(happened));
+            }
+            Self::Attach(happened) => {
                 commands.write_message(Attempt(happened));
             }
             Self::AddPhase(happened) => {

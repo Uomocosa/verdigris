@@ -309,6 +309,19 @@ pub fn target(count: u32, filter: impl Into<logic::Filter>) -> logic::Target {
 }
 
 #[must_use]
+pub fn attach(object: impl Into<terms::ArgRef>) -> logic::Effect {
+    logic::Effect {
+        kind: terms::EffectKind::Attach,
+        follow_ups: [None, None, None, None],
+        duration: terms::Duration::Instant,
+        target: None,
+        affected: None,
+        may: None,
+        object: Some(object.into()),
+    }
+}
+
+#[must_use]
 pub const fn creates(count: u32, definition: logic::TokenDefinition) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::CreateTokens { count, definition },

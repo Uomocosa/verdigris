@@ -10,7 +10,8 @@ pub fn engine_ids_and_lists() -> (Vec<rules::EventId>, Vec<Vec<rules::Restrictio
     #[rustfmt::skip]
     let ids = vec![
         events::AddPhase::ID, events::AddTurn::ID, events::AssignCombatDamage::ID, events::Attack::ID,
-        events::BecomeColor::ID, events::BecomeTarget::ID, events::Cast::ID, events::Counter::ID,
+        events::Attach::ID, events::BecomeColor::ID, events::BecomeTarget::ID, events::Cast::ID,
+        events::Counter::ID,
         events::Create::ID, events::DealDamage::ID, events::DeclareAttackers::ID,
         events::DeclareBlocker::ID, events::DeclareBlockers::ID, events::Destroy::ID,
         events::Discard::ID,
@@ -29,6 +30,7 @@ pub fn engine_ids_and_lists() -> (Vec<rules::EventId>, Vec<Vec<rules::Restrictio
         legality::DatalogLegality::restrictions_for::<events::AddTurn>(),
         legality::DatalogLegality::restrictions_for::<events::AssignCombatDamage>(),
         legality::DatalogLegality::restrictions_for::<events::Attack>(),
+        legality::DatalogLegality::restrictions_for::<events::Attach>(),
         legality::DatalogLegality::restrictions_for::<events::BecomeColor>(),
         legality::DatalogLegality::restrictions_for::<events::BecomeTarget>(),
         legality::DatalogLegality::restrictions_for::<events::Cast>(),

@@ -46,6 +46,17 @@ type ActivatedSource<'w, 's> = Query<
 /// they apply to casting a spell. An activated ability’s analog to a spell’s mana cost (as
 /// referenced in rule 601.2f) is its activation cost.
 ///
+/// 602.5d Activated abilities that read “Activate only as a sorcery” mean the player must follow
+/// the timing rules for casting a sorcery spell, though the ability isn’t actually a sorcery. The
+/// player doesn’t actually need to have a sorcery card that they could cast.
+///
+/// 307.5. If a spell, ability, or effect states that a player can do something only “any time they
+/// could cast a sorcery” or “only as a sorcery,” it means only that the player must have priority,
+/// it must be during the main phase of their turn, and the stack must be empty. The player doesn’t
+/// need to have a sorcery card they could cast. Effects that would preclude that player from
+/// casting a sorcery spell don’t affect the player’s capability to perform that action (unless the
+/// action is actually casting a sorcery spell).
+///
 /// 602.5a A creature’s activated ability with the tap symbol ({T}) or the untap symbol ({Q}) in its
 /// activation cost can’t be activated unless the creature has been under its controller’s control
 /// since the start of their most recent turn. Ignore this rule for creatures with haste (see rule
@@ -83,6 +94,7 @@ pub fn r602_2_activate_ability(
     mut commands: Commands,
     state: Res<turns::TurnState>,
     sources: ActivatedSource<'_, '_>,
+    stack_contents: Query<&zones::ZoneContents>,
     zones: zones::ZoneLookup,
 ) {
     let Some(stack) = zones.find(zones::ZoneName::Stack, None) else {
@@ -113,10 +125,14 @@ pub fn r602_2_activate_ability(
                 },
             ),
         );
-        let Some((cost, effect)) = printed.iter().find_map(|ability| match ability {
+        let Some((cost, effect, timing)) = printed.iter().find_map(|ability| match ability {
             abilities::ActivatedAbility::Effect {
-                cost, effect, zone, ..
-            } if zones.contains(*zone, **in_zone) => Some((cost, effect)),
+                cost,
+                effect,
+                zone,
+                timing,
+                ..
+            } if zones.contains(*zone, **in_zone) => Some((cost, effect, *timing)),
             _ => None,
         }) else {
             rejected.write(reject());
@@ -130,8 +146,15 @@ pub fn r602_2_activate_ability(
             false
         };
         let uses_tap_symbol = cost.permanent.is_some();
+        let is_sorcery_timing = state.turn.active == action.player
+            && matches!(
+                state.turn.step.phase(),
+                turns::Phase::PrecombatMain | turns::Phase::PostcombatMain
+            )
+            && stack_contents.get(stack).ok().is_none_or(|contents| contents.is_empty());
         if state.priority.holder != Some(action.player)
             || !may_activate
+            || (timing == abilities::Timing::Sorcery && !is_sorcery_timing)
             || (uses_tap_symbol && !on_battlefield)
             || (cost.permanent == Some(abilities::PermanentActivation::Untap) && tapped.is_none())
             || (cost.permanent == Some(abilities::PermanentActivation::Tap) && tapped.is_some())
@@ -177,6 +200,7 @@ mod tests {
     use crate::mana;
     use crate::stack;
     use crate::testing::*;
+    use crate::turns;
 
     #[test]
     fn an_untapped_permanent_cannot_activate_an_untap_cost_ability() -> TestResult {
@@ -437,6 +461,83 @@ mod tests {
             })
         );
         assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn equip_cannot_be_activated_during_combat() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::builder().turn(1, turns::Step::DeclareAttackers).players([
+                P1.battlefield([BONESPLITTER, GRIZZLY_BEARS]).mana_pool(mana![1]),
+                P2,
+            ]);
+        let [bonesplitter] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BONESPLITTER)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: bonesplitter.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: bonesplitter.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn equip_cannot_be_activated_while_the_stack_is_not_empty() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BONESPLITTER, GRIZZLY_BEARS])
+                .hand([LIGHTNING_BOLT])
+                .mana_pool(mana![1, R]),
+            P2,
+        ]);
+        let [bonesplitter] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BONESPLITTER)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+
+        game.play([p1.cast(bolt).targeting(p2)])?;
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: bonesplitter.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: bonesplitter.into()
+            })
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn equip_cannot_target_an_opponents_creature() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BONESPLITTER, GRIZZLY_BEARS]).mana_pool(mana![1]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [bonesplitter] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BONESPLITTER)?;
+        let [opponent_bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        let err = game
+            .play([p1.activate_ability(bonesplitter.activated_ability()).targeting(opponent_bears)])
+            .unwrap_err();
+
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::InvalidChoice {
+                player: p1.id,
+                why: actions::ChoiceWhy::NotAllowed(opponent_bears.into())
+            })
+        );
         Ok(())
     }
 }

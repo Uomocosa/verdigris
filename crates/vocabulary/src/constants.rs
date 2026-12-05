@@ -89,6 +89,7 @@ pub const BIRD: terms::SubtypeId = terms::SubtypeId("205.3m/bird");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
 pub const ELDRAZI: terms::SubtypeId = terms::SubtypeId("205.3m/eldrazi");
 pub const ELEMENTAL: terms::SubtypeId = terms::SubtypeId("205.3m/elemental");
+pub const EQUIPMENT: terms::SubtypeId = terms::SubtypeId("205.3g/equipment");
 pub const ELF: terms::SubtypeId = terms::SubtypeId("205.3m/elf");
 pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
 pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");

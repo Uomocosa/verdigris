@@ -94,6 +94,7 @@ pub mod r701_19a_regenerate;
 pub mod r701_21a_sacrifice;
 pub mod r701_26a_tap;
 pub mod r701_26b_untap;
+pub mod r701_3_attach;
 pub mod r701_6a_counter;
 pub mod r701_7a_create_tokens;
 pub mod r701_8a_destroy;

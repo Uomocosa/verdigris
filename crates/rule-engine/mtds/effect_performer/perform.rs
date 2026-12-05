@@ -53,6 +53,7 @@ pub fn perform<E: Event>(
         let cause = context.cause;
         for target in targets {
             let object = target.or(context.chosen_target);
+            outputs.extend(performer.perform_attach_effect(&kind, context, object, cause));
             outputs
                 .extend(performer.perform_life_effects(&kind, context, &affected, cause, amount));
             outputs.extend(

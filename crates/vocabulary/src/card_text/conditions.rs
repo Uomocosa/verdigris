@@ -64,6 +64,11 @@ pub const fn enchanted() -> logic::Condition {
 }
 
 #[must_use]
+pub const fn equipped() -> logic::Condition {
+    logic::Condition::Enchanted
+}
+
+#[must_use]
 pub const fn attacked_by(_: terms::This) -> logic::Condition {
     logic::Condition::Is(terms::ArgRef::DefendingPlayerOf(
         events::AssignCombatDamage::SOURCE,

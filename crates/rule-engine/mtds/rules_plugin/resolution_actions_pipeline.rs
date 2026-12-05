@@ -7,15 +7,21 @@ use crate::events;
 
 pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
     (
-        Attempt::<events::AddPhase>::resolved_by(
-            comprehensive_rules::r500_8_add_phases::r500_8_add_phases,
-        ),
-        Attempt::<events::AddTurn>::resolved_by(
-            comprehensive_rules::r500_7_extra_turns::r500_7_extra_turns,
-        ),
-        comprehensive_rules::r121_1_r121_2_draw::r121_1_r121_2_draw,
-        comprehensive_rules::r701_17a_mill::r701_17a_mill,
-        comprehensive_rules::r119_3_life_loss::r119_3_life_loss,
+        (
+            Attempt::<events::AddPhase>::resolved_by(
+                comprehensive_rules::r500_8_add_phases::r500_8_add_phases,
+            ),
+            Attempt::<events::AddTurn>::resolved_by(
+                comprehensive_rules::r500_7_extra_turns::r500_7_extra_turns,
+            ),
+            Attempt::<events::Attach>::resolved_by(
+                comprehensive_rules::r701_3_attach::r701_3_attach,
+            ),
+            comprehensive_rules::r121_1_r121_2_draw::r121_1_r121_2_draw,
+            comprehensive_rules::r701_17a_mill::r701_17a_mill,
+            comprehensive_rules::r119_3_life_loss::r119_3_life_loss,
+        )
+            .chain(),
         (
             comprehensive_rules::r701_9b_choose_discards::r701_9b_choose_discards(),
             Attempt::<events::Discard>::resolved_by(

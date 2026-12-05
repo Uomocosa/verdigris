@@ -85,6 +85,11 @@ impl Filter {
     }
 
     #[must_use]
+    pub const fn equipped() -> Self {
+        Self(card_text::conditions::equipped())
+    }
+
+    #[must_use]
     pub fn controlled_by(players: impl Into<logic::Players>) -> Self {
         Self(card_text::conditions::controlled_by(players))
     }
