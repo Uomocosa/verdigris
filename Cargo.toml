@@ -75,6 +75,12 @@ debug = false
 
 # The heaviest rustc invocations on a cold build (peak RSS at opt-level 1 / 0:
 # bevy_pbr 6.9 / 6.4 GB, bevy_render 4.5 / 4.3 GB).
+# frogmyr (the Datalog engine) runs every legality check in tests; optimised it cuts the
+# warm `just test` from ~38s to ~27s for ~13s extra each time frogmyr itself is rebuilt
+# (measured 2026-12-05, user-approved exception to the early-phase profile).
+[profile.dev.package.frogmyr]
+opt-level = 3
+
 [profile.dev.package.bevy_pbr]
 opt-level = 0
 
