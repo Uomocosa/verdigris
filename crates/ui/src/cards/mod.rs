@@ -2,6 +2,7 @@
 mod basic;
 mod battlefield_card;
 mod card_frame;
+mod card_image_cache;
 mod constants;
 mod cost_plate;
 mod field_tile_face;
@@ -20,6 +21,7 @@ mod type_bar;
 pub use basic::enums::{PrintedSymbol, TiltSourceKey};
 pub use battlefield_card::BattlefieldCard;
 pub use card_frame::CardFrame;
+pub use card_image_cache::{CardImageCache, CardImageKind, CardImageRequest};
 pub use constants::{
     ART_BORDER_RATIO, ART_HEIGHT_RATIO, BLACK_TINT, BLUE_TINT, BUFFED_TEXT, CARD_REFERENCE_WIDTH,
     COST_PLATE, COST_PLATE_ABOVE_GAP, COST_PLATE_ICON_RATIO, COST_PLATE_LEFT_RATIO,

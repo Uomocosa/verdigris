@@ -20,13 +20,16 @@ version = "0.0.2"
 [workspace.dependencies]
 bevy = { version = "=0.20.1", default-features = false }
 clap = { version = "=4.6.7", features = ["derive"] }
+dirs = "=6.0.0"
 derive_more = { version = "=2.1.1" }
 fontdb = "=0.24.0"
+futures = "=0.3.34"
 gpui = { git = "https://github.com/zed-industries/zed", rev = "9fa23a0cf0d173f29afc19998b029855ba298326" }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "9fa23a0cf0d173f29afc19998b029855ba298326", features = ["wayland", "x11"] }
 image = { version = "=0.25.10", default-features = false, features = ["jpeg"] }
 proc-macro2 = { version = "=1.0.107" }
 quote = { version = "=1.0.47" }
+reqwest = { version = "=0.12.28", default-features = false, features = ["blocking", "json", "rustls-tls"] }
 resvg = "=0.49.0"
 rstest = { version = "=0.28.0" }
 serde = { version = "=1.0.229" }

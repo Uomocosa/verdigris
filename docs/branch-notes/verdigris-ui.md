@@ -377,3 +377,19 @@
 ### Heads-up for other branches
 - **Visual acceptance not met at the decided offset.** At `-0.06·d / +0.06·d` (1.8 px on a 30 px name-bar symbol) the PNG shows no dark edge around `{W/U}`; the preview tool classified the run `same / drift_within_tolerance`. A diagnostic run at `0.25·d` renders a clearly visible black crescent, so the helper and absolute positioning are correct — the specified offset is simply too small relative to the SVG's anti-aliased edge. The committed code uses the exact decided `0.06` values; increasing the offset (or drawing the shadow slightly larger than the image) is an open decision for the orchestrator.
 - `cards::ManaSymbolIcon::svg_with_shadow` is a new public associated fn taking `&Path`; its only callers are inside `crates/ui`.
+
+## 2026-12-05 (card images — job C1)
+
+### Agreed with the user
+- Orchestrator plan-C job 1 with decisions applied: pinned workspace deps `dirs =6.0.0`, `futures =0.3.34`, `reqwest =0.12.28` (all verified in `Cargo.lock` before editing); `CardImageCache::offline()` with `path_for`/`request`, `CardImageKind {Normal, ArtCrop}` and `CardImageRequest`; global seeded with `offline()` in `run()`. No OracleText kind, no call-site changes and no network code in this job. `dirs`/`reqwest` stay workspace-only until a job compiles against them.
+
+### Changed
+- `feat(ui): add offline CardImageCache path resolution` (this commit). New `crates/ui/src/cards/card_image_cache.rs` with atomic shells and delegate bodies in `crates/ui/mtds/card_image_cache/{path_for,request}.rs`; `just sync-methods` regenerated the `mtds/mod.rs` index; `src/cards/mod.rs` and `src/lib.rs` wire the value and the gpui global. `Cargo.lock` gains only `derive_more`/`futures` on the ui package. `just fmt`, `just sync-methods`, `just check-crate verdigris-ui`, `just clippy`, `just lint` and `just t 'card_image_cache' --no-fail-fast` (4 passed, 1728 skipped) are green. Full report: `.local-run/orchestrator/2026-12-05-mtg-symbols/report-C1.md` (gitignored).
+
+### Touched outside the home area
+- Root `Cargo.toml` (`[workspace.dependencies]` only) and `Cargo.lock`, as the job leash permits. `docs/branch-notes/verdigris-ui.md` and the gitignored report are the only other writes. No `lele.toml`, `clippy.toml`, justfile, prek.toml, hook or other repo changed; no config relaxation requested.
+
+### Heads-up for other branches
+- `cards::CardImageCache`, `cards::CardImageKind`, `cards::CardImageRequest` are new public names; `CardImageCache` is a gpui `Global` seeded with `offline()` so callers can use `cx.global::<CardImageCache>()` without network. `path_for` currently always returns the committed snake_case path because the name→id index/cache dir arrive in a later job; `request` is a no-op offline.
+- LELE001/LELE010 reject direct colocation of the companion types and a single named-field request in this repo's config, so the companions live in a private `image_cache_types` module inside `card_image_cache.rs` and are re-exported from it, and `CardImageRequest` is a `Deref` tuple newtype over `String`. No config change was made. Later jobs should keep that shape or get explicit approval for standalone companion files.
+- Cargo prints `unused workspace dependency dirs/reqwest` warnings until jobs 4 and 6 consume them; no gate fails on them.

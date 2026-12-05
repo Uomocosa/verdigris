@@ -6832,7 +6832,9 @@ version = "0.0.2"
 dependencies = [
  "atomic-delegate-macros",
  "bevy",
+ "derive_more",
  "fontdb 0.24.0",
+ "futures",
  "gpui",
  "gpui_platform",
  "image",

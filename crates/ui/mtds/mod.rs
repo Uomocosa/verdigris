@@ -3,6 +3,7 @@ pub mod battlefield_card;
 pub mod board_layout;
 pub mod board_view;
 pub mod card_frame;
+pub mod card_image_cache;
 pub mod card_snapshot;
 pub mod cost_plate;
 pub mod count_stack;
