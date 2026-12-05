@@ -120,6 +120,32 @@ mod tests {
     }
 
     #[test]
+    fn poisonous_creature_gives_poison_counters_when_its_combat_damage_trigger_resolves()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([VIRULENT_SLIVER]), P2]);
+        let [sliver] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(VIRULENT_SLIVER)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([sliver]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+            p1.pass_priority(),
+        ])?;
+
+        assert_eq!(game.life(p2), 19);
+        assert!(game.trigger_sources().contains(&sliver.into()));
+        game.play([p2.pass_priority()])?;
+
+        let mut expected = counters::Counters::default();
+        expected.add(counters::POISON, 1);
+        assert_eq!(game.get::<counters::Counters>(p2), Some(expected));
+        Ok(())
+    }
+
+    #[test]
     fn a_blocked_thief_dealing_damage_only_to_its_blocker_triggers_nothing() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([SCROLL_THIEF]),

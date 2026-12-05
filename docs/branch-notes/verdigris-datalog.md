@@ -2199,3 +2199,22 @@
 ### Heads-up for other branches
 
 - New keyword `frenzy(n)` and `FRENZY_SLIVER` fixture are available; `SLIVER` subtype constant added to vocabulary constants.
+
+## 2026-12-05
+
+### Agreed with the user
+
+- Implemented poisonous (CR 702.70) as a keyword-amount triggered ability, per worker task.
+- Task suggested Marsh Viper as test card; Scryfall Oracle shows Marsh Viper is not keyworded poisonous ("Whenever this creature deals damage..." any damage, old wording). Used real keyworded card Virulent Sliver ({G}, 1/1 Sliver, "All Sliver creatures have poisonous 1.") instead, matching Frenzy Sliver pattern.
+
+### Changed
+
+- `feat(vocabulary): poisonous 702.70` (pending hash): added `poisonous(n)` keyword (`r702_70a_poisonous.rs`, CR 702.70a/b + 122.1f quoted), registered keyword exports, added `VIRULENT_SLIVER` test fixture (vocabulary + rule-engine), and added a MockGame test in `r510_3a_combat_damage_triggers.rs`.
+
+### Touched outside the home area
+
+- None (vocabulary + rule-engine + branch note/report).
+
+### Heads-up for other branches
+
+- New keyword `poisonous(n)` and `VIRULENT_SLIVER` fixture are available. Trigger uses `THIS.provided(DEALS_COMBAT_DAMAGE & player().of(recipient()))` and effect `|dealt| (n * POISON).on(dealt.recipient())` (TriggerArg recipient).

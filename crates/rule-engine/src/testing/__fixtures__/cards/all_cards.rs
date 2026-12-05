@@ -141,6 +141,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::UNLEASH_FURY,
     testing::UNSUMMON,
     testing::UPWELLING,
+    testing::VIRULENT_SLIVER,
     testing::WALKING_CORPSE,
     testing::WALL_OF_STONE,
     testing::WATCHWOLF,
