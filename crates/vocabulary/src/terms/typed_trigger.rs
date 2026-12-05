@@ -30,6 +30,18 @@ impl<E: logic::RoleSet> TypedTrigger<E> {
     }
 }
 
+impl<E: logic::RoleSet> TypedTrigger<E>
+where
+    E::Handle: Default,
+{
+    /// 603.4: an intervening `if` may name a role of the triggering event.
+    #[must_use]
+    pub fn if_with(mut self, condition: impl FnOnce(E::Handle) -> logic::Condition) -> Self {
+        self.trigger.intervening_if = Some(condition(E::Handle::default()));
+        self
+    }
+}
+
 impl TypedTrigger<logic::NoRoles> {
     /// The beginning of the next cleanup step, a moment that has no event roles.
     #[must_use]

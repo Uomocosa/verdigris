@@ -71,6 +71,43 @@ mod tests {
     }
 
     #[test]
+    fn evolve_puts_a_counter_when_a_larger_creature_enters() -> TestResult {
+        const CLOUDFIN_RAPTOR: Card = Card::from_reference(vocabulary::testing::CLOUDFIN_RAPTOR);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([CLOUDFIN_RAPTOR]).hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]),
+            P2,
+        ]);
+        let [raptor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CLOUDFIN_RAPTOR)?;
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(bears).pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.stack().count(), 1);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.get::<counters::Counters>(raptor).map(|held| held.get(PLUS_ONE_PLUS_ONE)),
+            Some(1)
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn evolve_ignores_an_entering_creature_that_is_not_larger() -> TestResult {
+        const CLOUDFIN_RAPTOR: Card = Card::from_reference(vocabulary::testing::CLOUDFIN_RAPTOR);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([CLOUDFIN_RAPTOR]).hand([CLOUDFIN_RAPTOR]).mana_pool(mana![U]),
+            P2,
+        ]);
+        let [raptor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CLOUDFIN_RAPTOR)?;
+        let [entering] = game.player(p1).cards_in(HAND).exactly::<1>(CLOUDFIN_RAPTOR)?;
+        game.play([p1.cast(entering).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.get::<counters::Counters>(raptor)
+                .is_none_or(|held| held.get(PLUS_ONE_PLUS_ONE) == 0)
+        );
+        Ok(())
+    }
+
+    #[test]
     fn trigger_waits_on_the_stack_before_resolving() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([SOUL_WARDEN]).hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]),

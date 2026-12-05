@@ -7,6 +7,7 @@ pub const ALL: &[fn() -> logic::Keyword] = &[
     card_text::deathtouch,
     card_text::defender,
     card_text::double_strike,
+    card_text::evolve,
     card_text::exalted,
     card_text::fear,
     card_text::first_strike,

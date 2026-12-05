@@ -69,6 +69,7 @@ pub const SORCERY: terms::CardType = terms::CardType::Sorcery;
 
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
+pub const BIRD: terms::SubtypeId = terms::SubtypeId("205.3m/bird");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
 pub const ELDRAZI: terms::SubtypeId = terms::SubtypeId("205.3m/eldrazi");
 pub const ELEMENTAL: terms::SubtypeId = terms::SubtypeId("205.3m/elemental");
@@ -82,6 +83,7 @@ pub const JACKAL: terms::SubtypeId = terms::SubtypeId("205.3m/jackal");
 pub const KNIGHT: terms::SubtypeId = terms::SubtypeId("205.3m/knight");
 pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
 pub const MOUNTAIN: terms::SubtypeId = terms::SubtypeId("205.3i/mountain");
+pub const MUTANT: terms::SubtypeId = terms::SubtypeId("205.3m/mutant");
 pub const MYR: terms::SubtypeId = terms::SubtypeId("205.3m/myr");
 pub const PHYREXIAN: terms::SubtypeId = terms::SubtypeId("205.3m/phyrexian");
 pub const PLAINS: terms::SubtypeId = terms::SubtypeId("205.3i/plains");

@@ -20,6 +20,9 @@ pub fn resolve<E: EventArgs>(
             .map(|entity| entity.id())
     };
     if let rules::ArgRef::TriggerArg(id) = reference {
+        if let Some(value) = event.arg(id) {
+            return Some(value);
+        }
         let Some(rules::ArgValue::Entity(spell_or_ability)) =
             event.arg(events::AbilityContext::SPELL_OR_ABILITY)
         else {
@@ -132,6 +135,21 @@ mod tests {
                         &damage
                     ),
                     Some(rules::ArgValue::Amount(2))
+                );
+            })
+            .unwrap();
+
+        let entered = events::EnterTheBattlefield { permanent: *bears };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert_eq!(
+                    resolve(
+                        &answers,
+                        rules::ArgRef::TriggerArg(events::EnterTheBattlefield::PERMANENT),
+                        &entered,
+                    ),
+                    Some(rules::ArgValue::Entity(*bears))
                 );
             })
             .unwrap();

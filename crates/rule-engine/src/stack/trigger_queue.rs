@@ -1,6 +1,8 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Entity, Resource};
 use derive_more::Deref;
+use vocabulary::logic::EventWithSource;
+use vocabulary::logic::event::Event;
 
 use crate::abilities;
 use crate::events;
@@ -33,17 +35,6 @@ impl TriggerQueue {
         ability: abilities::TriggeredAbility,
         answers: &rules::Rules,
     ) {
-        let no_trigger_event = stack::TriggerEventArgs::EMPTY;
-        self.push_checked_with_event_args(source, ability, answers, no_trigger_event);
-    }
-
-    pub(crate) fn push_checked_with_event_args(
-        &mut self,
-        source: Entity,
-        ability: abilities::TriggeredAbility,
-        answers: &rules::Rules,
-        event_args: stack::TriggerEventArgs,
-    ) {
         let context = events::AbilityContext {
             spell_or_ability: source,
         };
@@ -53,7 +44,29 @@ impl TriggerQueue {
             self.push(stack::PendingTrigger {
                 source,
                 ability,
-                event_args,
+                event_args: stack::TriggerEventArgs::EMPTY,
+            });
+        }
+    }
+
+    pub(crate) fn push_checked_with_event<E: Event + Clone>(
+        &mut self,
+        source: Entity,
+        ability: abilities::TriggeredAbility,
+        answers: &rules::Rules,
+        event: &E,
+    ) {
+        let checked = EventWithSource {
+            event: event.clone(),
+            source,
+        };
+        let triggers =
+            ability.intervening_if.iter().all(|condition| answers.eval(condition, &checked, None));
+        if triggers {
+            self.push(stack::PendingTrigger {
+                source,
+                ability,
+                event_args: stack::TriggerEventArgs::from(event),
             });
         }
     }

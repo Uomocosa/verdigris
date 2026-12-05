@@ -1,5 +1,5 @@
 pub use vocabulary::keywords::{
-    deathtouch, defender, double_strike, enchant, fear, first_strike, flash, flying, haste,
+    deathtouch, defender, double_strike, enchant, evolve, fear, first_strike, flash, flying, haste,
     hexproof, horsemanship, indestructible, infect, intimidate, lifelink, menace, persist, reach,
     shadow, shroud, skulk, training, trample, undying, vigilance, wither,
 };

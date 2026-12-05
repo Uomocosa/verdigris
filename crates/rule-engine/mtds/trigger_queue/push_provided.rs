@@ -43,12 +43,7 @@ pub fn push_provided<E: Event>(
                         && answers.eval(definition, &checked, Some(*candidate))
                 });
             if held_by.is_some() {
-                queue.push_checked_with_event_args(
-                    source,
-                    ability,
-                    answers,
-                    stack::TriggerEventArgs::from(event),
-                );
+                queue.push_checked_with_event(source, ability, answers, event);
             }
         }
     }

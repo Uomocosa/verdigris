@@ -1812,3 +1812,72 @@
 - `702.149c` remains unimplemented; a card with “when this creature trains” needs a training-resolves
   event before it can be modelled.
 
+## 2026-12-05 — evolve (job 2c)
+
+### Agreed with the user
+
+- PLAN Step 2: evolve (702.100) is one keyword file, `r702_100a_evolve.rs` (VRDG003 requires the
+  quoted rule id in the file name: `r702_100_evolve` failed VRDG003 with “no doc paragraph implements
+  702_100”/“implements 702_100a but file name does not list it”). The decided reading was kept with
+  two spelling changes forced by the code: `.if_with(|entered| ..)` instead of `.if_(|entered| ..)`
+  (Rust has no overload; `.if_` is already a one-argument method on `TypedTrigger`) and
+  `entered.permanent()` instead of `entered.object()` (the derive generates one method per event
+  field; `EnterTheBattlefield`'s field is `permanent`).
+- The role-taking `if` was put on `TypedTrigger<E>`, next to the existing `.if_`, so it writes the
+  same `intervening_if` field (`crates/vocabulary/src/terms/typed_trigger.rs:25-43`); `whenever`
+  consumes the trigger into `terms::TriggeredAbility`, so an `if` after `whenever` has nowhere to
+  attach. The existing resolution check (`__rules__/r608_2a_intervening_if.rs:27-38`) is reused;
+  it is NOT a CR gap. The trigger-time check needed the trigger event: `push_checked_with_event`
+  evaluates it through `logic::EventWithSource`, and `Rules::resolve` now reads `event.arg(id)`
+  before the on-stack snapshot for `TriggerArg`.
+- `logic::Condition::Any` and `|` already exist (`crates/vocabulary/src/logic/condition.rs:33,82-95`);
+  no OR variant was added. No parser edit was needed. No `lele.toml`/`clippy.toml` change.
+- The brief said 702.100c was about last known information; the CR says otherwise
+  (“A creature can’t have a greater power or toughness than a noncreature permanent.”,
+  `docs/MagicCompRules-20250919.txt:4671`). The `another_creature()` subject enforces it; LKI for
+  the intervening-if comes from the general `zones::LastKnown` read in `eval_characteristic`.
+
+### Changed
+
+- (this commit) `feat(vocabulary): evolve 702.100`: new keyword, Cloudfin Raptor reference card,
+  `BIRD`/`MUTANT` subtypes, `TypedTrigger::if_with`, and registration in the keyword/card-text/ALL
+  re-export lists. Extended evaluation in `crates/rule-engine/src/stack/trigger_queue.rs` and
+  `mtds/rules/resolve.rs` (plus a `resolve` unit assertion). Red-first: first added the evolve
+  assertions to `soul_warden_gains_life_when_another_creature_enters`; three runs failed (no
+  ordering choice, then no counter) because two simultaneous ETB triggers need an ordering choice.
+  Per the 3-run cap that test was restored, and the behaviour now lives in two dedicated tests,
+  `evolve_puts_a_counter_when_a_larger_creature_enters` and
+  `evolve_ignores_an_entering_creature_that_is_not_larger`, both in
+  `__rules__/r603_2_r603_6a_triggered_abilities.rs`.
+- Rules check: 702.100a-d quoted verbatim (`docs/MagicCompRules-20250919.txt:4665-4673`); 603.4
+  (:2577), 608.2a (:2772), 603.10/603.10a (:2621-2623), glossary “Evolve” (:7668). 702.100b is
+  quoted under `# Restates` (no card says “when this creature evolves” yet); 702.100c under
+  `# Restates` and satisfied by the filter; 702.100d needs no engine work (each instance is its own
+  triggered ability). Oracle text source for Cloudfin Raptor:
+  `api.scryfall.com/cards/named?exact=Cloudfin%20Raptor` ({U}, 0/1, Bird Mutant, Flying, Evolve).
+- Gates: `just fmt`, `just clippy`, `just lint`, `just test` all green (1610 passed, 24 skipped).
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared: additive only — new keyword and `evolve()` re-exports,
+  `BIRD`, `MUTANT`, `TypedTrigger::if_with`, reference card. No existing API was removed.
+- `crates/rule-engine/`: evaluation change in `src/stack/trigger_queue.rs`,
+  `mtds/trigger_queue/push_provided.rs`, `mtds/rules/resolve.rs`; keyword re-export; two new tests
+  in `__rules__/r603_2_r603_6a_triggered_abilities.rs`. No legality path, parser, lele.toml,
+  clippy.toml or hook change.
+- `docs/branch-notes/verdigris-datalog.md` (this entry).
+
+### Heads-up for other branches
+
+- New shared names: `card_text::evolve()`, `keywords::evolve`, `testing::CLOUDFIN_RAPTOR`,
+  `BIRD`, `MUTANT`, `TypedTrigger::if_with`. `terms::ALL` gains evolve.
+- `Rules::resolve` now prefers `event.arg(id)` for `ArgRef::TriggerArg(id)` before the on-stack
+  ability snapshot. Any condition that used a `TriggerArg` name also present on a concrete event
+  now sees the event's value at trigger time; that is required by 603.4 and was covered by the
+  full suite.
+- Untested CR case: the evolve intervening-if re-check with a changed characteristic at resolution
+  (Giant Growth in response to the trigger). Four MockGame priority sequences hit `NoPriority`
+  before one was found; the 3-run cap stopped that test, and it was removed. The generic 608.2a
+  re-check is covered by `felidar_condition_is_rechecked_on_resolution`.
+
+

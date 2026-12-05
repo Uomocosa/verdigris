@@ -36,7 +36,7 @@ pub use filters::{
 };
 pub use keywords::{
     afflict, annihilator, battle_cry, bushido, deathtouch, defender, double_strike, enchant,
-    exalted, fear, first_strike, flash, flying, forestwalk, haste, hexproof, horsemanship,
+    evolve, exalted, fear, first_strike, flash, flying, forestwalk, haste, hexproof, horsemanship,
     indestructible, infect, intimidate, islandwalk, landwalk, lifelink, menace, mountainwalk,
     persist, plainswalk, prowess, rampage, reach, shadow, shroud, skulk, swampwalk, toxic,
     training, trample, undying, vigilance, wither,
