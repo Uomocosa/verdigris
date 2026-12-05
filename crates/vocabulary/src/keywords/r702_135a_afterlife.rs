@@ -20,7 +20,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.135/afterlife");
 #[must_use]
 pub(crate) fn spirit_token() -> logic::CardDefinition {
     card! {
-        cards::creature("Spirit", cost![W, B], pt!(1, 1)).subtype(SPIRIT);
+        cards::token([WHITE, BLACK]).creature(pt!(1, 1)).subtype(SPIRIT);
         flying(),
     }
 }

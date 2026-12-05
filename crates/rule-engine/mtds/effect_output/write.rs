@@ -18,9 +18,28 @@ pub fn write(
             owner,
         } => {
             for _ in 0..count {
+                let mut token_definition = definition.definition();
+                if token_definition.name.is_empty() {
+                    let subtype_names: Vec<String> = token_definition
+                        .type_line
+                        .subtypes
+                        .iter()
+                        .map(|subtype| {
+                            let raw: &str = subtype;
+                            let raw = raw.rsplit('/').next().unwrap_or(raw);
+                            let mut chars = raw.chars();
+                            chars.next().map_or_else(String::new, |first| {
+                                first.to_uppercase().collect::<String>() + chars.as_str()
+                            })
+                        })
+                        .collect();
+                    if !subtype_names.is_empty() {
+                        token_definition.name = format!("{} Token", subtype_names.join(" ")).into();
+                    }
+                }
                 let token = commands
                     .spawn((
-                        definition.definition(),
+                        token_definition,
                         cards::Owner(owner),
                         cards::Controller(owner),
                         damage::Damage(0),

@@ -9,6 +9,7 @@ use bevy::prelude::Component;
 pub struct CardDefinition {
     pub name: terms::CardName,
     pub cost: logic::Cost,
+    pub stated_colors: Vec<terms::Color>,
     pub type_line: logic::TypeLine,
     pub power_toughness: Option<terms::PowerToughness>,
     pub text: Vec<logic::Ability>,
@@ -20,6 +21,7 @@ impl CardDefinition {
         Self {
             name: name.into(),
             cost,
+            stated_colors: Vec::new(),
             type_line: logic::TypeLine {
                 supertypes: Vec::new(),
                 types: vec![terms::CardType::Artifact],
@@ -35,6 +37,7 @@ impl CardDefinition {
         Self {
             name: name.into(),
             cost,
+            stated_colors: Vec::new(),
             type_line: logic::TypeLine {
                 supertypes: Vec::new(),
                 types: vec![terms::CardType::Enchantment],
@@ -118,6 +121,23 @@ impl CardDefinition {
     #[must_use]
     pub fn subtype(mut self, subtype: terms::SubtypeId) -> Self {
         self.type_line.subtypes.push(subtype);
+        self
+    }
+
+    #[must_use]
+    pub fn creature(mut self, power_toughness: terms::PowerToughness) -> Self {
+        if !self.type_line.types.contains(&terms::CardType::Creature) {
+            self.type_line.types.push(terms::CardType::Creature);
+        }
+        self.power_toughness = Some(power_toughness);
+        self
+    }
+
+    #[must_use]
+    pub fn artifact(mut self) -> Self {
+        if !self.type_line.types.contains(&terms::CardType::Artifact) {
+            self.type_line.types.push(terms::CardType::Artifact);
+        }
         self
     }
 

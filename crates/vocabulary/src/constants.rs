@@ -50,6 +50,12 @@ pub const CLEANUP: logic::Step = logic::Step::Cleanup;
 /// The source of “it” in printed text such as “it gets +2/+0”: the ability's own source.
 pub const THIS: terms::This = terms::This;
 
+pub const WHITE: terms::Color = terms::Color::White;
+pub const BLUE: terms::Color = terms::Color::Blue;
+pub const BLACK: terms::Color = terms::Color::Black;
+pub const RED: terms::Color = terms::Color::Red;
+pub const GREEN: terms::Color = terms::Color::Green;
+
 pub const LOSES_LIFE: terms::ResultId = terms::ResultId("120.3a/loses-life");
 pub const DAMAGE_MARKED: terms::ResultId = terms::ResultId("120.3e/damage-marked");
 

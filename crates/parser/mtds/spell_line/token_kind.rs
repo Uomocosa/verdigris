@@ -7,11 +7,9 @@ pub fn token_kind(input: &mut &str) -> ModalResult<logic::TokenDefinition> {
     literal("1/1 white Soldier creature tokens.")
         .map(|_| {
             let soldier: fn() -> vocabulary::logic::CardDefinition = || {
-                vocabulary::card_text::cards::creature(
-                    "Soldier",
-                    vocabulary::cost![W],
-                    vocabulary::pt!(1, 1),
-                )
+                vocabulary::card_text::cards::token([vocabulary::WHITE])
+                    .creature(vocabulary::pt!(1, 1))
+                    .subtype(vocabulary::SOLDIER)
             };
             logic::TokenDefinition::from(soldier)
         })
@@ -30,11 +28,9 @@ mod tests {
         let mut input = "1/1 white Soldier creature tokens.";
         let parsed = token_kind(&mut input).expect("soldier tokens parse");
         let soldier: fn() -> vocabulary::logic::CardDefinition = || {
-            vocabulary::card_text::cards::creature(
-                "Soldier",
-                vocabulary::cost![W],
-                vocabulary::pt!(1, 1),
-            )
+            vocabulary::card_text::cards::token([vocabulary::WHITE])
+                .creature(vocabulary::pt!(1, 1))
+                .subtype(vocabulary::SOLDIER)
         };
         assert_eq!(
             card_text::creates(2, parsed),

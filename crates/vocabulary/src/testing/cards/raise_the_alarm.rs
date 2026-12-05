@@ -1,7 +1,7 @@
 use crate::prelude::*;
 pub const SOLDIER_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
-    name: "Soldier",
-    definition: || cards::creature("Soldier", cost![W], pt!(1, 1)),
+    name: "Soldier Token",
+    definition: || cards::token([WHITE]).creature(pt!(1, 1)).subtype(SOLDIER),
 };
 
 pub const RAISE_THE_ALARM: testing::ReferenceCard = testing::ReferenceCard {

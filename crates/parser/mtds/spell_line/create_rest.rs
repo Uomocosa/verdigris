@@ -27,11 +27,9 @@ mod tests {
         let mut input = " two 1/1 white Soldier creature tokens.";
         let parsed = create_rest(&mut input).expect("raise the alarm parses");
         let soldier: fn() -> vocabulary::logic::CardDefinition = || {
-            vocabulary::card_text::cards::creature(
-                "Soldier",
-                vocabulary::cost![W],
-                vocabulary::pt!(1, 1),
-            )
+            vocabulary::card_text::cards::token([vocabulary::WHITE])
+                .creature(vocabulary::pt!(1, 1))
+                .subtype(vocabulary::SOLDIER)
         };
         assert_eq!(
             parsed,

@@ -1,9 +1,9 @@
 use crate::prelude::*;
 pub const KNIGHT_TOKEN: testing::ReferenceCard = testing::ReferenceCard {
-    name: "Knight",
+    name: "Knight Token",
     definition: || {
         card! {
-            cards::creature("Knight", cost![W], pt!(2, 2));
+            cards::token([WHITE]).creature(pt!(2, 2)).subtype(KNIGHT);
             at(
                 TypedTrigger::beginning_of_next_cleanup(),
                 |_| exile(THIS),

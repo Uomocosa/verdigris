@@ -2256,3 +2256,22 @@
 ### Heads-up for other branches
 
 - New keyword `mentor()` and `SUNHOME_STALWART` fixture are available. New `DatalogLegality::translate_pick_characteristic` grounds a relative characteristic comparison (e.g. `power().is(less_than(power().of(THIS)))`) against the ability source in a target pick filter; previously such filters were untranslatable and produced no legal targets.
+
+## 2026-12-05 (token colors)
+
+### Agreed with the user
+
+- Tokens get no mana cost (111.3) and no mana value (202.3a); token colors come from the creating effect as `stated_colors` (105.2/202.2e/111.3). Default token name is `<Subtype> Token` (111.4), derived at creation when the name is empty.
+- Builder shape (user update): `cards::token([WHITE]).creature(pt!(1, 1)).subtype(SOLDIER)`; added `CardDefinition::{creature, artifact}` and `WHITE/BLUE/BLACK/RED/GREEN` constants.
+
+### Changed
+
+- `fix(vocabulary): tokens have no mana cost; colors and name per 111.3-111.4` (pending hash): added `stated_colors` to `CardDefinition` and unioned cost + stated colors in `colors()` (WUBRG, dedup); added `cards::token(colors)` and `CardDefinition` type builders; added color constants and root exports; updated Soldier/Knight/Spirit token fixtures to token builder (no mana cost); derived empty token names from subtype ids at creation in rule-engine `effect_output::write`; updated parser Soldier token parse to new shape; extended existing `r701_7a_create_tokens` test (red-first) to assert Soldier tokens are white and have default mana cost.
+
+### Touched outside the home area
+
+- None (vocabulary + rule-engine + parser + branch note/report).
+
+### Heads-up for other branches
+
+- `CardDefinition` now has `stated_colors: Vec<Color>` (all literals must include it). Tokens should be built with `cards::token([COLORS]).creature(pt).subtype(...)`; mana cost on tokens is wrong per 111.3/202.3a.
