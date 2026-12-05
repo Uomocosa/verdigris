@@ -2015,3 +2015,50 @@
   characteristics and counters; no designation is restored from it.
 - The 5a `# Notes` about the gap is gone; the same sentence remains quoted verbatim under the
   keyword file's `# See also` (CR says it, so no rule text was dropped).
+
+## 2026-12-05
+
+### Agreed with the user
+
+- The brief fixed the shape: `monstrosity N` is a 701 keyword action, implemented as a card-text
+  effect beside `destroy`/`regenerate`/`sacrifice`, not as a `keywords/r702_*` keyword ability;
+  `src/keywords/` is documented as r702 abilities only. CR 701.37a-c and the glossary entries were
+  quoted from `docs/MagicCompRules-20250919.txt:3591,3593,3595,8233-8237` before editing.
+- The “if this permanent isn't monstrous” is checked at resolution inside the effect
+  (`EffectKind::Conditional`), not as a trigger intervening-if. The effect chain gates the counters
+  and the designation separately because an effect's `follow_ups` are not conditional.
+
+### Changed
+
+- `feat(vocabulary): monstrosity 701.37` (this commit): `card_text::effects::monstrosity(i32)`
+  built from two `EffectKind::Conditional`s over `!THIS.is(MONSTROUS)` with counters and
+  `THIS.becomes(MONSTROUS)`; new `EffectKind::Nothing` as the empty false branch; constant `SNAKE`;
+  fixture `NESSIAN_ASP` (real Oracle text) in both fixture registries/preludes; `MONSTROUS`
+  re-exported from `verdigris-rule-engine`.
+- RED: extended `a_tapped_hateflayer_untaps_and_deals_five_wither_counters` with the Asp, then split
+  the scenario into `monstrosity_adds_counters_and_marks_the_permanent_only_once` in
+  `crates/rule-engine/__rules__/r602_2_activate_ability.rs`. The three runs of the RED name were:
+  script failure at the old mana-empty assert, real RED at the counters assert, GREEN after the
+  implementation; the split name passed first time.
+- `use crate::logic::Gets;` was rejected by LELE016 (domain import rule); the call became
+  `logic::Gets::kind(..)`, with no config change or `#[allow]`.
+- Gates: `just fmt`, `just clippy`, `just lint`, `just test` all green (1615 passed, 24 skipped).
+
+### Touched outside the home area
+
+- `crates/rule-engine/**` (the test, fixture, registries and `MONSTROUS` re-export) is owned by
+  `verdigris-rule-engine` except the legality paths; changed under this job's explicit leash.
+  `crates/vocabulary/**` is shared and additive: `card_text::effects`, `card_text/mod.rs`,
+  `terms::effect_kind`, `constants`, `lib.rs` and testing fixtures/registries.
+- New API other branches read: `vocabulary::card_text::monstrosity`,
+  `vocabulary::terms::EffectKind::Nothing`, `vocabulary::SNAKE`, `vocabulary::testing::NESSIAN_ASP`
+  and `verdigris_rule_engine::MONSTROUS`. No `lele.toml` or `clippy.toml` change; no new lint
+  relaxations.
+
+### Heads-up for other branches
+
+- `monstrosity(n)` reads like the printed action (`activated(cost![6, G], monstrosity(4))`) and
+  uses the existing `BecomeDesignation` event, so it inherits the 5b zone-change cleanup.
+- 701.37c (“the value of X as that permanent became monstrous”) is not modelled; no current card
+  fixture refers to that value. A future “when this becomes monstrous” trigger needs a definition
+  over `Did<BecomeDesignation>` filtered by `MONSTROUS`.

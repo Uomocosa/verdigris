@@ -139,6 +139,8 @@ mod tests {
     use crate::GRAVEYARD;
     use crate::HAND;
     use crate::MINUS_ONE_MINUS_ONE;
+    use crate::MONSTROUS;
+    use crate::PLUS_ONE_PLUS_ONE;
     use crate::actions;
     use crate::cards;
     use crate::counters;
@@ -211,6 +213,26 @@ mod tests {
                 .any(|row| row.arg == *events::PutCounters::AMOUNT
                     && row.value == frogmyr::Value::Int(5))
         );
+        Ok(())
+    }
+
+    #[test]
+    fn monstrosity_adds_counters_and_marks_the_permanent_only_once() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield([NESSIAN_ASP]).mana_pool(mana![12, G, G]), P2]);
+        let [asp] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NESSIAN_ASP)?;
+
+        game.play([p1.activate_ability(asp.activated_ability())])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let mut monstrous = counters::Counters::default();
+        monstrous.add(PLUS_ONE_PLUS_ONE, 4);
+        assert_eq!(game.get::<counters::Counters>(asp), Some(monstrous.clone()));
+        assert_eq!(game.pt(asp), Some(crate::pt!(8, 9)));
+        assert!(game.get::<cards::Designations>(asp).is_some_and(|held| held.contains(MONSTROUS)));
+
+        game.play([p1.activate_ability(asp.activated_ability())])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.get::<counters::Counters>(asp), Some(monstrous));
         Ok(())
     }
 

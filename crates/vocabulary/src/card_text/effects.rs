@@ -1,5 +1,6 @@
 use crate::logic;
 use crate::terms;
+use crate::{MONSTROUS, PLUS_ONE_PLUS_ONE, THIS};
 
 #[must_use]
 pub fn destroy(target: impl Into<logic::Target>) -> logic::Effect {
@@ -318,4 +319,25 @@ pub const fn creates(count: u32, definition: logic::TokenDefinition) -> logic::E
         may: None,
         object: None,
     }
+}
+
+#[must_use]
+pub fn monstrosity(n: i32) -> logic::Effect {
+    debug_assert!(n >= 0, "keyword amount must be non-negative");
+    let is_monstrous = THIS.is(MONSTROUS);
+    let counters = logic::Effect::from_kind(terms::EffectKind::Conditional {
+        when: !is_monstrous.clone(),
+        then: Box::new(logic::Gets::kind(
+            terms::KeywordAmount(n) * PLUS_ONE_PLUS_ONE,
+        )),
+        otherwise: Box::new(terms::EffectKind::Nothing),
+    })
+    .object_from(THIS);
+    counters
+        & logic::Effect::from_kind(terms::EffectKind::Conditional {
+            when: !is_monstrous,
+            then: Box::new(terms::EffectKind::BecomeDesignation(MONSTROUS)),
+            otherwise: Box::new(terms::EffectKind::Nothing),
+        })
+        .object_from(THIS)
 }

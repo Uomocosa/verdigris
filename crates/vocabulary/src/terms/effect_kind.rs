@@ -96,4 +96,6 @@ pub enum EffectKind {
         then: Box<Self>,
         otherwise: Box<Self>,
     },
+    /// The empty branch of a conditional effect: resolving it performs nothing.
+    Nothing,
 }

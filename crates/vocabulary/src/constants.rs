@@ -106,6 +106,7 @@ pub const PLAINS: terms::SubtypeId = terms::SubtypeId("205.3i/plains");
 pub const SHAMAN: terms::SubtypeId = terms::SubtypeId("205.3m/shaman");
 pub const SAMURAI: terms::SubtypeId = terms::SubtypeId("205.3m/samurai");
 pub const SCOUT: terms::SubtypeId = terms::SubtypeId("205.3m/scout");
+pub const SNAKE: terms::SubtypeId = terms::SubtypeId("205.3m/snake");
 pub const SOLDIER: terms::SubtypeId = terms::SubtypeId("205.3m/soldier");
 pub const SPIRIT: terms::SubtypeId = terms::SubtypeId("205.3m/spirit");
 pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");

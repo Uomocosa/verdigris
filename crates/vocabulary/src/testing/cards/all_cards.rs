@@ -47,6 +47,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::MTENDA_HERDER,
     testing::MURDER,
     testing::MURK_DWELLERS,
+    testing::NESSIAN_ASP,
     testing::NEGATE,
     testing::PERILOUS_MYR,
     testing::RAISE_THE_ALARM,
