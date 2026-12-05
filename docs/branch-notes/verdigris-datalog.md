@@ -2237,3 +2237,22 @@
 ### Heads-up for other branches
 
 - New keyword `afterlife(n)` and `SPIRIT_TOKEN` / `MINISTRANT_OF_OBLIGATION` fixtures are available. Spirit token color is modeled via `cost![W,B]` (existing token color convention).
+
+## 2026-12-05 (mentor)
+
+### Agreed with the user
+
+- Implemented mentor (CR 702.134) as an attack trigger that puts a +1/+1 counter on target attacking creature with less power; equal/greater power is not a legal target (608.2b).
+- Test card: Sunhome Stalwart ({1}{W} 2/2 Human Soldier, First strike, Mentor), Oracle text verified on Scryfall.
+
+### Changed
+
+- `feat(vocabulary): mentor 702.134` (pending hash): added `mentor()` keyword (`r702_134a_mentor.rs`, CR 702.134a/b/c + 608.2b quoted), registered keyword exports, added `SUNHOME_STALWART` fixture (vocabulary + rule-engine), added MockGame test in `r506_5_r508_1m_r508_2a_r508_3a_attack_triggers.rs`, and added Datalog pick-filter support for object-relative characteristic comparisons (`translate_pick_characteristic`) so the target filter is translatable.
+
+### Touched outside the home area
+
+- None (vocabulary + rule-engine + branch note/report).
+
+### Heads-up for other branches
+
+- New keyword `mentor()` and `SUNHOME_STALWART` fixture are available. New `DatalogLegality::translate_pick_characteristic` grounds a relative characteristic comparison (e.g. `power().is(less_than(power().of(THIS)))`) against the ability source in a target pick filter; previously such filters were untranslatable and produced no legal targets.

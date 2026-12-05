@@ -87,6 +87,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::SPHINX_OF_THE_SECOND_SUN,
     testing::SPIKE_FEEDER,
     testing::SPIRIT_OF_THE_LABYRINTH,
+    testing::SUNHOME_STALWART,
     testing::SPORE_CRAWLER,
     testing::TEST_ATTACKS_ALONE,
     testing::TEST_BATTLE_FERVOR,

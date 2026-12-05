@@ -99,6 +99,11 @@ pub fn translate_pick_filter(
             rules::Condition::ControlledBy(set) => {
                 legality::DatalogLegality::translate_pick_controlled_by(answers, *set, context)
             }
+            rules::Condition::Characteristic(_, rules::Comparison::Characteristic(..)) => Ok(vec![
+                legality::DatalogLegality::translate_pick_characteristic(
+                    answers, condition, context,
+                )?,
+            ]),
             _ => Ok(vec![
                 legality::DatalogLegality::translate_subject_condition(condition, None, "C")?
                     .map_or_else(|| Err(untranslatable()), Ok)?,
@@ -110,6 +115,7 @@ pub fn translate_pick_filter(
 
 #[cfg(test)]
 mod tests {
+    use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::cards;
     use crate::effects;
@@ -285,6 +291,29 @@ mod tests {
                 Ok(vec![Vec::new()]),
                 "everything is not the missing source entity"
             );
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn relative_power_is_grounded_against_the_ability_source() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let context = events::AbilityContext {
+            spell_or_ability: *bears,
+        };
+        let lesser_power = effects::creature()
+            & rules::power().is(rules::less_than(rules::power().of(vocabulary::THIS)));
+        game.read_rules(|answers, _| {
+            let translated = translate_pick_filter(answers, &lesser_power, context);
+            assert!(translated.is_ok(), "{translated:?}");
+            let literals = &translated.unwrap()[0];
+            assert!(literals.iter().any(|literal| {
+                let Literal::Pos(atom) = literal else {
+                    return false;
+                };
+                atom.terms.iter().any(|term| *term == Term::Val(Value::Entity(bears.to_bits())))
+            }));
         })
         .unwrap();
     }

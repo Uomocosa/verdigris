@@ -70,6 +70,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::SWAMP,
     testing::SPIKE_FEEDER,
     testing::SPIRIT_OF_THE_LABYRINTH,
+    testing::SUNHOME_STALWART,
     testing::SPORE_CRAWLER,
     testing::THOUGHT_REFLECTION,
     testing::TIME_WARP,

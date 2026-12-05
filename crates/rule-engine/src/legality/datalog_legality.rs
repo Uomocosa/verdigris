@@ -380,6 +380,13 @@ impl DatalogLegality {
     ) -> Result<Vec<Vec<frogmyr::Literal>>, legality::TranslationError> {
     }
     #[must_use]
+    pub(crate) fn translate_pick_characteristic(
+        answers: &rules::Rules,
+        condition: &rules::Condition,
+        context: events::AbilityContext,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
+    #[must_use]
     pub(crate) fn translate_pick_filter(
         answers: &rules::Rules,
         filter: &effects::Filter,
