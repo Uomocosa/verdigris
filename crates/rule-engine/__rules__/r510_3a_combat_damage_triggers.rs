@@ -60,8 +60,12 @@ mod tests {
     #[test]
     fn renown_puts_one_counter_on_a_creature_dealing_combat_damage_to_a_player_once() -> TestResult
     {
-        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([TOPAN_FREEBLADE]), P2]);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TOPAN_FREEBLADE, TUNDRA]).hand([UNSUMMON]),
+            P2,
+        ]);
         let [freeblade] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TOPAN_FREEBLADE)?;
+        let [tundra] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TUNDRA)?;
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -101,6 +105,17 @@ mod tests {
             Some(1)
         );
         assert!(!game.trigger_sources().contains(&freeblade.into()));
+
+        let [unsummon] = game.player(p1).cards_in(HAND).exactly::<1>(UNSUMMON)?;
+        game.play([
+            p1.activate_ability(tundra.mana_ability(cards::ManaType::from(cards::Color::Blue)))
+                .cast(unsummon)
+                .targeting(freeblade)
+                .pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(freeblade).to(HAND).of(p1));
+        assert!(game.get::<cards::Designations>(freeblade).is_none());
         Ok(())
     }
 

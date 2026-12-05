@@ -1969,3 +1969,49 @@
   resolution schedule; the system-count characterization test is now 60 (was 58).
 - Next job (monstrous): add `monstrosity(N)` as a keyword action using the same
   `becomes(MONSTROUS)` effect; `MONSTROUS` is already declared.
+
+## 2026-12-05
+
+### Agreed with the user
+
+- The orchestrator's leash fixed the shape: clear `cards::Designations` in the existing zone-change
+  primitive, not in a second cleanup system reading `Did<LeaveTheBattlefield>` (that attempt failed
+  in job 5a and was removed). CR 400.7 and 702.112b were quoted from
+  `docs/MagicCompRules-20250919.txt:1945` and `:4767` before editing.
+- The red assertion is on the entity that left, not on a replay: `zones::move_object` already spawns
+  a fresh entity for the moved card, so a replay would pass even with the gap; the leftover
+  designation on the old entity was the bug.
+
+### Changed
+
+- `fix(rule-engine): designations end on zone change (400.7)` (this commit): one
+  `.remove::<cards::Designations>()` in the existing removal chain of
+  `crates/rule-engine/src/zones/move_object.rs`, beside `SummoningSick`, `Attacking` and the other
+  per-permanent state the primitive clears on every move.
+- RED: extended `renown_puts_one_counter_on_a_creature_dealing_combat_damage_to_a_player_once`
+  (`__rules__/r510_3a_combat_damage_triggers.rs`) with Tundra, Unsummon, and the assertion that the
+  entity that left holds no designation. First run failed for a script reason (setup mana empties
+  between steps: `CannotPay`); fixed with Tundra's blue mana ability; second run failed at the new
+  assert (`...rs:118`) — the real RED; third run passed after the fix (test-run cap 3 reached).
+- Deleted the `# Notes` gap entry (`702.112b ... Designations are not yet removed...`) from
+  `crates/vocabulary/src/keywords/r702_112a_renown.rs`, leaving `# See also` intact.
+- Gates: `just fmt`, `just clippy`, `just lint`, `just test` all green (1614 passed, 24 skipped).
+  No new lint relaxations in either banner.
+
+### Touched outside the home area
+
+- `crates/rule-engine/src/zones/move_object.rs` and one test in
+  `crates/rule-engine/__rules__/r510_3a_combat_damage_triggers.rs`: owned by
+  `verdigris-rule-engine`; changed under this job's explicit leash.
+- `crates/vocabulary/src/keywords/r702_112a_renown.rs`: doc-only removal of a recorded gap; no API
+  change. `docs/branch-notes/verdigris-datalog.md` (this entry).
+
+### Heads-up for other branches
+
+- `zones::move_object` now removes `cards::Designations` from the old entity on every zone change.
+  Designations are not carried to the new object; the new object can become renowned again through
+  its own keyword trigger.
+- The `LastKnown` snapshot (`src/zones/__bevy_systems__/freeze_last_known.rs`) still stores only
+  characteristics and counters; no designation is restored from it.
+- The 5a `# Notes` about the gap is gone; the same sentence remains quoted verbatim under the
+  keyword file's `# See also` (CR says it, so no rule text was dropped).

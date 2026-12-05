@@ -13,11 +13,6 @@ use crate::prelude::*;
 /// 702.112c If a creature has multiple instances of renown, each triggers separately. The first
 /// such ability to resolve will cause the creature to become renowned, and subsequent abilities
 /// will have no effect. (See rule 603.4)
-///
-/// # Notes
-///
-/// 702.112b “Once a permanent becomes renowned, it stays renowned until it leaves the battlefield.”
-/// Designations are not yet removed when a permanent leaves the battlefield.
 #[must_use]
 pub fn renown(n: i32) -> logic::Keyword {
     debug_assert!(n >= 0, "keyword amount must be non-negative");
