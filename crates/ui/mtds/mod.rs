@@ -21,6 +21,7 @@ pub mod name_bar;
 pub mod player_area;
 pub mod pt_box;
 pub mod scryfall_image_source;
+pub mod settings;
 pub mod stack_card;
 pub mod text_box;
 pub mod tilt_source;

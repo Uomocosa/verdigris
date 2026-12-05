@@ -6,6 +6,7 @@ use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender};
 use gpui::Global;
 
 use crate::cards;
+use crate::settings;
 
 mod image_cache_types {
     use derive_more::Deref;
@@ -35,6 +36,7 @@ pub struct CardImageCache {
     pub(crate) manifest: Arc<RwLock<cards::CardImageManifest>>,
     pub(crate) requests: Option<UnboundedSender<CardImageRequest>>,
     pub(crate) ready: Arc<Mutex<Vec<UnboundedSender<ImageReady>>>>,
+    pub(crate) download: settings::DownloadMode,
 }
 
 impl Default for CardImageCache {
@@ -52,6 +54,7 @@ impl CardImageCache {
             manifest: Arc::new(RwLock::new(cards::CardImageManifest::default())),
             requests: None,
             ready: Arc::new(Mutex::new(Vec::new())),
+            download: settings::DownloadMode::default(),
         }
     }
 }
@@ -59,7 +62,7 @@ impl CardImageCache {
 #[atomic_delegates]
 impl CardImageCache {
     #[must_use]
-    pub fn from_environment() -> Option<Self> {}
+    pub fn from_environment(download: settings::DownloadMode) -> Option<Self> {}
 }
 
 impl Global for CardImageCache {}
@@ -70,6 +73,8 @@ impl CardImageCache {
     pub fn path_for(&self, name: &str, kind: CardImageKind) -> PathBuf {}
 
     pub fn request(&self, name: &str) {}
+
+    pub fn prefetch(&self, names: &[String]) {}
 
     pub fn subscribe(&self) -> UnboundedReceiver<ImageReady> {}
 
@@ -84,6 +89,7 @@ mod tests {
     use std::path::PathBuf;
 
     use crate::cards::{CardImageCache, CardImageKind};
+    use crate::settings;
 
     #[test]
     fn test_usage() {
@@ -98,5 +104,6 @@ mod tests {
         assert!(cache.cache_dir.is_none());
         assert!(cache.requests.is_none());
         assert_eq!(cache.artist("Grizzly Bears"), None);
+        assert_eq!(cache.download, settings::DownloadMode::AsIPlay);
     }
 }

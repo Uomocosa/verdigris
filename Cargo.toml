@@ -39,6 +39,7 @@ syn = { version = "=2.0.119", features = ["full"] }
 tempfile = "=3.27.0"
 thiserror = "=2.0.21"
 tiny-skia = "=0.12.0"
+toml = "=0.8.23"
 usvg = "=0.49.0"
 winnow = { version = "=1.0.5" }
 frogmyr-macros = { path = "crates/frogmyr-macros" }

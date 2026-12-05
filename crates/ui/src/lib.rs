@@ -8,6 +8,7 @@ mod engine_host;
 mod layout;
 #[path = "../mtds/mod.rs"]
 mod mtds;
+mod settings;
 mod snapshot;
 #[cfg(test)]
 mod testing;
@@ -22,14 +23,36 @@ pub use cards::{
 pub use constants::{BEARS_IN_HAND, BEARS_IN_LIBRARY, FORESTS_IN_HAND, FORESTS_IN_LIBRARY};
 pub use engine_host::EngineHost;
 pub use layout::{BoardLayout, Corner, FieldRow, FieldSlot, Orientation};
+pub use settings::Error as SettingsError;
+pub use settings::{DownloadMode, ImageSettings, Settings, SettingsLoad};
 pub use snapshot::{BoardSnapshot, CardSnapshot, CardVisibility, CounterSnapshot, PlayerSnapshot};
 
 pub fn run() {
     application().run(|cx: &mut App| {
-        cx.set_global(CardImageCache::from_environment().unwrap_or_else(CardImageCache::offline));
+        let path = Settings::settings_path();
+        let settings = match path.as_deref().map(Settings::load) {
+            Some(SettingsLoad::Loaded(settings)) => settings,
+            Some(SettingsLoad::Unreadable(settings, error)) => {
+                eprintln!("warning: could not read settings: {error}; using defaults");
+                settings
+            }
+            Some(SettingsLoad::Missing) | None => Settings::default(),
+        };
+        cx.set_global(settings.clone());
+        let cache = CardImageCache::from_environment(settings.images.download)
+            .unwrap_or_else(CardImageCache::offline);
+        let mut engine = EngineHost::new_two_player();
+        let board = engine.snapshot();
+        let names: Vec<String> = board
+            .players
+            .iter()
+            .flat_map(|seat| seat.library.iter().chain(seat.hand.iter()))
+            .map(|card| card.name().to_owned())
+            .collect();
+        cache.prefetch(&names);
+        cx.set_global(cache);
         views::Fonts::register(cx);
         let bounds = Bounds::centered(None, size(px(1280.0), px(800.0)), cx);
-        let engine = EngineHost::new_two_player();
         let _window = cx.open_window(
             WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),

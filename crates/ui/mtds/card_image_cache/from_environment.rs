@@ -3,8 +3,12 @@ use std::sync::{Arc, Mutex, RwLock};
 use futures::channel::mpsc::unbounded;
 
 use crate::cards;
+use crate::settings;
 
-pub fn from_environment() -> Option<cards::CardImageCache> {
+pub fn from_environment(download: settings::DownloadMode) -> Option<cards::CardImageCache> {
+    if download == settings::DownloadMode::Never {
+        return None;
+    }
     let cache_dir = dirs::cache_dir()?.join("verdigris").join("cards");
     let source = cards::ScryfallImageSource::try_new()?;
     let (request_sender, requests) = unbounded();
@@ -24,6 +28,7 @@ pub fn from_environment() -> Option<cards::CardImageCache> {
     )));
     cache.requests = Some(request_sender);
     cache.ready = ready;
+    cache.download = download;
     Some(cache)
 }
 

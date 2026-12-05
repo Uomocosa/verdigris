@@ -460,3 +460,23 @@
 
 ### Heads-up for other branches
 - This supersedes the C4 heads-up line about the 4.3 px credit: the line is now 11 px at `INSPECT_CARD_WIDTH = 300` and legible in both PNGs. It is omitted for committed fixtures as before; no behaviour outside `InspectCard` changed.
+
+## 2026-12-05 (settings.toml and image download mode — job D1)
+
+### Agreed with the user
+- Design-D decided: `toml` pinned to the version already in `Cargo.lock`, `Settings { images: ImageSettings { download: DownloadMode } }`, snake_case `as_i_play | decks_now | never`, default `AsIPlay`; `Settings::load` = Missing / Loaded / Unreadable(default, error), atomic `save`, path `dirs::config_dir()/verdigris/settings.toml`, gpui global in `run()` with a warning + defaults when unreadable; `Never` makes `request()` a no-op, `DecksNow` adds a deduping `prefetch(names)` fed from the starting game's libraries + hands. No UI this job.
+- `toml 0.8.23` (already in the lockfile) has serde support built in — 0.8 has no `serde` feature flag — so the dependency is pinned `=0.8.23` in workspace dependencies and added to `crates/ui` only.
+- Linter-driven shape, no config relaxation: `DownloadMode`/`ImageSettings` live in `settings/__basic__/` with derived `Default` (clippy rejects hand-written derivable impls; LELE020 wants behaviour-free types in a container); the error enum is `settings::Error` (LELE012 rejects `SettingsError` next to a `settings` folder) re-exported at the crate root as `SettingsError`; `settings_path()` is an associated fn because LELE016 bans free `pub fn` in `src/`.
+
+### Changed
+- `feat(ui): add settings.toml with the image download mode` (this commit). New `Settings`, `ImageSettings`, `DownloadMode`, `SettingsLoad` and `settings::Error`; `Settings::load`/`save` delegate bodies do missing/not-found, parse and IO classification plus create-parent, temp write and rename. `lib.rs::run()` loads settings into a gpui global, warns and uses defaults on `Unreadable`, passes the download mode to `CardImageCache::from_environment`, collects every card name from `EngineHost::snapshot()` (libraries + hands of both players) and calls `prefetch`. `CardImageCache` now carries a `download` field: `request()` no-ops for `Never`, `prefetch()` requests distinct names only for `DecksNow`, and `from_environment()` returns `None` for `Never`. Tests use `tempfile`/in-memory channels only; the real config dir is untouched. `just fmt`, `just sync-methods`, `just check-crate verdigris-ui`, `just clippy`, `just lint` and `just t 'settings|card_image' --no-fail-fast` (32 passed, 1731 skipped) are green. Full report: `.local-run/orchestrator/2026-12-05-mtg-symbols/report-D1.md` (gitignored).
+
+### Touched outside the home area
+- Root `Cargo.toml`, `Cargo.lock`, `crates/ui/Cargo.toml`, `docs/branch-notes/verdigris-ui.md` and the gitignored report. No `lele.toml`, `clippy.toml`, justfile, prek.toml, hook or other repo changed.
+
+### Heads-up for other branches
+- `Settings` (plus `DownloadMode`, `ImageSettings`, `SettingsLoad`, `SettingsError`) is now a gpui global and re-exported from `lib.rs`; changing the mode from the About panel must update both the global and `CardImageCache::download` (`pub(crate)`) and save via `Settings::save`.
+- `CardImageCache::from_environment(download)` is a breaking signature change from the no-argument C4 constructor; it returns `None` early for `Never`, so that mode has no worker, sender or network client.
+- `SettingsLoad::Missing` is deliberately not stored in the gpui global (the global holds `Settings`, as D2 expects); D3's first-run dialog must check `Settings::settings_path()` for file existence.
+- `Settings::save` writes a sibling `<file>.toml.tmp` then renames; concurrent writers in two processes could race on that temp path (no lock added).
+
