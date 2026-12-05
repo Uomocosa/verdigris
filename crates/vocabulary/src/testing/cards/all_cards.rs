@@ -6,6 +6,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::BLESSED_WIND,
     testing::BILIOUS_SKULLDWELLER,
     testing::BORDERLAND_MARAUDER,
+    testing::BURRENTON_BOMBARDIER,
     testing::CANCEL,
     testing::CARESS_OF_PHYREXIA,
     testing::CHUB_TOAD,

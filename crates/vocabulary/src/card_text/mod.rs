@@ -39,8 +39,8 @@ pub use keywords::{
     double_strike, enchant, equip, evolve, exalted, fear, first_strike, flanking, flash, flying,
     forestwalk, frenzy, haste, hexproof, horsemanship, indestructible, infect, intimidate,
     islandwalk, landwalk, lifelink, menace, mentor, mountainwalk, outlast, persist, plainswalk,
-    poisonous, prowess, rampage, reach, renown, shadow, shroud, skulk, swampwalk, toxic, training,
-    trample, undying, vigilance, wither,
+    poisonous, prowess, rampage, reach, reinforce, renown, shadow, shroud, skulk, swampwalk, toxic,
+    training, trample, undying, vigilance, wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};

@@ -2294,3 +2294,17 @@
 ### Heads-up for other branches
 
 - New keyword `outlast(cost)` and `DISOWNED_ANCESTOR` fixture are available. `tap_this()` exists for {T} activation costs (`tap()` name remains the EventVerb in replacements). Non-mana activated abilities with tap costs now actually tap the source.
+
+## 2026-12-05
+
+### Agreed with the user
+- Add reinforce N (CR 702.77) as a keyword with params (amount, cost), using the same seams as cycling (hand-only activated ability, discard as cost) and renown/counter puts; red-first MockGame test in `r602_2_activate_ability.rs`.
+
+### Changed
+- `feat(vocabulary): reinforce 702.77` — added `keywords::reinforce(n, cost)` (`r702_77a_reinforce.rs`) quoting CR 702.77a/702.77b; registered in vocabulary keywords/card_text exports and vocabulary + rule-engine test fixtures; added Burrenton Bombardier (Scryfall oracle 13ec2390-e08a-4645-99e9-bac7e41917bb) as the real card fixture; added `KITHKIN` subtype constant (needed by the card). MockGame tests: reinforce from hand discards self, pays cost, targets a creature, puts N +1/+1 counters on resolution; reinforce cannot be activated from the battlefield.
+
+### Touched outside the home area
+- `crates/vocabulary/src/constants.rs` and `crates/vocabulary/src/lib.rs` (added `KITHKIN` subtype constant/export) — shared vocabulary constant read by any crate using subtypes.
+
+### Heads-up for other branches
+- New keyword `reinforce(n, cost)` and new fixture `BURRENTON_BOMBARDIER`/`KITHKIN`; no rule-engine behavior changes beyond the new tests.
