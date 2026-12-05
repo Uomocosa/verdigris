@@ -39,12 +39,13 @@ check-crate CRATE:
         verdigris-parser) dir=crates/parser ;;
         verdigris-game) dir=crates/game ;;
         verdigris-ui) dir=crates/ui ;;
+        verdigris-p2p) dir=crates/p2p ;;
         verdigris-lint) dir=crates/verdigris-lint ;;
         vocabulary) dir=crates/vocabulary ;;
         frogmyr) dir=crates/frogmyr ;;
         frogmyr-macros) dir=crates/frogmyr-macros ;;
         *)
-            echo "check-crate: unknown crate '{{ CRATE }}'; known: verdigris-event-derive verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-lint vocabulary frogmyr frogmyr-macros" >&2
+            echo "check-crate: unknown crate '{{ CRATE }}'; known: verdigris-event-derive verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-p2p verdigris-lint vocabulary frogmyr frogmyr-macros" >&2
             exit 1
             ;;
     esac
@@ -71,6 +72,7 @@ lint:
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/parser
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/game
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/ui
+    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/p2p
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/verdigris-lint
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/vocabulary
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/frogmyr

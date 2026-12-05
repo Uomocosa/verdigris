@@ -1,0 +1,14 @@
+[package]
+name = "verdigris-p2p"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Peer-to-peer play for verdigris"
+
+[lints]
+workspace = true
+
+[dependencies]
+bevy.workspace = true
+freenet-libp2p-bevy-core = { workspace = true, default-features = false }
+verdigris-rule-engine = { path = "../rule-engine" }
