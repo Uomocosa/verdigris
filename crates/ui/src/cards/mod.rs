@@ -3,6 +3,8 @@ mod basic;
 mod battlefield_card;
 mod card_frame;
 mod card_image_cache;
+mod card_image_manifest;
+mod card_image_worker;
 mod constants;
 mod cost_plate;
 mod field_tile_face;
@@ -12,16 +14,21 @@ mod inspect_card;
 mod mana_symbol_icon;
 mod name_bar;
 mod pt_box;
+mod scryfall_image_source;
 mod stack_card;
 mod text_box;
 mod tilt_source;
 mod tilted_image;
+#[path = "__traits__/mod.rs"]
+pub mod traits;
 mod type_bar;
 
 pub use basic::enums::{PrintedSymbol, TiltSourceKey};
 pub use battlefield_card::BattlefieldCard;
 pub use card_frame::CardFrame;
-pub use card_image_cache::{CardImageCache, CardImageKind, CardImageRequest};
+pub use card_image_cache::{CardImageCache, CardImageKind, CardImageRequest, ImageReady};
+pub use card_image_manifest::{CardImageManifest, ManifestEntry};
+pub use card_image_worker::{CardImageWorker, FetchedCardImage, ImageFetchError};
 pub use constants::{
     ART_BORDER_RATIO, ART_HEIGHT_RATIO, BLACK_TINT, BLUE_TINT, BUFFED_TEXT, CARD_REFERENCE_WIDTH,
     COST_PLATE, COST_PLATE_ABOVE_GAP, COST_PLATE_ICON_RATIO, COST_PLATE_LEFT_RATIO,
@@ -44,6 +51,7 @@ pub use inspect_card::InspectCard;
 pub use mana_symbol_icon::ManaSymbolIcon;
 pub use name_bar::NameBar;
 pub use pt_box::PtBox;
+pub use scryfall_image_source::ScryfallImageSource;
 pub use stack_card::StackCard;
 pub use text_box::TextBox;
 pub use tilt_source::TiltSource;

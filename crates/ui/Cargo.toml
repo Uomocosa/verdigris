@@ -12,13 +12,18 @@ workspace = true
 atomic-delegate-macros.workspace = true
 bevy.workspace = true
 derive_more = { workspace = true, features = ["deref"] }
+dirs.workspace = true
 fontdb.workspace = true
 futures.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
 image.workspace = true
+reqwest.workspace = true
 resvg.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
 smallvec.workspace = true
+thiserror.workspace = true
 tiny-skia.workspace = true
 usvg.workspace = true
 verdigris-rule-engine = { path = "../rule-engine", features = ["testing"] }
@@ -27,3 +32,4 @@ verdigris-rule-engine = { path = "../rule-engine", features = ["testing"] }
 lele-gpui-preview.workspace = true
 lele-preview-core.workspace = true
 rstest.workspace = true
+tempfile.workspace = true

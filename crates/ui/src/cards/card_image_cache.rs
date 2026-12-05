@@ -1,4 +1,5 @@
 use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
 
 use atomic_delegate_macros::atomic_delegates;
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender};
@@ -15,14 +16,21 @@ mod image_cache_types {
 
     #[derive(Clone, Debug, Deref, PartialEq, Eq)]
     pub struct CardImageRequest(pub String);
+
+    #[derive(Clone, Debug, PartialEq, Eq)]
+    pub struct ImageReady {
+        pub name: String,
+        pub kind: CardImageKind,
+    }
 }
 
-pub use image_cache_types::{CardImageKind, CardImageRequest};
+pub use image_cache_types::{CardImageKind, CardImageRequest, ImageReady};
 
 #[derive(Clone)]
 pub struct CardImageCache {
     pub(crate) committed_dir: PathBuf,
     pub(crate) requests: Option<UnboundedSender<CardImageRequest>>,
+    pub(crate) ready: Arc<Mutex<Vec<UnboundedSender<ImageReady>>>>,
 }
 
 impl Default for CardImageCache {
@@ -37,6 +45,7 @@ impl CardImageCache {
         Self {
             committed_dir: PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards")),
             requests: None,
+            ready: Arc::new(Mutex::new(Vec::new())),
         }
     }
 }
@@ -50,7 +59,7 @@ impl CardImageCache {
 
     pub fn request(&self, name: &str) {}
 
-    pub fn subscribe(&self) -> UnboundedReceiver<()> {}
+    pub fn subscribe(&self) -> UnboundedReceiver<ImageReady> {}
 }
 
 #[cfg(test)]
