@@ -19,6 +19,9 @@ pub fn substitute_this(condition: &logic::Condition, subject: terms::ArgId) -> l
             logic::Condition::PointsTo(*component, reference(role))
         }
         logic::Condition::Is(role) => logic::Condition::Is(reference(role)),
+        logic::Condition::Characteristic(characteristic, comparison) => {
+            logic::Condition::Characteristic(*characteristic, comparison.substitute_this(subject))
+        }
         logic::Condition::Not(inner) => logic::Condition::Not(recurse(inner)),
         logic::Condition::All(children) => logic::Condition::All(
             children.iter().map(|child| child.substitute_this(subject)).collect(),
@@ -27,7 +30,7 @@ pub fn substitute_this(condition: &logic::Condition, subject: terms::ArgId) -> l
             children.iter().map(|child| child.substitute_this(subject)).collect(),
         ),
         logic::Condition::CountOf(inner, comparison) => {
-            logic::Condition::CountOf(recurse(inner), *comparison)
+            logic::Condition::CountOf(recurse(inner), comparison.clone())
         }
         logic::Condition::EachAssigned(filter, definition) => logic::Condition::EachAssigned(
             Box::new(logic::Filter::from_condition(*recurse(filter))),

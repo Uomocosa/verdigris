@@ -1,6 +1,7 @@
 pub mod r702_108a_prowess;
 pub mod r702_10a_haste;
 pub mod r702_111b_menace;
+pub mod r702_118b_skulk;
 pub mod r702_11b_hexproof;
 pub mod r702_12b_indestructible;
 pub mod r702_130a_afflict;
@@ -97,6 +98,8 @@ pub use r702_108a_prowess as prowess;
 pub use r702_108a_prowess::prowess;
 pub use r702_111b_menace as menace;
 pub use r702_111b_menace::menace;
+pub use r702_118b_skulk as skulk;
+pub use r702_118b_skulk::skulk;
 pub use r702_130a_afflict as afflict;
 pub use r702_130a_afflict::afflict;
 pub use r702_164a_toxic as toxic;

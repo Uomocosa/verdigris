@@ -1718,3 +1718,44 @@
   proposal. Base 509.1a restrictions still apply in both places.
 - Rule-engine legality gained new methods rather than signature changes: `legality`,
   `project_facts`, `legality_or_illegal` keep their old signatures.
+
+## 2026-12-05 — skulk (job 2a)
+
+### Agreed with the user
+
+- PLAN Step 2: comparisons may take another object's characteristic as their value, and skulk
+  (702.118b) is the first card using it. Decided syntax was
+  `THIS.cant_be(blocked()).by(creature() & power().is(greater_than(power().of(THIS)))).per(BLOCKERS)`.
+  `.by(filter)` already existed; only `Filter & Condition` was added to keep that exact syntax.
+
+### Changed
+
+- (pending commit) `feat(vocabulary): skulk 702.118 + object-relative comparisons`: new keyword
+  `r702_118b_skulk.rs`, `ComparisonThreshold` (`From<i32>`/`From<CharacteristicOf>`) and a boxed
+  `Comparison::Characteristic` variant, `THIS` substitution into comparisons, Datalog translation
+  (`translate_characteristic_condition`) and instant-answer evaluation (`eval_characteristic`),
+  plus the Vampire Cutthroat reference card. Red-first: extended the intimidate MockGame test in
+  `__rules__/r509_1a_declare_blockers.rs:878`; RED = `NotPerformable`, GREEN = 2/2 bears rejected
+  with `702.118b/blockers`, 1/1 and 0/1 blockers accepted. Gates: fmt/clippy/lint/test green
+  (1607 passed, 24 skipped).
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared: additive only; no existing API was removed. The new
+  `BitAnd<Condition> for Filter` impl and the new `ComparisonThreshold` type are public additions.
+- `crates/rule-engine/src/keywords/mod.rs`, `src/rules/rules.rs` and
+  `src/legality/datalog_legality.rs`: additive registration/shell changes only; legality signatures
+  for existing callers are unchanged except `eval_count_of`/`eval_player_value` now borrow the
+  comparison (`&Comparison`).
+- `docs/branch-notes/verdigris-datalog.md` (this entry). No `crates/parser/**`,
+  `lele.toml`/`clippy.toml` or hook change.
+
+### Heads-up for other branches
+
+- New shared names: `card_text::skulk()`, `skulk::BLOCKERS`, `logic::ComparisonThreshold`,
+  `Comparison::Characteristic(CmpOp, Box<CharacteristicOf>)`. `terms::ALL` gains skulk.
+- `exactly/at_least/greater_than/less_than` now take `impl Into<ComparisonThreshold>`; all fixed
+  `i32` calls compile unchanged. `Comparison` is no longer `Copy`; pass `&Comparison` or clone.
+- The object-relative comparison is translated only when the compared role is the event's holder
+  (enough for skulk). Training/evolve will need another translation arm for other roles.
+

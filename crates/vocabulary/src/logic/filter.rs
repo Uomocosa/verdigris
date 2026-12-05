@@ -172,6 +172,12 @@ impl std::ops::BitAnd for Filter {
 }
 
 #[rustfmt::skip]
+impl std::ops::BitAnd<logic::Condition> for Filter {
+    type Output = Self;
+    fn bitand(self, rhs: logic::Condition) -> Self { Self((*self).clone() & rhs) }
+}
+
+#[rustfmt::skip]
 impl std::ops::BitOr for Filter {
     type Output = Self;
     fn bitor(self, rhs: Self) -> Self { Self((*self).clone() | (*rhs).clone()) }
@@ -231,6 +237,10 @@ mod tests {
         assert_eq!(
             logic::Filter::from(logic::Players::You),
             logic::Filter::player() & logic::Filter::controlled_by(logic::Players::You)
+        );
+        assert_eq!(
+            logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Land),
+            logic::Filter::permanent() & logic::Condition::CardType(terms::CardType::Land)
         );
         assert_eq!(!logic::Filter::token(), !logic::Filter::token());
         assert_eq!(logic::Filter::card(), logic::Filter::card());

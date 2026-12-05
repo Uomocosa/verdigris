@@ -8,7 +8,7 @@ use crate::zones;
 pub fn eval_player_value(
     answers: &rules::Rules,
     quantity: rules::PlayerQuantity,
-    comparison: rules::Comparison,
+    comparison: &rules::Comparison,
     viewpoint: Option<Entity>,
 ) -> bool {
     viewpoint.is_some_and(|subject| {
@@ -85,37 +85,37 @@ mod tests {
                 assert!(eval_player_value(
                     &answers,
                     rules::PlayerQuantity::Life,
-                    rules::Comparison::OrMore(20),
+                    &rules::Comparison::OrMore(20),
                     Some(*p1.id),
                 ));
                 assert!(!eval_player_value(
                     &answers,
                     rules::PlayerQuantity::Life,
-                    rules::Comparison::OrMore(21),
+                    &rules::Comparison::OrMore(21),
                     Some(*p1.id),
                 ));
                 assert!(eval_player_value(
                     &answers,
                     rules::PlayerQuantity::CardsInLibrary,
-                    rules::Comparison::OrMore(12),
+                    &rules::Comparison::OrMore(12),
                     Some(*p1.id),
                 ));
                 assert!(!eval_player_value(
                     &answers,
                     rules::PlayerQuantity::CardsInHand,
-                    rules::Comparison::OrMore(1),
+                    &rules::Comparison::OrMore(1),
                     Some(*p1.id),
                 ));
                 assert!(!eval_player_value(
                     &answers,
                     rules::PlayerQuantity::Life,
-                    rules::Comparison::OrMore(1),
+                    &rules::Comparison::OrMore(1),
                     Some(*bears),
                 ));
                 assert!(!eval_player_value(
                     &answers,
                     rules::PlayerQuantity::Life,
-                    rules::Comparison::OrMore(1),
+                    &rules::Comparison::OrMore(1),
                     None,
                 ));
             })

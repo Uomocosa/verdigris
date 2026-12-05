@@ -81,23 +81,43 @@ pub const fn toughness() -> terms::Characteristic {
 }
 
 #[must_use]
-pub const fn exactly(threshold: i32) -> logic::Comparison {
-    logic::Comparison::Exactly(threshold)
+pub fn exactly(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comparison {
+    match threshold.into() {
+        logic::ComparisonThreshold::Fixed(value) => logic::Comparison::Exactly(value),
+        logic::ComparisonThreshold::Characteristic(of) => {
+            logic::Comparison::Characteristic(frogmyr::CmpOp::Eq, of)
+        }
+    }
 }
 
 #[must_use]
-pub const fn at_least(threshold: i32) -> logic::Comparison {
-    logic::Comparison::OrMore(threshold)
+pub fn at_least(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comparison {
+    match threshold.into() {
+        logic::ComparisonThreshold::Fixed(value) => logic::Comparison::OrMore(value),
+        logic::ComparisonThreshold::Characteristic(of) => {
+            logic::Comparison::Characteristic(frogmyr::CmpOp::Ge, of)
+        }
+    }
 }
 
 #[must_use]
-pub const fn greater_than(threshold: i32) -> logic::Comparison {
-    logic::Comparison::GreaterThan(threshold)
+pub fn greater_than(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comparison {
+    match threshold.into() {
+        logic::ComparisonThreshold::Fixed(value) => logic::Comparison::GreaterThan(value),
+        logic::ComparisonThreshold::Characteristic(of) => {
+            logic::Comparison::Characteristic(frogmyr::CmpOp::Gt, of)
+        }
+    }
 }
 
 #[must_use]
-pub const fn less_than(threshold: i32) -> logic::Comparison {
-    logic::Comparison::LessThan(threshold)
+pub fn less_than(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comparison {
+    match threshold.into() {
+        logic::ComparisonThreshold::Fixed(value) => logic::Comparison::LessThan(value),
+        logic::ComparisonThreshold::Characteristic(of) => {
+            logic::Comparison::Characteristic(frogmyr::CmpOp::Lt, of)
+        }
+    }
 }
 
 #[must_use]

@@ -1,4 +1,3 @@
-use crate::card_text;
 use crate::events;
 use crate::logic;
 use crate::terms;
@@ -93,7 +92,8 @@ impl MayTo {
 impl AssignedDamageAmount {
     #[must_use]
     pub const fn greater_than(self, threshold: i32) -> logic::Condition {
-        events::AssignCombatDamage::AMOUNT.is_amount(card_text::greater_than(threshold))
+        events::AssignCombatDamage::AMOUNT
+            .is_amount(logic::Comparison::GreaterThan(threshold))
     }
 }
 

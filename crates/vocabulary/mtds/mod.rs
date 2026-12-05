@@ -6,6 +6,7 @@ pub mod battlefield_name;
 pub mod cant_restriction;
 pub mod card_definition;
 pub mod characteristic;
+pub mod comparison;
 pub mod component_ref;
 pub mod condition;
 pub mod continuous;

@@ -258,10 +258,11 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_characteristic(
+    pub(crate) fn eval_characteristic<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         characteristic: rules::Characteristic,
         comparison: rules::Comparison,
+        event: &E,
         viewpoint: Option<Entity>,
     ) -> bool {
     }
@@ -269,7 +270,7 @@ impl Rules<'_, '_> {
     pub(crate) fn eval_player_value(
         &self,
         quantity: rules::PlayerQuantity,
-        comparison: rules::Comparison,
+        comparison: &rules::Comparison,
         viewpoint: Option<Entity>,
     ) -> bool {
     }
@@ -302,7 +303,7 @@ impl Rules<'_, '_> {
     pub(crate) fn eval_count_of<E: vocabulary::logic::event::Event>(
         &self,
         filter: &rules::Condition,
-        comparison: rules::Comparison,
+        comparison: &rules::Comparison,
         event: &E,
     ) -> bool {
     }

@@ -44,10 +44,10 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::OwnedBy(set) => answers.eval_owned_by(*set, event, viewpoint),
         rules::Condition::Enchanted => answers.eval_enchanted(event, viewpoint),
         rules::Condition::Characteristic(characteristic, comparison) => {
-            answers.eval_characteristic(*characteristic, *comparison, viewpoint)
+            answers.eval_characteristic(*characteristic, comparison.clone(), event, viewpoint)
         }
         rules::Condition::PlayerValue(quantity, comparison) => {
-            answers.eval_player_value(*quantity, *comparison, viewpoint)
+            answers.eval_player_value(*quantity, comparison, viewpoint)
         }
         rules::Condition::Of(reference, inner) => match answers.resolve(*reference, event) {
             Some(rules::ArgValue::Entities(elements)) => elements.iter().all(|candidate| {
@@ -87,7 +87,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
             state.is_some_and(|s| s.priority.holder.is_some_and(|id| *id == holder))
         }),
         rules::Condition::CountOf(filter, comparison) => {
-            answers.eval_count_of(filter, *comparison, event)
+            answers.eval_count_of(filter, comparison, event)
         }
         rules::Condition::ArgAmount(id, comparison) | rules::Condition::Count(id, comparison) => {
             amount(id).is_some_and(|value| {

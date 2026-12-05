@@ -279,6 +279,14 @@ impl DatalogLegality {
         subject: &'static str,
     ) -> Result<Option<Vec<frogmyr::Literal>>, legality::TranslationError> {
     }
+    pub(crate) fn translate_characteristic_condition(
+        condition: &rules::Condition,
+        characteristic: rules::Characteristic,
+        comparison: &rules::Comparison,
+        holder: Option<rules::ArgRef>,
+        subject: &'static str,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
     pub(crate) fn translate_points_to_subject(
         condition: &rules::Condition,
         holder: Option<rules::ArgRef>,

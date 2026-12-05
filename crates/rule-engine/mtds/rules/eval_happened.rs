@@ -23,7 +23,7 @@ pub fn eval_happened<E: Event>(
         inner = of;
     }
     let comparison = match pattern {
-        rules::EventPattern::Count { comparison, .. } => *comparison,
+        rules::EventPattern::Count { comparison, .. } => comparison.clone(),
         _ => rules::Comparison::OrMore(1),
     };
     match inner {

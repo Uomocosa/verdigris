@@ -24,11 +24,16 @@ pub fn not_to_datalog(
     };
     match inner {
         logic::Condition::Not(nested) => nested.to_datalog_as(scope, subject),
-        logic::Condition::ArgAmount(arg, comparison) => Ok(vec![Literal::Cmp(
-            scope.arg(**arg),
-            comparison.negated_cmp_op(),
-            frogmyr::Term::Val(frogmyr::Value::Int(comparison.threshold())),
-        )]),
+        logic::Condition::ArgAmount(arg, comparison) => {
+            let Some(threshold) = comparison.fixed() else {
+                return inner.unsupported();
+            };
+            Ok(vec![Literal::Cmp(
+                scope.arg(**arg),
+                comparison.negated_cmp_op(),
+                frogmyr::Term::Val(frogmyr::Value::Int(i64::from(threshold))),
+            )])
+        }
         logic::Condition::Any(children) => {
             let mut literals = Vec::new();
             for child in children {
