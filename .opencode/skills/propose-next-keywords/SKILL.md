@@ -116,6 +116,9 @@ only if none can reach it, with the tests you checked.
 **Size** — files touched, new syntax yes/no, depends on blocks B<k>.
 ```
 
+**Never drop a keyword.** Every CR 702 keyword will be implemented, one by one. A low-value
+keyword moves later in the order or is Parked; never propose skipping or dropping it.
+
 ## 3. Output
 
 `<out>/proposal.md`, `<out>` = `--out <dir>` or
