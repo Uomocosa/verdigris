@@ -446,3 +446,17 @@
 - `artist(name)` reads the in-memory manifest and deliberately returns `None` when a committed `__art_crop.jpg` fixture exists; `apply_ready` reloads the worker's saved manifest on each `ImageReady`. The worker still owns the on-disk manifest, so a second process could overwrite it (no cross-process locking).
 - The credit text is 4.3 px at `INSPECT_CARD_WIDTH = 300` because the decided `width * 11 / 760` formula is literal; the two PNGs differ only in a 46×5 px region at the bottom-left of the placeholder art. Increase the ratio if the orchestrator wants a larger line.
 - No `testing/__fakes__` folder was added: C3's blanket `ImageSource` impl for closures plus `CardImageManifest` in a `tempfile` dir covers the tests, so report-C3 item 4 remains unnecessary.
+
+## 2026-12-05 (artist credit legibility fix)
+
+### Agreed with the user
+- Orchestrator review: the C4 credit was invisible; inspect width is 300, not 760. Use `width * 11 / 300`, put the credit at the bottom-left inside the text box (like the printed card's bottom credit), INK at 70% opacity, Inter regular, clear of the P/T box. Two more `inspect_card` preview runs, confirm legibility, gate, commit, push, append to report-C4.md.
+
+### Changed
+- `fix(ui): make the artist credit legible` (this commit). `crates/ui/mtds/inspect_card/render_once_render.rs:18` now uses `width * 11 / 300`; the credit is absolutely positioned with left `width * (FRAME_PADDING_RATIO + RIM_WIDTH_RATIO + TEXT_PADDING_RATIO)`, right `width * (PT_WIDTH_RATIO + FRAME_PADDING + RIM + TEXT_PADDING)` and `bottom width * (PT_BOTTOM_INSET_RATIO + FRAME_PADDING + RIM)`, so it sits inside the text box and stops before the P/T box. `CREDIT_INK = 0x1a1a_1ab3` (gpui `rgba` takes RGBA bytes; the prior `INK | 0xb3000000` accidentally set 10% alpha and a red channel). The two-state preview now uses Llanowar Elves (a creature with a P/T box and no committed fixture). `just fmt`, `just check-crate verdigris-ui`, `just clippy`, `just lint` and `just t 'inspect_card' --no-fail-fast` are green; `just previews inspect_card` ran twice and both PNGs were read. Full report: `.local-run/orchestrator/2026-12-05-mtg-symbols/report-C4.md`.
+
+### Touched outside the home area
+- `docs/branch-notes/verdigris-ui.md` and the gitignored report only; no Cargo/config/hook/justfile/prek or other repo changed.
+
+### Heads-up for other branches
+- This supersedes the C4 heads-up line about the 4.3 px credit: the line is now 11 px at `INSPECT_CARD_WIDTH = 300` and legible in both PNGs. It is omitted for committed fixtures as before; no behaviour outside `InspectCard` changed.

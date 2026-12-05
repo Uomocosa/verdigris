@@ -3,6 +3,8 @@ use gpui::{App, IntoElement, ParentElement, Styled, Window, div, px, rgba};
 use crate::cards;
 use crate::views;
 
+const CREDIT_INK: u32 = 0x1a1a_1ab3;
+
 pub fn render_once_render(
     view: cards::InspectCard,
     _window: &mut Window,
@@ -13,7 +15,7 @@ pub fn render_once_render(
     let cards::InspectCard { card, width } = view;
     let name = card.name().to_owned();
     let artist = cache.artist(&name);
-    let text_size = width * 11.0 / 760.0;
+    let text_size = width * 11.0 / 300.0;
     let credit = artist.map(|artist| {
         div()
             .absolute()
@@ -21,17 +23,18 @@ pub fn render_once_render(
                 * (cards::FRAME_PADDING_RATIO
                     + cards::RIM_WIDTH_RATIO
                     + cards::TEXT_PADDING_RATIO)))
-            .top(px(f32::mul_add(
-                width,
-                cards::FRAME_PADDING_RATIO
+            .right(px(width
+                * (cards::PT_WIDTH_RATIO
+                    + cards::FRAME_PADDING_RATIO
                     + cards::RIM_WIDTH_RATIO
-                    + cards::NAME_BAR_HEIGHT_RATIO
-                    + cards::ART_HEIGHT_RATIO,
-                -text_size,
-            )))
+                    + cards::TEXT_PADDING_RATIO)))
+            .bottom(px(width
+                * (cards::PT_BOTTOM_INSET_RATIO
+                    + cards::FRAME_PADDING_RATIO
+                    + cards::RIM_WIDTH_RATIO)))
             .font_family("Inter")
             .text_size(px(text_size))
-            .text_color(rgba(cards::INK | 0xb300_0000))
+            .text_color(rgba(CREDIT_INK))
             .child(format!("Illus. {artist}"))
             .into_any_element()
     });
