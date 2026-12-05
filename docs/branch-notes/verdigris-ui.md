@@ -498,3 +498,20 @@
 - `views::DownloadChoice { selected, on_select }` and `views::AboutPanel { download, cache_path, on_download, on_clear_cache }` are public gpui elements; D3 should reuse the former in its first-run dialog and supply a Continue action of its own.
 - `CardImageCache::clear()` deletes `cache_dir` recursively and recreates it empty; the running worker keeps its own manifest in memory, so a new fetch after a clear can rewrite `manifest.json`. No worker shutdown signal was added.
 - No public API was added outside `verdigris-ui`.
+
+## 2026-12-05 (board information button and About overlay — job D2, part 2)
+
+### Agreed with the user
+- Design-D: ⓘ is a 26px circle, PLATE_BACKGROUND, 1px GOLD_RIM at 60%, "i" Inter semibold 14px TEXT; hover full GOLD_RIM; absolute top 92px / right 16px, clear of the opponent's top-right library/graveyard stacks. Clicking toggles `is_about_open` on `BoardView` and shows the centred panel over the same WIN_OVERLAY scrim as the game-over modal; Esc and a click on the scrim close it, clicks inside the panel are consumed. No animation.
+- Previews: board with ⓘ visible (closed) plus board with the panel open in as_i_play and never modes, all with offline cache and in-memory settings; no real config or cache dirs.
+
+### Changed
+- `feat(ui): add the board information button and About overlay` (this commit). `BoardView` gains `is_about_open` and `about_focus` plus delegate shells for `about_handlers`, `info_button` and `about_overlay`; their bodies live in `mtds/board_view/`. The download choice callback saves `Settings::save(settings.toml)`, replaces the gpui `Settings` global and updates `CardImageCache::download`; the clear button calls `CardImageCache::clear()`. Esc is a `capture_key_down` listener on the tracked focus handle. `render.rs` stayed under clippy's 100-line limit by delegating the About-specific work. `just sync-methods`, `just fmt`, `just check-crate verdigris-ui`, `just clippy`, `just lint`, `just t 'about|download_choice|board_view|settings' --no-fail-fast` (35 passed) are green; `just previews 'about|board_view_ui_png|download_choice'` ran twice (budget 2/2) and every new PNG was read. Full report: `.local-run/orchestrator/2026-12-05-mtg-symbols/report-D2.md` (gitignored).
+
+### Touched outside the home area
+- `docs/branch-notes/verdigris-ui.md` and the gitignored report only; no Cargo, config, hook, justfile, prek.toml or other repo changed. All source files are under `crates/ui/src/**` and `crates/ui/mtds/**`.
+
+### Heads-up for other branches
+- `BoardView` construction sites must initialise `is_about_open` and `about_focus`; `testing::board_view_for_preview` does so through `BoardView::from`.
+- Changing the download mode updates the `Settings` global and the cache's `download` field but does not restart the image worker: switching into `Never` stops new requests via the existing early return, while switching from `Never` to an online mode still has no worker/sender until restart.
+- No public API was added outside `verdigris-ui`.

@@ -1,7 +1,10 @@
 use std::rc::Rc;
 
 use bevy::prelude::Entity;
-use gpui::{ClickEvent, Context, IntoElement, ParentElement, Styled, Window, div, rgb};
+use gpui::{
+    ClickEvent, Context, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Styled,
+    Window, div, rgb,
+};
 
 use crate::BoardLayout;
 use crate::BoardView;
@@ -9,7 +12,7 @@ use crate::constants::{MAT_EDGE, TEXT};
 use crate::views::{self, CardClickResolver, CardClickTarget, ClickHandler, HoverResolver};
 
 pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> impl IntoElement {
-    let board = &view.snapshot;
+    let about = BoardView::about_handlers(cx);
     let resolver: CardClickResolver = Rc::new(cx.listener(
         |view: &mut BoardView, target: &CardClickTarget, _window, cx| {
             view.click_card(target, cx);
@@ -42,12 +45,18 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
     let height = f32::from(viewport.height);
     let layout = BoardLayout::from_viewport(width, height);
     let available_width = (width - 64.0).max(1.0);
-    let (opponent, active) =
-        BoardView::scaled_areas(board, &layout, available_width, height, &resolver, &hovered);
+    let (opponent, active) = BoardView::scaled_areas(
+        &view.snapshot,
+        &layout,
+        available_width,
+        height,
+        &resolver,
+        &hovered,
+    );
 
-    let game_over = board.is_game_over;
-    let can_attack = !game_over && BoardView::attack_action(board).is_some();
-    let has_priority = board.priority_player == Some(board.players[0].id);
+    let game_over = view.snapshot.is_game_over;
+    let can_attack = !game_over && BoardView::attack_action(&view.snapshot).is_some();
+    let has_priority = view.snapshot.priority_player == Some(view.snapshot.players[0].id);
     let action_bar = views::ActionBar {
         can_attack,
         has_priority,
@@ -70,7 +79,7 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
         .child(opponent)
         .child(active)
         .children(BoardView::phase_bar(
-            board,
+            &view.snapshot,
             view.toast.clone(),
             action_bar,
             layout.orientation,
@@ -83,7 +92,20 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
             &hovered,
         ));
     }
-    if let Some(overlay) = BoardView::win_overlay(board) {
+    if let Some(overlay) = BoardView::win_overlay(&view.snapshot) {
+        root = root.child(overlay);
+    }
+    if let Some(handle) = &view.about_focus {
+        root = root.track_focus(handle);
+    }
+    let escape = about.escape.clone();
+    root = root.capture_key_down(
+        move |event: &KeyDownEvent, window: &mut Window, cx: &mut gpui::App| {
+            escape(event, window, cx);
+        },
+    );
+    root = root.child(BoardView::info_button(about.toggle.clone()));
+    if let Some(overlay) = view.about_overlay(cx, &about) {
         root = root.child(overlay);
     }
     root
