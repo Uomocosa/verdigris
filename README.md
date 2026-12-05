@@ -27,6 +27,9 @@ just previews   # render the UI preview tests (optional name pattern, --resend)
 just ci         # build, then the full prek gate (fmt, clippy, lint, test)
 ```
 
+The committed Scryfall symbol SVGs in `crates/ui/assets/symbols/` are refreshed by hand with
+`python3 scripts/fetch_symbols.py`; no build, test or hook runs it.
+
 `just lint` reads the root `lele.toml` and runs lele-lint, lele-bevy-lint and the verdigris
 rules; boundaries are workspace-relative. Work happens on parallel branches, one clone each;
 see [`docs/WORKFLOW.md`](docs/WORKFLOW.md).

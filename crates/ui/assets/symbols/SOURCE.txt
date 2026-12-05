@@ -1,0 +1,6 @@
+Card-symbol SVGs from the Scryfall symbology API (https://api.scryfall.com/symbology), fetched 2026-12-05.
+<token>.svg = Scryfall symbol SVG. File name from the API `symbol` field: strip the
+braces, replace `/` with `_`, keep the rest ({W} -> W.svg, {W/U} -> W_U.svg, {2/W} ->
+2_W.svg, {W/P} -> W_P.svg, {T} -> T.svg); any character not in [A-Za-z0-9_½∞-] is
+hex-escaped (e.g. u2009). symbols.json maps each symbol to its file and English name.
+Symbols are property of Wizards of the Coast; unofficial Fan Content under the Wizards of the Coast Fan Content Policy. Data courtesy of Scryfall (https://scryfall.com).

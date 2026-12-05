@@ -330,3 +330,19 @@
 
 ### Touched outside the home area
 - None.
+
+## 2026-12-05 (Scryfall symbol fallback)
+
+### Agreed with the user
+- Phase 1 of the MTG symbols plan: commit a fallback copy of every Scryfall card-symbol SVG, fetched by a manual Python 3 standard-library script. The peer-first/Scryfall-fallback image order and symbol rendering stay planned, not implemented here.
+- Symbology requests use `User-Agent: verdigris/0.0.2` and 100 ms spacing between requests; commit and push were requested by the brief.
+
+### Changed
+- `chore(ui): commit Scryfall symbol SVGs as offline fallback` (this commit). Adds `scripts/fetch_symbols.py` and 84 SVGs plus `SOURCE.txt`/`symbols.json` under `crates/ui/assets/symbols/` (380K); updates `NOTICE.md` and `README.md`. Two script runs gave byte-identical files (SHA-256 over all 86); every SVG starts with `<svg`. Pre-commit fmt/clippy/lint and pre-push test/previews hooks ran.
+
+### Touched outside the home area
+- `scripts/fetch_symbols.py` (new), `NOTICE.md`, `README.md`, this branch note. New assets are all under `crates/ui/assets/symbols/`. No Rust source, Cargo files, `lele.toml`, `clippy.toml`, justfile, `prek.toml` or hook changed.
+
+### Heads-up for other branches
+- `crates/ui/assets/symbols/symbols.json` is the token map for rendering: a list of `{symbol, file, english}` from the symbology API. File names come from the API `symbol` field with braces stripped and `/`→`_` (`{2/W}`→`2_W.svg`, `{G/P}`→`G_P.svg`); other non-`[A-Za-z0-9_½∞-]` characters are hex-escaped (`u2009`).
+- These SVGs are an offline fallback only; nothing loads them at runtime yet. Re-run the script by hand when the symbology changes — it overwrites existing SVGs but does not delete files for symbols removed upstream.
