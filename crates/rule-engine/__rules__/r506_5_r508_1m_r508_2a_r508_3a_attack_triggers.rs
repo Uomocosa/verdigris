@@ -55,7 +55,9 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::ORDER_TRIGGERS;
+    use crate::PLUS_ONE_PLUS_ONE;
     use crate::actions;
+    use crate::counters;
     use crate::events;
     use crate::pt;
     use crate::rules;
@@ -340,6 +342,61 @@ mod tests {
         game.tick();
         assert_eq!(game.pt(bears_1), Some(pt!(4, 4)));
         assert_eq!(game.pt(bears_2), Some(pt!(4, 4)));
+        Ok(())
+    }
+
+    #[test]
+    fn training_puts_a_counter_on_the_attacker_with_a_greater_power_attacker() -> TestResult {
+        const GRYFF_RIDER: Card = Card::from_reference(vocabulary::testing::GRYFF_RIDER);
+        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([GRYFF_RIDER, WATCHWOLF]), P2]);
+        let [rider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRYFF_RIDER)?;
+        let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([rider, wolf]),
+        ])?;
+        assert!(game.trigger_sources().contains(&rider.into()));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
+        assert_eq!(
+            game.get::<counters::Counters>(rider).map(|held| held.get(PLUS_ONE_PLUS_ONE)),
+            Some(1)
+        );
+
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield([GRYFF_RIDER, GRIZZLY_BEARS, ROGUE_KAVU]), P2]);
+        let [rider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRYFF_RIDER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [kavu] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ROGUE_KAVU)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([rider, bears, kavu]),
+        ])?;
+        let no_triggers: [Entity; 0] = [];
+        assert_eq!(game.trigger_sources(), no_triggers);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
+        assert!(
+            game.get::<counters::Counters>(rider)
+                .is_none_or(|held| held.get(PLUS_ONE_PLUS_ONE) == 0)
+        );
+
+        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([GRYFF_RIDER]), P2]);
+        let [rider] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRYFF_RIDER)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([rider]),
+        ])?;
+        assert_eq!(game.trigger_sources(), no_triggers);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
+        assert!(
+            game.get::<counters::Counters>(rider)
+                .is_none_or(|held| held.get(PLUS_ONE_PLUS_ONE) == 0)
+        );
         Ok(())
     }
 }

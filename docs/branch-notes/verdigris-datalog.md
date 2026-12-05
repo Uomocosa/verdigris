@@ -1759,3 +1759,56 @@
 - The object-relative comparison is translated only when the compared role is the event's holder
   (enough for skulk). Training/evolve will need another translation arm for other roles.
 
+## 2026-12-05 — training (job 2b)
+
+### Agreed with the user
+
+- PLAN Step 2: training (702.149) is one keyword file, `r702_149a_training.rs`, with the decided
+  reading `whenever(THIS.provided(ATTACKS).if_(exists(...)), |_| (1 * PLUS_ONE_PLUS_ONE).on(THIS))`
+  adjusted as follows. 702.149a reads “Whenever this creature and at least one other creature with
+  power greater than this creature’s power attack, ...”: the greater-power companion is part of the
+  trigger condition, not an “if” after it. 603.4 applies only to “When/Whenever/At [trigger event],
+  if [condition], [effect]”, so the condition is conjoined into the definition
+  (`ATTACKS & count(another_creature() & attacking() & power().is(greater_than(power().of(THIS)))).is(at_least(1))`)
+  and no `intervening_if` is set; a re-check at resolution would be wrong for this card.
+- No `exists` alias was added: `count(filter).is(at_least(1))` is the existing condition block, is
+  already translated to Datalog and answered at runtime, and a one-line alias would name a count
+  rather than a CR verb (verdigris-vocabulary §4, lele RATIONALE §13).
+
+### Changed
+
+- (this commit) `feat(vocabulary): training 702.149`: new keyword, Gryff Rider reference card and
+  `KNIGHT` subtype constant; registration in `keywords/mod.rs`, `card_text/keywords.rs`,
+  `card_text/mod.rs`, `terms/keyword_all.rs` and rule-engine's keyword re-export. Red-first:
+  extended the exalted attack-trigger test in
+  `__rules__/r506_5_r508_1m_r508_2a_r508_3a_attack_triggers.rs`; RED = no training trigger for
+  Gryff Rider + Watchwolf, GREEN = one +1/+1 counter with a 3/3 attacker and none when attacking
+  alone or with a 2/2 and a 1/1. Clippy (`too_many_lines`, `items_after_statements`) forced the
+  training scenarios into their own test,
+  `training_puts_a_counter_on_the_attacker_with_a_greater_power_attacker`.
+- Rules check: 702.149a–c quoted (docs/MagicCompRules-20250919.txt:5039-5045); 603.4, 508.2a,
+  508.3a, 506.4 and the glossary “Training” entry checked. 702.149b is quoted under `# Restates`.
+  702.149c (“When this creature trains”) is quoted under `# Notes` as not implemented: no fixture
+  card uses it and no “training resolved” event exists. Oracle text source for Gryff Rider: Scryfall
+  `api.scryfall.com/cards/named?exact=Gryff%20Rider` ({2}{W}, 2/1, Human Knight, Flying, Training).
+- Gates: `just fmt`, `just clippy`, `just lint`, `just test` all green (1608 passed, 24 skipped).
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared: additive only — new keyword and `training()` re-exports,
+  `KNIGHT` subtype, reference card. No existing API was removed or changed.
+- `crates/rule-engine/src/keywords/mod.rs` (additive re-export) and
+  `__rules__/r506_5_r508_1m_r508_2a_r508_3a_attack_triggers.rs` (test extension). No evaluation,
+  translation, parser, lele.toml, clippy.toml or hook change was needed.
+- `docs/branch-notes/verdigris-datalog.md` (this entry).
+
+### Heads-up for other branches
+
+- New shared names: `card_text::training()`, `keywords::training`, `testing::GRYFF_RIDER`,
+  `KNIGHT`. `terms::ALL` gains training.
+- Training uses `count(filter).is(at_least(1))` inside a trigger definition; the runtime evaluator
+  `eval_count_of` answers fixed comparisons only (`crates/rule-engine/mtds/rules/eval_count_of.rs:16`),
+  which is enough here. Evolve's OR-of-two-relative-comparisons still needs a new condition shape.
+- `702.149c` remains unimplemented; a card with “when this creature trains” needs a training-resolves
+  event before it can be modelled.
+
