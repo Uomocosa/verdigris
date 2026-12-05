@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, RwLock};
 
 use atomic_delegate_macros::atomic_delegates;
@@ -63,6 +63,14 @@ impl CardImageCache {
 impl CardImageCache {
     #[must_use]
     pub fn from_environment(download: settings::DownloadMode) -> Option<Self> {}
+
+    #[must_use]
+    pub fn from_worker_parts(
+        download: settings::DownloadMode,
+        cache_dir: &Path,
+        source: Arc<dyn cards::traits::image_source::ImageSource>,
+    ) -> Self {
+    }
 }
 
 impl Global for CardImageCache {}

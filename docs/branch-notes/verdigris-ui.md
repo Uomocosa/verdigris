@@ -515,3 +515,22 @@
 - `BoardView` construction sites must initialise `is_about_open` and `about_focus`; `testing::board_view_for_preview` does so through `BoardView::from`.
 - Changing the download mode updates the `Settings` global and the cache's `download` field but does not restart the image worker: switching into `Never` stops new requests via the existing early return, while switching from `Never` to an online mode still has no worker/sender until restart.
 - No public API was added outside `verdigris-ui`.
+
+## 2026-12-05 (first-run dialog and mode switching — job D3)
+
+### Agreed with the user
+- Design-D first-run values: the About panel's scrim/plate style, title "Card images" text_2xl WIN_TEXT, one text_sm "verdigris downloads card images from Scryfall. How should it fetch them?", the same three `DownloadChoice` rows with as_i_play preselected, and a gold-filled "Continue" bottom-right (bg GOLD_RIM, text plate, px 18 / py 6, radius 8). Esc and outside clicks must not dismiss it; no config dir (`settings_path() == None`) means no dialog. Continuing saves settings.toml, updates the `Settings` global and the cache mode, closes, and prefetches decks when `DecksNow` is chosen.
+- D1 open question 1 resolved with the smaller change: `run()` checks `Settings::settings_path()` existence (`lib.rs:41`) instead of carrying `SettingsLoad::Missing` into a global.
+- D2 open question 1 resolved: the image worker and sender now exist for every online cache regardless of startup mode; only `request()` gates on `download`. No shutdown/restart API was added.
+
+### Changed
+- `feat(ui): ask how to download card images on first run` (this commit). New `views::FirstRunDialog` (`src/views/first_run_dialog.rs`, body `mtds/first_run_dialog/render_once_render.rs`), `views::FirstRunHandlers`, three `BoardView` delegates (`first_run_handlers`, `first_run_overlay`, `finish_first_run`) and two BoardView state fields. `run()` sets `is_first_run_open` from the config-file existence check; the overlay's scrim has no close or Esc handler and the panel consumes clicks. `finish_first_run` saves the chosen mode, replaces the gpui global, updates `CardImageCache::download` and calls `prefetch` with both players' library + hand names in `DecksNow` mode. `CardImageCache::from_worker_parts` (`mtds/card_image_cache/from_worker_parts.rs`) builds the channel/worker/cache for any mode; `from_environment` no longer returns `None` for `Never`. A two-state standalone PNG preview and two board-level PNG previews were added; `just sync-methods`, `just fmt`, `just check-crate verdigris-ui`, `just clippy`, `just lint` and `just t 'first_run|card_image|settings|board_view|about' --no-fail-fast` (61 passed) are green. `just previews 'first_run|board_view_ui_png'` used both permitted runs; every new PNG was read. Full report: `.local-run/orchestrator/2026-12-05-mtg-symbols/report-D3.md` (gitignored).
+
+### Touched outside the home area
+- `docs/branch-notes/verdigris-ui.md` and the gitignored report only; no Cargo.toml/Cargo.lock, `lele.toml`, `clippy.toml`, justfile, prek.toml, hook or other repo changed. All source edits are under `crates/ui/src/**` and `crates/ui/mtds/**`.
+
+### Heads-up for other branches
+- `BoardView` gains `is_first_run_open` and `first_run_download` (default `AsIPlay`): every construction site must initialise them; `BoardView::from` and the testing fixture do.
+- `CardImageCache::from_environment(download)` keeps its signature but now returns an online cache (with worker/sender) even for `Never`; `request()` is the only mode gate. Switching modes in the About panel takes effect without restart. `CardImageCache::from_worker_parts(download, &Path, Arc<dyn ImageSource>)` is injectable for tests and starts a real worker thread.
+- The first-run dialog writes settings.toml when Continue is clicked; no other UI element does. Esc/outside clicks intentionally do nothing while it is open.
+- No public API was added outside `verdigris-ui`.

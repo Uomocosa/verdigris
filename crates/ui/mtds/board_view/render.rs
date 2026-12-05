@@ -13,6 +13,7 @@ use crate::views::{self, CardClickResolver, CardClickTarget, ClickHandler, Hover
 
 pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> impl IntoElement {
     let about = BoardView::about_handlers(cx);
+    let first_run = BoardView::first_run_handlers(cx);
     let resolver: CardClickResolver = Rc::new(cx.listener(
         |view: &mut BoardView, target: &CardClickTarget, _window, cx| {
             view.click_card(target, cx);
@@ -106,6 +107,9 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
     );
     root = root.child(BoardView::info_button(about.toggle.clone()));
     if let Some(overlay) = view.about_overlay(cx, &about) {
+        root = root.child(overlay);
+    }
+    if let Some(overlay) = view.first_run_overlay(&first_run) {
         root = root.child(overlay);
     }
     root

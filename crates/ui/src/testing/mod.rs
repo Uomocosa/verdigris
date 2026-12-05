@@ -6,7 +6,8 @@ mod fixtures;
 pub use app::{
     ActionBarPreviewState, CardPreviewState, PlayerAreaPreviewState, PreviewBoardState,
     PreviewCardTap, PreviewElement, PreviewHandFan, PreviewHost, PreviewPointer, PreviewScene,
-    engine_for_preview, preview_config, preview_scene, preview_scene_with_timeline,
+    engine_for_preview, preview_config, preview_overlay_states, preview_scene,
+    preview_scene_with_timeline,
 };
 pub use fixtures::{
     PreviewCard, action_bar_for_preview, animated_battlefield_card_for_preview,

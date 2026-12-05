@@ -7,3 +7,8 @@ pub struct AboutHandlers {
     pub clear_cache: views::ClickHandler,
     pub escape: views::KeyDownHandler,
 }
+
+pub struct FirstRunHandlers {
+    pub select: views::DownloadModeHandler,
+    pub confirm: views::DownloadModeHandler,
+}

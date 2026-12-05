@@ -14,6 +14,7 @@ pub mod download_choice;
 pub mod engine_host;
 pub mod field_tile_face;
 pub mod field_tile_picture;
+pub mod first_run_dialog;
 pub mod fonts;
 pub mod hand_card;
 pub mod hand_fan;

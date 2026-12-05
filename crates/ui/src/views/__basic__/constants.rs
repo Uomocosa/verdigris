@@ -228,6 +228,15 @@ pub const CACHE_BUTTON_PADDING_Y: f32 = 4.0;
 /// Corner radius of the small cache button, in pixels.
 pub const CACHE_BUTTON_RADIUS: f32 = 6.0;
 
+/// Horizontal padding of the first-run Continue button, in pixels.
+pub const CONTINUE_BUTTON_PADDING_X: f32 = 18.0;
+
+/// Vertical padding of the first-run Continue button, in pixels.
+pub const CONTINUE_BUTTON_PADDING_Y: f32 = 6.0;
+
+/// Corner radius of the first-run Continue button, in pixels.
+pub const CONTINUE_BUTTON_RADIUS: f32 = 8.0;
+
 /// Text colour at 15% opacity, used for a resting download row border (RRGGBBAA).
 pub const TEXT_BORDER: u32 = 0xe0e0_e026;
 

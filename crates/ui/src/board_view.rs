@@ -8,7 +8,7 @@ use verdigris_rule_engine::turns;
 use crate::cards;
 use crate::layout;
 use crate::views::{self, CardClickResolver, CardClickTarget};
-use crate::{BoardLayout, BoardSnapshot, CardSnapshot, EngineHost, PlayerSnapshot};
+use crate::{BoardLayout, BoardSnapshot, CardSnapshot, EngineHost, PlayerSnapshot, settings};
 
 pub struct BoardView {
     pub engine: EngineHost,
@@ -17,6 +17,8 @@ pub struct BoardView {
     pub hovered: Option<Entity>,
     pub is_about_open: bool,
     pub about_focus: Option<FocusHandle>,
+    pub is_first_run_open: bool,
+    pub first_run_download: settings::DownloadMode,
 }
 
 impl From<EngineHost> for BoardView {
@@ -29,6 +31,8 @@ impl From<EngineHost> for BoardView {
             hovered: None,
             is_about_open: false,
             about_focus: None,
+            is_first_run_open: false,
+            first_run_download: settings::DownloadMode::default(),
         }
     }
 }
@@ -169,6 +173,13 @@ impl BoardView {
         handlers: &views::AboutHandlers,
     ) -> Option<AnyElement> {
     }
+    pub(crate) fn first_run_handlers(cx: &Context<Self>) -> views::FirstRunHandlers {}
+    pub(crate) fn first_run_overlay(
+        &self,
+        handlers: &views::FirstRunHandlers,
+    ) -> Option<AnyElement> {
+    }
+    pub(crate) fn finish_first_run(&self, mode: settings::DownloadMode, cx: &mut Context<Self>) {}
 }
 
 #[cfg(test)]
@@ -180,7 +191,7 @@ mod tests {
     use crate::testing;
     use crate::testing::{PreviewBoardState, PreviewElement};
     use crate::views;
-    use crate::{BoardView, CardImageCache, EngineHost, settings};
+    use crate::{BoardView, EngineHost, settings};
 
     #[test]
     fn board_view_ui_png_preview() {
@@ -207,6 +218,8 @@ mod tests {
                         hovered: None,
                         is_about_open: false,
                         about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
                     })
                     .into();
                 view.into_any_element()
@@ -232,50 +245,14 @@ mod tests {
                         hovered,
                         is_about_open: false,
                         about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
                     })
                     .into();
                 view.into_any_element()
             }),
         }])
-        .chain(
-            [
-                (
-                    settings::DownloadMode::AsIPlay,
-                    "about panel open (as I play)",
-                    true,
-                    PreviewBoardState::Opening,
-                ),
-                (
-                    settings::DownloadMode::Never,
-                    "about panel open (never)",
-                    true,
-                    PreviewBoardState::Opening,
-                ),
-            ]
-            .into_iter()
-            .map(|(download, label, is_about_open, state)| PreviewElement {
-                label: label.to_owned(),
-                build: Box::new(move |cx: &mut App| {
-                    let mut preview_settings = settings::Settings::default();
-                    preview_settings.images.download = download;
-                    cx.set_global(preview_settings);
-                    cx.set_global(CardImageCache::offline());
-                    let mut engine = testing::engine_for_preview(state);
-                    let snapshot = engine.snapshot();
-                    let view: gpui::AnyView = cx
-                        .new(|_| BoardView {
-                            engine,
-                            snapshot,
-                            toast: None,
-                            hovered: None,
-                            is_about_open,
-                            about_focus: None,
-                        })
-                        .into();
-                    view.into_any_element()
-                }),
-            }),
-        )
+        .chain(testing::preview_overlay_states())
         .collect();
         let scene = testing::preview_scene("board_view", Kind::App, elements);
         scene.run(&config).expect("board view PNG previews");
@@ -306,6 +283,8 @@ mod tests {
                         hovered: None,
                         is_about_open: false,
                         about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
                     })
                     .into();
                 view.into_any_element()
@@ -331,6 +310,8 @@ mod tests {
                         hovered,
                         is_about_open: false,
                         about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
                     })
                     .into();
                 view.into_any_element()
@@ -375,5 +356,7 @@ mod tests {
         assert_eq!(view.toast, None);
         assert!(!view.is_about_open);
         assert!(view.about_focus.is_none());
+        assert!(!view.is_first_run_open);
+        assert_eq!(view.first_run_download, settings::DownloadMode::AsIPlay);
     }
 }

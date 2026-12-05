@@ -38,6 +38,7 @@ pub fn run() {
             }
             Some(SettingsLoad::Missing) | None => Settings::default(),
         };
+        let is_first_run = path.is_some_and(|path| !path.exists());
         cx.set_global(settings.clone());
         let cache = CardImageCache::from_environment(settings.images.download)
             .unwrap_or_else(CardImageCache::offline);
@@ -61,6 +62,7 @@ pub fn run() {
             |_, cx| {
                 cx.new(|cx| {
                     let mut view = BoardView::from(engine);
+                    view.is_first_run_open = is_first_run;
                     view.start_card_image_refresh(cx);
                     view
                 })
