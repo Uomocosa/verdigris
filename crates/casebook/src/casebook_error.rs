@@ -10,8 +10,8 @@ pub enum CasebookError {
         #[from]
         source: toml::de::Error,
     },
-    #[error("cannot parse a channel listing line")]
-    ListingJson {
+    #[error("cannot process JSON")]
+    Json {
         #[from]
         source: serde_json::Error,
     },
@@ -28,4 +28,15 @@ pub enum CasebookError {
         status: std::process::ExitStatus,
         stderr: String,
     },
+    #[error("cannot write JSON")]
+    WriteJson {
+        #[source]
+        source: serde_json::Error,
+    },
+    #[error("no such video `{name}` in videos.toml")]
+    UnknownVideo { name: String },
+    #[error("video `{name}` is discarded")]
+    DiscardedVideo { name: String },
+    #[error("{count} video(s) failed to fetch")]
+    FetchFailures { count: usize },
 }

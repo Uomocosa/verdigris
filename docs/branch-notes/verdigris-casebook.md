@@ -18,3 +18,25 @@
 ### Heads-up for other branches
 - `crates/rule-engine/tests/casebook/` is the casebook test directory; this job only reads it via `env!("CARGO_MANIFEST_DIR")/../rule-engine/tests/casebook` and creates no files there.
 - `videos.toml` lives at `crates/casebook/videos.toml` and is owned by this branch; other branches must not edit it.
+
+## 2026-12-05 (Job B2)
+
+### Agreed with the user
+- Job B2: `casebook fetch [name] [--force]` downloads, per video in `videos.toml`, `meta.json`, `comments.json` and (when captions exist) `transcript.txt` into gitignored `crates/casebook/downloads/<name>/`.
+- Selection: with a name, that video only (error if unknown or discarded; `[SKIPPED]` if already fetched and not `--force`); without a name, only non-discarded videos missing `meta.json`; `--force` re-downloads including named videos.
+- One yt-dlp call per video writes raw `meta.info.json` and any `meta.<lang>.vtt`; both raw files are kept. No subtitles is a normal `[NO TRANSCRIPT]` outcome, not a failure.
+- Per-video failures print `[FAILED] <name>: <error>` and the run continues; the process exits non-zero if any failed.
+
+### Changed
+- (pending commit) `feat(casebook): add fetch command for transcripts and comments`
+- New `src/fetch/` domain: `Outcome` (Display prints the four `[…]` lines), `InfoJson` (fixed-string parse + `to_meta`), `Vtt` (`to_text`, `from_dir` with manual-`en` preference), `Download`, plus plain `Comment`/`VideoMeta` in `__basic__/structs.rs`. Bodies live in `mtds/{download,info_json,vtt}/`; process code only in `mtds/yt_dlp/fetch.rs`.
+- `VideosFile::fetch` in `mtds/videos_file/fetch.rs` selects videos and converts per-video errors into `Outcome::Failed`; `YtDlp::fetch` shell added to the existing `YtDlp` type.
+- `CasebookError`: renamed `ListingJson` to `Json` (it now covers info.json too) and added `WriteJson`, `UnknownVideo`, `DiscardedVideo`, `FetchFailures`.
+- `Cargo.toml`: `derive_more` gains the `from` feature for the `Vtt` newtype. `lele.toml` untouched.
+
+### Touched outside the home area
+- `docs/branch-notes/verdigris-casebook.md` (this file) only; `Cargo.lock` unchanged.
+
+### Heads-up for other branches
+- `downloads/` stays gitignored; the temporary `probe_buysingles` entry added for the acceptance run was removed before the commit.
+- Real probe: that Short has no captions (as expected) and returned 6 top-sorted comments, all under the 50 `max_comments` cap.

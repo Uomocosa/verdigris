@@ -4,6 +4,7 @@ use atomic_delegate_macros::atomic_delegates;
 use serde::Deserialize;
 
 use crate::CasebookError;
+use crate::fetch;
 use crate::listing;
 use crate::videos;
 
@@ -32,6 +33,14 @@ impl VideosFile {
         short: &listing::ChannelShort,
         tests_dir: &Path,
     ) -> Result<listing::Status, CasebookError> {
+    }
+
+    pub fn fetch(
+        &self,
+        name: Option<&videos::VideoName>,
+        force: bool,
+        downloads_dir: &Path,
+    ) -> Result<Vec<fetch::Outcome>, CasebookError> {
     }
 }
 

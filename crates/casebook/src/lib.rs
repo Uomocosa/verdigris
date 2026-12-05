@@ -1,4 +1,5 @@
 mod casebook_error;
+pub mod fetch;
 pub mod listing;
 #[path = "../mtds/mod.rs"]
 mod mtds;

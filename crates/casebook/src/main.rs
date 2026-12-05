@@ -4,8 +4,10 @@ use std::process::ExitCode;
 
 use casebook::CasebookError;
 use casebook::VideosFile;
+use casebook::fetch;
 use casebook::listing::Status;
 use casebook::listing::YtDlp;
+use casebook::videos;
 use clap::Parser;
 use clap::Subcommand;
 
@@ -26,6 +28,11 @@ enum Commands {
         handle: String,
         #[arg(long, default_value_t = 30)]
         limit: usize,
+    },
+    Fetch {
+        name: Option<String>,
+        #[arg(long)]
+        force: bool,
     },
 }
 
@@ -53,9 +60,27 @@ fn main() -> ExitCode {
                     };
                     println!("{status:<13}  {}  {}{}", short.url, label, reason_note);
                 }
-                Ok(())
+            }
+            Commands::Fetch { name, force } => {
+                let manifest_dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+                let text = std::fs::read_to_string(manifest_dir.join("videos.toml"))?;
+                let videos = VideosFile::try_from(text.as_str())?;
+                let name = name.map(videos::VideoName::try_from).transpose()?;
+                let downloads_dir = manifest_dir.join("downloads");
+                let outcomes = videos.fetch(name.as_ref(), force, &downloads_dir)?;
+                let failures = outcomes
+                    .iter()
+                    .filter(|outcome| matches!(outcome, fetch::Outcome::Failed { .. }))
+                    .count();
+                for outcome in outcomes {
+                    println!("{outcome}");
+                }
+                if failures > 0 {
+                    return Err(CasebookError::FetchFailures { count: failures });
+                }
             }
         }
+        Ok(())
     })();
     match result {
         Ok(()) => ExitCode::SUCCESS,
