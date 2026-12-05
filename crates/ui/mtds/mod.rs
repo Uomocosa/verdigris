@@ -1,3 +1,4 @@
+pub mod about_panel;
 pub mod action_bar;
 pub mod battlefield_card;
 pub mod board_layout;
@@ -9,6 +10,7 @@ pub mod card_image_worker;
 pub mod card_snapshot;
 pub mod cost_plate;
 pub mod count_stack;
+pub mod download_choice;
 pub mod engine_host;
 pub mod field_tile_face;
 pub mod field_tile_picture;

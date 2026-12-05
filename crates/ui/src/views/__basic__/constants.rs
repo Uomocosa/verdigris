@@ -176,3 +176,72 @@ pub const COUNT_BADGE_SIZE: f32 = 20.0;
 /// Blur and spread of the primary button's cyan glow in pixels.
 pub const PRIMARY_GLOW_BLUR: f32 = 14.0;
 pub const PRIMARY_GLOW_SPREAD: f32 = 2.0;
+
+/// Fixed width of the About panel and the first-run dialog (RRGGBBAA-free, pixels).
+pub const ABOUT_PANEL_WIDTH: f32 = 460.0;
+
+/// Maximum height of the About panel as a fraction of the window height.
+pub const ABOUT_PANEL_MAX_HEIGHT: f32 = 0.8;
+
+/// Gap between the sections of the About panel, in pixels.
+pub const ABOUT_SECTION_GAP: f32 = 12.0;
+
+/// Corner radius of the About panel, in pixels.
+pub const ABOUT_PANEL_RADIUS: f32 = 14.0;
+
+/// Horizontal padding of the About panel, in pixels.
+pub const ABOUT_PANEL_PADDING_X: f32 = 28.0;
+
+/// Vertical padding of the About panel, in pixels.
+pub const ABOUT_PANEL_PADDING_Y: f32 = 18.0;
+
+/// Line height of the legal block, in pixels.
+pub const ABOUT_LEGAL_LINE_HEIGHT: f32 = 16.0;
+
+/// Corner radius of a download choice row, in pixels.
+pub const DOWNLOAD_ROW_RADIUS: f32 = 8.0;
+
+/// Horizontal padding of a download choice row, in pixels.
+pub const DOWNLOAD_ROW_PADDING_X: f32 = 12.0;
+
+/// Vertical padding of a download choice row, in pixels.
+pub const DOWNLOAD_ROW_PADDING_Y: f32 = 8.0;
+
+/// Diameter of the gold dot marking the selected download choice, in pixels.
+pub const DOWNLOAD_DOT_DIAMETER: f32 = 10.0;
+
+/// Diameter of the round information button on the board, in pixels.
+pub const INFO_BUTTON_DIAMETER: f32 = 26.0;
+
+/// Distance from the top edge of the window to the information button, in pixels.
+pub const INFO_BUTTON_TOP: f32 = 92.0;
+
+/// Distance from the right edge of the window to the information button, in pixels.
+pub const INFO_BUTTON_RIGHT: f32 = 16.0;
+
+/// Horizontal padding of the small cache button, in pixels.
+pub const CACHE_BUTTON_PADDING_X: f32 = 10.0;
+
+/// Vertical padding of the small cache button, in pixels.
+pub const CACHE_BUTTON_PADDING_Y: f32 = 4.0;
+
+/// Corner radius of the small cache button, in pixels.
+pub const CACHE_BUTTON_RADIUS: f32 = 6.0;
+
+/// Text colour at 15% opacity, used for a resting download row border (RRGGBBAA).
+pub const TEXT_BORDER: u32 = 0xe0e0_e026;
+
+/// Text colour at 25% opacity, used for the small cache button border (RRGGBBAA).
+pub const TEXT_BORDER_BUTTON: u32 = 0xe0e0_e040;
+
+/// Text colour at 60% opacity, used for secondary text (RRGGBBAA).
+pub const TEXT_SUBDUED: u32 = 0xe0e0_e099;
+
+/// Text colour at 75% opacity, used for the legal block (RRGGBBAA).
+pub const TEXT_LEGAL: u32 = 0xe0e0_e0bf;
+
+/// Gold rim at 12% opacity, used as the selected row's background (RRGGBBAA).
+pub const GOLD_WASH: u32 = 0xc9a2_4a1f;
+
+/// Fully opaque gold rim, used for the selected row dot and hover borders (RRGGBBAA).
+pub const GOLD_SOLID: u32 = 0xc9a2_4aff;

@@ -1,5 +1,6 @@
 mod apply_ready;
 mod artist;
+mod clear;
 mod from_environment;
 mod path_for;
 mod prefetch;
@@ -7,6 +8,7 @@ mod request;
 mod subscribe;
 pub use apply_ready::apply_ready;
 pub use artist::artist;
+pub use clear::clear;
 pub use from_environment::from_environment;
 pub use path_for::path_for;
 pub use prefetch::prefetch;

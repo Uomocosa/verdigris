@@ -82,13 +82,16 @@ impl CardImageCache {
     pub fn artist(&self, name: &str) -> Option<String> {}
 
     pub fn apply_ready(&self, ready: ImageReady) {}
+
+    pub fn clear(&self) {}
 }
 
 #[cfg(test)]
 mod tests {
     use std::path::PathBuf;
+    use std::sync::{Arc, RwLock};
 
-    use crate::cards::{CardImageCache, CardImageKind};
+    use crate::cards::{CardImageCache, CardImageKind, CardImageManifest};
     use crate::settings;
 
     #[test]
@@ -105,5 +108,31 @@ mod tests {
         assert!(cache.requests.is_none());
         assert_eq!(cache.artist("Grizzly Bears"), None);
         assert_eq!(cache.download, settings::DownloadMode::AsIPlay);
+    }
+
+    #[test]
+    fn clear_removes_cached_files_and_the_manifest() {
+        let dir = tempfile::tempdir().unwrap();
+        let image_dir = dir.path().join("scryfall-id");
+        std::fs::create_dir_all(&image_dir).unwrap();
+        std::fs::write(image_dir.join("normal.jpg"), b"image").unwrap();
+        std::fs::write(dir.path().join("manifest.json"), b"{}").unwrap();
+        let mut manifest = CardImageManifest::default();
+        manifest.names.insert("Grizzly Bears".to_owned(), "scryfall-id".to_owned());
+        let mut cache = CardImageCache::offline();
+        cache.cache_dir = Some(dir.path().to_path_buf());
+        cache.manifest = Arc::new(RwLock::new(manifest));
+
+        cache.clear();
+
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+        assert!(cache.manifest.read().unwrap().names.is_empty());
+    }
+
+    #[test]
+    fn clear_is_a_no_op_offline() {
+        let cache = CardImageCache::offline();
+        cache.clear();
+        assert!(cache.cache_dir.is_none());
     }
 }

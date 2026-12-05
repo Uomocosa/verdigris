@@ -480,3 +480,21 @@
 - `SettingsLoad::Missing` is deliberately not stored in the gpui global (the global holds `Settings`, as D2 expects); D3's first-run dialog must check `Settings::settings_path()` for file existence.
 - `Settings::save` writes a sibling `<file>.toml.tmp` then renames; concurrent writers in two processes could race on that temp path (no lock added).
 
+
+## 2026-12-05 (About panel and download choice — job D2, part 1)
+
+### Agreed with the user
+- Design-D values: one modal language with the game-over overlay (WIN_OVERLAY scrim, PLATE_BACKGROUND plate, 1px GOLD_RIM, radius 14, px 28 / py 18), panel width 460 and max height 80% of the window; title "verdigris" text_2xl WIN_TEXT with v0.0.2 at 60%; legal block = README "License and legal" paragraph 2 verbatim in prose, text_xs TEXT 75% with relaxed line height; Scryfall credit/link in CHOICE_TEXT via `cx.open_url`; "Symbols © Wizards of the Coast"; three radio-like download rows (radius 8, py 8 px 12, border TEXT 15%, selected border GOLD_RIM, bg GOLD_RIM 12%, 10px gold dot, sub text_xs TEXT 60%); cache path text_xs TEXT 60% truncated and a text_sm "Clear image cache" button (px 10 py 4, radius 6, border TEXT 25%, hover GOLD_RIM).
+- The choice element is reusable by D3's first-run dialog: it only reports the picked `DownloadMode` through a callback and owns no settings I/O.
+- Split per leash (>~10 files): this commit lands `DownloadChoice`, `AboutPanel` and the cache-clear primitive; the board button/overlay follows in part 2.
+
+### Changed
+- `feat(ui): add About panel with credits and the download choice` (this commit). New `views::DownloadChoice` (`src/views/download_choice.rs`, body `mtds/download_choice/render_once_render.rs`) with a three-state PNG preview; new `views::AboutPanel` (`src/views/about_panel.rs`, body `mtds/about_panel/render_once_render.rs`) with two-state PNG preview (as_i_play / never). Design colours and dimensions live in `views/__basic__/constants.rs`; callback aliases `DownloadModeHandler` and `KeyDownHandler` and the behaviour-free `AboutHandlers` carrier in `views/__basic__/`. `CardImageCache::clear()` (`mtds/card_image_cache/clear.rs`) removes the cache dir contents and resets the in-memory manifest, and is a no-op for `offline()`; tests use a `tempfile` dir. `just sync-methods`, `just fmt`, `just check-crate verdigris-ui`, `just clippy`, `just lint`, `just t 'about|download_choice|board_view|settings' --no-fail-fast` (35 passed) and `just t 'card_image_cache'` (14 passed) are green. Full report: `.local-run/orchestrator/2026-12-05-mtg-symbols/report-D2.md` (gitignored, completed after part 2).
+
+### Touched outside the home area
+- `docs/branch-notes/verdigris-ui.md` and the gitignored report; no Cargo.toml, Cargo.lock, config, hook, justfile, prek.toml or other repo changed. All source files are under `crates/ui/src/**` and `crates/ui/mtds/**`.
+
+### Heads-up for other branches
+- `views::DownloadChoice { selected, on_select }` and `views::AboutPanel { download, cache_path, on_download, on_clear_cache }` are public gpui elements; D3 should reuse the former in its first-run dialog and supply a Continue action of its own.
+- `CardImageCache::clear()` deletes `cache_dir` recursively and recreates it empty; the running worker keeps its own manifest in memory, so a new fetch after a clear can rewrite `manifest.json`. No worker shutdown signal was added.
+- No public API was added outside `verdigris-ui`.
