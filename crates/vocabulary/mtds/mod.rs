@@ -1,4 +1,5 @@
 pub mod ability;
+pub mod activated_ability;
 pub mod all;
 pub mod arg_id;
 pub mod arg_ref;

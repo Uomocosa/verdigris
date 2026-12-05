@@ -48,7 +48,7 @@ mod tests {
         let hateflayer = (HATEFLAYER.definition)();
         let abilities = activated_abilities(&hateflayer).cloned().collect::<Vec<_>>();
         assert_eq!(abilities.len(), 1);
-        let terms::ActivatedAbility::Effect { cost, effect } = &abilities[0] else {
+        let terms::ActivatedAbility::Effect { cost, effect, .. } = &abilities[0] else {
             panic!("Hateflayer's ability has a cost and an effect");
         };
         assert_eq!(
@@ -56,6 +56,7 @@ mod tests {
             terms::ActivationCost {
                 mana: cost![2, R],
                 permanent: Some(terms::PermanentActivation::Untap),
+                self_cost: None,
             }
         );
         assert_eq!(

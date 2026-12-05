@@ -35,4 +35,5 @@ pub struct AbilityOnStack {
 pub struct UnpaidCost {
     pub mana: cards::Cost,
     pub permanent: Option<abilities::PermanentActivation>,
+    pub self_cost: Option<abilities::SelfCost>,
 }

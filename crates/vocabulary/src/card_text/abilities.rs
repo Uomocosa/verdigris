@@ -50,6 +50,11 @@ pub const fn untap() -> terms::PermanentActivation {
 }
 
 #[must_use]
+pub const fn discard_this() -> terms::SelfCost {
+    terms::SelfCost::Discard
+}
+
+#[must_use]
 pub fn activated(
     cost: impl Into<terms::ActivationCost>,
     effect: logic::Effect,
@@ -57,6 +62,7 @@ pub fn activated(
     terms::ActivatedAbility::Effect {
         cost: cost.into(),
         effect: Box::new(effect),
+        zone: terms::ZoneName::Battlefield,
     }
 }
 
@@ -66,8 +72,10 @@ pub fn tap_add(produces: logic::ManaType) -> terms::ActivatedAbility {
         cost: terms::ActivationCost {
             mana: logic::Cost::default(),
             permanent: Some(terms::PermanentActivation::Tap),
+            self_cost: None,
         },
         produces,
+        zone: terms::ZoneName::Battlefield,
     }
 }
 

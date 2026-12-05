@@ -13,7 +13,9 @@ pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
                 rules::Change::Restrict { restriction, .. } => Some(restriction.id),
                 _ => None,
             },
-            effects::Modification::Characteristic(_) | effects::Modification::Triggered(_) => None,
+            effects::Modification::Characteristic(_)
+            | effects::Modification::Triggered(_)
+            | effects::Modification::Activated(_) => None,
         })
         .collect()
 }

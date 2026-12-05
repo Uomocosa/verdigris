@@ -6,9 +6,15 @@ pub enum Modification {
     Characteristic(terms::Layered),
     Rule(terms::RuleChange),
     Triggered(Box<terms::TriggeredAbility>),
+    Activated(Box<terms::ActivatedAbility>),
 }
 
 #[rustfmt::skip]
 impl From<terms::TriggeredAbility> for Modification {
     fn from(ability: terms::TriggeredAbility) -> Self { Self::Triggered(Box::new(ability)) }
+}
+
+#[rustfmt::skip]
+impl From<terms::ActivatedAbility> for Modification {
+    fn from(ability: terms::ActivatedAbility) -> Self { Self::Activated(Box::new(ability)) }
 }

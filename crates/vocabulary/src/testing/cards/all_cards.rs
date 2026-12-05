@@ -60,6 +60,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::SAFEHOLD_ELITE,
     testing::SCROLL_THIEF,
     testing::SEA_KINGS_BLESSING,
+    testing::SECLUDED_STEPPE,
     testing::SIGN_IN_BLOOD,
     testing::SOUL_WARDEN,
     testing::MONASTERY_SWIFTSPEAR,

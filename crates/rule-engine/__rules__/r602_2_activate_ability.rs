@@ -1,4 +1,4 @@
-use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, Res, With};
+use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, Res};
 
 use crate::abilities;
 use crate::actions;
@@ -7,17 +7,20 @@ use crate::stack;
 use crate::turns;
 use crate::zones;
 
-type ActivatedPermanent<'w, 's> = Query<
+use crate::{BATTLEFIELD, HAND};
+
+type ActivatedSource<'w, 's> = Query<
     'w,
     's,
     (
         &'static cards::CardDefinition,
-        &'static cards::Controller,
+        Option<&'static cards::Controller>,
+        Option<&'static cards::Owner>,
         Option<&'static cards::Tapped>,
         Has<cards::Creature>,
         Has<cards::SummoningSick>,
+        &'static zones::InZone,
     ),
-    With<cards::OnBattlefield>,
 >;
 
 /// 602.2. To activate an ability is to put it onto the stack and pay its costs, so that it will
@@ -72,12 +75,14 @@ type ActivatedPermanent<'w, 's> = Query<
 /// position. Only tapped permanents can be untapped." Both cost symbols therefore skip the event
 /// pipeline, so a "whenever ... becomes untapped" trigger does not fire for either today.
 /// 702.10c's haste waiver for `{T}`/`{Q}` is not modelled: Hateflayer has no haste.
+/// A card outside the battlefield has no controller, only an owner (400.3), so an ability that
+/// functions in another zone is activated by that card's owner.
 pub fn r602_2_activate_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     state: Res<turns::TurnState>,
-    permanents: ActivatedPermanent<'_, '_>,
+    sources: ActivatedSource<'_, '_>,
     zones: zones::ZoneLookup,
 ) {
     let Some(stack) = zones.find(zones::ZoneName::Stack, None) else {
@@ -90,32 +95,54 @@ pub fn r602_2_activate_ability(
         };
         let permanent = *source;
         let reject = || actions::Rejected::CannotActivateAbility { permanent };
-        let Ok((definition, controller, tapped, is_creature, is_summoning_sick)) =
-            permanents.get(permanent)
+        let Ok((definition, controller, owner, tapped, is_creature, is_summoning_sick, in_zone)) =
+            sources.get(permanent)
         else {
             rejected.write(reject());
             continue;
         };
-        let Some(abilities::ActivatedAbility::Effect { cost, effect }) = definition
-            .activated_abilities()
-            .find(|ability| matches!(ability, abilities::ActivatedAbility::Effect { .. }))
-        else {
+        let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
+        let in_hand = zones.contains(HAND, **in_zone);
+        let mut printed: Vec<abilities::ActivatedAbility> =
+            definition.activated_abilities().cloned().collect();
+        printed.extend(
+            definition.keywords().flat_map(|keyword| keyword.abilities()).filter_map(
+                |modification| match modification {
+                    abilities::Modification::Activated(ability) => Some(*ability),
+                    _ => None,
+                },
+            ),
+        );
+        let Some((cost, effect)) = printed.iter().find_map(|ability| match ability {
+            abilities::ActivatedAbility::Effect {
+                cost, effect, zone, ..
+            } if zones.contains(*zone, **in_zone) => Some((cost, effect)),
+            _ => None,
+        }) else {
             rejected.write(reject());
             continue;
+        };
+        let may_activate = if on_battlefield {
+            controller.is_some_and(|controller| **controller == action.player)
+        } else if in_hand {
+            owner.is_some_and(|owner| **owner == action.player)
+        } else {
+            false
         };
         let uses_tap_symbol = cost.permanent.is_some();
         if state.priority.holder != Some(action.player)
-            || **controller != action.player
+            || !may_activate
+            || (uses_tap_symbol && !on_battlefield)
             || (cost.permanent == Some(abilities::PermanentActivation::Untap) && tapped.is_none())
             || (cost.permanent == Some(abilities::PermanentActivation::Tap) && tapped.is_some())
-            || (uses_tap_symbol && is_creature && is_summoning_sick)
+            || (uses_tap_symbol && on_battlefield && is_creature && is_summoning_sick)
         {
             rejected.write(reject());
             continue;
         }
         commands.spawn((
             zones::InZone(stack),
-            *controller,
+            cards::Controller(action.player),
             stack::AbilityOnStack {
                 source: permanent,
                 intervening_if: None,
@@ -125,6 +152,7 @@ pub fn r602_2_activate_ability(
             stack::UnpaidCost {
                 mana: cost.mana,
                 permanent: cost.permanent,
+                self_cost: cost.self_cost,
             },
         ));
         if cost.permanent == Some(abilities::PermanentActivation::Untap) {
@@ -138,6 +166,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
     use crate::HAND;
+    use crate::LIBRARY;
     use crate::MINUS_ONE_MINUS_ONE;
     use crate::MONSTROUS;
     use crate::PLUS_ONE_PLUS_ONE;
@@ -356,6 +385,58 @@ mod tests {
         assert!(game.stack().is_empty());
         assert!(game.is_tapped(hateflayer));
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        Ok(())
+    }
+
+    #[test]
+    fn cycling_from_hand_discards_itself_as_a_cost_and_draws_a_card() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([SECLUDED_STEPPE]).library([GRIZZLY_BEARS]).mana_pool(mana![W]),
+            P2,
+        ]);
+        let [steppe] = game.player(p1).cards_in(HAND).exactly::<1>(SECLUDED_STEPPE)?;
+        let [bears] = game.player(p1).cards_in(LIBRARY).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.activate_ability(steppe.activated_ability())])?;
+        game.tick();
+
+        assert!(game.last_rejection().is_none());
+        assert!(game.stack().has_trigger(SECLUDED_STEPPE.trigger()));
+        assert!(game.moved(steppe).to(GRAVEYARD).of(p1));
+        assert!(game.card(bears).is_in(LIBRARY).of(p1));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        let [ability] = game.stack().exactly_trigger::<1>(SECLUDED_STEPPE.trigger())?;
+        assert!(game.get::<stack::UnpaidCost>(ability).is_none());
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.tick();
+
+        assert!(game.stack().is_empty());
+        assert!(game.moved(bears).to(HAND).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn cycling_cannot_be_activated_from_the_battlefield() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.battlefield([SECLUDED_STEPPE]).mana_pool(mana![W]), P2]);
+        let [steppe] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SECLUDED_STEPPE)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: steppe.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: steppe.into()
+            })
+        );
+        assert!(game.stack().is_empty());
         Ok(())
     }
 }

@@ -28,11 +28,11 @@ pub use crate::terms::{
     LandPlays, Layered, LeftTheGame, LeftZone, Legality, Life, Lost, LostOrGameIsADraw, ManaSymbol,
     MaximumHandSize, Modification, OnBattlefield, OwnedZoneName, Owner, PermanentActivation,
     Player, PlayerId, PlayerQuantity, PlayerQuantityOf, PowerToughness, ReplacedAttempt,
-    Replacement, ReplacementInstance, Restriction, ResultId, RuleChange, RuleId, Statement,
-    StaticAbility, Status, StatusItem, StillInTheGame, Subject, SubtypeId, SummoningSick,
-    Supertype, Tapped, Then, This, Token, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep,
-    Turn, Value, VariablePowerToughness, Why, Window, Won, WorldSince, Zone, ZoneContents,
-    ZoneName,
+    Replacement, ReplacementInstance, Restriction, ResultId, RuleChange, RuleId, SelfCost,
+    Statement, StaticAbility, Status, StatusItem, StillInTheGame, Subject, SubtypeId,
+    SummoningSick, Supertype, Tapped, Then, This, Token, Trigger, TriggerEvent, TriggeredAbility,
+    TriggeredAtStep, Turn, Value, VariablePowerToughness, Why, Window, Won, WorldSince, Zone,
+    ZoneContents, ZoneName,
 };
 #[cfg(feature = "testing")]
 pub use crate::testing;

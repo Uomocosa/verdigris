@@ -1,11 +1,16 @@
 use crate::HAND;
 use bevy::prelude::{Commands, Entity, Has, MessageWriter, Query, With, Without};
 
+use crate::Attempt;
 use crate::abilities;
 use crate::actions;
 use crate::cards;
+use crate::events;
+use crate::rules;
 use crate::stack;
 use crate::zones;
+
+const CAUSE: rules::EventId = rules::EventId("601.2h/pay");
 
 type UntappedPermanents<'w, 's, 'controller, 'definition> = Query<
     'w,
@@ -34,8 +39,14 @@ type PayingObject<'w, 's> = Query<
 /// 601.2h The player pays the total cost. First, they pay all costs that don’t involve random
 /// elements or moving objects from the library to a public zone, in any order. Then they pay all
 /// remaining costs in any order. Partial payments are not allowed. Unpayable costs can’t be paid.
+///
+/// # Notes
+///
+/// An activated ability's self cost is paid here: discarding the source card is announced as a
+/// `Discard` event, so the card reaches its owner's graveyard before the ability resolves.
 pub fn r601_2h_pay(
     mut rejected: MessageWriter<actions::Rejected>,
+    mut discards: MessageWriter<Attempt<events::Discard>>,
     mut commands: Commands,
     cards: PayingObject<'_, '_>,
     mut pools: Query<&mut cards::ManaPool>,
@@ -48,6 +59,13 @@ pub fn r601_2h_pay(
         };
         if pool.pay(unpaid.mana) {
             commands.entity(object).remove::<stack::UnpaidCost>().remove::<stack::CastingStage>();
+            if let (Some(abilities::SelfCost::Discard), Some(ability)) = (unpaid.self_cost, ability)
+            {
+                discards.write(Attempt(events::Discard {
+                    cards: vec![ability.source],
+                    cause: CAUSE,
+                }));
+            }
             continue;
         }
         let does_controller_have_an_untapped_permanent_with_a_mana_ability =

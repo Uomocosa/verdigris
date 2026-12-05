@@ -2062,3 +2062,67 @@
 - 701.37c (“the value of X as that permanent became monstrous”) is not modelled; no current card
   fixture refers to that value. A future “when this becomes monstrous” trigger needs a definition
   over `Did<BecomeDesignation>` filtered by `MONSTROUS`.
+
+## 2026-12-05
+
+### Agreed with the user
+
+- Step 4a of `.local-run/orchestrator/2026-12-05-next-keywords/PLAN.md`: cycling 702.29 with
+  activation from hand and a discard-self cost. Spelling changed from `discard(THIS)` to
+  `discard_this()` because `discard(Amount)` is already an effect. `logic::Cost` gained `Hash` so
+  it can be a keyword parameter under the existing blanket `KeywordParams` impl.
+
+### Changed
+
+- No commit. The partial implementation is left uncommitted at `51b8fcc0` because the final draw
+  assert in `cycling_from_hand_discards_itself_as_a_cost_and_draws_a_card` is red after 3 debug
+  runs (test-run cap). Details, error lines and ranked hypotheses are in
+  `.local-run/orchestrator/2026-12-05-next-keywords/report-4a-cycling.md`.
+- `just fmt`, `just clippy`, `just lint` green; a filtered full test run excluding the red test name
+  passed 1617 tests / 25 skipped.
+
+### Touched outside the home area
+
+- `crates/rule-engine/**` beyond the legality paths and `crates/vocabulary/**` (shared, additive),
+  under this job's explicit leash. New public items other branches will read:
+  `vocabulary::card_text::discard_this`, `vocabulary::card_text::cycling`,
+  `vocabulary::terms::{SelfCost, Modification::Activated}`, `ActivatedAbility::from`,
+  `ActivationCost::self_cost`, `logic::Cost: Hash`, `vocabulary::testing::SECLUDED_STEPPE`,
+  `verdigris_rule_engine::stack::UnpaidCost::self_cost`. No `lele.toml`/`clippy.toml` change.
+
+### Heads-up for other branches
+
+- Every `Modification` exhaustive match gained an `Activated(_) => None` arm
+  (`with_keyword_triggers`, `keyword_restriction_ids`, `rule_registry`); script literals of
+  `ActivationCost`/`UnpaidCost` gained `self_cost: None` and `ActivatedAbility` patterns gained
+  `..`. Rebase conflicts should keep those arms/fields.
+- The keyword now grants an activated ability from the card's own definition; 702.29b–f,
+  granted cycling from another effect, and Datalog translation of `Modification::Activated`
+  remain follow-ups.
+
+## 2026-12-05 (retry, completion)
+
+### Agreed with the user
+
+- Orchestrator restarted the test cap and accepted the ~14-file footprint; no split. A separating
+  experiment (temporary asserts/tracing, removed before the commit) ran before any production edit.
+
+### Changed
+
+- `feat(vocabulary): cycling 702.29 + activation from hand and discard-self cost` (this commit):
+  the partial work from the handback entry was completed. The red final-draw assert was a stale
+  test entity handle (`zones/move_object.rs:17` respawns a moved card), disproving the engine
+  hypotheses; the test now asserts `game.moved(bears).to(HAND).of(p1)`. No engine fix was needed.
+- Gates all green: `just fmt`, `just clippy`, `just lint`, `just test` (1619 passed, 24 skipped).
+  Full detail in `.local-run/orchestrator/2026-12-05-next-keywords/report-4a-cycling.md`.
+
+### Touched outside the home area
+
+- Same paths and new public API as the preceding 2026-12-05 entry; no config changes and no new
+  lint relaxations. The temporary `eprintln!` in `r608_2_r608_2c_resolve.rs` was removed.
+
+### Heads-up for other branches
+
+- After a zone move, look cards up again or use `game.moved(..)`; an `Entity` from before the move
+  is stale. `AbilityOnStack.source` also keeps the pre-move entity; effects reading source
+  characteristics after cycling need LKI (CR 113.7a) in a later job.

@@ -75,6 +75,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::RELIQUARY_TOWER,
     testing::SCROLL_THIEF,
     testing::SEA_KINGS_BLESSING,
+    testing::SECLUDED_STEPPE,
     testing::SERRA_ASCENDANT,
     testing::SICKLE_RIPPER,
     testing::SIGN_IN_BLOOD,
