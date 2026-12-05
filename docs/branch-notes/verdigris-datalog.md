@@ -2328,3 +2328,14 @@
 
 - `logic::Effect` literals must include `then` (26 fixed mechanically); `card_text::creates()` now returns `CreatesEffect` (convert with `.into()` where a plain `Effect` is needed); `EffectOutput::write` now returns `(Vec<Entity>, Option<Effect>)`; `EffectContext` gains `created` and `with_created`; `EffectPerformer::perform_and_write` is the call site-safe way to perform and write chained effects.
 - `ArgRef` is non-exhaustive in engine `resolve` matches (new `Created` arm means "nothing"); `rules::Rules::resolve` still cannot resolve `Created` — only the `then` context can.
+
+## 2026-12-05 (For Mirrodin!)
+
+### Changed
+- `feat(vocabulary): for mirrodin 702.163` — added `for_mirrodin()` keyword (`r702_163a_for_mirrodin.rs`, CR 702.163a) copying living weapon shape: on ENTERS creates a 2/2 red Rebel creature token then attaches this Equipment to it. Added `REBEL` subtype constant/export, Rebel token fixture (`keywords::r702_163a_for_mirrodin::rebel_token`) and real card fixture Barbed Batterfist ({1}{R}, Scryfall oracle 93c2b91d-7d4e-483c-a11f-4a525f881503; "For Mirrodin!", equipped gets +1/-1, equip {1}) in vocabulary + rule-engine fixtures/all_cards. MockGame test `for_mirrodin_creates_a_rebel_and_attaches_the_equipment` in `r701_3_attach.rs` asserts the Rebel token is on the battlefield and the Equipment is attached to it (P/T 3/1 via +1/-1).
+
+### Touched outside the home area
+- `crates/vocabulary/src/constants.rs` and `crates/vocabulary/src/lib.rs` (added `REBEL` subtype constant/export).
+
+### Heads-up for other branches
+- New keyword `for_mirrodin()` and fixtures `BARBED_BATTERFIST`/`REBEL_TOKEN`; no engine behavior changes.
