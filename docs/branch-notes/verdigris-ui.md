@@ -346,3 +346,19 @@
 ### Heads-up for other branches
 - `crates/ui/assets/symbols/symbols.json` is the token map for rendering: a list of `{symbol, file, english}` from the symbology API. File names come from the API `symbol` field with braces stripped and `/`→`_` (`{2/W}`→`2_W.svg`, `{G/P}`→`G_P.svg`); other non-`[A-Za-z0-9_½∞-]` characters are hex-escaped (`u2009`).
 - These SVGs are an offline fallback only; nothing loads them at runtime yet. Re-run the script by hand when the symbology changes — it overwrites existing SVGs but does not delete files for symbols removed upstream.
+
+## 2026-12-05 (Scryfall symbol rendering)
+
+### Agreed with the user
+- Job B of the MTG symbols phase: every printed symbol (name-bar cost, inline rules-text mana symbols and {T}) draws the committed Scryfall SVG at the current diameter, with no layout shift and no ring; an unmapped symbol keeps the drawn circle, and unparsed text keeps its pill. No new dependency or config change.
+
+### Changed
+- `feat(ui): draw Scryfall mana and tap symbols with drawn fallback` (this commit). New pure `ManaSymbolIcon::svg_path` with a compile-time table of the 84 committed stems and reverse-order hybrid lookup; `ManaSymbolIcon::element` uses gpui `img(path)` at the same diameter; `TextBox::symbol_element` uses `T.svg` for the tap symbol; the old drawn circle is the fallback. 25 mapper tests pass; `just fmt`, `just check-crate verdigris-ui`, `just clippy`, `just lint` and `just test` (1700 passed / 28 skipped) green. `just previews hand_card` and `just previews inspect_card` passed (one run each); both symbol-test PNGs were read and show the official art. Full report: `.local-run/orchestrator/2026-12-05-mtg-symbols/report-B.md` (gitignored).
+
+### Touched outside the home area
+- None. All source edits are under `crates/ui/`; this branch note and the gitignored report are the only other files written. `ui_preview/` is gitignored and its 10 fresh hand-card/inspect-card PNGs were copied from `_unsent/` so the acceptance paths show the new art.
+
+### Heads-up for other branches
+- `cards::SYMBOL_ASSET_DIR` is the shared path prefix for `crates/ui/assets/symbols/`; the mapper lives at `mtds/mana_symbol_icon/svg_path.rs` and returns `None` for stems not in the committed set (e.g. `Generic(21)`, `Half(Some(Blue|Black|Green))` — only `HW.svg`/`HR.svg` exist). Those keep the drawn circle.
+- `VariableName` is not re-exported by `verdigris-rule-engine` and `verdigris-ui` has no direct `vocabulary` dependency, so the mapper reads X/Y/Z from the derived `Debug` of the variable. If `VariableName` gains a text accessor, switch to it.
+- Cards get no visual border around the SVG: Scryfall art supplies its own circle. Any future symbol source must keep the same square viewBox or the fixed diameter will letterbox.

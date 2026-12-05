@@ -1,6 +1,6 @@
 use gpui::{
-    FontWeight, IntoElement, ParentElement, Styled, div, linear_color_stop, linear_gradient, px,
-    rgb,
+    FontWeight, IntoElement, ParentElement, Styled, div, img, linear_color_stop, linear_gradient,
+    px, rgb,
 };
 use verdigris_rule_engine::cards::ManaSymbol;
 
@@ -8,6 +8,9 @@ use crate::cards;
 
 pub fn element(icon: &cards::ManaSymbolIcon) -> gpui::AnyElement {
     let diameter = icon.diameter;
+    if let Some(path) = cards::ManaSymbolIcon::svg_path(icon.symbol) {
+        return img(path.as_path()).w(px(diameter)).h(px(diameter)).into_any_element();
+    }
     let background = match icon.symbol {
         ManaSymbol::Hybrid(first, second) | ManaSymbol::PhyrexianHybrid(first, second) => {
             linear_gradient(

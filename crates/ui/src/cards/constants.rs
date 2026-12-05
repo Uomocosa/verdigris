@@ -169,3 +169,6 @@ pub const MANA_GREEN: u32 = 0x009b_d3ae;
 
 /// Circle colour of generic, colorless and variable mana symbols.
 pub const MANA_GENERIC: u32 = 0x00cb_c2bf;
+
+/// Directory of the committed Scryfall symbol SVGs.
+pub const SYMBOL_ASSET_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/assets/symbols/");

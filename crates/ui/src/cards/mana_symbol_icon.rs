@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use atomic_delegate_macros::atomic_delegates;
 use gpui::AnyElement;
 use verdigris_rule_engine::cards::{Color, ManaSymbol};
@@ -13,6 +15,9 @@ pub struct ManaSymbolIcon {
 impl ManaSymbolIcon {
     #[must_use]
     pub fn element(&self) -> AnyElement {}
+
+    #[must_use]
+    pub fn svg_path(symbol: ManaSymbol) -> Option<PathBuf> {}
 }
 
 impl ManaSymbolIcon {
@@ -102,6 +107,7 @@ mod tests {
         );
         assert_eq!(ManaSymbolIcon::label(ManaSymbol::White), "W");
         assert_eq!(ManaSymbolIcon::label(ManaSymbol::Generic(3)), "3");
+        assert!(ManaSymbolIcon::svg_path(ManaSymbol::White).is_some());
         let icon = ManaSymbolIcon {
             symbol: ManaSymbol::Phyrexian(Color::Green),
             diameter: 16.0,

@@ -1,5 +1,7 @@
+use std::path::PathBuf;
+
 use atomic_delegate_macros::atomic_delegates;
-use gpui::{AnyElement, FontWeight, IntoElement, ParentElement, Styled, div, px, rgb};
+use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, img, px, rgb};
 use verdigris_rule_engine::cards::ManaSymbol;
 
 use crate::cards;
@@ -31,22 +33,12 @@ impl TextBox {
             cards::PrintedSymbol::Mana(symbol) => {
                 cards::ManaSymbolIcon { symbol, diameter }.element()
             }
-            cards::PrintedSymbol::Tap => div()
-                .w(px(diameter))
-                .h(px(diameter))
-                .rounded_full()
-                .flex()
-                .items_center()
-                .justify_center()
-                .border(px(diameter * 0.05))
-                .border_color(rgb(cards::INK))
-                .bg(rgb(cards::MANA_GENERIC))
-                .font_family("Inter")
-                .font_weight(FontWeight::SEMIBOLD)
-                .text_size(px(diameter * 0.6))
-                .text_color(rgb(cards::INK))
-                .child("T")
-                .into_any_element(),
+            cards::PrintedSymbol::Tap => {
+                img(PathBuf::from(format!("{}T.svg", cards::SYMBOL_ASSET_DIR)))
+                    .w(px(diameter))
+                    .h(px(diameter))
+                    .into_any_element()
+            }
             cards::PrintedSymbol::Unparsed(text) => div()
                 .text_size(px(diameter * 1.1))
                 .text_color(rgb(cards::INK))
