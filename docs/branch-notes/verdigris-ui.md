@@ -428,3 +428,21 @@
 - New unapproved internal names introduced as implementation details: `FetchedCardImage` (the trait's fetched-bytes payload), `ManifestEntry`/`EntryMap`, `ReadySenders` and `Sleeper` type aliases. All are companions in private modules and re-exported from `cards`; changes requested by the orchestrator can rename them.
 - The manifest stores UNIX seconds as `u64` (`fetched_at`, `negative_until`, `failed_names`) so serde needs no time crate; `CardImageManifest::from(&Path)` replaces a one-argument `load` because LELE036 requires conversions to be `From`. `card_faces[0]` is reached with `.get(0)` (no indexing).
 - Pacing is enforced in the worker loop before every source call (one worker = one client), so the fake-source tests assert the 100 ms sleeper call and the 60 s Retry-After cap without sleeping or touching the network. 429 retries the same name once; a persistent 429 is recorded as a 5-minute failure.
+
+## 2026-12-05 (card images — job C4: online cache wiring + artist credit)
+
+### Agreed with the user
+- Job C4 = report-C3 "Remaining" items 1–3 + plan-C job 6, with `plan-C-decisions.md` binding: artist credit only in `InspectCard` as `Illus. <artist>` (Inter, INK at 70% opacity, `width * 11 / 760` text size, left-aligned with the text-box padding); no credit for committed fixtures; two-state preview; no `from_environment()` in previews/tests; manifest maps snake name to Scryfall id; no fakes needed because C3's closure-backed `ImageSource` covers tests. Orchestrator review item 2 (`Accept` headers) was already satisfied by C3 at `crates/ui/mtds/scryfall_image_source/fetch.rs:15,56,78-79`; no change.
+- Worker stays a daemon, no shutdown signal, no Cargo/config/hook changes, no `lele.toml` relaxation.
+
+### Changed
+- `feat(ui): download missing card images at runtime and credit the artist` (this commit). `CardImageCache` gains `cache_dir`, a shared `CardImageManifest`, `from_environment()` (dirs cache dir + reqwest source + worker), `artist(name)` and `apply_ready(ImageReady)`; `path_for` prefers committed fixtures, then `<cache>/<scryfall-id>/<file>`. `run()` installs the real global (offline fallback) and starts `BoardView::start_card_image_refresh` once while creating the window; the bridge applies each ready payload and calls `cx.notify()`. `InspectCard` overlays the credit line; its PNG preview has artist-present (tempdir manifest, Lightning Bolt) and artist-absent states. `NOTICE.md` states that uncached images are downloaded from Scryfall into the user's cache and never redistributed. `just fmt`, `just sync-methods`, `just check-crate verdigris-ui`, `just clippy`, `just lint` and `just t 'card_image|scryfall|manifest|inspect_card|board_view' --no-fail-fast` (44 passed) are green; `just previews inspect_card` ran twice, and both PNGs were read. Full report: `.local-run/orchestrator/2026-12-05-mtg-symbols/report-C4.md` (gitignored).
+
+### Touched outside the home area
+- `NOTICE.md` and `docs/branch-notes/verdigris-ui.md` (plus the gitignored report); no Cargo.toml, Cargo.lock, config, hook, justfile, prek.toml or other repo changed. All source edits are under `crates/ui/src/**` and `crates/ui/mtds/**`.
+
+### Heads-up for other branches
+- `CardImageCache::from_environment()` is a new public constructor returning `None` when there is no cache dir or no reqwest client; `run()` falls back to `offline()`. It starts the daemon worker once, so calling it in tests or render paths would spawn a thread and touch the user cache.
+- `artist(name)` reads the in-memory manifest and deliberately returns `None` when a committed `__art_crop.jpg` fixture exists; `apply_ready` reloads the worker's saved manifest on each `ImageReady`. The worker still owns the on-disk manifest, so a second process could overwrite it (no cross-process locking).
+- The credit text is 4.3 px at `INSPECT_CARD_WIDTH = 300` because the decided `width * 11 / 760` formula is literal; the two PNGs differ only in a 46×5 px region at the bottom-left of the placeholder art. Increase the ratio if the orchestrator wants a larger line.
+- No `testing/__fakes__` folder was added: C3's blanket `ImageSource` impl for closures plus `CardImageManifest` in a `tempfile` dir covers the tests, so report-C3 item 4 remains unnecessary.

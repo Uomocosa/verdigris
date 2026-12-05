@@ -26,9 +26,11 @@ impl RenderOnce for InspectCard {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::{Arc, RwLock};
+
     use gpui::{App, IntoElement as _};
     use lele_preview_core::scene::Kind;
-    use verdigris_rule_engine::testing::FOREST;
+    use verdigris_rule_engine::testing::LIGHTNING_BOLT;
 
     use crate::cards;
     use crate::testing::card_snapshot_for_preview;
@@ -39,28 +41,49 @@ mod tests {
     #[test]
     fn inspect_card_ui_png_preview() {
         let config = testing::preview_config(1200, 760);
-        let bears = PreviewElement {
-            label: "Grizzly Bears".to_owned(),
-            build: Box::new(|_cx: &mut App| {
+        let credited = tempfile::tempdir().unwrap();
+        let image = cards::FetchedCardImage {
+            id: "lightning-bolt-id".to_owned(),
+            artist: Some("Christopher Rush".to_owned()),
+            normal: Vec::new(),
+            art_crop: Vec::new(),
+        };
+        let mut saved = cards::CardImageManifest::default();
+        saved.record_fetch("Lightning Bolt", &image, 0);
+        saved.save(credited.path());
+        let manifest = Arc::new(RwLock::new(cards::CardImageManifest::from(credited.path())));
+        let bolt_with_artist = PreviewElement {
+            label: "artist credited".to_owned(),
+            build: Box::new(move |cx: &mut App| {
+                let cache = cards::CardImageCache {
+                    cache_dir: Some(credited.path().to_path_buf()),
+                    manifest: Arc::clone(&manifest),
+                    ..cards::CardImageCache::offline()
+                };
+                cx.set_global(cache);
                 InspectCard {
-                    card: card_snapshot_for_preview(CardPreviewState::UntappedGrizzlyBears),
+                    card: PreviewCard::new((LIGHTNING_BOLT.definition)()).build(),
                     width: cards::INSPECT_CARD_WIDTH,
                 }
                 .into_any_element()
             }),
         };
-        let forest = PreviewElement {
-            label: "Forest".to_owned(),
-            build: Box::new(|_cx: &mut App| {
-                let card = PreviewCard::new((FOREST.definition)()).build();
+        let bolt_without_artist = PreviewElement {
+            label: "artist absent".to_owned(),
+            build: Box::new(|cx: &mut App| {
+                cx.set_global(cards::CardImageCache::offline());
                 InspectCard {
-                    card,
+                    card: PreviewCard::new((LIGHTNING_BOLT.definition)()).build(),
                     width: cards::INSPECT_CARD_WIDTH,
                 }
                 .into_any_element()
             }),
         };
-        let scene = testing::preview_scene("inspect_card", Kind::Component, vec![bears, forest]);
+        let scene = testing::preview_scene(
+            "inspect_card",
+            Kind::Component,
+            vec![bolt_with_artist, bolt_without_artist],
+        );
         scene.run(&config).expect("inspect card PNG previews");
     }
 

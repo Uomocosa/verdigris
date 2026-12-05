@@ -1,6 +1,12 @@
+mod apply_ready;
+mod artist;
+mod from_environment;
 mod path_for;
 mod request;
 mod subscribe;
+pub use apply_ready::apply_ready;
+pub use artist::artist;
+pub use from_environment::from_environment;
 pub use path_for::path_for;
 pub use request::request;
 pub use subscribe::subscribe;

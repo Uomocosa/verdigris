@@ -1,9 +1,11 @@
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 
 use atomic_delegate_macros::atomic_delegates;
 use futures::channel::mpsc::{UnboundedReceiver, UnboundedSender};
 use gpui::Global;
+
+use crate::cards;
 
 mod image_cache_types {
     use derive_more::Deref;
@@ -29,6 +31,8 @@ pub use image_cache_types::{CardImageKind, CardImageRequest, ImageReady};
 #[derive(Clone)]
 pub struct CardImageCache {
     pub(crate) committed_dir: PathBuf,
+    pub(crate) cache_dir: Option<PathBuf>,
+    pub(crate) manifest: Arc<RwLock<cards::CardImageManifest>>,
     pub(crate) requests: Option<UnboundedSender<CardImageRequest>>,
     pub(crate) ready: Arc<Mutex<Vec<UnboundedSender<ImageReady>>>>,
 }
@@ -44,10 +48,18 @@ impl CardImageCache {
     pub fn offline() -> Self {
         Self {
             committed_dir: PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/assets/cards")),
+            cache_dir: None,
+            manifest: Arc::new(RwLock::new(cards::CardImageManifest::default())),
             requests: None,
             ready: Arc::new(Mutex::new(Vec::new())),
         }
     }
+}
+
+#[atomic_delegates]
+impl CardImageCache {
+    #[must_use]
+    pub fn from_environment() -> Option<Self> {}
 }
 
 impl Global for CardImageCache {}
@@ -60,6 +72,11 @@ impl CardImageCache {
     pub fn request(&self, name: &str) {}
 
     pub fn subscribe(&self) -> UnboundedReceiver<ImageReady> {}
+
+    #[must_use]
+    pub fn artist(&self, name: &str) -> Option<String> {}
+
+    pub fn apply_ready(&self, ready: ImageReady) {}
 }
 
 #[cfg(test)]
@@ -78,5 +95,8 @@ mod tests {
                 "/assets/cards/grizzly_bears__normal.jpg"
             ))
         );
+        assert!(cache.cache_dir.is_none());
+        assert!(cache.requests.is_none());
+        assert_eq!(cache.artist("Grizzly Bears"), None);
     }
 }

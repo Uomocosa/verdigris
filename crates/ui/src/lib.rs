@@ -26,7 +26,7 @@ pub use snapshot::{BoardSnapshot, CardSnapshot, CardVisibility, CounterSnapshot,
 
 pub fn run() {
     application().run(|cx: &mut App| {
-        cx.set_global(CardImageCache::offline());
+        cx.set_global(CardImageCache::from_environment().unwrap_or_else(CardImageCache::offline));
         views::Fonts::register(cx);
         let bounds = Bounds::centered(None, size(px(1280.0), px(800.0)), cx);
         let engine = EngineHost::new_two_player();
@@ -35,7 +35,13 @@ pub fn run() {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 ..Default::default()
             },
-            |_, cx| cx.new(|_| BoardView::from(engine)),
+            |_, cx| {
+                cx.new(|cx| {
+                    let mut view = BoardView::from(engine);
+                    view.start_card_image_refresh(cx);
+                    view
+                })
+            },
         );
         cx.activate(true);
     });
