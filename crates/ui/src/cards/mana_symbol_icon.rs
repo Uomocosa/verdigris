@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use atomic_delegate_macros::atomic_delegates;
 use gpui::AnyElement;
@@ -18,6 +18,9 @@ impl ManaSymbolIcon {
 
     #[must_use]
     pub fn svg_path(symbol: ManaSymbol) -> Option<PathBuf> {}
+
+    #[must_use]
+    pub fn svg_with_shadow(path: &Path, diameter: f32) -> AnyElement {}
 }
 
 impl ManaSymbolIcon {

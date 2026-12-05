@@ -362,3 +362,18 @@
 - `cards::SYMBOL_ASSET_DIR` is the shared path prefix for `crates/ui/assets/symbols/`; the mapper lives at `mtds/mana_symbol_icon/svg_path.rs` and returns `None` for stems not in the committed set (e.g. `Generic(21)`, `Half(Some(Blue|Black|Green))` — only `HW.svg`/`HR.svg` exist). Those keep the drawn circle.
 - `VariableName` is not re-exported by `verdigris-rule-engine` and `verdigris-ui` has no direct `vocabulary` dependency, so the mapper reads X/Y/Z from the derived `Debug` of the variable. If `VariableName` gains a text accessor, switch to it.
 - Cards get no visual border around the SVG: Scryfall art supplies its own circle. Any future symbol source must keep the same square viewBox or the fixed diameter will letterbox.
+
+## 2026-12-05 (printed-card symbol shadow)
+
+### Agreed with the user
+- Orchestrator review fix B2: every SVG symbol drawn via `img()` gets one shared printed-card drop-shadow helper: a relative wrapper at the symbol diameter, an absolute `cards::INK` circle at left `-0.06·d` / top `+0.06·d`, and the image on top at `(0,0)`. Drawn fallback and all sizes unchanged. Commit, branch note and push requested.
+
+### Changed
+- `fix(ui): add printed-card drop shadow behind symbols` (this commit). New `ManaSymbolIcon::svg_with_shadow(&Path, f32)` atomic delegate with its body in `crates/ui/mtds/mana_symbol_icon/svg_with_shadow.rs`; both SVG call sites (`mtds/mana_symbol_icon/element.rs:12`, `src/cards/text_box.rs:36` for `{T}`) now use it. `just sync-methods` regenerated the `mtds/mana_symbol_icon/mod.rs` index. `just fmt`, `just check-crate verdigris-ui`, `just clippy`, `just lint` green. `just previews hand_card` ran twice: the exact-value PNG and one diagnostic run with a `0.25·d` offset. Full report: `.local-run/orchestrator/2026-12-05-mtg-symbols/report-B2.md` (gitignored).
+
+### Touched outside the home area
+- `docs/branch-notes/verdigris-ui.md` and the gitignored report only. All source edits are under `crates/ui/`; no config, hooks, justfile or other repo touched.
+
+### Heads-up for other branches
+- **Visual acceptance not met at the decided offset.** At `-0.06·d / +0.06·d` (1.8 px on a 30 px name-bar symbol) the PNG shows no dark edge around `{W/U}`; the preview tool classified the run `same / drift_within_tolerance`. A diagnostic run at `0.25·d` renders a clearly visible black crescent, so the helper and absolute positioning are correct — the specified offset is simply too small relative to the SVG's anti-aliased edge. The committed code uses the exact decided `0.06` values; increasing the offset (or drawing the shadow slightly larger than the image) is an open decision for the orchestrator.
+- `cards::ManaSymbolIcon::svg_with_shadow` is a new public associated fn taking `&Path`; its only callers are inside `crates/ui`.

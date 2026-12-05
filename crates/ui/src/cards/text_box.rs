@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use atomic_delegate_macros::atomic_delegates;
-use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, img, px, rgb};
+use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px, rgb};
 use verdigris_rule_engine::cards::ManaSymbol;
 
 use crate::cards;
@@ -33,12 +33,10 @@ impl TextBox {
             cards::PrintedSymbol::Mana(symbol) => {
                 cards::ManaSymbolIcon { symbol, diameter }.element()
             }
-            cards::PrintedSymbol::Tap => {
-                img(PathBuf::from(format!("{}T.svg", cards::SYMBOL_ASSET_DIR)))
-                    .w(px(diameter))
-                    .h(px(diameter))
-                    .into_any_element()
-            }
+            cards::PrintedSymbol::Tap => cards::ManaSymbolIcon::svg_with_shadow(
+                PathBuf::from(format!("{}T.svg", cards::SYMBOL_ASSET_DIR)).as_path(),
+                diameter,
+            ),
             cards::PrintedSymbol::Unparsed(text) => div()
                 .text_size(px(diameter * 1.1))
                 .text_color(rgb(cards::INK))
