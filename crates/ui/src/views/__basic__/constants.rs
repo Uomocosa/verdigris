@@ -84,11 +84,8 @@ pub const CARD_BORDER: u32 = 0x0000_0000;
 /// Background of a face-down card back.
 pub const CARD_BACK_TINT: u32 = 0x001b_2a44;
 
-/// Horizontal offset applied to a tapped card tile.
-pub const TAPPED_CARD_TILE_OFFSET: f32 = 8.0;
-
-/// Strength of the black overlay that darkens a tapped card's art.
-pub const TAPPED_ART_DARKEN: f32 = 0.45;
+/// Resting angle of a tapped tile, clockwise, like MTG Arena.
+pub const TAPPED_TILT_DEG: f32 = 40.0;
 
 /// Opacity of a tapped card tile: 70% brightness.
 pub const TAPPED_CARD_OPACITY: f32 = 0.70;

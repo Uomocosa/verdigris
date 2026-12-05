@@ -20,13 +20,16 @@ card's printed rounded edge cannot show as corner specks when it is turned.
 - A tilted card is a flat picture: no live counters, P/T or glow while it is turned.
   The hand fan keeps the scan when hovered and straightens it smoothly, adding the
   live card's glow when playable; the live data-drawn face appears there only for
-  face-down cards or cards without a scan. A tapped card at rest still draws the
-  live PT box and counters upright on top of the sideways picture.
+  face-down cards or cards without a scan. A tapped battlefield tile keeps the whole
+  face in the turned picture (40° clockwise at rest): no live P/T box, counters or
+  playable glow while it is turning or tapped. At 0° the live tile is used.
 - Battlefield tiles are also drawn on the CPU while turned: `cards::FieldTileFace` rasterises
   the tile (frame, name bar, art, P/T and counters) into an `RgbaImage`, and `TiltSource::Picture`
   routes that picture through the same rotation core. No playable glow is baked into the picture.
   The tile is an SVG rendered by `resvg`/`usvg` with the bundled fonts; the 0° picture matches
   the live tile within 1–2 px in the preview crops (see the D1 report, section D1b).
+  A group whose top card is tapped drops its upright underlayer rims; the `x{count}` badge
+  stays at the turned tile's bottom-right.
 - A card with no `__normal.jpg` scan is not tilted (it falls back to today's look).
 - The first frame at each new angle costs a CPU rotate. Measured for
   `grizzly_bears__normal.jpg` at 45° and 292×408 px (146×204 at 2× scale), debug build,

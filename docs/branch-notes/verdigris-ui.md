@@ -305,3 +305,20 @@
 
 ### Heads-up for other branches
 - `FieldTileFace::draw` no longer uses swash; it parses the SVG with a fontdb containing only the two bundled TTFs and renders with `resvg::render` at `(width_px / 110, height_px / 100)`. The art is supplied through a custom `ImageHrefResolver` closure reading `face.art_path`; no filesystem-facing default resolver is needed. Keep `TiltSource::Picture` for the tap wiring.
+
+## 2026-12-05
+
+### Agreed with the user
+- Job D2 of the card-tilt brief: a tapped battlefield tile turns smoothly clockwise from 0° to 40° with the existing critically damped spring and rests there; untapping turns it back. Live tile while `FieldTilePicture` would be at a whole 0°, drawn cached picture otherwise; box widens to the rotated bounding width, height fixed; slot uses `min_w` so neighbours shift; tapped land groups drop their upright underlayer rims; `TAPPED_ART_DARKEN`/`TAPPED_CARD_TILE_OFFSET` removed. Orchestrator review approved adding `field_tile_picture_ui_png_preview`, rejected `#[rustfmt::skip]` in favour of helper delegates, and confirmed row fitting is fine.
+
+### Changed
+- `feat(ui): turn tapped battlefield tiles to 40 degrees like Arena` (this commit). New constant `views::TAPPED_TILT_DEG = 40.0`; `BattlefieldCard::live_tile` (body `mtds/battlefield_card/live_tile.rs`) and `PlayerArea::field_group_tile` (body `mtds/player_area/field_group_tile.rs`) keep the two delegate bodies small; `field_tile_picture_ui_png_preview` satisfies LELEGPUI001. `just fmt`, `just check-crate verdigris-ui`, `just sync-methods` and `just t 'cards::|mtds::|views::' --no-fail-fast` (938/938) green. Two `just previews battlefield_card` runs (the last one after the refactor) and one `just previews board_view_ui_png` run; tapped PNG, 8 extracted MP4 frames and zoom crops read with no visual change after the delegate split. Full report: `.local-run/orchestrator/2026-12-04-card-tilt/report-D2.md` (gitignored).
+
+### Touched outside the home area
+- None: all source edits stay under `crates/ui/` (including the leash-extended `src/cards/field_tile_picture.rs` and `src/views/player_area.rs` shells); `docs/KNOWN_LIMITATIONS.md` and this branch note are the only other edits. The report and crops live under gitignored `.local-run/`. No `lele.toml`, `clippy.toml`, justfile, prek.toml, hook, Cargo files or other repo was changed.
+
+### Heads-up for other branches
+- New flat constant `views::TAPPED_TILT_DEG = 40.0`; `views::TAPPED_ART_DARKEN` and `views::TAPPED_CARD_TILE_OFFSET` are gone. The tap spring still lives in `mtds/battlefield_card/render_once_render.rs`, now with only the box/click/id, the spring and the live-vs-picture switch.
+- New `pub(crate)` shells: `cards::BattlefieldCard::live_tile(card, width, height)` and `views::PlayerArea::field_group_tile(area, top, count, tile_width, tile_height, face)` (the latter is an associated fn; bodies in `mtds/battlefield_card/live_tile.rs` and `mtds/player_area/field_group_tile.rs`). `just sync-methods` regenerated both mtds indexes.
+- `cards::FieldTilePicture` is now constructed from production code, so LELEGPUI001 required a `field_tile_picture_ui_png_preview` test in its defining file; keep that preview when touching the type. Its picture stays fully drawn (P/T, counters) and has no playable glow, as documented in `docs/KNOWN_LIMITATIONS.md`.
+- Field slots use `min_w(FIELD_TILE_WIDTH * scale)` so a turned tile widens the row; a group whose top card is tapped has no underlayer rims and sizes its box to the rotated width. `tile_scale` and row fitting were not touched.

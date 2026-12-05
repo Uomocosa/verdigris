@@ -65,6 +65,16 @@ impl PlayerArea {
         tile_height: f32,
     ) -> gpui::AnyElement {
     }
+
+    pub(crate) fn field_group_tile(
+        area: &PlayerArea,
+        top: &CardSnapshot,
+        count: usize,
+        tile_width: f32,
+        tile_height: f32,
+        face: gpui::AnyElement,
+    ) -> gpui::AnyElement {
+    }
 }
 
 #[cfg(test)]

@@ -9,11 +9,9 @@ use verdigris_rule_engine::BATTLEFIELD;
 use crate::cards;
 use crate::views::{
     CARD_BORDER, CardClickTarget, ClickHandler, CountStack, FIELD_BORDER, FIELD_TILE_HEIGHT,
-    FIELD_TILE_RADIUS, FIELD_TILE_WIDTH, HandFan, LIFE_BADGE_BACKGROUND, PlayerArea,
+    FIELD_TILE_RADIUS, PlayerArea,
 };
 use crate::{CardSnapshot, CardVisibility, FieldSlot};
-
-const GROUP_OFFSET: f32 = 5.0;
 
 pub fn field_slot(
     area: &PlayerArea,
@@ -22,20 +20,18 @@ pub fn field_slot(
     tile_height: f32,
 ) -> AnyElement {
     let click_for = |card: &CardSnapshot| {
-        area.on_card_click.as_ref().map(|resolver| {
-            let resolver = Rc::clone(resolver);
-            let target = CardClickTarget {
-                card: card.clone(),
-                player: area.player,
-                zone: BATTLEFIELD,
-            };
-            let handler: ClickHandler = Rc::new(
-                move |_event: &ClickEvent, window: &mut Window, app: &mut App| {
-                    resolver(&target, window, app);
-                },
-            );
-            handler
-        })
+        let resolver = area.on_card_click.as_ref()?;
+        let target = CardClickTarget {
+            card: card.clone(),
+            player: area.player,
+            zone: BATTLEFIELD,
+        };
+        let resolver = Rc::clone(resolver);
+        let handler: ClickHandler =
+            Rc::new(move |_: &ClickEvent, window: &mut Window, app: &mut App| {
+                resolver(&target, window, app);
+            });
+        Some(handler)
     };
     let face_for = |card: &CardSnapshot| {
         if card.visibility == CardVisibility::Back {
@@ -66,45 +62,14 @@ pub fn field_slot(
     let tile = match slot {
         FieldSlot::Single(card) => {
             debug_assert_ne!(card.visibility, CardVisibility::Hidden);
-            div().child(face_for(card))
+            div().child(face_for(card)).into_any_element()
         }
         FieldSlot::Group { top, count } => {
-            debug_assert_ne!(top.visibility, CardVisibility::Hidden);
-            let underlayers = count.saturating_sub(1).min(2);
-            let pad = GROUP_OFFSET * tile_width / FIELD_TILE_WIDTH;
-            div()
-                .relative()
-                .w(px(tile_width + pad))
-                .h(px(tile_height + pad))
-                .children((0..underlayers).map(|index| {
-                    let shift = pad * HandFan::scalar_count(index);
-                    div()
-                        .absolute()
-                        .left(px(shift))
-                        .top(px(shift))
-                        .w(px(tile_width))
-                        .h(px(tile_height))
-                        .rounded(px(tile_width * cards::FIELD_FRAME_CORNER_RATIO))
-                        .border(px(cards::FIELD_RIM_PX * tile_width / FIELD_TILE_WIDTH))
-                        .border_color(rgb(cards::CardFrame::frame_tint(&top.colors())))
-                        .bg(rgb(cards::FRAME_FILL))
-                }))
-                .child(div().absolute().left(px(pad)).top(px(pad)).child(face_for(top)))
-                .child(
-                    div()
-                        .absolute()
-                        .bottom(px(2.0))
-                        .right(px(2.0))
-                        .rounded(px(4.0))
-                        .bg(rgb(LIFE_BADGE_BACKGROUND))
-                        .px(px(4.0))
-                        .text_xs()
-                        .child(format!("x{count}")),
-                )
+            PlayerArea::field_group_tile(area, top, *count, tile_width, tile_height, face_for(top))
         }
     };
     div()
-        .w(px(tile_width))
+        .min_w(px(tile_width))
         .flex()
         .flex_row()
         .justify_center()

@@ -1,6 +1,7 @@
 mod avatar;
 mod battlefield_rows;
 mod field_grid_extent;
+mod field_group_tile;
 mod field_slot;
 mod hidden_hand_strip;
 mod local_avatar_insets;
@@ -13,6 +14,7 @@ mod shown_field_rows;
 pub use avatar::avatar;
 pub use battlefield_rows::battlefield_rows;
 pub use field_grid_extent::field_grid_extent;
+pub use field_group_tile::field_group_tile;
 pub use field_slot::field_slot;
 pub use hidden_hand_strip::hidden_hand_strip;
 pub use local_avatar_insets::local_avatar_insets;

@@ -1,5 +1,5 @@
 use atomic_delegate_macros::atomic_delegates;
-use gpui::{App, IntoElement, RenderOnce, Window};
+use gpui::{AnyElement, App, IntoElement, RenderOnce, Window};
 
 use crate::CardSnapshot;
 use crate::views;
@@ -15,6 +15,11 @@ pub struct BattlefieldCard {
 #[atomic_delegates]
 impl RenderOnce for BattlefieldCard {
     fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {}
+}
+
+#[atomic_delegates]
+impl BattlefieldCard {
+    pub(crate) fn live_tile(card: &CardSnapshot, width: f32, height: f32) -> AnyElement {}
 }
 
 #[cfg(test)]
@@ -100,6 +105,18 @@ mod tests {
                 "tapped Grizzly Bears",
                 card_snapshot_for_preview(CardPreviewState::TappedGrizzlyBears),
             ),
+            (
+                "tapped Grizzly Bears buffed with counter",
+                PreviewCard::new((GRIZZLY_BEARS.definition)())
+                    .with_counter(PLUS_ONE_PLUS_ONE, 2)
+                    .with_current_power_toughness(4, 4)
+                    .tapped()
+                    .build(),
+            ),
+            (
+                "tapped Forest",
+                PreviewCard::new((FOREST.definition)()).tapped().build(),
+            ),
             ("Forest", PreviewCard::new((FOREST.definition)()).build()),
             (
                 "can attack (cyan glow)",
@@ -181,7 +198,7 @@ mod tests {
         }];
         let timeline = GpuiTimeline {
             label: "untapped to tapped".to_owned(),
-            frames: 18,
+            frames: 24,
             fps: 30,
             apply: PreviewCardTap::apply,
         };
