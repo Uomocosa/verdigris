@@ -40,3 +40,20 @@
 ### Heads-up for other branches
 - `downloads/` stays gitignored; the temporary `probe_buysingles` entry added for the acceptance run was removed before the commit.
 - Real probe: that Short has no captions (as expected) and returned 6 top-sorted comments, all under the 50 `max_comments` cap.
+
+## 2026-12-05 (Job B3)
+
+### Agreed with the user
+- Job B3: three fixes from a real run — decode VTT HTML entities and drop a leading `>> ` speaker mark in `transcript.txt`; `casebook fetch` without a name must print `[SKIPPED] <name> (already fetched)` for videos whose `downloads/<name>/meta.json` exists; `casebook list` must pad the status column so URLs start in the same column.
+
+### Changed
+- (pending commit) `fix(casebook): decode transcript entities, report skipped fetches, align list`
+- `mtds/vtt/to_text.rs`: after tag stripping, decode `&gt;`, `&lt;`, `&quot;`, `&#39;`, `&nbsp;`, `&amp;` in that order (`&amp;` last, so double-encoded text is not decoded twice), collapse whitespace, then drop a leading `>> ` before duplicate suppression. The existing `drops_timings_tags_and_repeated_auto_sub_lines` test gained one cue containing all six entities and a speaker mark; no new test was added.
+- `mtds/videos_file/fetch.rs`: without a name, already-fetched videos are no longer filtered out; the `meta.json` check moved into the per-entry map so named and unnamed entries both yield `Outcome::Skipped` unless `--force`. Test renamed to `reports_videos_that_have_meta_json_as_skipped` and extended to assert `[SKIPPED] already (already fetched)` for the no-name call.
+- `src/listing/status.rs`: `Display` now uses `formatter.pad(label)`, so the `{status:<13}` already present in `main.rs:61` really pads to the width of `[IMPLEMENTED]`; the nested `write!` calls previously discarded the outer width. `test_usage` gained width assertions.
+
+### Touched outside the home area
+- `docs/branch-notes/verdigris-casebook.md` (this file) only. No config or `lele.toml` edit, no new dependency.
+
+### Heads-up for other branches
+- Offline acceptance check used the gitignored probe data: with temporary `videos.toml` entries for `probe_buysingles` and `probe_kamiz`, `casebook fetch` (no name) printed `[SKIPPED] probe_buysingles (already fetched)` and `[SKIPPED] probe_kamiz (already fetched)`. The temporary entries were removed before the commit.

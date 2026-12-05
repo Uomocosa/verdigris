@@ -11,12 +11,13 @@ pub enum Status {
 
 impl Display for Status {
     fn fmt(&self, formatter: &mut Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::New => write!(formatter, "[NEW]"),
-            Self::Listed => write!(formatter, "[LISTED]"),
-            Self::Implemented => write!(formatter, "[IMPLEMENTED]"),
-            Self::Discarded { .. } => write!(formatter, "[DISCARDED]"),
-        }
+        let label = match self {
+            Self::New => "[NEW]",
+            Self::Listed => "[LISTED]",
+            Self::Implemented => "[IMPLEMENTED]",
+            Self::Discarded { .. } => "[DISCARDED]",
+        };
+        formatter.pad(label)
     }
 }
 
@@ -35,6 +36,19 @@ mod tests {
             }
             .to_string(),
             "[DISCARDED]"
+        );
+        assert_eq!(format!("{:<13}", Status::New), format!("{:<13}", "[NEW]"));
+        assert_eq!(
+            format!("{:<13}", Status::Listed),
+            format!("{:<13}", "[LISTED]")
+        );
+        assert_eq!(
+            format!("{:<13}", Status::Implemented),
+            format!("{:<13}", "[IMPLEMENTED]")
+        );
+        assert_eq!(
+            format!("{:<13}", Status::Discarded { reason: None }),
+            format!("{:<13}", "[DISCARDED]")
         );
     }
 }
