@@ -8,9 +8,10 @@ unofficial Fan Content under the
 [Wizards of the Coast Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy).
 It is not approved or endorsed by Wizards.
 
-## Mana and card symbols
+## Card images and symbols
 
-Symbol SVGs come from the [Scryfall symbology API](https://api.scryfall.com/symbology).
-The symbols are trademarks of Wizards of the Coast. Scryfall data is used under the
+The test-fixture card images in `crates/ui/assets/cards/` come from Scryfall (details in its
+`SOURCE.txt`). Symbol SVGs come from the
+[Scryfall symbology API](https://api.scryfall.com/symbology). Card art and symbols are property of Wizards of the Coast and the credited artists. Scryfall data is used under the
 [Scryfall API terms](https://scryfall.com/docs/api): free use, no paywall, credit to Scryfall.
 Data and images courtesy of [Scryfall](https://scryfall.com).
