@@ -1880,4 +1880,41 @@
   before one was found; the 3-run cap stopped that test, and it was removed. The generic 608.2a
   re-check is covered by `felidar_condition_is_rechecked_on_resolution`.
 
+## 2026-12-05
+
+### Agreed with the user
+
+- Job 2d: prove the evolve intervening-if is re-checked as it resolves (603.4 at
+  `docs/MagicCompRules-20250919.txt:2577`, 608.2a at :2772, 702.100a at :4667) by extending an
+  existing evolve test, not adding a new one.
+- No production change: the shared re-check lives in
+  `crates/rule-engine/__rules__/r608_2a_intervening_if.rs:27-38` and already works.
+
+### Changed
+
+- `test(rule-engine): evolve intervening-if re-checked on resolution` (this commit): extended
+  `evolve_puts_a_counter_when_a_larger_creature_enters`
+  (`__rules__/r603_2_r603_6a_triggered_abilities.rs:74`) with a second Grizzly Bears entering under
+  its controller and the existing `GIANT_GROWTH` fixture cast on the Raptor in response. Phase 1
+  still asserts the normal case gets one counter; phase 2 asserts the pumped Raptor is 4/5, the
+  stack empties, and the counter count stays at 1 — so the trigger does nothing.
+- Legal priority sequence (the earlier `NoPriority` attempts were missing the extra active-player
+  pass that recomputes layers after the instant resolves): cast Bears, p1/p2 pass; cast Giant
+  Growth targeting the Raptor, p1/p2 pass; p1 pass; p2 pass resolves the trigger.
+- Negative control: temporarily disabling the condition check in `r608_2a_intervening_if.rs` made
+  the test fail with `left: Some(2), right: Some(1)` (a second, wrong counter). Production code was
+  restored before the gate; this is a characterization test of the existing seam.
+- Gates: `just fmt`, `just clippy`, `just lint`, `just test` all green (1610 passed, 24 skipped).
+
+### Touched outside the home area
+
+- `crates/rule-engine/__rules__/r603_2_r603_6a_triggered_abilities.rs` (test only), outside the
+  datalog home area, per the job leash. No production code, fixture, or config changed.
+- `docs/branch-notes/verdigris-datalog.md` (this entry).
+
+### Heads-up for other branches
+
+- No new API or fixture: the test reuses `GIANT_GROWTH` and `Card::from_reference(CLOUDFIN_RAPTOR)`.
+- The 2026-12-04 "untested CR case" note is now resolved; no follow-up needed.
+
 
