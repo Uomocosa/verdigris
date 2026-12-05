@@ -322,3 +322,11 @@
 - New `pub(crate)` shells: `cards::BattlefieldCard::live_tile(card, width, height)` and `views::PlayerArea::field_group_tile(area, top, count, tile_width, tile_height, face)` (the latter is an associated fn; bodies in `mtds/battlefield_card/live_tile.rs` and `mtds/player_area/field_group_tile.rs`). `just sync-methods` regenerated both mtds indexes.
 - `cards::FieldTilePicture` is now constructed from production code, so LELEGPUI001 required a `field_tile_picture_ui_png_preview` test in its defining file; keep that preview when touching the type. Its picture stays fully drawn (P/T, counters) and has no playable glow, as documented in `docs/KNOWN_LIMITATIONS.md`.
 - Field slots use `min_w(FIELD_TILE_WIDTH * scale)` so a turned tile widens the row; a group whose top card is tapped has no underlayer rims and sizes its box to the rotated width. `tile_scale` and row fitting were not touched.
+
+## 2026-12-05 (rotation clip fix)
+
+### Changed
+- `fix(ui): stop clipping the top and bottom corners of rotated pictures` (this commit). `crates/ui/mtds/tilted_image/bilinear_rotate.rs` per-row x-span for the sine axis had the `cos·oy` term with the wrong sign, so rows far from the centre skipped real pixels: every turned picture (tapped tiles, fan scans) lost its top-most and bottom-most corners. `forty_five_degrees_leaves_the_corners_transparent` now also asserts that a 110×100 picture at 40° keeps ≥ 109·99 opaque pixels (10020 before the fix, 10792 after). Full suite 1675/1675.
+
+### Touched outside the home area
+- None.

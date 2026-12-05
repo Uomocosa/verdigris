@@ -38,8 +38,8 @@ pub fn bilinear_rotate(source: &RgbaImage, degrees: f32) -> RgbaImage {
         }
         if sine.abs() > 1.0e-6 {
             let limit = (source_height_f - 1.0) * 0.5;
-            let first = f32::mul_add(offset_y, -cosine, -limit) / sine;
-            let last = f32::mul_add(offset_y, -cosine, limit) / sine;
+            let first = f32::mul_add(offset_y, cosine, -limit) / sine;
+            let last = f32::mul_add(offset_y, cosine, limit) / sine;
             low = low.max(first.min(last));
             high = high.min(first.max(last));
         }
@@ -126,6 +126,19 @@ mod tests {
                 bottom_right_alpha
             ],
             [0, 0, 0, 0]
+        );
+        let wide_source = RgbaImage::from_pixel(110, 100, Rgba([200, 100, 50, 255]));
+        let wide_rotated = bilinear_rotate(&wide_source, 40.0);
+        let wide_opaque_pixels = wide_rotated
+            .pixels()
+            .filter(|pixel| {
+                let Rgba([_, _, _, alpha]) = **pixel;
+                alpha > 0
+            })
+            .count();
+        assert!(
+            wide_opaque_pixels >= (110 - 1) * (100 - 1),
+            "40-degree rotation lost pixels: {wide_opaque_pixels} opaque, expected at least 10791"
         );
     }
 }
