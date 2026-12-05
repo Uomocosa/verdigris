@@ -25,6 +25,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::BOG_WRAITH,
     testing::BOGGART_BRUTE,
     testing::FOREST,
+    testing::FRENZY_SLIVER,
     testing::FROST_GIANT,
     testing::GIANT_GROWTH,
     testing::GOBLIN_ARSONIST,

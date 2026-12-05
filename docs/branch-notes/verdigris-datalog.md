@@ -2181,3 +2181,21 @@
 ### Heads-up for other branches
 
 - New SMELLS entries apply to all card and keyword work: reuse existing pieces before adding new ones.
+
+## 2026-12-05
+
+### Agreed with the user
+
+- Implemented frenzy (CR 702.68) as a keyword-amount triggered ability using `ATTACKS_AND_ISNT_BLOCKED` (509.3g timing, not `ATTACKS & ...`), per worker task.
+
+### Changed
+
+- `feat(vocabulary): frenzy 702.68` (pending hash): added `frenzy(n)` keyword (`r702_68a_frenzy.rs`), registered keyword exports, added `SLIVER` subtype, added `Frenzy Sliver` test fixture (vocabulary + rule-engine), and added a MockGame test in `r509_3g_attacks_and_isnt_blocked.rs`.
+
+### Touched outside the home area
+
+- None (vocabulary + rule-engine + branch note/report).
+
+### Heads-up for other branches
+
+- New keyword `frenzy(n)` and `FRENZY_SLIVER` fixture are available; `SLIVER` subtype constant added to vocabulary constants.
