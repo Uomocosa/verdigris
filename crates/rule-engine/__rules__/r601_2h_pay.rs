@@ -80,6 +80,9 @@ pub fn r601_2h_pay(
             if unpaid.permanent == Some(abilities::PermanentActivation::Untap) {
                 commands.entity(ability.source).insert(cards::Tapped);
             }
+            if unpaid.permanent == Some(abilities::PermanentActivation::Tap) {
+                commands.entity(ability.source).remove::<cards::Tapped>();
+            }
             rejected.write(actions::Rejected::CannotActivateAbility {
                 permanent: ability.source,
             });

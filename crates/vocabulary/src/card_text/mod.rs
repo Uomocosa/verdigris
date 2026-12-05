@@ -14,7 +14,7 @@ pub mod turns;
 
 pub use abilities::{
     activated, at, begin_the_game_with_it_on_the_battlefield, discard_this, opening_hand_action,
-    tap_add, untap, when, whenever,
+    tap_add, tap_this, untap, when, whenever,
 };
 pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
@@ -38,9 +38,9 @@ pub use keywords::{
     afflict, afterlife, annihilator, battle_cry, bushido, cycling, deathtouch, defender,
     double_strike, enchant, equip, evolve, exalted, fear, first_strike, flanking, flash, flying,
     forestwalk, frenzy, haste, hexproof, horsemanship, indestructible, infect, intimidate,
-    islandwalk, landwalk, lifelink, menace, mentor, mountainwalk, persist, plainswalk, poisonous,
-    prowess, rampage, reach, renown, shadow, shroud, skulk, swampwalk, toxic, training, trample,
-    undying, vigilance, wither,
+    islandwalk, landwalk, lifelink, menace, mentor, mountainwalk, outlast, persist, plainswalk,
+    poisonous, prowess, rampage, reach, renown, shadow, shroud, skulk, swampwalk, toxic, training,
+    trample, undying, vigilance, wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};

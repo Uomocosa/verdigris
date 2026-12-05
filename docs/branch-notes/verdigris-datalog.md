@@ -2275,3 +2275,22 @@
 ### Heads-up for other branches
 
 - `CardDefinition` now has `stated_colors: Vec<Color>` (all literals must include it). Tokens should be built with `cards::token([COLORS]).creature(pt).subtype(...)`; mana cost on tokens is wrong per 111.3/202.3a.
+
+## 2026-12-05 (outlast)
+
+### Agreed with the user
+
+- Implemented outlast (CR 702.107a) as a keyword (activated ability: cost + {T}, put a +1/+1 counter on this creature, sorcery only). No lele.toml/clippy.toml changes.
+
+### Changed
+
+- `feat(vocabulary): outlast 702.107` (pending hash): added `outlast(cost)` keyword (`r702_107a_outlast.rs`), registered exports, added `tap_this()` activation-cost helper (`PermanentActivation::Tap`) alongside `untap()`, added Disowned Ancestor fixture (vocabulary + rule-engine, Scryfall-verified), added 3 MockGame tests in `r602_2_activate_ability.rs` (activation pays cost/taps/adds +1/+1 counter; cannot activate during combat; cannot activate when tapped).
+- Engine fix: `r602_2_activate_ability.rs` now applies tap-cost on activation (was only handling untap); `r601_2g_mana_abilities.rs` and `r601_2h_pay.rs` roll back tap cost symmetrically on failed activation.
+
+### Touched outside the home area
+
+- None (vocabulary + rule-engine + branch note/report).
+
+### Heads-up for other branches
+
+- New keyword `outlast(cost)` and `DISOWNED_ANCESTOR` fixture are available. `tap_this()` exists for {T} activation costs (`tap()` name remains the EventVerb in replacements). Non-mana activated abilities with tap costs now actually tap the source.

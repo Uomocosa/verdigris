@@ -1,4 +1,5 @@
 pub mod r702_100a_evolve;
+pub mod r702_107a_outlast;
 pub mod r702_108a_prowess;
 pub mod r702_10a_haste;
 pub mod r702_111b_menace;
@@ -113,6 +114,8 @@ pub use r702_93a_undying as undying;
 pub use r702_93a_undying::undying;
 pub use r702_100a_evolve as evolve;
 pub use r702_100a_evolve::evolve;
+pub use r702_107a_outlast as outlast;
+pub use r702_107a_outlast::outlast;
 pub use r702_108a_prowess as prowess;
 pub use r702_108a_prowess::prowess;
 pub use r702_111b_menace as menace;

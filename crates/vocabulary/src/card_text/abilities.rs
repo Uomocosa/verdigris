@@ -45,6 +45,11 @@ where
 }
 
 #[must_use]
+pub const fn tap_this() -> terms::PermanentActivation {
+    terms::PermanentActivation::Tap
+}
+
+#[must_use]
 pub const fn untap() -> terms::PermanentActivation {
     terms::PermanentActivation::Untap
 }
