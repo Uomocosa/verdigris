@@ -1616,3 +1616,52 @@
   (`until_end_of_turn` / `until_end_of_combat`) is stated.
 - Doctests are not part of `just test` (nextest); run `cargo test -p vocabulary --doc` to exercise
   them.
+
+## 2026-12-05
+
+### Agreed with the user
+
+- Job 1 of `2026-12-05-next-keywords/PLAN.md`: rampage N (702.23a/b/c), the `Amount` pieces it
+  needs (count of a filter, saturating minus, keyword-amount times amount), and one red-first
+  rule-engine `MockGame` test. Design decided with the user in the brief: `BECOMES_BLOCKED`
+  trigger, `pt!` accepting a variable amount, bonus counted at resolution (702.23b).
+- Forced adjustments: `Amount` owns a `Box<Filter>` so it is no longer `Copy`; clippy denies
+  overloaded `*` and `-` on these types (`arithmetic_side_effects`), so the keyword builds
+  `Amount::Times(n, Box::new(Amount::Minus(..)))` explicitly and `beyond_first` is cloned for the
+  second `pt!` slot. VRDG003 requires file-name rule ids to be implemented, not restated, so
+  `702.23c` is quoted under `# Restates` and the file name is `r702_23a_r702_23b_rampage.rs`.
+
+### Changed
+
+- `feat(vocabulary): rampage 702.23 + counted amounts` (this commit): one keyword file
+  `crates/vocabulary/src/keywords/r702_23a_r702_23b_rampage.rs` (quotes 702.23a/b, restates
+  702.23c), a real Frost Giant test fixture, `Amount::{Count, Minus, Times}` plus
+  `VariablePowerToughness` and an `EffectKind::ModifyVariablePowerToughness` variant, and a rule
+  evaluator (`EffectPerformer::resolve_amount`) that counts blockers when the effect resolves.
+  Extended the existing `an_attacker_triggers_once_it_becomes_blocked` test with a rampage 2
+  attacker blocked by two creatures: RED 4/4 vs 6/6 with the amount evaluator stubbed, GREEN
+  after implementing it. Gates: `just fmt`, `just clippy`, `just lint`, `just test` (1596 passed).
+
+### Touched outside the home area
+
+- `crates/vocabulary/**` is shared: additive API only — new `Amount` variants and conversions, new
+  `VariablePowerToughness` type, new `EffectKind` variant, new `pt!` expr arm, keyword and fixture
+  registrations; `Amount` and the wrapper newtypes over it lose `Copy`.
+- `crates/rule-engine/**`: `mtds/effect_performer/` (new delegate body + amount plumbing),
+  `src/rules/effect_performer.rs` (new shell), `__rules__/r122_6a_enters_with_counters.rs`
+  (compile fix for non-`Copy` `Amount`), and the extended test in
+  `__rules__/r509_1i_r509_2a_r509_3a_r509_3c_blocker_triggers.rs`.
+- `docs/branch-notes/verdigris-datalog.md` (this entry). `crates/parser/**` needed no change.
+
+### Heads-up for other branches
+
+- Breaking shared API: `terms::Amount` is no longer `Copy` (it owns a `Box<Filter>`), and
+  `CounterAmount`, `DealsDamage` and `Damage` lose `Copy` with it. Exhaustive matches on `Amount`
+  must add `Count`, `Minus` and `Times`; matches on `EffectKind` must add
+  `ModifyVariablePowerToughness`.
+- `pt!(+expr, +expr)` now builds `terms::VariablePowerToughness` (an `Amount`-based P/T change)
+  instead of `terms::PowerToughness`; literal and negative arms are unchanged, so
+  `pt!(+1,+1)`/`pt!(-1,-1)` keep their old types.
+- `EffectPerformer::perform_continuous_effects` takes one more `amount` closure argument;
+  `EffectPerformer::resolve_amount` is new. Rampage is the first keyword whose bonus is computed
+  from a filter at resolution; other branches can reuse `Amount::Count` for counted effects.

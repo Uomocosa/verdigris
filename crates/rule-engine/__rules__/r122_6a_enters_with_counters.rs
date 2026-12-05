@@ -32,9 +32,13 @@ pub fn r122_6a_enters_with_counters(
             Attempt(events::PutCounters {
                 recipient: event.permanent,
                 kind: amount.kind,
-                amount: match amount.count {
-                    terms::Amount::Fixed(count) => count,
-                    terms::Amount::FromArg(_) | terms::Amount::Characteristic(_) => 0,
+                amount: match &amount.count {
+                    terms::Amount::Fixed(count) => *count,
+                    terms::Amount::FromArg(_)
+                    | terms::Amount::Characteristic(_)
+                    | terms::Amount::Count(_)
+                    | terms::Amount::Minus(..)
+                    | terms::Amount::Times(..) => 0,
                 },
             })
         }));
@@ -47,13 +51,17 @@ pub fn r122_6a_enters_with_counters(
             continue;
         };
         let permanent = **entered_from;
-        given.write_batch(event.counters.iter().copied().map(|amount| {
+        given.write_batch(event.counters.iter().map(|amount| {
             Attempt(events::PutCounters {
                 recipient: permanent,
                 kind: amount.kind,
-                amount: match amount.count {
-                    terms::Amount::Fixed(count) => count,
-                    terms::Amount::FromArg(_) | terms::Amount::Characteristic(_) => 0,
+                amount: match &amount.count {
+                    terms::Amount::Fixed(count) => *count,
+                    terms::Amount::FromArg(_)
+                    | terms::Amount::Characteristic(_)
+                    | terms::Amount::Count(_)
+                    | terms::Amount::Minus(..)
+                    | terms::Amount::Times(..) => 0,
                 },
             })
         }));

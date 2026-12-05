@@ -9,7 +9,7 @@ use atomic_delegate_macros::atomic_delegate;
 /// interacts with a rule, ability, or effect. Counters are not objects and have no characteristics.
 /// Notably, a counter is not a token, and a token is not a counter. Counters with the same name or
 /// description are interchangeable.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct CounterAmount {
     pub count: terms::Amount,
     pub kind: terms::CounterId,

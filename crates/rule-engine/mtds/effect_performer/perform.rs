@@ -1,7 +1,6 @@
 use crate::BATTLEFIELD;
 use crate::rules;
 use vocabulary::logic;
-use vocabulary::logic::ArgValue;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
@@ -11,18 +10,7 @@ pub fn perform<E: Event>(
     context: &rules::EffectContext<'_, E>,
 ) -> Vec<rules::EffectOutput> {
     let (affected, permanent_target, _) = performer.resolve_effect_inputs(effect, context);
-    let amount = |amount: terms::Amount| -> u32 {
-        match amount {
-            terms::Amount::Fixed(fixed) => fixed,
-            terms::Amount::FromArg(id) => match context.event.arg(id) {
-                Some(ArgValue::Amount(found)) => found,
-                _ => 0,
-            },
-            terms::Amount::Characteristic(found) => {
-                context.answers.characteristic_amount(found, context.event, context.source)
-            }
-        }
-    };
+    let amount = |amount: terms::Amount| performer.resolve_amount(&amount, context);
     let mut outputs = Vec::new();
     let mut kinds: Vec<terms::EffectKind> = std::iter::once(effect.kind.clone())
         .chain(effect.follow_ups.iter().flatten().cloned())
@@ -74,7 +62,8 @@ pub fn perform<E: Event>(
             outputs.extend(performer.perform_destruction_effects(&kind, context, target, cause));
             outputs.extend(performer.perform_damage_effect(&kind, context, object, cause, amount));
             outputs.extend(performer.perform_special_effects(&kind, context, target, cause));
-            outputs.extend(performer.perform_continuous_effects(&kind, effect, target, cause));
+            outputs
+                .extend(performer.perform_continuous_effects(&kind, effect, target, cause, amount));
         }
     }
     outputs

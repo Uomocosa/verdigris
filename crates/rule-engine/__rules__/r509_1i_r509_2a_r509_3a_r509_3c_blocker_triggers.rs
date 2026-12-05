@@ -52,6 +52,7 @@ mod tests {
     use crate::turns;
 
     const DEVOTED_RETAINER: Card = Card::from_reference(vocabulary::testing::DEVOTED_RETAINER);
+    const FROST_GIANT: Card = Card::from_reference(vocabulary::testing::FROST_GIANT);
     const KHENRA_ETERNAL: Card = Card::from_reference(vocabulary::testing::KHENRA_ETERNAL);
     const MTENDA_HERDER: Card = Card::from_reference(vocabulary::testing::MTENDA_HERDER);
 
@@ -232,6 +233,33 @@ mod tests {
 
         assert_eq!(game.pt(toad), Some(pt!(4, 4)));
         assert_eq!(game.pt(retainer), Some(pt!(2, 2)));
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([FROST_GIANT]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+        ]);
+        let [giant] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FROST_GIANT)?;
+        let [bear_1, bear_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([giant]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+            p1.pass_priority(),
+            p2.declare_blockers([(bear_1, giant), (bear_2, giant)]),
+        ])?;
+
+        assert_eq!(game.trigger_sources().len(), 1);
+        assert!(game.trigger_sources().contains(&Entity::from(giant)));
+        assert_eq!(game.pt(giant), Some(pt!(4, 4)));
+
+        game.pass_priority_all()?;
+        game.pass_priority()?;
+
+        assert_eq!(game.pt(giant), Some(pt!(6, 6)));
         Ok(())
     }
 

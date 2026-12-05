@@ -31,7 +31,8 @@ pub use crate::terms::{
     Replacement, ReplacementInstance, Restriction, ResultId, RuleChange, RuleId, Statement,
     StaticAbility, Status, StatusItem, StillInTheGame, Subject, SubtypeId, SummoningSick,
     Supertype, Tapped, Then, This, Token, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep,
-    Turn, Value, Why, Window, Won, WorldSince, Zone, ZoneContents, ZoneName,
+    Turn, Value, VariablePowerToughness, Why, Window, Won, WorldSince, Zone, ZoneContents,
+    ZoneName,
 };
 #[cfg(feature = "testing")]
 pub use crate::testing;

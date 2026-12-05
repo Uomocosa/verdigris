@@ -1,6 +1,6 @@
 use crate::terms;
 
-pub const fn gets_kind(counter_amount: terms::CounterAmount) -> terms::EffectKind {
+pub fn gets_kind(counter_amount: terms::CounterAmount) -> terms::EffectKind {
     terms::EffectKind::PutCounters {
         kind: counter_amount.kind,
         amount: counter_amount.count,

@@ -11,7 +11,7 @@ pub fn enters_with_counters(
         else {
             return None;
         };
-        Some(*amount)
+        Some(amount.clone())
     })
 }
 

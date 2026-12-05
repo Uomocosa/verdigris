@@ -95,12 +95,21 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn resolve_amount<E: Event>(
+        &self,
+        amount: &terms::Amount,
+        context: &rules::EffectContext<'_, E>,
+    ) -> u32 {
+    }
+
+    #[must_use]
     pub(crate) fn perform_continuous_effects(
         &self,
         kind: &terms::EffectKind,
         effect: &logic::Effect,
         permanent_target: Option<Entity>,
         cause: rules::EventId,
+        amount: impl Fn(terms::Amount) -> u32,
     ) -> Vec<rules::EffectOutput> {
     }
 }

@@ -11,6 +11,7 @@ pub fn perform_continuous_effects(
     effect: &logic::Effect,
     permanent_target: Option<Entity>,
     cause: rules::EventId,
+    amount: impl Fn(terms::Amount) -> u32,
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
     match kind {
@@ -21,6 +22,21 @@ pub fn perform_continuous_effects(
                         target,
                         power: *power,
                         toughness: *toughness,
+                        duration: effect.duration,
+                        cause,
+                    }),
+                ));
+            }
+        }
+        terms::EffectKind::ModifyVariablePowerToughness { power, toughness } => {
+            if let Some(target) = permanent_target {
+                let power = i32::try_from(amount(power.clone())).unwrap_or(i32::MAX);
+                let toughness = i32::try_from(amount(toughness.clone())).unwrap_or(i32::MAX);
+                outputs.push(rules::EffectOutput::Event(
+                    rules::AnyEvent::ModifyPowerToughness(events::ModifyPowerToughness {
+                        target,
+                        power,
+                        toughness,
                         duration: effect.duration,
                         cause,
                     }),
@@ -98,6 +114,10 @@ mod tests {
                     },
                     None,
                     rules::EventId("608.2/resolve"),
+                    |amount| match amount {
+                        terms::Amount::Fixed(fixed) => fixed,
+                        _ => 0,
+                    },
                 );
                 assert!(outputs.is_empty());
             })

@@ -7,13 +7,14 @@ use derive_more::{Deref, From};
 /// Objects can deal damage to battles, creatures, planeswalkers, and players. This is generally
 /// detrimental to the object or player that receives that damage. An object that deals damage is
 /// the source of that damage.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref, From)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deref, From)]
 pub struct DealsDamage(pub terms::Amount);
 
 impl DealsDamage {
     #[must_use]
     pub fn to(self, target: impl Into<logic::Target>) -> logic::Effect {
-        let kind = terms::EffectKind::Damage(*self);
+        let Self(amount) = self;
+        let kind = terms::EffectKind::Damage(amount);
         logic::Effect {
             kind,
             follow_ups: [None, None, None, None],

@@ -57,6 +57,11 @@ pub enum EffectKind {
         power: i32,
         toughness: i32,
     },
+    /// A power/toughness change whose amounts are counted when the effect resolves (608.2h).
+    ModifyVariablePowerToughness {
+        power: terms::Amount,
+        toughness: terms::Amount,
+    },
     DoublePower,
     GainKeyword(Keyword),
     BecomeColor(Vec<terms::Color>),

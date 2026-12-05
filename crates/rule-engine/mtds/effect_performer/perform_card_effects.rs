@@ -27,7 +27,7 @@ pub fn perform_card_effects<E: Event>(
                     events::PutCounters {
                         recipient: **player,
                         kind: *kind,
-                        amount: amount(*count),
+                        amount: amount(count.clone()),
                     },
                 )));
             }
@@ -36,7 +36,7 @@ pub fn perform_card_effects<E: Event>(
                     events::PutCounters {
                         recipient,
                         kind: *kind,
-                        amount: amount(*count),
+                        amount: amount(count.clone()),
                     },
                 )));
             }
@@ -46,7 +46,7 @@ pub fn perform_card_effects<E: Event>(
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::RequestDiscard(
                     actions::DiscardRequest {
                         player: *player,
-                        count: amount(*count),
+                        count: amount(count.clone()),
                         cause,
                     },
                 )));
@@ -57,7 +57,7 @@ pub fn perform_card_effects<E: Event>(
                 outputs.push(rules::EffectOutput::Event(
                     rules::AnyEvent::RequestSacrifice(events::sacrifice::SacrificeRequest {
                         player: *player,
-                        count: amount(*count),
+                        count: amount(count.clone()),
                         cause,
                         filter: filter.clone(),
                     }),
@@ -102,7 +102,11 @@ mod tests {
                     rules::EventId("608.2/resolve"),
                     |amount| match amount {
                         terms::Amount::Fixed(fixed) => fixed,
-                        terms::Amount::FromArg(_) | terms::Amount::Characteristic(_) => 0,
+                        terms::Amount::FromArg(_)
+                        | terms::Amount::Characteristic(_)
+                        | terms::Amount::Count(_)
+                        | terms::Amount::Minus(..)
+                        | terms::Amount::Times(..) => 0,
                     },
                 );
                 assert_eq!(outputs.len(), 1);
