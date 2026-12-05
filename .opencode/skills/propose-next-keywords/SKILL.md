@@ -11,7 +11,19 @@ engine seam), not a single keyword: each block lists the keywords it unlocks now
 
 Request: $ARGUMENTS
 
-**No edits to the repo.** The only file you may write is the report (see "Output").
+**Where to work:** always the `verdigris-datalog` branch in
+`/home/uomocosa/Syncthing/[R] Rust/verdigris-datalog` (keyword work lands there first; `main`
+and the other clones lag behind). `cd` there first, check `git branch --show-current` prints
+`verdigris-datalog`, and run every read, `ls`, `git log` and the output below from that dir,
+whatever the session's starting directory is.
+
+**Checklist:** `KEYWORDS.md` next to this file lists every CR 702 keyword with its rules text,
+`[x]` done / `[ ]` to do. Read it first instead of re-deriving the list. After your report,
+regenerate it (from the repo root):
+`python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py > .opencode/skills/propose-next-keywords/KEYWORDS.md`
+
+**No edits to the repo.** The only files you may write are the report (see "Output") and
+the regenerated `KEYWORDS.md`.
 
 ## 0. Load and read first
 
@@ -50,7 +62,35 @@ unless the user's notes ask for it.
 ## 2. Write each block
 
 Every claim about existing code cites a `file:line` you actually read. Code is proposed
-syntax, mark guesses `// ?`. Use exactly these headings:
+syntax, mark guesses `// ?`.
+
+**Always show code previews — in the report AND in your chat answer.** A block without code is
+not a proposal. Every block needs:
+- a rust fence with the full keyword file(s): doc comment quoting the CR, `ID`, and the
+  `abilities()` body as it would read;
+- diff fences (`+`/`-`) for every new/changed type, builder and engine seam (vocabulary AND
+  rule-engine side, e.g. the `EffectKind` variant, the `perform_*` arm, the `write` arm), each
+  anchored to the `file:line` you read;
+- a free keyword gets its full file preview too, not a one-line summary.
+Before previewing an engine seam, read where it actually runs (definition time vs `perform` vs
+`write`/spawn): definitions are data built before the game, so runtime values (spawned entities,
+chosen targets) only exist in the engine.
+
+**Compose with `&`.** Triggers and conditions combine with `&` / `|` / `!` on definitions
+(`crates/vocabulary/src/logic/definition.rs:101-122`). Write a compound phrase with `&` unless the
+CR defines the whole phrase as one term with its own timing (509.3g "attacks and isn't blocked",
+506.5 "attacks alone"). If you use a named definition where a reader might expect `&`, quote that
+CR rule next to the preview and say why `&` would be wrong. See verdigris-style SMELLS
+"A compound trigger hand-written instead of `&`".
+
+**Rules questions: answer them, don't leave `// ?`.** For last known information, timing,
+characteristics in other zones and similar questions, look in
+`docs/MagicCompRules-20250919.txt` first (e.g. 608.2h, 113.7a for LKI), then search online
+(Gatherer rulings, Scryfall rulings, judge resources). Write the answer and its source into the
+proposal. `// ?` is only for syntax guesses, never for rules questions you could have looked up.
+Ask the user a rules question only if the CR and online sources disagree or say nothing.
+
+Use exactly these headings:
 
 ```markdown
 ### B<n>. <block name> → <keywords now>
@@ -101,4 +141,8 @@ parked:
 order: [B1, B3, B2]
 ```
 
-Final message: the report path and one line per block.
+Final message: the report path, one line per block, and the code previews of **every**
+proposed block and free keyword — each keyword's `abilities()` body plus the key struct/enum/
+builder/engine diffs. Not only the block the user just asked about, and never a prose summary
+standing in for code. Shorten by dropping doc comments, never by dropping blocks. When the user
+asks about one block, still re-show the previews of the others that changed.

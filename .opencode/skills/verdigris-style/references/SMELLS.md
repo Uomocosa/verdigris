@@ -291,3 +291,39 @@ terms::ATTACKS_ALONE
 THIS.provided(ATTACKS_ALONE)
 ATTACKS_ALONE
 ```
+
+**Something new built where existing pieces could be reused.**
+In general: if a behaviour can be expressed by combining definitions, consts, structs, builders,
+filters, conditions or effects that already exist, reuse them. Use `&` / `|` / `!`, `count(..)`,
+`.of(..)`, `Amount` arithmetic, existing role handles and so on. Do not add a new definition,
+const, variant, field or builder. A new piece is justified only when the composition would be
+wrong by the CR (timing, zones, who chooses) or impossible in the current syntax. Say which one,
+in one line, where you add it. The `&` case below is the most common instance.
+
+```rust
+// Bad: a new variant for something count + comparison already say
+terms::Amount::BlockersBeyondFirst
+// Good: reuse (rampage)
+terms::Amount::Minus(Box::new(count(creature_blocking(THIS)).into()), 1)
+```
+
+**A compound trigger hand-written instead of `&`, or `&` that changes the CR timing.**
+Definitions compose: `Definition & Definition`, `Definition & Condition`, `!Definition`
+(`crates/vocabulary/src/logic/definition.rs:101-122`). If the Oracle phrase is a conjunction of
+terms that hold at the SAME event, write it with `&`. Add a new named definition only when the CR
+defines the whole phrase as one term with its own timing. When you keep or propose such a name
+instead of `&`, quote that CR rule and say in one line why `&` would be wrong.
+
+```rust
+// Good: "deals combat damage to a player" is one event plus a condition on its recipient
+THIS.provided(DEALS_COMBAT_DAMAGE & player().of(recipient()))
+// Good: "attacks with another creature with greater power" is the attack event plus a count
+THIS.provided(ATTACKS & count(another_creature() & attacking() & power().is(greater_than(power().of(THIS)))).is(at_least(1)))
+// Good, named on purpose: 509.3g defines "attacks and isn't blocked" as its own trigger. It fires
+// when no blockers are declared, even for a creature put onto the battlefield attacking, so it
+// cannot be `ATTACKS & …`: ATTACKS (508.3a) is the declare-attackers event and needs a
+// declaration. Same for ATTACKS_ALONE (506.5).
+THIS.provided(ATTACKS_AND_ISNT_BLOCKED)
+// Bad: a new definition for a phrase that is just two existing pieces at one event
+THIS.provided(DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
+```
