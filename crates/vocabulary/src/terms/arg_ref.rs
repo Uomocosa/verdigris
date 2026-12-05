@@ -14,6 +14,8 @@ pub enum ArgRef {
     DefendingPlayerOf(terms::ArgId),
     /// A role of the triggering event stored on the ability being resolved.
     TriggerArg(terms::ArgId),
+    /// The objects created by the effect whose result is being applied.
+    Created,
 }
 
 /// The controller of the spell or ability being written.

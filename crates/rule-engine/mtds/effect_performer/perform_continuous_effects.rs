@@ -106,6 +106,7 @@ mod tests {
                             toughness: 1,
                         },
                         follow_ups: [None, None, None, None],
+                        then: None,
                         duration: terms::Duration::UntilEndOfTurn,
                         target: None,
                         affected: None,

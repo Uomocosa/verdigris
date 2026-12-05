@@ -1,4 +1,5 @@
 mod perform;
+mod perform_and_write;
 mod perform_attach_effect;
 mod perform_card_effects;
 mod perform_continuous_effects;
@@ -10,6 +11,7 @@ mod perform_special_effects;
 mod resolve_amount;
 mod resolve_effect_inputs;
 pub use perform::perform;
+pub use perform_and_write::perform_and_write;
 pub use perform_attach_effect::perform_attach_effect;
 pub use perform_card_effects::perform_card_effects;
 pub use perform_continuous_effects::perform_continuous_effects;

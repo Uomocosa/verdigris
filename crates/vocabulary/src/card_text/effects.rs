@@ -1,12 +1,14 @@
 use crate::logic;
 use crate::terms;
 use crate::{MONSTROUS, PLUS_ONE_PLUS_ONE, THIS};
+use derive_more::Deref;
 
 #[must_use]
 pub fn destroy(target: impl Into<logic::Target>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::Destroy,
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: Some(target.into()),
         affected: None,
@@ -20,6 +22,7 @@ pub fn exile(target: impl Into<logic::Target>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::Exile,
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: Some(target.into()),
         affected: None,
@@ -40,6 +43,7 @@ pub fn counter(target: impl Into<logic::Target>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::Counter,
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: Some(target.into()),
         affected: None,
@@ -53,6 +57,7 @@ pub fn draw(count: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::Draw(count.into()),
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -66,6 +71,7 @@ pub fn mill(count: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::Mill(count.into()),
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -79,6 +85,7 @@ pub fn lose_life(amount: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::LoseLife(amount.into()),
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -97,6 +104,7 @@ pub fn gain_life(amount: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::GainLife(amount.into()),
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -110,6 +118,7 @@ pub fn discard(count: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::Discard(count.into()),
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -140,6 +149,7 @@ pub const fn additional_phase(phase: logic::Phase) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::AdditionalPhase(phase),
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -153,6 +163,7 @@ pub const fn win_the_game() -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::WinTheGame,
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -166,6 +177,7 @@ pub const fn lose_the_game() -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::LoseTheGame,
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -179,6 +191,7 @@ pub const fn begin_the_game_on_the_battlefield() -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::BeginTheGameOnTheBattlefield,
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -192,6 +205,7 @@ pub const fn regeneration_applied() -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::RegenerationApplied,
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -208,6 +222,7 @@ pub fn put_counters(kind: terms::CounterId, amount: impl Into<terms::Amount>) ->
             amount: amount.into(),
         },
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -221,6 +236,7 @@ pub fn destroy_all(filter: impl Into<logic::Filter>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::DestroyAll(filter.into()),
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -234,6 +250,7 @@ pub fn regenerate(target: impl Into<logic::Target>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::Regenerate,
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::UntilEndOfTurn,
         target: Some(target.into()),
         affected: None,
@@ -247,6 +264,7 @@ pub fn double_power(target: impl Into<logic::Target>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::DoublePower,
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::UntilEndOfTurn,
         target: Some(target.into()),
         affected: None,
@@ -260,6 +278,7 @@ pub const fn set_life_total(total: u32) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::SetLifeTotal(total),
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -279,6 +298,7 @@ pub fn sacrifice(
             filter: filter.into(),
         },
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -292,6 +312,7 @@ pub const fn take_an_extra_turn() -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::ExtraTurn,
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -313,6 +334,7 @@ pub fn attach(object: impl Into<terms::ArgRef>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::Attach,
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
@@ -321,17 +343,37 @@ pub fn attach(object: impl Into<terms::ArgRef>) -> logic::Effect {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
+pub struct CreatesEffect(logic::Effect);
+
+impl CreatesEffect {
+    #[must_use]
+    pub fn then(self, follow_up: impl FnOnce(logic::Created) -> logic::Effect) -> logic::Effect {
+        let effect = (*self).clone();
+        logic::Effect {
+            then: Some(Box::new(follow_up(logic::Created))),
+            ..effect
+        }
+    }
+}
+
+#[rustfmt::skip]
+impl From<CreatesEffect> for logic::Effect {
+    fn from(effect: CreatesEffect) -> Self { (*effect).clone() }
+}
+
 #[must_use]
-pub const fn creates(count: u32, definition: logic::TokenDefinition) -> logic::Effect {
-    logic::Effect {
+pub const fn creates(count: u32, definition: logic::TokenDefinition) -> CreatesEffect {
+    CreatesEffect(logic::Effect {
         kind: terms::EffectKind::CreateTokens { count, definition },
         follow_ups: [None, None, None, None],
+        then: None,
         duration: terms::Duration::Instant,
         target: None,
         affected: None,
         may: None,
         object: None,
-    }
+    })
 }
 
 #[must_use]

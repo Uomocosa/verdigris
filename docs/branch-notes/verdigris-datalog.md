@@ -2308,3 +2308,23 @@
 
 ### Heads-up for other branches
 - New keyword `reinforce(n, cost)` and new fixture `BURRENTON_BOMBARDIER`/`KITHKIN`; no rule-engine behavior changes beyond the new tests.
+
+## 2026-12-05 (living weapon, typed `.then`)
+
+### Agreed with the user
+
+- Followed the read-only plan `.local-run/orchestrator/2026-12-05-keywords-round2/plan-7-then.md` with the decided change: no `reference` field on `logic::Target`; reuse `is(role)` (`logic::Condition::Is`) inside a `Filter` built from `From<Condition> for Filter`. `&`/`follow_ups` stays plain sequencing; `then` is a full `Effect` with a typed result handle, exposed only by `creates()` via `CreatesEffect::then(|created| ..)`. Engine keeps `perform` pure: `write` spawns and returns the created entities, the caller applies the follow-up. No lele.toml/clippy.toml change and no `#[allow(clippy::..)]`.
+
+### Changed
+
+- `feat(vocabulary): living weapon 702.92 + typed then on effects` (pending hash): added `living_weapon()` keyword (CR 702.92a), `Created` handle + `ArgRef::Created`, `Effect.then`, `From<ArgRef> for Target` using `is(role)`, `CreatesEffect` with `.then(...)`, `GERM` subtype and `PHYREXIAN_GERM_TOKEN`/`FLAYER_HUSK` fixtures (Scryfall-verified Oracle text); engine carries `then` through `EffectOutput::CreateTokens`, `write` returns the spawned entities, `EffectPerformer::perform_and_write` applies typed follow-ups with `EffectContext::with_created` binding the created token as the chosen attach target; red-first test `living_weapon_creates_a_germ_and_attaches_the_equipment` in `r701_3_attach.rs` (Germ 1/1 survives and is equipped).
+
+### Touched outside the home area
+
+- `crates/rule-engine/**` (engine plumbing, fixtures and rule test) and `crates/parser/mtds/spell_line/create_rest.rs` (one mechanical `.into()` for `creates()`'s new `CreatesEffect` return type) — outside this branch's legality home area.
+- `crates/vocabulary/**`: `Effect` gains `then`, `creates()` now returns `CreatesEffect`, `ArgRef` gains `Created`, `GERM` constant added; shared types read by every crate.
+
+### Heads-up for other branches
+
+- `logic::Effect` literals must include `then` (26 fixed mechanically); `card_text::creates()` now returns `CreatesEffect` (convert with `.into()` where a plain `Effect` is needed); `EffectOutput::write` now returns `(Vec<Entity>, Option<Effect>)`; `EffectContext` gains `created` and `with_created`; `EffectPerformer::perform_and_write` is the call site-safe way to perform and write chained effects.
+- `ArgRef` is non-exhaustive in engine `resolve` matches (new `Created` arm means "nothing"); `rules::Rules::resolve` still cannot resolve `Created` — only the `then` context can.

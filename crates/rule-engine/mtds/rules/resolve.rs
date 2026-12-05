@@ -37,7 +37,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::OwnerOf(id)
         | rules::ArgRef::SourceOf(id)
         | rules::ArgRef::DefendingPlayerOf(id) => id,
-        rules::ArgRef::TriggerArg(_) => return None,
+        rules::ArgRef::TriggerArg(_) | rules::ArgRef::Created => return None,
     };
     let entity = match event.arg(id)? {
         rules::ArgValue::Entity(entity) => entity,
@@ -59,7 +59,8 @@ pub fn resolve<E: EventArgs>(
                         rules::ArgRef::DefendingPlayerOf(_) => defending_player(),
                         rules::ArgRef::Arg(_)
                         | rules::ArgRef::SourceOf(_)
-                        | rules::ArgRef::TriggerArg(_) => None,
+                        | rules::ArgRef::TriggerArg(_)
+                        | rules::ArgRef::Created => None,
                     }
                 }
             });
@@ -93,7 +94,8 @@ pub fn resolve<E: EventArgs>(
         rules::ArgRef::Arg(_)
         | rules::ArgRef::SourceOf(_)
         | rules::ArgRef::DefendingPlayerOf(_)
-        | rules::ArgRef::TriggerArg(_) => None,
+        | rules::ArgRef::TriggerArg(_)
+        | rules::ArgRef::Created => None,
     }
 }
 

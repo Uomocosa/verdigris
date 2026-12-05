@@ -69,9 +69,8 @@ impl ThenAnnounceExt for rules::Then {
                             applied: applied.to_vec(),
                         });
                     } else {
-                        for output in rules::EffectPerformer.perform(&effect, &context) {
-                            output.write(commands, applied);
-                        }
+                        rules::EffectPerformer
+                            .perform_and_write(&effect, &context, commands, applied);
                     }
                 }
                 **state_based_actions_performed = true;

@@ -8,6 +8,7 @@ use atomic_delegate_macros::atomic_delegates;
 pub struct Effect {
     pub kind: terms::EffectKind,
     pub follow_ups: [Option<terms::EffectKind>; 4],
+    pub then: Option<Box<Self>>,
     pub target: Option<logic::Target>,
     pub affected: Option<terms::Subject>,
     pub duration: terms::Duration,
@@ -27,6 +28,7 @@ impl std::ops::BitAnd for Effect {
             duration,
             may,
             object,
+            then,
         } = self;
         match follow_ups {
             [None, second, third, fourth] => Self {
@@ -37,6 +39,7 @@ impl std::ops::BitAnd for Effect {
                 duration,
                 may,
                 object,
+                then,
             },
             [first, None, third, fourth] => Self {
                 kind,
@@ -46,6 +49,7 @@ impl std::ops::BitAnd for Effect {
                 duration,
                 may,
                 object,
+                then,
             },
             [first, second, None, fourth] => Self {
                 kind,
@@ -55,6 +59,7 @@ impl std::ops::BitAnd for Effect {
                 duration,
                 may,
                 object,
+                then,
             },
             [first, second, third, None] => Self {
                 kind,
@@ -64,12 +69,14 @@ impl std::ops::BitAnd for Effect {
                 duration,
                 may,
                 object,
+                then,
             },
             _ => {
                 Self::assert_chain_has_room(&follow_ups);
                 Self {
                     kind,
                     follow_ups,
+                    then,
                     target,
                     affected,
                     duration,
@@ -98,6 +105,7 @@ impl Effect {
         Self {
             kind,
             follow_ups: [None, None, None, None],
+            then: None,
             duration: terms::Duration::Instant,
             target: None,
             affected: None,

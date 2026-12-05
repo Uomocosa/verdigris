@@ -5,6 +5,7 @@ pub const fn creates(count: u32, definition: effects::TokenDefinition) -> effect
     effects::Effect {
         kind: effects::EffectKind::CreateTokens { count, definition },
         follow_ups: [None, None, None, None],
+        then: None,
         duration: effects::Duration::Instant,
         target: None,
         affected: None,

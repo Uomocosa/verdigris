@@ -4,6 +4,7 @@ use bevy::prelude::Commands;
 use crate::effects;
 use crate::players;
 use crate::rules;
+use vocabulary::logic;
 
 pub enum EffectOutput {
     Event(rules::AnyEvent),
@@ -11,12 +12,18 @@ pub enum EffectOutput {
         count: u32,
         definition: effects::TokenDefinition,
         owner: players::PlayerId,
+        then: Option<Box<logic::Effect>>,
     },
 }
 
 #[atomic_delegates]
 impl EffectOutput {
-    pub fn write(self, commands: &mut Commands, applied: &[rules::ReplacementInstance]) {}
+    pub fn write(
+        self,
+        commands: &mut Commands,
+        applied: &[rules::ReplacementInstance],
+    ) -> (Vec<bevy::prelude::Entity>, Option<logic::Effect>) {
+    }
 }
 
 #[cfg(test)]
@@ -38,8 +45,11 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |mut commands: Commands| {
-                EffectOutput::Event(rules::AnyEvent::WinGame(events::WinGame { player }))
-                    .write(&mut commands, &[]);
+                let (created, then) =
+                    EffectOutput::Event(rules::AnyEvent::WinGame(events::WinGame { player }))
+                        .write(&mut commands, &[]);
+                assert_eq!(created, Vec::<bevy::prelude::Entity>::new());
+                assert!(then.is_none());
             })
             .unwrap();
         game.app

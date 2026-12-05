@@ -18,6 +18,7 @@ impl DealsDamage {
         logic::Effect {
             kind,
             follow_ups: [None, None, None, None],
+            then: None,
             target: Some(target.into()),
             affected: None,
             duration: terms::Duration::Instant,

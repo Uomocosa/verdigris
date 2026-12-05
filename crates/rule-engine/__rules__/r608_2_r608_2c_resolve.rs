@@ -151,6 +151,7 @@ fn resolve_effects(
             controller,
             chosen_target,
             battlefield_target,
+            created: Vec::new(),
             players: &player_targets,
             event: &context_event,
             hooked: None,
@@ -158,9 +159,7 @@ fn resolve_effects(
             applied: &[],
             cause: RESOLUTION_CAUSE,
         };
-        for output in rules::EffectPerformer.perform(&effect, &context) {
-            output.write(&mut commands, &[]);
-        }
+        rules::EffectPerformer.perform_and_write(&effect, &context, &mut commands, &[]);
     }
 }
 

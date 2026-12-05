@@ -23,10 +23,11 @@ pub use conditions::{
     never, points_to, power, stack_empty, step_is, toughness,
 };
 pub use effects::{
-    additional_phase, attach, become_color, becomes, begin_the_game_on_the_battlefield, counter,
-    creates, destroy, destroy_all, discard, double_power, draw, exile, gain, gain_life, get,
-    lose_life, lose_the_game, mill, monstrosity, put, put_counters, regenerate,
-    regeneration_applied, sacrifice, set_life_total, take_an_extra_turn, target, win_the_game,
+    CreatesEffect, additional_phase, attach, become_color, becomes,
+    begin_the_game_on_the_battlefield, counter, creates, destroy, destroy_all, discard,
+    double_power, draw, exile, gain, gain_life, get, lose_life, lose_the_game, mill, monstrosity,
+    put, put_counters, regenerate, regeneration_applied, sacrifice, set_life_total,
+    take_an_extra_turn, target, win_the_game,
 };
 pub use filters::{
     another_creature, any_target, artifact, attacking, black, blocking_or_blocked_by, blue, card,
@@ -38,9 +39,9 @@ pub use keywords::{
     afflict, afterlife, annihilator, battle_cry, bushido, cycling, deathtouch, defender,
     double_strike, enchant, equip, evolve, exalted, fear, first_strike, flanking, flash, flying,
     forestwalk, frenzy, haste, hexproof, horsemanship, indestructible, infect, intimidate,
-    islandwalk, landwalk, lifelink, menace, mentor, mountainwalk, outlast, persist, plainswalk,
-    poisonous, prowess, rampage, reach, reinforce, renown, shadow, shroud, skulk, swampwalk, toxic,
-    training, trample, undying, vigilance, wither,
+    islandwalk, landwalk, lifelink, living_weapon, menace, mentor, mountainwalk, outlast, persist,
+    plainswalk, poisonous, prowess, rampage, reach, reinforce, renown, shadow, shroud, skulk,
+    swampwalk, toxic, training, trample, undying, vigilance, wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};

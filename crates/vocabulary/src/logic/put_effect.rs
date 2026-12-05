@@ -37,6 +37,7 @@ impl PutEffect {
                 counters: Vec::new(),
             },
             follow_ups: [None, None, None, None],
+            then: None,
             duration: terms::Duration::Instant,
             target,
             affected: None,

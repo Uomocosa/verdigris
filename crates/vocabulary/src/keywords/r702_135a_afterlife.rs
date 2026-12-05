@@ -29,6 +29,6 @@ fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     let count = u32::try_from(*n).unwrap_or(0);
     let token_definition: fn() -> logic::CardDefinition = spirit_token;
     modifications![when(THIS.provided(DIES), move |_| {
-        creates(count, token_definition.into())
+        creates(count, token_definition.into()).into()
     })]
 }

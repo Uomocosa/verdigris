@@ -24,6 +24,7 @@ mod tests {
         let untargeted = logic::Effect {
             kind: terms::EffectKind::Damage(terms::Amount::Fixed(3)),
             follow_ups: [None, None, None, None],
+            then: None,
             target: None,
             affected: None,
             duration: terms::Duration::Instant,

@@ -55,7 +55,7 @@ impl CardDefinition {
     pub fn abilities<const N: usize>(self, list: [logic::Ability; N]) -> Self {}
 
     #[must_use]
-    pub fn spell(self, effect: logic::Effect) -> Self {}
+    pub fn spell(self, effect: impl Into<logic::Effect>) -> Self {}
 
     #[must_use]
     pub fn triggered(self, ability: terms::TriggeredAbility) -> Self {}

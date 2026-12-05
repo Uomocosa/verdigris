@@ -18,6 +18,15 @@ impl EffectPerformer {
         context: &rules::EffectContext<'_, E>,
     ) -> Vec<rules::EffectOutput> {
     }
+
+    pub fn perform_and_write<E: Event>(
+        &self,
+        effect: &logic::Effect,
+        context: &rules::EffectContext<'_, E>,
+        commands: &mut bevy::prelude::Commands,
+        applied: &[rules::ReplacementInstance],
+    ) {
+    }
 }
 
 #[atomic_delegates]
@@ -101,6 +110,7 @@ impl EffectPerformer {
         context: &rules::EffectContext<'_, E>,
         permanent_target: Option<Entity>,
         cause: rules::EventId,
+        then: Option<&logic::Effect>,
     ) -> Vec<rules::EffectOutput> {
     }
 

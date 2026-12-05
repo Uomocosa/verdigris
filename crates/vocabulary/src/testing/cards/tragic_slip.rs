@@ -11,6 +11,7 @@ pub const TRAGIC_SLIP: testing::ReferenceCard = testing::ReferenceCard {
             target: Some(target(1, creature())),
             duration: terms::Duration::UntilEndOfTurn,
             follow_ups: [None, None, None, None],
+            then: None,
             affected: None,
             may: None,
             object: None,

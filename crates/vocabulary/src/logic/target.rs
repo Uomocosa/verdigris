@@ -20,6 +20,16 @@ impl From<terms::This> for Target {
 }
 
 #[rustfmt::skip]
+impl From<terms::ArgRef> for Target {
+    fn from(reference: terms::ArgRef) -> Self {
+        Self {
+            count: 1,
+            filter: logic::Condition::Is(reference).into(),
+        }
+    }
+}
+
+#[rustfmt::skip]
 impl Target {
     #[must_use]
     pub fn draw(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::draw(count)) }
@@ -167,6 +177,12 @@ mod tests {
         assert_eq!(
             done.follow_ups[0],
             Some(terms::EffectKind::LoseLife(terms::Amount::Fixed(3)))
+        );
+        let created = Target::from(terms::ArgRef::Created);
+        assert_eq!(created.count, 1);
+        assert_eq!(
+            created.filter,
+            logic::Filter::from(logic::Condition::Is(terms::ArgRef::Created))
         );
     }
 }

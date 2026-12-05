@@ -42,6 +42,7 @@ pub mod r702_86a_annihilator;
 pub mod r702_8a_r702_8b_flash;
 pub mod r702_90b_infect;
 pub mod r702_91a_battle_cry;
+pub mod r702_92a_living_weapon;
 pub mod r702_93a_undying;
 pub mod r702_9b_flying;
 
@@ -113,6 +114,8 @@ pub use r702_90b_infect as infect;
 pub use r702_90b_infect::infect;
 pub use r702_91a_battle_cry as battle_cry;
 pub use r702_91a_battle_cry::battle_cry;
+pub use r702_92a_living_weapon as living_weapon;
+pub use r702_92a_living_weapon::living_weapon;
 pub use r702_93a_undying as undying;
 pub use r702_93a_undying::undying;
 pub use r702_100a_evolve as evolve;

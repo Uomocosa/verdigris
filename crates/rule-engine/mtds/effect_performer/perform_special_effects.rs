@@ -2,6 +2,7 @@ use bevy::prelude::Entity;
 
 use crate::events;
 use crate::rules;
+use vocabulary::logic;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
@@ -11,6 +12,7 @@ pub fn perform_special_effects<E: Event>(
     context: &rules::EffectContext<'_, E>,
     permanent_target: Option<Entity>,
     cause: rules::EventId,
+    then: Option<&logic::Effect>,
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
     match kind {
@@ -19,6 +21,7 @@ pub fn perform_special_effects<E: Event>(
                 count: *count,
                 definition: *definition,
                 owner: context.controller,
+                then: then.map(|effect| Box::new(effect.clone())),
             });
         }
         terms::EffectKind::PutIntoZone { zone, counters } => {
@@ -87,6 +90,7 @@ mod tests {
                     &context,
                     None,
                     rules::EventId("608.2/resolve"),
+                    None,
                 );
                 assert_eq!(outputs.len(), 1);
             })

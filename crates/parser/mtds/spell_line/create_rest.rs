@@ -12,7 +12,7 @@ pub fn create_rest(input: &mut &str) -> ModalResult<logic::Effect> {
     let count = cut_err(grammar::spell_line::SpellLine::word_number).parse_next(input)?;
     cut_err(literal(" ")).parse_next(input)?;
     let token = cut_err(grammar::spell_line::SpellLine::token_kind).parse_next(input)?;
-    Ok(card_text::creates(count, token))
+    Ok(card_text::creates(count, token).into())
 }
 
 #[cfg(test)]
@@ -33,7 +33,7 @@ mod tests {
         };
         assert_eq!(
             parsed,
-            card_text::creates(2, logic::TokenDefinition::from(soldier))
+            logic::Effect::from(card_text::creates(2, logic::TokenDefinition::from(soldier)))
         );
     }
 }

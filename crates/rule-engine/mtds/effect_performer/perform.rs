@@ -62,7 +62,13 @@ pub fn perform<E: Event>(
             outputs.extend(performer.perform_game_effects(&kind, context, &affected, cause));
             outputs.extend(performer.perform_destruction_effects(&kind, context, target, cause));
             outputs.extend(performer.perform_damage_effect(&kind, context, object, cause, amount));
-            outputs.extend(performer.perform_special_effects(&kind, context, target, cause));
+            outputs.extend(performer.perform_special_effects(
+                &kind,
+                context,
+                target,
+                cause,
+                effect.then.as_deref(),
+            ));
             outputs
                 .extend(performer.perform_continuous_effects(&kind, effect, target, cause, amount));
         }

@@ -16,6 +16,9 @@ pub fn resolve_effect_inputs<E: Event>(
     let answers = context.answers;
     let resolve = |reference: terms::ArgRef| -> Option<ArgValue> {
         answers.resolve(reference, context.event).or_else(|| match reference {
+            terms::ArgRef::Created => {
+                (!context.created.is_empty()).then(|| ArgValue::Entities(context.created.clone()))
+            }
             terms::ArgRef::ControllerOf(id) if id == events::AbilityContext::SPELL_OR_ABILITY => {
                 Some(ArgValue::Player(context.controller))
             }
@@ -114,6 +117,7 @@ mod tests {
                 let effect = vocabulary::logic::Effect {
                     kind: terms::EffectKind::Discard(terms::Amount::Fixed(7)),
                     follow_ups: [None, None, None, None],
+                    then: None,
                     duration: terms::Duration::Instant,
                     target: None,
                     affected: None,

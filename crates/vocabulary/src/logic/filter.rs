@@ -11,6 +11,11 @@ use crate::events;
 pub struct Filter(logic::Condition);
 
 #[rustfmt::skip]
+impl From<logic::Condition> for Filter {
+    fn from(condition: logic::Condition) -> Self { Self(condition) }
+}
+
+#[rustfmt::skip]
 impl From<logic::Players> for Filter {
     fn from(players: logic::Players) -> Self { Self::player() & Self::controlled_by(players) }
 }
