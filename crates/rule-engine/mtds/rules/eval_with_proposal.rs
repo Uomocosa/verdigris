@@ -69,6 +69,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::InZone(zone, reference) => {
             answers.eval_in_zone(*zone, *reference, event, viewpoint)
         }
+        rules::Condition::ZoneIs(zone) => answers.eval_zone_is(*zone, viewpoint),
         rules::Condition::InZoneOf(zone, players) => {
             answers.eval_in_zone_of(*zone, *players, event, viewpoint)
         }
@@ -163,6 +164,36 @@ mod tests {
             })
             .unwrap();
         Ok(())
+    }
+
+    #[test]
+    fn zone_is_matches_zone_entities() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1, P2]);
+        let battlefield = game.zone_entity(p1, BATTLEFIELD).unwrap();
+        let hand = game.zone_entity(p1, HAND).unwrap();
+        let event = TestRule {
+            attacker: battlefield,
+            player: p1.id,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(answers.eval_zone_is(*BATTLEFIELD, Some(battlefield)));
+                assert!(!answers.eval_zone_is(*BATTLEFIELD, Some(hand)));
+                assert!(answers.eval_with_proposal(
+                    &rules::Condition::ZoneIs(*BATTLEFIELD),
+                    &event,
+                    Some(battlefield),
+                    None,
+                ));
+                assert!(!answers.eval_with_proposal(
+                    &rules::Condition::ZoneIs(*BATTLEFIELD),
+                    &event,
+                    Some(hand),
+                    None,
+                ));
+            })
+            .unwrap();
     }
 
     #[test]

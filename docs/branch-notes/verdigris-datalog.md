@@ -2453,3 +2453,16 @@
 
 - `card_text::creates` now takes a concrete fn pointer (`fn() -> logic::CardDefinition`). If you hold a runtime `logic::TokenDefinition`, use `card_text::CreatesEffect::of(count, definition)` instead of `creates`.
 - The ability-builder closure bound is `FnOnce(H) -> R where R: Into<logic::Effect>`; closures returning `logic::Effect` (the common case) still work unchanged. `CardDefinition::at/when/whenever` were updated too.
+
+## Z1 zone-change prep (2026-12-06)
+
+- `feat(vocabulary): if_(subject) and zone_is(zone)`:
+  - `vocabulary/src/card_text/statics.rs`: added `if_(filter)`; `if_a(filter)` delegates to it.
+  - `vocabulary/src/logic/filter.rs`: `From<terms::This> for Filter` resolves to `Filter::source()` so `if_(THIS)` means "if this object would...".
+  - `vocabulary/src/logic/condition.rs` + `vocabulary/src/card_text/conditions.rs` + `card_text/mod.rs`: added `Condition::ZoneIs(ZoneName)` and `card_text::zone_is(zone)` ("the subject is the zone entity of the named zone", 400.1).
+  - `vocabulary/mtds/condition/unsupported.rs`: `ZoneIs` is explicitly Datalog-untranslatable (`EngineError::Untranslatable { what: "Condition::ZoneIs" }`), never silent false.
+  - `rule-engine/src/rules/rules.rs` + `mtds/rules/eval_with_proposal.rs`: runtime eval inlined as `Rules::eval_zone_is` (`zones.contains(zone, subject)`); `Condition::ZoneIs` wired in `eval_with_proposal`.
+  - `rule-engine/src/statics/mod.rs` + `src/prelude/mod.rs`: re-exported `if_`.
+  - `vocabulary/src/keywords/r702_84a_unearth.rs`: replaced `if_a(logic::Filter::source())` with `if_(THIS)` (the `.would::<..>()` stays until Z3).
+- Lint-forced deviation from plan Z1: `eval_zone_is` was inlined in `rules.rs` (`#[rustfmt::skip]` one-liner) instead of `mtds/rules/eval_zone_is.rs` because LELECORE014 rejects a one-liner delegate body file.
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1659 passed, 24 skipped).

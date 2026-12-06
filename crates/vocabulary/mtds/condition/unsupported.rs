@@ -28,6 +28,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         logic::Condition::EventIs(_, _) => error("Condition::EventIs"),
         logic::Condition::Defines(_) => error("Condition::Defines"),
         logic::Condition::EachAssigned(_, _) => error("Condition::EachAssigned"),
+        logic::Condition::ZoneIs(_) => error("Condition::ZoneIs"),
         logic::Condition::InZoneOf(_, _) => error("Condition::InZoneOf"),
         logic::Condition::True
         | logic::Condition::Has(_)
@@ -71,6 +72,12 @@ mod tests {
             unsupported(&assigned),
             Err(EngineError::Untranslatable {
                 what: "Condition::EachAssigned",
+            })
+        );
+        assert_eq!(
+            unsupported(&logic::Condition::ZoneIs(crate::terms::ZoneName::Graveyard)),
+            Err(EngineError::Untranslatable {
+                what: "Condition::ZoneIs",
             })
         );
     }

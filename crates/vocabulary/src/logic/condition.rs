@@ -42,6 +42,8 @@ pub enum Condition {
     Not(Box<Self>),
     True,
     InZone(terms::ZoneName, terms::ArgRef),
+    /// The subject is the zone entity of the named zone (400.1).
+    ZoneIs(terms::ZoneName),
     /// The object is in a zone owned by one of the named players (400.1, 400.3).
     InZoneOf(terms::ZoneName, logic::Players),
     StepIs(logic::Step),

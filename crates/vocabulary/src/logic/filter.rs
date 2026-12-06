@@ -35,6 +35,11 @@ impl From<&terms::EnchantFilter> for Filter {
     fn from(enchant: &terms::EnchantFilter) -> Self { (**enchant).clone() }
 }
 
+#[rustfmt::skip]
+impl From<terms::This> for Filter {
+    fn from(_: terms::This) -> Self { Self::source() }
+}
+
 impl Filter {
     /// Wrap a condition asked of each object as a filter.
     #[must_use]

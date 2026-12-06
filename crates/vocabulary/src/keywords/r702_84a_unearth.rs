@@ -26,11 +26,8 @@ const EXILE_INSTEAD_ID: terms::KeywordId = terms::KeywordId("702.84a/exile-inste
 
 fn exile_instead_abilities() -> Vec<terms::Modification> {
     modifications![
-        if_a(logic::Filter::source())
-            .would::<events::PutIntoGraveyard>()
-            .instead(exile(THIS))
-            .modification,
-        if_a(logic::Filter::source())
+        if_(THIS).would::<events::PutIntoGraveyard>().instead(exile(THIS)).modification,
+        if_(THIS)
             .would::<events::PutIntoZone>()
             .when(
                 logic::Condition::InZone(

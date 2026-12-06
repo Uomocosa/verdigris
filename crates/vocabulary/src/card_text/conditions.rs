@@ -155,6 +155,11 @@ pub fn in_zone(zone: terms::Zone) -> logic::Condition {
 }
 
 #[must_use]
+pub fn zone_is(zone: impl Into<terms::ZoneName>) -> logic::Condition {
+    logic::Condition::ZoneIs(zone.into())
+}
+
+#[must_use]
 pub const fn step_is(step: logic::Step) -> logic::Condition {
     logic::Condition::StepIs(step)
 }

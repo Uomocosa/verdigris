@@ -26,7 +26,7 @@ pub use crate::rules::{
     active_player, always, an, count, damage, each, has_keyword, life, may, never, power, step_is,
 };
 pub use crate::statics::{
-    all, each_opponent, enchanted, enters_with, equipped, if_a, if_a_player, if_an_opponent,
+    all, each_opponent, enchanted, enters_with, equipped, if_, if_a, if_a_player, if_an_opponent,
     if_you, this, you,
 };
 pub use crate::turns::{Phase, at_end_of_combat, beginning_of};
