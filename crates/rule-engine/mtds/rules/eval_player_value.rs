@@ -10,6 +10,7 @@ pub fn eval_player_value(
     quantity: rules::PlayerQuantity,
     comparison: &rules::Comparison,
     viewpoint: Option<Entity>,
+    look_back: bool,
 ) -> bool {
     viewpoint.is_some_and(|subject| {
         answers
@@ -19,14 +20,30 @@ pub fn eval_player_value(
             .and_then(|entity| {
                 if entity.get::<players::Player>().is_none() {
                     return match quantity {
-                        rules::PlayerQuantity::Counters(kind) => entity
-                            .get::<zones::LastKnown>()
-                            .map(|last_known| last_known.counters.get(kind))
-                            .or_else(|| {
-                                entity.get::<counters::Counters>().map(|held| held.get(kind))
-                            })
-                            .and_then(|value| i32::try_from(value).ok())
-                            .map(|value| comparison.holds(value)),
+                        rules::PlayerQuantity::Counters(kind) => {
+                            let last_known = look_back
+                                .then(|| {
+                                    entity
+                                        .get::<zones::LastKnown>()
+                                        .map(|last_known| last_known.counters.get(kind))
+                                })
+                                .flatten();
+                            let live =
+                                entity.get::<counters::Counters>().map(|held| held.get(kind));
+                            bevy::log::trace!(
+                                target: "verdigris::608.2h",
+                                ?subject,
+                                ?kind,
+                                look_back,
+                                ?live,
+                                ?last_known,
+                                "counters answer read"
+                            );
+                            last_known
+                                .or(live)
+                                .and_then(|value| i32::try_from(value).ok())
+                                .map(|value| comparison.holds(value))
+                        }
                         rules::PlayerQuantity::Life
                         | rules::PlayerQuantity::CardsInHand
                         | rules::PlayerQuantity::CardsInLibrary => None,
@@ -87,36 +104,42 @@ mod tests {
                     rules::PlayerQuantity::Life,
                     &rules::Comparison::OrMore(20),
                     Some(*p1.id),
+                    false,
                 ));
                 assert!(!eval_player_value(
                     &answers,
                     rules::PlayerQuantity::Life,
                     &rules::Comparison::OrMore(21),
                     Some(*p1.id),
+                    false,
                 ));
                 assert!(eval_player_value(
                     &answers,
                     rules::PlayerQuantity::CardsInLibrary,
                     &rules::Comparison::OrMore(12),
                     Some(*p1.id),
+                    false,
                 ));
                 assert!(!eval_player_value(
                     &answers,
                     rules::PlayerQuantity::CardsInHand,
                     &rules::Comparison::OrMore(1),
                     Some(*p1.id),
+                    false,
                 ));
                 assert!(!eval_player_value(
                     &answers,
                     rules::PlayerQuantity::Life,
                     &rules::Comparison::OrMore(1),
                     Some(*bears),
+                    false,
                 ));
                 assert!(!eval_player_value(
                     &answers,
                     rules::PlayerQuantity::Life,
                     &rules::Comparison::OrMore(1),
                     None,
+                    false,
                 ));
             })
             .unwrap();

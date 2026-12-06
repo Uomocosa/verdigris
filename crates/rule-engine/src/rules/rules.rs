@@ -309,6 +309,7 @@ impl Rules<'_, '_> {
         quantity: rules::PlayerQuantity,
         comparison: &rules::Comparison,
         viewpoint: Option<Entity>,
+        look_back: bool,
     ) -> bool {
     }
 

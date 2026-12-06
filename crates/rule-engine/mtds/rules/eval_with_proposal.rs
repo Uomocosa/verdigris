@@ -52,7 +52,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
             answers.eval_characteristic(*characteristic, comparison.clone(), event, viewpoint)
         }
         rules::Condition::PlayerValue(quantity, comparison) => {
-            answers.eval_player_value(*quantity, comparison, viewpoint)
+            answers.eval_player_value(*quantity, comparison, viewpoint, look_back)
         }
         rules::Condition::Of(reference, inner) => match answers.resolve(*reference, event) {
             Some(rules::ArgValue::Entities(elements)) => elements.iter().all(|candidate| {

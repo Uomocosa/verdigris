@@ -170,6 +170,7 @@ pub fn r602_2_activate_ability(
                 intervening_if: None,
                 effect: (**effect).clone(),
                 event_args: stack::TriggerEventArgs::EMPTY,
+                looks_back: false,
             },
             stack::UnpaidCost {
                 mana: cost.mana,

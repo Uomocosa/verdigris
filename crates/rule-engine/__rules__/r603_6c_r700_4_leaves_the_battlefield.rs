@@ -154,6 +154,22 @@ mod tests {
         let mut expected = counters::Counters::default();
         expected.add(MINUS_ONE_MINUS_ONE, 1);
         assert_eq!(game.get::<counters::Counters>(returned), Some(expected));
+        let context = events::AbilityContext {
+            spell_or_ability: *returned,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    !answers.eval(
+                        &rules::counters(MINUS_ONE_MINUS_ONE).of(THIS).is(rules::Value(0).or_less()),
+                        &context,
+                        None,
+                    ),
+                    "603.10: a live permanent answers from its current counters, not a stale snapshot"
+                );
+            })
+            .unwrap();
 
         game.play([
             p2.cast(murder_returned).targeting(returned).pass_priority(),
@@ -370,16 +386,24 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(answers.eval(
+                assert!(answers.eval_for_trigger(
                     &rules::counters(PLUS_ONE_PLUS_ONE).of(THIS).is(rules::Value(1).or_more()),
                     &context,
                     None,
                 ));
-                assert!(answers.eval(
+                assert!(answers.eval_for_trigger(
                     &rules::counters(MINUS_ONE_MINUS_ONE).of(THIS).is(rules::Value(5).or_more()),
                     &context,
                     None,
                 ));
+                assert!(
+                    !answers.eval(
+                        &rules::counters(PLUS_ONE_PLUS_ONE).of(THIS).is(rules::Value(1).or_more()),
+                        &context,
+                        None,
+                    ),
+                    "603.10: live evaluation must not read last-known counters; 704.5q removed one +1/+1 counter after the snapshot"
+                );
                 assert!(
                     answers.eval_for_trigger(&crate::creature().of(THIS), &context, None),
                     "603.10a: the dead permanent is a creature as it last existed"

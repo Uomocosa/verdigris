@@ -2610,3 +2610,46 @@
 - `crates/rule-engine/src/stack/trigger_queue.rs` and
   `crates/rule-engine/__rules__/r603_6c_r700_4_leaves_the_battlefield.rs` (rule-engine, outside
   verdigris-datalog home area per `docs/WORKFLOW.md`).
+
+## Z5b-3c (2026-12-06)
+
+### Agreed with the user
+
+- Map Magic as faithfully as possible: look-back is one mode used only for the 603.10a zone-change
+  triggers, at both the trigger check and the 603.4 resolution recheck. No user decision needed.
+- The resolving ability knows it is a look-back trigger from a `looks_back` mark stamped when the
+  trigger enters `TriggerQueue` (from the trigger event, not from the intervening-if condition's
+  shape), carried on `PendingTrigger` to `AbilityOnStack`.
+
+### Changed
+
+- `fix(rule-engine): look back only for look-back triggers, at trigger and at resolution` (Z5b-3c,
+  red-first): `eval_player_value` takes the same `look_back` flag as `eval_has` and reads `LastKnown`
+  counters only in look-back mode; `r608_2a_intervening_if` rechecks look-back triggers with
+  `eval_for_trigger` and every other trigger with live `eval`. Extended existing
+  `last_known_counters_are_from_before_state_based_actions` (RED line: "603.10: live evaluation must
+  not read last-known counters; 704.5q removed one +1/+1 counter after the snapshot") and added a
+  live-permanent assert in `spore_crawler_draws_a_card_when_it_dies`; moved the last-known asserts to
+  `eval_for_trigger`. Report:
+  `.local-run/orchestrator/2026-12-05-keywords-round2/report-Z5b-3c.md`.
+- Lint-forced: `LELECORE009` moved the enlarged `push_checked_with_event` body to
+  `mtds/trigger_queue/push_checked_with_event.rs` behind an atomic shell; `just sync-methods`
+  regenerated `mtds/trigger_queue/mod.rs`. No `lele.toml`, `clippy.toml`, justfile, hook or
+  `#[allow]` change.
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` PASS (1660 passed, 24 skipped).
+
+### Touched outside the home area
+
+- `crates/rule-engine/` (`__rules__/`, `mtds/rules/`, `mtds/trigger_queue/`, `src/stack/`,
+  `src/rules/`, `mtds/targeting/`) is outside `verdigris-datalog`'s home area per `docs/WORKFLOW.md`;
+  no vocabulary files changed.
+
+### Heads-up for other branches
+
+- `Rules::eval_player_value` now takes a trailing `look_back: bool`; callers that want live values
+  pass `false`, look-back callers use `Rules::eval_for_trigger`.
+- `stack::PendingTrigger` and `stack::AbilityOnStack` gain a `looks_back: bool` field; every
+  constructor must set it (leave-trigger constructors copy `trigger.looks_back`, others use
+  `false`). New delegate `mtds/trigger_queue/push_checked_with_event.rs` is registered via
+  `just sync-methods`.
+- Not pushed (orchestrator pushes at milestones).

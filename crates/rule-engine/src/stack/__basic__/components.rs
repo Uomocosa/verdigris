@@ -17,6 +17,7 @@ pub struct PendingTrigger {
     pub controller: Option<players::PlayerId>,
     pub ability: abilities::TriggeredAbility,
     pub event_args: stack::TriggerEventArgs,
+    pub looks_back: bool,
 }
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
@@ -39,6 +40,7 @@ pub struct AbilityOnStack {
     pub intervening_if: Option<rules::Condition>,
     pub effect: effects::Effect,
     pub event_args: stack::TriggerEventArgs,
+    pub looks_back: bool,
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]

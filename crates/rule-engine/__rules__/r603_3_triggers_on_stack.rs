@@ -142,6 +142,7 @@ fn put_on_stack(world: &mut World, instance: Entity) {
             intervening_if: trigger.ability.intervening_if,
             effect: trigger.ability.effect,
             event_args: trigger.event_args,
+            looks_back: trigger.looks_back,
         },
     ));
 }

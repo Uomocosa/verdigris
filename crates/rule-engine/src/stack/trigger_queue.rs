@@ -1,7 +1,6 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Entity, Resource};
 use derive_more::Deref;
-use vocabulary::logic::EventWithSource;
 use vocabulary::logic::event::Event;
 
 use crate::abilities;
@@ -60,41 +59,7 @@ impl TriggerQueue {
                 controller,
                 ability,
                 event_args,
-            });
-        }
-    }
-
-    pub(crate) fn push_checked_with_event<E: Event + Clone>(
-        &mut self,
-        source: Entity,
-        ability: abilities::TriggeredAbility,
-        answers: &rules::Rules,
-        event: &E,
-    ) {
-        let triggers = {
-            let checked = EventWithSource {
-                event: event.clone(),
-                source,
-            };
-            ability
-                .intervening_if
-                .iter()
-                .all(|condition| answers.eval_for_trigger(condition, &checked, None))
-        };
-        bevy::log::trace!(
-            target: "verdigris::603.2",
-            source = ?source,
-            event = ?E::ID,
-            has_intervening_if = ability.intervening_if.is_some(),
-            triggered = triggers,
-            "intervening-if check"
-        );
-        if triggers {
-            self.push(stack::PendingTrigger {
-                source,
-                controller: None,
-                ability,
-                event_args: stack::TriggerEventArgs::from(event),
+                looks_back: false,
             });
         }
     }
@@ -107,6 +72,15 @@ impl TriggerQueue {
         event: &E,
         sources: impl IntoIterator<Item = Entity>,
         answers: &rules::Rules,
+    ) {
+    }
+
+    pub(crate) fn push_checked_with_event<E: Event + Clone>(
+        &mut self,
+        source: Entity,
+        ability: abilities::TriggeredAbility,
+        answers: &rules::Rules,
+        event: &E,
     ) {
     }
 }
@@ -144,6 +118,7 @@ mod tests {
                 effect: YOU.gain_life(1),
             },
             event_args: stack::TriggerEventArgs::EMPTY,
+            looks_back: false,
         };
         let mut queue = TriggerQueue::default();
         assert!(queue.is_empty());
