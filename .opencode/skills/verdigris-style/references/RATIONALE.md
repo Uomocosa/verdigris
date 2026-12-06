@@ -128,8 +128,11 @@ if_you().would::<DrawFromEmptyLibrary>().instead(win_the_game(DrawFromEmptyLibra
 ```
 
 **8. Replacement effects ("If … would …, … instead") read `if … would … instead`.**
-The only form is `if_you()` / `if_a_player()` / `if_an_opponent()` / `if_a(filter)`
-→ `.would::<E>()` → optional `.when(..)` / `.to(..)` / `.by(..)` → `.instead(..)`.
+The only form is `if_you()` / `if_a_player()` / `if_an_opponent()` / `if_a(filter)` / `if_(THIS)`
+→ `.would(DEFINITION)` → optional `.when(..)` / `.to(..)` / `.by(..)` → `.instead(..)`.
+Replacements take a definition, like triggers' `provided(DEFINITION)`: one form for both, and a
+definition narrows with `&` (`DIE = LEAVE_THE_BATTLEFIELD & to a graveyard`, 700.4). Decided
+2026-12-06; `would::<E>()` is being migrated away (job 12b) and must not be used in new code.
 Each event's `HOLDER` is the subject of "If X would …", so the common case names no
 holder. A bare effect is mandatory; only `may(..)` makes it optional.
 
@@ -190,3 +193,12 @@ card! {
 // Bad: a stray `begin_the_game_with_it_on_the_battlefield()` on Laboratory Maniac
 // — that line belongs to Leyline of the Void, not to this card.
 ```
+
+**12. Definitions are named in the base form: `ATTACK`, `ENTER`, `DIE`, `GAIN_LIFE`.**
+They read in both places a definition goes: `THIS.provided(ATTACK)` and `if_(THIS).would(DIE)`.
+Decided 2026-12-06 (rename job R1 migrates `ATTACKS`, `DIES`, ...).
+
+**13. Card text never converts types.**
+No `.into()`, `ArgRef::from(..)`, `Target::from(..)` or type-annotated `let` in a card or keyword
+definition: builders take `impl Into<X>`. A reference ("it", "that creature") is never a target
+(115.1d). See SMELLS "A reference turned into a target".

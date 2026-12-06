@@ -327,3 +327,50 @@ THIS.provided(ATTACKS_AND_ISNT_BLOCKED)
 // Bad: a new definition for a phrase that is just two existing pieces at one event
 THIS.provided(DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
 ```
+
+**`.into()`, `ArgRef::from(..)` or a type-annotated `let` in card text.**
+Card text reads like the printed card; conversions are the builder's job. A builder parameter takes
+`impl Into<X>`, so the call site passes the Oracle word as is.
+
+```rust
+// Bad
+let phyrexian_germ_token: fn() -> logic::CardDefinition = germ_token;
+creates(1, phyrexian_germ_token.into())
+put(terms::ArgRef::from(THIS))
+// Good: creates(count, impl Into<logic::TokenDefinition>), put(impl Into<logic::PutObject>)
+creates(1, germ_token)
+put(THIS)
+```
+
+**A reference turned into a target.**
+Only the word "target" makes a spell or ability targeted (115.1d). "Exile it", "sacrifice it",
+"destroy that creature" name a particular object and target nothing. An object reference goes in
+`effect.object`; only `target(..)` fills `effect.target`. A reference stored as a target makes
+603.3d remove a triggered ability that has "no legal target" (unearth's delayed exile, 2026-12-06).
+
+```rust
+// Bad: From<ArgRef> for Target turns "it" into "target it"
+exile(logic::Target::from(it))
+// Good: builders take impl Into<logic::EffectSubject>; a reference stays a reference
+exile(it)
+exile(target(1, creature()))
+```
+
+**A token defined again in another test card.**
+A token that cards create (Soldier, Knight, Zombie, ...) lives once in
+`crates/vocabulary/src/testing/tokens/`, one file per token, and test cards reuse it. A token whose
+characteristics a CR rule states (702.92a Germ, 702.135a Spirit, 702.181a Warrior) lives in that
+keyword's file. The parser still builds each token from the card's own text: a printed card states
+every characteristic of its token.
+
+**A move that leaves out the zone the Oracle names.**
+"Return this card from your graveyard to the battlefield" names the source zone; write it. The move
+then does nothing if the object is no longer there when it resolves (400.7). This is separate from
+an activated ability's `.from(zone)`, which says where the ability functions (113.6).
+
+```rust
+// Bad
+put(THIS).into(BATTLEFIELD.under(OWNER))
+// Good
+put(THIS).from(GRAVEYARD).into(BATTLEFIELD.under(OWNER))
+```
