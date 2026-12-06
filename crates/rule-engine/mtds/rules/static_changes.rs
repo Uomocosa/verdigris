@@ -59,11 +59,8 @@ mod tests {
                         target: rules::Target::event::<events::PutIntoGraveyard>(),
                         change: rules::Change::Instead {
                             holder: events::PutIntoGraveyard::OBJECT.into(),
-                            when: rules::Condition::from(vocabulary::logic::Definition::<
-                                events::PutIntoGraveyard,
-                            >::event::<events::PutIntoGraveyard>(
-                            ),)
-                            .of(events::PutIntoGraveyard::HOLDER),
+                            when: rules::Condition::from(vocabulary::PUT_INTO_GRAVEYARD)
+                                .of(events::PutIntoGraveyard::HOLDER),
                             then: rules::Then::Effects(vec![
                                 events::PutIntoGraveyard::OBJECT.exile(),
                             ]),

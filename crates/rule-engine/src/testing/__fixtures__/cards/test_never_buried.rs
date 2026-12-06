@@ -1,4 +1,5 @@
 use crate::testing::prelude::*;
+use vocabulary::logic::Event;
 
 pub const TEST_NEVER_BURIED: Card = Card {
     name: TestCardName("Test Never Buried"),
@@ -9,7 +10,7 @@ pub const TEST_NEVER_BURIED: Card = Card {
                 target: Target::event::<PutIntoGraveyard>(),
                 change: Change::Instead {
                     holder: PutIntoGraveyard::OBJECT.into(),
-                    when: always(),
+                    when: Condition::from(PUT_INTO_GRAVEYARD).of(PutIntoGraveyard::HOLDER),
                     then: Then::Effects(Vec::new()),
                 },
             })),

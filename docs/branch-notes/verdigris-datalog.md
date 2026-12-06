@@ -2500,3 +2500,17 @@
   - `AGENTS.md` (CLAUDE.md symlink): build block lists `just tp` and `just test-all`.
 - Verify: `just tp verdigris-rule-engine unearth` -> 5 passed / 1036 skipped (1 binary). `just slow` -> 0 run / 1683 skipped. `just test` -> 1659 passed / 24 skipped (no previews). `just previews` -> 19 passed (2 slow) / 1664 skipped. Preview count before/after: 19/19 (same set; the one plain preview was renamed to a tagged name).
 - Gate: `just fmt`, `just clippy`, `just lint`, `just test` green.
+
+## Z4 zone-change (2026-12-06)
+
+- `feat(vocabulary): definitions for the move events` (plan Z4, red-first):
+  - `vocabulary/src/definitions/put_into_zone.rs` (new): `PUT_INTO_ZONE` = `Definition<events::PutIntoZone>` (`400.6/put-into-zone`, default `event::<PutIntoZone>()`).
+  - `vocabulary/src/definitions/put_into_graveyard.rs` (new, on today's `PutIntoGraveyard`): `PUT_INTO_GRAVEYARD` = `Definition<events::PutIntoGraveyard>` (`404.1/put-into-graveyard`, default `event::<PutIntoGraveyard>()`); Z5b will re-point it to `PutIntoZone`.
+  - `vocabulary/src/definitions/leave_the_battlefield.rs` (new, on `PutIntoZone`): `LEAVE_THE_BATTLEFIELD` = `Definition<events::PutIntoZone>` (`603.6c/leaves-the-battlefield`, default `PUT_INTO_ZONE & zone_is(Battlefield).of(PutIntoZone::FROM)`).
+  - `vocabulary/src/{definitions/mod.rs,constants.rs,lib.rs}`: registered the three definitions (exports + `DEFINITIONS`).
+  - Replaced the Z3 bridge `Definition::<E>::event::<E>()` with named definitions in card text: `vocabulary/src/testing/cards/leyline_of_the_void.rs` (`PUT_INTO_GRAVEYARD`), `rule-engine/src/testing/__fixtures__/cards/test_kalitas.rs` (`PUT_INTO_GRAVEYARD`), `vocabulary/src/keywords/r702_84a_unearth.rs` (PIG bridge -> `PUT_INTO_GRAVEYARD`; the PutIntoZone+InZone "leave the battlefield" form kept as-is for Z5b per instruction).
+  - `rule-engine/src/testing/__fixtures__/cards/test_never_buried.rs`: migrated off the bridge to `PUT_INTO_GRAVEYARD` but kept the raw `Replacement::Rule` shape (holder `OBJECT`, `when = Condition::from(PUT_INTO_GRAVEYARD).of(HOLDER)`) instead of the plan's `if_(THIS).would(...).instead(vec![])` DSL form, because the DSL form changed semantics and broke `r701_17a_mill::a_milled_card_that_is_never_buried_stays_in_its_owners_library` (the milled card is protected by its own replacement while not on the battlefield). Semantics preserved.
+  - `rule-engine/src/testing/__fixtures__/cards/test_no_burials.rs`: migrated from `cant::<PutIntoGraveyard>` restriction to a `would(PUT_INTO_GRAVEYARD)` replacement (empty effects) as §6 requires (a `Restrict` with `zone_is(TO)` would be Datalog-untranslatable).
+  - `rule-engine/mtds/rules/static_changes.rs` (red-first, existing test `test_usage`): expected `when` changed from bridge to `Condition::from(PUT_INTO_GRAVEYARD).of(HOLDER)`; confirmed green after leyline migration.
+  - `rule-engine/__rules__/r701_19a_regenerate.rs`: added `# Notes` (614.8 regeneration is a hand-written `Instead` on `Destroy`, not card text / not a named definition; stays for now).
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1659 passed, 24 skipped).
