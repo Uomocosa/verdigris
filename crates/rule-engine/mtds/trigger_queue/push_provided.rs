@@ -29,21 +29,29 @@ pub fn push_provided<E: Event>(
                 event: event.clone(),
                 source,
             };
-            let held_by = definition
-                .events()
-                .into_iter()
-                .filter(|(id, _)| *id == E::ID)
-                .filter_map(|(_, holder)| match answers.resolve(holder, event) {
+            for (_id, holder) in definition.events().into_iter().filter(|(id, _)| *id == E::ID) {
+                let Some(candidate) = (match answers.resolve(holder, event) {
                     Some(rules::ArgValue::Entity(found)) => Some(found),
                     Some(rules::ArgValue::Player(player)) => Some(*player),
                     _ => None,
-                })
-                .find(|candidate| {
-                    answers.eval(subject, &context, Some(*candidate))
-                        && answers.eval(definition, &checked, Some(*candidate))
-                });
-            if held_by.is_some() {
-                queue.push_checked_with_event(source, ability, answers, event);
+                }) else {
+                    continue;
+                };
+                let matched_subject = answers.eval(subject, &context, Some(candidate));
+                let matched_event = answers.eval(definition, &checked, Some(candidate));
+                bevy::log::trace!(
+                    target: "verdigris::603.2",
+                    source = ?source,
+                    event = ?E::ID,
+                    candidate = ?candidate,
+                    matched_event,
+                    matched_subject,
+                    "trigger check"
+                );
+                if matched_event && matched_subject {
+                    queue.push_checked_with_event(source, ability, answers, event);
+                    break;
+                }
             }
         }
     }

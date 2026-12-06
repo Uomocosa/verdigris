@@ -27,13 +27,22 @@ use crate::stack;
 /// the result of the step’s first check and no triggered abilities are waiting to be put on the
 /// stack, then no player gets priority and the step ends.
 pub fn r117_5_r704_3_state_based_actions(world: &mut World) {
-    for _ in 0..MAX_STATE_BASED_PASSES {
+    for pass in 0..MAX_STATE_BASED_PASSES {
         **world.resource_mut::<StateBasedActionsPerformed>() = false;
         world.run_schedule(StateBasedActions);
+        let sba_performed = **world.resource::<StateBasedActionsPerformed>();
+        let triggers_waiting = world.resource::<stack::TriggerQueue>().len();
+        bevy::log::trace!(
+            target: "verdigris::117.5",
+            pass,
+            sba_performed,
+            triggers_waiting,
+            "state-based loop"
+        );
         if world.contains_resource::<GameEnded>() {
             return;
         }
-        if !**world.resource::<StateBasedActionsPerformed>() {
+        if !sba_performed {
             let queue_empty = world.resource::<stack::TriggerQueue>().is_empty();
             let held_empty = world
                 .query_filtered::<Entity, With<stack::PendingTrigger>>()

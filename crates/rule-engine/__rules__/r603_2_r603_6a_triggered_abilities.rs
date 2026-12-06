@@ -29,9 +29,17 @@ pub fn r603_2_r603_6a_triggered_abilities(
     sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
+    let mut count = 0usize;
     for entering in entered.read() {
+        count = count.saturating_add(1);
         queue.push_provided(&**entering, sources.iter(), &answers);
     }
+    bevy::log::trace!(
+        target: "verdigris::603.2",
+        event = "EnterTheBattlefield",
+        count,
+        "detector"
+    );
 }
 
 #[cfg(test)]

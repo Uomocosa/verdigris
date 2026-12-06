@@ -2527,3 +2527,10 @@
   - `__rules__/r400_3_put_into_zone.rs`: sets `StateBasedActionsPerformed` on performed moves (parity with former exile/graveyard performers).
 - Compiler/behavior-forced extras (reported): `crates/rule-engine/src/rules/rules.rs` `zone_entity` maps `Zone::Exile` to owner's exile (was `None`; caused exiles to land in wrong player's exile zone and broke scavenge/unearth). `mtds/effect_performer/perform_destruction_effects.rs` test_usage updated to exile a real battlefield object (old test assumed sourceless exile still produced output).
 - Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1658 passed, 24 skipped).
+
+## Z5b-0 (2026-12-06)
+
+- `chore(rule-engine): trace events, settle passes and trigger checks` (plan Z5b-0, pure addition): added `bevy_log` feature + `MockGame` `LogPlugin` gated on `RUST_LOG`; generic `trace_attempt`/`trace_resolve` in `resolved_by`, Did trace in `record_did`, 603.2 detector/match/intervening-if traces, 117.5 pass trace, 613.1 layer/effect traces, 603.10 LastKnown snapshot/freeze traces. No behavior change.
+- Proof: `RUST_LOG=verdigris=trace` log excerpt for `creature_that_dies_on_entering_still_triggers_soul_warden` saved in `.local-run/orchestrator/2026-12-05-keywords-round2/z5b-0-trace.log` (report has excerpt).
+- Compiler/lint-forced extras: split trace system into `trace_attempt.rs`/`trace_resolve.rs` + mod wiring (LELECORE001); updated `rules_plugin` system-count tests for +2 trace systems per `resolved_by` event.
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1658 passed, 24 skipped).

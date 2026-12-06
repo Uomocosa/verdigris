@@ -23,9 +23,17 @@ pub fn freeze_last_known(
             .ok()
             .and_then(|entity| entity.get::<counters::Counters>().map(|held| (*held).clone()))
             .unwrap_or_default();
-        commands.entity(old).insert(zones::LastKnown {
+        let last_known = zones::LastKnown {
             characteristics: answers.characteristics(old),
             counters,
-        });
+        };
+        bevy::log::trace!(
+            target: "verdigris::603.10",
+            old = ?old,
+            on_battlefield = last_known.characteristics.on_battlefield,
+            power_toughness = ?last_known.characteristics.power_toughness,
+            "freeze last known"
+        );
+        commands.entity(old).insert(last_known);
     }
 }

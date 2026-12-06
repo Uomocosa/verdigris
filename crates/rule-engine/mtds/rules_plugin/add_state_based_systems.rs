@@ -107,7 +107,7 @@ mod tests {
         );
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
-            Some(35)
+            Some(45)
         );
     }
 }

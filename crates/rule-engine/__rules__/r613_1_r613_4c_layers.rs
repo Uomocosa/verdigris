@@ -49,6 +49,14 @@ pub fn r613_1_r613_4c_layers(
         let characteristics = cards::Characteristics::from_printed(definition, on_battlefield)
             .with_effects(&applicable)
             .with_counters(held);
+        bevy::log::trace!(
+            target: "verdigris::613.1",
+            card = ?card,
+            on_battlefield,
+            types = ?characteristics.types,
+            power_toughness = ?characteristics.power_toughness,
+            "layer pass"
+        );
         characteristics.write_markers(&mut commands.entity(card), current);
     }
 }

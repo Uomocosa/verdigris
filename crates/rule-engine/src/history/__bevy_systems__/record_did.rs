@@ -42,6 +42,12 @@ pub fn record_did<E: Event>(
     let records_deaths = E::ID == events::PutIntoGraveyard::ID;
     let left: Vec<Entity> = left_battlefield.read().collect();
     for message in did.read() {
+        bevy::log::trace!(
+            target: "verdigris::event",
+            step = "did",
+            event = ?E::ID,
+            "event step"
+        );
         let mut argued: Vec<(rules::ArgId, rules::ArgValue)> = Vec::new();
         for id in E::args() {
             if let Some(value) = message.arg(*id) {

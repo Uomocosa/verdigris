@@ -53,6 +53,13 @@ pub fn r603_4_intervening_if(
                 }
                 abilities::TriggerEvent::Provided { .. } => false,
             };
+            bevy::log::trace!(
+                target: "verdigris::603.2",
+                source = ?source,
+                step = ?**step,
+                triggered,
+                "step trigger check"
+            );
             if !triggered {
                 continue;
             }

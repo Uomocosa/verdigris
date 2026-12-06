@@ -16,6 +16,13 @@ pub fn freeze_last_known_after_state_based_actions(
 ) {
     for (old, _) in &moved {
         if let Some(last_known) = before_sba.get(&old) {
+            bevy::log::trace!(
+                target: "verdigris::603.10",
+                old = ?old,
+                on_battlefield = last_known.characteristics.on_battlefield,
+                power_toughness = ?last_known.characteristics.power_toughness,
+                "freeze last known after sba"
+            );
             commands.entity(old).insert(last_known.clone());
         }
     }

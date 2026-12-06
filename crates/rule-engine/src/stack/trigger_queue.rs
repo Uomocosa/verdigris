@@ -38,11 +38,19 @@ impl TriggerQueue {
         answers: &rules::Rules,
         event_args: stack::TriggerEventArgs,
     ) {
-        let context = events::AbilityContext {
-            spell_or_ability: source,
+        let triggers = {
+            let context = events::AbilityContext {
+                spell_or_ability: source,
+            };
+            ability.intervening_if.iter().all(|condition| answers.eval(condition, &context, None))
         };
-        let triggers =
-            ability.intervening_if.iter().all(|condition| answers.eval(condition, &context, None));
+        bevy::log::trace!(
+            target: "verdigris::603.2",
+            source = ?source,
+            has_intervening_if = ability.intervening_if.is_some(),
+            triggered = triggers,
+            "intervening-if check"
+        );
         if triggers {
             self.push(stack::PendingTrigger {
                 source,
@@ -60,12 +68,21 @@ impl TriggerQueue {
         answers: &rules::Rules,
         event: &E,
     ) {
-        let checked = EventWithSource {
-            event: event.clone(),
-            source,
+        let triggers = {
+            let checked = EventWithSource {
+                event: event.clone(),
+                source,
+            };
+            ability.intervening_if.iter().all(|condition| answers.eval(condition, &checked, None))
         };
-        let triggers =
-            ability.intervening_if.iter().all(|condition| answers.eval(condition, &checked, None));
+        bevy::log::trace!(
+            target: "verdigris::603.2",
+            source = ?source,
+            event = ?E::ID,
+            has_intervening_if = ability.intervening_if.is_some(),
+            triggered = triggers,
+            "intervening-if check"
+        );
         if triggers {
             self.push(stack::PendingTrigger {
                 source,

@@ -147,6 +147,13 @@ fn spawn_creature_effects(
         if already_applied(applied, source, candidate, &ability.modification) {
             continue;
         }
+        bevy::log::trace!(
+            target: "verdigris::613.1",
+            source = ?source,
+            affected = ?candidate,
+            timestamp = stamp,
+            "spawn continuous effect"
+        );
         commands.spawn(effects::ContinuousEffect {
             affected: candidate,
             source: Some(source),
@@ -173,6 +180,13 @@ fn spawn_player_effects(
         if already_applied(applied, source, **candidate, &ability.modification) {
             continue;
         }
+        bevy::log::trace!(
+            target: "verdigris::613.1",
+            source = ?source,
+            affected = ?**candidate,
+            timestamp = stamp,
+            "spawn continuous effect"
+        );
         commands.spawn(effects::ContinuousEffect {
             affected: **candidate,
             source: Some(source),

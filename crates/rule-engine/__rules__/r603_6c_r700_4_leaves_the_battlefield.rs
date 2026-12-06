@@ -49,8 +49,20 @@ pub fn r603_6c_r700_4_leaves_the_battlefield(
             })
         })
         .collect();
+    bevy::log::trace!(
+        target: "verdigris::603.2",
+        event = "LeaveTheBattlefield",
+        count = leaves.len(),
+        "detector"
+    );
     did_leave.write_batch(leaves.iter().copied().map(Did));
     for leave in &leaves {
+        bevy::log::trace!(
+            target: "verdigris::603.2",
+            permanent = ?leave.permanent,
+            new_object = ?leave.new_object,
+            "leave"
+        );
         queue.push_provided(leave, sources.iter().chain([leave.permanent]), &answers);
     }
 }

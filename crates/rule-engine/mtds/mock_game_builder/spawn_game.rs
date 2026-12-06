@@ -34,6 +34,9 @@ pub fn spawn_game(
 
     let mut app = App::new();
     app.add_plugins(RulesPlugin);
+    if std::env::var("RUST_LOG").is_ok() {
+        app.add_plugins(bevy::log::LogPlugin::default());
+    }
     let entities = testing::MockGameBuilder::spawn_players(&mut app, players);
 
     let zone_maps: Vec<BTreeMap<zones::ZoneName, Entity>> = entities
