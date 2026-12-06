@@ -4,7 +4,7 @@ pub fn spell(
     mut definition: logic::CardDefinition,
     effect: impl Into<logic::Effect>,
 ) -> logic::CardDefinition {
-    definition.text.push(logic::Ability::Spell(effect.into()));
+    definition.text.push(logic::Ability::Spell(Box::new(effect.into())));
     definition
 }
 

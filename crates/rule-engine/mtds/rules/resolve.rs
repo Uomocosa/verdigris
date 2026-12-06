@@ -31,13 +31,18 @@ pub fn resolve<E: EventArgs>(
         let ability = answers.entities.get(spell_or_ability).ok()?;
         return ability.get::<stack::AbilityOnStack>()?.event_args.arg(id);
     }
+    if let rules::ArgRef::NewObjectIn { object, zone } = reference {
+        return answers.resolve_new_object_in(object, zone, event);
+    }
     let id = match reference {
         rules::ArgRef::Arg(id) => return event.arg(id),
         rules::ArgRef::ControllerOf(id)
         | rules::ArgRef::OwnerOf(id)
         | rules::ArgRef::SourceOf(id)
         | rules::ArgRef::DefendingPlayerOf(id) => id,
-        rules::ArgRef::TriggerArg(_) | rules::ArgRef::Created => return None,
+        rules::ArgRef::TriggerArg(_)
+        | rules::ArgRef::NewObjectIn { .. }
+        | rules::ArgRef::Created => return None,
     };
     let entity = match event.arg(id)? {
         rules::ArgValue::Entity(entity) => entity,
@@ -59,6 +64,7 @@ pub fn resolve<E: EventArgs>(
                         rules::ArgRef::DefendingPlayerOf(_) => defending_player(),
                         rules::ArgRef::Arg(_)
                         | rules::ArgRef::SourceOf(_)
+                        | rules::ArgRef::NewObjectIn { .. }
                         | rules::ArgRef::TriggerArg(_)
                         | rules::ArgRef::Created => None,
                     }
@@ -94,6 +100,7 @@ pub fn resolve<E: EventArgs>(
         rules::ArgRef::Arg(_)
         | rules::ArgRef::SourceOf(_)
         | rules::ArgRef::DefendingPlayerOf(_)
+        | rules::ArgRef::NewObjectIn { .. }
         | rules::ArgRef::TriggerArg(_)
         | rules::ArgRef::Created => None,
     }

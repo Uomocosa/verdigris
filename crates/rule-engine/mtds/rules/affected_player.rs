@@ -12,7 +12,7 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
             | rules::ArgRef::SourceOf(id)
             | rules::ArgRef::DefendingPlayerOf(id)
             | rules::ArgRef::TriggerArg(id) => id,
-            rules::ArgRef::Created => return None,
+            rules::ArgRef::NewObjectIn { .. } | rules::ArgRef::Created => return None,
         },
     };
     answers.resolve(rules::ArgRef::ControllerOf(arg), event)?.player()

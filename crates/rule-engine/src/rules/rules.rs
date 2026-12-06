@@ -133,6 +133,15 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
+    pub fn resolve_new_object_in<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        object: rules::ArgId,
+        zone: rules::ArgId,
+        event: &E,
+    ) -> Option<rules::ArgValue> {
+    }
+
+    #[must_use]
     pub fn players_in_game(
         &self,
         set: rules::Players,

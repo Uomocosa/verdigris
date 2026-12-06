@@ -14,6 +14,11 @@ pub enum ArgRef {
     DefendingPlayerOf(terms::ArgId),
     /// A role of the triggering event stored on the ability being resolved.
     TriggerArg(terms::ArgId),
+    /// 400.7e. The new object an event's object became, in the zone it moved to.
+    NewObjectIn {
+        object: terms::ArgId,
+        zone: terms::ArgId,
+    },
     /// The objects created by the effect whose result is being applied.
     Created,
 }

@@ -5,7 +5,7 @@ pub fn triggered(
     mut definition: logic::CardDefinition,
     ability: terms::TriggeredAbility,
 ) -> logic::CardDefinition {
-    definition.text.push(logic::Ability::Triggered(ability));
+    definition.text.push(logic::Ability::Triggered(Box::new(ability)));
     definition
 }
 

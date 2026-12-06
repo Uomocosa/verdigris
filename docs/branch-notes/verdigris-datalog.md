@@ -2695,3 +2695,42 @@
 - Snapshot systems must keep calling `characteristics(.., false)`: taking a snapshot through
   `LastKnown` would copy stale data.
 - Not pushed (orchestrator pushes at milestones).
+
+## Z5b-4a (2026-12-06)
+
+### Agreed with the user
+
+- 400.7e / 603.6c decide the new-object reference: the new object is read from `LeftZone(old)` and
+  accepted only in the destination zone the event names (the first zone it went to). Name
+  `ArgRef::NewObjectIn` is the approved one from plan-Z-zone-change.md D8.
+- No card or event is wired to the new reference yet; the proof is a unit `test_usage`.
+
+### Changed
+
+- `feat(vocabulary): NewObjectIn, the object an event's object became` (Z5b-4a): adds the
+  `terms::ArgRef::NewObjectIn { object, zone }` variant, `Rules::resolve_new_object_in` +
+  `mtds/rules/resolve_new_object_in.rs` (with a `test_usage` that moves a card and asserts both the
+  resolved new object and `None` for the wrong destination zone), and the dispatch / exhaustive
+  arms in `mtds/rules/resolve.rs` and `mtds/rules/affected_player.rs`.
+- Clippy-forced boxing of `Ability::Spell` / `Ability::Triggered` (patch 2426-2653): clean on HEAD
+  alone, but adding the two-`ArgId` variant grew `ArgRef` → `TriggeredAbility` and tripped
+  `large_enum_variant` (864 vs 1104 bytes). No `#[allow]` was added.
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` PASS (1661 passed, 24 skipped).
+
+### Touched outside the home area
+
+- `crates/vocabulary/` is shared: one additive `ArgRef` variant plus the `Ability` boxing and the
+  four `mtds/card_definition` call sites that adapt to it. `crates/rule-engine/` is outside this
+  branch's home area per `docs/WORKFLOW.md`: `src/rules/rules.rs`, `mtds/rules/{mod,resolve,
+  affected_player,resolve_new_object_in}.rs`. No `lele.toml`, `clippy.toml`, justfile, hook or
+  `#[allow]` change.
+
+### Heads-up for other branches
+
+- Public API additions: `terms::ArgRef::NewObjectIn` and `Rules::resolve_new_object_in`. Any
+  exhaustive `match` over `ArgRef` must handle the new variant (the two in `mtds/rules/` are done;
+  `resolve_effect_inputs.rs` has a catch-all).
+- `logic::Ability::Spell` and `Triggered` now hold `Box<..>`; construct through `From` or box
+  explicitly, and use `.as_ref()` when reading. `derive_more::From` still supplies
+  `From<Box<Effect>>` / `From<Box<TriggeredAbility>>`; manual `From` impls cover the unboxed types.
+- Not pushed (orchestrator pushes at milestones).

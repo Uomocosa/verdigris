@@ -8,10 +8,22 @@ use derive_more::From;
 /// There are four general categories of abilities:
 #[derive(Debug, Clone, PartialEq, Eq, From)]
 pub enum Ability {
-    Spell(logic::Effect),
-    Triggered(terms::TriggeredAbility),
+    Spell(Box<logic::Effect>),
+    Triggered(Box<terms::TriggeredAbility>),
     Static(terms::StaticAbility),
     Activated(terms::ActivatedAbility),
+}
+
+impl From<logic::Effect> for Ability {
+    fn from(effect: logic::Effect) -> Self {
+        Self::Spell(Box::new(effect))
+    }
+}
+
+impl From<terms::TriggeredAbility> for Ability {
+    fn from(ability: terms::TriggeredAbility) -> Self {
+        Self::Triggered(Box::new(ability))
+    }
 }
 
 impl From<logic::Keyword> for Ability {
