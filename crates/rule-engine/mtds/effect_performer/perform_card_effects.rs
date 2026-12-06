@@ -8,7 +8,7 @@ use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 pub fn perform_card_effects<E: Event>(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
     context: &rules::EffectContext<'_, E>,
     affected: &[players::PlayerId],
@@ -86,11 +86,15 @@ pub fn perform_card_effects<E: Event>(
                 )));
             }
         }
+        terms::EffectKind::SacrificeObjects(_) | terms::EffectKind::BecomeAttacking { .. } => {
+            outputs.extend(performer.perform_reference_effects(kind, context, cause));
+        }
         terms::EffectKind::CreateDelayedTrigger(ability) => {
             outputs.push(rules::EffectOutput::CreateDelayedTrigger {
                 source: context.source,
                 controller: context.controller,
                 ability: ability.clone(),
+                created: context.created.clone(),
             });
         }
         _ => {}

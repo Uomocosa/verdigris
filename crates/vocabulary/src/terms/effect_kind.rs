@@ -61,8 +61,16 @@ pub enum EffectKind {
     },
     /// 701.21a. Sacrifice one named permanent rather than choosing permanents matching a filter.
     SacrificeObject,
+    /// 701.21a / 603.7c. Sacrifice every object a reference names, even several of them.
+    SacrificeObjects(terms::ArgRef),
     /// 603.7. An effect creates a delayed triggered ability that can do something at a later time.
     CreateDelayedTrigger(Box<terms::TriggeredAbility>),
+    /// 508.4. A creature put onto the battlefield attacking is attacking without being declared,
+    /// so “attacks” abilities do not trigger for it (508.3a).
+    BecomeAttacking {
+        objects: terms::ArgRef,
+        player: terms::ArgRef,
+    },
     ModifyPowerToughness {
         power: i32,
         toughness: i32,

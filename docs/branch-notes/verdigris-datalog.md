@@ -2367,3 +2367,18 @@
 
 ### Heads-up for other branches
 - `abilities::SelfCost` is non-exhaustive for downstream matches (new `Exile` variant); `exile_this()` is the new builder. `r602_2` now accepts owner activation from every non-battlefield zone an ability names, not just hand. `MockGame` gained `PlayerSetup::graveyard(...)`; `MockGameBuilder::spawn_graveyard` is the new helper (keeps `spawn_game` under clippy's line limit). `scavenge()` / `DREG_MANGLER` are available to all crates.
+
+## 2026-12-06 (mobilize)
+
+### Agreed with the user
+- Followed `.local-run/orchestrator/2026-12-05-keywords-round2/plan-10-mobilize.md` with the orchestrator's decisions: one generic `RESULT_OBJECTS` ArgId (no keyword-local `TOKENS`), `DelayedTrigger.objects`, single-defending-player attack event used for 508.4, Dalkovan Packbeasts (Scryfall tdm/7) as the real test card, and a `# Notes` entry for the unmodelled planeswalker/battle choice.
+- Red first: the `BecomeAttacking` writer was stubbed until `assert!(game.is_attacking(token))` failed, then implemented. No lele.toml/clippy.toml change and no `#[allow(clippy::..)]`.
+
+### Changed
+- `feat(vocabulary): mobilize 702.181 + tokens entering attacking` (this commit): `mobilize(n)` creates N 1/1 red Warrior tokens entering tapped and attacking, then sacrifices them at the beginning of the next end step (702.181a). New generic effects `attack_with(..)` (508.4, inserts `cards::Attacking` without a declaration, so no attack triggers) and `sacrifice_objects(..)` (701.21a/603.7c, one `Attempt<Sacrifice>` per named entity). Delayed triggers carry the creating effect's objects in `TriggerEventArgs` under `RESULT_OBJECTS`. New `OX` subtype, real Dalkovan Packbeasts test card, and a new MockGame test in r603_7 covering tokens tapped+attacking, no token attack triggers, 3 points of combat damage, and three sacrifices at the next end step. Full report: `.local-run/orchestrator/2026-12-05-keywords-round2/report-10-mobilize.md`.
+
+### Touched outside the home area
+- `crates/rule-engine/**` (rule systems, effect performer/output, stack, fixtures/tests) is outside this branch's legality home area; `crates/vocabulary/**` is the shared bottom layer (new keyword, effect kinds, builders, ArgId, `OX` constant). No `crates/parser/**` edit was needed.
+
+### Heads-up for other branches
+- `EffectKind`, `EffectOutput`, `TriggerQueue::push_checked` and `EffectPerformer` are non-exhaustive/incompatible for downstream matches and calls: new `SacrificeObjects`/`BecomeAttacking` kinds, new `CreateDelayedTrigger.created`/`BecomeAttacking` outputs, `push_checked` gains a `TriggerEventArgs` parameter, and `EffectPerformer::perform_reference_effects` is the new delegate for reference-based effects. `DelayedTrigger` gains `objects: Vec<Entity>`; unearth (603.7c) can reuse `RESULT_OBJECTS`.

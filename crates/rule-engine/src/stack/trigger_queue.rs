@@ -34,6 +34,7 @@ impl TriggerQueue {
         source: Entity,
         ability: abilities::TriggeredAbility,
         answers: &rules::Rules,
+        event_args: stack::TriggerEventArgs,
     ) {
         let context = events::AbilityContext {
             spell_or_ability: source,
@@ -44,7 +45,7 @@ impl TriggerQueue {
             self.push(stack::PendingTrigger {
                 source,
                 ability,
-                event_args: stack::TriggerEventArgs::EMPTY,
+                event_args,
             });
         }
     }

@@ -23,11 +23,11 @@ pub use conditions::{
     never, points_to, power, stack_empty, step_is, toughness,
 };
 pub use effects::{
-    CreatesEffect, additional_phase, attach, become_color, becomes,
+    CreatesEffect, RESULT_OBJECTS, additional_phase, attach, attack_with, become_color, becomes,
     begin_the_game_on_the_battlefield, counter, creates, delayed, destroy, destroy_all, discard,
     double_power, draw, exile, gain, gain_life, get, lose_life, lose_the_game, mill, monstrosity,
     put, put_counters, regenerate, regeneration_applied, sacrifice, sacrifice_object,
-    set_life_total, take_an_extra_turn, target, win_the_game,
+    sacrifice_objects, set_life_total, take_an_extra_turn, target, win_the_game,
 };
 pub use filters::{
     another_creature, any_target, artifact, attacking, black, blocking_or_blocked_by, blue, card,

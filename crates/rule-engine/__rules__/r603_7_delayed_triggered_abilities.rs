@@ -4,6 +4,8 @@ use crate::abilities;
 use crate::rules;
 use crate::stack;
 use crate::turns;
+use vocabulary::card_text::effects::RESULT_OBJECTS;
+use vocabulary::logic;
 
 /// 603.7. An effect may create a delayed triggered ability that can do something at a later time.
 /// A delayed triggered ability will contain “when,” “whenever,” or “at,” although that word won’t
@@ -49,7 +51,14 @@ pub fn r603_7_delayed_triggered_abilities(
             .collect();
         for (entity, trigger) in ready {
             commands.entity(entity).despawn();
-            queue.push_checked(trigger.source, trigger.ability, &answers);
+            let event_args = stack::TriggerEventArgs {
+                args: vec![(
+                    RESULT_OBJECTS,
+                    logic::ArgValue::Entities(trigger.objects.clone()),
+                )],
+                ..stack::TriggerEventArgs::EMPTY
+            };
+            queue.push_checked(trigger.source, trigger.ability, &answers, event_args);
         }
     }
 }
@@ -59,9 +68,11 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
     use crate::events;
+    use crate::prelude::*;
     use crate::stack;
     use crate::testing::*;
     use crate::turns;
+    use vocabulary::{OX, RED, WARRIOR};
 
     #[test]
     fn a_decayed_attacker_is_sacrificed_when_the_end_of_combat_step_begins() -> TestResult {
@@ -103,6 +114,88 @@ mod tests {
         );
         let after = game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count());
         assert_eq!(after, 0);
+        Ok(())
+    }
+
+    #[test]
+    fn mobilize_creates_tapped_attacking_tokens_sacrificed_at_the_next_end_step() -> TestResult {
+        const DALKOVAN_PACKBEASTS: Card = Card {
+            name: TestCardName("Dalkovan Packbeasts"),
+            definition: || {
+                card! {
+                    cards::creature("Dalkovan Packbeasts", cost![2, W], pt!(0, 4))
+                        .subtype(OX)
+                        .keyword(vigilance())
+                        .keyword(mobilize(3));
+                }
+            },
+        };
+        const WARRIOR_TOKEN: Card = Card {
+            name: TestCardName("Warrior Token"),
+            definition: || {
+                vocabulary::card_text::cards::token([RED])
+                    .creature(pt!(1, 1))
+                    .subtype(WARRIOR)
+                    .with_enter_tapped()
+            },
+        };
+
+        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([DALKOVAN_PACKBEASTS]), P2]);
+        let [packbeasts] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DALKOVAN_PACKBEASTS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([packbeasts]),
+        ])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [warrior_1, warrior_2, warrior_3] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(WARRIOR_TOKEN)?;
+        for token in [warrior_1, warrior_2, warrior_3] {
+            assert!(game.is_tapped(token));
+            assert!(game.is_attacking(token));
+        }
+        let attacks = game
+            .did_rows::<events::Attack>()
+            .into_iter()
+            .filter(|row| row.arg == *events::Attack::ATTACKER)
+            .count();
+        assert_eq!(attacks, 1);
+        let delayed = game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count());
+        assert_eq!(delayed, 1);
+
+        game.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.life(p2), 17);
+
+        game.play([p1.pass_to(turns::Step::End), p2.pass_to(turns::Step::End)])?;
+        assert!(game.player(p1).cards_in(BATTLEFIELD).has(WARRIOR_TOKEN));
+        game.pass_priority()?;
+        assert!(game.trigger_sources().contains(&packbeasts.into()));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+
+        assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(WARRIOR_TOKEN));
+        let sacrifices: Vec<_> = game
+            .did_rows::<events::Sacrifice>()
+            .into_iter()
+            .filter(|row| row.arg == *events::Sacrifice::PERMANENT)
+            .collect();
+        assert_eq!(sacrifices.len(), 3);
+        for token in [warrior_1, warrior_2, warrior_3] {
+            assert!(
+                sacrifices
+                    .iter()
+                    .any(|row| row.value == frogmyr::Value::Entity((*token).to_bits()))
+            );
+        }
+        assert_eq!(
+            game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count()),
+            0
+        );
         Ok(())
     }
 }

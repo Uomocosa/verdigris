@@ -19,6 +19,11 @@ pub enum EffectOutput {
         source: Entity,
         controller: players::PlayerId,
         ability: Box<abilities::TriggeredAbility>,
+        created: Vec<Entity>,
+    },
+    BecomeAttacking {
+        tokens: Vec<Entity>,
+        player: players::PlayerId,
     },
 }
 

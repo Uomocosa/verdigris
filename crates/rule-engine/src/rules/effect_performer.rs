@@ -73,6 +73,15 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn perform_reference_effects<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn perform_game_effects<E: Event>(
         &self,
         kind: &terms::EffectKind,

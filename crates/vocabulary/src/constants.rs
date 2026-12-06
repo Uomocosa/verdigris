@@ -111,6 +111,7 @@ pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
 pub const MOUNTAIN: terms::SubtypeId = terms::SubtypeId("205.3i/mountain");
 pub const MUTANT: terms::SubtypeId = terms::SubtypeId("205.3m/mutant");
 pub const MYR: terms::SubtypeId = terms::SubtypeId("205.3m/myr");
+pub const OX: terms::SubtypeId = terms::SubtypeId("205.3m/ox");
 pub const PHYREXIAN: terms::SubtypeId = terms::SubtypeId("205.3m/phyrexian");
 pub const PLAINS: terms::SubtypeId = terms::SubtypeId("205.3i/plains");
 pub const PLANT: terms::SubtypeId = terms::SubtypeId("205.3m/plant");

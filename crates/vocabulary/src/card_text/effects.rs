@@ -321,6 +321,24 @@ pub fn sacrifice_object(target: impl Into<logic::Target>) -> logic::Effect {
     }
 }
 
+pub const RESULT_OBJECTS: terms::ArgId = terms::ArgId("608.2/result-objects");
+
+#[must_use]
+pub fn sacrifice_objects(reference: impl Into<terms::ArgRef>) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::SacrificeObjects(reference.into()))
+}
+
+#[must_use]
+pub fn attack_with(
+    objects: impl Into<terms::ArgRef>,
+    player: impl Into<terms::ArgRef>,
+) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::BecomeAttacking {
+        objects: objects.into(),
+        player: player.into(),
+    })
+}
+
 #[must_use]
 pub fn delayed(ability: terms::TriggeredAbility) -> logic::Effect {
     logic::Effect::from_kind(terms::EffectKind::CreateDelayedTrigger(Box::new(ability)))

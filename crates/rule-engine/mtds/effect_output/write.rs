@@ -65,12 +65,20 @@ pub fn write(
             source,
             controller,
             ability,
+            created,
         } => {
             commands.spawn(stack::DelayedTrigger {
                 source,
                 controller,
                 ability: *ability,
+                objects: created,
             });
+            (Vec::new(), None)
+        }
+        rules::EffectOutput::BecomeAttacking { tokens, player } => {
+            for token in tokens {
+                commands.entity(token).insert(cards::Attacking(player));
+            }
             (Vec::new(), None)
         }
     }

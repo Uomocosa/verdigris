@@ -23,6 +23,7 @@ pub struct DelayedTrigger {
     pub source: Entity,
     pub controller: players::PlayerId,
     pub ability: abilities::TriggeredAbility,
+    pub objects: Vec<Entity>,
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
