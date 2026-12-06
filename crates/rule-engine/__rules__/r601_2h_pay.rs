@@ -45,12 +45,12 @@ type PayingObject<'w, 's> = Query<
 ///
 /// An activated ability's self cost is paid here: discarding the source card is announced as a
 /// `Discard` event, so the card reaches its owner's graveyard before the ability resolves. Exiling
-/// the source card (702.97a scavenge) is announced as a `PutIntoZone` move to the exile zone
+/// the source card (702.97a scavenge) is announced as a `MoveToZone` move to the exile zone
 /// (701.13a), so the card leaves last known information for the resolving ability (608.2h, 113.7a).
 pub fn r601_2h_pay(
     mut rejected: MessageWriter<actions::Rejected>,
     mut discards: MessageWriter<Attempt<events::Discard>>,
-    mut zone_moves: MessageWriter<Attempt<events::PutIntoZone>>,
+    mut zone_moves: MessageWriter<Attempt<events::MoveToZone>>,
     mut commands: Commands,
     cards: PayingObject<'_, '_>,
     mut pools: Query<&mut cards::ManaPool>,
@@ -79,7 +79,7 @@ pub fn r601_2h_pay(
                             in_zones.get(ability.source),
                             zones.find(EXILE, source_owner),
                         ) {
-                            zone_moves.write(Attempt(events::PutIntoZone {
+                            zone_moves.write(Attempt(events::MoveToZone {
                                 object: ability.source,
                                 from: **in_zone,
                                 to: exile,

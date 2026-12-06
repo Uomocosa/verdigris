@@ -29,10 +29,10 @@ mod tests {
     use crate::events::LoseUnspentMana;
     use crate::events::Mill;
     use crate::events::ModifyPowerToughness;
+    use crate::events::MoveToZone;
     use crate::events::OpeningHandAction;
     use crate::events::Play;
     use crate::events::PutCounters;
-    use crate::events::PutIntoZone;
     use crate::events::Regenerate;
     use crate::events::RegenerationApplied;
     use crate::events::RemoveCounters;
@@ -608,11 +608,11 @@ mod tests {
         );
     }
     #[test]
-    fn put_into_zone_args_are_bound() {
+    fn move_to_zone_args_are_bound() {
         let object = Entity::PLACEHOLDER;
         let from = Entity::PLACEHOLDER;
         let to = Entity::PLACEHOLDER;
-        let event = PutIntoZone {
+        let event = MoveToZone {
             object,
             from,
             to,
@@ -621,30 +621,27 @@ mod tests {
             then: None,
         };
         assert_eq!(
-            event.arg(PutIntoZone::OBJECT),
+            event.arg(MoveToZone::OBJECT),
             Some(logic::ArgValue::Entity(object))
         );
         assert_eq!(
-            event.arg(PutIntoZone::FROM),
+            event.arg(MoveToZone::FROM),
             Some(logic::ArgValue::Entity(from))
         );
+        assert_eq!(event.arg(MoveToZone::TO), Some(logic::ArgValue::Entity(to)));
         assert_eq!(
-            event.arg(PutIntoZone::TO),
-            Some(logic::ArgValue::Entity(to))
-        );
-        assert_eq!(
-            event.arg(PutIntoZone::CAUSE),
+            event.arg(MoveToZone::CAUSE),
             Some(logic::ArgValue::Event(terms::EventId("608.2/resolve")))
         );
-        assert_eq!(PutIntoZone::ID, terms::EventId("400.3/put-into-zone"));
-        assert_eq!(PutIntoZone::HOLDER, terms::ArgRef::Arg(PutIntoZone::OBJECT));
+        assert_eq!(MoveToZone::ID, terms::EventId("400.6/move-to-zone"));
+        assert_eq!(MoveToZone::HOLDER, terms::ArgRef::Arg(MoveToZone::OBJECT));
         assert_eq!(
-            PutIntoZone::args(),
+            MoveToZone::args(),
             &[
-                PutIntoZone::OBJECT,
-                PutIntoZone::FROM,
-                PutIntoZone::TO,
-                PutIntoZone::CAUSE,
+                MoveToZone::OBJECT,
+                MoveToZone::FROM,
+                MoveToZone::TO,
+                MoveToZone::CAUSE,
             ]
         );
     }

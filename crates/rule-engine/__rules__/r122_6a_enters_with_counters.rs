@@ -25,7 +25,7 @@ use vocabulary::terms;
 /// announcement.
 pub fn r122_6a_enters_with_counters(
     mut entered: MessageReader<Did<events::EnterTheBattlefield>>,
-    mut moved: MessageReader<Did<events::PutIntoZone>>,
+    mut moved: MessageReader<Did<events::MoveToZone>>,
     mut given: MessageWriter<Attempt<events::PutCounters>>,
     definitions: Query<&cards::CardDefinition>,
     left_zones: Query<&zones::LeftZone>,

@@ -226,9 +226,9 @@ mod tests {
         assert_eq!(game.stack().count(), 1);
         assert!(game.moved(one).to(GRAVEYARD).of(p1));
         assert!(
-            game.did_rows::<events::PutIntoZone>()
+            game.did_rows::<events::MoveToZone>()
                 .iter()
-                .any(|row| row.arg == *events::PutIntoZone::TO),
+                .any(|row| row.arg == *events::MoveToZone::TO),
             "400.6: dying on entry is one move event; 400.7 gives the moved card a new entity"
         );
         game.play([p1.pass_priority(), p2.pass_priority()])?;

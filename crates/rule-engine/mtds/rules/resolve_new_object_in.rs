@@ -103,7 +103,7 @@ mod tests {
         let [moved] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(GRIZZLY_BEARS)?;
         let new = Entity::from(moved);
 
-        let to_graveyard = events::PutIntoZone {
+        let to_graveyard = events::MoveToZone {
             object: old,
             from,
             to,
@@ -111,11 +111,11 @@ mod tests {
             counters: Vec::new(),
             then: None,
         };
-        let to_hand = events::PutIntoZone {
+        let to_hand = events::MoveToZone {
             to: hand,
             ..to_graveyard.clone()
         };
-        let into_hidden_zone = events::PutIntoZone {
+        let into_hidden_zone = events::MoveToZone {
             object: hidden_old,
             to: hand,
             ..to_graveyard.clone()
@@ -126,8 +126,8 @@ mod tests {
                 assert_eq!(
                     resolve_new_object_in(
                         &answers,
-                        events::PutIntoZone::OBJECT,
-                        events::PutIntoZone::TO,
+                        events::MoveToZone::OBJECT,
+                        events::MoveToZone::TO,
                         &to_graveyard,
                     ),
                     Some(rules::ArgValue::Entity(new))
@@ -135,8 +135,8 @@ mod tests {
                 assert_eq!(
                     resolve_new_object_in(
                         &answers,
-                        events::PutIntoZone::OBJECT,
-                        events::PutIntoZone::TO,
+                        events::MoveToZone::OBJECT,
+                        events::MoveToZone::TO,
                         &to_hand,
                     ),
                     None,
@@ -145,8 +145,8 @@ mod tests {
                 assert_eq!(
                     resolve_new_object_in(
                         &answers,
-                        events::PutIntoZone::OBJECT,
-                        events::PutIntoZone::TO,
+                        events::MoveToZone::OBJECT,
+                        events::MoveToZone::TO,
                         &into_hidden_zone,
                     ),
                     None,

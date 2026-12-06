@@ -51,7 +51,7 @@ fn objects_owned_by_players_who_left(
 }
 
 fn objects_controlled_by_players_who_left_are_exiled(
-    mut zone_moves: MessageWriter<Attempt<events::PutIntoZone>>,
+    mut zone_moves: MessageWriter<Attempt<events::MoveToZone>>,
     players: players::Players,
     objects: Query<(Entity, &cards::Owner, &cards::Controller, &zones::InZone)>,
     zones: zones::ZoneLookup,
@@ -62,7 +62,7 @@ fn objects_controlled_by_players_who_left_are_exiled(
             let Some(exile) = zones.find(EXILE, Some(**owner)) else {
                 continue;
             };
-            zone_moves.write(Attempt(events::PutIntoZone {
+            zone_moves.write(Attempt(events::MoveToZone {
                 object,
                 from: **in_zone,
                 to: exile,

@@ -38,7 +38,7 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let from = game.zone_entity(p1, BATTLEFIELD).unwrap();
         let to = game.zone_entity(p2, GRAVEYARD).unwrap();
-        let buried = events::PutIntoZone {
+        let buried = events::MoveToZone {
             object: *bears,
             from,
             to,

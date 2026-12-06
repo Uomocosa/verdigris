@@ -15,8 +15,8 @@ use crate::FIRST_STRIKE_DAMAGE_STEP;
 use crate::GAIN_LIFE;
 use crate::LEAVE_THE_BATTLEFIELD;
 use crate::LETHAL_DAMAGE;
+use crate::MOVE_TO_ZONE;
 use crate::PUT_INTO_GRAVEYARD;
-use crate::PUT_INTO_ZONE;
 use crate::REGULAR_DAMAGE_STEP;
 use crate::logic;
 use crate::terms;
@@ -158,6 +158,6 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             LEAVE_THE_BATTLEFIELD.into(),
             LETHAL_DAMAGE.into(),
             PUT_INTO_GRAVEYARD.into(),
-            PUT_INTO_ZONE.into(),
+            MOVE_TO_ZONE.into(),
         ]
     });

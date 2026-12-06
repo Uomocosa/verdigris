@@ -17,7 +17,7 @@ use crate::zones;
 /// 400.7. An object that moves from one zone to another becomes a new object with no memory of, or
 /// relation to, its previous existence. This rule has the following exceptions.
 pub fn r400_7j_perform_follow_up_on_moved_object(
-    mut moves: MessageReader<Did<events::PutIntoZone>>,
+    mut moves: MessageReader<Did<events::MoveToZone>>,
     mut commands: Commands,
     left_zones: Query<&zones::LeftZone>,
     owners: Query<&cards::Owner>,

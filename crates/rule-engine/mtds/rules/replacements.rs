@@ -123,7 +123,7 @@ mod tests {
         game.pass_priority()?;
         let from = game.zone_entity(p1, BATTLEFIELD).unwrap();
         let to = game.zone_entity(p2, GRAVEYARD).unwrap();
-        let buried = events::PutIntoZone {
+        let buried = events::MoveToZone {
             object: *bears,
             from,
             to,
@@ -139,11 +139,11 @@ mod tests {
                 let (first_instance, first_then) = &options[0];
                 assert_eq!(
                     first_instance.change.target,
-                    rules::Target::event::<events::PutIntoZone>()
+                    rules::Target::event::<events::MoveToZone>()
                 );
                 assert_eq!(
                     *first_then,
-                    rules::Then::Effects(vec![events::PutIntoZone::OBJECT.exile()])
+                    rules::Then::Effects(vec![events::MoveToZone::OBJECT.exile()])
                 );
             })
             .unwrap();

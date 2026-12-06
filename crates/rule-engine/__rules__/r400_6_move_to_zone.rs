@@ -9,21 +9,23 @@ use crate::StateBasedActionsPerformed;
 use crate::cards;
 use crate::zones;
 
-/// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
-/// it goes to its owner’s corresponding zone.
-///
-/// # See also
-///
 /// 400.6. If an object would move from one zone to another, determine what event is moving the
-/// object. If the object is moving to a public zone and its owner will be able to look at it in
-/// that zone, its owner looks at it to see if it has any abilities that would affect the move. If
-/// the object is moving to the battlefield, each other player who will be able to look at it in
-/// that zone does so. Then any appropriate replacement effects, whether they come from that object
-/// or from elsewhere, are applied to that event. If any effects or rules try to do two or more
+/// object.
+///
+/// If the object is moving to a public zone and its owner will be able to look at it in that zone,
+/// its owner looks at it to see if it has any abilities that would affect the move. If the object
+/// is moving to the battlefield, each other player who will be able to look at it in that zone does
+/// so. Then any appropriate replacement effects, whether they come from that object or from
+/// elsewhere, are applied to that event. If any effects or rules try to do two or more
 /// contradictory or mutually exclusive things to a particular object, that object’s controller—or
 /// its owner if it has no controller—chooses which effect to apply, and what that effect does.
 /// (Note that multiple instances of the same thing may be mutually exclusive; for example, two
 /// simultaneous “destroy” effects.) Then the event moves the object.
+///
+/// # See also
+///
+/// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s, it goes
+/// to its owner’s corresponding zone.
 ///
 /// 404.1. A player’s graveyard is their discard pile. Any object that’s countered, discarded,
 /// destroyed, or sacrificed is put on top of its owner’s graveyard, as is any instant or sorcery
@@ -53,10 +55,10 @@ use crate::zones;
 /// by the event. 400.4a (a non-permanent card that would enter stays where it is) is not checked.
 /// The event is registered after `DealDamage` so the 704.5g burial it performs is recorded after
 /// the 120.3 damage result that caused it.
-pub fn r400_3_put_into_zone(
-    mut moves: MessageReader<Resolve<events::PutIntoZone>>,
+pub fn r400_6_move_to_zone(
+    mut moves: MessageReader<Resolve<events::MoveToZone>>,
     mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
-    mut did_moves: MessageWriter<Did<events::PutIntoZone>>,
+    mut did_moves: MessageWriter<Did<events::MoveToZone>>,
     mut commands: Commands,
     mut state_based_actions_performed: ResMut<StateBasedActionsPerformed>,
     objects: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
@@ -65,19 +67,19 @@ pub fn r400_3_put_into_zone(
 ) {
     for event in moves.read() {
         let Ok((definition, owner, has_token)) = objects.get(event.object) else {
-            bevy::log::trace!(target: "verdigris::400.3", performed = false, reason = "no object", ?event.object, "move");
+            bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no object", ?event.object, "move");
             continue;
         };
         let Ok(in_zone) = in_zones.get(event.object) else {
-            bevy::log::trace!(target: "verdigris::400.3", performed = false, reason = "no in-zone", ?event.object, "move");
+            bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no in-zone", ?event.object, "move");
             continue;
         };
         if **in_zone != event.from {
-            bevy::log::trace!(target: "verdigris::400.3", performed = false, reason = "from changed", ?event.object, "move");
+            bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "from changed", ?event.object, "move");
             continue;
         }
         if zones.contains(BATTLEFIELD, event.to) {
-            bevy::log::trace!(target: "verdigris::400.3", performed = true, entering = true, ?event.object, to = ?event.to, "move");
+            bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = true, ?event.object, to = ?event.to, "move");
             commands.entity(event.object).insert(cards::Controller(**owner));
             entering.write(Attempt(events::EnterTheBattlefield {
                 permanent: event.object,
@@ -86,7 +88,7 @@ pub fn r400_3_put_into_zone(
             **state_based_actions_performed = true;
             continue;
         }
-        bevy::log::trace!(target: "verdigris::400.3", performed = true, entering = false, ?event.object, to = ?event.to, "move");
+        bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = false, ?event.object, to = ?event.to, "move");
         zones::move_object(
             &mut commands,
             event.object,
@@ -130,7 +132,7 @@ mod tests {
         assert!(game.moved(bears).to(HAND).of(p2));
         assert!(game.player(p2).cards_in(GRAVEYARD).has_no(GRIZZLY_BEARS));
         assert!(
-            game.did_rows::<events::PutIntoZone>()
+            game.did_rows::<events::MoveToZone>()
                 .iter()
                 .any(|row| row.value == frogmyr::Value::Entity((*bears).to_bits()))
         );
@@ -166,9 +168,9 @@ mod tests {
         assert!(!game.card(knight_3).is_in(BATTLEFIELD).of(p1));
         assert!(!game.card(knight_1).is_in(GRAVEYARD).of(p1));
         assert!(
-            game.did_rows::<events::PutIntoZone>()
+            game.did_rows::<events::MoveToZone>()
                 .iter()
-                .any(|row| row.arg == *events::PutIntoZone::OBJECT
+                .any(|row| row.arg == *events::MoveToZone::OBJECT
                     && row.value == frogmyr::Value::Entity((*knight_1).to_bits()))
         );
         let exile_record = game

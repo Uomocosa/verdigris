@@ -20,8 +20,8 @@ pub fn settle_pipeline(app: &mut App) {
                 Attempt::<events::RegenerationApplied>::resolved_by(
                     effects::RegenerationShield::applied,
                 ),
-                Attempt::<events::PutIntoZone>::resolved_by(
-                    comprehensive_rules::r400_3_put_into_zone::r400_3_put_into_zone,
+                Attempt::<events::MoveToZone>::resolved_by(
+                    comprehensive_rules::r400_6_move_to_zone::r400_6_move_to_zone,
                 ),
                 comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
                     events::DrawFromEmptyLibrary,

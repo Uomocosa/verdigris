@@ -128,5 +128,5 @@ mod become_blocking;
 pub use become_blocking::BecomeBlocking;
 mod become_unblocked;
 pub use become_unblocked::BecomeUnblocked;
-mod put_into_zone;
-pub use put_into_zone::PutIntoZone;
+mod move_to_zone;
+pub use move_to_zone::MoveToZone;

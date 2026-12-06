@@ -10,7 +10,7 @@ use crate::zones;
 
 #[derive(SystemParam)]
 pub struct MoveAnnouncer<'w, 's> {
-    pub(crate) moves: MessageWriter<'w, Attempt<events::PutIntoZone>>,
+    pub(crate) moves: MessageWriter<'w, Attempt<events::MoveToZone>>,
     pub(crate) in_zones: Query<'w, 's, &'static zones::InZone>,
     pub(crate) owners: Query<'w, 's, &'static cards::Owner>,
     pub(crate) zones: zones::ZoneLookup<'w, 's>,
@@ -51,7 +51,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(
-                move |mut moves: MessageReader<Attempt<events::PutIntoZone>>| {
+                move |mut moves: MessageReader<Attempt<events::MoveToZone>>| {
                     let announced: Vec<_> = moves.read().collect();
                     assert_eq!(announced.len(), 1);
                     assert_eq!(announced[0].object, object);

@@ -72,7 +72,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let ability = ability.clone();
-                let event = events::PutIntoZone {
+                let event = events::MoveToZone {
                     object: Entity::PLACEHOLDER,
                     from: Entity::PLACEHOLDER,
                     to: Entity::PLACEHOLDER,

@@ -55,8 +55,8 @@ pub fn perform_special_effects<E: Event>(
                 else {
                     return outputs;
                 };
-                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PutIntoZone(
-                    events::PutIntoZone {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(
+                    events::MoveToZone {
                         object,
                         from: from_entity,
                         to: to_entity,

@@ -33,7 +33,7 @@ pub const YOU: terms::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controll
 ///
 /// 610.3c An object returned to the battlefield this way returns under its owner’s control unless
 /// otherwise specified.
-pub const OWNER: terms::ArgRef = terms::ArgRef::OwnerOf(events::PutIntoZone::OBJECT);
+pub const OWNER: terms::ArgRef = terms::ArgRef::OwnerOf(events::MoveToZone::OBJECT);
 
 /// The player taking a hook action (`Hooked::<E>::PLAYER`). Resolves against any event's arguments
 /// because a hook's player argument is named `player` (103.6, 603.5).

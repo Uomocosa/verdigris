@@ -45,7 +45,7 @@ use verdigris_event_derive::EventArgs;
 /// be given counters may specify which player puts those counters on it. If the effect doesn’t
 /// specify a player, the object’s controller puts those counters on it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]
-pub struct PutIntoZone {
+pub struct MoveToZone {
     #[arg]
     pub object: Entity,
     /// 400.7. The zone the object is in when this move resolves.
@@ -61,22 +61,22 @@ pub struct PutIntoZone {
     pub then: Option<Box<logic::Effect>>,
 }
 
-impl Event for PutIntoZone {
-    const ID: terms::EventId = terms::EventId("400.3/put-into-zone");
+impl Event for MoveToZone {
+    const ID: terms::EventId = terms::EventId("400.6/move-to-zone");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::OBJECT);
 }
 
 #[rustfmt::skip]
-impl From<PutIntoZoneRoles> for terms::ArgRef {
-    fn from(_: PutIntoZoneRoles) -> Self {
+impl From<MoveToZoneRoles> for terms::ArgRef {
+    fn from(_: MoveToZoneRoles) -> Self {
         Self::NewObjectIn {
-            object: PutIntoZone::OBJECT,
-            zone: PutIntoZone::TO,
+            object: MoveToZone::OBJECT,
+            zone: MoveToZone::TO,
         }
     }
 }
 
-impl PutIntoZoneRoles {
+impl MoveToZoneRoles {
     /// 400.7e. The new object this move's object became in the destination zone (603.6c).
     #[must_use]
     pub fn new_object(self) -> terms::ArgRef {

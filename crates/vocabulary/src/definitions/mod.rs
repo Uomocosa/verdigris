@@ -15,8 +15,8 @@ mod first_strike_damage_step;
 mod gain_life;
 mod leave_the_battlefield;
 mod lethal_damage;
+mod move_to_zone;
 mod put_into_graveyard;
-mod put_into_zone;
 mod regular_damage_step;
 
 pub use attack::ATTACK;
@@ -36,6 +36,6 @@ pub use first_strike_damage_step::FIRST_STRIKE_DAMAGE_STEP;
 pub use gain_life::GAIN_LIFE;
 pub use leave_the_battlefield::LEAVE_THE_BATTLEFIELD;
 pub use lethal_damage::LETHAL_DAMAGE;
+pub use move_to_zone::MOVE_TO_ZONE;
 pub use put_into_graveyard::PUT_INTO_GRAVEYARD;
-pub use put_into_zone::PUT_INTO_ZONE;
 pub use regular_damage_step::REGULAR_DAMAGE_STEP;

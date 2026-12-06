@@ -19,7 +19,7 @@ pub enum AnyEvent {
     Discard(events::Discard),
     RequestDiscard(actions::DiscardRequest),
     GainLife(events::GainLife),
-    PutIntoZone(events::PutIntoZone),
+    MoveToZone(events::MoveToZone),
     PutCounters(events::PutCounters),
     ModifyPowerToughness(events::ModifyPowerToughness),
     GainKeyword(events::GainKeyword),
@@ -78,7 +78,7 @@ impl AnyEvent {
                 commands.write_message(requested);
             }
             Self::GainLife(happened) => Self::announce_event(commands, &happened, applied),
-            Self::PutIntoZone(happened) => Self::announce_event(commands, &happened, applied),
+            Self::MoveToZone(happened) => Self::announce_event(commands, &happened, applied),
             Self::PutCounters(happened) => {
                 commands.write_message(Attempt(happened));
             }

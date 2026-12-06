@@ -55,22 +55,22 @@ use crate::stack;
 /// `LastKnown` for `Creature`/`OnBattlefield` when checking a trigger; resolution legality (608.2b)
 /// still reads the live components. `Tapped`/`Token` stay live-only, a CR difference
 /// because look back is limited to what `Characteristics` carries. 400.6 is one move event now:
-/// this detector reads `Did<PutIntoZone>` whose `from` is a battlefield zone, and the 603.10a
+/// this detector reads `Did<MoveToZone>` whose `from` is a battlefield zone, and the 603.10a
 /// look-back mark comes from the trigger's definition (`DIE`/`LEAVE_THE_BATTLEFIELD`).
 pub fn r603_6c_r700_4_leaves_the_battlefield(
-    mut moves: MessageReader<Did<events::PutIntoZone>>,
+    mut moves: MessageReader<Did<events::MoveToZone>>,
     mut queue: ResMut<stack::TriggerQueue>,
     sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    let leaves: Vec<events::PutIntoZone> = moves
+    let leaves: Vec<events::MoveToZone> = moves
         .read()
         .filter(|moved| answers.zones.contains(BATTLEFIELD, moved.from))
         .map(|moved| (**moved).clone())
         .collect();
     bevy::log::trace!(
         target: "verdigris::603.2",
-        event = "PutIntoZone",
+        event = "MoveToZone",
         count = leaves.len(),
         "detector"
     );
@@ -128,7 +128,7 @@ mod tests {
         ])?;
         assert!(game.moved(crawler).to(GRAVEYARD).of(p1));
         assert!(
-            !game.did_rows::<events::PutIntoZone>().is_empty(),
+            !game.did_rows::<events::MoveToZone>().is_empty(),
             "400.6: one move event must settle inside the 117.5 loop"
         );
         assert!(

@@ -7,26 +7,26 @@ use crate::zones;
 
 pub fn to_graveyard(announcer: &mut zones::MoveAnnouncer, object: Entity, cause: rules::EventId) {
     let Ok(in_zone) = announcer.in_zones.get(object) else {
-        bevy::log::trace!(target: "verdigris::400.3", announced = false, reason = "no in-zone", ?object, "to graveyard");
+        bevy::log::trace!(target: "verdigris::400.6", announced = false, reason = "no in-zone", ?object, "to graveyard");
         return;
     };
     let Ok(owner) = announcer.owners.get(object) else {
-        bevy::log::trace!(target: "verdigris::400.3", announced = false, reason = "no owner", ?object, "to graveyard");
+        bevy::log::trace!(target: "verdigris::400.6", announced = false, reason = "no owner", ?object, "to graveyard");
         return;
     };
     let Some(graveyard) = announcer.zones.find(zones::ZoneName::Graveyard, Some(**owner)) else {
-        bevy::log::trace!(target: "verdigris::400.3", announced = false, reason = "no owner graveyard", ?object, "to graveyard");
+        bevy::log::trace!(target: "verdigris::400.6", announced = false, reason = "no owner graveyard", ?object, "to graveyard");
         return;
     };
     bevy::log::trace!(
-        target: "verdigris::400.3",
+        target: "verdigris::400.6",
         announced = true,
         ?object,
         from = ?**in_zone,
         to = ?graveyard,
         "to graveyard"
     );
-    announcer.moves.write(Attempt(events::PutIntoZone {
+    announcer.moves.write(Attempt(events::MoveToZone {
         object,
         from: **in_zone,
         to: graveyard,
@@ -65,7 +65,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(
-                move |mut moves: MessageReader<Attempt<events::PutIntoZone>>| {
+                move |mut moves: MessageReader<Attempt<events::MoveToZone>>| {
                     assert!(
                         moves.read().any(|move_| move_.object == object && move_.cause == cause)
                     );

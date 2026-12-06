@@ -64,8 +64,8 @@ pub fn eval_happened<E: Event>(
             let mut deaths = 0i32;
             for row in &history.happened_rows {
                 if row.turn != current
-                    || row.event != *events::PutIntoZone::ID
-                    || row.arg != *events::PutIntoZone::OBJECT
+                    || row.event != *events::MoveToZone::ID
+                    || row.arg != *events::MoveToZone::OBJECT
                 {
                     continue;
                 }
