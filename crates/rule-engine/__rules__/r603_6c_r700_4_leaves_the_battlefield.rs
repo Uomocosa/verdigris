@@ -160,6 +160,11 @@ mod tests {
             p1.pass_priority(),
         ])?;
         assert!(game.moved(returned).to(GRAVEYARD).of(p1));
+        assert_eq!(
+            game.trigger_sources().len(),
+            0,
+            "702.79a: persist must not trigger when the creature last existed with a -1/-1 counter"
+        );
         assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(SAFEHOLD_ELITE));
 
         game.play([
@@ -182,6 +187,11 @@ mod tests {
             p1.pass_priority(),
         ])?;
         assert!(game.moved(returned_wolf).to(GRAVEYARD).of(p1));
+        assert_eq!(
+            game.trigger_sources().len(),
+            0,
+            "702.93a: undying must not trigger when the creature last existed with a +1/+1 counter"
+        );
         assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(YOUNG_WOLF));
         Ok(())
     }

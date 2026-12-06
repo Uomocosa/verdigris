@@ -2595,3 +2595,18 @@
   `r603_3d`'s two systems are registered there, not in `Update StateBased` (Update systems 10→8,
   `TriggerStack` 2). `r117_5` runs `TriggerStack` once per priority moment.
 - Not pushed (orchestrator pushes at milestones).
+
+- `fix(rule-engine): intervening if on look-back triggers reads last known information` (Z5b-3b):
+  trigger-time intervening-if checks in `TriggerQueue` (`push_checked_with_controller` /
+  `push_checked_with_event`) now use `Rules::eval_for_trigger` (look-back=true) instead of plain
+  `eval`, so 603.4/603.10a look-back triggers (persist 702.79a, undying 702.93a) read last-known
+  state at trigger time. Extended existing `r603_6c` persist/undying second-death case with explicit
+  "no trigger queued" assertions (not red before fix: `eval_player_value` already preferred
+  `LastKnown` counters). Report:
+  `.local-run/orchestrator/2026-12-05-keywords-round2/report-Z5b-3b.md`.
+
+### Touched outside the home area (Z5b-3b)
+
+- `crates/rule-engine/src/stack/trigger_queue.rs` and
+  `crates/rule-engine/__rules__/r603_6c_r700_4_leaves_the_battlefield.rs` (rule-engine, outside
+  verdigris-datalog home area per `docs/WORKFLOW.md`).

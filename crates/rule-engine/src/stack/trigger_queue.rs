@@ -42,7 +42,10 @@ impl TriggerQueue {
             let context = events::AbilityContext {
                 spell_or_ability: source,
             };
-            ability.intervening_if.iter().all(|condition| answers.eval(condition, &context, None))
+            ability
+                .intervening_if
+                .iter()
+                .all(|condition| answers.eval_for_trigger(condition, &context, None))
         };
         bevy::log::trace!(
             target: "verdigris::603.2",
@@ -73,7 +76,10 @@ impl TriggerQueue {
                 event: event.clone(),
                 source,
             };
-            ability.intervening_if.iter().all(|condition| answers.eval(condition, &checked, None))
+            ability
+                .intervening_if
+                .iter()
+                .all(|condition| answers.eval_for_trigger(condition, &checked, None))
         };
         bevy::log::trace!(
             target: "verdigris::603.2",
