@@ -718,14 +718,14 @@
   the BATTLEFIELD branch uses the 610.3c owner-control default and announces `Attempt<ETB>`.
 - Leash: `crates/vocabulary/src/**`/`mtds/**`, rule-engine effect-performer/zone/rule files, tests,
   this note. Stop rule: a new engine concept beyond one EffectKind + its performer requires two
-  options and a stop; none fired (the new `MoveToZone` event is the performer's pipeline carrier).
+  options and a stop; none fired (the new `PutIntoZone` event is the performer's pipeline carrier).
 
 ### Changed
 
 - (this commit): `feat: put(x).into(zone), the general zone-move effect (Unsummon)`.
-  - `vocabulary`: `EffectKind::PutIntoZone { zone }`, `events::MoveToZone { object, cause, zone }`,
+  - `vocabulary`: `EffectKind::PutIntoZone { zone }`, `events::PutIntoZone { object, cause, zone }`,
     `put(object).into(zone)` with `PutEffect`/`PutObject`, and the Unsummon reference card.
-  - `rule-engine`: performer arm → `AnyEvent::MoveToZone`; new `__rules__/r400_6_move_to_zone.rs`
+  - `rule-engine`: performer arm → `AnyEvent::PutIntoZone`; new `__rules__/r400_3_put_into_zone.rs`
     reuses `zones::move_object` (non-battlefield) or announces `Attempt<EnterTheBattlefield>` after
     inserting `Controller(owner)` (battlefield); event registration, pipeline, registry id/args.
   - Red first: `doom_blade_destroys_a_green_creature` extended into
@@ -745,7 +745,7 @@
 ### Heads-up for other branches
 
 - New shared names: `vocabulary::terms::EffectKind::PutIntoZone { zone }`,
-  `vocabulary::events::MoveToZone` (id `400.6/move-to-zone`, args `object`/`cause`, `zone` is not
+  `vocabulary::events::PutIntoZone` (id `400.3/put-into-zone`, args `object`/`cause`, `zone` is not
   an `#[arg]`), `vocabulary::card_text::put`, `vocabulary::logic::{PutEffect, PutObject}`, and
   `testing::UNSUMMON`. Don't rely on `.under`/`.with` yet: they are E3 work.
 - A BATTLEFIELD `put` enters under its owner's control and goes through the normal ETB pipeline
@@ -759,10 +759,10 @@
 - Persist uses the user-decided syntax
   `when(THIS.provided(DIE).if_(counters(MINUS_ONE_MINUS_ONE).of(THIS).is(exactly(0))),
   |died| put(died.new_object()).into(BATTLEFIELD).under(OWNER).with(MINUS_ONE_MINUS_ONE.counters(1)))`.
-- `OWNER` is the moved object's owner, resolved at rule time (`OwnerOf(MoveToZone::OBJECT)`).
+- `OWNER` is the moved object's owner, resolved at rule time (`OwnerOf(PutIntoZone::OBJECT)`).
   `.with` takes the card-text counter template, so fixtures keep their Oracle spelling.
-- The E2 pipeline-order fix (MoveToZone resolver before the ETB resolver) is bundled into this
-  commit: without it the `Attempt<EnterTheBattlefield>` written by `r400_6` was never read.
+- The E2 pipeline-order fix (PutIntoZone resolver before the ETB resolver) is bundled into this
+  commit: without it the `Attempt<EnterTheBattlefield>` written by `r400_3` was never read.
 - The orchestrator chose Option 1 for the E3 retry (fix assertion, doc, counter spelling, deref).
 
 ### Changed
@@ -788,13 +788,13 @@
 
 ### Heads-up for other branches
 
-- `EffectKind::PutIntoZone` and `events::MoveToZone` gained `under: ArgRef` and
+- `EffectKind::PutIntoZone` and `events::PutIntoZone` gained `under: ArgRef` and
   `counters: Vec<CounterAmount>`; existing `put(x).into(zone)` calls still compile and default to
   `OWNER` with no counters.
 - `Effect::under` / `Effect::with` are no-ops on non-put effects.
 - `CounterTemplate -> CounterAmount` reads the count only for `Amount::Fixed(n)`; variable counter
   amounts are not supported by "enters with counters" yet.
-- `Attempt::<EnterTheBattlefield>::resolved_by(r110_1)` now runs *after* the MoveToZone resolver;
+- `Attempt::<EnterTheBattlefield>::resolved_by(r110_1)` now runs *after* the PutIntoZone resolver;
   this fixes E2's previously untested battlefield-arrival path for every caller.
 
 
@@ -1479,7 +1479,7 @@
 ### Agreed with the user
 
 - Job Z3 (plan Job 3) only: put path and CR 400.3. `PutEffect::into` takes `terms::Zone`
-  exactly; `EffectKind::PutIntoZone`/`events::MoveToZone` lose `under`; `Effect::under` and the
+  exactly; `EffectKind::PutIntoZone`/`events::PutIntoZone` lose `under`; `Effect::under` and the
   `OWNER` default are removed; `under` now lives in `BATTLEFIELD.under(OWNER)`. Refactor, no new
   test. Commit `refactor: put into a complete zone; CR 400.3 decides owned zones`, then push.
 - VRDG007 forbids inline comments in `__rules__/`, so the 400.3 explanation is in the rule's doc
@@ -1489,21 +1489,21 @@
 
 - `refactor: put into a complete zone; CR 400.3 decides owned zones` (this commit): 12 files.
   `vocabulary`: `PutEffect::into(terms::Zone)` with no OWNER default, `EffectKind::PutIntoZone`
-  and `events::MoveToZone` carry `{ zone: terms::Zone, counters }`, `Effect::under` removed,
+  and `events::PutIntoZone` carry `{ zone: terms::Zone, counters }`, `Effect::under` removed,
   `Zone` derives `Hash`, Unsummon uses `HAND.of(OWNER)`, Undying/Persist use
-  `BATTLEFIELD.under(OWNER)`. `rule-engine`: `r400_6` matches the zone (battlefield `under`,
+  `BATTLEFIELD.under(OWNER)`. `rule-engine`: `r400_3` matches the zone (battlefield `under`,
   owned zones the object's owner per 400.3, Exile/Stack shared), `r122_6a` matches
   `Zone::Battlefield { .. }`, effect performer and event-args test updated. Gates: both
-  `check-crate`, `fmt`, workspace `clippy`, workspace `lint`, and `t move_to_zone` /
+  `check-crate`, `fmt`, workspace `clippy`, workspace `lint`, and `t put_into_zone` /
   `t unsummon` / `t counters` green; full suite via push.
 
 ### Touched outside the home area
 
 - `crates/vocabulary/**` is shared: `src/logic/{put_effect.rs,effect.rs}`,
-  `src/terms/{zone.rs,effect_kind.rs}`, `src/events/move_to_zone.rs`,
+  `src/terms/{zone.rs,effect_kind.rs}`, `src/events/put_into_zone.rs`,
   `src/keywords/{r702_93a_undying.rs,r702_79a_persist.rs}`,
   `src/testing/cards/unsummon.rs`.
-- `crates/rule-engine/**`: `__rules__/{r400_6_move_to_zone.rs,r122_6a_enters_with_counters.rs}`,
+- `crates/rule-engine/**`: `__rules__/{r400_3_put_into_zone.rs,r122_6a_enters_with_counters.rs}`,
   `__legality_rules__/event_args_tests.rs`, `mtds/effect_performer/perform_special_effects.rs`.
 - `docs/branch-notes/verdigris-datalog.md` (this entry). No `lele.toml`, `clippy.toml`,
   justfile or hook changed; both lint banners showed only pre-existing relaxations.
@@ -1511,9 +1511,9 @@
 ### Heads-up for other branches
 
 - Breaking shared API: `PutEffect::into` now needs a complete `terms::Zone`; `EffectKind::PutIntoZone`
-  and `events::MoveToZone` have no `under` and `zone: terms::Zone`; `Effect::under` is deleted.
+  and `events::PutIntoZone` have no `under` and `zone: terms::Zone`; `Effect::under` is deleted.
   Spell controller as `BATTLEFIELD.under(OWNER|YOU)` on the zone value. `terms::Zone: Hash` added.
-- CR 400.3 is decided in `r400_6`: an owned-zone qualifier (`HAND.of(OWNER)`) is recorded but the
+- CR 400.3 is decided in `r400_3`: an owned-zone qualifier (`HAND.of(OWNER)`) is recorded but the
   object goes to its owner's corresponding zone; only `Zone::Battlefield` reads `under`.
 - `Condition::InZone`, `Filter::from_in_zone` and `All::play_lands_from` are unchanged; Z4 still
   owns those. Datalog atoms and symbols are untouched.
@@ -2395,7 +2395,7 @@
 - `crates/rule-engine/**` (rule systems, effect performer, stack, fixture/test helpers) is outside this branch's legality home area; `crates/vocabulary/**` is the shared bottom layer (new keyword, effect subject, builders, duration variant, constant rename). No `crates/parser/**` edit was needed.
 
 ### Heads-up for other branches
-- `card_text::{destroy, exile, counter, regenerate, double_power, sacrifice_object}` now take `impl Into<logic::EffectSubject>`; `logic::Effect` has a public `then` builder and `terms::EffectKind::PutIntoZone`/`events::MoveToZone` gained a `from` field. `END` was renamed `END_STEP`. `terms::Duration` gained `UntilEndOfGame`. `PendingTrigger` gained `controller: Option<PlayerId>`; `TriggerQueue::push_checked_with_controller` is the delayed-trigger entry point. `EffectOutput`/`Change` are unchanged.
+- `card_text::{destroy, exile, counter, regenerate, double_power, sacrifice_object}` now take `impl Into<logic::EffectSubject>`; `logic::Effect` has a public `then` builder and `terms::EffectKind::PutIntoZone`/`events::PutIntoZone` gained a `from` field. `END` was renamed `END_STEP`. `terms::Duration` gained `UntilEndOfGame`. `PendingTrigger` gained `controller: Option<PlayerId>`; `TriggerQueue::push_checked_with_controller` is the delayed-trigger entry point. `EffectOutput`/`Change` are unchanged.
 
 ## 2026-12-06 (base-form definition names)
 
@@ -2469,13 +2469,13 @@
 
 ## Z2 zone-change (2026-12-06)
 
-- `refactor(vocabulary): MoveToZone names its from and to zones`:
-  - `vocabulary/src/events/move_to_zone.rs`: `MoveToZone` now carries `from: Entity` and `to: Entity` as `#[arg]`s (zone entities, 400.1/400.7) plus the existing `cause` arg; arg order is `[OBJECT, FROM, TO, CAUSE]` (Datalog `event_refs` binds the first two). The destination spec remains as non-arg `zone: terms::Zone` so `r400_6` keeps 400.3/110.2a authority (named deviation from D2, see report). Doc main quote kept as 400.3 (short) with 400.6/400.1/404.1/701.8a/701.13a/110.2a/610.3c/122.6a verbatim in See also to satisfy `clippy::too_long_first_doc_paragraph`.
-  - `rule-engine/mtds/effect_performer/perform_special_effects.rs`: resolves `from` (object's current zone entity, enforcing the effect's optional from-zone-name constraint) and `to` (`answers.zone_entity(...)`) when building a `MoveToZone` event.
+- `refactor(vocabulary): PutIntoZone names its from and to zones`:
+  - `vocabulary/src/events/put_into_zone.rs`: `PutIntoZone` now carries `from: Entity` and `to: Entity` as `#[arg]`s (zone entities, 400.1/400.7) plus the existing `cause` arg; arg order is `[OBJECT, FROM, TO, CAUSE]` (Datalog `event_refs` binds the first two). The destination spec remains as non-arg `zone: terms::Zone` so `r400_3` keeps 400.3/110.2a authority (named deviation from D2, see report). Doc main quote kept as 400.3 (short) with 400.6/400.1/404.1/701.8a/701.13a/110.2a/610.3c/122.6a verbatim in See also to satisfy `clippy::too_long_first_doc_paragraph`.
+  - `rule-engine/mtds/effect_performer/perform_special_effects.rs`: resolves `from` (object's current zone entity, enforcing the effect's optional from-zone-name constraint) and `to` (`answers.zone_entity(...)`) when building a `PutIntoZone` event.
   - `rule-engine/src/rules/rules.rs`: added `Rules::zone_entity(zone, event, owner)` (resolves a `terms::Zone` spec to a zone entity). Inlined as a plain impl method (LELECORE014 rejected a one-liner delegate body file; LELECORE009/LELE027 shaped placement) instead of the plan's `mtds/rules/zone_entity.rs` + delegate shell.
-  - `rule-engine/__rules__/r400_6_move_to_zone.rs`: 400.7 from-check is now identity (`in_zone == event.from`).
-  - `rule-engine/__legality_rules__/event_args_tests.rs`: extended existing `move_to_zone_args_are_bound` (red-first) to assert `FROM`/`TO` args and the new `[OBJECT, FROM, TO, CAUSE]` order.
-- Files listed in plan Z2 but unchanged because no code change was required: `r122_6a_enters_with_counters.rs`, `r400_7j_perform_follow_up_on_moved_object.rs` (still match on non-arg `zone` spec), `vocabulary/src/keywords/r702_84a_unearth.rs` (uses `MoveToZone::OBJECT` only), `mtds/rules/replacements.rs` (test event is `PutIntoGraveyard`).
+  - `rule-engine/__rules__/r400_3_put_into_zone.rs`: 400.7 from-check is now identity (`in_zone == event.from`).
+  - `rule-engine/__legality_rules__/event_args_tests.rs`: extended existing `put_into_zone_args_are_bound` (red-first) to assert `FROM`/`TO` args and the new `[OBJECT, FROM, TO, CAUSE]` order.
+- Files listed in plan Z2 but unchanged because no code change was required: `r122_6a_enters_with_counters.rs`, `r400_7j_perform_follow_up_on_moved_object.rs` (still match on non-arg `zone` spec), `vocabulary/src/keywords/r702_84a_unearth.rs` (uses `PutIntoZone::OBJECT` only), `mtds/rules/replacements.rs` (test event is `PutIntoGraveyard`).
 - Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1659 passed, 24 skipped).
 
 ## Z3 zone-change (2026-12-06)
@@ -2504,11 +2504,11 @@
 ## Z4 zone-change (2026-12-06)
 
 - `feat(vocabulary): definitions for the move events` (plan Z4, red-first):
-  - `vocabulary/src/definitions/move_to_zone.rs` (new): `MOVE_TO_ZONE` = `Definition<events::MoveToZone>` (`400.6/move-to-zone`, default `event::<MoveToZone>()`).
-  - `vocabulary/src/definitions/put_into_graveyard.rs` (new, on today's `PutIntoGraveyard`): `PUT_INTO_GRAVEYARD` = `Definition<events::PutIntoGraveyard>` (`404.1/put-into-graveyard`, default `event::<PutIntoGraveyard>()`); Z5b will re-point it to `MoveToZone`.
-  - `vocabulary/src/definitions/leave_the_battlefield.rs` (new, on `MoveToZone`): `LEAVE_THE_BATTLEFIELD` = `Definition<events::MoveToZone>` (`603.6c/leaves-the-battlefield`, default `MOVE_TO_ZONE & zone_is(Battlefield).of(MoveToZone::FROM)`).
+  - `vocabulary/src/definitions/put_into_zone.rs` (new): `PUT_INTO_ZONE` = `Definition<events::PutIntoZone>` (`400.6/put-into-zone`, default `event::<PutIntoZone>()`).
+  - `vocabulary/src/definitions/put_into_graveyard.rs` (new, on today's `PutIntoGraveyard`): `PUT_INTO_GRAVEYARD` = `Definition<events::PutIntoGraveyard>` (`404.1/put-into-graveyard`, default `event::<PutIntoGraveyard>()`); Z5b will re-point it to `PutIntoZone`.
+  - `vocabulary/src/definitions/leave_the_battlefield.rs` (new, on `PutIntoZone`): `LEAVE_THE_BATTLEFIELD` = `Definition<events::PutIntoZone>` (`603.6c/leaves-the-battlefield`, default `PUT_INTO_ZONE & zone_is(Battlefield).of(PutIntoZone::FROM)`).
   - `vocabulary/src/{definitions/mod.rs,constants.rs,lib.rs}`: registered the three definitions (exports + `DEFINITIONS`).
-  - Replaced the Z3 bridge `Definition::<E>::event::<E>()` with named definitions in card text: `vocabulary/src/testing/cards/leyline_of_the_void.rs` (`PUT_INTO_GRAVEYARD`), `rule-engine/src/testing/__fixtures__/cards/test_kalitas.rs` (`PUT_INTO_GRAVEYARD`), `vocabulary/src/keywords/r702_84a_unearth.rs` (PIG bridge -> `PUT_INTO_GRAVEYARD`; the MoveToZone+InZone "leave the battlefield" form kept as-is for Z5b per instruction).
+  - Replaced the Z3 bridge `Definition::<E>::event::<E>()` with named definitions in card text: `vocabulary/src/testing/cards/leyline_of_the_void.rs` (`PUT_INTO_GRAVEYARD`), `rule-engine/src/testing/__fixtures__/cards/test_kalitas.rs` (`PUT_INTO_GRAVEYARD`), `vocabulary/src/keywords/r702_84a_unearth.rs` (PIG bridge -> `PUT_INTO_GRAVEYARD`; the PutIntoZone+InZone "leave the battlefield" form kept as-is for Z5b per instruction).
   - `rule-engine/src/testing/__fixtures__/cards/test_never_buried.rs`: migrated off the bridge to `PUT_INTO_GRAVEYARD` but kept the raw `Replacement::Rule` shape (holder `OBJECT`, `when = Condition::from(PUT_INTO_GRAVEYARD).of(HOLDER)`) instead of the plan's `if_(THIS).would(...).instead(vec![])` DSL form, because the DSL form changed semantics and broke `r701_17a_mill::a_milled_card_that_is_never_buried_stays_in_its_owners_library` (the milled card is protected by its own replacement while not on the battlefield). Semantics preserved.
   - `rule-engine/src/testing/__fixtures__/cards/test_no_burials.rs`: migrated from `cant::<PutIntoGraveyard>` restriction to a `would(PUT_INTO_GRAVEYARD)` replacement (empty effects) as §6 requires (a `Restrict` with `zone_is(TO)` would be Datalog-untranslatable).
   - `rule-engine/mtds/rules/static_changes.rs` (red-first, existing test `test_usage`): expected `when` changed from bridge to `Condition::from(PUT_INTO_GRAVEYARD).of(HOLDER)`; confirmed green after leyline migration.
@@ -2518,13 +2518,13 @@
 ## Z5a zone-change (2026-12-06)
 
 - `refactor(rule-engine): exile is a zone move` (plan Z5a, red-first):
-  - Red-first: moved existing `r701_13a_exile::tests::exiled_knight_tokens_move_to_their_owners_exile_zone` to `r400_6_move_to_zone` and changed the Did assertion from `events::Exile` to `events::MoveToZone` (object arg). Confirmed red before fold (`0 passed, 1 failed`: no `MoveToZone` did row while exile still used `Exile` event), green after fold.
-  - `vocabulary/src/events/exile.rs` deleted; `events/mod.rs` export removed. `AnyEvent::Exile` removed; `AnyEvent::MoveToZone` now carries `applied` via `announce_event` (614.5; modified move events keep the applied set).
-  - `mtds/effect_performer/perform_destruction_effects.rs`: `EffectKind::Exile` now emits `AnyEvent::MoveToZone { object, from, to: exile zone, cause, zone: terms::Zone::Exile, counters: [], then: None }` (keeps cause readable as "exiled by X"; owner/in-zone resolved from answers).
+  - Red-first: moved existing `r701_13a_exile::tests::exiled_knight_tokens_move_to_their_owners_exile_zone` to `r400_3_put_into_zone` and changed the Did assertion from `events::Exile` to `events::PutIntoZone` (object arg). Confirmed red before fold (`0 passed, 1 failed`: no `PutIntoZone` did row while exile still used `Exile` event), green after fold.
+  - `vocabulary/src/events/exile.rs` deleted; `events/mod.rs` export removed. `AnyEvent::Exile` removed; `AnyEvent::PutIntoZone` now carries `applied` via `announce_event` (614.5; modified move events keep the applied set).
+  - `mtds/effect_performer/perform_destruction_effects.rs`: `EffectKind::Exile` now emits `AnyEvent::PutIntoZone { object, from, to: exile zone, cause, zone: terms::Zone::Exile, counters: [], then: None }` (keeps cause readable as "exiled by X"; owner/in-zone resolved from answers).
   - `__rules__/r701_13a_exile.rs` deleted; `__rules__/mod.rs` / `rules_plugin/register_messages_and_resources.rs` / `rule_registry/engine_ids_and_lists.rs` / `__legality_rules__/event_args_tests.rs` Exile wiring removed.
-  - `mtds/rules_plugin/add_state_based_systems.rs`: replaced SBA `Exile` performer with `MoveToZone` resolved by `r400_6_move_to_zone` (exiles announced during SBA must resolve in SBA).
-  - `__rules__/r800_4a_priority_of_a_player_who_left.rs` and `__rules__/r601_2h_pay.rs`: exile announcements emit `Attempt<MoveToZone>` to the owner's exile zone (from current `InZone`).
-  - `__rules__/r400_6_move_to_zone.rs`: sets `StateBasedActionsPerformed` on performed moves (parity with former exile/graveyard performers).
+  - `mtds/rules_plugin/add_state_based_systems.rs`: replaced SBA `Exile` performer with `PutIntoZone` resolved by `r400_3_put_into_zone` (exiles announced during SBA must resolve in SBA).
+  - `__rules__/r800_4a_priority_of_a_player_who_left.rs` and `__rules__/r601_2h_pay.rs`: exile announcements emit `Attempt<PutIntoZone>` to the owner's exile zone (from current `InZone`).
+  - `__rules__/r400_3_put_into_zone.rs`: sets `StateBasedActionsPerformed` on performed moves (parity with former exile/graveyard performers).
 - Compiler/behavior-forced extras (reported): `crates/rule-engine/src/rules/rules.rs` `zone_entity` maps `Zone::Exile` to owner's exile (was `None`; caused exiles to land in wrong player's exile zone and broke scavenge/unearth). `mtds/effect_performer/perform_destruction_effects.rs` test_usage updated to exile a real battlefield object (old test assumed sourceless exile still produced output).
 - Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1658 passed, 24 skipped).
 
@@ -2537,7 +2537,7 @@
 
 ## Z5b-1 (2026-12-06)
 
-- Agreed with the user: one zone-change event `MoveToZone` with CR phrases as definitions; `would(DEF)` only; `NewObjectIn`/`MoveAnnouncer` are later steps; entering stays `EnterTheBattlefield` until Z6 (recorded in `ENTER`'s `# Notes`); this step keeps HEAD's events (no fold) and moves no layers.
+- Agreed with the user: one zone-change event `PutIntoZone` with CR phrases as definitions; `would(DEF)` only; `NewObjectIn`/`MoveAnnouncer` are later steps; entering stays `EnterTheBattlefield` until Z6 (recorded in `ENTER`'s `# Notes`); this step keeps HEAD's events (no fold) and moves no layers.
 - `refactor(rule-engine): settle event pipelines in one 117.5 loop` (Z5b-1, red-first): added `SettleEvents` + `EventsAnnounced` with a per-event counter in `SettleCounting`; moved event pipelines and the three detectors into one chained `SettlePipeline`; `r117_5` settles at entry and after each SBA check; `Update StateBased` settles before `r603_3b`/`r603_3`/`r603_3d` so 603.3b/603.3d still see the triggers. Extended `spore_crawler_draws_a_card_when_it_dies` with a `did_rows::<LeaveTheBattlefield>` assert: red at HEAD (leave detected next frame), green with the loop. Kept the pre-SBA LastKnown snapshot and added a fill-only settle snapshot: moving the snapshot wholly into settle broke `last_known_counters_are_from_before_state_based_actions` (704.3/603.10a), and removing it from settle broke persist. Full report: `.local-run/orchestrator/2026-12-05-keywords-round2/report-Z5b-1.md`.
 - Compiler/lint-forced extras: `rules/__basic__/constants.rs` + `mod.rs` (LELE019: `MAX_SETTLE_PASSES` cannot live in crate root), `rules/__bevy_systems__/{count_announced_events,settle_events}.rs`, `zones/__bevy_systems__/snapshot_last_known_in_settle_events.rs`, `mtds/rules_plugin/settle_pipeline.rs`, and the atomic-delegate/module/build wiring for `RulesPlugin::settle_pipeline`. No `lele.toml`, `clippy.toml`, justfile or hook change; no `#[allow]`.
 - Touched outside the home area: `crates/vocabulary/src/definitions/enter.rs` gained a `# Notes` CR-difference paragraph (user-instructed); `crates/rule-engine/` rule systems and plugin wiring are outside `verdigris-datalog`'s home area per `docs/WORKFLOW.md`.
@@ -2546,7 +2546,7 @@
 
 ## Z5b-2 (2026-12-06)
 
-- Agreed with the user: one zone-change event `MoveToZone` with CR phrases as definitions; `would(DEF)` only; `NewObjectIn`/`MoveAnnouncer` are later steps; entering stays `EnterTheBattlefield` until Z6 (already recorded in `ENTER`'s `# Notes`, not touched here).
+- Agreed with the user: one zone-change event `PutIntoZone` with CR phrases as definitions; `would(DEF)` only; `NewObjectIn`/`MoveAnnouncer` are later steps; entering stays `EnterTheBattlefield` until Z6 (already recorded in `ENTER`'s `# Notes`, not touched here).
 - `refactor(rule-engine): current characteristics in the settle pass` (Z5b-2): moved the layer/static-effect pair and its `ApplyDeferred` from `StateBasedActions` into the chained `SettleEvents` pass between the event pipelines and the detectors, and added a second `ApplyDeferred` after layers so newcomer markers are visible in the same pass (613.5/603.6a). Removed the redundant head `settle_events` in `Update StateBased` (117.5/704.3); `r117_5` still settles at loop entry and after each SBA check. `add_layers_systems` unchanged (16 `Update` registrations). Extended the existing `creature_that_dies_on_entering_still_triggers_soul_warden` with a stack-count assert (green on Z5b-1; kept as a regression guard, no new test). Full report: `.local-run/orchestrator/2026-12-05-keywords-round2/report-Z5b-2.md`.
 - Compiler/CR-forced extra: `add_last_known_systems.rs` re-pointed the LKI snapshot's `.before(r611_3a_static_effects)` to `.before(r704_5f_zero_toughness)`; moving `r611_3a` out of `StateBasedActions` left a dangling ordering edge that would break 704.3/603.10a LKI timing. No `lele.toml`, `clippy.toml`, justfile, hook or `#[allow]` change.
 - Touched outside the home area: `crates/rule-engine/` plugin wiring and `__rules__/` are outside `verdigris-datalog`'s home area per `docs/WORKFLOW.md`; no vocabulary changes this step.
@@ -2557,7 +2557,7 @@
 
 ### Agreed with the user
 
-- One zone-change event `MoveToZone` with CR phrases as definitions; `would(DEF)` only;
+- One zone-change event `PutIntoZone` with CR phrases as definitions; `would(DEF)` only;
   `NewObjectIn`/`MoveAnnouncer` are later steps; entering stays `EnterTheBattlefield` until Z6
   (already recorded in `ENTER`'s `# Notes`, not touched here).
 - Orchestrator decisions: target choices happen as a trigger goes on the stack (603.3d/115.1d), so
@@ -2739,9 +2739,9 @@
 
 ### Agreed with the user
 
-- One `MoveToZone { object, from, to, cause, counters, then }` is the 400.6 move event;
+- One `PutIntoZone { object, from, to, cause, counters, then }` is the 400.6 move event;
   `PutIntoGraveyard` and `LeaveTheBattlefield` are removed, and 400.3 is applied at announcement,
-  so the event carries no `zone` field. `r400_6` is the only mover.
+  so the event carries no `zone` field. `r400_3` is the only mover.
 - Look-back is decided by the trigger's definition (`DIE` / `LEAVE_THE_BATTLEFIELD`), never by an
   `EventId`; `NewObjectIn` enforces 400.7e's public-zone clause.
 - 608.2c settles after each instruction; unearth is one `LEAVE_THE_BATTLEFIELD` replacement.
@@ -2751,9 +2751,9 @@
 
 ### Changed
 
-- `refactor(rule-engine): one move event (MoveToZone)` (this commit): folds every burial into
-  `MoveToZone` via `zones::MoveAnnouncer`, deletes `r404_1_put_into_graveyard.rs` and the two old
-  events, re-points `DIE` / `PUT_INTO_GRAVEYARD`, makes `r603_6c` read `Did<MoveToZone>`, stamps
+- `refactor(rule-engine): one move event (PutIntoZone)` (this commit): folds every burial into
+  `PutIntoZone` via `zones::MoveAnnouncer`, deletes `r404_1_put_into_graveyard.rs` and the two old
+  events, re-points `DIE` / `PUT_INTO_GRAVEYARD`, makes `r603_6c` read `Did<PutIntoZone>`, stamps
   look-back from definitions, checks 400.7e publicness, and settles between 608.2c instructions.
 - Gate: `just fmt`, `just clippy`, `just lint`, `just test` PASS (1661 passed, 24 skipped, 33.431 s).
 - Report and trace logs: `.local-run/orchestrator/2026-12-05-keywords-round2/report-Z5b-4b.md`.
@@ -2761,25 +2761,24 @@
 ### Touched outside the home area
 
 - `crates/vocabulary/` (shared): removed two event files, re-pointed `die.rs` and
-  `put_into_graveyard.rs`, dropped the `zone` field from `move_to_zone.rs`, added
-  `MoveToZoneRoles::new_object()`, simplified `r702_84a_unearth.rs`, updated `events/mod.rs`,
+  `put_into_graveyard.rs`, dropped the `zone` field from `put_into_zone.rs`, added
+  `PutIntoZoneRoles::new_object()`, simplified `r702_84a_unearth.rs`, updated `events/mod.rs`,
   `testing/cards/leyline_of_the_void.rs` and the rule-engine prelude.
 - `crates/rule-engine/mtds/datalog_legality/`, `__legality_rules__/` and `src/legality/` (this
-  branch's areas) follow the old events to `MoveToZone`; `lele-lint --sync-methods` regenerated the
+  branch's areas) follow the old events to `PutIntoZone`; `lele-lint --sync-methods` regenerated the
   `mtds` index for the new `move_announcer` delegate.
 - No `lele.toml`, `clippy.toml`, justfile or hook change; no `#[allow]` added.
 
 ### Heads-up for other branches
 
 - Public API changes: `vocabulary::events::PutIntoGraveyard` and `LeaveTheBattlefield` are gone;
-  `MoveToZone` has no `zone` field, and `MoveToZoneRoles::new_object()` exposes `NewObjectIn`.
-  Any exhaustive event match must use `MoveToZone`.
+  `PutIntoZone` has no `zone` field, and `PutIntoZoneRoles::new_object()` exposes `NewObjectIn`.
+  Any exhaustive event match must use `PutIntoZone`.
 - `zones::MoveAnnouncer::to_graveyard` is the shared way to announce a burial; a direct
-  `zones::move_object` call outside `r400_6` becomes a second mover (CR 400.6 difference).
+  `zones::move_object` call outside `r400_3` becomes a second mover (CR 400.6 difference).
 - `stack::ResolutionMayState` has a new `resolutions_read` cursor; constructed literals must include
   it. `Resolution` systems that create their own reader must keep the cursor across runs.
 - Not pushed (orchestrator pushes at milestones).
-
 ## R2 PutIntoZone → MoveToZone (2026-12-06)
 
 ### Agreed with the user
