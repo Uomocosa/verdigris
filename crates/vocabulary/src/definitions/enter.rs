@@ -7,6 +7,13 @@ use crate::prelude::*;
 /// an event puts one or more permanents onto the battlefield, all permanents on the battlefield
 /// (including the newcomers) are checked for any enters-the-battlefield triggers that match the
 /// event.
+///
+/// # Notes
+///
+/// 400.6 models one move event with the CR phrases as definitions on it; exile folds into that
+/// move in Z5b-4. Entering stays its own `EnterTheBattlefield` event until Z6, when it becomes a
+/// `NewObjectIn` definition on the move event. Until then an enters trigger reads this event, not
+/// the move that preceded it.
 pub const ENTER: logic::Definition<events::EnterTheBattlefield> =
     logic::Definition::new(ID, default);
 

@@ -1,0 +1,79 @@
+use bevy::prelude::{App, ApplyDeferred, IntoScheduleConfigs};
+
+use crate::Attempt;
+use crate::RuleSet;
+use crate::SettleEvents;
+use crate::comprehensive_rules;
+use crate::effects;
+use crate::events;
+use crate::zones;
+
+pub fn settle_pipeline(app: &mut App) {
+    app.add_systems(
+        SettleEvents,
+        (
+            zones::bevy_systems::snapshot_last_known_in_settle_events::snapshot_last_known_in_settle_events,
+            (
+                Attempt::<events::Destroy>::resolved_by(
+                    comprehensive_rules::r701_8a_destroy::r701_8a_destroy,
+                ),
+                Attempt::<events::RegenerationApplied>::resolved_by(
+                    effects::RegenerationShield::applied,
+                ),
+                Attempt::<events::PutIntoGraveyard>::resolved_by(
+                    comprehensive_rules::r404_1_put_into_graveyard::r404_1_put_into_graveyard,
+                ),
+                Attempt::<events::PutIntoZone>::resolved_by(
+                    comprehensive_rules::r400_3_put_into_zone::r400_3_put_into_zone,
+                ),
+                comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
+                    events::DrawFromEmptyLibrary,
+                >,
+                comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
+                    events::LoseGame,
+                >,
+                comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
+                    events::WinGame,
+                >,
+                comprehensive_rules::r121_4_draw_from_empty_library::r121_4_draw_from_empty_library,
+                comprehensive_rules::r104_2a_wins_when_opponents_left::r104_2a_wins_when_opponents_left,
+                (
+                    comprehensive_rules::r104_3_lose_the_game::r104_3_lose_the_game,
+                    comprehensive_rules::r104_2_win_the_game::r104_2_win_the_game,
+                    comprehensive_rules::r104_4a_draw::r104_4a_draw,
+                    comprehensive_rules::r104_5_leaves_the_game::r104_5_leaves_the_game,
+                    comprehensive_rules::r104_1_game_ends::r104_1_game_ends,
+                )
+                    .chain(),
+            )
+                .chain(),
+            ApplyDeferred,
+            zones::bevy_systems::freeze_last_known_after_state_based_actions::freeze_last_known_after_state_based_actions,
+            (
+                comprehensive_rules::r603_2_r603_6a_triggered_abilities::r603_2_r603_6a_triggered_abilities,
+                comprehensive_rules::r603_6c_r700_4_leaves_the_battlefield::r603_6c_r700_4_leaves_the_battlefield,
+                comprehensive_rules::r119_9_life_gain_triggers::r119_9_life_gain_triggers,
+            )
+                .chain(),
+        )
+            .chain()
+            .in_set(RuleSet::SettlePipeline),
+    );
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::prelude::App;
+
+    use crate::SettleEvents;
+
+    use super::settle_pipeline;
+
+    #[test]
+    fn test_usage() {
+        let mut app = App::new();
+        settle_pipeline(&mut app);
+
+        assert!(app.get_schedule(SettleEvents).is_some_and(|schedule| schedule.systems_len() > 0));
+    }
+}

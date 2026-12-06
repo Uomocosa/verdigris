@@ -109,6 +109,10 @@ mod tests {
         ])?;
         assert!(game.moved(crawler).to(GRAVEYARD).of(p1));
         assert!(
+            !game.did_rows::<events::LeaveTheBattlefield>().is_empty(),
+            "the leaves event must be settled inside the 117.5 loop, not on the next frame"
+        );
+        assert!(
             game.did_rows::<events::Destroy>()
                 .iter()
                 .any(|row| row.value == frogmyr::Value::Entity((*crawler).to_bits()))

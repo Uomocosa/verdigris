@@ -1,5 +1,6 @@
 use bevy::prelude::App;
 
+use crate::EventsAnnounced;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::effects;
@@ -75,6 +76,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.init_resource::<turns::CombatDamageParticipants>();
     app.world_mut().spawn(history::GameHistory::default());
     app.init_resource::<StateBasedActionsPerformed>();
+    app.init_resource::<EventsAnnounced>();
     app.init_resource::<effects::Timestamp>();
     app.init_resource::<stack::TriggerQueue>();
     app.init_resource::<stack::ResolutionMayState>();

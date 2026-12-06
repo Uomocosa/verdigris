@@ -7,6 +7,7 @@ use crate::StateBasedActions;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::comprehensive_rules;
+use crate::rules::bevy_systems::settle_events::settle_events;
 use crate::stack;
 
 /// 117.5. Each time a player would get priority, the game first performs all applicable state-based
@@ -27,9 +28,11 @@ use crate::stack;
 /// the result of the step’s first check and no triggered abilities are waiting to be put on the
 /// stack, then no player gets priority and the step ends.
 pub fn r117_5_r704_3_state_based_actions(world: &mut World) {
+    settle_events(world);
     for pass in 0..MAX_STATE_BASED_PASSES {
         **world.resource_mut::<StateBasedActionsPerformed>() = false;
         world.run_schedule(StateBasedActions);
+        settle_events(world);
         let sba_performed = **world.resource::<StateBasedActionsPerformed>();
         let triggers_waiting = world.resource::<stack::TriggerQueue>().len();
         bevy::log::trace!(
