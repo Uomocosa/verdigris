@@ -105,7 +105,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     answers
-                        .characteristics(*bears)
+                        .characteristics(*bears, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::flying().id)
@@ -150,7 +150,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     answers
-                        .characteristics(*bears)
+                        .characteristics(*bears, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::flying().id)
@@ -178,7 +178,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     answers
-                        .characteristics(*bears)
+                        .characteristics(*bears, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::flying().id)
@@ -191,7 +191,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     !answers
-                        .characteristics(*bears)
+                        .characteristics(*bears, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::flying().id)
@@ -229,7 +229,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     answers
-                        .characteristics(*bears)
+                        .characteristics(*bears, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::flying().id)

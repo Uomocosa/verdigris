@@ -4,13 +4,29 @@ use crate::cards;
 use crate::rules;
 use crate::zones;
 
-pub fn eval_color(answers: &rules::Rules, color: cards::Color, viewpoint: Option<Entity>) -> bool {
+pub fn eval_color(
+    answers: &rules::Rules,
+    color: cards::Color,
+    viewpoint: Option<Entity>,
+    look_back: bool,
+) -> bool {
     viewpoint.is_some_and(|subject| {
         answers.entities.get(subject).is_ok_and(|found| {
-            if let Some(last_known) = found.get::<zones::LastKnown>() {
+            let last_known = look_back.then(|| found.get::<zones::LastKnown>()).flatten();
+            let live = found.get::<cards::EffectiveColors>();
+            bevy::log::trace!(
+                target: "verdigris::613.1",
+                ?subject,
+                ?color,
+                look_back,
+                ?last_known,
+                ?live,
+                "color answer read"
+            );
+            if let Some(last_known) = last_known {
                 return last_known.colors.contains(&color);
             }
-            found.get::<cards::EffectiveColors>().is_some_and(|colors| colors.contains(&color))
+            live.is_some_and(|colors| colors.contains(&color))
         })
     })
 }
@@ -34,9 +50,19 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(eval_color(&answers, cards::Color::Green, Some(*bears)));
-                assert!(!eval_color(&answers, cards::Color::White, Some(*bears)));
-                assert!(!eval_color(&answers, cards::Color::Green, None));
+                assert!(eval_color(
+                    &answers,
+                    cards::Color::Green,
+                    Some(*bears),
+                    false
+                ));
+                assert!(!eval_color(
+                    &answers,
+                    cards::Color::White,
+                    Some(*bears),
+                    false
+                ));
+                assert!(!eval_color(&answers, cards::Color::Green, None, false));
             })
             .unwrap();
         Ok(())

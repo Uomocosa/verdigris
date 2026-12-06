@@ -2653,3 +2653,45 @@
   `false`). New delegate `mtds/trigger_queue/push_checked_with_event.rs` is registered via
   `just sync-methods`.
 - Not pushed (orchestrator pushes at milestones).
+
+## Z5b-3d (2026-12-06)
+
+### Agreed with the user
+
+- Map Magic as faithfully as possible: 603.10 / 603.10a make look-back the exception. Every
+  evaluator now reads `LastKnown` only when the one `look_back` flag is true; live questions use
+  current state (613.1). 608.2h / 113.7a keep LKI for a resolving effect whose source left.
+- No new user decision: LKI-by-design callers keep their behaviour by passing `true` explicitly.
+
+### Changed
+
+- `fix(rule-engine): every evaluator looks back only in look-back mode` (Z5b-3d, red-first):
+  `eval_characteristic`, `eval_color`, `eval_has_keyword` and `remaining_toughness` take the
+  `look_back` flag threaded through `eval_with_proposal`; the shared `characteristics` reader takes
+  the same flag. RED on existing `hateflayer_ability_does_nothing_when_its_target_dies_in_response`
+  (dead Sphinx with last-known flying answered from the snapshot in live mode), green after the
+  fix. Scavenge/Hateflayer last-known tests stay green. Report:
+  `.local-run/orchestrator/2026-12-05-keywords-round2/report-Z5b-3d.md`.
+- LKI-by-design readers kept: `characteristic_amount`, `mods`, `push_provided`, `record_did` and
+  Datalog `entity_facts` pass `true`; the three snapshot systems pass `false` so they capture live
+  state. `r120_3e` now asks its deathtouch question about the damage source in look-back mode
+  (608.2h / 113.7a), with the CR quoted in that rule file's `# See also`.
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` PASS (1660 passed, 24 skipped).
+
+### Touched outside the home area
+
+- All edits are under `crates/rule-engine/` (outside `verdigris-datalog`'s home area per
+  `docs/WORKFLOW.md`): `mtds/rules/**`, `mtds/trigger_queue/`, `mtds/datalog_legality/`,
+  `src/rules/`, `src/zones/`, `src/history/`, and the five `__rules__` files holding the extended
+  tests or the LKI call sites. No vocabulary files changed; no `lele.toml`, `clippy.toml`, justfile,
+  hook or `#[allow]` change.
+
+### Heads-up for other branches
+
+- API change: `Rules::characteristics` gains a trailing `look_back: bool`; so do
+  `Rules::eval_characteristic`, `eval_color`, `eval_has_keyword` and `remaining_toughness`. Pass
+  `false` for live questions, `true` for LKI of a source that left its zone (`eval_for_trigger`
+  already passes `true` through the condition evaluator).
+- Snapshot systems must keep calling `characteristics(.., false)`: taking a snapshot through
+  `LastKnown` would copy stale data.
+- Not pushed (orchestrator pushes at milestones).

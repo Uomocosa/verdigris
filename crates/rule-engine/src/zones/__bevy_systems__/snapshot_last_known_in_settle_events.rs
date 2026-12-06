@@ -19,7 +19,7 @@ pub fn snapshot_last_known_in_settle_events(
             continue;
         }
         let last_known = zones::LastKnown {
-            characteristics: answers.characteristics(permanent),
+            characteristics: answers.characteristics(permanent, false),
             counters: held.map_or_else(counters::Counters::default, |held| (*held).clone()),
         };
         bevy::log::trace!(

@@ -203,11 +203,14 @@ mod tests {
     use crate::MINUS_ONE_MINUS_ONE;
     use crate::MONSTROUS;
     use crate::PLUS_ONE_PLUS_ONE;
+    use bevy::ecs::system::RunSystemOnce;
+
     use crate::actions;
     use crate::cards;
     use crate::counters;
     use crate::events;
     use crate::mana;
+    use crate::rules;
     use crate::stack;
     use crate::testing::*;
     use crate::turns;
@@ -363,6 +366,18 @@ mod tests {
         assert_eq!(game.did_rows::<events::PutCounters>(), Vec::new());
         assert!(game.card(hateflayer).is_in(BATTLEFIELD).of(p1));
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        let context = events::AbilityContext {
+            spell_or_ability: *sphinx,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    !answers.eval(&has_keyword(flying().id).of(THIS), &context, None),
+                    "603.10: live evaluation must not read last-known keywords"
+                );
+            })
+            .unwrap();
         Ok(())
     }
 

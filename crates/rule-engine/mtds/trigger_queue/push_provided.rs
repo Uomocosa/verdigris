@@ -17,7 +17,7 @@ pub fn push_provided<E: Event>(
         let context = events::AbilityContext {
             spell_or_ability: source,
         };
-        for ability in answers.characteristics(source).triggered_abilities {
+        for ability in answers.characteristics(source, true).triggered_abilities {
             let abilities::TriggerEvent::Provided {
                 subject,
                 definition,

@@ -24,7 +24,7 @@ pub fn freeze_last_known(
             .and_then(|entity| entity.get::<counters::Counters>().map(|held| (*held).clone()))
             .unwrap_or_default();
         let last_known = zones::LastKnown {
-            characteristics: answers.characteristics(old),
+            characteristics: answers.characteristics(old, false),
             counters,
         };
         bevy::log::trace!(

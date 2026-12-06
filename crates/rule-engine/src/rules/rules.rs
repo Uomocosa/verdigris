@@ -42,7 +42,7 @@ pub struct Rules<'w, 's> {
 #[atomic_delegates]
 impl Rules<'_, '_> {
     #[must_use]
-    pub fn characteristics(&self, entity: Entity) -> cards::Characteristics {}
+    pub fn characteristics(&self, entity: Entity, look_back: bool) -> cards::Characteristics {}
 
     #[must_use]
     pub fn characteristic_amount<E: vocabulary::logic::event::Event>(
@@ -233,7 +233,12 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_has_keyword(&self, id: terms::KeywordId, viewpoint: Option<Entity>) -> bool {
+    pub(crate) fn eval_has_keyword(
+        &self,
+        id: terms::KeywordId,
+        viewpoint: Option<Entity>,
+        look_back: bool,
+    ) -> bool {
     }
 
     pub(crate) fn eval_has_designation(
@@ -254,7 +259,13 @@ impl Rules<'_, '_> {
 
     pub(crate) fn eval_card_type(&self, card: cards::CardType, viewpoint: Option<Entity>) -> bool {}
 
-    pub(crate) fn eval_color(&self, color: cards::Color, viewpoint: Option<Entity>) -> bool {}
+    pub(crate) fn eval_color(
+        &self,
+        color: cards::Color,
+        viewpoint: Option<Entity>,
+        look_back: bool,
+    ) -> bool {
+    }
 
     pub(crate) fn eval_subtype(
         &self,
@@ -301,6 +312,7 @@ impl Rules<'_, '_> {
         comparison: rules::Comparison,
         event: &E,
         viewpoint: Option<Entity>,
+        look_back: bool,
     ) -> bool {
     }
 
@@ -400,7 +412,7 @@ impl Rules<'_, '_> {
 
     pub(crate) fn static_changes(&self, entity: Entity) -> Vec<rules::RuleChange> {}
 
-    pub(crate) fn remaining_toughness(&self, subject: Entity) -> u32 {}
+    pub(crate) fn remaining_toughness(&self, subject: Entity, look_back: bool) -> u32 {}
 
     pub(crate) fn waived<E: vocabulary::logic::event::Event>(
         &self,

@@ -344,7 +344,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    answers.characteristics(*stand).power_toughness,
+                    answers.characteristics(*stand, true).power_toughness,
                     Some(pt!(2, 2))
                 );
                 assert!(answers.eval(
@@ -386,6 +386,14 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
+                bevy::log::trace!(
+                    target: "verdigris::613.1",
+                    live = ?answers.characteristics(*bears, false).power_toughness,
+                    last_known = ?answers.characteristics(*bears, true).power_toughness,
+                    live_toughness = answers.remaining_toughness(*bears, false),
+                    last_known_toughness = answers.remaining_toughness(*bears, true),
+                    "live versus last known characteristics"
+                );
                 assert!(answers.eval_for_trigger(
                     &rules::counters(PLUS_ONE_PLUS_ONE).of(THIS).is(rules::Value(1).or_more()),
                     &context,

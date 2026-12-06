@@ -13,17 +13,30 @@ pub fn eval_characteristic<E: EventArgs>(
     comparison: rules::Comparison,
     event: &E,
     viewpoint: Option<Entity>,
+    look_back: bool,
 ) -> bool {
     let characteristic_value = |characteristic, entity| {
         answers
             .entities
             .get(entity)
             .ok()
-            .and_then(|entity| {
-                entity
-                    .get::<zones::LastKnown>()
-                    .and_then(|last_known| last_known.power_toughness)
-                    .or_else(|| entity.get::<cards::EffectivePT>().map(|effective| **effective))
+            .and_then(|found| {
+                let last_known = look_back
+                    .then(|| {
+                        found.get::<zones::LastKnown>().and_then(|known| known.power_toughness)
+                    })
+                    .flatten();
+                let live = found.get::<cards::EffectivePT>().map(|effective| **effective);
+                bevy::log::trace!(
+                    target: "verdigris::613.1",
+                    ?entity,
+                    ?characteristic,
+                    look_back,
+                    ?last_known,
+                    ?live,
+                    "characteristic answer read"
+                );
+                last_known.or(live)
             })
             .map(|effective| match characteristic {
                 rules::Characteristic::Power => effective.power,
@@ -81,6 +94,7 @@ mod tests {
                     rules::Comparison::OrMore(2),
                     &event,
                     Some(*bears),
+                    false,
                 ));
                 assert!(!eval_characteristic(
                     &answers,
@@ -88,6 +102,7 @@ mod tests {
                     rules::Comparison::OrMore(3),
                     &event,
                     Some(*bears),
+                    false,
                 ));
             })
             .unwrap();

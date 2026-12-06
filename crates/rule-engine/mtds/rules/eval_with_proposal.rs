@@ -27,9 +27,12 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         Some(rules::ArgValue::Entities(found)) => found.len().try_into().ok(),
         Some(_) | None => None,
     };
+    let characteristic = |c: rules::Characteristic, comparison: &rules::Comparison| {
+        answers.eval_characteristic(c, comparison.clone(), event, viewpoint, look_back)
+    };
     match condition {
         rules::Condition::Has(component) => answers.eval_has(component, viewpoint, look_back),
-        rules::Condition::HasKeyword(id) => answers.eval_has_keyword(*id, viewpoint),
+        rules::Condition::HasKeyword(id) => answers.eval_has_keyword(*id, viewpoint, look_back),
         rules::Condition::HasDesignation(d) => answers.eval_has_designation(*d, viewpoint),
         rules::Condition::PointsTo(component, reference) => {
             answers.eval_points_to(component, *reference, event, viewpoint)
@@ -41,16 +44,14 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
             _ => entity(reference) == viewpoint,
         },
         rules::Condition::CardType(card) => answers.eval_card_type(*card, viewpoint),
-        rules::Condition::Color(color) => answers.eval_color(*color, viewpoint),
+        rules::Condition::Color(color) => answers.eval_color(*color, viewpoint, look_back),
         rules::Condition::Subtype(subtype) => answers.eval_subtype(*subtype, viewpoint),
         rules::Condition::Supertype(supertype) => answers.eval_supertype(*supertype, viewpoint),
         rules::Condition::Spell => answers.eval_spell(viewpoint),
         rules::Condition::ControlledBy(set) => answers.eval_controlled_by(*set, event, viewpoint),
         rules::Condition::OwnedBy(set) => answers.eval_owned_by(*set, event, viewpoint),
         rules::Condition::Enchanted => answers.eval_enchanted(event, viewpoint),
-        rules::Condition::Characteristic(characteristic, comparison) => {
-            answers.eval_characteristic(*characteristic, comparison.clone(), event, viewpoint)
-        }
+        rules::Condition::Characteristic(c, comparison) => characteristic(*c, comparison),
         rules::Condition::PlayerValue(quantity, comparison) => {
             answers.eval_player_value(*quantity, comparison, viewpoint, look_back)
         }
@@ -95,7 +96,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
             })
         }
         rules::Condition::ArgAtLeastRemainingToughness(id) => viewpoint.is_some_and(|subject| {
-            amount(id).is_some_and(|found| found >= answers.remaining_toughness(subject))
+            amount(id).is_some_and(|found| found >= answers.remaining_toughness(subject, look_back))
         }),
         rules::Condition::CausedBy(cause) => {
             E::args().iter().any(|id| event.arg(*id) == Some(rules::ArgValue::Event(*cause)))

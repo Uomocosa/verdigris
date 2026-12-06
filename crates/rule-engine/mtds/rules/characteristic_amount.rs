@@ -31,7 +31,7 @@ pub fn characteristic_amount<E: Event>(
             ArgValue::Entities(entities) => entities.first().copied(),
             ArgValue::Amount(_) | ArgValue::Event(_) => None,
         });
-    entity.and_then(|entity| answers.characteristics(entity).power_toughness).map_or(
+    entity.and_then(|entity| answers.characteristics(entity, true).power_toughness).map_or(
         0,
         |power_toughness| {
             let found = match characteristic {

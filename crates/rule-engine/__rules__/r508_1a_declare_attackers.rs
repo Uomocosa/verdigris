@@ -458,7 +458,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     !answers
-                        .characteristics(corpse_on_battlefield.into())
+                        .characteristics(corpse_on_battlefield.into(), false)
                         .keywords
                         .contains(&keywords::haste())
                 );

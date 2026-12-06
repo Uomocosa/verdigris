@@ -64,7 +64,8 @@ pub fn record_did<E: Event>(
                 | rules::ArgValue::Event(_) => Vec::new(),
             };
             for entity in members {
-                if let Some(power_toughness) = answers.characteristics(entity).power_toughness {
+                if let Some(power_toughness) = answers.characteristics(entity, true).power_toughness
+                {
                     rows.push(history::WasRow {
                         seq: 0,
                         entity: entity.to_bits(),
