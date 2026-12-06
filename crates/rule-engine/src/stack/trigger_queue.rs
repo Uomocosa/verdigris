@@ -6,6 +6,7 @@ use vocabulary::logic::event::Event;
 
 use crate::abilities;
 use crate::events;
+use crate::players;
 use crate::rules;
 use crate::stack;
 
@@ -29,9 +30,10 @@ impl TriggerQueue {
         std::mem::take(pending)
     }
 
-    pub(crate) fn push_checked(
+    pub(crate) fn push_checked_with_controller(
         &mut self,
         source: Entity,
+        controller: Option<players::PlayerId>,
         ability: abilities::TriggeredAbility,
         answers: &rules::Rules,
         event_args: stack::TriggerEventArgs,
@@ -44,6 +46,7 @@ impl TriggerQueue {
         if triggers {
             self.push(stack::PendingTrigger {
                 source,
+                controller,
                 ability,
                 event_args,
             });
@@ -66,6 +69,7 @@ impl TriggerQueue {
         if triggers {
             self.push(stack::PendingTrigger {
                 source,
+                controller: None,
                 ability,
                 event_args: stack::TriggerEventArgs::from(event),
             });
@@ -84,6 +88,17 @@ impl TriggerQueue {
     }
 }
 
+#[rustfmt::skip]
+impl TriggerQueue {
+    pub(crate) fn push_checked(
+        &mut self,
+        source: Entity,
+        ability: abilities::TriggeredAbility,
+        answers: &rules::Rules,
+        event_args: stack::TriggerEventArgs,
+    ) { self.push_checked_with_controller(source, None, ability, answers, event_args); }
+}
+
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
@@ -99,6 +114,7 @@ mod tests {
     fn test_usage() {
         let trigger = stack::PendingTrigger {
             source: Entity::PLACEHOLDER,
+            controller: None,
             ability: abilities::TriggeredAbility {
                 event: another_creature().provided(vocabulary::ENTERS).into(),
                 intervening_if: None,

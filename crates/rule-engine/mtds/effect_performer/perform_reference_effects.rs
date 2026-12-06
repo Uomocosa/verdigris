@@ -12,17 +12,22 @@ pub fn perform_reference_effects<E: Event>(
     let mut outputs = Vec::new();
     match kind {
         terms::EffectKind::SacrificeObjects(reference) => {
-            if let Some(rules::ArgValue::Entities(objects)) =
-                context.answers.resolve(*reference, context.event)
-            {
-                outputs.extend(objects.into_iter().map(|permanent| {
-                    rules::EffectOutput::Event(rules::AnyEvent::Sacrifice(events::Sacrifice {
-                        permanent,
-                        cause,
-                        player: context.controller,
-                    }))
-                }));
-            }
+            let objects = if *reference == terms::ArgRef::Created {
+                context.created.clone()
+            } else {
+                match context.answers.resolve(*reference, context.event) {
+                    Some(rules::ArgValue::Entities(found)) => found,
+                    Some(rules::ArgValue::Entity(found)) => vec![found],
+                    _ => Vec::new(),
+                }
+            };
+            outputs.extend(objects.into_iter().map(|permanent| {
+                rules::EffectOutput::Event(rules::AnyEvent::Sacrifice(events::Sacrifice {
+                    permanent,
+                    cause,
+                    player: context.controller,
+                }))
+            }));
         }
         terms::EffectKind::BecomeAttacking { objects, player } => {
             let tokens = if *objects == rules::ArgRef::Created {

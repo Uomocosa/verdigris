@@ -49,6 +49,7 @@ pub fn perform_continuous_effects(
                     events::GainKeyword {
                         target,
                         keyword: keyword.clone(),
+                        duration: effect.duration,
                         cause,
                     },
                 )));

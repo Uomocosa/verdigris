@@ -37,6 +37,7 @@ pub fn r400_3_put_into_zone(
     mut did_moves: MessageWriter<Did<events::PutIntoZone>>,
     mut commands: Commands,
     objects: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
+    in_zones: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
     answers: rules::Rules,
 ) {
@@ -44,6 +45,14 @@ pub fn r400_3_put_into_zone(
         let Ok((definition, owner, has_token)) = objects.get(event.object) else {
             continue;
         };
+        if let Some(from) = event.from {
+            let Ok(in_zone) = in_zones.get(event.object) else {
+                continue;
+            };
+            if !zones.contains(from, **in_zone) {
+                continue;
+            }
+        }
         let destination = match event.zone {
             terms::Zone::Battlefield { under, .. } => {
                 let controller = answers

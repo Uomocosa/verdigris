@@ -45,6 +45,9 @@ impl Lasting {
 
     #[must_use]
     pub fn until_end_of_combat(self) -> logic::Effect { self.until(terms::Duration::UntilEndOfCombat) }
+
+    #[must_use]
+    pub fn until_end_of_game(self) -> logic::Effect { self.until(terms::Duration::UntilEndOfGame) }
 }
 
 impl Lasting {
@@ -56,6 +59,12 @@ impl Lasting {
     pub(crate) fn to(self, target: logic::Target) -> Self {
         let Self(mut effect) = self;
         effect.target = Some(target);
+        Self(effect)
+    }
+
+    pub(crate) fn object_from(self, object: terms::ArgRef) -> Self {
+        let Self(mut effect) = self;
+        effect.object = Some(object);
         Self(effect)
     }
 }
@@ -73,6 +82,8 @@ mod tests {
         assert_eq!(turn.duration, terms::Duration::UntilEndOfTurn);
         let combat = THIS.get(pt!(+2, +0)).until_end_of_combat();
         assert_eq!(combat.duration, terms::Duration::UntilEndOfCombat);
+        let game = THIS.get(pt!(+1, +0)).until_end_of_game();
+        assert_eq!(game.duration, terms::Duration::UntilEndOfGame);
         let lasting = logic::Lasting::from(turn);
         assert_eq!(
             lasting.kind,

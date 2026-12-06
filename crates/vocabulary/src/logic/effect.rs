@@ -98,6 +98,9 @@ impl Effect {
 
     #[must_use]
     pub fn object_from(self, object: impl Into<terms::ArgRef>) -> Self {}
+
+    #[must_use]
+    pub fn then(self, follow_up: impl FnOnce(logic::Created) -> Self) -> Self {}
 }
 
 impl Effect {
@@ -123,6 +126,15 @@ impl Effect {
             counters.push(amount.into());
         }
         self
+    }
+
+    pub(crate) fn for_subject(kind: terms::EffectKind, subject: logic::EffectSubject) -> Self {
+        let mut effect = Self::from_kind(kind);
+        match subject {
+            logic::EffectSubject::Target(target) => effect.target = Some(target),
+            logic::EffectSubject::Object(reference) => effect.object = Some(reference),
+        }
+        effect
     }
 }
 
@@ -189,6 +201,7 @@ mod tests {
             terms::EffectKind::PutIntoZone {
                 zone: BATTLEFIELD.under(OWNER),
                 counters: vec![1 * MINUS_ONE_MINUS_ONE],
+                from: None,
             }
         );
         let full = longer & card_text::gain_life(1) & card_text::discard(1);

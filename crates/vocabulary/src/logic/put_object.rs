@@ -11,6 +11,12 @@ pub enum PutObject {
     Arg(terms::ArgRef),
 }
 
+impl From<terms::This> for PutObject {
+    fn from(_: terms::This) -> Self {
+        Self::Arg(terms::ArgRef::from(terms::This))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::card_text;

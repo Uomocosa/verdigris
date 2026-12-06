@@ -2382,3 +2382,17 @@
 
 ### Heads-up for other branches
 - `EffectKind`, `EffectOutput`, `TriggerQueue::push_checked` and `EffectPerformer` are non-exhaustive/incompatible for downstream matches and calls: new `SacrificeObjects`/`BecomeAttacking` kinds, new `CreateDelayedTrigger.created`/`BecomeAttacking` outputs, `push_checked` gains a `TriggerEventArgs` parameter, and `EffectPerformer::perform_reference_effects` is the new delegate for reference-based effects. `DelayedTrigger` gains `objects: Vec<Entity>`; unearth (603.7c) can reuse `RESULT_OBJECTS`.
+
+## 2026-12-06 (unearth, resumed)
+
+### Agreed with the user
+- Job 12/12a: `unearth(cost)` per 702.84a (no 702.84b/c exists in this CR file), Dregscape Zombie Scryfall-verified, typed 400.7j follow-up, stated gain durations (611.2a), generic 603.7e delayed-trigger controller, and the decided object-reference syntax (`put(THIS).from(ZONE)`, `returned.new_object()`, `it.gain(kw).until_end_of_game()`, `exile(it)`, `END_STEP`). Root cause of the delayed-exile failure was `exile(x)` making `x` a 115.1d target, so object references now fill `effect.object`, not `effect.target`. No lele.toml/clippy.toml change, no `#[allow(clippy::..)]`, no new `Change` variant.
+
+### Changed
+- pending: `feat(vocabulary): unearth 702.84 + object references are not targets` — unearth keyword, `logic::EffectSubject` and reference-vs-target builders, `put(...).from(...)`, `Lasting::until_end_of_game`, `END_STEP`, delayed-trigger `RESULT_OBJECTS` → `context.created`, `PendingTrigger.controller`, r400_7j follow-up rule, five MockGame tests; full report in `.local-run/orchestrator/2026-12-05-keywords-round2/report-12-unearth.md`.
+
+### Touched outside the home area
+- `crates/rule-engine/**` (rule systems, effect performer, stack, fixture/test helpers) is outside this branch's legality home area; `crates/vocabulary/**` is the shared bottom layer (new keyword, effect subject, builders, duration variant, constant rename). No `crates/parser/**` edit was needed.
+
+### Heads-up for other branches
+- `card_text::{destroy, exile, counter, regenerate, double_power, sacrifice_object}` now take `impl Into<logic::EffectSubject>`; `logic::Effect` has a public `then` builder and `terms::EffectKind::PutIntoZone`/`events::PutIntoZone` gained a `from` field. `END` was renamed `END_STEP`. `terms::Duration` gained `UntilEndOfGame`. `PendingTrigger` gained `controller: Option<PlayerId>`; `TriggerQueue::push_checked_with_controller` is the delayed-trigger entry point. `EffectOutput`/`Change` are unchanged.

@@ -143,6 +143,18 @@ fn resolve_effects(
             &answers,
         );
         let source = lookups.abilities.get(spell).map_or(spell, |ability| ability.source);
+        let created = lookups
+            .abilities
+            .get(spell)
+            .ok()
+            .and_then(|ability| {
+                ability.event_args.arg(vocabulary::card_text::effects::RESULT_OBJECTS)
+            })
+            .and_then(|value| match value {
+                vocabulary::logic::ArgValue::Entities(entities) => Some(entities),
+                _ => None,
+            })
+            .unwrap_or_default();
         let context_event = events::AbilityContext {
             spell_or_ability: spell,
         };
@@ -151,7 +163,7 @@ fn resolve_effects(
             controller,
             chosen_target,
             battlefield_target,
-            created: Vec::new(),
+            created,
             players: &player_targets,
             event: &context_event,
             hooked: None,

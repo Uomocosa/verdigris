@@ -58,7 +58,13 @@ pub fn r603_7_delayed_triggered_abilities(
                 )],
                 ..stack::TriggerEventArgs::EMPTY
             };
-            queue.push_checked(trigger.source, trigger.ability, &answers, event_args);
+            queue.push_checked_with_controller(
+                trigger.source,
+                Some(trigger.controller),
+                trigger.ability,
+                &answers,
+                event_args,
+            );
         }
     }
 }

@@ -30,6 +30,7 @@ pub mod r302_6_summoning_sickness;
 pub mod r305_1_r305_2_r305_3_play_land;
 pub mod r305_6_basic_land_mana_ability;
 pub mod r400_3_put_into_zone;
+pub mod r400_7j_perform_follow_up_on_moved_object;
 pub mod r404_1_graveyard_top;
 pub mod r404_1_put_into_graveyard;
 pub mod r404_3_graveyard_order;

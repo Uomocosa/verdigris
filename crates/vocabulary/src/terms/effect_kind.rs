@@ -27,6 +27,8 @@ pub enum EffectKind {
     PutIntoZone {
         zone: terms::Zone,
         counters: Vec<terms::CounterAmount>,
+        /// 400.7. The zone the object must be in when the move resolves; otherwise nothing moves.
+        from: Option<terms::ZoneName>,
     },
     Counter,
     /// 701.3a To attach an Aura, Equipment, or Fortification to an object or player means to take

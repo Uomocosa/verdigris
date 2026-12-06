@@ -24,7 +24,11 @@ pub fn perform_special_effects<E: Event>(
                 then: then.map(|effect| Box::new(effect.clone())),
             });
         }
-        terms::EffectKind::PutIntoZone { zone, counters } => {
+        terms::EffectKind::PutIntoZone {
+            zone,
+            counters,
+            from,
+        } => {
             if let Some(object) = context.chosen_target.or(permanent_target) {
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PutIntoZone(
                     events::PutIntoZone {
@@ -32,6 +36,8 @@ pub fn perform_special_effects<E: Event>(
                         cause,
                         zone: *zone,
                         counters: counters.clone(),
+                        from: *from,
+                        then: then.map(|follow_up| Box::new(follow_up.clone())),
                     },
                 )));
             }

@@ -9,6 +9,10 @@ impl Created {
     /// The created objects as a reference a following effect can name.
     #[must_use]
     pub const fn tokens(&self) -> terms::ArgRef { terms::ArgRef::Created }
+
+    /// The object the effect put onto the battlefield (400.7j).
+    #[must_use]
+    pub const fn new_object(&self) -> terms::ArgRef { terms::ArgRef::Created }
 }
 
 #[cfg(test)]

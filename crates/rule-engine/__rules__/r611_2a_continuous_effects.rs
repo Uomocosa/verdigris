@@ -53,7 +53,7 @@ pub fn r611_2a_continuous_effects(
             modification: effects::Modification::Characteristic(effects::Layered::GainKeyword(
                 grant.keyword.clone(),
             )),
-            until: effects::Duration::UntilEndOfTurn,
+            until: grant.duration,
             timestamp: timestamp.advance(),
         });
         did_grants.write(Did(Clone::clone(&**grant)));

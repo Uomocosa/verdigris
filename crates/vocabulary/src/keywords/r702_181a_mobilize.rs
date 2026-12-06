@@ -35,8 +35,8 @@ fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
         let defender = attack.player();
         creates(count, token_definition.into()).then(move |created| {
             attack_with(created.tokens(), defender)
-                & delayed(at(the_next(END), |_| {
-                    sacrifice_objects(terms::ArgRef::TriggerArg(RESULT_OBJECTS))
+                & delayed(at(the_next(END_STEP), move |_| {
+                    sacrifice_objects(created.tokens())
                 }))
         })
     })]

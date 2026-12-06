@@ -19,8 +19,8 @@ use crate::turns::traits::step_begins_ext::StepBeginsExt;
 ///
 /// Not implemented: “When a phase or step ends, any effects scheduled to last “until end of”
 /// that phase or step expire. When a phase or step begins, any effects scheduled to last “until”
-/// that phase or step expire.” Only `events::ModifyPowerToughness` carries a duration;
-/// `events::GainKeyword` does not, so an “until end of combat” keyword grant is not representable
+/// that phase or step expire.” Only `events::ModifyPowerToughness` and `events::GainKeyword` carry
+/// a duration (500.5, 611.2a), so other “until end of” moments are not representable yet
 /// (report-4b.md, Open questions).
 pub fn r500_5_until_end_of_combat() -> ScheduleConfigs<ScheduleSystem> {
     expire_until_end_of_combat_effects.run_if(turns::Step::PostcombatMain.begins())

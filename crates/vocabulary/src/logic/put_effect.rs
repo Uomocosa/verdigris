@@ -1,13 +1,21 @@
 use crate::logic;
 use crate::terms;
 
-/// A `put(x).into(ZONE)` effect under construction (400.3, 400.6).
+/// A `put(x).from(ZONE).into(ZONE)` effect under construction (400.3, 400.6, 400.7).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PutEffect {
     pub object: logic::PutObject,
+    pub from: Option<terms::ZoneName>,
 }
 
 impl PutEffect {
+    /// 400.7. If the object isn't in this zone when the effect resolves, it does nothing.
+    #[must_use]
+    pub fn from(mut self, zone: impl Into<terms::ZoneName>) -> Self {
+        self.from = Some(zone.into());
+        self
+    }
+
     /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
     /// it goes to its owner’s corresponding zone.
     ///
@@ -35,6 +43,7 @@ impl PutEffect {
             kind: terms::EffectKind::PutIntoZone {
                 zone,
                 counters: Vec::new(),
+                from: self.from,
             },
             follow_ups: [None, None, None, None],
             then: None,
@@ -49,6 +58,7 @@ impl PutEffect {
 
 #[cfg(test)]
 mod tests {
+    use crate::GRAVEYARD;
     use crate::HAND;
     use crate::card_text;
     use crate::creature;
@@ -62,6 +72,7 @@ mod tests {
     fn test_usage() {
         let effect = PutEffect {
             object: logic::PutObject::Target(card_text::target(1, creature())),
+            from: None,
         }
         .into(HAND.of(OWNER));
         assert_eq!(
@@ -69,6 +80,7 @@ mod tests {
             terms::EffectKind::PutIntoZone {
                 zone: HAND.of(OWNER),
                 counters: Vec::new(),
+                from: None,
             }
         );
         assert_eq!(effect.target, Some(card_text::target(1, creature())));
@@ -77,9 +89,20 @@ mod tests {
             object: logic::PutObject::Arg(terms::ArgRef::TriggerArg(terms::ArgId(
                 "603.6c/leave-the-battlefield/new-object",
             ))),
+            from: None,
         }
         .into(HAND.of(OWNER));
         assert!(from_role.target.is_none());
         assert!(from_role.object.is_some());
+        let from_zone = PutEffect {
+            object: logic::PutObject::Target(card_text::target(1, creature())),
+            from: None,
+        }
+        .from(GRAVEYARD)
+        .into(HAND.of(OWNER));
+        assert!(matches!(
+            from_zone.kind,
+            terms::EffectKind::PutIntoZone { from: Some(_), .. }
+        ));
     }
 }

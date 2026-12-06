@@ -50,6 +50,7 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
         (
             comprehensive_rules::r702_112b_becomes_designation::r702_112b_becomes_designation(),
             comprehensive_rules::r122_6a_enters_with_counters::r122_6a_enters_with_counters,
+            comprehensive_rules::r400_7j_perform_follow_up_on_moved_object::r400_7j_perform_follow_up_on_moved_object,
         )
             .chain(),
         Attempt::<events::PutCounters>::resolved_by(

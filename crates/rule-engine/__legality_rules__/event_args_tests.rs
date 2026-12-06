@@ -666,6 +666,8 @@ mod tests {
             cause: terms::EventId("608.2/resolve"),
             zone: hand,
             counters: Vec::new(),
+            from: None,
+            then: None,
         };
         assert_eq!(
             event.arg(PutIntoZone::OBJECT),
@@ -888,6 +890,7 @@ mod tests {
         let event = GainKeyword {
             target,
             keyword: logic::Keyword::from_plain(terms::KeywordId("test/keyword"), Vec::new),
+            duration: terms::Duration::Instant,
             cause: RESOLUTION_CAUSE,
         };
         assert_eq!(

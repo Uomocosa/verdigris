@@ -44,7 +44,7 @@ pub const DECLARE_BLOCKERS: logic::Step = logic::Step::DeclareBlockers;
 pub const COMBAT_DAMAGE: logic::Step = logic::Step::CombatDamage;
 pub const END_OF_COMBAT: logic::Step = logic::Step::EndOfCombat;
 pub const MAIN_2: logic::Step = logic::Step::PostcombatMain;
-pub const END: logic::Step = logic::Step::End;
+pub const END_STEP: logic::Step = logic::Step::End;
 pub const CLEANUP: logic::Step = logic::Step::Cleanup;
 
 /// The source of “it” in printed text such as “it gets +2/+0”: the ability's own source.

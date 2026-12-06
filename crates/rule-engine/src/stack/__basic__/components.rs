@@ -14,6 +14,7 @@ pub struct ChosenTarget(pub Entity);
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct PendingTrigger {
     pub source: Entity,
+    pub controller: Option<players::PlayerId>,
     pub ability: abilities::TriggeredAbility,
     pub event_args: stack::TriggerEventArgs,
 }

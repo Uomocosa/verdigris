@@ -1,3 +1,4 @@
+use crate::logic;
 use crate::logic::event::Event;
 use crate::terms;
 
@@ -39,6 +40,10 @@ pub struct PutIntoZone {
     pub cause: terms::EventId,
     pub zone: terms::Zone,
     pub counters: Vec<terms::CounterAmount>,
+    /// 400.7. The zone the object must be in when this move resolves.
+    pub from: Option<terms::ZoneName>,
+    /// 400.7j. The parts of this effect that follow the move, performed on the new object.
+    pub then: Option<Box<logic::Effect>>,
 }
 
 impl Event for PutIntoZone {

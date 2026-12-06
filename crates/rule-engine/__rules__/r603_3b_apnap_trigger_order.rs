@@ -71,10 +71,13 @@ pub fn r603_3b_apnap_trigger_order(
         ));
     }
     for trigger in queue.take_pending() {
-        let Ok(controller) = controllers.get(trigger.source) else {
+        let Some(controller) = trigger
+            .controller
+            .or_else(|| controllers.get(trigger.source).ok().map(|controller| **controller))
+        else {
             continue;
         };
-        commands.spawn((cards::Controller(**controller), trigger));
+        commands.spawn((cards::Controller(controller), trigger));
     }
 }
 

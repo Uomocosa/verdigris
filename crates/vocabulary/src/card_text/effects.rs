@@ -4,52 +4,26 @@ use crate::{MONSTROUS, PLUS_ONE_PLUS_ONE, THIS};
 use derive_more::Deref;
 
 #[must_use]
-pub fn destroy(target: impl Into<logic::Target>) -> logic::Effect {
-    logic::Effect {
-        kind: terms::EffectKind::Destroy,
-        follow_ups: [None, None, None, None],
-        then: None,
-        duration: terms::Duration::Instant,
-        target: Some(target.into()),
-        affected: None,
-        may: None,
-        object: None,
-    }
+pub fn destroy(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
+    logic::Effect::for_subject(terms::EffectKind::Destroy, subject.into())
 }
 
 #[must_use]
-pub fn exile(target: impl Into<logic::Target>) -> logic::Effect {
-    logic::Effect {
-        kind: terms::EffectKind::Exile,
-        follow_ups: [None, None, None, None],
-        then: None,
-        duration: terms::Duration::Instant,
-        target: Some(target.into()),
-        affected: None,
-        may: None,
-        object: None,
-    }
+pub fn exile(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
+    logic::Effect::for_subject(terms::EffectKind::Exile, subject.into())
 }
 
 #[must_use]
 pub fn put(object: impl Into<logic::PutObject>) -> logic::PutEffect {
     logic::PutEffect {
         object: object.into(),
+        from: None,
     }
 }
 
 #[must_use]
-pub fn counter(target: impl Into<logic::Target>) -> logic::Effect {
-    logic::Effect {
-        kind: terms::EffectKind::Counter,
-        follow_ups: [None, None, None, None],
-        then: None,
-        duration: terms::Duration::Instant,
-        target: Some(target.into()),
-        affected: None,
-        may: None,
-        object: None,
-    }
+pub fn counter(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
+    logic::Effect::for_subject(terms::EffectKind::Counter, subject.into())
 }
 
 #[must_use]
@@ -246,31 +220,17 @@ pub fn destroy_all(filter: impl Into<logic::Filter>) -> logic::Effect {
 }
 
 #[must_use]
-pub fn regenerate(target: impl Into<logic::Target>) -> logic::Effect {
-    logic::Effect {
-        kind: terms::EffectKind::Regenerate,
-        follow_ups: [None, None, None, None],
-        then: None,
-        duration: terms::Duration::UntilEndOfTurn,
-        target: Some(target.into()),
-        affected: None,
-        may: None,
-        object: None,
-    }
+pub fn regenerate(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
+    let mut effect = logic::Effect::for_subject(terms::EffectKind::Regenerate, subject.into());
+    effect.duration = terms::Duration::UntilEndOfTurn;
+    effect
 }
 
 #[must_use]
-pub fn double_power(target: impl Into<logic::Target>) -> logic::Effect {
-    logic::Effect {
-        kind: terms::EffectKind::DoublePower,
-        follow_ups: [None, None, None, None],
-        then: None,
-        duration: terms::Duration::UntilEndOfTurn,
-        target: Some(target.into()),
-        affected: None,
-        may: None,
-        object: None,
-    }
+pub fn double_power(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
+    let mut effect = logic::Effect::for_subject(terms::EffectKind::DoublePower, subject.into());
+    effect.duration = terms::Duration::UntilEndOfTurn;
+    effect
 }
 
 #[must_use]
@@ -308,17 +268,8 @@ pub fn sacrifice(
 }
 
 #[must_use]
-pub fn sacrifice_object(target: impl Into<logic::Target>) -> logic::Effect {
-    logic::Effect {
-        kind: terms::EffectKind::SacrificeObject,
-        follow_ups: [None, None, None, None],
-        then: None,
-        duration: terms::Duration::Instant,
-        target: Some(target.into()),
-        affected: None,
-        may: None,
-        object: None,
-    }
+pub fn sacrifice_object(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
+    logic::Effect::for_subject(terms::EffectKind::SacrificeObject, subject.into())
 }
 
 pub const RESULT_OBJECTS: terms::ArgId = terms::ArgId("608.2/result-objects");
