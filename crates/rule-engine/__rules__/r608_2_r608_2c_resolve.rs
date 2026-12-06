@@ -1,8 +1,9 @@
 use crate::events;
 use crate::{BATTLEFIELD, STACK};
+use bevy::ecs::message::Messages;
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
-use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, ResMut};
+use bevy::ecs::system::{ScheduleSystem, SystemState};
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, ResMut, World};
 
 use crate::MAY;
 use crate::RESOLUTION_CAUSE;
@@ -12,6 +13,8 @@ use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::zones;
+use vocabulary::logic;
+use vocabulary::logic::event::Event;
 
 /// 608.2. If the object that’s resolving is an instant spell, a sorcery spell, or an ability, its
 /// resolution may involve several steps. The steps described in rules 608.2a and 608.2b are
@@ -24,6 +27,13 @@ use crate::zones;
 /// regenerated” or “Counter target spell. If that spell is countered this way, put it on top of its
 /// owner’s library instead of into its owner’s graveyard.”) Don’t just apply effects step by step
 /// without thinking in these cases—read the whole text and apply the rules of English to the text.
+///
+/// # Notes
+///
+/// `resolve_effects` runs one instruction, applies its deferred writes, then settles the move and
+/// state-based passes before it computes the next instruction's effect: the later instruction never
+/// runs before the earlier one's events happened. This is 608.2c's "in the order written", with
+/// 400.6's one move event and 603.2's detection inside the settle pass.
 ///
 /// # See also
 ///
@@ -108,70 +118,161 @@ fn take_the_may_answer(
     }
 }
 
-fn resolve_effects(
-    mut resolutions: MessageReader<stack::Resolution>,
-    mut commands: Commands,
-    mut may: ResMut<stack::ResolutionMayState>,
-    lookups: stack::ResolutionLookups<'_, '_>,
-    answers: rules::Rules,
-) {
-    for resolution in resolutions.read() {
-        let spell = **resolution;
-        if !lookups.in_zone.get(spell).is_ok_and(|zone| answers.zones.contains(STACK, **zone)) {
-            continue;
+fn resolve_effects(world: &mut World) {
+    let (spells, cursor) = {
+        let messages = world.resource::<Messages<stack::Resolution>>();
+        let may = world.resource::<stack::ResolutionMayState>();
+        let mut cursor = may.resolutions_read.clone();
+        let spells: Vec<Entity> = cursor.read(messages).map(|resolution| **resolution).collect();
+        (spells, cursor)
+    };
+    world.resource_mut::<stack::ResolutionMayState>().resolutions_read = cursor;
+    for spell in spells {
+        let mut next: Option<logic::Effect> = None;
+        let mut created: Vec<Entity> = Vec::new();
+        loop {
+            let Some((follow_up, objects)) =
+                resolve_instruction(world, spell, next.take(), &created)
+            else {
+                break;
+            };
+            created = objects;
+            next = Some(follow_up);
+            bevy::log::trace!(target: "verdigris::608.2c", ?spell, "settle between instructions");
+            rules::bevy_systems::settle_events::settle_events(world);
         }
-        let Some(effect) = effect_of(&lookups, spell) else {
-            continue;
-        };
-        let Ok(controller) = lookups.controllers.get(spell) else {
-            continue;
-        };
-        let controller = **controller;
-        if may.pending == Some(spell) || may.decision.take() == Some(false) {
-            continue;
+    }
+}
+
+fn resolve_instruction(
+    world: &mut World,
+    spell: Entity,
+    next: Option<logic::Effect>,
+    created: &[Entity],
+) -> Option<(logic::Effect, Vec<Entity>)> {
+    let mut state = SystemState::<(
+        ResMut<stack::ResolutionMayState>,
+        stack::ResolutionLookups,
+        rules::Rules,
+        Commands,
+    )>::new(world);
+    let Ok((mut may, lookups, answers, mut commands)) = state.get_mut(world) else {
+        state.apply(world);
+        return None;
+    };
+    if !lookups.in_zone.get(spell).is_ok_and(|zone| answers.zones.contains(STACK, **zone)) {
+        state.apply(world);
+        return None;
+    }
+    let is_first = next.is_none();
+    if is_first && (may.pending == Some(spell) || may.decision.take() == Some(false)) {
+        state.apply(world);
+        return None;
+    }
+    let Some(effect) = next.or_else(|| effect_of(&lookups, spell)) else {
+        state.apply(world);
+        return None;
+    };
+    let Ok(controller) = lookups.controllers.get(spell) else {
+        state.apply(world);
+        return None;
+    };
+    let controller = **controller;
+    let chosen_target = lookups
+        .chosen_targets
+        .get(spell)
+        .ok()
+        .map(|chosen| **chosen)
+        .or_else(|| (!is_first).then(|| created.first().copied()).flatten());
+    let player_targets = player_targets_for(&lookups, chosen_target, &effect, controller);
+    let context_event = events::AbilityContext {
+        spell_or_ability: spell,
+    };
+    let context = effect_context(
+        &lookups,
+        &answers,
+        &context_event,
+        spell,
+        &effect,
+        controller,
+        chosen_target,
+        &player_targets,
+        created.to_vec(),
+        is_first,
+    );
+    let mut then = None;
+    let mut objects = Vec::new();
+    let mut output_count = 0usize;
+    for output in rules::EffectPerformer.perform(&effect, &context) {
+        output_count = output_count.saturating_add(1);
+        let (produced, next_follow_up) = output.write(&mut commands, &[]);
+        if next_follow_up.is_some() {
+            then = next_follow_up;
+            objects = produced;
         }
-        let chosen_target = lookups.chosen_targets.get(spell).ok().map(|chosen| **chosen);
-        let player_targets = player_targets_for(&lookups, chosen_target, &effect, controller);
-        let target_zone = chosen_target.and_then(|target| lookups.in_zone.get(target).ok());
-        let battlefield_target = battlefield_target_for(
-            &lookups,
-            chosen_target,
-            target_zone,
-            spell,
-            &effect,
-            &answers.zones,
-            &answers,
-        );
-        let source = lookups.abilities.get(spell).map_or(spell, |ability| ability.source);
-        let created = lookups
-            .abilities
-            .get(spell)
-            .ok()
-            .and_then(|ability| {
-                ability.event_args.arg(vocabulary::card_text::effects::RESULT_OBJECTS)
-            })
-            .and_then(|value| match value {
-                vocabulary::logic::ArgValue::Entities(entities) => Some(entities),
-                _ => None,
-            })
-            .unwrap_or_default();
-        let context_event = events::AbilityContext {
-            spell_or_ability: spell,
-        };
-        let context = rules::EffectContext {
-            source,
-            controller,
-            chosen_target,
-            battlefield_target,
-            created,
-            players: &player_targets,
-            event: &context_event,
-            hooked: None,
-            answers: &answers,
-            applied: &[],
-            cause: RESOLUTION_CAUSE,
-        };
-        rules::EffectPerformer.perform_and_write(&effect, &context, &mut commands, &[]);
+    }
+    bevy::log::trace!(
+        target: "verdigris::608.2c",
+        ?spell,
+        is_first,
+        ?effect,
+        chosen_target = ?context.chosen_target,
+        battlefield_target = ?context.battlefield_target,
+        source = ?context.source,
+        output_count,
+        created = created.len(),
+        has_follow_up = then.is_some(),
+        "instruction performed"
+    );
+    state.apply(world);
+    then.map(|follow_up| (follow_up, objects))
+}
+
+fn effect_context<'a, E: Event>(
+    lookups: &stack::ResolutionLookups<'_, '_>,
+    answers: &'a rules::Rules<'a, 'a>,
+    event: &'a E,
+    spell: Entity,
+    effect: &logic::Effect,
+    controller: players::PlayerId,
+    chosen_target: Option<Entity>,
+    players: &'a [players::PlayerId],
+    created: Vec<Entity>,
+    is_first: bool,
+) -> rules::EffectContext<'a, E> {
+    let target_zone = chosen_target.and_then(|target| lookups.in_zone.get(target).ok());
+    let battlefield_target = battlefield_target_for(
+        lookups,
+        chosen_target,
+        target_zone,
+        spell,
+        effect,
+        &answers.zones,
+        answers,
+    );
+    let source = lookups.abilities.get(spell).map_or(spell, |ability| ability.source);
+    let initial_created = lookups
+        .abilities
+        .get(spell)
+        .ok()
+        .and_then(|ability| ability.event_args.arg(vocabulary::card_text::effects::RESULT_OBJECTS))
+        .and_then(|value| match value {
+            vocabulary::logic::ArgValue::Entities(entities) => Some(entities),
+            _ => None,
+        })
+        .unwrap_or_default();
+    rules::EffectContext {
+        source,
+        controller,
+        chosen_target,
+        battlefield_target,
+        created: if is_first { initial_created } else { created },
+        players,
+        event,
+        hooked: None,
+        answers,
+        applied: &[],
+        cause: RESOLUTION_CAUSE,
     }
 }
 

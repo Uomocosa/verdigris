@@ -1,11 +1,10 @@
 use crate::prelude::*;
 
 /// 700.4. The term dies means “is put into a graveyard from the battlefield.”
-pub const DIE: logic::Definition<events::LeaveTheBattlefield> = logic::Definition::new(ID, default);
+pub const DIE: logic::Definition<events::PutIntoZone> = logic::Definition::new(ID, default);
 
 const ID: terms::DefinitionId = terms::DefinitionId("700.4/dies");
 
 fn default() -> logic::Definition {
-    logic::Definition::event::<events::LeaveTheBattlefield>()
-        & in_zone(GRAVEYARD.of(ANY)).of(events::LeaveTheBattlefield::NEW_OBJECT)
+    (PUT_INTO_GRAVEYARD & zone_is(BATTLEFIELD).of(events::PutIntoZone::FROM)).into()
 }

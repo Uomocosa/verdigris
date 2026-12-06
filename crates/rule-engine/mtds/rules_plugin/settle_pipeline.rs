@@ -20,9 +20,6 @@ pub fn settle_pipeline(app: &mut App) {
                 Attempt::<events::RegenerationApplied>::resolved_by(
                     effects::RegenerationShield::applied,
                 ),
-                Attempt::<events::PutIntoGraveyard>::resolved_by(
-                    comprehensive_rules::r404_1_put_into_graveyard::r404_1_put_into_graveyard,
-                ),
                 Attempt::<events::PutIntoZone>::resolved_by(
                     comprehensive_rules::r400_3_put_into_zone::r400_3_put_into_zone,
                 ),

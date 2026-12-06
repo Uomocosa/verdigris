@@ -1,12 +1,12 @@
 use bevy::prelude::{Commands, MessageReader, Query};
 
+use crate::BATTLEFIELD;
 use crate::Did;
 use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
 use crate::zones;
-use vocabulary::terms;
 
 /// 400.7j If an effect causes an object to move to a public zone, other parts of that effect can
 /// find that object. If the cost of a spell or ability causes an object to move to a public zone,
@@ -27,7 +27,7 @@ pub fn r400_7j_perform_follow_up_on_moved_object(
         let Some(follow_up) = &moved.then else {
             continue;
         };
-        if !matches!(moved.zone, terms::Zone::Battlefield { .. }) {
+        if !answers.zones.contains(BATTLEFIELD, moved.to) {
             continue;
         }
         let Ok(left) = left_zones.get(moved.object) else {

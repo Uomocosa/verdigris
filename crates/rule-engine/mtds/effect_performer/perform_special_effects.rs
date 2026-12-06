@@ -61,7 +61,6 @@ pub fn perform_special_effects<E: Event>(
                         from: from_entity,
                         to: to_entity,
                         cause,
-                        zone: *zone,
                         counters: counters.clone(),
                         then: then.map(|follow_up| Box::new(follow_up.clone())),
                     },

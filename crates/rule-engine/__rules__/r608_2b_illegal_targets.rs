@@ -1,9 +1,12 @@
-use crate::{GRAVEYARD, STACK};
+use crate::STACK;
 use bevy::prelude::{Commands, Has, MessageReader, Query};
 
 use crate::cards;
+use crate::rules;
 use crate::stack;
 use crate::zones;
+
+const CAUSE: rules::EventId = rules::EventId("608.2b/illegal-targets");
 
 type FizzlingSpell<'w, 's> = Query<
     'w,
@@ -45,6 +48,7 @@ type FizzlingAbility<'w, 's> = Query<
 pub fn r608_2b_illegal_targets(
     mut resolutions: MessageReader<stack::Resolution>,
     mut commands: Commands,
+    mut burials: zones::MoveAnnouncer,
     cards: FizzlingSpell<'_, '_>,
     abilities: FizzlingAbility<'_, '_>,
     zones: zones::ZoneLookup,
@@ -52,7 +56,7 @@ pub fn r608_2b_illegal_targets(
 ) {
     for resolution in resolutions.read() {
         let object = **resolution;
-        if let Ok((definition, _, owner, in_zone, chosen, has_token)) = cards.get(object) {
+        if let Ok((definition, _, _, in_zone, chosen, _)) = cards.get(object) {
             if !zones.contains(STACK, **in_zone) {
                 continue;
             }
@@ -68,16 +72,7 @@ pub fn r608_2b_illegal_targets(
             if is_legal {
                 continue;
             }
-            if let Some(graveyard) = zones.find(GRAVEYARD, Some(**owner)) {
-                zones::move_object(
-                    &mut commands,
-                    object,
-                    definition.clone(),
-                    *owner,
-                    has_token.then_some(cards::Token),
-                    graveyard,
-                );
-            }
+            burials.to_graveyard(object, CAUSE);
             continue;
         }
         let Ok((ability, in_zone, chosen)) = abilities.get(object) else {

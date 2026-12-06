@@ -42,8 +42,9 @@ use crate::zones;
 ///
 /// # Notes
 ///
-/// The look-back mark is decided when the ability triggers, from the trigger event
-/// (`LeaveTheBattlefield::ID`), not from the shape of the intervening condition. 603.10a also lists
+/// The look-back mark is decided when the ability triggers, from the trigger's definition (`DIE`
+/// and `LEAVE_THE_BATTLEFIELD`, the leaves-the-battlefield category of 603.10a), not from the event
+/// id or the shape of the intervening condition. 603.10a also lists
 /// “abilities that trigger when a card leaves a graveyard” and “abilities that trigger when an
 /// object that all players can see is put into a hand or library”, but no trigger rule reads those
 /// zone changes yet; step and attack triggers stay live at resolution. This is a CR gap until those

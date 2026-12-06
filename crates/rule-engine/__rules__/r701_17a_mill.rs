@@ -1,7 +1,6 @@
 use crate::events;
 use bevy::prelude::{Entity, MessageReader, MessageWriter, Query};
 
-use crate::Attempt;
 use crate::Did;
 use crate::LIBRARY;
 use crate::Resolve;
@@ -19,7 +18,7 @@ use vocabulary::logic::event::Event;
 /// number of cards greater than the number of cards in their library.
 pub fn r701_17a_mill(
     mut mills: MessageReader<Resolve<events::Mill>>,
-    mut moves_to_graveyard: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut moves_to_graveyard: zones::MoveAnnouncer,
     mut did_mills: MessageWriter<Did<events::Mill>>,
     zones: zones::ZoneLookup,
     zone_contents: Query<&zones::ZoneContents>,
@@ -33,10 +32,7 @@ pub fn r701_17a_mill(
             contents.iter().take(requested).copied().collect()
         });
         for card in milled_from_top {
-            moves_to_graveyard.write(Attempt(events::PutIntoGraveyard {
-                object: card,
-                cause: events::Mill::ID,
-            }));
+            moves_to_graveyard.to_graveyard(card, events::Mill::ID);
         }
         did_mills.write(Did(**mill));
     }

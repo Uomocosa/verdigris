@@ -32,7 +32,6 @@ mod tests {
     use crate::events::OpeningHandAction;
     use crate::events::Play;
     use crate::events::PutCounters;
-    use crate::events::PutIntoGraveyard;
     use crate::events::PutIntoZone;
     use crate::events::Regenerate;
     use crate::events::RegenerationApplied;
@@ -43,7 +42,6 @@ mod tests {
     use crate::events::Untap;
     use crate::events::WinGame;
     use bevy::prelude::Entity;
-    use vocabulary::HAND;
     use vocabulary::PLUS_ONE_PLUS_ONE;
     use vocabulary::POISON;
     use vocabulary::logic;
@@ -51,7 +49,6 @@ mod tests {
     use vocabulary::logic::event_args::EventArgs;
     use vocabulary::logic::hook_event::HookEvent;
     use vocabulary::terms;
-    use vocabulary::terms::arg_ref::OWNER;
 
     #[test]
     fn ability_context_args_are_bound() {
@@ -611,45 +608,15 @@ mod tests {
         );
     }
     #[test]
-    fn put_into_graveyard_args_are_bound() {
-        let object = Entity::PLACEHOLDER;
-        let event = PutIntoGraveyard {
-            object,
-            cause: terms::EventId("701.8a/destroy"),
-        };
-        assert_eq!(
-            event.arg(PutIntoGraveyard::OBJECT),
-            Some(logic::ArgValue::Entity(object))
-        );
-        assert_eq!(
-            event.arg(PutIntoGraveyard::CAUSE),
-            Some(logic::ArgValue::Event(terms::EventId("701.8a/destroy")))
-        );
-        assert_eq!(
-            PutIntoGraveyard::ID,
-            terms::EventId("404.1/put-into-graveyard")
-        );
-        assert_eq!(
-            PutIntoGraveyard::HOLDER,
-            terms::ArgRef::Arg(PutIntoGraveyard::OBJECT)
-        );
-        assert_eq!(
-            PutIntoGraveyard::args(),
-            &[PutIntoGraveyard::OBJECT, PutIntoGraveyard::CAUSE,]
-        );
-    }
-    #[test]
     fn put_into_zone_args_are_bound() {
         let object = Entity::PLACEHOLDER;
         let from = Entity::PLACEHOLDER;
         let to = Entity::PLACEHOLDER;
-        let hand = HAND.of(OWNER);
         let event = PutIntoZone {
             object,
             from,
             to,
             cause: terms::EventId("608.2/resolve"),
-            zone: hand,
             counters: Vec::new(),
             then: None,
         };
@@ -671,7 +638,6 @@ mod tests {
         );
         assert_eq!(PutIntoZone::ID, terms::EventId("400.3/put-into-zone"));
         assert_eq!(PutIntoZone::HOLDER, terms::ArgRef::Arg(PutIntoZone::OBJECT));
-        assert_eq!(event.zone, hand);
         assert_eq!(
             PutIntoZone::args(),
             &[

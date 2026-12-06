@@ -8,14 +8,21 @@ use crate::rules;
 pub fn resolution_setup_pipeline() -> ScheduleConfigs<ScheduleSystem> {
     (
         (
-            comprehensive_rules::r117_4_priority::r117_4_priority,
-            comprehensive_rules::r608_2a_intervening_if::r608_2a_intervening_if,
-            comprehensive_rules::r608_2b_illegal_targets::r608_2b_illegal_targets,
-            comprehensive_rules::r608_2_r608_2c_resolve::r608_2_r608_2c_resolve(),
-            comprehensive_rules::r701_10a_r701_10b_double_power::r701_10a_r701_10b_double_power,
-            comprehensive_rules::r511_2_at_end_of_combat_triggers::r511_2_at_end_of_combat_triggers,
-            comprehensive_rules::r119_5_set_life_total::r119_5_set_life_total,
-            comprehensive_rules::r611_2a_continuous_effects::r611_2a_continuous_effects,
+            (
+                comprehensive_rules::r117_4_priority::r117_4_priority,
+                comprehensive_rules::r608_2a_intervening_if::r608_2a_intervening_if,
+                comprehensive_rules::r608_2b_illegal_targets::r608_2b_illegal_targets,
+            )
+                .chain(),
+            rules::bevy_systems::settle_events::settle_events,
+            (
+                comprehensive_rules::r608_2_r608_2c_resolve::r608_2_r608_2c_resolve(),
+                comprehensive_rules::r701_10a_r701_10b_double_power::r701_10a_r701_10b_double_power,
+                comprehensive_rules::r511_2_at_end_of_combat_triggers::r511_2_at_end_of_combat_triggers,
+                comprehensive_rules::r119_5_set_life_total::r119_5_set_life_total,
+                comprehensive_rules::r611_2a_continuous_effects::r611_2a_continuous_effects,
+            )
+                .chain(),
         )
             .chain(),
         (

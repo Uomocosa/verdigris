@@ -35,7 +35,24 @@ pub fn resolve_new_object_in<E: EventArgs>(
     let Ok((_, name, _)) = answers.zones.get(destination) else {
         return None;
     };
-    answers.zones.contains(*name, **in_zone).then_some(rules::ArgValue::Entity(new))
+    let is_public = matches!(
+        *name,
+        zones::ZoneName::Battlefield
+            | zones::ZoneName::Graveyard
+            | zones::ZoneName::Stack
+            | zones::ZoneName::Exile
+    );
+    let resolved = is_public && answers.zones.contains(*name, **in_zone);
+    bevy::log::trace!(
+        target: "verdigris::400.7e",
+        ?old,
+        ?new,
+        zone = ?*name,
+        is_public,
+        resolved,
+        "new object in zone"
+    );
+    resolved.then_some(rules::ArgValue::Entity(new))
 }
 
 #[cfg(test)]
@@ -56,19 +73,31 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
-        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let (mut game, [p1, _]) =
+            MockGame::new([P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]), P2]);
+        let [bears, hidden] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
         let old = Entity::from(bears);
+        let hidden_old = Entity::from(hidden);
         let from = game.zone_entity(p1, BATTLEFIELD).unwrap();
         let to = game.zone_entity(p1, GRAVEYARD).unwrap();
         let hand = game.zone_entity(p1, HAND).unwrap();
         let definition = game.get::<cards::CardDefinition>(old).unwrap();
         let owner = game.get::<cards::Owner>(old).unwrap();
+        let hidden_definition = game.get::<cards::CardDefinition>(hidden_old).unwrap();
+        let hidden_owner = game.get::<cards::Owner>(hidden_old).unwrap();
 
         game.app
             .world_mut()
             .run_system_once(move |mut commands: Commands| {
                 zones::move_object(&mut commands, old, definition.clone(), owner, None, to);
+                zones::move_object(
+                    &mut commands,
+                    hidden_old,
+                    hidden_definition.clone(),
+                    hidden_owner,
+                    None,
+                    hand,
+                );
             })
             .unwrap();
         let [moved] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(GRIZZLY_BEARS)?;
@@ -79,11 +108,15 @@ mod tests {
             from,
             to,
             cause: rules::EventId("701.8a/destroy"),
-            zone: zones::Zone::Exile,
             counters: Vec::new(),
             then: None,
         };
         let to_hand = events::PutIntoZone {
+            to: hand,
+            ..to_graveyard.clone()
+        };
+        let into_hidden_zone = events::PutIntoZone {
+            object: hidden_old,
             to: hand,
             ..to_graveyard.clone()
         };
@@ -108,6 +141,16 @@ mod tests {
                     ),
                     None,
                     "603.6c: checks for it only in the first zone that it went to"
+                );
+                assert_eq!(
+                    resolve_new_object_in(
+                        &answers,
+                        events::PutIntoZone::OBJECT,
+                        events::PutIntoZone::TO,
+                        &into_hidden_zone,
+                    ),
+                    None,
+                    "400.7e: hand is a hidden zone, so the new object cannot be found there"
                 );
             })
             .unwrap();

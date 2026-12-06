@@ -14,7 +14,7 @@ pub use crate::effects::{
 pub use crate::events::{
     Attack, Counter, Create, DealDamage, DeclareAttackers, DeclareBlocker, DeclareBlockers,
     Destroy, Discard, Draw, DrawFromEmptyLibrary, EnterTheBattlefield, GainLife, LoseLife, Mill,
-    OpeningHandAction, PutIntoGraveyard, Untap, attack, declare_blocker,
+    OpeningHandAction, PutIntoZone, Untap, attack, declare_blocker,
 };
 pub use crate::keywords::{
     deathtouch, decayed, defender, double_strike, enchant, equip, first_strike, flash, flying,

@@ -81,6 +81,7 @@ impl TriggerQueue {
         ability: abilities::TriggeredAbility,
         answers: &rules::Rules,
         event: &E,
+        looks_back: bool,
     ) {
     }
 }

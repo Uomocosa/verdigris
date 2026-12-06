@@ -87,12 +87,9 @@ pub fn history_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &
             ],
         ),
         (
-            *events::PutIntoGraveyard::ID,
+            *events::PutIntoZone::ID,
             legality::DatalogLegality::DID_PUT_INTO_GRAVEYARD,
-            &[
-                *events::PutIntoGraveyard::OBJECT,
-                *events::PutIntoGraveyard::CAUSE,
-            ],
+            &[*events::PutIntoZone::OBJECT, *events::PutIntoZone::CAUSE],
         ),
     ];
     for ((turn, seq, event), argued) in &grouped {

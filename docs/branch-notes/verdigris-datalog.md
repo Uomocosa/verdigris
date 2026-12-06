@@ -2734,3 +2734,48 @@
   explicitly, and use `.as_ref()` when reading. `derive_more::From` still supplies
   `From<Box<Effect>>` / `From<Box<TriggeredAbility>>`; manual `From` impls cover the unboxed types.
 - Not pushed (orchestrator pushes at milestones).
+
+## Z5b-4b (2026-12-06)
+
+### Agreed with the user
+
+- One `PutIntoZone { object, from, to, cause, counters, then }` is the 400.6 move event;
+  `PutIntoGraveyard` and `LeaveTheBattlefield` are removed, and 400.3 is applied at announcement,
+  so the event carries no `zone` field. `r400_3` is the only mover.
+- Look-back is decided by the trigger's definition (`DIE` / `LEAVE_THE_BATTLEFIELD`), never by an
+  `EventId`; `NewObjectIn` enforces 400.7e's public-zone clause.
+- 608.2c settles after each instruction; unearth is one `LEAVE_THE_BATTLEFIELD` replacement.
+  `test_never_buried` keeps the raw replacement form because `if_(THIS)` cannot reach a library card.
+- r122_6a stays a post-entry `PutCounters` with its 122.6/614.1c note until Z6; exile zones stay
+  per-owner (400.1 difference, X1).
+
+### Changed
+
+- `refactor(rule-engine): one move event (PutIntoZone)` (this commit): folds every burial into
+  `PutIntoZone` via `zones::MoveAnnouncer`, deletes `r404_1_put_into_graveyard.rs` and the two old
+  events, re-points `DIE` / `PUT_INTO_GRAVEYARD`, makes `r603_6c` read `Did<PutIntoZone>`, stamps
+  look-back from definitions, checks 400.7e publicness, and settles between 608.2c instructions.
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` PASS (1661 passed, 24 skipped, 33.431 s).
+- Report and trace logs: `.local-run/orchestrator/2026-12-05-keywords-round2/report-Z5b-4b.md`.
+
+### Touched outside the home area
+
+- `crates/vocabulary/` (shared): removed two event files, re-pointed `die.rs` and
+  `put_into_graveyard.rs`, dropped the `zone` field from `put_into_zone.rs`, added
+  `PutIntoZoneRoles::new_object()`, simplified `r702_84a_unearth.rs`, updated `events/mod.rs`,
+  `testing/cards/leyline_of_the_void.rs` and the rule-engine prelude.
+- `crates/rule-engine/mtds/datalog_legality/`, `__legality_rules__/` and `src/legality/` (this
+  branch's areas) follow the old events to `PutIntoZone`; `lele-lint --sync-methods` regenerated the
+  `mtds` index for the new `move_announcer` delegate.
+- No `lele.toml`, `clippy.toml`, justfile or hook change; no `#[allow]` added.
+
+### Heads-up for other branches
+
+- Public API changes: `vocabulary::events::PutIntoGraveyard` and `LeaveTheBattlefield` are gone;
+  `PutIntoZone` has no `zone` field, and `PutIntoZoneRoles::new_object()` exposes `NewObjectIn`.
+  Any exhaustive event match must use `PutIntoZone`.
+- `zones::MoveAnnouncer::to_graveyard` is the shared way to announce a burial; a direct
+  `zones::move_object` call outside `r400_3` becomes a second mover (CR 400.6 difference).
+- `stack::ResolutionMayState` has a new `resolutions_read` cursor; constructed literals must include
+  it. `Resolution` systems that create their own reader must keep the cursor across runs.
+- Not pushed (orchestrator pushes at milestones).

@@ -25,6 +25,15 @@ pub fn push_provided<E: Event>(
             else {
                 continue;
             };
+            let looks_back = definition.named().is_some_and(|named| {
+                [
+                    vocabulary::DIE.named(),
+                    vocabulary::LEAVE_THE_BATTLEFIELD.named(),
+                ]
+                .into_iter()
+                .flatten()
+                .any(|look_back| look_back == named)
+            });
             let checked = EventWithSource {
                 event: event.clone(),
                 source,
@@ -46,10 +55,11 @@ pub fn push_provided<E: Event>(
                     candidate = ?candidate,
                     matched_event,
                     matched_subject,
+                    looks_back,
                     "trigger check"
                 );
                 if matched_event && matched_subject {
-                    queue.push_checked_with_event(source, ability, answers, event);
+                    queue.push_checked_with_event(source, ability, answers, event, looks_back);
                     break;
                 }
             }

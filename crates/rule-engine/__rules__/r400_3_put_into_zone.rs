@@ -2,13 +2,12 @@ use crate::events;
 use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::Attempt;
+use crate::BATTLEFIELD;
 use crate::Did;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::cards;
-use crate::rules;
 use crate::zones;
-use vocabulary::terms;
 
 /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
 /// it goes to its owner’s corresponding zone.
@@ -26,12 +25,34 @@ use vocabulary::terms;
 /// (Note that multiple instances of the same thing may be mutually exclusive; for example, two
 /// simultaneous “destroy” effects.) Then the event moves the object.
 ///
+/// 404.1. A player’s graveyard is their discard pile. Any object that’s countered, discarded,
+/// destroyed, or sacrificed is put on top of its owner’s graveyard, as is any instant or sorcery
+/// spell that’s finished resolving. Each player’s graveyard starts out empty.
+///
+/// 701.8a To destroy a permanent, move it from the battlefield to its owner’s graveyard.
+///
+/// 701.13a To exile an object, move it to the exile zone from wherever it is. See rule 406,
+/// “Exile.”
+///
+/// 110.2a If an effect instructs a player to put an object onto the battlefield, that object
+/// enters the battlefield under that player’s control unless the effect states otherwise.
+///
+/// 610.3c An object returned to the battlefield this way returns under its owner’s control unless
+/// otherwise specified.
+///
+/// 122.6a If an object enters the battlefield with counters on it, the effect causing the object to
+/// be given counters may specify which player puts those counters on it. If the effect doesn’t
+/// specify a player, the object’s controller puts those counters on it.
+///
 /// # Notes
 ///
-/// The `of` recorded in the event is what the card text names; CR 400.3 decides the destination:
-/// "If an object would go to any library, graveyard, or hand other than its owner’s, it goes to
-/// its owner’s corresponding zone." Battlefield control follows `under` (110.2a, 610.3c); exile
-/// and the stack are shared (400.1).
+/// 400.3 is applied when the move is announced: `to` already names the real destination zone.
+/// Entries are handed to `EnterTheBattlefield` (603.6a), whose move is performed by 110.1. Every
+/// card text that enters the battlefield today names `under(OWNER)` (110.2a, 610.3c), so the
+/// entering object's controller is its owner; an effect naming another player is not yet carried
+/// by the event. 400.4a (a non-permanent card that would enter stays where it is) is not checked.
+/// The event is registered after `DealDamage` so the 704.5g burial it performs is recorded after
+/// the 120.3 damage result that caused it.
 pub fn r400_3_put_into_zone(
     mut moves: MessageReader<Resolve<events::PutIntoZone>>,
     mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
@@ -41,52 +62,38 @@ pub fn r400_3_put_into_zone(
     objects: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
     in_zones: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
-    answers: rules::Rules,
 ) {
     for event in moves.read() {
         let Ok((definition, owner, has_token)) = objects.get(event.object) else {
+            bevy::log::trace!(target: "verdigris::400.3", performed = false, reason = "no object", ?event.object, "move");
             continue;
         };
         let Ok(in_zone) = in_zones.get(event.object) else {
+            bevy::log::trace!(target: "verdigris::400.3", performed = false, reason = "no in-zone", ?event.object, "move");
             continue;
         };
         if **in_zone != event.from {
+            bevy::log::trace!(target: "verdigris::400.3", performed = false, reason = "from changed", ?event.object, "move");
             continue;
         }
-        let destination = match event.zone {
-            terms::Zone::Battlefield { under, .. } => {
-                let controller = answers
-                    .resolve(under, &**event)
-                    .and_then(|value| match value {
-                        rules::ArgValue::Player(player) => Some(player),
-                        _ => None,
-                    })
-                    .unwrap_or(**owner);
-                commands.entity(event.object).insert(cards::Controller(controller));
-                entering.write(Attempt(events::EnterTheBattlefield {
-                    permanent: event.object,
-                }));
-                did_moves.write(Did((**event).clone()));
-                **state_based_actions_performed = true;
-                None
-            }
-            terms::Zone::Owned { name, .. } => Some((terms::ZoneName::from(name), Some(**owner))),
-            terms::Zone::Exile => Some((terms::ZoneName::from(event.zone), Some(**owner))),
-            terms::Zone::Stack => Some((terms::ZoneName::from(event.zone), None)),
-        };
-        let Some((zone_name, zone_owner)) = destination else {
+        if zones.contains(BATTLEFIELD, event.to) {
+            bevy::log::trace!(target: "verdigris::400.3", performed = true, entering = true, ?event.object, to = ?event.to, "move");
+            commands.entity(event.object).insert(cards::Controller(**owner));
+            entering.write(Attempt(events::EnterTheBattlefield {
+                permanent: event.object,
+            }));
+            did_moves.write(Did((**event).clone()));
+            **state_based_actions_performed = true;
             continue;
-        };
-        let Some(zone) = zones.find(zone_name, zone_owner) else {
-            continue;
-        };
+        }
+        bevy::log::trace!(target: "verdigris::400.3", performed = true, entering = false, ?event.object, to = ?event.to, "move");
         zones::move_object(
             &mut commands,
             event.object,
             definition.clone(),
             *owner,
             has_token.then_some(cards::Token),
-            zone,
+            event.to,
         );
         did_moves.write(Did((**event).clone()));
         **state_based_actions_performed = true;

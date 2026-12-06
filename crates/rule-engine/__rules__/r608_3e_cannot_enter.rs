@@ -1,6 +1,5 @@
-use bevy::prelude::{MessageReader, MessageWriter, Query};
+use bevy::prelude::{MessageReader, Query};
 
-use crate::Attempt;
 use crate::RESOLUTION_CAUSE;
 use crate::STACK;
 use crate::cards;
@@ -13,7 +12,7 @@ use crate::zones;
 /// player puts it into its owner’s graveyard.
 pub fn r608_3e_cannot_enter(
     mut resolutions: MessageReader<stack::Resolution>,
-    mut graveyards: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut graveyards: zones::MoveAnnouncer,
     cards: Query<(&cards::CardDefinition, &cards::Controller, &zones::InZone)>,
     answers: rules::Rules,
 ) {
@@ -35,10 +34,7 @@ pub fn r608_3e_cannot_enter(
             continue;
         }
         if !answers.legal(&events::EnterTheBattlefield { permanent: spell }) {
-            graveyards.write(Attempt(events::PutIntoGraveyard {
-                object: spell,
-                cause: RESOLUTION_CAUSE,
-            }));
+            graveyards.to_graveyard(spell, RESOLUTION_CAUSE);
         }
     }
 }

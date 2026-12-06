@@ -25,22 +25,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.84/unearth");
 const EXILE_INSTEAD_ID: terms::KeywordId = terms::KeywordId("702.84a/exile-instead");
 
 fn exile_instead_abilities() -> Vec<terms::Modification> {
-    modifications![
-        if_(THIS).would(PUT_INTO_GRAVEYARD).instead(exile(THIS)).modification,
-        if_(THIS)
-            .would(logic::Definition::<events::PutIntoZone>::event::<
-                events::PutIntoZone,
-            >())
-            .when(
-                logic::Condition::InZone(
-                    terms::ZoneName::Battlefield,
-                    events::PutIntoZone::OBJECT.controller(),
-                )
-                .of(events::PutIntoZone::OBJECT),
-            )
-            .instead(exile(THIS))
-            .modification,
-    ]
+    modifications![if_(THIS).would(LEAVE_THE_BATTLEFIELD).instead(exile(THIS)).modification]
 }
 
 fn exile_instead() -> logic::Keyword {

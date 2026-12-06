@@ -56,14 +56,12 @@ mod tests {
                 assert_eq!(
                     static_changes(&answers, *bolt),
                     vec![rules::RuleChange {
-                        target: rules::Target::event::<events::PutIntoGraveyard>(),
+                        target: rules::Target::event::<events::PutIntoZone>(),
                         change: rules::Change::Instead {
-                            holder: events::PutIntoGraveyard::OBJECT.into(),
+                            holder: events::PutIntoZone::OBJECT.into(),
                             when: rules::Condition::from(vocabulary::PUT_INTO_GRAVEYARD)
-                                .of(events::PutIntoGraveyard::HOLDER),
-                            then: rules::Then::Effects(vec![
-                                events::PutIntoGraveyard::OBJECT.exile(),
-                            ]),
+                                .of(events::PutIntoZone::HOLDER),
+                            then: rules::Then::Effects(vec![events::PutIntoZone::OBJECT.exile()]),
                         },
                     }]
                 );

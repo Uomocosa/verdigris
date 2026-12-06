@@ -1,9 +1,11 @@
 use bevy::prelude::{MessageReader, MessageWriter, Query};
 
 use crate::Attempt;
+use crate::BATTLEFIELD;
 use crate::Did;
 use crate::cards;
 use crate::events;
+use crate::rules;
 use crate::zones;
 use vocabulary::terms;
 
@@ -17,12 +19,17 @@ use vocabulary::terms;
 /// puts those counters on it. If the effect doesn’t specify a player, the object’s controller puts
 /// those counters on it." `PutCounters` has no argument for that player, so this system cannot
 /// express who puts the counters on the entering permanent.
+///
+/// 122.6 and 614.1c: "[This permanent] enters with . . ." is a replacement effect on the move, so
+/// the counters belong to the move itself. Until Z6 this stays a post-entry `PutCounters`
+/// announcement.
 pub fn r122_6a_enters_with_counters(
     mut entered: MessageReader<Did<events::EnterTheBattlefield>>,
     mut moved: MessageReader<Did<events::PutIntoZone>>,
     mut given: MessageWriter<Attempt<events::PutCounters>>,
     definitions: Query<&cards::CardDefinition>,
     left_zones: Query<&zones::LeftZone>,
+    answers: rules::Rules,
 ) {
     for event in entered.read() {
         let Ok(definition) = definitions.get(event.permanent) else {
@@ -44,7 +51,7 @@ pub fn r122_6a_enters_with_counters(
         }));
     }
     for event in moved.read() {
-        if !matches!(event.zone, terms::Zone::Battlefield { .. }) {
+        if !answers.zones.contains(BATTLEFIELD, event.to) {
             continue;
         }
         let Ok(entered_from) = left_zones.get(event.object) else {

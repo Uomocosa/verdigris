@@ -34,7 +34,6 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::Sacrifice::register(app);
     app.add_message::<events::sacrifice::SacrificeRequest>();
     events::GainLife::register(app);
-    events::PutIntoZone::register(app);
     events::PutCounters::register(app);
     events::ModifyPowerToughness::register(app);
     events::GainKeyword::register(app);
@@ -47,6 +46,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::Destroy::register(app);
     events::Counter::register(app);
     events::DealDamage::register(app);
+    events::PutIntoZone::register(app);
     events::EnterTheBattlefield::register(app);
     events::BeginTheGameOnTheBattlefield::register(app);
     events::OpeningHandAction::register(app);
@@ -59,9 +59,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::BecomeBlocking::register(app);
     events::BecomeBlocked::register(app);
     events::BecomeUnblocked::register(app);
-    events::LeaveTheBattlefield::register(app);
     events::Tap::register(app);
-    events::PutIntoGraveyard::register(app);
     events::Play::register(app);
     app.add_message::<turns::StepStarted>()
         .add_message::<turns::NextStep>()

@@ -106,9 +106,6 @@ pub use declare_attackers::DeclareAttackers;
 pub mod play;
 pub use play::Play;
 
-mod put_into_graveyard;
-pub use put_into_graveyard::PutIntoGraveyard;
-
 mod regenerate;
 pub use regenerate::Regenerate;
 
@@ -131,8 +128,5 @@ mod become_blocking;
 pub use become_blocking::BecomeBlocking;
 mod become_unblocked;
 pub use become_unblocked::BecomeUnblocked;
-mod leave_the_battlefield;
-pub use leave_the_battlefield::LeaveTheBattlefield;
-
 mod put_into_zone;
 pub use put_into_zone::PutIntoZone;

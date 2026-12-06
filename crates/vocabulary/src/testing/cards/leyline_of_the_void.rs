@@ -7,7 +7,7 @@ pub const LEYLINE_OF_THE_VOID: testing::ReferenceCard = testing::ReferenceCard {
             begin_the_game_with_it_on_the_battlefield(),
             if_a(card() & owned_by(OPPONENT))
                 .would(PUT_INTO_GRAVEYARD)
-                .instead(events::PutIntoGraveyard::OBJECT.exile()),
+                .instead(events::PutIntoZone::OBJECT.exile()),
         }
     },
 };

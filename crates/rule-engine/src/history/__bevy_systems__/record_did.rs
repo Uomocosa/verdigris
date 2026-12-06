@@ -39,7 +39,7 @@ pub fn record_did<E: Event>(
     };
     let mut argued_all: Vec<Vec<(rules::ArgId, rules::ArgValue)>> = Vec::new();
     let mut rows_all: Vec<Vec<history::WasRow>> = Vec::new();
-    let records_deaths = E::ID == events::PutIntoGraveyard::ID;
+    let records_deaths = E::ID == events::PutIntoZone::ID;
     let left: Vec<Entity> = left_battlefield.read().collect();
     for message in did.read() {
         bevy::log::trace!(

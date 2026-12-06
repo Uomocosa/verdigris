@@ -12,6 +12,7 @@ use crate::events;
 use crate::legality;
 use crate::players;
 use crate::rules;
+use crate::zones;
 use vocabulary::logic::event::Event;
 
 /// 701.21a To sacrifice a permanent, its controller moves it from the battlefield directly to its
@@ -112,7 +113,7 @@ fn sacrifice_chosen_permanent(
 
 fn sacrifice_permanent(
     mut sacrifices: MessageReader<Resolve<events::Sacrifice>>,
-    mut burials: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut burials: zones::MoveAnnouncer,
     mut did_sacrifices: MessageWriter<Did<events::Sacrifice>>,
     permanents: Query<(), With<cards::OnBattlefield>>,
 ) {
@@ -120,10 +121,7 @@ fn sacrifice_permanent(
         if permanents.get(sacrifice.permanent).is_err() {
             continue;
         }
-        burials.write(Attempt(events::PutIntoGraveyard {
-            object: sacrifice.permanent,
-            cause: events::Sacrifice::ID,
-        }));
+        burials.to_graveyard(sacrifice.permanent, events::Sacrifice::ID);
         did_sacrifices.write(Did(**sacrifice));
     }
 }

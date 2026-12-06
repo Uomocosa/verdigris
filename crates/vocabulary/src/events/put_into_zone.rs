@@ -51,13 +51,11 @@ pub struct PutIntoZone {
     /// 400.7. The zone the object is in when this move resolves.
     #[arg]
     pub from: Entity,
-    /// 400.1. The destination zone named by the move.
+    /// 400.1. The destination zone entity, after 400.3 decides the actual zone.
     #[arg]
     pub to: Entity,
     #[arg]
     pub cause: terms::EventId,
-    /// The destination the effect names. 400.3 decides the actual zone.
-    pub zone: terms::Zone,
     pub counters: Vec<terms::CounterAmount>,
     /// 400.7j. The parts of this effect that follow the move, performed on the new object.
     pub then: Option<Box<logic::Effect>>,
@@ -66,4 +64,22 @@ pub struct PutIntoZone {
 impl Event for PutIntoZone {
     const ID: terms::EventId = terms::EventId("400.3/put-into-zone");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::OBJECT);
+}
+
+#[rustfmt::skip]
+impl From<PutIntoZoneRoles> for terms::ArgRef {
+    fn from(_: PutIntoZoneRoles) -> Self {
+        Self::NewObjectIn {
+            object: PutIntoZone::OBJECT,
+            zone: PutIntoZone::TO,
+        }
+    }
+}
+
+impl PutIntoZoneRoles {
+    /// 400.7e. The new object this move's object became in the destination zone (603.6c).
+    #[must_use]
+    pub fn new_object(self) -> terms::ArgRef {
+        self.into()
+    }
 }

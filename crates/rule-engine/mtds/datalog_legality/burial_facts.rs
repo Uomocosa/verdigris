@@ -25,9 +25,7 @@ pub fn burial_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &m
         entity
     };
     for row in &history.happened_rows {
-        if row.event != *events::PutIntoGraveyard::ID
-            || row.arg != *events::PutIntoGraveyard::OBJECT
-        {
+        if row.event != *events::PutIntoZone::ID || row.arg != *events::PutIntoZone::OBJECT {
             continue;
         }
         let Value::Entity(bits) = row.value else {

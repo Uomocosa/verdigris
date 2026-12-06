@@ -61,7 +61,6 @@ pub fn perform_destruction_effects<E: Event>(
                         from: from_entity,
                         to: to_entity,
                         cause,
-                        zone: terms::Zone::Exile,
                         counters: Vec::new(),
                         then: None,
                     },

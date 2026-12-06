@@ -78,6 +78,7 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
     use crate::events;
     use crate::rules;
     use crate::testing::*;
@@ -114,15 +115,21 @@ mod tests {
 
     #[test]
     fn every_applicable_instead_is_returned() -> TestResult {
-        let (mut game, [p1, _]) = MockGame::new([
+        let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield_owned_by(&P2, [GRIZZLY_BEARS]).battlefield([LEYLINE_OF_THE_VOID]),
             P2.battlefield([TEST_KALITAS]),
         ]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.pass_priority()?;
-        let buried = events::PutIntoGraveyard {
+        let from = game.zone_entity(p1, BATTLEFIELD).unwrap();
+        let to = game.zone_entity(p2, GRAVEYARD).unwrap();
+        let buried = events::PutIntoZone {
             object: *bears,
+            from,
+            to,
             cause: rules::EventId("701.8a/destroy"),
+            counters: Vec::new(),
+            then: None,
         };
         game.app
             .world_mut()
@@ -132,11 +139,11 @@ mod tests {
                 let (first_instance, first_then) = &options[0];
                 assert_eq!(
                     first_instance.change.target,
-                    rules::Target::event::<events::PutIntoGraveyard>()
+                    rules::Target::event::<events::PutIntoZone>()
                 );
                 assert_eq!(
                     *first_then,
-                    rules::Then::Effects(vec![events::PutIntoGraveyard::OBJECT.exile()])
+                    rules::Then::Effects(vec![events::PutIntoZone::OBJECT.exile()])
                 );
             })
             .unwrap();

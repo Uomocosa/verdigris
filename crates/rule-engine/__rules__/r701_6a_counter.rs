@@ -2,7 +2,6 @@ use crate::STACK;
 use crate::events;
 use bevy::prelude::{MessageReader, MessageWriter, Query};
 
-use crate::Attempt;
 use crate::Did;
 use crate::Resolve;
 use crate::zones;
@@ -12,7 +11,7 @@ use vocabulary::logic::event::Event;
 /// resolve and none of its effects occur. A countered spell is put into its owner’s graveyard.
 pub fn r701_6a_counter(
     mut countered: MessageReader<Resolve<events::Counter>>,
-    mut moves_to_graveyard: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut moves_to_graveyard: zones::MoveAnnouncer,
     mut did_counters: MessageWriter<Did<events::Counter>>,
     spells: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
@@ -25,10 +24,7 @@ pub fn r701_6a_counter(
         if !zones.contains(STACK, **in_zone) {
             continue;
         }
-        moves_to_graveyard.write(Attempt(events::PutIntoGraveyard {
-            object: spell,
-            cause: events::Counter::ID,
-        }));
+        moves_to_graveyard.to_graveyard(spell, events::Counter::ID);
         did_counters.write(Did(**event));
     }
 }

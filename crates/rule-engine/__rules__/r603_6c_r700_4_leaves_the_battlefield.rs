@@ -1,11 +1,11 @@
-use bevy::prelude::{Entity, MessageWriter, Query, RemovedComponents, ResMut, With};
+use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
+use crate::BATTLEFIELD;
 use crate::Did;
 use crate::cards;
 use crate::events;
 use crate::rules;
 use crate::stack;
-use crate::zones;
 
 /// 603.6c Leaves-the-battlefield abilities trigger when a permanent moves from the battlefield to
 /// another zone, or when a phased-in permanent leaves the game because its owner leaves the game.
@@ -32,6 +32,10 @@ use crate::zones;
 /// 400.7. An object that moves from one zone to another becomes a new object with no memory of,
 /// or relation to, its previous existence. This rule has the following exceptions.
 ///
+/// 603.10a Some zone-change triggers look back in time. These are leaves-the-battlefield abilities,
+/// abilities that trigger when a card leaves a graveyard, and abilities that trigger when an object
+/// that all players can see is put into a hand or library.
+///
 /// # Notes
 ///
 /// The two `LastKnown` snapshots are the final shape. 704.3 says “the game checks for any of the
@@ -50,42 +54,35 @@ use crate::zones;
 /// objects, so a replaced or cancelled move leaves no stale `LastKnown`. `eval_for_trigger` reads
 /// `LastKnown` for `Creature`/`OnBattlefield` when checking a trigger; resolution legality (608.2b)
 /// still reads the live components. `Tapped`/`Token` stay live-only, a CR difference
-/// because look back is limited to what `Characteristics` carries. `freeze_last_known` in `Update`
-/// still computes from the live entity for direct moves outside the settle pass, another CR
-/// difference until the move-event fold.
+/// because look back is limited to what `Characteristics` carries. 400.6 is one move event now:
+/// this detector reads `Did<PutIntoZone>` whose `from` is a battlefield zone, and the 603.10a
+/// look-back mark comes from the trigger's definition (`DIE`/`LEAVE_THE_BATTLEFIELD`).
 pub fn r603_6c_r700_4_leaves_the_battlefield(
-    mut left: RemovedComponents<cards::OnBattlefield>,
-    mut did_leave: MessageWriter<Did<events::LeaveTheBattlefield>>,
+    mut moves: MessageReader<Did<events::PutIntoZone>>,
     mut queue: ResMut<stack::TriggerQueue>,
-    new_objects: Query<&zones::LeftZone>,
     sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    let leaves: Vec<events::LeaveTheBattlefield> = left
+    let leaves: Vec<events::PutIntoZone> = moves
         .read()
-        .filter_map(|permanent| {
-            let new_object = new_objects.get(permanent).ok()?;
-            Some(events::LeaveTheBattlefield {
-                permanent,
-                new_object: **new_object,
-            })
-        })
+        .filter(|moved| answers.zones.contains(BATTLEFIELD, moved.from))
+        .map(|moved| (**moved).clone())
         .collect();
     bevy::log::trace!(
         target: "verdigris::603.2",
-        event = "LeaveTheBattlefield",
+        event = "PutIntoZone",
         count = leaves.len(),
         "detector"
     );
-    did_leave.write_batch(leaves.iter().copied().map(Did));
     for leave in &leaves {
         bevy::log::trace!(
             target: "verdigris::603.2",
-            permanent = ?leave.permanent,
-            new_object = ?leave.new_object,
+            object = ?leave.object,
+            from = ?leave.from,
+            to = ?leave.to,
             "leave"
         );
-        queue.push_provided(leave, sources.iter().chain([leave.permanent]), &answers);
+        queue.push_provided(leave, sources.iter().chain([leave.object]), &answers);
     }
 }
 
@@ -131,8 +128,8 @@ mod tests {
         ])?;
         assert!(game.moved(crawler).to(GRAVEYARD).of(p1));
         assert!(
-            !game.did_rows::<events::LeaveTheBattlefield>().is_empty(),
-            "the leaves event must be settled inside the 117.5 loop, not on the next frame"
+            !game.did_rows::<events::PutIntoZone>().is_empty(),
+            "400.6: one move event must settle inside the 117.5 loop"
         );
         assert!(
             game.did_rows::<events::Destroy>()

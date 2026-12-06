@@ -10,7 +10,6 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::zones;
-use vocabulary::terms;
 
 const CAUSE: rules::EventId = rules::EventId("800.4a/player-left");
 
@@ -68,7 +67,6 @@ fn objects_controlled_by_players_who_left_are_exiled(
                 from: **in_zone,
                 to: exile,
                 cause: CAUSE,
-                zone: terms::Zone::Exile,
                 counters: Vec::new(),
                 then: None,
             }));

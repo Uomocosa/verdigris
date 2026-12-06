@@ -50,6 +50,7 @@ mod tests {
     use crate::PLUS_ONE_PLUS_ONE;
     use crate::actions;
     use crate::counters;
+    use crate::events;
     use crate::mana;
     use crate::stack;
     use crate::testing::*;
@@ -224,6 +225,12 @@ mod tests {
         assert_eq!(game.life(p1), 20);
         assert_eq!(game.stack().count(), 1);
         assert!(game.moved(one).to(GRAVEYARD).of(p1));
+        assert!(
+            game.did_rows::<events::PutIntoZone>()
+                .iter()
+                .any(|row| row.arg == *events::PutIntoZone::TO),
+            "400.6: dying on entry is one move event; 400.7 gives the moved card a new entity"
+        );
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.life(p1), 21);
         Ok(())

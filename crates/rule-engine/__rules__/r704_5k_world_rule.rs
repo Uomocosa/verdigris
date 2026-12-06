@@ -1,10 +1,9 @@
-use bevy::prelude::{Entity, MessageWriter, Query, ResMut, With};
+use bevy::prelude::{Entity, Query, ResMut, With};
 
-use crate::Attempt;
 use crate::StateBasedActionsPerformed;
 use crate::cards;
-use crate::events;
 use crate::rules;
+use crate::zones;
 
 const CAUSE: rules::EventId = rules::EventId("704.5k/world-rule");
 
@@ -28,7 +27,7 @@ const CAUSE: rules::EventId = rules::EventId("704.5k/world-rule");
 /// are within its controller’s range of influence. The engine has no range of influence yet, so
 /// this variant rule is not applied.
 pub fn r704_5k_world_rule(
-    mut burials: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut burials: zones::MoveAnnouncer,
     mut performed: ResMut<StateBasedActionsPerformed>,
     permanents: Query<
         (Entity, &cards::CardDefinition, Option<&cards::WorldSince>),
@@ -48,22 +47,21 @@ pub fn r704_5k_world_rule(
     let shortest_lived_world_since = world_permanents.iter().filter_map(|(_, since)| *since).max();
     let tied_for_shortest =
         world_permanents.iter().filter(|(_, since)| *since == shortest_lived_world_since).count();
-    let burials_to_perform: Vec<events::PutIntoGraveyard> = world_permanents
+    let permanents_to_bury: Vec<Entity> = world_permanents
         .into_iter()
         .filter(|(_, since)| {
             shortest_lived_world_since.is_none()
                 || tied_for_shortest > 1
                 || *since != shortest_lived_world_since
         })
-        .map(|(object, _)| events::PutIntoGraveyard {
-            object,
-            cause: CAUSE,
-        })
+        .map(|(object, _)| object)
         .collect();
-    if !burials_to_perform.is_empty() {
+    if !permanents_to_bury.is_empty() {
         **performed = true;
     }
-    burials.write_batch(burials_to_perform.into_iter().map(Attempt));
+    for object in permanents_to_bury {
+        burials.to_graveyard(object, CAUSE);
+    }
 }
 
 #[cfg(test)]
