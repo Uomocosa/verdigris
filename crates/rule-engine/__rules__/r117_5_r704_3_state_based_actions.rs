@@ -5,6 +5,7 @@ use crate::MAX_STATE_BASED_PASSES;
 use crate::ORDER_TRIGGERS;
 use crate::StateBasedActions;
 use crate::StateBasedActionsPerformed;
+use crate::TriggerStack;
 use crate::actions;
 use crate::comprehensive_rules;
 use crate::rules::bevy_systems::settle_events::settle_events;
@@ -29,7 +30,7 @@ use crate::stack;
 /// stack, then no player gets priority and the step ends.
 pub fn r117_5_r704_3_state_based_actions(world: &mut World) {
     settle_events(world);
-    for pass in 0..MAX_STATE_BASED_PASSES {
+    'passes: for pass in 0..MAX_STATE_BASED_PASSES {
         **world.resource_mut::<StateBasedActionsPerformed>() = false;
         world.run_schedule(StateBasedActions);
         settle_events(world);
@@ -43,7 +44,7 @@ pub fn r117_5_r704_3_state_based_actions(world: &mut World) {
             "state-based loop"
         );
         if world.contains_resource::<GameEnded>() {
-            return;
+            break 'passes;
         }
         if !sba_performed {
             let queue_empty = world.resource::<stack::TriggerQueue>().is_empty();
@@ -53,16 +54,19 @@ pub fn r117_5_r704_3_state_based_actions(world: &mut World) {
                 .next()
                 .is_none();
             if queue_empty && held_empty {
-                return;
+                break 'passes;
             }
             if (*world.resource::<actions::PendingChoice>()).as_ref().is_some_and(|choice| {
                 matches!(choice, actions::Choice::Pick(choice) if choice.id == ORDER_TRIGGERS)
                     || matches!(choice, actions::Choice::Pick(choice) if choice.count.min == 0)
             }) {
-                return;
+                break 'passes;
             }
             comprehensive_rules::r603_3_triggers_on_stack::r603_3_triggers_on_stack(world);
         }
+    }
+    if !world.contains_resource::<GameEnded>() {
+        world.run_schedule(TriggerStack);
     }
 }
 

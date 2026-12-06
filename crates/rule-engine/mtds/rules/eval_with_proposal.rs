@@ -11,6 +11,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
     event: &E,
     viewpoint: Option<Entity>,
     proposal: Option<&HashMap<Entity, u32>>,
+    look_back: bool,
 ) -> bool {
     let entity = |reference: &rules::ArgRef| match answers.resolve(*reference, event) {
         Some(rules::ArgValue::Entity(found)) => Some(found),
@@ -18,15 +19,16 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         Some(_) | None => None,
     };
     let state = answers.state.single().ok();
-    let eval =
-        |inner: &rules::Condition| answers.eval_with_proposal(inner, event, viewpoint, proposal);
+    let eval = |inner: &rules::Condition| {
+        answers.eval_with_proposal(inner, event, viewpoint, proposal, look_back)
+    };
     let amount = |id: &rules::ArgId| match event.arg(*id) {
         Some(rules::ArgValue::Amount(found)) => Some(found),
         Some(rules::ArgValue::Entities(found)) => found.len().try_into().ok(),
         Some(_) | None => None,
     };
     match condition {
-        rules::Condition::Has(component) => answers.eval_has(component, viewpoint),
+        rules::Condition::Has(component) => answers.eval_has(component, viewpoint, look_back),
         rules::Condition::HasKeyword(id) => answers.eval_has_keyword(*id, viewpoint),
         rules::Condition::HasDesignation(d) => answers.eval_has_designation(*d, viewpoint),
         rules::Condition::PointsTo(component, reference) => {
@@ -54,10 +56,10 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         }
         rules::Condition::Of(reference, inner) => match answers.resolve(*reference, event) {
             Some(rules::ArgValue::Entities(elements)) => elements.iter().all(|candidate| {
-                answers.eval_with_proposal(inner, event, Some(*candidate), proposal)
+                answers.eval_with_proposal(inner, event, Some(*candidate), proposal, look_back)
             }),
             _ => entity(reference).is_some_and(|candidate| {
-                answers.eval_with_proposal(inner, event, Some(candidate), proposal)
+                answers.eval_with_proposal(inner, event, Some(candidate), proposal, look_back)
             }),
         },
         rules::Condition::Each(set, inner) => answers.eval_each(*set, inner, event),
@@ -149,6 +151,7 @@ mod tests {
                     &event,
                     None,
                     None,
+                    false,
                 ));
                 let each_assigned = rules::Condition::EachAssigned(
                     Box::new(vocabulary::logic::Filter::permanent()),
@@ -160,6 +163,7 @@ mod tests {
                     &event,
                     None,
                     None,
+                    false,
                 ));
             })
             .unwrap();
@@ -185,12 +189,14 @@ mod tests {
                     &event,
                     Some(battlefield),
                     None,
+                    false,
                 ));
                 assert!(!answers.eval_with_proposal(
                     &rules::Condition::ZoneIs(*BATTLEFIELD),
                     &event,
                     Some(hand),
                     None,
+                    false,
                 ));
             })
             .unwrap();

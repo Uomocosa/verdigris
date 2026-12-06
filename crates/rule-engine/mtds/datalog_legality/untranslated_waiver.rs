@@ -34,7 +34,7 @@ pub fn untranslated_waiver<E: Event>(
                     &mut scratch_next,
                 )
                 .is_err()
-                    && answers.eval_with_proposal(&bound, event, None, proposal)
+                    && answers.eval_with_proposal(&bound, event, None, proposal, false)
             }
             _ => false,
         })

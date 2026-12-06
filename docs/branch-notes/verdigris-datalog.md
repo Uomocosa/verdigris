@@ -2552,3 +2552,46 @@
 - Touched outside the home area: `crates/rule-engine/` plugin wiring and `__rules__/` are outside `verdigris-datalog`'s home area per `docs/WORKFLOW.md`; no vocabulary changes this step.
 - Heads-up for other branches: `StateBasedActions` now holds only the 704.5 checks (16 systems) and `Update StateBased` no longer starts with `settle_events` (10 systems); all current characteristics are computed in `SettleEvents` as well as the 8 unchanged `Update` layer gaps. System-count tests updated. Suite time before/after removing the head settle: 33.764 s → 33.694 s nextest (57.27 s → 54.65 s wall). 1659 passed, 24 skipped; not pushed.
 - Gate: `just fmt`, `just clippy`, `just lint`, `just test` all PASS.
+
+## Z5b-3 (2026-12-06)
+
+### Agreed with the user
+
+- One zone-change event `PutIntoZone` with CR phrases as definitions; `would(DEF)` only;
+  `NewObjectIn`/`MoveAnnouncer` are later steps; entering stays `EnterTheBattlefield` until Z6
+  (already recorded in `ENTER`'s `# Notes`, not touched here).
+- Orchestrator decisions: target choices happen as a trigger goes on the stack (603.3d/115.1d), so
+  `r603_3d` runs inside `r117_5` before priority; the dual `LastKnown` snapshot is documented as the
+  final shape in `r603_6c`'s `# Notes` (704.3/603.10a).
+
+### Changed
+
+- `fix(rule-engine): look back with LastKnown for left objects` (Z5b-3, red-first): `eval_has` reads
+  `LastKnown` for `Creature`/`OnBattlefield`, but only via `Rules::eval_for_trigger` (used by
+  `push_provided`); plain `eval` keeps resolution legality live (608.2b). Extended two existing
+  `r603_6c` tests (`last_known_counters_are_from_before_state_based_actions`,
+  `perilous_myr_deals_damage_to_the_chosen_target`), both red before the fix. `r603_3d` is registered
+  once in a new `TriggerStack` schedule and run by `r117_5` after `r603_3`, before priority; the
+  one-frame targeting delay is gone. Full report:
+  `.local-run/orchestrator/2026-12-05-keywords-round2/report-Z5b-3.md`.
+- Lint/CR-forced: VRDG004 rejects calling a rule system directly from `__rules__`, so `r603_3d` is
+  plugin-registered in `TriggerStack` rather than called as an exclusive system; `LELE027` placed
+  `eval_for_trigger` after the public fns; `clippy::doc_markdown` required backticks in the new
+  `# Notes`. No `lele.toml`, `clippy.toml`, justfile, hook or `#[allow]` change.
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` all PASS (1659 passed, 24 skipped;
+  slowest 11.351 s).
+
+### Touched outside the home area
+
+- `crates/rule-engine/` rule systems, plugin wiring and `Rules` evaluator are outside
+  `verdigris-datalog`'s home area per `docs/WORKFLOW.md`; no vocabulary files changed this step.
+
+### Heads-up for other branches
+
+- `Rules::eval_with_proposal` and its `pub(crate)` delegate `eval_has` now take a trailing
+  `look_back: bool`; callers that want the old behaviour pass `false`. Branch-local
+  `Rules::eval_for_trigger` is the only look-back entry point (used by `push_provided`).
+- New public `TriggerStack` schedule label exported from `crates/rule-engine/src/lib.rs`;
+  `r603_3d`'s two systems are registered there, not in `Update StateBased` (Update systems 10→8,
+  `TriggerStack` 2). `r117_5` runs `TriggerStack` once per priority moment.
+- Not pushed (orchestrator pushes at milestones).

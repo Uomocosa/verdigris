@@ -38,7 +38,13 @@ pub fn illegal_reasons<E: Event>(
         .chain(added)
         .filter(|restriction| !waived(restriction))
         .filter(|restriction| {
-            !answers.eval_with_proposal(&restriction.condition.bind(event), event, None, proposal)
+            !answers.eval_with_proposal(
+                &restriction.condition.bind(event),
+                event,
+                None,
+                proposal,
+                false,
+            )
         })
         .map(|restriction| rules::Why::Restriction(restriction.id))
         .collect();

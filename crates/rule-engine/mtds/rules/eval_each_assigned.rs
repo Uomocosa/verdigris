@@ -26,7 +26,7 @@ pub fn eval_each_assigned<E: Event>(
         .entities
         .iter()
         .filter(|candidate| {
-            answers.eval_with_proposal(filter, event, Some(candidate.id()), Some(proposal))
+            answers.eval_with_proposal(filter, event, Some(candidate.id()), Some(proposal), false)
         })
         .all(|candidate| {
             let target = candidate.id();

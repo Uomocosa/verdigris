@@ -60,6 +60,7 @@ impl Rules<'_, '_> {
         event: &E,
         viewpoint: Option<Entity>,
         proposal: Option<&HashMap<Entity, u32>>,
+        look_back: bool,
     ) -> bool {
     }
 
@@ -143,7 +144,7 @@ impl Rules<'_, '_> {
 #[rustfmt::skip]
 impl Rules<'_, '_> {
     #[must_use]
-    pub fn eval<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None) }
+    pub fn eval<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, false) }
 
     #[must_use]
     pub fn legal<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool { self.illegal_reasons(event, None).is_empty() }
@@ -178,6 +179,9 @@ impl Rules<'_, '_> {
 
 #[rustfmt::skip]
 impl Rules<'_, '_> {
+    #[must_use]
+    pub(crate) fn eval_for_trigger<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, true) }
+
     #[must_use]
     pub(crate) fn eval_zone_is(&self, zone: zones::ZoneName, viewpoint: Option<Entity>) -> bool { viewpoint.is_some_and(|subject| self.zones.contains(zone, subject)) }
 }
@@ -225,6 +229,7 @@ impl Rules<'_, '_> {
         &self,
         component: &rules::ComponentRef,
         viewpoint: Option<Entity>,
+        look_back: bool,
     ) -> bool {
     }
 

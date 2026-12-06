@@ -18,7 +18,7 @@ pub fn waived<E: Event>(
     answers.holder_changes(event, target).iter().any(|change| match change {
         rules::Change::AsThough { .. } => true,
         rules::Change::Allow { when, .. } => {
-            answers.eval_with_proposal(&when.bind(event), event, None, proposal)
+            answers.eval_with_proposal(&when.bind(event), event, None, proposal, false)
         }
         _ => false,
     })

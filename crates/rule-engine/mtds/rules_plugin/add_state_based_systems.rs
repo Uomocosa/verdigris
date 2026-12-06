@@ -2,6 +2,7 @@ use bevy::prelude::{App, IntoScheduleConfigs, Update};
 
 use crate::RuleSet;
 use crate::StateBasedActions;
+use crate::TriggerStack;
 use crate::comprehensive_rules;
 
 pub fn add_state_based_systems(app: &mut App) {
@@ -23,13 +24,16 @@ pub fn add_state_based_systems(app: &mut App) {
             .chain(),
     );
     app.add_systems(
+        TriggerStack,
+        comprehensive_rules::r603_3d_trigger_targets::r603_3d_trigger_targets(),
+    );
+    app.add_systems(
         Update,
         (
             comprehensive_rules::r603_4_intervening_if::r603_4_intervening_if,
             comprehensive_rules::r603_7_delayed_triggered_abilities::r603_7_delayed_triggered_abilities,
             comprehensive_rules::r603_3b_apnap_trigger_order::r603_3b_apnap_trigger_order,
             comprehensive_rules::r603_3_triggers_on_stack::r603_3_triggers_on_stack,
-            comprehensive_rules::r603_3d_trigger_targets::r603_3d_trigger_targets(),
             comprehensive_rules::r117_5_r704_3_state_based_actions::r117_5_r704_3_state_based_actions,
             comprehensive_rules::r800_4a_priority_of_a_player_who_left::r800_4a_priority_of_a_player_who_left(),
         )
@@ -43,6 +47,7 @@ mod tests {
     use bevy::prelude::{App, Schedule, Update};
 
     use crate::StateBasedActions;
+    use crate::TriggerStack;
 
     use super::add_state_based_systems;
 
@@ -51,13 +56,14 @@ mod tests {
         let mut app = App::new();
         add_state_based_systems(&mut app);
 
-        assert_eq!(
-            app.get_schedule(Update).map(Schedule::systems_len),
-            Some(10)
-        );
+        assert_eq!(app.get_schedule(Update).map(Schedule::systems_len), Some(8));
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
             Some(16)
+        );
+        assert_eq!(
+            app.get_schedule(TriggerStack).map(Schedule::systems_len),
+            Some(2)
         );
     }
 }

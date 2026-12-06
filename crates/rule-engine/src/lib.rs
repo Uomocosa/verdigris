@@ -38,6 +38,7 @@ pub use basic::resources::GameEnded;
 pub use basic::resources::StateBasedActionsPerformed;
 pub use basic::schedules::SettleEvents;
 pub use basic::schedules::StateBasedActions;
+pub use basic::schedules::TriggerStack;
 pub use game::Game;
 pub use game_mut::GameMut;
 pub use rules_plugin::RulesPlugin;

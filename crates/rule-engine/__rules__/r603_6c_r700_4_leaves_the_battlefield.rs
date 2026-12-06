@@ -31,6 +31,28 @@ use crate::zones;
 ///
 /// 400.7. An object that moves from one zone to another becomes a new object with no memory of,
 /// or relation to, its previous existence. This rule has the following exceptions.
+///
+/// # Notes
+///
+/// The two `LastKnown` snapshots are the final shape. 704.3 says “the game checks for any of the
+/// listed conditions for state-based actions, then performs all applicable state-based actions
+/// simultaneously as a single event”. 603.10a says “Some zone-change triggers look back in time.
+/// These are leaves-the-battlefield abilities, abilities that trigger when a card leaves a
+/// graveyard, and abilities that trigger when an object that all players can see is put into a
+/// hand or library”, and 603.10 says the game looks back “using the existence of those abilities
+/// and the appearance of objects immediately prior to the event”.
+///
+/// `snapshot_last_known_before_state_based_actions` therefore runs at the head of
+/// `StateBasedActions`, before any 704.5 check: simultaneous actions (704.3) must see the object as
+/// it existed prior to the event. `snapshot_last_known_in_settle_events` fills only objects that
+/// have no snapshot yet at the head of the settle pass, covering moves performed by 608.2c events.
+/// Both freeze through `freeze_last_known_after_state_based_actions` only for `Added<LeftZone>`
+/// objects, so a replaced or cancelled move leaves no stale `LastKnown`. `eval_for_trigger` reads
+/// `LastKnown` for `Creature`/`OnBattlefield` when checking a trigger; resolution legality (608.2b)
+/// still reads the live components. `Tapped`/`Token` stay live-only, a CR difference
+/// because look back is limited to what `Characteristics` carries. `freeze_last_known` in `Update`
+/// still computes from the live entity for direct moves outside the settle pass, another CR
+/// difference until the move-event fold.
 pub fn r603_6c_r700_4_leaves_the_battlefield(
     mut left: RemovedComponents<cards::OnBattlefield>,
     mut did_leave: MessageWriter<Did<events::LeaveTheBattlefield>>,
@@ -178,6 +200,11 @@ mod tests {
             p1.pass_priority(),
         ])?;
         assert!(game.moved(myr).to(GRAVEYARD).of(p1));
+        assert_eq!(
+            game.target_choice(),
+            Some(pick(1).from([*p1, *p2])),
+            "603.3d: the trigger's target is chosen as it goes on the stack, before priority"
+        );
         game.play([p2.pass_priority()])?;
         assert_eq!(game.target_choice(), Some(pick(1).from([*p1, *p2])));
         game.play([TestPlayerActions::of(p1).targeting(p2)])?;
@@ -343,6 +370,10 @@ mod tests {
                     &context,
                     None,
                 ));
+                assert!(
+                    answers.eval_for_trigger(&crate::creature().of(THIS), &context, None),
+                    "603.10a: the dead permanent is a creature as it last existed"
+                );
             })
             .unwrap();
         Ok(())

@@ -37,8 +37,8 @@ pub fn push_provided<E: Event>(
                 }) else {
                     continue;
                 };
-                let matched_subject = answers.eval(subject, &context, Some(candidate));
-                let matched_event = answers.eval(definition, &checked, Some(candidate));
+                let matched_subject = answers.eval_for_trigger(subject, &context, Some(candidate));
+                let matched_event = answers.eval_for_trigger(definition, &checked, Some(candidate));
                 bevy::log::trace!(
                     target: "verdigris::603.2",
                     source = ?source,
