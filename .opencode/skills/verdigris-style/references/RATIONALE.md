@@ -210,3 +210,9 @@ Decided 2026-12-06 (rename job R1 migrates `ATTACK`, `DIE`, ...).
 No `.into()`, `ArgRef::from(..)`, `Target::from(..)` or type-annotated `let` in a card or keyword
 definition: builders take `impl Into<X>`. A reference ("it", "that creature") is never a target
 (115.1d). See SMELLS "A reference turned into a target".
+
+**14. The engine explains itself in its logs; logging is free.** (user, 2026-12-06)
+Every event step (`Attempt` / `Resolve` / `Did`), every settle and state-based pass, and every trigger check logs at
+`trace`/`debug` (`bevy::log`) what it read, what matched and why not. A red test whose cause is not certain gets more
+logging first, then one run with `RUST_LOG=<crate>=trace` and `--no-capture`; the fix follows from the log, not from a
+guess. Logs stay in the code: they are how the next person sees the rules engine work.

@@ -374,3 +374,17 @@ put(THIS).into(BATTLEFIELD.under(OWNER))
 // Good
 put(THIS).from(GRAVEYARD).into(BATTLEFIELD.under(OWNER))
 ```
+
+**A fix from a guess, or logging thrown away.**
+A system reordered, a schedule moved or a condition changed "to see if it goes green", without a log that shows
+what the engine read and decided. Also: `dbg!`/`println!` added to debug, then deleted before the commit, so the
+next failure starts blind again (Z5b, 2026-12-06: four attempts, each with temporary prints, none kept).
+
+```rust
+// Bad: temporary, removed after the run
+dbg!(queue.len());
+// Good: permanent, off by default, names the rule and the decision
+bevy::log::trace!(target: "verdigris::603.2", ?source, ?event, matched_event, matched_subject, "trigger check");
+```
+**Fix:** log first (trace/debug, at the deciding systems), run once with `RUST_LOG`, read it, then fix the cause
+by the CR rule it names; keep the log.
