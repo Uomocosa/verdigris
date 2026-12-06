@@ -3,6 +3,14 @@
 Extends the fleet `lele-syntax-rs` RATIONALE; it does not replace it. Read both before
 writing or reviewing card definitions or adding domain items.
 
+**0. Map Magic as faithfully as possible.** (user, 2026-12-06)
+The engine is a model of the Comprehensive Rules, not a convenient approximation of them. Before
+proposing a design, quote the CR rules that define its shape (events, timing, who chooses) and make
+the design mirror them. One CR event is one engine event; CR phrases ("is put into a graveyard",
+"dies", "leaves the battlefield") are definitions on that event, never extra events (400.6, 700.4,
+603.6c). A cheaper shape that passes the tests is a simplification: name it as a CR difference in the
+rule's `# Notes` (repo rule 12), never present it as an equal option.
+
 **1. Cards read like the printed card: one `card! { base; abilities }` block.**
 One base card, then one ability per line, in printed order, so the definition can be
 checked against the Oracle text line by line.
