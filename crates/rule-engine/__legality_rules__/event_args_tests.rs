@@ -21,7 +21,6 @@ mod tests {
     use crate::events::Draw;
     use crate::events::DrawFromEmptyLibrary;
     use crate::events::EnterTheBattlefield;
-    use crate::events::Exile;
     use crate::events::GainKeyword;
     use crate::events::GainLife;
     use crate::events::JoinCombatDamageStep;
@@ -452,25 +451,7 @@ mod tests {
             &[EnterTheBattlefield::PERMANENT,]
         );
     }
-    #[test]
-    fn exile_args_are_bound() {
-        let object = Entity::PLACEHOLDER;
-        let event = Exile {
-            object,
-            cause: terms::EventId("608.2/resolve"),
-        };
-        assert_eq!(
-            event.arg(Exile::OBJECT),
-            Some(logic::ArgValue::Entity(object))
-        );
-        assert_eq!(
-            event.arg(Exile::CAUSE),
-            Some(logic::ArgValue::Event(terms::EventId("608.2/resolve")))
-        );
-        assert_eq!(Exile::ID, terms::EventId("701.13a/exile"));
-        assert_eq!(Exile::HOLDER, terms::ArgRef::Arg(Exile::OBJECT));
-        assert_eq!(Exile::args(), &[Exile::OBJECT, Exile::CAUSE,]);
-    }
+
     #[test]
     fn gain_life_args_are_bound() {
         let player = terms::PlayerId(Entity::PLACEHOLDER);

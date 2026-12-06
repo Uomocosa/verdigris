@@ -27,7 +27,6 @@ pub enum AnyEvent {
     BecomeColor(events::BecomeColor),
     SetLifeTotal(events::SetLifeTotal),
     Mill(events::Mill),
-    Exile(events::Exile),
     Create(events::Create),
     Destroy(events::Destroy),
     Regenerate(events::Regenerate),
@@ -79,9 +78,7 @@ impl AnyEvent {
                 commands.write_message(requested);
             }
             Self::GainLife(happened) => Self::announce_event(commands, &happened, applied),
-            Self::PutIntoZone(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::PutIntoZone(happened) => Self::announce_event(commands, &happened, applied),
             Self::PutCounters(happened) => {
                 commands.write_message(Attempt(happened));
             }
@@ -101,9 +98,7 @@ impl AnyEvent {
                 commands.write_message(Attempt(happened));
             }
             Self::Mill(happened) => Self::announce_event(commands, &happened, applied),
-            Self::Exile(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+
             Self::Create(happened) => Self::announce_event(commands, &happened, applied),
             Self::Destroy(happened) => {
                 commands.write_message(Attempt(happened));

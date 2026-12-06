@@ -1,9 +1,10 @@
 use crate::events;
-use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query};
+use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::Attempt;
 use crate::Did;
 use crate::Resolve;
+use crate::StateBasedActionsPerformed;
 use crate::cards;
 use crate::rules;
 use crate::zones;
@@ -36,6 +37,7 @@ pub fn r400_3_put_into_zone(
     mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
     mut did_moves: MessageWriter<Did<events::PutIntoZone>>,
     mut commands: Commands,
+    mut state_based_actions_performed: ResMut<StateBasedActionsPerformed>,
     objects: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
     in_zones: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
@@ -65,12 +67,12 @@ pub fn r400_3_put_into_zone(
                     permanent: event.object,
                 }));
                 did_moves.write(Did((**event).clone()));
+                **state_based_actions_performed = true;
                 None
             }
             terms::Zone::Owned { name, .. } => Some((terms::ZoneName::from(name), Some(**owner))),
-            terms::Zone::Exile | terms::Zone::Stack => {
-                Some((terms::ZoneName::from(event.zone), None))
-            }
+            terms::Zone::Exile => Some((terms::ZoneName::from(event.zone), Some(**owner))),
+            terms::Zone::Stack => Some((terms::ZoneName::from(event.zone), None)),
         };
         let Some((zone_name, zone_owner)) = destination else {
             continue;
@@ -87,15 +89,22 @@ pub fn r400_3_put_into_zone(
             zone,
         );
         did_moves.write(Did((**event).clone()));
+        **state_based_actions_performed = true;
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use bevy::prelude::Entity;
+
+    use crate::ORDER_TRIGGERS;
+    use crate::actions;
     use crate::events;
     use crate::mana;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+    use crate::turns;
+    use crate::zones;
+    use crate::{BATTLEFIELD, CLEANUP, GRAVEYARD, HAND};
 
     #[test]
     fn unsummon_returns_a_creature_to_its_owners_hand() -> TestResult {
@@ -118,6 +127,47 @@ mod tests {
                 .iter()
                 .any(|row| row.value == frogmyr::Value::Entity((*bears).to_bits()))
         );
+        Ok(())
+    }
+
+    #[test]
+    fn exiled_knight_tokens_move_to_their_owners_exile_zone() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([P1.hand([WAYLAY]).mana_pool(mana![2, W]), P2]);
+        let [waylay] = game.player(p1).cards_in(HAND).exactly::<1>(WAYLAY)?;
+        game.play([p1.cast(waylay).pass_priority(), p2.pass_priority()])?;
+        let [knight_1, knight_2, knight_3] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(KNIGHT_TOKEN)?;
+
+        game.play([p1.pass_to(CLEANUP), p2.pass_to(CLEANUP)])?;
+        assert_eq!(game.turn().step, turns::Step::Cleanup);
+        game.play([p1.pass_priority()])?;
+        let Some(actions::Choice::Pick(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to be asked to order their triggers");
+        };
+        assert_eq!(choice.id, ORDER_TRIGGERS);
+        let instances: Vec<Entity> = choice.fixed().unwrap().iter().copied().collect();
+        assert_eq!(instances.len(), 3);
+        game.play([p1.order_triggers([instances[0], instances[1], instances[2]])])?;
+        for _ in 0..3 {
+            game.play([p1.pass_priority(), p2.pass_priority()])?;
+        }
+
+        assert!(!game.card(knight_1).is_in(BATTLEFIELD).of(p1));
+        assert!(!game.card(knight_2).is_in(BATTLEFIELD).of(p1));
+        assert!(!game.card(knight_3).is_in(BATTLEFIELD).of(p1));
+        assert!(!game.card(knight_1).is_in(GRAVEYARD).of(p1));
+        assert!(
+            game.did_rows::<events::PutIntoZone>()
+                .iter()
+                .any(|row| row.arg == *events::PutIntoZone::OBJECT
+                    && row.value == frogmyr::Value::Entity((*knight_1).to_bits()))
+        );
+        let exile_record = game
+            .get::<zones::LeftZone>(Entity::from(knight_1))
+            .expect("exiled token leaves a record");
+        assert!(game.app.world().get_entity(*exile_record).is_err());
         Ok(())
     }
 }

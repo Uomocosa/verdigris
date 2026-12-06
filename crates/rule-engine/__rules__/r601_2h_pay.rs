@@ -1,3 +1,4 @@
+use crate::EXILE;
 use crate::HAND;
 use bevy::prelude::{Commands, Entity, Has, MessageWriter, Query, With, Without};
 
@@ -9,6 +10,7 @@ use crate::events;
 use crate::rules;
 use crate::stack;
 use crate::zones;
+use vocabulary::terms;
 
 const CAUSE: rules::EventId = rules::EventId("601.2h/pay");
 
@@ -44,16 +46,17 @@ type PayingObject<'w, 's> = Query<
 ///
 /// An activated ability's self cost is paid here: discarding the source card is announced as a
 /// `Discard` event, so the card reaches its owner's graveyard before the ability resolves. Exiling
-/// the source card (702.97a scavenge) is announced as an `Exile` event, so the card reaches its
-/// owner's exile zone and leaves last known information for the resolving ability (608.2h, 113.7a).
+/// the source card (702.97a scavenge) is announced as a `PutIntoZone` move to the exile zone
+/// (701.13a), so the card leaves last known information for the resolving ability (608.2h, 113.7a).
 pub fn r601_2h_pay(
     mut rejected: MessageWriter<actions::Rejected>,
     mut discards: MessageWriter<Attempt<events::Discard>>,
-    mut exiles: MessageWriter<Attempt<events::Exile>>,
+    mut zone_moves: MessageWriter<Attempt<events::PutIntoZone>>,
     mut commands: Commands,
     cards: PayingObject<'_, '_>,
     mut pools: Query<&mut cards::ManaPool>,
     untapped_permanents: UntappedPermanents<'_, '_, '_, '_>,
+    in_zones: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
 ) {
     for (object, unpaid, controller, owner, definition, ability, has_token) in cards.iter() {
@@ -71,10 +74,20 @@ pub fn r601_2h_pay(
                         }));
                     }
                     Some(abilities::SelfCost::Exile) => {
-                        exiles.write(Attempt(events::Exile {
-                            object: ability.source,
-                            cause: CAUSE,
-                        }));
+                        let owner_id = owner.map(|owner| **owner);
+                        if let (Ok(in_zone), Some(exile)) =
+                            (in_zones.get(ability.source), zones.find(EXILE, owner_id))
+                        {
+                            zone_moves.write(Attempt(events::PutIntoZone {
+                                object: ability.source,
+                                from: **in_zone,
+                                to: exile,
+                                cause: CAUSE,
+                                zone: terms::Zone::Exile,
+                                counters: Vec::new(),
+                                then: None,
+                            }));
+                        }
                     }
                     None => {}
                 }

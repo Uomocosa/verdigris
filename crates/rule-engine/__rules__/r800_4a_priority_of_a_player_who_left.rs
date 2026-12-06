@@ -3,12 +3,14 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageWriter, Query, With};
 
 use crate::Attempt;
+use crate::EXILE;
 use crate::GameMut;
 use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
 use crate::zones;
+use vocabulary::terms;
 
 const CAUSE: rules::EventId = rules::EventId("800.4a/player-left");
 
@@ -50,16 +52,25 @@ fn objects_owned_by_players_who_left(
 }
 
 fn objects_controlled_by_players_who_left_are_exiled(
-    mut exiles: MessageWriter<Attempt<events::Exile>>,
+    mut zone_moves: MessageWriter<Attempt<events::PutIntoZone>>,
     players: players::Players,
-    objects: Query<(Entity, &cards::Owner, &cards::Controller), With<zones::InZone>>,
+    objects: Query<(Entity, &cards::Owner, &cards::Controller, &zones::InZone)>,
+    zones: zones::ZoneLookup,
 ) {
     let players_who_left = players.players_who_left();
-    for (object, owner, controller) in &objects {
+    for (object, owner, controller, in_zone) in &objects {
         if players_who_left.contains(&**controller) && !players_who_left.contains(&**owner) {
-            exiles.write(Attempt(events::Exile {
+            let Some(exile) = zones.find(EXILE, Some(**owner)) else {
+                continue;
+            };
+            zone_moves.write(Attempt(events::PutIntoZone {
                 object,
+                from: **in_zone,
+                to: exile,
                 cause: CAUSE,
+                zone: terms::Zone::Exile,
+                counters: Vec::new(),
+                then: None,
             }));
         }
     }

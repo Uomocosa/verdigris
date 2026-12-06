@@ -55,9 +55,6 @@ pub use draw::Draw;
 mod enter_the_battlefield;
 pub use enter_the_battlefield::EnterTheBattlefield;
 
-mod exile;
-pub use exile::Exile;
-
 mod gain_keyword;
 pub use gain_keyword::GainKeyword;
 

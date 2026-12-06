@@ -1,5 +1,6 @@
 use bevy::prelude::Entity;
 
+use crate::cards;
 use crate::events;
 use crate::rules;
 use crate::{BATTLEFIELD, STACK};
@@ -34,10 +35,35 @@ pub fn perform_destruction_effects<E: Event>(
             if let Some(target) =
                 context.chosen_target.or(permanent_target).or(Some(context.source))
             {
-                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Exile(
-                    events::Exile {
+                let Some(owner) = context
+                    .answers
+                    .entities
+                    .get(target)
+                    .ok()
+                    .and_then(|entity| entity.get::<cards::Owner>())
+                    .map(|owner| **owner)
+                else {
+                    return outputs;
+                };
+                let Some(from_entity) =
+                    context.answers.in_zone.get(target).ok().map(|in_zone| **in_zone)
+                else {
+                    return outputs;
+                };
+                let Some(to_entity) =
+                    context.answers.zone_entity(terms::Zone::Exile, context.event, owner)
+                else {
+                    return outputs;
+                };
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PutIntoZone(
+                    events::PutIntoZone {
                         object: target,
+                        from: from_entity,
+                        to: to_entity,
                         cause,
+                        zone: terms::Zone::Exile,
+                        counters: Vec::new(),
+                        then: None,
                     },
                 )));
             }
@@ -85,7 +111,9 @@ pub fn perform_destruction_effects<E: Event>(
 #[cfg(test)]
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
+    use bevy::prelude::Entity;
 
+    use crate::BATTLEFIELD;
     use crate::events;
     use crate::rules;
     use crate::testing::*;
@@ -94,9 +122,11 @@ mod tests {
     use super::perform_destruction_effects;
 
     #[test]
-    fn test_usage() {
-        let (mut game, [p1, _]) = MockGame::new([P1, P2]);
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let player = p1.id;
+        let source = Entity::from(bears);
         let event = events::Draw {
             player,
             amount: 1,
@@ -110,11 +140,12 @@ mod tests {
                     &rules::EffectPerformer,
                     &terms::EffectKind::Exile,
                     &context,
-                    None,
+                    Some(source),
                     rules::EventId("608.2/resolve"),
                 );
                 assert_eq!(outputs.len(), 1);
             })
             .unwrap();
+        Ok(())
     }
 }

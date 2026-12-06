@@ -2514,3 +2514,16 @@
   - `rule-engine/mtds/rules/static_changes.rs` (red-first, existing test `test_usage`): expected `when` changed from bridge to `Condition::from(PUT_INTO_GRAVEYARD).of(HOLDER)`; confirmed green after leyline migration.
   - `rule-engine/__rules__/r701_19a_regenerate.rs`: added `# Notes` (614.8 regeneration is a hand-written `Instead` on `Destroy`, not card text / not a named definition; stays for now).
 - Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1659 passed, 24 skipped).
+
+## Z5a zone-change (2026-12-06)
+
+- `refactor(rule-engine): exile is a zone move` (plan Z5a, red-first):
+  - Red-first: moved existing `r701_13a_exile::tests::exiled_knight_tokens_move_to_their_owners_exile_zone` to `r400_3_put_into_zone` and changed the Did assertion from `events::Exile` to `events::PutIntoZone` (object arg). Confirmed red before fold (`0 passed, 1 failed`: no `PutIntoZone` did row while exile still used `Exile` event), green after fold.
+  - `vocabulary/src/events/exile.rs` deleted; `events/mod.rs` export removed. `AnyEvent::Exile` removed; `AnyEvent::PutIntoZone` now carries `applied` via `announce_event` (614.5; modified move events keep the applied set).
+  - `mtds/effect_performer/perform_destruction_effects.rs`: `EffectKind::Exile` now emits `AnyEvent::PutIntoZone { object, from, to: exile zone, cause, zone: terms::Zone::Exile, counters: [], then: None }` (keeps cause readable as "exiled by X"; owner/in-zone resolved from answers).
+  - `__rules__/r701_13a_exile.rs` deleted; `__rules__/mod.rs` / `rules_plugin/register_messages_and_resources.rs` / `rule_registry/engine_ids_and_lists.rs` / `__legality_rules__/event_args_tests.rs` Exile wiring removed.
+  - `mtds/rules_plugin/add_state_based_systems.rs`: replaced SBA `Exile` performer with `PutIntoZone` resolved by `r400_3_put_into_zone` (exiles announced during SBA must resolve in SBA).
+  - `__rules__/r800_4a_priority_of_a_player_who_left.rs` and `__rules__/r601_2h_pay.rs`: exile announcements emit `Attempt<PutIntoZone>` to the owner's exile zone (from current `InZone`).
+  - `__rules__/r400_3_put_into_zone.rs`: sets `StateBasedActionsPerformed` on performed moves (parity with former exile/graveyard performers).
+- Compiler/behavior-forced extras (reported): `crates/rule-engine/src/rules/rules.rs` `zone_entity` maps `Zone::Exile` to owner's exile (was `None`; caused exiles to land in wrong player's exile zone and broke scavenge/unearth). `mtds/effect_performer/perform_destruction_effects.rs` test_usage updated to exile a real battlefield object (old test assumed sourceless exile still produced output).
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1658 passed, 24 skipped).

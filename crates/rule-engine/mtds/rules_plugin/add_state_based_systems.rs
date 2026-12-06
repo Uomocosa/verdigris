@@ -36,8 +36,8 @@ pub fn add_state_based_systems(app: &mut App) {
                     Attempt::<events::PutIntoGraveyard>::resolved_by(
                         comprehensive_rules::r404_1_put_into_graveyard::r404_1_put_into_graveyard,
                     ),
-                    Attempt::<events::Exile>::resolved_by(
-                        comprehensive_rules::r701_13a_exile::r701_13a_exile,
+                    Attempt::<events::PutIntoZone>::resolved_by(
+                        comprehensive_rules::r400_3_put_into_zone::r400_3_put_into_zone,
                     ),
                     comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield,
                     comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
