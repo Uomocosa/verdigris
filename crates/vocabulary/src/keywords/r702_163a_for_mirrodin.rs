@@ -14,9 +14,10 @@ pub(crate) fn rebel_token() -> logic::CardDefinition {
     cards::token([RED]).creature(pt!(2, 2)).subtype(REBEL)
 }
 
+const REBEL_TOKEN_FN: fn() -> logic::CardDefinition = rebel_token;
+
 fn abilities() -> Vec<terms::Modification> {
-    let rebel_creature_token: fn() -> logic::CardDefinition = rebel_token;
     modifications![when(THIS.provided(ENTER), |_| {
-        creates(1, rebel_creature_token.into()).then(|created| attach(THIS).to(created.tokens()))
+        creates(1, REBEL_TOKEN_FN).then(|created| attach(THIS).to(created.tokens()))
     })]
 }

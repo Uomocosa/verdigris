@@ -14,7 +14,7 @@ mod caress_of_phyrexia;
 mod chub_toad;
 mod cloudfin_raptor;
 mod crucible_of_worlds;
-mod decayed_zombie_token;
+
 mod demystify;
 mod devoted_retainer;
 mod diabolic_edict;
@@ -113,7 +113,7 @@ pub use caress_of_phyrexia::CARESS_OF_PHYREXIA;
 pub use chub_toad::CHUB_TOAD;
 pub use cloudfin_raptor::CLOUDFIN_RAPTOR;
 pub use crucible_of_worlds::CRUCIBLE_OF_WORLDS;
-pub use decayed_zombie_token::DECAYED_ZOMBIE_TOKEN;
+
 pub use demystify::DEMYSTIFY;
 pub use devoted_retainer::DEVOTED_RETAINER;
 pub use diabolic_edict::DIABOLIC_EDICT;
@@ -157,7 +157,7 @@ pub use negate::NEGATE;
 pub use nessian_asp::NESSIAN_ASP;
 pub use perilous_myr::PERILOUS_MYR;
 pub use phyrexian_germ_token::PHYREXIAN_GERM_TOKEN;
-pub use raise_the_alarm::{RAISE_THE_ALARM, SOLDIER_TOKEN};
+pub use raise_the_alarm::RAISE_THE_ALARM;
 pub use razortooth_rats::RAZORTOOTH_RATS;
 pub use rebel_token::REBEL_TOKEN;
 pub use regenerate::REGENERATE;
@@ -192,7 +192,7 @@ pub use vampire_cutthroat::VAMPIRE_CUTTHROAT;
 pub use virulent_sliver::VIRULENT_SLIVER;
 pub use walking_corpse::WALKING_CORPSE;
 pub use watchwolf::WATCHWOLF;
-pub use waylay::{KNIGHT_TOKEN, WAYLAY};
+pub use waylay::WAYLAY;
 pub use wei_elite_companions::WEI_ELITE_COMPANIONS;
 pub use young_wolf::YOUNG_WOLF;
 

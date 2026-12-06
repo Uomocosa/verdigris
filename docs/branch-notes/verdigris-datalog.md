@@ -2407,3 +2407,28 @@
 
 ### Heads-up for other branches
 - Every renamed definition const/module is a breaking identifier rename; update references to the new base-form names (`ATTACK_ALONE`, `BECOME_BLOCKED`, `BLOCK_A_CREATURE`, `DEAL_COMBAT_DAMAGE`, `ATTACK_AND_ISNT_BLOCKED`, `GAIN_LIFE`, `ENTER`, `DIE`, `ATTACK`, `BLOCK`).
+
+## 2026-12-06
+
+### Agreed with the user
+
+- `creates(count, definition)` in `vocabulary::card_text::effects` takes `impl Into<logic::TokenDefinition>` (dropping `const`); token fns passed without type-annotated `let`/`.into()` in card text call sites. Fn-item/type inference required `const fn` pointers in keyword files to satisfy clippy (`as_conversions` deny).
+- Shared “card-defined” test tokens (Soldier from Raise the Alarm, Knight from Waylay, decayed Zombie token) moved to `crates/vocabulary/src/testing/tokens/` (one file each), re-exported from `vocabulary::testing::tokens` and `vocabulary::testing`. CR-rule-defined tokens stay in their keyword files (702.92a Germ in `r702_92a_living_weapon.rs`, 702.135a Spirit in `r702_135a_afterlife.rs`, 702.181a Warrior in `r702_181a_mobilize.rs`, 702.163a Rebel in `r702_163a_for_mirrodin.rs`); their `testing/cards/*_token.rs` wrappers remain.
+- Remove `.into()`, `ArgRef::from(..)`, `logic::Target::from(..)`, and type-annotated `let` from card text in `vocabulary/src/keywords/**`, `vocabulary/src/testing/cards/**`, `rule-engine/src/testing/__fixtures__/cards/**` where practical (one remaining `.into()` in `test_never_buried.rs` left with note).
+
+### Changed
+
+- `refactor(vocabulary): shared test tokens and no conversions in card text` (this commit):
+  - `creates` signature change in `vocabulary/src/card_text/effects.rs`; adjusted keyword token creation call sites; moved Soldier/Knight/decayed zombie token definitions to `vocabulary/src/testing/tokens/*`; updated `raise_the_alarm.rs`/`waylay.rs` to use shared tokens without arg `.into()`; fixed a redundant `.into()` in `rule-engine/mtds/effect_performer/perform_and_write.rs` for clippy.
+  - Gate: `cargo fmt --all`, `just fmt`, `just clippy`, `just lint`, `just test` (1658 passed, 24 skipped). Report: `.local-run/orchestrator/2026-12-05-keywords-round2/report-T1-tokens.md`.
+
+### Touched outside the home area
+
+- `crates/rule-engine/mtds/effect_performer/perform_and_write.rs` (test helper): removed redundant `.into()` after `creates` API change (required for `just clippy`).
+- `crates/vocabulary/src/testing/mod.rs`, `crates/vocabulary/src/testing/cards/mod.rs`: re-exports/module wiring for moved tokens and retained `SPIRIT_TOKEN` export.
+
+### Heads-up for other branches
+
+- `card_text::effects::creates` no longer accepts a bare non-`Into<TokenDefinition>` shape in practice; pass `impl Into<logic::TokenDefinition>` (e.g. a `fn() -> CardDefinition` item via a `const fn` pointer where clippy’s `as_conversions` deny applies, as done in keyword files).
+- Shared test tokens for Raise the Alarm / Waylay / decayed zombie are under `vocabulary::testing::tokens::{SOLDIER_TOKEN, KNIGHT_TOKEN, DECAYED_ZOMBIE_TOKEN}` (also re-exported from `vocabulary::testing::*`). Downstream code importing from old `vocabulary::testing::cards::*` paths for those three moved; prefer the re-exports in `vocabulary::testing`.
+- One known leftover: `rule-engine/src/testing/__fixtures__/cards/test_never_buried.rs` still has `PutIntoGraveyard::OBJECT.into()` (needs `Change::Instead.holder` API change) — tracked in the report.

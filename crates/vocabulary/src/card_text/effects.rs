@@ -351,9 +351,12 @@ impl From<CreatesEffect> for logic::Effect {
 }
 
 #[must_use]
-pub const fn creates(count: u32, definition: logic::TokenDefinition) -> CreatesEffect {
+pub fn creates(count: u32, definition: impl Into<logic::TokenDefinition>) -> CreatesEffect {
     CreatesEffect(logic::Effect {
-        kind: terms::EffectKind::CreateTokens { count, definition },
+        kind: terms::EffectKind::CreateTokens {
+            count,
+            definition: definition.into(),
+        },
         follow_ups: [None, None, None, None],
         then: None,
         duration: terms::Duration::Instant,
