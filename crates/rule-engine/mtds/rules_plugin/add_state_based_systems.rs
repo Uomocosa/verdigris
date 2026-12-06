@@ -1,42 +1,30 @@
-use bevy::ecs::schedule::ApplyDeferred;
 use bevy::prelude::{App, IntoScheduleConfigs, Update};
 
 use crate::RuleSet;
 use crate::StateBasedActions;
 use crate::comprehensive_rules;
-use crate::rules::bevy_systems::settle_events::settle_events;
 
 pub fn add_state_based_systems(app: &mut App) {
     app.add_systems(
         StateBasedActions,
         (
-            (
-                comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects,
-                comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers,
-            )
-                .chain(),
-            ApplyDeferred,
-            (
-                comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
-                comprehensive_rules::r704_5g_lethal_damage::r704_5g_lethal_damage,
-                comprehensive_rules::r704_5h_deathtouch_damage::r704_5h_deathtouch_damage,
-                comprehensive_rules::r704_5q_counter_cancellation::r704_5q_counter_cancellation(),
-                comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule(),
-                comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule,
-                comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal,
-                comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield,
-                comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
-                comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library,
-                comprehensive_rules::r704_5c_poison::r704_5c_poison,
-            )
-                .chain(),
+            comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
+            comprehensive_rules::r704_5g_lethal_damage::r704_5g_lethal_damage,
+            comprehensive_rules::r704_5h_deathtouch_damage::r704_5h_deathtouch_damage,
+            comprehensive_rules::r704_5q_counter_cancellation::r704_5q_counter_cancellation(),
+            comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule(),
+            comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule,
+            comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal,
+            comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield,
+            comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
+            comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library,
+            comprehensive_rules::r704_5c_poison::r704_5c_poison,
         )
             .chain(),
     );
     app.add_systems(
         Update,
         (
-            settle_events,
             comprehensive_rules::r603_4_intervening_if::r603_4_intervening_if,
             comprehensive_rules::r603_7_delayed_triggered_abilities::r603_7_delayed_triggered_abilities,
             comprehensive_rules::r603_3b_apnap_trigger_order::r603_3b_apnap_trigger_order,
@@ -65,11 +53,11 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(11)
+            Some(10)
         );
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
-            Some(19)
+            Some(16)
         );
     }
 }

@@ -14,7 +14,7 @@ pub fn add_last_known_systems(app: &mut App) {
             zones::bevy_systems::snapshot_last_known_before_state_based_actions::snapshot_last_known_before_state_based_actions,
         )
             .chain()
-            .before(comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects),
+            .before(comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness),
     );
     app.add_systems(
         Update,

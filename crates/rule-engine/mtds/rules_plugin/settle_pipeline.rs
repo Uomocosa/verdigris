@@ -49,6 +49,9 @@ pub fn settle_pipeline(app: &mut App) {
                 .chain(),
             ApplyDeferred,
             zones::bevy_systems::freeze_last_known_after_state_based_actions::freeze_last_known_after_state_based_actions,
+            comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects,
+            comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers,
+            ApplyDeferred,
             (
                 comprehensive_rules::r603_2_r603_6a_triggered_abilities::r603_2_r603_6a_triggered_abilities,
                 comprehensive_rules::r603_6c_r700_4_leaves_the_battlefield::r603_6c_r700_4_leaves_the_battlefield,
