@@ -6,7 +6,7 @@ pub const GOBLIN_ARSONIST: testing::ReferenceCard = testing::ReferenceCard {
             cards::creature("Goblin Arsonist", cost![R], pt!(1, 1))
                 .subtype(GOBLIN)
                 .subtype(SHAMAN);
-            when(THIS.provided(DIES), |_| YOU.may(THIS.deal(damage(1)).to(target(1, any_target())))),
+            when(THIS.provided(DIE), |_| YOU.may(THIS.deal(damage(1)).to(target(1, any_target())))),
         }
     },
 };

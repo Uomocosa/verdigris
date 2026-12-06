@@ -12,7 +12,7 @@ pub use role_set::{NoRoles, RoleSet};
 /// A CR-defined term ("attacks", "attacks alone"), or several combined with `&` / `|` / `!`.
 ///
 /// Each named definition is a const in its own file under `src/definitions/`, used bare
-/// (`ATTACKS_ALONE`); its default meaning is the `default()` fn in that same file. A card widens it
+/// (`ATTACK_ALONE`); its default meaning is the `default()` fn in that same file. A card widens it
 /// with `counts_as`. `E` is the type-level set of roles of the event that backs the definition;
 /// card data holds a plain `Condition`, never a role handle.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
@@ -123,8 +123,8 @@ impl<E: RoleSet, F: RoleSet> std::ops::BitOr<Definition<F>> for Definition<E> {
 
 #[cfg(test)]
 mod tests {
-    use crate::ATTACKS;
-    use crate::ATTACKS_ALONE;
+    use crate::ATTACK;
+    use crate::ATTACK_ALONE;
     use crate::card_text;
     use crate::events;
     use crate::logic;
@@ -136,12 +136,12 @@ mod tests {
     fn test_usage() {
         let two_attackers = card_text::count(card_text::attacking()).is(card_text::exactly(2));
         assert_eq!(
-            *(ATTACKS & two_attackers.clone()),
-            logic::Condition::from(ATTACKS) & two_attackers
+            *(ATTACK & two_attackers.clone()),
+            logic::Condition::from(ATTACK) & two_attackers
         );
         assert_eq!(
-            *(ATTACKS | !ATTACKS_ALONE),
-            logic::Condition::from(ATTACKS) | !logic::Condition::from(ATTACKS_ALONE)
+            *(ATTACK | !ATTACK_ALONE),
+            logic::Condition::from(ATTACK) | !logic::Condition::from(ATTACK_ALONE)
         );
         assert_eq!(
             Definition::<logic::NoRoles>::event::<events::Attack>(),

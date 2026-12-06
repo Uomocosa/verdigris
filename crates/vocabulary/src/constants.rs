@@ -1,15 +1,15 @@
-use crate::ATTACKS;
-use crate::ATTACKS_ALONE;
-use crate::ATTACKS_AND_ISNT_BLOCKED;
-use crate::BECOMES_BLOCKED;
-use crate::BLOCKS;
-use crate::BLOCKS_A_CREATURE;
+use crate::ATTACK;
+use crate::ATTACK_ALONE;
+use crate::ATTACK_AND_ISNT_BLOCKED;
+use crate::BECOME_BLOCKED;
+use crate::BLOCK;
+use crate::BLOCK_A_CREATURE;
 use crate::CAST;
-use crate::DEALS_COMBAT_DAMAGE;
-use crate::DIES;
-use crate::ENTERS;
+use crate::DEAL_COMBAT_DAMAGE;
+use crate::DIE;
+use crate::ENTER;
 use crate::FIRST_STRIKE_DAMAGE_STEP;
-use crate::GAINS_LIFE;
+use crate::GAIN_LIFE;
 use crate::LETHAL_DAMAGE;
 use crate::REGULAR_DAMAGE_STEP;
 use crate::logic;
@@ -134,18 +134,18 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
     std::sync::LazyLock::new(|| {
         vec![
             REGULAR_DAMAGE_STEP.into(),
-            ATTACKS.into(),
-            ATTACKS_ALONE.into(),
-            ATTACKS_AND_ISNT_BLOCKED.into(),
-            BECOMES_BLOCKED.into(),
-            BLOCKS.into(),
-            BLOCKS_A_CREATURE.into(),
+            ATTACK.into(),
+            ATTACK_ALONE.into(),
+            ATTACK_AND_ISNT_BLOCKED.into(),
+            BECOME_BLOCKED.into(),
+            BLOCK.into(),
+            BLOCK_A_CREATURE.into(),
             CAST.into(),
-            DEALS_COMBAT_DAMAGE.into(),
-            DIES.into(),
-            ENTERS.into(),
+            DEAL_COMBAT_DAMAGE.into(),
+            DIE.into(),
+            ENTER.into(),
             FIRST_STRIKE_DAMAGE_STEP.into(),
-            GAINS_LIFE.into(),
+            GAIN_LIFE.into(),
             LETHAL_DAMAGE.into(),
         ]
     });

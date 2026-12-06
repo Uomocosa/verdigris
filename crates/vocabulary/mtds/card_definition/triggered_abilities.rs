@@ -12,7 +12,7 @@ pub fn triggered_abilities(
 
 #[cfg(test)]
 mod tests {
-    use crate::ENTERS;
+    use crate::ENTER;
     use crate::card_text::cards;
     use crate::logic;
     use crate::terms;
@@ -26,8 +26,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let ability =
-            card_text::whenever(another_creature().provided(ENTERS), |_| YOU.gain_life(1));
+        let ability = card_text::whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",
             logic::Cost {

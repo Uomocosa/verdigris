@@ -5,7 +5,7 @@ pub const SCROLL_THIEF: testing::ReferenceCard = testing::ReferenceCard {
         card! {
             cards::creature("Scroll Thief", cost![2, U], pt!(1, 3));
             whenever(
-                THIS.provided(DEALS_COMBAT_DAMAGE & player().of(recipient())),
+                THIS.provided(DEAL_COMBAT_DAMAGE & player().of(recipient())),
                 |_| draw(1),
             ),
         }

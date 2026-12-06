@@ -50,7 +50,7 @@ mod tests {
         let parsed = ability_line(&mut input).expect("spore crawler parses");
         assert_eq!(
             parsed,
-            [card_text::when(THIS.provided(vocabulary::DIES), |_| {
+            [card_text::when(THIS.provided(vocabulary::DIE), |_| {
                 card_text::draw(1)
             })]
         );
@@ -63,7 +63,7 @@ mod tests {
         assert_eq!(
             parsed,
             [card_text::whenever(
-                card_text::another_creature().provided(vocabulary::ENTERS),
+                card_text::another_creature().provided(vocabulary::ENTER),
                 |_| vocabulary::YOU.gain_life(1)
             )]
         );

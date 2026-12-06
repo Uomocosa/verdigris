@@ -23,7 +23,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.100/evolve");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![whenever(
-        (another_creature() & controlled_by(YOU)).provided(ENTERS).if_with(|entered| {
+        (another_creature() & controlled_by(YOU)).provided(ENTER).if_with(|entered| {
             power().of(entered.permanent()).is(greater_than(power().of(THIS)))
                 | toughness().of(entered.permanent()).is(greater_than(toughness().of(THIS)))
         }),

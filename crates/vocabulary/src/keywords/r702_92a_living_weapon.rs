@@ -16,7 +16,7 @@ pub(crate) fn germ_token() -> logic::CardDefinition {
 
 fn abilities() -> Vec<terms::Modification> {
     let phyrexian_germ_token: fn() -> logic::CardDefinition = germ_token;
-    modifications![when(THIS.provided(ENTERS), |_| {
+    modifications![when(THIS.provided(ENTER), |_| {
         creates(1, phyrexian_germ_token.into()).then(|created| attach(THIS).to(created.tokens()))
     })]
 }

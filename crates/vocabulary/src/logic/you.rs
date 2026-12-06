@@ -20,7 +20,7 @@ impl You {
     pub fn lose_life(self, life: u32) -> logic::Effect { self.do_(card_text::lose_life(life)) }
     #[must_use]
     pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
-    /// "Whenever you [definition]": `YOU.provided(GAINS_LIFE)`.
+    /// "Whenever you [definition]": `YOU.provided(GAIN_LIFE)`.
     #[must_use]
     pub fn provided<E: logic::RoleSet>(
         self,
@@ -65,7 +65,7 @@ impl You {
 #[cfg(test)]
 mod tests {
     use crate::CAST;
-    use crate::GAINS_LIFE;
+    use crate::GAIN_LIFE;
     use crate::logic;
     use crate::terms;
 
@@ -113,8 +113,8 @@ mod tests {
             .provided(CAST)
         );
         assert_eq!(
-            You.provided(GAINS_LIFE),
-            logic::Filter::from(logic::Players::You).provided(GAINS_LIFE)
+            You.provided(GAIN_LIFE),
+            logic::Filter::from(logic::Players::You).provided(GAIN_LIFE)
         );
         assert_eq!(
             You.win_the_game(),

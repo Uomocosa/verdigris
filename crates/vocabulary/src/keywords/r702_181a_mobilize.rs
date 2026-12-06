@@ -31,7 +31,7 @@ pub(crate) fn warrior_token() -> logic::CardDefinition {
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     let count = u32::try_from(*n).unwrap_or(0);
     let token_definition: fn() -> logic::CardDefinition = warrior_token;
-    modifications![whenever(THIS.provided(ATTACKS), |attack| {
+    modifications![whenever(THIS.provided(ATTACK), |attack| {
         let defender = attack.player();
         creates(count, token_definition.into()).then(move |created| {
             attack_with(created.tokens(), defender)

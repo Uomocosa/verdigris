@@ -35,7 +35,7 @@ pub fn mentor() -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.134/mentor");
 
 fn abilities() -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(ATTACKS), |_| {
+    modifications![whenever(THIS.provided(ATTACK), |_| {
         target(
             1,
             creature() & attacking() & power().is(less_than(power().of(THIS))),

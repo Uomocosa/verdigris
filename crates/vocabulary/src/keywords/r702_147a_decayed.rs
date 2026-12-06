@@ -17,7 +17,7 @@ pub const CANT_BLOCK: logic::RestrictionId = logic::RestrictionId::rule("702.147
 fn abilities() -> Vec<terms::Modification> {
     modifications![
         THIS.cant(block()).per(CANT_BLOCK),
-        when(THIS.provided(ATTACKS), |_| {
+        when(THIS.provided(ATTACK), |_| {
             delayed(at(the_next(END_OF_COMBAT), |_| sacrifice_object(THIS)))
         }),
     ]

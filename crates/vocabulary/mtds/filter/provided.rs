@@ -17,7 +17,7 @@ pub fn provided<E: logic::RoleSet>(
 
 #[cfg(test)]
 mod tests {
-    use crate::ATTACKS_ALONE;
+    use crate::ATTACK_ALONE;
     use crate::THIS;
     use crate::YOU;
     use crate::card_text;
@@ -31,36 +31,36 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let typed: TypedTrigger<events::Attack> = provided(card_text::creature(), ATTACKS_ALONE);
+        let typed: TypedTrigger<events::Attack> = provided(card_text::creature(), ATTACK_ALONE);
         assert_eq!(
             terms::TriggerEvent::from(typed),
             terms::TriggerEvent::Provided {
                 subject: card_text::creature(),
-                definition: ATTACKS_ALONE.into(),
+                definition: ATTACK_ALONE.into(),
             }
         );
         let typed_composite = provided(
             card_text::creature(),
-            ATTACKS_ALONE & !logic::Condition::True,
+            ATTACK_ALONE & !logic::Condition::True,
         );
         assert_eq!(
             terms::TriggerEvent::from(typed_composite),
             terms::TriggerEvent::Provided {
                 subject: card_text::creature(),
                 definition: logic::Definition::from(
-                    (*(ATTACKS_ALONE & !logic::Condition::True)).clone()
+                    (*(ATTACK_ALONE & !logic::Condition::True)).clone()
                 ),
             }
         );
         let exalted = card_text::whenever(
-            (card_text::creature() & card_text::controlled_by(YOU)).provided(ATTACKS_ALONE),
+            (card_text::creature() & card_text::controlled_by(YOU)).provided(ATTACK_ALONE),
             |attack| attack.attacker().get(pt!(+1, +1)).until_end_of_turn(),
         );
         assert_eq!(
             exalted.event,
             terms::TriggerEvent::from(provided(
                 card_text::creature() & card_text::controlled_by(YOU),
-                ATTACKS_ALONE,
+                ATTACK_ALONE,
             ))
         );
         let prowess = card_text::whenever(

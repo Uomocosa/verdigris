@@ -60,7 +60,7 @@ mod tests {
         assert_eq!(line.as_str(), "When ~ dies, draw a card.");
         assert_eq!(
             line.abilities().expect("spore crawler parses"),
-            [card_text::when(THIS.provided(vocabulary::DIES), |_| {
+            [card_text::when(THIS.provided(vocabulary::DIE), |_| {
                 card_text::draw(1)
             })]
         );
@@ -79,7 +79,7 @@ mod tests {
         assert_eq!(
             line.abilities().expect("marauder parses"),
             [card_text::whenever(
-                THIS.provided(vocabulary::ATTACKS),
+                THIS.provided(vocabulary::ATTACK),
                 |_| THIS
                     .get(vocabulary::terms::PowerToughness {
                         power: 2,

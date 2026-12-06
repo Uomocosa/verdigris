@@ -51,7 +51,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
 
 #[cfg(test)]
 mod tests {
-    use crate::ATTACKS;
+    use crate::ATTACK;
     use crate::logic;
 
     use super::unsupported;
@@ -66,7 +66,7 @@ mod tests {
                 what: "Condition::Enchanted",
             })
         );
-        let assigned = logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACKS);
+        let assigned = logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACK);
         assert_eq!(
             unsupported(&assigned),
             Err(EngineError::Untranslatable {

@@ -42,7 +42,7 @@ pub fn substitute_this(condition: &logic::Condition, subject: terms::ArgId) -> l
 
 #[cfg(test)]
 mod tests {
-    use crate::ATTACKS;
+    use crate::ATTACK;
     use crate::THIS;
     use crate::card_text;
     use crate::events;
@@ -62,15 +62,12 @@ mod tests {
             terms::ArgRef::DefendingPlayerOf(attacker).control(lands)
         );
         let blockers = logic::Filter::from_condition(card_text::points_to::<logic::Blocking>(THIS));
-        let assigned = logic::Condition::EachAssigned(Box::new(blockers), ATTACKS.named().unwrap());
+        let assigned = logic::Condition::EachAssigned(Box::new(blockers), ATTACK.named().unwrap());
         let substituted_blockers =
             logic::Filter::from_condition(card_text::points_to::<logic::Blocking>(attacker));
         assert_eq!(
             assigned.substitute_this(attacker),
-            logic::Condition::EachAssigned(
-                Box::new(substituted_blockers),
-                ATTACKS.named().unwrap()
-            )
+            logic::Condition::EachAssigned(Box::new(substituted_blockers), ATTACK.named().unwrap())
         );
     }
 }

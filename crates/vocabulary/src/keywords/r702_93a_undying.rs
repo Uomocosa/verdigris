@@ -14,7 +14,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.93/undying");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![when(
-        THIS.provided(DIES).if_(counters(PLUS_ONE_PLUS_ONE).of(THIS).is(exactly(0))),
+        THIS.provided(DIE).if_(counters(PLUS_ONE_PLUS_ONE).of(THIS).is(exactly(0))),
         |died| {
             put(died.new_object()).into(BATTLEFIELD.under(OWNER)).with(1 * PLUS_ONE_PLUS_ONE)
         },

@@ -28,8 +28,8 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
   them, not one event plus a "fire once" set in a trigger rule. Effects that make a creature block
   then trigger correctly for free.
 - **One printed ability = one ability in code.** Chub Toad "blocks or becomes blocked" is
-  `THIS.provided(BLOCKS | BECOMES_BLOCKED)`, not two abilities.
-- **Name things with the CR's words** (`ATTACKS_ALONE`, `BecomeBlocked`, `CAST` for 601.2i "the
+  `THIS.provided(BLOCK | BECOME_BLOCKED)`, not two abilities.
+- **Name things with the CR's words** (`ATTACK_ALONE`, `BecomeBlocked`, `CAST` for 601.2i "the
   spell becomes cast"), never with an engine word.
 - **Before designing, do the rules check (§3 step 1, MANDATORY).** Never model from memory or
   from the card text alone. If the simple design and the CR disagree, follow the CR or ask
@@ -55,7 +55,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
    - a target is the value `target(..)` returns: `let victim = target(1, creature());` then
      reuse `victim` (each `target(..)` is its own target, in written order, 601.2c);
    - a role of the trigger event is a closure argument:
-     `whenever((creature() & !with(flanking())).provided(BLOCKS_A_CREATURE & is(THIS).of(BLOCKED_CREATURE)), |block| block.blocker().get(pt!(-1, -1)))`
+     `whenever((creature() & !with(flanking())).provided(BLOCK_A_CREATURE & is(THIS).of(BLOCKED_CREATURE)), |block| block.blocker().get(pt!(-1, -1)))`
      (flanking); accessors (`.attacker()`, `.blocker()`) exist only for the event's real roles;
    - nested abilities (delayed, reflexive 603.12, `for_each`) capture outer values as plain Rust
      variables;
@@ -88,14 +88,14 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 |---|---|---|
 | "Whenever / When [subject] [trigger word]" | trigger = Filter subject + Definition | `whenever(subject.provided(DEFINITION), |_| effect)` |
 | "a creature you control", "nonblack", "with flying" | Filter | `creature() & controlled_by(YOU)`, `!black()`, `has(flying())` |
-| "attacks", "attacks alone", "lethal damage" | Definition | `ATTACKS`, `ATTACKS_ALONE`, `LETHAL_DAMAGE` |
+| "attacks", "attacks alone", "lethal damage" | Definition | `ATTACK`, `ATTACK_ALONE`, `LETHAL_DAMAGE` |
 | "as long as defending player controls an Island", "as long as you have 30 or more life" | Condition | `DEFENDING_PLAYER.control(land() & subtype(ISLAND))`, `life().of(YOU).is(terms::Value(30).or_more())` |
 | "At the beginning of your upkeep" | step moment | `at(beginning_of(UPKEEP).of(YOU), |_| effect)` |
 | "if [condition]" after a trigger (603.4) | intervening if | `event.if_(condition)` |
 | "[creatures ...] get +1/+1 / have flying" | Static | `all(filter).get_pt(1, 1)`, `all(filter).gain(flying())` |
 | "can't [verb]" | rule change `Restrict` | `THIS.cant_be(blocked()).except_by(filter)`, `all(filter).cant::<E>(role)` |
 | "can [verb] as though ..." / "may ... anyway" | `AsThough` / `Allow` | `THIS.ignores(restriction).when(..)`, `all(..).as_though(..)` |
-| "is considered to ..." / "counts as ..." | widen a Definition | `THIS.counts_as(LETHAL_DAMAGE).when(..)`, `all(filter).counts_as(ATTACKS_ALONE)` |
+| "is considered to ..." / "counts as ..." | widen a Definition | `THIS.counts_as(LETHAL_DAMAGE).when(..)`, `all(filter).counts_as(ATTACK_ALONE)` |
 | "If ... would ..., ... instead" | `Instead` | `if_you().would::<events::Draw>().instead(..)` (Thought Reflection) |
 | "..., and also / additionally" | `Hook` | `THIS.whenever(deals_damage()).also(..)` |
 | "doesn't [verb]", "you don't lose ..." | `Skip` | `THIS.doesnt(tap()).when_caused_by(attack())` |
@@ -120,7 +120,7 @@ For every new card, keyword or rule:
      never happens"), look-back triggers (603.10), layers (613), removal from combat (506.4),
      control changes, "triggers only once" (603.2c), copies, multiplayer (800s);
    - **interacting cards**: the fixtures that touch the same event or term, plus real cards that
-     replace, prevent, copy or "count as" it (e.g. `DIES` + Leyline of the Void: exiled instead, so
+     replace, prevent, copy or "count as" it (e.g. `DIE` + Leyline of the Void: exiled instead, so
      it left the battlefield but never died). For each one, decide: a test now (red first if it
      changes behaviour), or a `# Notes` line in the rule file naming the case (AGENTS rule 12).
    Then quote the card's Oracle text and find the CR rule that owns the behaviour (`verdigris-style` §1).
@@ -184,7 +184,7 @@ The sugar's body is that one line and its test asserts the two are equal.
 ```rust
 // Exalted, 702.83a: "Whenever a creature you control attacks alone, that creature gets +1/+1"
 whenever(
-    (creature() & controlled_by(YOU)).provided(ATTACKS_ALONE), // Filter + Definition
+    (creature() & controlled_by(YOU)).provided(ATTACK_ALONE), // Filter + Definition
     |attack| attack.attacker().get(pt!(+1, +1)),               // Role + Effect
 )
 
@@ -203,12 +203,12 @@ THIS.doesnt(tap()).when_caused_by(attack())                      // Skip on Tap,
 THIS.whenever(deals_damage())
     .also(its_controller().gain_life(damage_amount()))             // Hook
 
-// "Attacking creatures you control are considered to attack alone." (TEST_ATTACKS_ALONE)
-all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACKS_ALONE)              // Static + Definition
+// "Attacking creatures you control are considered to attack alone." (TEST_ATTACK_ALONE)
+all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACK_ALONE)              // Static + Definition
 ```
 
 A new card that only recombines these ("Whenever a black creature you control attacks alone, draw
-a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).provided(ATTACKS_ALONE)`.
+a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).provided(ATTACK_ALONE)`.
 
 ## 6. Smells: a too-specific helper
 
@@ -224,9 +224,9 @@ a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).pro
 
 ## 7. Status (update when it changes)
 
-- Every trigger word is a definition: `ATTACKS`, `ATTACKS_ALONE`, `ENTERS`, `CAST` (sugar
-  `YOU.cast(filter)`), `BLOCKS`, `BLOCKS_A_CREATURE`, `BECOMES_BLOCKED`, `ATTACKS_AND_ISNT_BLOCKED`,
-  `GAINS_LIFE`, `DEALS_COMBAT_DAMAGE`, `DIES`. `TriggerEvent` is only `Provided` plus the step moments
+- Every trigger word is a definition: `ATTACK`, `ATTACK_ALONE`, `ENTER`, `CAST` (sugar
+  `YOU.cast(filter)`), `BLOCK`, `BLOCK_A_CREATURE`, `BECOME_BLOCKED`, `ATTACK_AND_ISNT_BLOCKED`,
+  `GAIN_LIFE`, `DEAL_COMBAT_DAMAGE`, `DIE`. `TriggerEvent` is only `Provided` plus the step moments
   (`BeginningOfStep`, `BeginningOfNextCleanup`). Never add a `TriggerEvent` variant: add a definition.
 - A trigger rule for event `E` reads `Did<E>` and calls `TriggerQueue::push_provided(&event,
   sources, &answers)`; a new trigger word on an event no rule reads yet needs that one call in the

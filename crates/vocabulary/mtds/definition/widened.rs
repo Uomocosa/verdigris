@@ -18,7 +18,7 @@ pub fn widened<E: logic::RoleSet>(
 
 #[cfg(test)]
 mod tests {
-    use crate::ATTACKS_ALONE;
+    use crate::ATTACK_ALONE;
     use crate::events;
     use crate::logic;
     use crate::logic::event::Event;
@@ -29,7 +29,7 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(
-            widened(&ATTACKS_ALONE, logic::Condition::True),
+            widened(&ATTACK_ALONE, logic::Condition::True),
             terms::Modification::Rule(terms::RuleChange {
                 target: terms::Target::Definition(terms::DefinitionId("506.5/attacks-alone")),
                 change: terms::Change::Allow {
@@ -38,7 +38,7 @@ mod tests {
                 },
             })
         );
-        let combined = ATTACKS_ALONE & !logic::Condition::True;
+        let combined = ATTACK_ALONE & !logic::Condition::True;
         let terms::Modification::Rule(change) = widened(&combined, logic::Condition::True) else {
             panic!("a rule change");
         };

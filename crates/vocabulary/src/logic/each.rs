@@ -72,7 +72,7 @@ impl Each {
 
 #[cfg(test)]
 mod tests {
-    use crate::ATTACKS;
+    use crate::ATTACK;
     use crate::card_text;
     use crate::logic;
     use crate::pt;
@@ -133,7 +133,7 @@ mod tests {
                 }),
             )
         );
-        let definition = ATTACKS.named().unwrap();
+        let definition = ATTACK.named().unwrap();
         assert_eq!(
             Each::Objects(logic::Filter::attacking()).is_assigned(definition),
             logic::Condition::EachAssigned(Box::new(logic::Filter::attacking()), definition)

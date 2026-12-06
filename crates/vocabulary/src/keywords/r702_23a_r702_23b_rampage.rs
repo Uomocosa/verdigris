@@ -23,7 +23,7 @@ pub fn rampage(n: i32) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.23/rampage");
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(BECOMES_BLOCKED), move |_| {
+    modifications![whenever(THIS.provided(BECOME_BLOCKED), move |_| {
         let blockers = terms::Amount::from(count(creature_blocking(THIS)));
         let beyond_first =
             terms::Amount::Times(n, Box::new(terms::Amount::Minus(Box::new(blockers), 1)));

@@ -7,7 +7,7 @@ use crate::prelude::*;
 /// as a blocker. It will also trigger if an effect causes that creature to block an attacking
 /// creature, but only if it wasn’t already blocking that attacking creature at that time. It won’t
 /// trigger if the creature is put onto the battlefield blocking.
-pub const BLOCKS_A_CREATURE: logic::Definition<events::DeclareBlocker> =
+pub const BLOCK_A_CREATURE: logic::Definition<events::DeclareBlocker> =
     logic::Definition::new(ID, default);
 
 const ID: terms::DefinitionId = terms::DefinitionId("509.3b/blocks-a-creature");

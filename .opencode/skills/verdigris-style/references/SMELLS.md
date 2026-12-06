@@ -285,11 +285,11 @@ file under `src/definitions/`, used bare, its meaning in that file's `default()`
 // Bad
 (creature() & controlled_by(YOU)).attacks().provided(count(attacking() & creature()).is(exactly(1)))
 THIS.attacks_alone()
-terms::ATTACKS_ALONE
+terms::ATTACK_ALONE
 // Good
-(creature() & controlled_by(YOU)).provided(ATTACKS_ALONE)
-THIS.provided(ATTACKS_ALONE)
-ATTACKS_ALONE
+(creature() & controlled_by(YOU)).provided(ATTACK_ALONE)
+THIS.provided(ATTACK_ALONE)
+ATTACK_ALONE
 ```
 
 **Something new built where existing pieces could be reused.**
@@ -316,16 +316,16 @@ instead of `&`, quote that CR rule and say in one line why `&` would be wrong.
 
 ```rust
 // Good: "deals combat damage to a player" is one event plus a condition on its recipient
-THIS.provided(DEALS_COMBAT_DAMAGE & player().of(recipient()))
+THIS.provided(DEAL_COMBAT_DAMAGE & player().of(recipient()))
 // Good: "attacks with another creature with greater power" is the attack event plus a count
-THIS.provided(ATTACKS & count(another_creature() & attacking() & power().is(greater_than(power().of(THIS)))).is(at_least(1)))
+THIS.provided(ATTACK & count(another_creature() & attacking() & power().is(greater_than(power().of(THIS)))).is(at_least(1)))
 // Good, named on purpose: 509.3g defines "attacks and isn't blocked" as its own trigger. It fires
 // when no blockers are declared, even for a creature put onto the battlefield attacking, so it
-// cannot be `ATTACKS & …`: ATTACKS (508.3a) is the declare-attackers event and needs a
-// declaration. Same for ATTACKS_ALONE (506.5).
-THIS.provided(ATTACKS_AND_ISNT_BLOCKED)
+// cannot be `ATTACK & …`: ATTACK (508.3a) is the declare-attackers event and needs a
+// declaration. Same for ATTACK_ALONE (506.5).
+THIS.provided(ATTACK_AND_ISNT_BLOCKED)
 // Bad: a new definition for a phrase that is just two existing pieces at one event
-THIS.provided(DEALS_COMBAT_DAMAGE_TO_A_PLAYER)
+THIS.provided(DEAL_COMBAT_DAMAGE_TO_A_PLAYER)
 ```
 
 **`.into()`, `ArgRef::from(..)` or a type-annotated `let` in card text.**

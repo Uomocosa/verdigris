@@ -20,9 +20,9 @@ use derive_more::{Deref, From};
 /// doesn't start and immediately stop again, and it doesn't last forever.
 ///
 /// ```
-/// use vocabulary::{card_text, pt, ATTACKS, THIS};
+/// use vocabulary::{card_text, pt, ATTACK, THIS};
 ///
-/// card_text::whenever(THIS.provided(ATTACKS), |_| {
+/// card_text::whenever(THIS.provided(ATTACK), |_| {
 ///     THIS.get(pt!(+1, +1)).until_end_of_turn()
 /// });
 /// ```
@@ -30,9 +30,9 @@ use derive_more::{Deref, From};
 /// A continuous change without a duration is not an [`logic::Effect`]:
 ///
 /// ```compile_fail
-/// use vocabulary::{card_text, pt, ATTACKS, THIS};
+/// use vocabulary::{card_text, pt, ATTACK, THIS};
 ///
-/// let _ = card_text::whenever(THIS.provided(ATTACKS), |_| THIS.get(pt!(+1, +1)));
+/// let _ = card_text::whenever(THIS.provided(ATTACK), |_| THIS.get(pt!(+1, +1)));
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref, From)]
 #[must_use]

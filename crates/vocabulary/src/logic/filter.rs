@@ -159,7 +159,7 @@ impl Filter {
 
 #[atomic_delegates]
 impl Filter {
-    /// "Whenever [a filter] ..." with a definition: `creature().provided(ATTACKS)`.
+    /// "Whenever [a filter] ..." with a definition: `creature().provided(ATTACK)`.
     /// The trigger carries the role set of the event that backs the definition.
     #[must_use]
     pub fn provided<E: logic::RoleSet>(
@@ -228,7 +228,7 @@ impl Filter {
 
 #[cfg(test)]
 mod tests {
-    use crate::ATTACKS;
+    use crate::ATTACK;
     use crate::CAST;
     use crate::card_text;
     use crate::events;
@@ -256,10 +256,10 @@ mod tests {
         assert_eq!(logic::Filter::card(), logic::Filter::card());
         assert_ne!(logic::Filter::card(), logic::Filter::token());
         assert_eq!(
-            terms::TriggerEvent::from(logic::Filter::permanent().provided(ATTACKS)),
+            terms::TriggerEvent::from(logic::Filter::permanent().provided(ATTACK)),
             terms::TriggerEvent::Provided {
                 subject: logic::Filter::permanent(),
-                definition: ATTACKS.into(),
+                definition: ATTACK.into(),
             }
         );
         assert_eq!(

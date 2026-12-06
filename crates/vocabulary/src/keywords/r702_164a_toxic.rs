@@ -24,7 +24,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.164/toxic");
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     modifications![
-        THIS.whenever(deals_damage().provided(DEALS_COMBAT_DAMAGE & player().of(recipient())))
+        THIS.whenever(deals_damage().provided(DEAL_COMBAT_DAMAGE & player().of(recipient())))
             .also((n * POISON).on(recipient())),
     ]
 }

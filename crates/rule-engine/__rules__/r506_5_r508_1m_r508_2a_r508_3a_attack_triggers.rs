@@ -312,7 +312,7 @@ mod tests {
 
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([
-                TEST_ATTACKS_ALONE,
+                TEST_ATTACK_ALONE,
                 AKRASAN_SQUIRE,
                 AKRASAN_SQUIRE,
                 GRIZZLY_BEARS,

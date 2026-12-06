@@ -196,7 +196,7 @@ card! {
 
 **12. Definitions are named in the base form: `ATTACK`, `ENTER`, `DIE`, `GAIN_LIFE`.**
 They read in both places a definition goes: `THIS.provided(ATTACK)` and `if_(THIS).would(DIE)`.
-Decided 2026-12-06 (rename job R1 migrates `ATTACKS`, `DIES`, ...).
+Decided 2026-12-06 (rename job R1 migrates `ATTACK`, `DIE`, ...).
 
 **13. Card text never converts types.**
 No `.into()`, `ArgRef::from(..)`, `Target::from(..)` or type-annotated `let` in a card or keyword

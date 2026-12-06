@@ -15,7 +15,7 @@ pub fn annihilator(n: i32) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.86/annihilator");
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(ATTACKS), |_| {
+    modifications![whenever(THIS.provided(ATTACK), |_| {
         DEFENDING_PLAYER.sacrifice(n, permanent())
     })]
 }

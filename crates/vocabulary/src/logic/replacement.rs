@@ -99,7 +99,7 @@ impl From<logic::CantRestriction> for EventVerb {
 #[cfg(test)]
 mod tests {
     use crate::DAMAGE_MARKED;
-    use crate::DEALS_COMBAT_DAMAGE;
+    use crate::DEAL_COMBAT_DAMAGE;
     use crate::LOSES_LIFE;
     use crate::MINUS_ONE_MINUS_ONE;
     use crate::POISON;
@@ -201,7 +201,7 @@ mod tests {
         let narrowed = THIS
             .whenever(
                 card_text::deals_damage()
-                    .provided(DEALS_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())),
+                    .provided(DEAL_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())),
             )
             .also(card_text::gain_life(1));
         let terms::Modification::Rule(change) = narrowed else {
@@ -213,7 +213,7 @@ mod tests {
         assert_eq!(
             when,
             logic::Condition::from(
-                DEALS_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())
+                DEAL_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())
             )
             .of(events::DealDamage::SOURCE)
         );

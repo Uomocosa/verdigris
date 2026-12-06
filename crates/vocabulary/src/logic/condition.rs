@@ -165,7 +165,7 @@ impl Condition {
 
 #[cfg(test)]
 mod tests {
-    use crate::ATTACKS;
+    use crate::ATTACK;
     use crate::card_text;
     use crate::logic;
     use crate::terms;
@@ -181,12 +181,12 @@ mod tests {
         );
         let combined = tapped.clone() & Condition::True;
         assert_eq!(combined, Condition::All(vec![tapped, Condition::True]));
-        let assigned = logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACKS);
+        let assigned = logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACK);
         assert_eq!(
             assigned,
             Condition::EachAssigned(
                 Box::new(logic::Filter::attacking()),
-                ATTACKS.named().unwrap()
+                ATTACK.named().unwrap()
             )
         );
     }

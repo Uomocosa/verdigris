@@ -16,7 +16,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.68/frenzy");
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     modifications![whenever(
-        THIS.provided(ATTACKS_AND_ISNT_BLOCKED),
+        THIS.provided(ATTACK_AND_ISNT_BLOCKED),
         move |_| { THIS.get(pt!(+*n, +0)).until_end_of_turn() }
     )]
 }

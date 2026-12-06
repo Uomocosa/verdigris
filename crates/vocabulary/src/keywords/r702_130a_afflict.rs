@@ -15,7 +15,7 @@ pub fn afflict(n: i32) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.130/afflict");
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![whenever(THIS.provided(BECOMES_BLOCKED), |_| {
+    modifications![whenever(THIS.provided(BECOME_BLOCKED), |_| {
         DEFENDING_PLAYER.lose_life(n)
     })]
 }

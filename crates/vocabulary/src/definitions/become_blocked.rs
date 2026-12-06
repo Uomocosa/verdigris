@@ -8,7 +8,7 @@ use crate::prelude::*;
 /// trigger if that creature becomes blocked by an effect or by a creature that’s put onto the
 /// battlefield as a blocker, but only if the attacking creature was an unblocked creature at that
 /// time. (See rule 509.1h.)
-pub const BECOMES_BLOCKED: logic::Definition<events::BecomeBlocked> =
+pub const BECOME_BLOCKED: logic::Definition<events::BecomeBlocked> =
     logic::Definition::new(ID, default);
 
 const ID: terms::DefinitionId = terms::DefinitionId("509.3c/becomes-blocked");

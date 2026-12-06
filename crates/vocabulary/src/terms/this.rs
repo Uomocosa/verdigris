@@ -15,7 +15,7 @@ impl This {
     pub fn as_<E: logic::event::Event>(self, holder: terms::ArgId) -> logic::event_rule::EventRule {
         logic::event_rule::EventRule::new::<E>(holder)
     }
-    /// "Whenever this ..." with a definition: `THIS.provided(ATTACKS_ALONE)`.
+    /// "Whenever this ..." with a definition: `THIS.provided(ATTACK_ALONE)`.
     #[must_use]
     pub fn provided<E: logic::RoleSet>(
         self,

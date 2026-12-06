@@ -6,7 +6,7 @@ pub const AJANIS_PRIDEMATE: testing::ReferenceCard = testing::ReferenceCard {
             cards::creature("Ajani's Pridemate", cost![1, W], pt!(2, 2))
                 .subtype(CAT)
                 .subtype(SOLDIER);
-            whenever(YOU.provided(GAINS_LIFE), |_| THIS.get(1 * PLUS_ONE_PLUS_ONE)),
+            whenever(YOU.provided(GAIN_LIFE), |_| THIS.get(1 * PLUS_ONE_PLUS_ONE)),
         }
     },
 };

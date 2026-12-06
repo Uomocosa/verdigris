@@ -25,7 +25,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.149/training");
 fn abilities() -> Vec<terms::Modification> {
     modifications![whenever(
         THIS.provided(
-            ATTACKS
+            ATTACK
                 & count(
                     another_creature() & attacking() & power().is(greater_than(power().of(THIS)))
                 )

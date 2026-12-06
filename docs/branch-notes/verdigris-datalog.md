@@ -12,7 +12,7 @@
 ### Changed
 
 - `feat: add bushido keyword with shared KeywordAmount` (this commit): `terms::KeywordAmount`, four
-  signed-expression arms on `pt!`, `bushido(n)` with `BLOCKS | BECOMES_BLOCKED`, wiring through
+  signed-expression arms on `pt!`, `bushido(n)` with `BLOCK | BECOME_BLOCKED`, wiring through
   vocabulary, a real Devoted Retainer fixture, `SAMURAI` subtype constant, and a red-first extension
   to the existing become-blocked test. Gate: `just fmt`, `just clippy`, `just lint`, `just test`
   (1577 passed, 23 skipped).
@@ -32,7 +32,7 @@
   unchanged and still compile.
 - `terms::ALL` is unchanged: parameterized keywords such as `bushido(n)` and `landwalk(filter)` are
   not listed there; no new keyword registry entry is needed.
-- Bushido triggers use the existing `BLOCKS | BECOMES_BLOCKED` definition; no engine change.
+- Bushido triggers use the existing `BLOCK | BECOME_BLOCKED` definition; no engine change.
 
 ## 2026-12-04
 
@@ -81,7 +81,7 @@
 
 ### Agreed with the user
 
-- Annihilator N (702.86a) is a keyword with `THIS.provided(ATTACKS)` and
+- Annihilator N (702.86a) is a keyword with `THIS.provided(ATTACK)` and
   `DEFENDING_PLAYER.sacrifice(N, permanent())`; it reuses `terms::KeywordAmount` and first-person
   verbs. 702.86b ("each triggers separately") is quoted under `# Restates`.
 - Sacrifice takes the filter as data: `card_text::sacrifice(count, filter)`,
@@ -127,7 +127,7 @@
 
 - Toxic N (702.164a–c) is a static Hook, not a replacement: 702.164c says “in addition to the damage’s
   other results”, so the player still loses life and gets N poison counters from the same damage.
-- The narrowing is general: `deals_damage().provided(DEALS_COMBAT_DAMAGE & player().of(recipient()))`.
+- The narrowing is general: `deals_damage().provided(DEAL_COMBAT_DAMAGE & player().of(recipient()))`.
   `DamageHook::provided` asks the definition of `DealDamage::SOURCE`, which gives the hook condition a
   viewpoint without changing any rule-engine file (`mtds/rules/hooks.rs` evaluates with `None`).
 - The keyword file is `r702_164a_toxic.rs`: clippy's `too_long_first_doc_paragraph` rejects the
@@ -238,7 +238,7 @@
 - Any out-of-tree caller of these five names must rename to the first-person form; the old names
   no longer exist in this crate. The rules check (§3 step 1) was not needed: no CR text, event,
   definition, keyword behaviour, filter or condition changed.
-- `card_text::deals_damage()`, the `GAINS_LIFE` definition and `GainLife` event keep their names:
+- `card_text::deals_damage()`, the `GAIN_LIFE` definition and `GainLife` event keep their names:
   they are a definition and an event, not action verbs on a builder. Parser string literals such
   as `"it deals "` remain, because they parse printed Oracle text.
 
@@ -303,8 +303,8 @@
 - Mechanical deviations from the plan are recorded in
   `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-2-2.md`: `AttackRoles.attacker()`
   needs a receiver (E0061); `Definition::event::<E>()` and `BitAnd` stay erased so the 14 definition
-  files and the job-3-owned `attacks_alone.rs` keep compiling; `ATTACKS` stays erased because typing
-  it needs three files outside the leash. Job 3 types `ATTACKS_ALONE` via `Definition::new`'s
+  files and the job-3-owned `attacks_alone.rs` keep compiling; `ATTACK` stays erased because typing
+  it needs three files outside the leash. Job 3 types `ATTACK_ALONE` via `Definition::new`'s
   inferred `E`.
 
 ### Changed
@@ -340,7 +340,7 @@
 
 ### Agreed with the user
 
-- Step 2 job 3 of `plan-step2.md`: the orchestrator approved typing `ATTACKS_ALONE`, keeping `&`'s
+- Step 2 job 3 of `plan-step2.md`: the orchestrator approved typing `ATTACK_ALONE`, keeping `&`'s
   role set, replacing job 2's temporary `TriggerArg` arms with the job-1 snapshot lookup, and
   deferring prelude cleanup if the 9-file leash was over budget.
 - CR 702.83a (`docs/MagicCompRules-20250919.txt:4551`): exalted's "that creature" is the attacker of
@@ -371,7 +371,7 @@
   an unannotated closure parameter (E0282), and a generic `provided`/`whenever` breaks several
   out-of-leash callers. Evidence and the two follow-up options are in
   `.local-run/orchestrator/2026-12-04-keyword-vocab-plan/report-2-3.md`.
-- `ATTACKS_ALONE` stays erased; `ArgRef::TriggeringObjectOf`, `THAT_CREATURE` and both prelude
+- `ATTACK_ALONE` stays erased; `ArgRef::TriggeringObjectOf`, `THAT_CREATURE` and both prelude
   re-exports stay until a later job with a wider leash. Typing `&`'s role set is deferred too.
 - `impl Default for AttackRoles` lives in `terms/typed_trigger.rs`; another event's role handle needs
   the same impl (or a `Default` derive from `event-derive`) before its closure builder can run.
@@ -549,7 +549,7 @@
 
 - (this commit): `feat: add flanking keyword with blocker role`. New
   `keywords/r702_25a_flanking.rs` with the CR 702.25a/b quotes and one `whenever` ability on
-  `BLOCKS_A_CREATURE`; the subject is a creature without flanking that is blocking THIS, and the
+  `BLOCK_A_CREATURE`; the subject is a creature without flanking that is blocking THIS, and the
   effect uses the event's BLOCKER role to give it -1/-1.
 - Red first: extended the existing `a_blocker_triggers_then_grows_once_the_trigger_resolves` with
   a Mtenda Herder / Grizzly Bears scenario (2/2 -> 1/1) and a second scenario where the blocker
@@ -588,7 +588,7 @@
 ### Changed
 
 - (this commit): `fix: flanking triggers on the block of this creature (702.25a)`. The keyword now
-  writes `(creature() & !with(flanking())).provided(BLOCKS_A_CREATURE & is(THIS).of(BLOCKED_CREATURE))`
+  writes `(creature() & !with(flanking())).provided(BLOCK_A_CREATURE & is(THIS).of(BLOCKED_CREATURE))`
   with the blocker-role closure; RED first: the High Ground scenario found 0 triggers instead of 1.
 - `Rule-engine support (1 file)`: `mtds/trigger_queue/push_provided.rs` evaluates a trigger's
   definition against a new `vocabulary::logic::EventWithSource` view, so `THIS` in a definition
@@ -757,7 +757,7 @@
 ### Agreed with the user
 
 - Persist uses the user-decided syntax
-  `when(THIS.provided(DIES).if_(counters(MINUS_ONE_MINUS_ONE).of(THIS).is(exactly(0))),
+  `when(THIS.provided(DIE).if_(counters(MINUS_ONE_MINUS_ONE).of(THIS).is(exactly(0))),
   |died| put(died.new_object()).into(BATTLEFIELD).under(OWNER).with(MINUS_ONE_MINUS_ONE.counters(1)))`.
 - `OWNER` is the moved object's owner, resolved at rule time (`OwnerOf(PutIntoZone::OBJECT)`).
   `.with` takes the card-text counter template, so fixtures keep their Oracle spelling.
@@ -898,7 +898,7 @@
 ### Agreed with the user
 
 - Undying mirrors persist exactly: the user-decided dies/intervening-if syntax
-  `when(THIS.provided(DIES).if_(counters(PLUS_ONE_PLUS_ONE).of(THIS).is(exactly(0))),
+  `when(THIS.provided(DIE).if_(counters(PLUS_ONE_PLUS_ONE).of(THIS).is(exactly(0))),
   |died| put(died.new_object()).into(BATTLEFIELD).under(OWNER).with(1 * PLUS_ONE_PLUS_ONE))`.
   There is no 702.93b in the 2025-09-19 Comprehensive Rules; only 702.93a exists.
 - Young Wolf is the real fixture ({G}, Creature — Wolf, 1/1, Undying), verified on Scryfall
@@ -1623,7 +1623,7 @@
 
 - Job 1 of `2026-12-05-next-keywords/PLAN.md`: rampage N (702.23a/b/c), the `Amount` pieces it
   needs (count of a filter, saturating minus, keyword-amount times amount), and one red-first
-  rule-engine `MockGame` test. Design decided with the user in the brief: `BECOMES_BLOCKED`
+  rule-engine `MockGame` test. Design decided with the user in the brief: `BECOME_BLOCKED`
   trigger, `pt!` accepting a variable amount, bonus counted at resolution (702.23b).
 - Forced adjustments: `Amount` owns a `Box<Filter>` so it is no longer `Copy`; clippy denies
   overloaded `*` and `-` on these types (`arithmetic_side_effects`), so the keyword builds
@@ -1764,12 +1764,12 @@
 ### Agreed with the user
 
 - PLAN Step 2: training (702.149) is one keyword file, `r702_149a_training.rs`, with the decided
-  reading `whenever(THIS.provided(ATTACKS).if_(exists(...)), |_| (1 * PLUS_ONE_PLUS_ONE).on(THIS))`
+  reading `whenever(THIS.provided(ATTACK).if_(exists(...)), |_| (1 * PLUS_ONE_PLUS_ONE).on(THIS))`
   adjusted as follows. 702.149a reads “Whenever this creature and at least one other creature with
   power greater than this creature’s power attack, ...”: the greater-power companion is part of the
   trigger condition, not an “if” after it. 603.4 applies only to “When/Whenever/At [trigger event],
   if [condition], [effect]”, so the condition is conjoined into the definition
-  (`ATTACKS & count(another_creature() & attacking() & power().is(greater_than(power().of(THIS)))).is(at_least(1))`)
+  (`ATTACK & count(another_creature() & attacking() & power().is(greater_than(power().of(THIS)))).is(at_least(1))`)
   and no `intervening_if` is set; a re-check at resolution would be wrong for this card.
 - No `exists` alias was added: `count(filter).is(at_least(1))` is the existing condition block, is
   already translated to Datalog and answered at runtime, and a one-line alias would name a count
@@ -1926,7 +1926,7 @@
 - Job 5a: renown per 702.112a-c (`docs/MagicCompRules-20250919.txt:4763-4769`), with `renowned`
   as a designation (702.112b) rather than a keyword/characteristic. Monstrous is deliberately
   left to the next job; its constant is declared but has no effect yet.
-- The agreed DSL is `whenever(THIS.provided(DEALS_COMBAT_DAMAGE & player().of(recipient())).if_(!THIS.is(RENOWNED)), ..)`;
+- The agreed DSL is `whenever(THIS.provided(DEAL_COMBAT_DAMAGE & player().of(recipient())).if_(!THIS.is(RENOWNED)), ..)`;
   `.then(..)` was replaced with the existing effect chain `&` (`logic::Effect::follow_ups`), which
   keeps the first effect's `object` for its follow-up. Compiler/clippy forced two spelling changes:
   `card_text::becomes` is `const fn` (clippy::missing_const_for_fn), and the condition evaluator
@@ -2166,7 +2166,7 @@
 - propose-next-keywords works on the verdigris-datalog branch and dir, keeps a CR 702 checklist
   (`KEYWORDS.md`, regenerated by `gen_keywords.py`), and always shows full code previews.
 - Reuse existing definitions/consts/structs (compose with `&`) unless the CR timing makes the
-  composition wrong. Example: `ATTACKS_AND_ISNT_BLOCKED` stays named because of 509.3g.
+  composition wrong. Example: `ATTACK_AND_ISNT_BLOCKED` stays named because of 509.3g.
 - Rules questions such as LKI are answered from the CR and online sources, not left as `// ?`.
 
 ### Changed
@@ -2186,7 +2186,7 @@
 
 ### Agreed with the user
 
-- Implemented frenzy (CR 702.68) as a keyword-amount triggered ability using `ATTACKS_AND_ISNT_BLOCKED` (509.3g timing, not `ATTACKS & ...`), per worker task.
+- Implemented frenzy (CR 702.68) as a keyword-amount triggered ability using `ATTACK_AND_ISNT_BLOCKED` (509.3g timing, not `ATTACK & ...`), per worker task.
 
 ### Changed
 
@@ -2217,7 +2217,7 @@
 
 ### Heads-up for other branches
 
-- New keyword `poisonous(n)` and `VIRULENT_SLIVER` fixture are available. Trigger uses `THIS.provided(DEALS_COMBAT_DAMAGE & player().of(recipient()))` and effect `|dealt| (n * POISON).on(dealt.recipient())` (TriggerArg recipient).
+- New keyword `poisonous(n)` and `VIRULENT_SLIVER` fixture are available. Trigger uses `THIS.provided(DEAL_COMBAT_DAMAGE & player().of(recipient()))` and effect `|dealt| (n * POISON).on(dealt.recipient())` (TriggerArg recipient).
 
 ## 2026-12-05 (afterlife)
 
@@ -2332,7 +2332,7 @@
 ## 2026-12-05 (For Mirrodin!)
 
 ### Changed
-- `feat(vocabulary): for mirrodin 702.163` — added `for_mirrodin()` keyword (`r702_163a_for_mirrodin.rs`, CR 702.163a) copying living weapon shape: on ENTERS creates a 2/2 red Rebel creature token then attaches this Equipment to it. Added `REBEL` subtype constant/export, Rebel token fixture (`keywords::r702_163a_for_mirrodin::rebel_token`) and real card fixture Barbed Batterfist ({1}{R}, Scryfall oracle 93c2b91d-7d4e-483c-a11f-4a525f881503; "For Mirrodin!", equipped gets +1/-1, equip {1}) in vocabulary + rule-engine fixtures/all_cards. MockGame test `for_mirrodin_creates_a_rebel_and_attaches_the_equipment` in `r701_3_attach.rs` asserts the Rebel token is on the battlefield and the Equipment is attached to it (P/T 3/1 via +1/-1).
+- `feat(vocabulary): for mirrodin 702.163` — added `for_mirrodin()` keyword (`r702_163a_for_mirrodin.rs`, CR 702.163a) copying living weapon shape: on ENTER creates a 2/2 red Rebel creature token then attaches this Equipment to it. Added `REBEL` subtype constant/export, Rebel token fixture (`keywords::r702_163a_for_mirrodin::rebel_token`) and real card fixture Barbed Batterfist ({1}{R}, Scryfall oracle 93c2b91d-7d4e-483c-a11f-4a525f881503; "For Mirrodin!", equipped gets +1/-1, equip {1}) in vocabulary + rule-engine fixtures/all_cards. MockGame test `for_mirrodin_creates_a_rebel_and_attaches_the_equipment` in `r701_3_attach.rs` asserts the Rebel token is on the battlefield and the Equipment is attached to it (P/T 3/1 via +1/-1).
 
 ### Touched outside the home area
 - `crates/vocabulary/src/constants.rs` and `crates/vocabulary/src/lib.rs` (added `REBEL` subtype constant/export).
@@ -2396,3 +2396,14 @@
 
 ### Heads-up for other branches
 - `card_text::{destroy, exile, counter, regenerate, double_power, sacrifice_object}` now take `impl Into<logic::EffectSubject>`; `logic::Effect` has a public `then` builder and `terms::EffectKind::PutIntoZone`/`events::PutIntoZone` gained a `from` field. `END` was renamed `END_STEP`. `terms::Duration` gained `UntilEndOfGame`. `PendingTrigger` gained `controller: Option<PlayerId>`; `TriggerQueue::push_checked_with_controller` is the delayed-trigger entry point. `EffectOutput`/`Change` are unchanged.
+
+## 2026-12-06 (base-form definition names)
+
+### Agreed with the user
+- Mechanical rename only, behaviour-preserving: trigger/replacement definition consts and their files move to base form so card text reads `provided(ATTACK)` / `would(DIE)` (verdigris-style RATIONALE 12). DefinitionId strings (CR ids) stay unchanged.
+
+### Changed
+- `refactor(vocabulary): definitions in the base form (ATTACK, ENTER, DIE, ...)` (pending hash): renamed `ENTERS/DIES/BECOMES_BLOCKED/BLOCKS_A_CREATURE/DEALS_COMBAT_DAMAGE/ATTACKS_ALONE/ATTACKS/BLOCKS/ATTACKS_AND_ISNT_BLOCKED/GAINS_LIFE` to `ENTER/DIE/BECOME_BLOCKED/BLOCK_A_CREATURE/DEAL_COMBAT_DAMAGE/ATTACK_ALONE/ATTACK/BLOCK/ATTACK_AND_ISNT_BLOCKED/GAIN_LIFE`, renamed matching definition files, and updated mod/use/const references across vocabulary, rule-engine, parser, skills, and docs. `TEST_ATTACKS_ALONE` fixture renamed to `TEST_ATTACK_ALONE` for consistency.
+
+### Heads-up for other branches
+- Every renamed definition const/module is a breaking identifier rename; update references to the new base-form names (`ATTACK_ALONE`, `BECOME_BLOCKED`, `BLOCK_A_CREATURE`, `DEAL_COMBAT_DAMAGE`, `ATTACK_AND_ISNT_BLOCKED`, `GAIN_LIFE`, `ENTER`, `DIE`, `ATTACK`, `BLOCK`).

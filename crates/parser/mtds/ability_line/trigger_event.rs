@@ -1,8 +1,8 @@
-use vocabulary::ATTACKS;
-use vocabulary::BECOMES_BLOCKED;
-use vocabulary::BLOCKS;
-use vocabulary::DEALS_COMBAT_DAMAGE;
-use vocabulary::DIES;
+use vocabulary::ATTACK;
+use vocabulary::BECOME_BLOCKED;
+use vocabulary::BLOCK;
+use vocabulary::DEAL_COMBAT_DAMAGE;
+use vocabulary::DIE;
 use vocabulary::THIS;
 use vocabulary::card_text;
 use vocabulary::terms;
@@ -15,24 +15,24 @@ pub fn trigger_event(input: &mut &str) -> ModalResult<Vec<terms::TriggerEvent>> 
     alt((
         literal("another creature enters").map(|_| {
             vec![terms::TriggerEvent::from(
-                card_text::another_creature().provided(vocabulary::ENTERS),
+                card_text::another_creature().provided(vocabulary::ENTER),
             )]
         }),
         literal("~ deals combat damage to a player").map(|_| {
             vec![terms::TriggerEvent::from(THIS.provided(
-                DEALS_COMBAT_DAMAGE & card_text::player().of(card_text::recipient()),
+                DEAL_COMBAT_DAMAGE & card_text::player().of(card_text::recipient()),
             ))]
         }),
-        literal("~ dies").map(|_| vec![terms::TriggerEvent::from(THIS.provided(DIES))]),
-        literal("~ attacks").map(|_| vec![terms::TriggerEvent::from(THIS.provided(ATTACKS))]),
+        literal("~ dies").map(|_| vec![terms::TriggerEvent::from(THIS.provided(DIE))]),
+        literal("~ attacks").map(|_| vec![terms::TriggerEvent::from(THIS.provided(ATTACK))]),
         literal("~ blocks or becomes blocked").map(|_| {
             vec![terms::TriggerEvent::from(
-                THIS.provided(BLOCKS | BECOMES_BLOCKED),
+                THIS.provided(BLOCK | BECOME_BLOCKED),
             )]
         }),
-        literal("~ blocks").map(|_| vec![terms::TriggerEvent::from(THIS.provided(BLOCKS))]),
+        literal("~ blocks").map(|_| vec![terms::TriggerEvent::from(THIS.provided(BLOCK))]),
         literal("~ becomes blocked")
-            .map(|_| vec![terms::TriggerEvent::from(THIS.provided(BECOMES_BLOCKED))]),
+            .map(|_| vec![terms::TriggerEvent::from(THIS.provided(BECOME_BLOCKED))]),
     ))
     .parse_next(input)
 }
@@ -52,19 +52,19 @@ mod tests {
         let parsed = trigger_event(&mut input).expect("dies parses");
         assert_eq!(
             parsed,
-            [terms::TriggerEvent::from(THIS.provided(vocabulary::DIES))]
+            [terms::TriggerEvent::from(THIS.provided(vocabulary::DIE))]
         );
         let mut input = "~ deals combat damage to a player";
         let parsed = trigger_event(&mut input).expect("combat damage parses");
         assert_eq!(
             parsed,
             [terms::TriggerEvent::from(THIS.provided(
-                vocabulary::DEALS_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())
+                vocabulary::DEAL_COMBAT_DAMAGE & card_text::player().of(card_text::recipient())
             ))]
         );
         assert_eq!(
-            terms::TriggerEvent::from(card_text::another_creature().provided(vocabulary::ENTERS)),
-            terms::TriggerEvent::from(card_text::another_creature().provided(vocabulary::ENTERS))
+            terms::TriggerEvent::from(card_text::another_creature().provided(vocabulary::ENTER)),
+            terms::TriggerEvent::from(card_text::another_creature().provided(vocabulary::ENTER))
         );
     }
 
@@ -75,7 +75,7 @@ mod tests {
         assert_eq!(
             parsed,
             [terms::TriggerEvent::from(THIS.provided(
-                vocabulary::BLOCKS | vocabulary::BECOMES_BLOCKED
+                vocabulary::BLOCK | vocabulary::BECOME_BLOCKED
             ))]
         );
     }
