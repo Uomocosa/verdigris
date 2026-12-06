@@ -1,3 +1,7 @@
 [profile.default]
 slow-timeout = "60s"
 default-filter = "not test(/_preview$/)"
+
+# Per-test timings/results of the last run (incl. hook runs): <target-dir>/nextest/default/junit.xml
+[profile.default.junit]
+path = "junit.xml"
