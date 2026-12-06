@@ -14,10 +14,8 @@ pub(crate) fn germ_token() -> logic::CardDefinition {
     cards::token([BLACK]).creature(pt!(0, 0)).subtype(PHYREXIAN).subtype(GERM)
 }
 
-const GERM_TOKEN_FN: fn() -> logic::CardDefinition = germ_token;
-
 fn abilities() -> Vec<terms::Modification> {
     modifications![when(THIS.provided(ENTER), |_| {
-        creates(1, GERM_TOKEN_FN).then(|created| attach(THIS).to(created.tokens()))
+        creates(1, germ_token).then(|created| attach(THIS).to(created.tokens()))
     })]
 }

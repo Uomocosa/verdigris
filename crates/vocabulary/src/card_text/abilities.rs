@@ -7,39 +7,45 @@ use crate::logic;
 use crate::terms;
 
 #[must_use]
-pub fn whenever<E: logic::RoleSet>(
+pub fn whenever<E: logic::RoleSet, F, R>(
     trigger: impl Into<typed_trigger::TypedTrigger<E>>,
-    effect: impl FnOnce(E::Handle) -> logic::Effect,
+    effect: F,
 ) -> terms::TriggeredAbility
 where
     E::Handle: Default,
+    F: FnOnce(E::Handle) -> R,
+    R: Into<logic::Effect>,
 {
     let trigger = trigger.into().trigger;
     terms::TriggeredAbility {
         event: trigger.event,
         intervening_if: trigger.intervening_if,
-        effect: effect(E::Handle::default()),
+        effect: effect(E::Handle::default()).into(),
     }
 }
 
 #[must_use]
-pub fn at<E: logic::RoleSet>(
+pub fn at<E: logic::RoleSet, F, R>(
     trigger: impl Into<typed_trigger::TypedTrigger<E>>,
-    effect: impl FnOnce(E::Handle) -> logic::Effect,
+    effect: F,
 ) -> terms::TriggeredAbility
 where
     E::Handle: Default,
+    F: FnOnce(E::Handle) -> R,
+    R: Into<logic::Effect>,
 {
     whenever(trigger, effect)
 }
 
 #[must_use]
-pub fn when<E: logic::RoleSet>(
+pub fn when<E: logic::RoleSet, F, R>(
     trigger: impl Into<typed_trigger::TypedTrigger<E>>,
-    effect: impl FnOnce(E::Handle) -> logic::Effect,
+    effect: F,
 ) -> terms::TriggeredAbility
 where
     E::Handle: Default,
+    F: FnOnce(E::Handle) -> R,
+    R: Into<logic::Effect>,
 {
     whenever(trigger, effect)
 }

@@ -336,6 +336,20 @@ pub struct CreatesEffect(logic::Effect);
 
 impl CreatesEffect {
     #[must_use]
+    pub const fn of(count: u32, definition: logic::TokenDefinition) -> Self {
+        Self(logic::Effect {
+            kind: terms::EffectKind::CreateTokens { count, definition },
+            follow_ups: [None, None, None, None],
+            then: None,
+            duration: terms::Duration::Instant,
+            target: None,
+            affected: None,
+            may: None,
+            object: None,
+        })
+    }
+
+    #[must_use]
     pub fn then(self, follow_up: impl FnOnce(logic::Created) -> logic::Effect) -> logic::Effect {
         let effect = (*self).clone();
         logic::Effect {
@@ -351,20 +365,8 @@ impl From<CreatesEffect> for logic::Effect {
 }
 
 #[must_use]
-pub fn creates(count: u32, definition: impl Into<logic::TokenDefinition>) -> CreatesEffect {
-    CreatesEffect(logic::Effect {
-        kind: terms::EffectKind::CreateTokens {
-            count,
-            definition: definition.into(),
-        },
-        follow_ups: [None, None, None, None],
-        then: None,
-        duration: terms::Duration::Instant,
-        target: None,
-        affected: None,
-        may: None,
-        object: None,
-    })
+pub fn creates(count: u32, token: fn() -> logic::CardDefinition) -> CreatesEffect {
+    CreatesEffect::of(count, logic::TokenDefinition::from(token))
 }
 
 #[must_use]

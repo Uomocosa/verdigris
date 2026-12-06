@@ -28,13 +28,11 @@ pub(crate) fn warrior_token() -> logic::CardDefinition {
     cards::token([RED]).creature(pt!(1, 1)).subtype(WARRIOR).with_enter_tapped()
 }
 
-const WARRIOR_TOKEN_FN: fn() -> logic::CardDefinition = warrior_token;
-
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     let count = u32::try_from(*n).unwrap_or(0);
     modifications![whenever(THIS.provided(ATTACK), |attack| {
         let defender = attack.player();
-        creates(count, WARRIOR_TOKEN_FN).then(move |created| {
+        creates(count, warrior_token).then(move |created| {
             attack_with(created.tokens(), defender)
                 & delayed(at(the_next(END_STEP), move |_| {
                     sacrifice_objects(created.tokens())

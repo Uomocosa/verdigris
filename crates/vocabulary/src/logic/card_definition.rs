@@ -96,13 +96,13 @@ impl CardDefinition {
     pub fn has_keyword(&self, keyword: &logic::Keyword) -> bool { self.keywords().any(|candidate| candidate == *keyword) }
 
     #[must_use]
-    pub fn at<E: logic::RoleSet>(self, trigger: impl Into<card_text::abilities::typed_trigger::TypedTrigger<E>>, effect: impl FnOnce(E::Handle) -> logic::Effect) -> Self where E::Handle: Default { self.whenever(trigger, effect) }
+    pub fn at<E: logic::RoleSet, F, R>(self, trigger: impl Into<card_text::abilities::typed_trigger::TypedTrigger<E>>, effect: F) -> Self where E::Handle: Default, F: FnOnce(E::Handle) -> R, R: Into<logic::Effect> { self.whenever(trigger, effect) }
 
     #[must_use]
-    pub fn when<E: logic::RoleSet>(self, trigger: impl Into<card_text::abilities::typed_trigger::TypedTrigger<E>>, effect: impl FnOnce(E::Handle) -> logic::Effect) -> Self where E::Handle: Default { self.whenever(trigger, effect) }
+    pub fn when<E: logic::RoleSet, F, R>(self, trigger: impl Into<card_text::abilities::typed_trigger::TypedTrigger<E>>, effect: F) -> Self where E::Handle: Default, F: FnOnce(E::Handle) -> R, R: Into<logic::Effect> { self.whenever(trigger, effect) }
 
     #[must_use]
-    pub fn whenever<E: logic::RoleSet>(self, trigger: impl Into<card_text::abilities::typed_trigger::TypedTrigger<E>>, effect: impl FnOnce(E::Handle) -> logic::Effect) -> Self where E::Handle: Default { self.triggered(card_text::whenever(trigger, effect)) }
+    pub fn whenever<E: logic::RoleSet, F, R>(self, trigger: impl Into<card_text::abilities::typed_trigger::TypedTrigger<E>>, effect: F) -> Self where E::Handle: Default, F: FnOnce(E::Handle) -> R, R: Into<logic::Effect> { self.triggered(card_text::whenever(trigger, effect)) }
 }
 
 impl CardDefinition {

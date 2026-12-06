@@ -25,11 +25,9 @@ pub(crate) fn spirit_token() -> logic::CardDefinition {
     }
 }
 
-const SPIRIT_TOKEN_FN: fn() -> logic::CardDefinition = spirit_token;
-
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     let count = u32::try_from(*n).unwrap_or(0);
     modifications![when(THIS.provided(DIE), move |_| {
-        creates(count, SPIRIT_TOKEN_FN).into()
+        creates(count, spirit_token)
     })]
 }

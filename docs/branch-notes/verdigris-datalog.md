@@ -2432,3 +2432,24 @@
 - `card_text::effects::creates` no longer accepts a bare non-`Into<TokenDefinition>` shape in practice; pass `impl Into<logic::TokenDefinition>` (e.g. a `fn() -> CardDefinition` item via a `const fn` pointer where clippy’s `as_conversions` deny applies, as done in keyword files).
 - Shared test tokens for Raise the Alarm / Waylay / decayed zombie are under `vocabulary::testing::tokens::{SOLDIER_TOKEN, KNIGHT_TOKEN, DECAYED_ZOMBIE_TOKEN}` (also re-exported from `vocabulary::testing::*`). Downstream code importing from old `vocabulary::testing::cards::*` paths for those three moved; prefer the re-exports in `vocabulary::testing`.
 - One known leftover: `rule-engine/src/testing/__fixtures__/cards/test_never_buried.rs` still has `PutIntoGraveyard::OBJECT.into()` (needs `Change::Instead.holder` API change) — tracked in the report.
+
+## Follow-up 2 (2026-12-06)
+
+### Agreed with the orchestrator
+
+- Ability builders take a closure whose return converts into `logic::Effect` (`impl Into<logic::Effect>` semantics), so card text can pass `creates(count, token_fn)` directly with no trailing `.into()` and no `*_TOKEN_FN` consts.
+- `card_text::creates` takes a concrete `fn() -> logic::CardDefinition` pointer; runtime `logic::TokenDefinition` values go through `CreatesEffect::of` instead.
+
+### Changed
+
+- `refactor(vocabulary): tokens passed by name in card text` (this commit):
+  - `vocabulary/src/card_text/effects.rs`: added `pub const fn CreatesEffect::of(count, definition: logic::TokenDefinition)`; `creates(count, token: fn() -> logic::CardDefinition)` delegates to it.
+  - `vocabulary/src/card_text/abilities.rs` (`whenever`/`when`/`at`) and `vocabulary/src/logic/card_definition.rs` (`at`/`when`/`whenever`): closure returns are generic `R: Into<logic::Effect>` (Rust rejects nested `impl Trait` in an `Fn` return with E0562); `whenever` applies `.into()` when storing the effect.
+  - Removed the four `*_TOKEN_FN` consts; keyword card text passes `germ_token`, `spirit_token`, `warrior_token`, `rebel_token` by name (afterlife has no `.into()`).
+  - Parser (`create_rest.rs`, `token_kind.rs`) and `rule-engine/mtds/effect_performer/perform_and_write.rs` runtime call sites use `CreatesEffect::of`.
+  - Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1658 passed, 24 skipped). Report: `.local-run/orchestrator/2026-12-05-keywords-round2/report-T1-tokens.md`.
+
+### Heads-up for other branches
+
+- `card_text::creates` now takes a concrete fn pointer (`fn() -> logic::CardDefinition`). If you hold a runtime `logic::TokenDefinition`, use `card_text::CreatesEffect::of(count, definition)` instead of `creates`.
+- The ability-builder closure bound is `FnOnce(H) -> R where R: Into<logic::Effect>`; closures returning `logic::Effect` (the common case) still work unchanged. `CardDefinition::at/when/whenever` were updated too.
