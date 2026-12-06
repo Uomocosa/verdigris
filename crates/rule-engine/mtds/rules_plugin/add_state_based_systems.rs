@@ -76,6 +76,7 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r119_9_life_gain_triggers::r119_9_life_gain_triggers,
             comprehensive_rules::r603_6c_r700_4_leaves_the_battlefield::r603_6c_r700_4_leaves_the_battlefield,
             comprehensive_rules::r603_4_intervening_if::r603_4_intervening_if,
+            comprehensive_rules::r603_7_delayed_triggered_abilities::r603_7_delayed_triggered_abilities,
             comprehensive_rules::r603_3b_apnap_trigger_order::r603_3b_apnap_trigger_order,
             comprehensive_rules::r603_3_triggers_on_stack::r603_3_triggers_on_stack,
             comprehensive_rules::r603_3d_trigger_targets::r603_3d_trigger_targets(),
@@ -102,7 +103,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(12)
+            Some(13)
         );
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),

@@ -4,6 +4,7 @@ use crate::cards;
 use crate::damage;
 use crate::events;
 use crate::rules;
+use crate::stack;
 
 pub fn write(
     output: rules::EffectOutput,
@@ -59,6 +60,18 @@ pub fn write(
                 created.push(token);
             }
             (created, then.map(|effect| *effect))
+        }
+        rules::EffectOutput::CreateDelayedTrigger {
+            source,
+            controller,
+            ability,
+        } => {
+            commands.spawn(stack::DelayedTrigger {
+                source,
+                controller,
+                ability: *ability,
+            });
+            (Vec::new(), None)
         }
     }
 }

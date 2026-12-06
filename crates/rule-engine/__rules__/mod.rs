@@ -76,6 +76,7 @@ pub mod r603_3b_apnap_trigger_order;
 pub mod r603_3d_trigger_targets;
 pub mod r603_4_intervening_if;
 pub mod r603_6c_r700_4_leaves_the_battlefield;
+pub mod r603_7_delayed_triggered_abilities;
 pub mod r605_3a_mana_abilities;
 pub mod r608_2_r608_2c_resolve;
 pub mod r608_2a_intervening_if;

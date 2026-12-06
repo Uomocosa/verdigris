@@ -308,6 +308,25 @@ pub fn sacrifice(
 }
 
 #[must_use]
+pub fn sacrifice_object(target: impl Into<logic::Target>) -> logic::Effect {
+    logic::Effect {
+        kind: terms::EffectKind::SacrificeObject,
+        follow_ups: [None, None, None, None],
+        then: None,
+        duration: terms::Duration::Instant,
+        target: Some(target.into()),
+        affected: None,
+        may: None,
+        object: None,
+    }
+}
+
+#[must_use]
+pub fn delayed(ability: terms::TriggeredAbility) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::CreateDelayedTrigger(Box::new(ability)))
+}
+
+#[must_use]
 pub const fn take_an_extra_turn() -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::ExtraTurn,

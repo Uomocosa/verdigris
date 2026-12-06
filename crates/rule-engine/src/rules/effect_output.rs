@@ -1,6 +1,7 @@
 use atomic_delegate_macros::atomic_delegates;
-use bevy::prelude::Commands;
+use bevy::prelude::{Commands, Entity};
 
+use crate::abilities;
 use crate::effects;
 use crate::players;
 use crate::rules;
@@ -13,6 +14,11 @@ pub enum EffectOutput {
         definition: effects::TokenDefinition,
         owner: players::PlayerId,
         then: Option<Box<logic::Effect>>,
+    },
+    CreateDelayedTrigger {
+        source: Entity,
+        controller: players::PlayerId,
+        ability: Box<abilities::TriggeredAbility>,
     },
 }
 

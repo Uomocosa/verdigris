@@ -4,6 +4,7 @@ use derive_more::Deref;
 use crate::abilities;
 use crate::cards;
 use crate::effects;
+use crate::players;
 use crate::rules;
 use crate::stack;
 
@@ -15,6 +16,13 @@ pub struct PendingTrigger {
     pub source: Entity,
     pub ability: abilities::TriggeredAbility,
     pub event_args: stack::TriggerEventArgs,
+}
+
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct DelayedTrigger {
+    pub source: Entity,
+    pub controller: players::PlayerId,
+    pub ability: abilities::TriggeredAbility,
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]

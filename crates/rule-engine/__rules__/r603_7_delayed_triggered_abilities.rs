@@ -1,0 +1,108 @@
+use bevy::prelude::{Commands, Entity, MessageReader, Query, Res, ResMut};
+
+use crate::abilities;
+use crate::rules;
+use crate::stack;
+use crate::turns;
+
+/// 603.7. An effect may create a delayed triggered ability that can do something at a later time.
+/// A delayed triggered ability will contain “when,” “whenever,” or “at,” although that word won’t
+/// usually begin the ability.
+///
+/// # See also
+///
+/// 603.7b A delayed triggered ability will trigger only once—the next time its trigger event
+/// occurs—unless it has a stated duration, such as “this turn.” If its trigger event occurs more
+/// than once simultaneously and the ability doesn’t have a stated duration, the controller of the
+/// delayed triggered ability chooses which event causes the ability to trigger.
+///
+/// 603.7c A delayed triggered ability that refers to a particular object still affects it even if
+/// the object changes characteristics. However, if that object is no longer in the zone it’s
+/// expected to be in at the time the delayed triggered ability resolves, the ability won’t affect
+/// it. (Note that if that object left that zone and then returned, it’s a new object and thus won’t
+/// be affected. See rule 400.7.)
+///
+/// 603.7e If an activated or triggered ability creates a delayed triggered ability, the source of
+/// that delayed triggered ability is the same as the source of that other ability. The controller
+/// of that delayed triggered ability is the player who controlled that other ability as it
+/// resolved.
+pub fn r603_7_delayed_triggered_abilities(
+    mut steps: MessageReader<turns::StepStarted>,
+    mut commands: Commands,
+    mut queue: ResMut<stack::TriggerQueue>,
+    delayed: Query<(Entity, &stack::DelayedTrigger)>,
+    state: Res<turns::TurnState>,
+    answers: rules::Rules,
+) {
+    let state = state.into_inner();
+    for step in steps.read() {
+        let ready: Vec<(Entity, stack::DelayedTrigger)> = delayed
+            .iter()
+            .filter(|(_, trigger)| {
+                matches!(
+                    &trigger.ability.event,
+                    abilities::TriggerEvent::BeginningOfNext(expected)
+                        if **step == *expected && state.turn.active == trigger.controller
+                )
+            })
+            .map(|(entity, trigger)| (entity, trigger.clone()))
+            .collect();
+        for (entity, trigger) in ready {
+            commands.entity(entity).despawn();
+            queue.push_checked(trigger.source, trigger.ability, &answers);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
+    use crate::events;
+    use crate::stack;
+    use crate::testing::*;
+    use crate::turns;
+
+    #[test]
+    fn a_decayed_attacker_is_sacrificed_when_the_end_of_combat_step_begins() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([DECAYED_ZOMBIE_TOKEN]), P2]);
+        let [zombie] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DECAYED_ZOMBIE_TOKEN)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([zombie]),
+        ])?;
+        assert!(game.trigger_sources().contains(&zombie.into()));
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
+        assert!(game.card(zombie).is_in(BATTLEFIELD).of(p1));
+        let before = game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count());
+        assert_eq!(before, 1);
+
+        game.play([
+            p1.pass_to(turns::Step::EndOfCombat),
+            p2.pass_to(turns::Step::EndOfCombat),
+        ])?;
+        assert!(game.card(zombie).is_in(BATTLEFIELD).of(p1));
+
+        game.pass_priority()?;
+        assert!(game.trigger_sources().contains(&zombie.into()));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+
+        assert!(game.moved(zombie).to(GRAVEYARD).of(p1));
+        let rows = game.did_rows::<events::Sacrifice>();
+        let sequences: std::collections::BTreeSet<u32> = rows.iter().map(|row| row.seq).collect();
+        assert_eq!(sequences.len(), 1);
+        let sacrifices: Vec<_> =
+            rows.iter().filter(|row| row.arg == *events::Sacrifice::PERMANENT).collect();
+        assert_eq!(sacrifices.len(), 1);
+        assert_eq!(
+            sacrifices[0].value,
+            frogmyr::Value::Entity((*zombie).to_bits())
+        );
+        let after = game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count());
+        assert_eq!(after, 0);
+        Ok(())
+    }
+}

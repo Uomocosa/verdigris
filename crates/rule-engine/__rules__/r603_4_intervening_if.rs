@@ -48,8 +48,8 @@ pub fn r603_4_intervening_if(
                         who.resolve(Some(controller), &players).contains(&state.turn.active)
                     }
                 }
-                abilities::TriggerEvent::BeginningOfNextCleanup => {
-                    **step == turns::Step::Cleanup && state.turn.active == controller
+                abilities::TriggerEvent::BeginningOfNext(expected) => {
+                    **step == expected && state.turn.active == controller
                 }
                 abilities::TriggerEvent::Provided { .. } => false,
             };

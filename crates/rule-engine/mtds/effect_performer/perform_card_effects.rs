@@ -10,7 +10,7 @@ use vocabulary::terms;
 pub fn perform_card_effects<E: Event>(
     _performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
-    _context: &rules::EffectContext<'_, E>,
+    context: &rules::EffectContext<'_, E>,
     affected: &[players::PlayerId],
     permanent_target: Option<Entity>,
     cause: rules::EventId,
@@ -74,6 +74,24 @@ pub fn perform_card_effects<E: Event>(
                     }),
                 ));
             }
+        }
+        terms::EffectKind::SacrificeObject => {
+            if let Some(permanent) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Sacrifice(
+                    events::Sacrifice {
+                        permanent,
+                        cause,
+                        player: context.controller,
+                    },
+                )));
+            }
+        }
+        terms::EffectKind::CreateDelayedTrigger(ability) => {
+            outputs.push(rules::EffectOutput::CreateDelayedTrigger {
+                source: context.source,
+                controller: context.controller,
+                ability: ability.clone(),
+            });
         }
         _ => {}
     }

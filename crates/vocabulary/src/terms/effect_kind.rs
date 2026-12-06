@@ -59,6 +59,10 @@ pub enum EffectKind {
         count: terms::Amount,
         filter: logic::Filter,
     },
+    /// 701.21a. Sacrifice one named permanent rather than choosing permanents matching a filter.
+    SacrificeObject,
+    /// 603.7. An effect creates a delayed triggered ability that can do something at a later time.
+    CreateDelayedTrigger(Box<terms::TriggeredAbility>),
     ModifyPowerToughness {
         power: i32,
         toughness: i32,

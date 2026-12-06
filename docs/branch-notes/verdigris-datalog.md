@@ -2339,3 +2339,17 @@
 
 ### Heads-up for other branches
 - New keyword `for_mirrodin()` and fixtures `BARBED_BATTERFIST`/`REBEL_TOKEN`; no engine behavior changes.
+
+## 2026-12-06 (decayed + delayed triggers)
+
+### Agreed with the user
+- Followed the read-only plan `.local-run/orchestrator/2026-12-05-keywords-round2/plan-9-delayed.md` and the orchestrator's follow-up decisions: `sacrifice_object` as the new public name, `BeginningOfNext(logic::Step)` generalizing `BeginningOfNextCleanup` (constructor kept for Waylay), "at end of combat" = start of the end of combat step (CR 511.2), consume the delayed trigger on fire (603.7b), and reuse the existing `TriggerQueue`/`Attempt<Sacrifice>` path. No lele.toml/clippy.toml change and no `#[allow(clippy::..)]`.
+
+### Changed
+- `feat(vocabulary): decayed 702.147 + delayed triggers 603.7` — added `decayed()` keyword (`r702_147a_decayed.rs`, CR 702.147a: can't block + attack trigger creating a delayed "at end of combat" sacrifice), `sacrifice_object(target)`, `delayed(ability)`, `the_next(step)` and `EffectKind::{SacrificeObject, CreateDelayedTrigger}`; engine adds standalone `stack::DelayedTrigger`, `EffectOutput::CreateDelayedTrigger`, a `SacrificeObject` performer arm reusing the 701.21a pipeline, and `__rules__/r603_7_delayed_triggered_abilities.rs` (fire once at `StepStarted`). Generalized the two old `BeginningOfNextCleanup` matches. Fixture `DECAYED_ZOMBIE_TOKEN` is the real 2/2 black Zombie token from Jadar, Ghoulcaller of Nephalia (Scryfall-verified). Red-first tests: `a_decayed_attacker_is_sacrificed_when_the_end_of_combat_step_begins` (r603_7) and `a_decayed_creature_cant_block` (r511_2).
+
+### Touched outside the home area
+- `crates/vocabulary/**` (shared bottom layer: new `TriggerEvent` variant, effect kinds, builders, keyword, testing card) and `crates/rule-engine/**` (outside this branch's legality home area): engine plumbing, registration and MockGame tests.
+
+### Heads-up for other branches
+- `TriggerEvent::BeginningOfNextCleanup` is gone; use `BeginningOfNext(logic::Step)` or keep using the unchanged `beginning_of_next_cleanup()` constructors. `EffectKind` has two new variants (exhaustive matches need arms); `EffectOutput` too. `get::<stack::DelayedTrigger>` is a standalone component, not a battlefield marker (survives zone changes per 603.7c). `GameHistory::record` writes one row per event *argument*, so counting `did_rows::<E>()` rows does not count events.

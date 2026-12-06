@@ -31,7 +31,10 @@ pub fn r511_2_at_end_of_combat_triggers(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
+    use crate::actions;
+    use crate::keywords;
     use crate::pt;
+    use crate::rules;
     use crate::testing::*;
     use crate::turns;
 
@@ -67,6 +70,42 @@ mod tests {
         assert!(game.moved(wall).to(GRAVEYARD).of(p2));
         assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
         assert_eq!(game.pt(frostbeast), Some(pt!(2, 4)));
+        Ok(())
+    }
+
+    #[test]
+    fn a_decayed_creature_cant_block() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([DECAYED_ZOMBIE_TOKEN]),
+        ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [zombie] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(DECAYED_ZOMBIE_TOKEN)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+            p1.pass_priority(),
+        ])?;
+        let assignments = vec![actions::BlockAssignment {
+            blocker: zombie.into(),
+            attacker: bears.into(),
+        }];
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotBlock {
+                assignments,
+                why: vec![actions::DeclarationWhy {
+                    creature: Some(zombie.into()),
+                    why: rules::Why::Restriction(keywords::decayed::CANT_BLOCK),
+                }],
+            })
+        );
         Ok(())
     }
 }

@@ -48,6 +48,12 @@ impl TypedTrigger<logic::NoRoles> {
     pub fn beginning_of_next_cleanup() -> Self {
         Self::new(terms::TriggerEvent::beginning_of_next_cleanup().into())
     }
+
+    /// 603.7b: "the next time its trigger event occurs" for a step-beginning event.
+    #[must_use]
+    pub fn the_next(step: logic::Step) -> Self {
+        Self::new(terms::TriggerEvent::BeginningOfNext(step).into())
+    }
 }
 
 #[rustfmt::skip]
