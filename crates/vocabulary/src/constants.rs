@@ -6,7 +6,10 @@ use crate::BLOCK;
 use crate::BLOCK_A_CREATURE;
 use crate::CAST;
 use crate::DEAL_COMBAT_DAMAGE;
+use crate::DEAL_DAMAGE;
 use crate::DIE;
+use crate::DRAW;
+use crate::DRAW_FROM_EMPTY_LIBRARY;
 use crate::ENTER;
 use crate::FIRST_STRIKE_DAMAGE_STEP;
 use crate::GAIN_LIFE;
@@ -36,7 +39,7 @@ pub const STACK: terms::Zone = terms::Zone::Stack;
 
 pub const UNTAP: logic::Step = logic::Step::Untap;
 pub const UPKEEP: logic::Step = logic::Step::Upkeep;
-pub const DRAW: logic::Step = logic::Step::Draw;
+pub const DRAW_STEP: logic::Step = logic::Step::Draw;
 pub const MAIN_1: logic::Step = logic::Step::PrecombatMain;
 pub const BEGINNING_OF_COMBAT: logic::Step = logic::Step::BeginningOfCombat;
 pub const DECLARE_ATTACKERS: logic::Step = logic::Step::DeclareAttackers;
@@ -142,7 +145,10 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             BLOCK_A_CREATURE.into(),
             CAST.into(),
             DEAL_COMBAT_DAMAGE.into(),
+            DEAL_DAMAGE.into(),
             DIE.into(),
+            DRAW.into(),
+            DRAW_FROM_EMPTY_LIBRARY.into(),
             ENTER.into(),
             FIRST_STRIKE_DAMAGE_STEP.into(),
             GAIN_LIFE.into(),

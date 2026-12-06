@@ -9,20 +9,20 @@ use crate::events;
 
 /// A replacement effect written 'if ... would ... instead'.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Would<E: logic::event::Event> {
+pub struct Would<E: logic::event::Event + logic::RoleSet> {
     pub filter: logic::Filter,
     pub holder: terms::ArgRef,
     pub when: logic::Condition,
     pub event: PhantomData<E>,
 }
 
-impl<E: logic::event::Event> Would<E> {
+impl<E: logic::event::Event + logic::RoleSet> Would<E> {
     #[must_use]
-    pub fn of(filter: impl Into<logic::Filter>) -> Self {
+    pub fn of(filter: impl Into<logic::Filter>, definition: logic::Definition<E>) -> Self {
         Self {
             filter: filter.into(),
             holder: E::HOLDER,
-            when: logic::Condition::True,
+            when: logic::Condition::from(definition).of(E::HOLDER),
             event: PhantomData,
         }
     }
@@ -45,7 +45,7 @@ impl<E: logic::event::Event> Would<E> {
 }
 
 #[atomic_delegates]
-impl<E: logic::event::Event> Would<E> {
+impl<E: logic::event::Event + logic::RoleSet> Would<E> {
     #[must_use]
     pub fn instead(self, then: impl Into<terms::Then>) -> terms::Continuous {}
 }
@@ -65,22 +65,32 @@ mod tests {
     use crate::logic::event::Event;
     use crate::terms;
 
+    use crate::DEAL_DAMAGE;
     use crate::OPPONENT;
     use crate::creature;
     use crate::events;
 
     #[test]
     fn test_usage() {
-        let pending: logic::Would<events::Draw> = logic::Would::of(creature());
+        let draw: logic::Definition<events::Draw> = logic::Definition::event::<events::Draw>();
+        let pending: logic::Would<events::Draw> = logic::Would::of(creature(), draw.clone());
         assert_eq!(pending.filter, creature());
         assert_eq!(pending.holder, terms::ArgRef::Arg(events::Draw::PLAYER));
-        assert_eq!(pending.when, logic::Condition::True);
+        assert_eq!(
+            pending.when,
+            logic::Condition::from(draw.clone()).of(events::Draw::HOLDER)
+        );
         let narrowed = pending.when(logic::Condition::StackEmpty);
-        assert_eq!(narrowed.when, logic::Condition::StackEmpty);
+        assert_eq!(
+            narrowed.when,
+            logic::Condition::from(draw.clone()).of(events::Draw::HOLDER)
+                & logic::Condition::StackEmpty
+        );
         let twice = narrowed.when(logic::Condition::StackEmpty);
         assert_eq!(
             twice.when,
-            logic::Condition::StackEmpty & logic::Condition::StackEmpty
+            (logic::Condition::from(draw).of(events::Draw::HOLDER) & logic::Condition::StackEmpty)
+                & logic::Condition::StackEmpty
         );
     }
 
@@ -91,7 +101,7 @@ mod tests {
             terms::ArgRef::Arg(events::DealDamage::SOURCE)
         );
         let ability = card_text::if_a(creature())
-            .would::<events::DealDamage>()
+            .would(DEAL_DAMAGE)
             .by(events::DealDamage::RECIPIENT)
             .instead(vec![
                 card_text::gain_life(1).affected_by(events::DealDamage::RECIPIENT),
@@ -107,12 +117,15 @@ mod tests {
 
     #[test]
     fn to_adds_the_recipient_conjunct() {
-        let pending = card_text::if_a(creature()).would::<events::DealDamage>();
-        assert_eq!(pending.when, logic::Condition::True);
+        let pending = card_text::if_a(creature()).would(DEAL_DAMAGE);
+        assert_eq!(
+            pending.when,
+            logic::Condition::from(DEAL_DAMAGE).of(events::DealDamage::HOLDER)
+        );
         let aimed = pending.to(card_text::an(OPPONENT));
         assert_eq!(
             aimed.when,
-            logic::Condition::True
+            logic::Condition::from(DEAL_DAMAGE).of(events::DealDamage::HOLDER)
                 & card_text::is(events::DealDamage::RECIPIENT).of(card_text::an(OPPONENT))
         );
     }

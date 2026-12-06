@@ -6,7 +6,7 @@ pub const TEST_KALITAS: Card = Card {
         card! {
             cards::creature("Test Kalitas", cost![2, B, B], pt!(3, 4));
             if_a(creature() & !token() & controlled_by(OPPONENT))
-                .would::<PutIntoGraveyard>()
+                .would(vocabulary::logic::Definition::<PutIntoGraveyard>::event::<PutIntoGraveyard>())
                 .instead(PutIntoGraveyard::OBJECT.exile()),
         }
     },

@@ -2477,3 +2477,15 @@
   - `rule-engine/__legality_rules__/event_args_tests.rs`: extended existing `put_into_zone_args_are_bound` (red-first) to assert `FROM`/`TO` args and the new `[OBJECT, FROM, TO, CAUSE]` order.
 - Files listed in plan Z2 but unchanged because no code change was required: `r122_6a_enters_with_counters.rs`, `r400_7j_perform_follow_up_on_moved_object.rs` (still match on non-arg `zone` spec), `vocabulary/src/keywords/r702_84a_unearth.rs` (uses `PutIntoZone::OBJECT` only), `mtds/rules/replacements.rs` (test event is `PutIntoGraveyard`).
 - Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1659 passed, 24 skipped).
+
+## Z3 zone-change (2026-12-06)
+
+- `feat(vocabulary): replacements name their definition`:
+  - `vocabulary/src/logic/would.rs`: `Would::of` now takes `(filter, definition: Definition<E>)` and seeds `when` as `Condition::from(definition).of(E::HOLDER)` (not `True`). `Would`/`If::would`/`instead` bound `E: Event + RoleSet`.
+  - `vocabulary/src/terms/if.rs`: `if_(...).would::<E>()` removed; `would(definition)` takes the definition.
+  - `vocabulary/mtds/would/instead.rs`: tests updated (red-first: `test_usage` changed to `Would::of(creature(), DRAW_FROM_EMPTY_LIBRARY)` and asserted `when == Condition::from(def).of(HOLDER)`; compile-red confirmed before impl).
+  - `vocabulary/src/definitions/{draw,draw_from_empty_library,deal_damage}.rs` (new): `DRAW` (121.1), `DRAW_FROM_EMPTY_LIBRARY` (121.4), `DEAL_DAMAGE` (120.2a/120.2b) definitions.
+  - `vocabulary/src/{definitions/mod.rs,constants.rs,lib.rs}` + `rule-engine/src/lib.rs`: registered definitions; step constant `DRAW` renamed to `DRAW_STEP` (freeing `DRAW` for the definition).
+  - Fixtures migrated to `would(DRAW[_FROM_EMPTY_LIBRARY])`: `vocabulary/src/testing/cards/{laboratory_maniac,thought_reflection}.rs`, `rule-engine/src/testing/__fixtures__/cards/test_painful_lessons.rs`.
+- Compiler-forced extras (not in Z3 list): `leyline_of_the_void.rs`, `test_kalitas.rs`, `keywords/r702_84a_unearth.rs` migrated from removed `would::<E>()` to inline `Definition::<E>::event::<E>()` so Z3 compiles alone (Z4/Z5b will replace with named definitions). `mtds/rules/static_changes.rs` expectation updated for the definition-carried `when` (plan listed under Z4; forced by Z3 semantics).
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1659 passed, 24 skipped).
