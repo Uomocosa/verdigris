@@ -46,6 +46,7 @@ pub mod r702_90b_infect;
 pub mod r702_91a_battle_cry;
 pub mod r702_92a_living_weapon;
 pub mod r702_93a_undying;
+pub mod r702_97a_scavenge;
 pub mod r702_9b_flying;
 
 pub use r702_2c_deathtouch as deathtouch;
@@ -120,6 +121,8 @@ pub use r702_92a_living_weapon as living_weapon;
 pub use r702_92a_living_weapon::living_weapon;
 pub use r702_93a_undying as undying;
 pub use r702_93a_undying::undying;
+pub use r702_97a_scavenge as scavenge;
+pub use r702_97a_scavenge::scavenge;
 pub use r702_100a_evolve as evolve;
 pub use r702_100a_evolve::evolve;
 pub use r702_107a_outlast as outlast;

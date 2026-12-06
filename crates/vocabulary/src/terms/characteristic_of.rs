@@ -23,6 +23,15 @@ impl CharacteristicOf {
     }
 }
 
+#[rustfmt::skip]
+impl std::ops::Mul<terms::CounterId> for terms::CharacteristicOf {
+    type Output = terms::CounterAmount;
+
+    fn mul(self, kind: terms::CounterId) -> terms::CounterAmount {
+        terms::Amount::from(self) * kind
+    }
+}
+
 impl CharacteristicOf {
     /// Replace `THIS` with the role the ability's condition is asked about.
     #[must_use]

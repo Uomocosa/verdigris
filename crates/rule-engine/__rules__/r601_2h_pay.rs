@@ -43,10 +43,13 @@ type PayingObject<'w, 's> = Query<
 /// # Notes
 ///
 /// An activated ability's self cost is paid here: discarding the source card is announced as a
-/// `Discard` event, so the card reaches its owner's graveyard before the ability resolves.
+/// `Discard` event, so the card reaches its owner's graveyard before the ability resolves. Exiling
+/// the source card (702.97a scavenge) is announced as an `Exile` event, so the card reaches its
+/// owner's exile zone and leaves last known information for the resolving ability (608.2h, 113.7a).
 pub fn r601_2h_pay(
     mut rejected: MessageWriter<actions::Rejected>,
     mut discards: MessageWriter<Attempt<events::Discard>>,
+    mut exiles: MessageWriter<Attempt<events::Exile>>,
     mut commands: Commands,
     cards: PayingObject<'_, '_>,
     mut pools: Query<&mut cards::ManaPool>,
@@ -59,12 +62,22 @@ pub fn r601_2h_pay(
         };
         if pool.pay(unpaid.mana) {
             commands.entity(object).remove::<stack::UnpaidCost>().remove::<stack::CastingStage>();
-            if let (Some(abilities::SelfCost::Discard), Some(ability)) = (unpaid.self_cost, ability)
-            {
-                discards.write(Attempt(events::Discard {
-                    cards: vec![ability.source],
-                    cause: CAUSE,
-                }));
+            if let Some(ability) = ability {
+                match unpaid.self_cost {
+                    Some(abilities::SelfCost::Discard) => {
+                        discards.write(Attempt(events::Discard {
+                            cards: vec![ability.source],
+                            cause: CAUSE,
+                        }));
+                    }
+                    Some(abilities::SelfCost::Exile) => {
+                        exiles.write(Attempt(events::Exile {
+                            object: ability.source,
+                            cause: CAUSE,
+                        }));
+                    }
+                    None => {}
+                }
             }
             continue;
         }

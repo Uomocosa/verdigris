@@ -88,6 +88,8 @@ pub fn spawn_game(
         }
         testing::MockGameBuilder::spawn_tapped_battlefield(&mut app, *player, setup, battlefield);
 
+        testing::MockGameBuilder::spawn_graveyard(&mut app, *player, setup, player_zones);
+
         let library = player_zones.get(&*LIBRARY).copied().unwrap_or(Entity::PLACEHOLDER);
         let library_cards = setup
             .library

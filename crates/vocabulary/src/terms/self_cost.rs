@@ -12,7 +12,14 @@
 /// that the object it enchants leaves the battlefield. The same is true if the effect of that
 /// ability creates a delayed triggered ability whose effect moves the object out of a particular
 /// zone.
+///
+/// # See also
+///
+/// 701.13a To exile an object, move it to the exile zone from wherever it is. See rule 406,
+/// “Exile.”
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SelfCost {
     Discard,
+    /// The exile action paid as an activation cost (702.97a scavenge).
+    Exile,
 }

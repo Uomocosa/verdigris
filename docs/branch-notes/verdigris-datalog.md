@@ -2353,3 +2353,17 @@
 
 ### Heads-up for other branches
 - `TriggerEvent::BeginningOfNextCleanup` is gone; use `BeginningOfNext(logic::Step)` or keep using the unchanged `beginning_of_next_cleanup()` constructors. `EffectKind` has two new variants (exhaustive matches need arms); `EffectOutput` too. `get::<stack::DelayedTrigger>` is a standalone component, not a battlefield marker (survives zone changes per 603.7c). `GameHistory::record` writes one row per event *argument*, so counting `did_rows::<E>()` rows does not count events.
+
+## 2026-12-06 (scavenge)
+
+### Agreed with the user
+- Followed `.local-run/orchestrator/2026-12-05-keywords-round2/plan-11-graveyard.md` with the decided answers: effect spelling `target(1, creature()).get(power().of(THIS) * PLUS_ONE_PLUS_ONE)`; generic zone activation (the zone is matched by `.from(zone)`, battlefield stays controller-only); LKI power from 608.2h/113.7a via the existing freeze-on-leave mechanism; quote 702.97a only (no 702.97b in this CR). Unearth is a later job. No lele.toml/clippy.toml change and no `#[allow(clippy::..)]`.
+
+### Changed
+- `feat(vocabulary): scavenge 702.97 + graveyard activation and exile-self cost` (pending hash): new `scavenge(cost)` keyword (`r702_97a_scavenge.rs`) = mana cost + `exile_this()` self cost + `.from(GRAVEYARD).only_as_a_sorcery()`, effect `target(1, creature()).get(power().of(THIS) * PLUS_ONE_PLUS_ONE)`. Added `SelfCost::Exile`, `exile_this()`, a `Mul<CounterId>` impl for `CharacteristicOf` and `PLANT` subtype. `r602_2` now lets any matched non-battlefield ability be activated by the card's owner; `r601_2h_pay` announces `Attempt<Exile>` for the self cost, reusing the `r701_13a_exile` pipeline and its `LeftZone`/`LastKnown` snapshot. Real card fixture Dreg Mangler (Scryfall: `{1}{B}{G}`, 3/3, Plant Zombie, haste + scavenge `{3}{B}{G}`) in both fixture registries; `PlayerSetup::graveyard(...)` added to MockGame. Red-first test `scavenge_exiles_from_the_graveyard_and_puts_counters_equal_to_last_known_power` failed with `CannotActivateAbility` before the engine fix and now passes; negative tests cover battlefield and instant-speed rejection.
+
+### Touched outside the home area
+- `crates/rule-engine/**` (rule systems, MockGame builder, fixtures/tests) is outside this branch's legality home area; `crates/vocabulary/**` is the shared bottom layer (`SelfCost` gains a variant, new builders, `CharacteristicOf` trait impl, new `PLANT` constant, new keyword/fixture). No `crates/parser/**` edit was needed.
+
+### Heads-up for other branches
+- `abilities::SelfCost` is non-exhaustive for downstream matches (new `Exile` variant); `exile_this()` is the new builder. `r602_2` now accepts owner activation from every non-battlefield zone an ability names, not just hand. `MockGame` gained `PlayerSetup::graveyard(...)`; `MockGameBuilder::spawn_graveyard` is the new helper (keeps `spawn_game` under clippy's line limit). `scavenge()` / `DREG_MANGLER` are available to all crates.

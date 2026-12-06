@@ -60,6 +60,11 @@ pub const fn discard_this() -> terms::SelfCost {
 }
 
 #[must_use]
+pub const fn exile_this() -> terms::SelfCost {
+    terms::SelfCost::Exile
+}
+
+#[must_use]
 pub fn activated(
     cost: impl Into<terms::ActivationCost>,
     effect: logic::Effect,

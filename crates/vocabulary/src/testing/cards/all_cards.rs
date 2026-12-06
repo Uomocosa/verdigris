@@ -19,6 +19,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::DISPEL,
     testing::DISOWNED_ANCESTOR,
     testing::DIVINATION,
+    testing::DREG_MANGLER,
     testing::DOOM_BLADE,
     testing::ENCHANTRESS_PRESENCE,
     testing::ENDLESS_ONE,

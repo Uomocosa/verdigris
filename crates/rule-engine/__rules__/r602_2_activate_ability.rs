@@ -7,7 +7,7 @@ use crate::stack;
 use crate::turns;
 use crate::zones;
 
-use crate::{BATTLEFIELD, HAND};
+use crate::BATTLEFIELD;
 
 type ActivatedSource<'w, 's> = Query<
     'w,
@@ -87,7 +87,9 @@ type ActivatedSource<'w, 's> = Query<
 /// pipeline, so a "whenever ... becomes untapped" trigger does not fire for either today.
 /// 702.10c's haste waiver for `{T}`/`{Q}` is not modelled: Hateflayer has no haste.
 /// A card outside the battlefield has no controller, only an owner (400.3), so an ability that
-/// functions in another zone is activated by that card's owner.
+/// functions in another zone is activated by that card's owner. The zone is already matched by the
+/// ability's own `.from(zone)`, so the owner rule applies to every non-battlefield zone: cycling
+/// (702.29a) from a hand and scavenge (702.97a) from a graveyard.
 pub fn r602_2_activate_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -114,7 +116,6 @@ pub fn r602_2_activate_ability(
             continue;
         };
         let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
-        let in_hand = zones.contains(HAND, **in_zone);
         let mut printed: Vec<abilities::ActivatedAbility> =
             definition.activated_abilities().cloned().collect();
         printed.extend(
@@ -140,10 +141,8 @@ pub fn r602_2_activate_ability(
         };
         let may_activate = if on_battlefield {
             controller.is_some_and(|controller| **controller == action.player)
-        } else if in_hand {
-            owner.is_some_and(|owner| **owner == action.player)
         } else {
-            false
+            owner.is_some_and(|owner| **owner == action.player)
         };
         let uses_tap_symbol = cost.permanent.is_some();
         let is_sorcery_timing = state.turn.active == action.player
@@ -190,6 +189,7 @@ pub fn r602_2_activate_ability(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
+    use crate::EXILE;
     use crate::GRAVEYARD;
     use crate::HAND;
     use crate::LIBRARY;
@@ -204,6 +204,7 @@ mod tests {
     use crate::stack;
     use crate::testing::*;
     use crate::turns;
+    use crate::zones;
 
     #[test]
     fn an_untapped_permanent_cannot_activate_an_untap_cost_ability() -> TestResult {
@@ -461,6 +462,95 @@ mod tests {
             game.last_rejection(),
             Some(&actions::Rejected::CannotActivateAbility {
                 permanent: steppe.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn scavenge_exiles_from_the_graveyard_and_puts_counters_equal_to_last_known_power() -> TestResult
+    {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.graveyard([DREG_MANGLER]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![3, B, G]),
+            P2,
+        ]);
+        let [mangler] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(DREG_MANGLER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.activate_ability(mangler.activated_ability()).targeting(bears)])?;
+        game.tick();
+
+        assert!(game.last_rejection().is_none());
+        assert!(game.stack().has_trigger(DREG_MANGLER.trigger()));
+        assert!(game.moved(mangler).to(EXILE).of(p1));
+        assert!(!game.card(mangler).is_in(GRAVEYARD).of(p1));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        let [ability] = game.stack().exactly_trigger::<1>(DREG_MANGLER.trigger())?;
+        assert!(game.get::<stack::UnpaidCost>(ability).is_none());
+        assert_eq!(game.get::<stack::ChosenTarget>(ability).unwrap().0, *bears);
+        assert!(game.get::<zones::LastKnown>(mangler).is_some());
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 3);
+        assert_eq!(game.get::<counters::Counters>(bears), Some(expected));
+        assert_eq!(game.pt(bears), Some(crate::pt!(5, 5)));
+        assert!(
+            game.did_rows::<events::PutCounters>()
+                .iter()
+                .any(|row| row.arg == *events::PutCounters::AMOUNT
+                    && row.value == frogmyr::Value::Int(3))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn scavenge_cannot_be_activated_from_the_battlefield() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([DREG_MANGLER]).mana_pool(mana![3, B, G]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [mangler] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DREG_MANGLER)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: mangler.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: mangler.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn scavenge_cannot_be_activated_at_instant_speed() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::builder().turn(1, turns::Step::DeclareAttackers).players([
+                P1.graveyard([DREG_MANGLER]).mana_pool(mana![3, B, G]),
+                P2.battlefield([GRIZZLY_BEARS]),
+            ]);
+        let [mangler] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(DREG_MANGLER)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: mangler.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: mangler.into()
             })
         );
         assert!(game.stack().is_empty());
