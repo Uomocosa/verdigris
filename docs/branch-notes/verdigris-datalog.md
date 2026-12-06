@@ -2815,3 +2815,47 @@
   `comprehensive_rules::r400_6_move_to_zone`. `AnyEvent::PutIntoZone` is now `AnyEvent::MoveToZone`.
 - `terms::EffectKind::PutIntoZone` did NOT change: it is the effect of the Oracle "put" builder.
 - Not pushed (orchestrator pushes at milestones).
+
+## Z6-0 only a graveyard move is a burial (2026-12-06)
+
+### Agreed with the user
+
+- Z6-0 of `plan-Z6.md`: 700.4 "dies" is "put into a graveyard from the battlefield"; a move TO the
+  battlefield (a persist/undying return) is not a burial. Z6-0 is the legality fix only; the
+  `EnterTheBattlefield` → `MoveToZone` fold stays in Z6-2.
+
+### Changed
+
+- `fix(legality): only a graveyard move is a burial` (this commit):
+  - `mtds/datalog_legality/burial_facts.rs`: `DID_PUT_INTO_GRAVEYARD` and `CARD_TYPE` are emitted
+    only for a `MoveToZone` occurrence whose `to` is a graveyard zone (the relation moved here from
+    `history_facts`); the burial's `cause` comes from the same occurrence.
+  - `mtds/datalog_legality/history_facts.rs`: the generic view table no longer maps `MoveToZone` to
+    `DID_PUT_INTO_GRAVEYARD`.
+  - `src/history/__bevy_systems__/record_did.rs`: for `MoveToZone`, the object's WAS `Zone` is the
+    event's `from` zone (400.6), not the zone it is in after the move; the
+    `RemovedComponents<OnBattlefield>` special case is gone.
+- Red first: new test `a_persist_return_is_not_a_second_burial` (Safehold Elite dies, persist
+  returns it) failed at HEAD with one `did_put_into_graveyard` row for the return and WAS
+  `Zone = Battlefield`; `burial_facts::test_usage` gained an Unsummon case that failed at HEAD with
+  a false `CARD_TYPE`. Checked `spore_crawler_draws_a_card_when_it_dies` first: it reaches the same
+  situation but is exactly at clippy's 100-line limit, so extending it needs an `#[allow]`; the new
+  test in the same file covers the same return instead.
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` PASS (1662 passed, 24 skipped, 42.741 s).
+
+### Touched outside the home area
+
+- `crates/rule-engine/src/history/__bevy_systems__/record_did.rs` (history, outside
+  `mtds/datalog_legality/`): WAS `Zone` for a move.
+- `crates/rule-engine/__rules__/r603_6c_r700_4_leaves_the_battlefield.rs` (owned by
+  `verdigris-rule-engine`): one new MockGame test; the file's rule doc is unchanged.
+- No `lele.toml`, `clippy.toml`, justfile or hook change; no `#[allow]` added.
+
+### Heads-up for other branches
+
+- `record_did` no longer takes `RemovedComponents<OnBattlefield>`.
+- WAS `Zone` rows for a `MoveToZone` now record the FROM zone: a reanimation's row is `Graveyard`
+  (or `Stack` for a resolving spell), never `Battlefield`. Any "died" join reads this row.
+- `DID_PUT_INTO_GRAVEYARD` / `CARD_TYPE` are now emitted by `burial_facts` (called by
+  `history_facts`), only for graveyard destinations.
+- Not pushed (orchestrator pushes at milestones).
