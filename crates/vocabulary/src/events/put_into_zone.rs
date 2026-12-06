@@ -10,6 +10,11 @@ use verdigris_event_derive::EventArgs;
 ///
 /// # See also
 ///
+/// 400.1. A zone is a place where objects can be during a game. There are normally seven zones:
+/// library, hand, battlefield, graveyard, stack, exile, and command. Some older cards also use the
+/// ante zone. Each player has their own library, hand, and graveyard. The other zones are shared
+/// by all players.
+///
 /// 400.6. If an object would move from one zone to another, determine what event is moving the
 /// object. If the object is moving to a public zone and its owner will be able to look at it in
 /// that zone, its owner looks at it to see if it has any abilities that would affect the move. If
@@ -21,7 +26,14 @@ use verdigris_event_derive::EventArgs;
 /// (Note that multiple instances of the same thing may be mutually exclusive; for example, two
 /// simultaneous “destroy” effects.) Then the event moves the object.
 ///
-/// # See also
+/// 404.1. A player’s graveyard is their discard pile. Any object that’s countered, discarded,
+/// destroyed, or sacrificed is put on top of its owner’s graveyard, as is any instant or sorcery
+/// spell that’s finished resolving. Each player’s graveyard starts out empty.
+///
+/// 701.8a To destroy a permanent, move it from the battlefield to its owner’s graveyard.
+///
+/// 701.13a To exile an object, move it to the exile zone from wherever it is. See rule 406,
+/// “Exile.”
 ///
 /// 110.2a If an effect instructs a player to put an object onto the battlefield, that object
 /// enters the battlefield under that player’s control unless the effect states otherwise.
@@ -29,19 +41,24 @@ use verdigris_event_derive::EventArgs;
 /// 610.3c An object returned to the battlefield this way returns under its owner’s control unless
 /// otherwise specified.
 ///
-/// 122.6a If an object enters the battlefield with counters on it, the effect causing the object
-/// to be given counters may specify which player puts those counters on it. If the effect doesn’t
+/// 122.6a If an object enters the battlefield with counters on it, the effect causing the object to
+/// be given counters may specify which player puts those counters on it. If the effect doesn’t
 /// specify a player, the object’s controller puts those counters on it.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]
 pub struct PutIntoZone {
     #[arg]
     pub object: Entity,
+    /// 400.7. The zone the object is in when this move resolves.
+    #[arg]
+    pub from: Entity,
+    /// 400.1. The destination zone named by the move.
+    #[arg]
+    pub to: Entity,
     #[arg]
     pub cause: terms::EventId,
+    /// The destination the effect names. 400.3 decides the actual zone.
     pub zone: terms::Zone,
     pub counters: Vec<terms::CounterAmount>,
-    /// 400.7. The zone the object must be in when this move resolves.
-    pub from: Option<terms::ZoneName>,
     /// 400.7j. The parts of this effect that follow the move, performed on the new object.
     pub then: Option<Box<logic::Effect>>,
 }

@@ -2466,3 +2466,14 @@
   - `vocabulary/src/keywords/r702_84a_unearth.rs`: replaced `if_a(logic::Filter::source())` with `if_(THIS)` (the `.would::<..>()` stays until Z3).
 - Lint-forced deviation from plan Z1: `eval_zone_is` was inlined in `rules.rs` (`#[rustfmt::skip]` one-liner) instead of `mtds/rules/eval_zone_is.rs` because LELECORE014 rejects a one-liner delegate body file.
 - Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1659 passed, 24 skipped).
+
+## Z2 zone-change (2026-12-06)
+
+- `refactor(vocabulary): PutIntoZone names its from and to zones`:
+  - `vocabulary/src/events/put_into_zone.rs`: `PutIntoZone` now carries `from: Entity` and `to: Entity` as `#[arg]`s (zone entities, 400.1/400.7) plus the existing `cause` arg; arg order is `[OBJECT, FROM, TO, CAUSE]` (Datalog `event_refs` binds the first two). The destination spec remains as non-arg `zone: terms::Zone` so `r400_3` keeps 400.3/110.2a authority (named deviation from D2, see report). Doc main quote kept as 400.3 (short) with 400.6/400.1/404.1/701.8a/701.13a/110.2a/610.3c/122.6a verbatim in See also to satisfy `clippy::too_long_first_doc_paragraph`.
+  - `rule-engine/mtds/effect_performer/perform_special_effects.rs`: resolves `from` (object's current zone entity, enforcing the effect's optional from-zone-name constraint) and `to` (`answers.zone_entity(...)`) when building a `PutIntoZone` event.
+  - `rule-engine/src/rules/rules.rs`: added `Rules::zone_entity(zone, event, owner)` (resolves a `terms::Zone` spec to a zone entity). Inlined as a plain impl method (LELECORE014 rejected a one-liner delegate body file; LELECORE009/LELE027 shaped placement) instead of the plan's `mtds/rules/zone_entity.rs` + delegate shell.
+  - `rule-engine/__rules__/r400_3_put_into_zone.rs`: 400.7 from-check is now identity (`in_zone == event.from`).
+  - `rule-engine/__legality_rules__/event_args_tests.rs`: extended existing `put_into_zone_args_are_bound` (red-first) to assert `FROM`/`TO` args and the new `[OBJECT, FROM, TO, CAUSE]` order.
+- Files listed in plan Z2 but unchanged because no code change was required: `r122_6a_enters_with_counters.rs`, `r400_7j_perform_follow_up_on_moved_object.rs` (still match on non-arg `zone` spec), `vocabulary/src/keywords/r702_84a_unearth.rs` (uses `PutIntoZone::OBJECT` only), `mtds/rules/replacements.rs` (test event is `PutIntoGraveyard`).
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1659 passed, 24 skipped).

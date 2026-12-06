@@ -155,7 +155,30 @@ impl Rules<'_, '_> {
     pub fn required<E: vocabulary::logic::event::Event>(&self, entity: Entity) -> bool {
         self.changes(entity, rules::Target::event::<E>()).contains(&rules::Change::Must)
     }
+}
 
+impl Rules<'_, '_> {
+    #[must_use]
+    pub fn zone_entity<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        zone: terms::Zone,
+        _event: &E,
+        owner: players::PlayerId,
+    ) -> Option<Entity> {
+        match zone {
+            terms::Zone::Battlefield { .. } => self.zones.find(terms::ZoneName::Battlefield, None),
+            terms::Zone::Owned { name, .. } => {
+                self.zones.find(terms::ZoneName::from(name), Some(owner))
+            }
+            terms::Zone::Exile | terms::Zone::Stack => {
+                self.zones.find(terms::ZoneName::from(zone), None)
+            }
+        }
+    }
+}
+
+#[rustfmt::skip]
+impl Rules<'_, '_> {
     #[must_use]
     pub(crate) fn eval_zone_is(&self, zone: zones::ZoneName, viewpoint: Option<Entity>) -> bool { viewpoint.is_some_and(|subject| self.zones.contains(zone, subject)) }
 }

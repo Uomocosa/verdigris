@@ -45,13 +45,11 @@ pub fn r400_3_put_into_zone(
         let Ok((definition, owner, has_token)) = objects.get(event.object) else {
             continue;
         };
-        if let Some(from) = event.from {
-            let Ok(in_zone) = in_zones.get(event.object) else {
-                continue;
-            };
-            if !zones.contains(from, **in_zone) {
-                continue;
-            }
+        let Ok(in_zone) = in_zones.get(event.object) else {
+            continue;
+        };
+        if **in_zone != event.from {
+            continue;
         }
         let destination = match event.zone {
             terms::Zone::Battlefield { under, .. } => {

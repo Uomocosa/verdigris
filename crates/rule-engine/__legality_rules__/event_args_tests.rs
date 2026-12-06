@@ -660,18 +660,29 @@ mod tests {
     #[test]
     fn put_into_zone_args_are_bound() {
         let object = Entity::PLACEHOLDER;
+        let from = Entity::PLACEHOLDER;
+        let to = Entity::PLACEHOLDER;
         let hand = HAND.of(OWNER);
         let event = PutIntoZone {
             object,
+            from,
+            to,
             cause: terms::EventId("608.2/resolve"),
             zone: hand,
             counters: Vec::new(),
-            from: None,
             then: None,
         };
         assert_eq!(
             event.arg(PutIntoZone::OBJECT),
             Some(logic::ArgValue::Entity(object))
+        );
+        assert_eq!(
+            event.arg(PutIntoZone::FROM),
+            Some(logic::ArgValue::Entity(from))
+        );
+        assert_eq!(
+            event.arg(PutIntoZone::TO),
+            Some(logic::ArgValue::Entity(to))
         );
         assert_eq!(
             event.arg(PutIntoZone::CAUSE),
@@ -682,7 +693,12 @@ mod tests {
         assert_eq!(event.zone, hand);
         assert_eq!(
             PutIntoZone::args(),
-            &[PutIntoZone::OBJECT, PutIntoZone::CAUSE,]
+            &[
+                PutIntoZone::OBJECT,
+                PutIntoZone::FROM,
+                PutIntoZone::TO,
+                PutIntoZone::CAUSE,
+            ]
         );
     }
     #[test]
