@@ -2489,3 +2489,14 @@
   - Fixtures migrated to `would(DRAW[_FROM_EMPTY_LIBRARY])`: `vocabulary/src/testing/cards/{laboratory_maniac,thought_reflection}.rs`, `rule-engine/src/testing/__fixtures__/cards/test_painful_lessons.rs`.
 - Compiler-forced extras (not in Z3 list): `leyline_of_the_void.rs`, `test_kalitas.rs`, `keywords/r702_84a_unearth.rs` migrated from removed `would::<E>()` to inline `Definition::<E>::event::<E>()` so Z3 compiles alone (Z4/Z5b will replace with named definitions). `mtds/rules/static_changes.rs` expectation updated for the definition-carried `when` (plan listed under Z4; forced by Z3 semantics).
 - Gate: `just fmt`, `just clippy`, `just lint`, `just test` (1659 passed, 24 skipped).
+
+## C1 test tiers (2026-12-06)
+
+- `chore: tp/slow/test-all recipes, tagged previews, render group` (aligned to rust-env-rs §2b):
+  - `justfile`: added `tp PACKAGE PATTERN *FLAGS` (one-package nextest, same env prefix as `t`), `slow *FLAGS` (`--ignore-default-filter -E 'test(/_slow(::|$)/)'`), and `test-all: test previews slow` (pre-push aggregate). `previews` now filters `test(/{{ PATTERN }}.*_(png|scene|mp4)_preview(::|$)/)` and runs with `LP_NUM_THREADS=4` (kept `--resend`; Windows/powershell shell lines unchanged).
+  - `prek.toml`: pre-push runs one hook `just test-all` (replaced the separate `test` and `previews` hooks).
+  - `.config/nextest.toml`: default filter excludes tagged previews and `_slow` (`(::|$)` for rstest cases); added `render` test-group (max-threads 2) overriding tagged previews.
+  - `crates/ui/src/views/hand_fan.rs`: renamed plain `hand_fan_card_counts_preview` (+ its 9 rstest cases) to `hand_fan_card_counts_png_preview`; it renders PNG previews, so it keeps the preview tag. It was the only `*_preview` test not already tagged `_png/_scene/_mp4_preview`, and would have leaked into the fast suite under the new default filter.
+  - `AGENTS.md` (CLAUDE.md symlink): build block lists `just tp` and `just test-all`.
+- Verify: `just tp verdigris-rule-engine unearth` -> 5 passed / 1036 skipped (1 binary). `just slow` -> 0 run / 1683 skipped. `just test` -> 1659 passed / 24 skipped (no previews). `just previews` -> 19 passed (2 slow) / 1664 skipped. Preview count before/after: 19/19 (same set; the one plain preview was renamed to a tagged name).
+- Gate: `just fmt`, `just clippy`, `just lint`, `just test` green.

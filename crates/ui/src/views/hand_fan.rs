@@ -152,16 +152,16 @@ mod tests {
     }
 
     #[rstest]
-    #[case::count_1_preview(1)]
-    #[case::count_2_preview(2)]
-    #[case::count_3_preview(3)]
-    #[case::count_5_preview(5)]
-    #[case::count_7_preview(7)]
-    #[case::count_10_preview(10)]
-    #[case::count_15_preview(15)]
-    #[case::count_30_preview(30)]
-    #[case::count_60_preview(60)]
-    fn hand_fan_card_counts_preview(#[case] count: usize) {
+    #[case::count_1_png_preview(1)]
+    #[case::count_2_png_preview(2)]
+    #[case::count_3_png_preview(3)]
+    #[case::count_5_png_preview(5)]
+    #[case::count_7_png_preview(7)]
+    #[case::count_10_png_preview(10)]
+    #[case::count_15_png_preview(15)]
+    #[case::count_30_png_preview(30)]
+    #[case::count_60_png_preview(60)]
+    fn hand_fan_card_counts_png_preview(#[case] count: usize) {
         let config = testing::preview_config(1280, 400);
         let labelled = PreviewElement {
             label: format!("{count} cards in hand"),
