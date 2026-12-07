@@ -1,3 +1,4 @@
+use crate::BATTLEFIELD;
 use crate::card_text;
 use crate::creature;
 use crate::events;
@@ -42,7 +43,7 @@ pub fn enter_tapped() -> terms::Replacement {
         target: terms::Target::event::<events::MoveToZone>(),
         change: terms::Change::Modify {
             holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
-            when: logic::Condition::True,
+            when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
             modification: terms::EnteringModification::EntersTapped,
         },
     }))

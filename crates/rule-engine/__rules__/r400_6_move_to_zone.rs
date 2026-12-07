@@ -153,6 +153,7 @@ mod tests {
     use crate::cards;
     use crate::events;
     use crate::mana;
+    use crate::rules;
     use crate::testing::*;
     use crate::turns;
     use crate::zones;
@@ -232,6 +233,21 @@ mod tests {
     fn a_guildgate_that_enters_tapped_is_tapped_when_it_hits_the_battlefield() -> TestResult {
         let (mut game, [p1, ..]) = MockGame::new([P1.hand([GRUUL_GUILDGATE]), P2]);
         let [guildgate] = game.player(p1).cards_in(HAND).exactly::<1>(GRUUL_GUILDGATE)?;
+        let discarded = events::MoveToZone {
+            object: *guildgate,
+            to: game.zone_entity(p1, GRAVEYARD).unwrap(),
+            from: Some(game.zone_entity(p1, HAND).unwrap()),
+            cause: rules::EventId("701.9a/discard"),
+            counters: Vec::new(),
+            is_entering_tapped: false,
+            then: None,
+        };
+        let modifications =
+            game.read_rules(|answers, _legal| answers.replacements(&discarded)).unwrap();
+        assert!(
+            modifications.is_empty(),
+            "614.1c: the guildgate's enters-tapped replacement modifies entering the battlefield, not a discard"
+        );
 
         game.play([p1.play_land(guildgate)])?;
 

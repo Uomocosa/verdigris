@@ -159,3 +159,24 @@
 - `terms::Replacement::EntersTapped` is gone; `statics::enter_tapped()` now returns `Replacement::Rule(..)` carrying `Change::Modify`.
 - `CardDefinition::enter_tapped()` is gone; the applied replacement is read as `MoveToZone.is_entering_tapped`.
 - Mobilize's Warrior token still calls `.with_enter_tapped()` (keeping it compiling); 702.181a "Those tokens enter tapped and attacking" is an instruction of the creating ability, so it should set `is_entering_tapped` on the creating move instead (proposed in report-Z6-3, no edit).
+
+## 2026-12-07 (Z6-3 Q2)
+
+### Agreed with the user
+
+- 614.1c/614.12: "enters tapped" modifies how a permanent enters the battlefield, so its `when` is `zone_is(BATTLEFIELD).of(MoveToZone::TO)` (the D1 condition), not `Condition::True`; otherwise a discard/mill also consumes the replacement and a second entering replacement would raise a bogus 616.1 choice.
+
+### Changed
+
+- (pending commit) `fix(vocabulary): enters tapped only modifies a move to the battlefield (614.1c)`; report updated at `.local-run/orchestrator/2026-12-07-z6/report-Z6-3.md`.
+- `vocabulary/src/card_text/statics.rs`: `enter_tapped()`'s `Change::Modify.when` is `card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO)`.
+- `__rules__/r400_6_move_to_zone.rs`: the existing guildgate test also queries `answers.replacements` for a hand→graveyard `MoveToZone` and asserts it is empty (red with `when: True`).
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared crate): the condition carried by the `enter_tapped` replacement.
+- No `lele.toml`, `clippy.toml`, justfile or hook change; no config exemption or `#[allow]` added.
+
+### Heads-up for other branches
+
+- A `Modify` for entering now only applies when the move's `TO` is a battlefield zone; a card's own entering replacement is no longer applied to its non-battlefield moves.
