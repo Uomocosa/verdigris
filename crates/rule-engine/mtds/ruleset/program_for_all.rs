@@ -12,6 +12,7 @@ pub fn program_for_all(ruleset: &legality::Ruleset) -> Program {
         *events::Cast::ID,
         *events::Attack::ID,
         *events::DeclareBlocker::ID,
+        *events::MoveToZone::ID,
     ] {
         let base = ruleset.base.get(event).cloned().unwrap_or_default();
         let used: usize = base

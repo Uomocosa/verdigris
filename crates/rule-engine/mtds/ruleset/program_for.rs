@@ -256,7 +256,8 @@ mod tests {
             });
             referenced.insert(*event, holds);
         }
-        assert_eq!(referenced.len(), 2);
+        assert_eq!(referenced.len(), 3);
+        assert!(referenced.contains_key(*events::MoveToZone::ID));
         assert_ne!(
             referenced[*events::Play::ID],
             referenced[*events::Attack::ID]

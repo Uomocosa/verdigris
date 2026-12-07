@@ -78,6 +78,7 @@ mod tests {
                     to: Entity::PLACEHOLDER,
                     cause: rules::EventId("701.8a/destroy"),
                     counters: Vec::new(),
+                    is_entering_tapped: false,
                     then: None,
                 };
                 let mut queue = stack::TriggerQueue::default();

@@ -21,18 +21,28 @@ pub fn illegal_reasons<E: Event>(
         )
     };
     let restriction_checked_by_declaration = *E::ID == *events::DeclareBlocker::ID;
-    let added: Vec<rules::Restriction> = if restriction_checked_by_declaration {
+    let holder_changes = if restriction_checked_by_declaration {
         Vec::new()
     } else {
-        answers
-            .holder_changes(event, rules::Target::event::<E>())
-            .into_iter()
-            .filter_map(|change| match change {
-                rules::Change::Restrict { restriction, .. } => Some(restriction),
-                _ => None,
-            })
-            .collect()
+        answers.holder_changes(event, rules::Target::event::<E>())
     };
+    if E::ID == events::MoveToZone::ID {
+        bevy::log::trace!(
+            target: "verdigris::legality",
+            object = ?event.arg(events::MoveToZone::OBJECT),
+            to = ?event.arg(events::MoveToZone::TO),
+            from = ?event.arg(events::MoveToZone::FROM),
+            changes = ?holder_changes,
+            "move legality"
+        );
+    }
+    let added: Vec<rules::Restriction> = holder_changes
+        .into_iter()
+        .filter_map(|change| match change {
+            rules::Change::Restrict { restriction, .. } => Some(restriction),
+            _ => None,
+        })
+        .collect();
     let mut reasons: Vec<rules::Why> = legality::DatalogLegality::restrictions_for::<E>()
         .into_iter()
         .chain(added)
@@ -523,20 +533,25 @@ mod tests {
             P2.battlefield([GRIZZLY_BEARS]),
         ]);
         let [protected] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let battlefield = game.zone_entity(p1, BATTLEFIELD).unwrap();
+        let entering = events::MoveToZone {
+            object: *protected,
+            to: battlefield,
+            from: None,
+            cause: RESOLUTION_CAUSE,
+            counters: Vec::new(),
+            is_entering_tapped: false,
+            then: None,
+        };
+        let first_entry = entering.clone();
         game.pass_priority()?;
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    illegal_reasons::<events::EnterTheBattlefield>(
-                        &answers,
-                        &events::EnterTheBattlefield {
-                            permanent: *protected,
-                        },
-                        None,
-                    ),
+                    illegal_reasons::<events::MoveToZone>(&answers, &first_entry, None),
                     vec![rules::Why::Restriction(
-                        TEST_NO_TOKENS.restriction::<events::EnterTheBattlefield>().unwrap(),
+                        TEST_NO_TOKENS.restriction::<events::MoveToZone>().unwrap(),
                     )]
                 );
             })
@@ -552,13 +567,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    illegal_reasons::<events::EnterTheBattlefield>(
-                        &answers,
-                        &events::EnterTheBattlefield {
-                            permanent: *protected,
-                        },
-                        None,
-                    ),
+                    illegal_reasons::<events::MoveToZone>(&answers, &entering, None),
                     Vec::new()
                 );
             })

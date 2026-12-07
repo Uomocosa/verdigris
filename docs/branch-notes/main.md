@@ -99,3 +99,36 @@
 - `All::cant` now takes `impl CantSubject<E>`; existing `.cant::<E>(arg_id_or_ref)` call sites are unchanged, but a `CantRestriction` argument needs the event type (e.g. `.cant::<MoveToZone>(enter_the_battlefield())`).
 - The Datalog candidate for `MoveToZone` is `(object, zone entity)`; `ZoneIs` is translated only for the holder (`PLAYER_VAR`) subject and stays fail-closed on other roles.
 - Z6-2b still owns: `from: None` verdicts, `MoveToZone` in the compiled ruleset, and migrating Test No Tokens off `EnterTheBattlefield`.
+
+## 2026-12-07 (Z6-2b)
+
+### Agreed with the user
+
+- 400.6: entering the battlefield IS the `MoveToZone` event and writes one `Did<MoveToZone>`; `EnterTheBattlefield` is deleted. 603.6a ETB detection reads that move's destination, with `NewObjectIn` resolving the newcomer (400.7e).
+- 614.1c: the tapped/counters reads in the entry helper are a named stopgap until Z6-3/Z6-4 replace them with `Modify`.
+- 614.12: filters see the entering object as it is now, not as it would exist on the battlefield. Recorded as a named difference in `definitions/enter.rs` and `r400_6`; not fixed here.
+- Test No Tokens uses `all(controlled_by(YOU)).cant::<MoveToZone>(enter_the_battlefield())`; `all(permanent() & controlled_by(YOU))` could not cover a stack spell or a just-created token before layers.
+- Q1: an absent `MoveToZone::FROM` no longer voids a Datalog candidate (400.7/111.1); `into_event` stays honest. Q2: `MoveToZone` joins the compiled `Ruleset`.
+
+### Changed
+
+- `refactor(rule-engine): entering is the move event (400.6)` — full report at `.local-run/orchestrator/2026-12-07-z6/report-Z6-2b.md`; gates: fmt, clippy, lint and `just test` (1862 passed, 32 skipped) green.
+- `vocabulary`: `MoveToZone.is_entering_tapped` added; `ENTER` becomes `Definition<MoveToZone>` (`NewObjectIn{OBJECT,TO}` + `zone_is(BATTLEFIELD).of(TO)`); `EnterTheBattlefield` deleted; evolve checks the new object's power/toughness.
+- `rule-engine`: `r400_6` performs the entry via the new `ZoneLookup::enter_battlefield` delegate and writes one `Did`; `r110_1`, `r110_5b`, `r122_6a` deleted (tests moved to `r400_6`, `r122_6_put_counters`, `r701_7a`). Spells, lands, tokens and begin-the-game announce `MoveToZone` with the owner's battlefield zone and `from: None` for created objects.
+- `r603_2` reads battlefield `Did<MoveToZone>`; `r608_3e` asks its legality; `resolve_new_object_in` falls back to the object itself without `LeftZone`. `r400_7j` moved into the settle chain so it sees the move's `Did`.
+- Pipelines/registry/prelude/`AnyEvent`/event-args tests migrated; the duplicate `Attempt<MoveToZone>` registration removed (trace: one attempt produced two resolves). `permanent()` re-exported for fixtures.
+- `illegal_reasons.rs` keeps a `verdigris::legality` trace field log for every `MoveToZone` verdict (`object`, `to`, `from`, `changes`).
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared crate): event field, definition, event deletion and evolve keyword; `effect_performer/perform_special_effects.rs` now finds the owner's battlefield zone for `PutIntoZone::Battlefield` (400.3/110.2a).
+- `crates/rule-engine/mtds/candidate/from_event.rs`, `src/legality/ruleset.rs`, `src/legality/__bevy_systems__/compile_rules.rs`, `mtds/datalog_legality/build_all_program.rs`, `mtds/ruleset/program_for_all.rs`: Q1/Q2.
+- `__legality_rules__/event_args_tests.rs` (legality-owned folder): deleted the `EnterTheBattlefield` args test; `MoveToZone` expectation updated for the new field.
+- No `lele.toml`, `clippy.toml`, justfile or hook change; no config exemption or `#[allow]` added.
+
+### Heads-up for other branches
+
+- `MoveToZone` is the one entering/moving event; use `definitions::ENTER` for enters triggers and `MoveToZone::TO`/`::FROM` field consts, never positional args.
+- `MoveToZone.is_entering_tapped` is a new non-arg field: all literals need it; Z6-3/Z6-4 will drive it with `Change::Modify` instead of the card-definition reads.
+- `ZoneLookup::enter_battlefield` is a delegate method, not a free `zones::enter_battlefield` (LELECORE016 forbids the latter without a config exemption).
+- `r400_7j` is in the settle chain after `ApplyDeferred`; a follow-up on a move now runs in the same settle pass as the `Did`.

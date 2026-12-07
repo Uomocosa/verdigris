@@ -47,7 +47,6 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::Counter::register(app);
     events::DealDamage::register(app);
     events::MoveToZone::register(app);
-    events::EnterTheBattlefield::register(app);
     events::BeginTheGameOnTheBattlefield::register(app);
     events::OpeningHandAction::register(app);
     events::Untap::register(app);

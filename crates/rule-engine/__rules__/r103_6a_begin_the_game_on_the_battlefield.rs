@@ -2,26 +2,43 @@ use crate::events;
 use bevy::prelude::{Commands, MessageReader, MessageWriter, Query};
 
 use crate::Attempt;
+use crate::BATTLEFIELD;
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
+use crate::zones;
+use vocabulary::logic::event::Event;
 
 /// 103.6a If a card allows a player to begin the game with that card on the battlefield, the player
 /// taking this action puts that card onto the battlefield.
+///
+/// # Notes
+///
+/// 400.7 gives the moved card a new object, but the effect creates no prior zone on the event.
 pub fn r103_6a_begin_the_game_on_the_battlefield(
     mut beginning: MessageReader<Resolve<events::BeginTheGameOnTheBattlefield>>,
-    mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
+    mut entering: MessageWriter<Attempt<events::MoveToZone>>,
     mut did_beginnings: MessageWriter<Did<events::BeginTheGameOnTheBattlefield>>,
     mut commands: Commands,
     owners: Query<&cards::Owner>,
+    zones: zones::ZoneLookup,
 ) {
     for action in beginning.read() {
         let Ok(owner) = owners.get(action.card) else {
             continue;
         };
+        let Some(battlefield) = zones.find(BATTLEFIELD, Some(**owner)) else {
+            continue;
+        };
         commands.entity(action.card).insert(cards::Controller(**owner));
-        entering.write(Attempt(events::EnterTheBattlefield {
-            permanent: action.card,
+        entering.write(Attempt(events::MoveToZone {
+            object: action.card,
+            to: battlefield,
+            from: None,
+            cause: events::BeginTheGameOnTheBattlefield::ID,
+            counters: Vec::new(),
+            is_entering_tapped: false,
+            then: None,
         }));
         did_beginnings.write(Did(**action));
     }

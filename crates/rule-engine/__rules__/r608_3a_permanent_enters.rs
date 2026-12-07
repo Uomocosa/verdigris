@@ -1,5 +1,5 @@
 use crate::events;
-use crate::{BATTLEFIELD, STACK};
+use crate::{BATTLEFIELD, GRAVEYARD, STACK};
 use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
@@ -39,8 +39,7 @@ type ResolvingPermanent<'w, 's> = Query<
 /// the stack and put into its owner’s graveyard.
 pub fn r608_3a_permanent_enters(
     mut resolutions: MessageReader<stack::Resolution>,
-    mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
-    mut burials: zones::MoveAnnouncer,
+    mut entering: MessageWriter<Attempt<events::MoveToZone>>,
     mut commands: Commands,
     cards: ResolvingPermanent<'_, '_>,
     battlefield: Query<Entity, With<cards::OnBattlefield>>,
@@ -76,15 +75,33 @@ pub fn r608_3a_permanent_enters(
                 still_matches && battlefield.contains(target)
             });
             if !is_legal {
-                burials.to_graveyard(spell, CAUSE);
+                if let Some(graveyard) = zones.find(GRAVEYARD, Some(**owner)) {
+                    entering.write(Attempt(events::MoveToZone {
+                        object: spell,
+                        to: graveyard,
+                        from: Some(**in_zone),
+                        cause: CAUSE,
+                        counters: Vec::new(),
+                        is_entering_tapped: false,
+                        then: None,
+                    }));
+                }
                 continue;
             }
             if let Some(chosen) = chosen {
                 commands.entity(spell).insert(cards::Enchanting(**chosen));
             }
         }
-        if zones.find(BATTLEFIELD, Some(**owner)).is_some() {
-            entering.write(Attempt(events::EnterTheBattlefield { permanent: spell }));
+        if let Some(battlefield) = zones.find(BATTLEFIELD, Some(**owner)) {
+            entering.write(Attempt(events::MoveToZone {
+                object: spell,
+                to: battlefield,
+                from: Some(**in_zone),
+                cause: CAUSE,
+                counters: Vec::new(),
+                is_entering_tapped: false,
+                then: None,
+            }));
         }
     }
 }

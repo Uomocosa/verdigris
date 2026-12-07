@@ -45,6 +45,10 @@ pub fn build_all_program(
             id,
             legality::DatalogLegality::compile_card::<events::DeclareBlocker>(answers, id)?,
         );
+        staged.compile_source(
+            id,
+            legality::DatalogLegality::compile_card::<events::MoveToZone>(answers, id)?,
+        );
     }
     Ok(legality::Ruleset::program_for_all(&staged))
 }

@@ -28,7 +28,7 @@ pub fn resolve_new_object_in<E: EventArgs>(
         return None;
     };
     let found = answers.entities.get(old).ok()?;
-    let new = **found.get::<zones::LeftZone>()?;
+    let new = found.get::<zones::LeftZone>().map_or(old, |left| **left);
     let Ok(in_zone) = answers.in_zone.get(new) else {
         return None;
     };
@@ -109,6 +109,7 @@ mod tests {
             to,
             cause: rules::EventId("701.8a/destroy"),
             counters: Vec::new(),
+            is_entering_tapped: false,
             then: None,
         };
         let to_hand = events::MoveToZone {
@@ -151,6 +152,20 @@ mod tests {
                     ),
                     None,
                     "400.7e: hand is a hidden zone, so the new object cannot be found there"
+                );
+                let created_there = events::MoveToZone {
+                    object: new,
+                    ..to_graveyard.clone()
+                };
+                assert_eq!(
+                    resolve_new_object_in(
+                        &answers,
+                        events::MoveToZone::OBJECT,
+                        events::MoveToZone::TO,
+                        &created_there,
+                    ),
+                    Some(rules::ArgValue::Entity(new)),
+                    "111.1: a created object has no LeftZone but is found in the destination"
                 );
             })
             .unwrap();

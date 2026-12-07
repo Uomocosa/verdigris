@@ -20,7 +20,6 @@ mod tests {
     use crate::events::Discard;
     use crate::events::Draw;
     use crate::events::DrawFromEmptyLibrary;
-    use crate::events::EnterTheBattlefield;
     use crate::events::GainKeyword;
     use crate::events::GainLife;
     use crate::events::JoinCombatDamageStep;
@@ -428,28 +427,6 @@ mod tests {
         );
     }
     #[test]
-    fn enter_the_battlefield_args_are_bound() {
-        let permanent = Entity::PLACEHOLDER;
-        let event = EnterTheBattlefield { permanent };
-        assert_eq!(
-            event.arg(EnterTheBattlefield::PERMANENT),
-            Some(logic::ArgValue::Entity(permanent))
-        );
-        assert_eq!(
-            EnterTheBattlefield::ID,
-            terms::EventId("110.1/enter-the-battlefield")
-        );
-        assert_eq!(
-            EnterTheBattlefield::HOLDER,
-            terms::ArgRef::Arg(EnterTheBattlefield::PERMANENT)
-        );
-        assert_eq!(
-            EnterTheBattlefield::args(),
-            &[EnterTheBattlefield::PERMANENT,]
-        );
-    }
-
-    #[test]
     fn gain_life_args_are_bound() {
         let player = terms::PlayerId(Entity::PLACEHOLDER);
         let event = GainLife { player, amount: 2 };
@@ -618,6 +595,7 @@ mod tests {
             to,
             cause: terms::EventId("608.2/resolve"),
             counters: Vec::new(),
+            is_entering_tapped: false,
             then: None,
         };
         assert_eq!(

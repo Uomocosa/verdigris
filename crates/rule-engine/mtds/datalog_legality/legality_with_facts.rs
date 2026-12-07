@@ -128,9 +128,8 @@ mod tests {
     #[test]
     fn oracle_matches_for_a_move_that_cannot_enter_the_battlefield() -> TestResult {
         let (mut game, [p1, _p2]) =
-            MockGame::new([P1.hand([GRIZZLY_BEARS]).battlefield([TEST_NO_TOKENS]), P2]);
-        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
-        let hand = game.zone_entity(p1, HAND).unwrap();
+            MockGame::new([P1.battlefield([GRIZZLY_BEARS, TEST_NO_TOKENS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let battlefield = game.zone_entity(p1, BATTLEFIELD).unwrap();
         let graveyard = game.zone_entity(p1, GRAVEYARD).unwrap();
         game.pass_priority()?;
@@ -139,9 +138,10 @@ mod tests {
             let entering = events::MoveToZone {
                 object: *bears,
                 to: battlefield,
-                from: Some(hand),
+                from: Some(battlefield),
                 cause: RESOLUTION_CAUSE,
                 counters: Vec::new(),
+                is_entering_tapped: false,
                 then: None,
             };
             let burying = events::MoveToZone {

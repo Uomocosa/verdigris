@@ -8,17 +8,34 @@ use crate::prelude::*;
 /// (including the newcomers) are checked for any enters-the-battlefield triggers that match the
 /// event.
 ///
+/// # See also
+///
+/// 400.6. Then the event moves the object. Entering is this same move event, with the new object
+/// found in the destination zone by 400.7e.
+///
 /// # Notes
 ///
-/// 400.6 models one move event with the CR phrases as definitions on it; exile folds into that
-/// move in Z5b-4. Entering stays its own `EnterTheBattlefield` event until Z6, when it becomes a
-/// `NewObjectIn` definition on the move event. Until then an enters trigger reads this event, not
-/// the move that preceded it.
-pub const ENTER: logic::Definition<events::EnterTheBattlefield> =
-    logic::Definition::new(ID, default);
+/// 110.2a/616.1b: which player an object enters under is not modelled by this definition yet;
+/// `enters_under` is deferred. Card text naming a player is applied by the rule that announces
+/// the move.
+///
+/// 614.12: "To determine which replacement effects apply and how they apply, check the
+/// characteristics of the permanent as it would exist on the battlefield, taking into account
+/// replacement effects that have already modified how it enters the battlefield ... and continuous
+/// effects that already exist and would apply to the permanent." `enter_the_battlefield()` filters
+/// the object as it is now, not as it would exist on the battlefield; an effect that applies to a
+/// spell or a just-created token only once it is on the battlefield is not seen. Named stopgap.
+pub const ENTER: logic::Definition<events::MoveToZone> = logic::Definition::new(ID, default);
 
 const ID: terms::DefinitionId = terms::DefinitionId("603.6a/enters");
 
-const fn default() -> logic::Definition {
-    logic::Definition::event::<events::EnterTheBattlefield>()
+fn default() -> logic::Definition {
+    (logic::Condition::EventIs(
+        events::MoveToZone::ID,
+        terms::ArgRef::NewObjectIn {
+            object: events::MoveToZone::OBJECT,
+            zone: events::MoveToZone::TO,
+        },
+    ) & zone_is(BATTLEFIELD).of(events::MoveToZone::TO))
+    .into()
 }

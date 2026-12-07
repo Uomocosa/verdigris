@@ -27,7 +27,8 @@ mod tests {
         resolution_pipeline(&mut app);
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(86)
+            Some(75),
+            "400.6 performs in the settle chain; the deleted EnterTheBattlefield rules and their duplicate pipeline are gone"
         );
     }
 }

@@ -40,6 +40,7 @@ pub fn compile_rules(
             legality::DatalogLegality::compile_card::<events::Cast>(&answers, id),
             legality::DatalogLegality::compile_card::<events::Attack>(&answers, id),
             legality::DatalogLegality::compile_card::<events::DeclareBlocker>(&answers, id),
+            legality::DatalogLegality::compile_card::<events::MoveToZone>(&answers, id),
         ] {
             match compiled {
                 Ok(compiled) => staged.compile_source(id, compiled),

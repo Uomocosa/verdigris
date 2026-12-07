@@ -1,5 +1,6 @@
 use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
+use crate::BATTLEFIELD;
 use crate::Did;
 use crate::cards;
 use crate::events;
@@ -24,19 +25,22 @@ use crate::stack;
 /// determine if those abilities trigger, using the existence of those abilities and the appearance
 /// of objects immediately prior to the event. The list of exceptions is as follows:
 pub fn r603_2_r603_6a_triggered_abilities(
-    mut entered: MessageReader<Did<events::EnterTheBattlefield>>,
+    mut moved: MessageReader<Did<events::MoveToZone>>,
     mut queue: ResMut<stack::TriggerQueue>,
     sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
     let mut count = 0usize;
-    for entering in entered.read() {
+    for entering in moved.read() {
+        if !answers.zones.contains(BATTLEFIELD, entering.to) {
+            continue;
+        }
         count = count.saturating_add(1);
         queue.push_provided(&**entering, sources.iter(), &answers);
     }
     bevy::log::trace!(
         target: "verdigris::603.2",
-        event = "EnterTheBattlefield",
+        event = "MoveToZone",
         count,
         "detector"
     );
@@ -230,6 +234,15 @@ mod tests {
                 .iter()
                 .any(|row| row.arg == *events::MoveToZone::TO),
             "400.6: dying on entry is one move event; 400.7 gives the moved card a new entity"
+        );
+        let to_rows = game
+            .did_rows::<events::MoveToZone>()
+            .iter()
+            .filter(|row| row.arg == *events::MoveToZone::TO)
+            .count();
+        assert_eq!(
+            to_rows, 2,
+            "400.6: both the entry and the death are move events"
         );
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.life(p1), 21);

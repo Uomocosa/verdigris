@@ -59,7 +59,10 @@ pub struct MoveToZone {
     pub from: Option<Entity>,
     #[arg]
     pub cause: terms::EventId,
+    /// 122.6/614.1c counters already belonging to the move (effect instruction or Modify).
     pub counters: Vec<terms::CounterAmount>,
+    /// 614.1c "enters tapped"; 110.5b makes an entering permanent untapped by default.
+    pub is_entering_tapped: bool,
     /// 400.7j. The parts of this effect that follow the move, performed on the new object.
     pub then: Option<Box<logic::Effect>>,
 }

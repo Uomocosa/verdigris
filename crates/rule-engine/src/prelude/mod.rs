@@ -9,12 +9,12 @@ pub use crate::effects::{
     blocking_or_blocked_by, card, controlled_by, counter, creates, creature, creature_spell,
     destroy, destroy_all, discard, double_power, draw, enchantment, enchantment_spell, exile, gain,
     gain_life, get, instant_spell, lose_life, nonblack_creature, noncreature_spell, owned_by,
-    player, regenerate, set_life_total, spell, target, token, win_the_game,
+    permanent, player, regenerate, set_life_total, spell, target, token, win_the_game,
 };
 pub use crate::events::{
     Attack, Counter, Create, DealDamage, DeclareAttackers, DeclareBlocker, DeclareBlockers,
-    Destroy, Discard, Draw, DrawFromEmptyLibrary, EnterTheBattlefield, GainLife, LoseLife, Mill,
-    MoveToZone, OpeningHandAction, Untap, attack, declare_blocker,
+    Destroy, Discard, Draw, DrawFromEmptyLibrary, GainLife, LoseLife, Mill, MoveToZone,
+    OpeningHandAction, Untap, attack, declare_blocker,
 };
 pub use crate::keywords::{
     deathtouch, decayed, defender, double_strike, enchant, equip, first_strike, flash, flying,

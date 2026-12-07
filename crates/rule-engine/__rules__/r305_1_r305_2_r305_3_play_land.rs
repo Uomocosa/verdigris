@@ -10,6 +10,8 @@ use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
+use crate::zones;
+use vocabulary::logic::event::Event;
 
 /// 305.1. A player who has priority may play a land card from their hand during a main phase of
 /// their turn when the stack is empty. Playing a land is a special action; it doesn’t use the stack
@@ -32,7 +34,7 @@ use crate::turns;
 pub fn r305_1_r305_2_r305_3_play_land(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
-    mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
+    mut entering: MessageWriter<Attempt<events::MoveToZone>>,
     mut plays: MessageWriter<Did<events::Play>>,
     mut commands: Commands,
     mut failure: ResMut<legality::LegalityFailure>,
@@ -74,9 +76,23 @@ pub fn r305_1_r305_2_r305_3_play_land(
             card,
             player: action.player,
         }));
-        if answers.zones.find(BATTLEFIELD, Some(action.player)).is_some() {
-            entering.write(Attempt(events::EnterTheBattlefield { permanent: card }));
-        }
+        let Some(battlefield) = answers.zones.find(BATTLEFIELD, Some(action.player)) else {
+            continue;
+        };
+        let Some(from) =
+            answers.entities.get(card).ok().and_then(|found| found.get::<zones::InZone>().copied())
+        else {
+            continue;
+        };
+        entering.write(Attempt(events::MoveToZone {
+            object: card,
+            to: battlefield,
+            from: Some(*from),
+            cause: events::Play::ID,
+            counters: Vec::new(),
+            is_entering_tapped: false,
+            then: None,
+        }));
     }
 }
 

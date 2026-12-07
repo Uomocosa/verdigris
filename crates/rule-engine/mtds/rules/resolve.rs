@@ -148,15 +148,24 @@ mod tests {
             })
             .unwrap();
 
-        let entered = events::EnterTheBattlefield { permanent: *bears };
+        let battlefield = game.zone_entity(p1, BATTLEFIELD).unwrap();
+        let moved = events::MoveToZone {
+            object: *bears,
+            to: battlefield,
+            from: Some(battlefield),
+            cause: RESOLUTION_CAUSE,
+            counters: Vec::new(),
+            is_entering_tapped: false,
+            then: None,
+        };
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
                     resolve(
                         &answers,
-                        rules::ArgRef::TriggerArg(events::EnterTheBattlefield::PERMANENT),
-                        &entered,
+                        rules::ArgRef::Arg(events::MoveToZone::OBJECT),
+                        &moved
                     ),
                     Some(rules::ArgValue::Entity(*bears))
                 );

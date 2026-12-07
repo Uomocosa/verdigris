@@ -35,7 +35,6 @@ pub enum AnyEvent {
     RequestSacrifice(events::sacrifice::SacrificeRequest),
     Counter(events::Counter),
     DealDamage(events::DealDamage),
-    EnterTheBattlefield(events::EnterTheBattlefield),
     BeginTheGameOnTheBattlefield(events::BeginTheGameOnTheBattlefield),
 }
 
@@ -117,9 +116,6 @@ impl AnyEvent {
             }
             Self::Counter(happened) => Self::announce_event(commands, &happened, applied),
             Self::DealDamage(happened) => Self::announce_event(commands, &happened, applied),
-            Self::EnterTheBattlefield(happened) => {
-                commands.write_message(Attempt(happened));
-            }
             Self::BeginTheGameOnTheBattlefield(happened) => {
                 commands.write_message(Attempt(happened));
             }

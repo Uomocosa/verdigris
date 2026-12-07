@@ -69,4 +69,16 @@ mod tests {
         assert_eq!(game.pt(entered), Some(crate::pt!(2, 2)));
         Ok(())
     }
+
+    #[test]
+    fn a_creature_without_an_enters_with_ability_gets_no_counters() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]), P2]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(bears).pass_priority(), p2.pass_priority()])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        assert!(game.get::<counters::Counters>(entered).is_none());
+        Ok(())
+    }
 }

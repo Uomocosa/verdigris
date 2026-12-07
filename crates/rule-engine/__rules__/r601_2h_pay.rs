@@ -85,6 +85,7 @@ pub fn r601_2h_pay(
                                 to: exile,
                                 cause: CAUSE,
                                 counters: Vec::new(),
+                                is_entering_tapped: false,
                                 then: None,
                             }));
                         }

@@ -8,8 +8,8 @@ pub use vocabulary::card_text::{
     blocking_or_blocked_by, card, controlled_by, counter, creature, creature_spell, destroy,
     destroy_all, discard, double_power, draw, enchantment, enchantment_spell, exile, gain,
     gain_life, get, instant_spell, lose_life, mill, nonblack_creature, noncreature_spell, owned_by,
-    player, regenerate, regeneration_applied, sacrifice, set_life_total, spell, take_an_extra_turn,
-    target, token, win_the_game,
+    permanent, player, regenerate, regeneration_applied, sacrifice, set_life_total, spell,
+    take_an_extra_turn, target, token, win_the_game,
 };
 pub use vocabulary::logic::{Effect, Filter, Target};
 pub use vocabulary::terms::effect_deals_damage::DealsDamage;

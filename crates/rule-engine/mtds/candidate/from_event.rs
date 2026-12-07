@@ -1,12 +1,19 @@
 use vocabulary::logic::event::Event;
 
+use crate::events;
 use crate::legality;
 use crate::rules;
 
 pub fn from_event<E: Event>(event: &E) -> Option<legality::Candidate> {
     let mut arguments = Vec::new();
     for id in E::args() {
-        match event.arg(*id)? {
+        let Some(value) = event.arg(*id) else {
+            if E::ID == events::MoveToZone::ID && *id == events::MoveToZone::FROM {
+                continue;
+            }
+            return None;
+        };
+        match value {
             rules::ArgValue::Entities(_) => return None,
             found => arguments.push(found),
         }
@@ -43,6 +50,36 @@ mod tests {
                     rules::ArgValue::Player(player),
                 ],
             }
+        );
+    }
+
+    #[test]
+    fn a_move_without_a_prior_zone_keeps_its_candidate() {
+        let object = Entity::PLACEHOLDER;
+        let to = Entity::from_raw_u32(1).unwrap();
+        let event = events::MoveToZone {
+            object,
+            to,
+            from: None,
+            cause: rules::EventId("111.1/create"),
+            counters: Vec::new(),
+            is_entering_tapped: false,
+            then: None,
+        };
+        let candidate = from_event(&event).unwrap();
+        assert_eq!(candidate.event, events::MoveToZone::ID);
+        assert_eq!(
+            candidate.arguments.len(),
+            3,
+            "400.7/111.1: a created object has no prior zone, but keeps its move candidate"
+        );
+        assert_eq!(
+            candidate.arguments,
+            vec![
+                rules::ArgValue::Entity(object),
+                rules::ArgValue::Entity(to),
+                rules::ArgValue::Event(rules::EventId("111.1/create")),
+            ]
         );
     }
 

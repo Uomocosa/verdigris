@@ -5,11 +5,7 @@ pub const TEST_NO_TOKENS: Card = Card {
     definition: || {
         card! {
             cards::CardDefinition::from_enchantment("Test No Tokens", cost![2]);
-            you()
-                .cant::<EnterTheBattlefield>(
-                    EnterTheBattlefield::PERMANENT.controller(),
-                ),
-            all(card()).cant::<MoveToZone>(enter_the_battlefield()),
+            all(controlled_by(YOU)).cant::<MoveToZone>(enter_the_battlefield()),
         }
     },
 };

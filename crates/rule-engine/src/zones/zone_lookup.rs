@@ -1,9 +1,10 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::system::SystemParam;
-use bevy::prelude::{Entity, Query};
+use bevy::prelude::{Commands, Entity, Query};
 use derive_more::Deref;
 
 use crate::cards;
+use crate::events;
 use crate::players;
 use crate::zones;
 
@@ -28,6 +29,20 @@ impl ZoneLookup<'_, '_> {
 
 #[atomic_delegates]
 impl ZoneLookup<'_, '_> {
+    pub fn enter_battlefield(
+        &self,
+        commands: &mut Commands,
+        event: &events::MoveToZone,
+        definition: &cards::CardDefinition,
+        owner: cards::Owner,
+        controller: cards::Controller,
+        token: Option<cards::Token>,
+        enchanting: Option<cards::Enchanting>,
+        battlefield: Entity,
+        world_since: cards::WorldSince,
+    ) -> Entity {
+    }
+
     #[must_use]
     pub fn find(
         &self,

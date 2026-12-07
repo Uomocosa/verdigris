@@ -1,13 +1,25 @@
 use crate::events;
 use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, ResMut};
 
-use crate::Attempt;
 use crate::BATTLEFIELD;
 use crate::Did;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::cards;
+use crate::effects;
 use crate::zones;
+
+type MovingObject<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static cards::CardDefinition,
+        &'static cards::Owner,
+        Option<&'static cards::Controller>,
+        Has<cards::Token>,
+        Option<&'static cards::Enchanting>,
+    ),
+>;
 
 /// 400.6. If an object would move from one zone to another, determine what event is moving the
 /// object.
@@ -49,54 +61,83 @@ use crate::zones;
 /// # Notes
 ///
 /// 400.3 is applied when the move is announced: `to` already names the real destination zone.
-/// Entries are handed to `EnterTheBattlefield` (603.6a), whose move is performed by 110.1. Every
-/// card text that enters the battlefield today names `under(OWNER)` (110.2a, 610.3c), so the
-/// entering object's controller is its owner; an effect naming another player is not yet carried
-/// by the event. 400.4a (a non-permanent card that would enter stays where it is) is not checked.
-/// The event is registered after `DealDamage` so the 704.5g burial it performs is recorded after
-/// the 120.3 damage result that caused it.
+/// Every card text that enters the battlefield today names `under(OWNER)` (110.2a, 610.3c), so
+/// the entering object's controller is its owner; an effect naming another player is not yet
+/// carried by the event. 400.4a (a non-permanent card that would enter stays where it is) is not
+/// checked. The event is registered after `DealDamage` so the 704.5g burial it performs is recorded
+/// after the 120.3 damage result that caused it.
+///
+/// 614.1c "enters with . . ." is a replacement effect on this move. Until Z6-3/Z6-4 the tapped and
+/// counter reads in the entry helper are a stopgap: `definition.enter_tapped()` and
+/// `definition.enters_with_counters()` are applied at spawn, not by a `Modify` change.
+///
+/// 400.7/111.1/103.6a: a created object has no prior zone, so its `from` is absent; the entry
+/// helper inserts it into the battlefield without a second move.
+///
+/// 614.12: "To determine which replacement effects apply and how they apply, check the
+/// characteristics of the permanent as it would exist on the battlefield, taking into account
+/// replacement effects that have already modified how it enters the battlefield ... and continuous
+/// effects that already exist and would apply to the permanent." Filters on the entering object
+/// see it as it is now, not as it would exist on the battlefield. Named stopgap (Z6-6).
 pub fn r400_6_move_to_zone(
     mut moves: MessageReader<Resolve<events::MoveToZone>>,
-    mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
     mut did_moves: MessageWriter<Did<events::MoveToZone>>,
     mut commands: Commands,
     mut state_based_actions_performed: ResMut<StateBasedActionsPerformed>,
-    objects: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
+    mut timestamp: ResMut<effects::Timestamp>,
+    objects: MovingObject<'_, '_>,
     in_zones: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
 ) {
+    let world_since = cards::WorldSince(timestamp.advance());
     for event in moves.read() {
-        let Ok((definition, owner, has_token)) = objects.get(event.object) else {
+        let Ok((definition, owner, controller, has_token, enchanting)) = objects.get(event.object)
+        else {
             bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no object", ?event.object, "move");
             continue;
         };
-        let Ok(in_zone) = in_zones.get(event.object) else {
-            bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no in-zone", ?event.object, "move");
-            continue;
-        };
-        if event.from.is_some_and(|from| **in_zone != from) {
-            bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "from changed", ?event.object, "move");
-            continue;
+        if let Some(from) = event.from {
+            let Ok(in_zone) = in_zones.get(event.object) else {
+                bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no in-zone", ?event.object, "move");
+                continue;
+            };
+            if **in_zone != from {
+                bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "from changed", ?event.object, "move");
+                continue;
+            }
         }
         if zones.contains(BATTLEFIELD, event.to) {
-            bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = true, ?event.object, to = ?event.to, "move");
-            commands.entity(event.object).insert(cards::Controller(**owner));
-            entering.write(Attempt(events::EnterTheBattlefield {
-                permanent: event.object,
-            }));
-            did_moves.write(Did((**event).clone()));
-            **state_based_actions_performed = true;
-            continue;
+            bevy::log::trace!(
+                target: "verdigris::400.6",
+                performed = true,
+                entering = true,
+                ?event.object,
+                to = ?event.to,
+                to_owner = ?zones.get(event.to).ok().and_then(|(_, _, owner)| owner.copied()),
+                "move"
+            );
+            zones.enter_battlefield(
+                &mut commands,
+                event,
+                definition,
+                *owner,
+                controller.map_or(cards::Controller(**owner), |found| *found),
+                has_token.then_some(cards::Token),
+                enchanting.copied(),
+                event.to,
+                world_since,
+            );
+        } else {
+            bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = false, ?event.object, to = ?event.to, "move");
+            zones::move_object(
+                &mut commands,
+                event.object,
+                definition.clone(),
+                *owner,
+                has_token.then_some(cards::Token),
+                event.to,
+            );
         }
-        bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = false, ?event.object, to = ?event.to, "move");
-        zones::move_object(
-            &mut commands,
-            event.object,
-            definition.clone(),
-            *owner,
-            has_token.then_some(cards::Token),
-            event.to,
-        );
         did_moves.write(Did((**event).clone()));
         **state_based_actions_performed = true;
     }
@@ -108,6 +149,7 @@ mod tests {
 
     use crate::ORDER_TRIGGERS;
     use crate::actions;
+    use crate::cards;
     use crate::events;
     use crate::mana;
     use crate::testing::*;
@@ -177,6 +219,38 @@ mod tests {
             .get::<zones::LeftZone>(Entity::from(knight_1))
             .expect("exiled token leaves a record");
         assert!(game.app.world().get_entity(*exile_record).is_err());
+        Ok(())
+    }
+
+    const GRUUL_GUILDGATE: Card = Card {
+        name: TestCardName("Gruul Guildgate"),
+        definition: || cards::land("Gruul Guildgate", []).with_enter_tapped(),
+    };
+
+    #[test]
+    fn a_guildgate_that_enters_tapped_is_tapped_when_it_hits_the_battlefield() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([P1.hand([GRUUL_GUILDGATE]), P2]);
+        let [guildgate] = game.player(p1).cards_in(HAND).exactly::<1>(GRUUL_GUILDGATE)?;
+
+        game.play([p1.play_land(guildgate)])?;
+
+        assert!(game.moved(guildgate).to(BATTLEFIELD).of(p1));
+        let [guildgate_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRUUL_GUILDGATE)?;
+        assert!(game.is_tapped(guildgate_on_battlefield));
+        Ok(())
+    }
+
+    #[test]
+    fn a_permanent_without_an_enters_tapped_restriction_enters_untapped() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([P1.hand([FOREST]), P2]);
+        let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
+
+        game.play([p1.play_land(forest)])?;
+
+        assert!(game.moved(forest).to(BATTLEFIELD).of(p1));
+        let [forest_on_battlefield] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        assert!(!game.is_tapped(forest_on_battlefield));
         Ok(())
     }
 }

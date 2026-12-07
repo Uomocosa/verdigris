@@ -1,0 +1,132 @@
+use bevy::prelude::{Commands, Entity};
+
+use crate::BATTLEFIELD;
+use crate::cards;
+use crate::counters;
+use crate::events;
+use crate::zones;
+use vocabulary::terms;
+
+pub fn enter_battlefield(
+    lookup: &zones::ZoneLookup,
+    commands: &mut Commands,
+    event: &events::MoveToZone,
+    definition: &cards::CardDefinition,
+    owner: cards::Owner,
+    controller: cards::Controller,
+    token: Option<cards::Token>,
+    enchanting: Option<cards::Enchanting>,
+    battlefield: Entity,
+    world_since: cards::WorldSince,
+) -> Entity {
+    debug_assert!(lookup.contains(BATTLEFIELD, battlefield));
+    let entered = if token.is_some() {
+        event.object
+    } else {
+        zones::move_object(
+            commands,
+            event.object,
+            definition.clone(),
+            owner,
+            None,
+            battlefield,
+        )
+    };
+    commands.entity(entered).insert((
+        zones::InZone(battlefield),
+        controller,
+        cards::SummoningSick,
+        world_since,
+    ));
+    if let Some(enchanting) = enchanting {
+        commands.entity(entered).insert(enchanting);
+    }
+    if event.is_entering_tapped || definition.enter_tapped() {
+        commands.entity(entered).insert(cards::Tapped);
+    } else {
+        commands.entity(entered).remove::<cards::Tapped>();
+    }
+    let fixed = |amount: &terms::CounterAmount| -> u32 {
+        match &amount.count {
+            terms::Amount::Fixed(count) => *count,
+            terms::Amount::FromArg(_)
+            | terms::Amount::Characteristic(_)
+            | terms::Amount::Count(_)
+            | terms::Amount::Minus(..)
+            | terms::Amount::Times(..) => 0,
+        }
+    };
+    let mut held = counters::Counters::default();
+    for amount in &event.counters {
+        held.add(amount.kind, fixed(amount));
+    }
+    for amount in definition.enters_with_counters() {
+        held.add(amount.kind, fixed(&amount));
+    }
+    if held.is_empty() {
+        commands.entity(entered).remove::<counters::Counters>();
+    } else {
+        commands.entity(entered).insert(held);
+    }
+    entered
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::prelude::Commands;
+
+    use crate::BATTLEFIELD;
+    use crate::HAND;
+    use crate::PLUS_ONE_PLUS_ONE;
+    use crate::cards;
+    use crate::counters;
+    use crate::events;
+    use crate::rules;
+    use crate::testing::*;
+    use crate::zones;
+
+    use super::enter_battlefield;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([P1.hand([SPIKE_FEEDER]), P2]);
+        let [feeder] = game.player(p1).cards_in(HAND).exactly::<1>(SPIKE_FEEDER)?;
+        let object = *feeder;
+        let battlefield = game.zone_entity(p1, BATTLEFIELD).unwrap();
+        let definition = game.get::<cards::CardDefinition>(object).unwrap();
+        let owner = game.get::<cards::Owner>(object).unwrap();
+        let controller = cards::Controller(p1.id);
+        let event = events::MoveToZone {
+            object,
+            to: battlefield,
+            from: Some(game.zone_entity(p1, HAND).unwrap()),
+            cause: rules::EventId("test/enter-battlefield"),
+            counters: Vec::new(),
+            is_entering_tapped: false,
+            then: None,
+        };
+        let entered = game
+            .app
+            .world_mut()
+            .run_system_once(move |mut commands: Commands, lookup: zones::ZoneLookup| {
+                enter_battlefield(
+                    &lookup,
+                    &mut commands,
+                    &event,
+                    &definition,
+                    owner,
+                    controller,
+                    None,
+                    None,
+                    battlefield,
+                    cards::WorldSince(0),
+                )
+            })
+            .unwrap();
+        let held = game.get::<counters::Counters>(entered).unwrap();
+        assert_eq!(held.get(PLUS_ONE_PLUS_ONE), 2);
+        assert!(game.moved(feeder).to(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+}

@@ -51,8 +51,12 @@ pub fn perform_special_effects<E: Event>(
                 {
                     return outputs;
                 }
-                let Some(to_entity) = context.answers.zone_entity(*zone, context.event, owner)
-                else {
+                let Some(to_entity) = (match *zone {
+                    terms::Zone::Battlefield { .. } => {
+                        context.answers.zones.find(terms::ZoneName::Battlefield, Some(owner))
+                    }
+                    _ => context.answers.zone_entity(*zone, context.event, owner),
+                }) else {
                     return outputs;
                 };
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(
@@ -62,6 +66,7 @@ pub fn perform_special_effects<E: Event>(
                         to: to_entity,
                         cause,
                         counters: counters.clone(),
+                        is_entering_tapped: false,
                         then: then.map(|follow_up| Box::new(follow_up.clone())),
                     },
                 )));

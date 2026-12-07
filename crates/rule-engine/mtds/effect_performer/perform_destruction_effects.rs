@@ -62,6 +62,7 @@ pub fn perform_destruction_effects<E: Event>(
                         to: to_entity,
                         cause,
                         counters: Vec::new(),
+                        is_entering_tapped: false,
                         then: None,
                     },
                 )));

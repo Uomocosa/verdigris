@@ -52,9 +52,6 @@ pub use discard::Discard;
 mod draw;
 pub use draw::Draw;
 
-mod enter_the_battlefield;
-pub use enter_the_battlefield::EnterTheBattlefield;
-
 mod gain_keyword;
 pub use gain_keyword::GainKeyword;
 

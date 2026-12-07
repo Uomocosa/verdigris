@@ -49,6 +49,7 @@ pub fn settle_pipeline(app: &mut App) {
             comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects,
             comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers,
             ApplyDeferred,
+            comprehensive_rules::r400_7j_perform_follow_up_on_moved_object::r400_7j_perform_follow_up_on_moved_object,
             (
                 comprehensive_rules::r603_2_r603_6a_triggered_abilities::r603_2_r603_6a_triggered_abilities,
                 comprehensive_rules::r603_6c_r700_4_leaves_the_battlefield::r603_6c_r700_4_leaves_the_battlefield,

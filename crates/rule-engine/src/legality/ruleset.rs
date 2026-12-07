@@ -29,6 +29,10 @@ impl Default for Ruleset {
             Self::base_rules::<events::BecomeTarget>(),
         );
         base.insert(*events::Discard::ID, Self::base_rules::<events::Discard>());
+        base.insert(
+            *events::MoveToZone::ID,
+            Self::base_rules::<events::MoveToZone>(),
+        );
         Self {
             base,
             cards: BTreeMap::new(),

@@ -1,5 +1,6 @@
 use bevy::prelude::{MessageReader, Query};
 
+use crate::BATTLEFIELD;
 use crate::RESOLUTION_CAUSE;
 use crate::STACK;
 use crate::cards;
@@ -18,7 +19,7 @@ pub fn r608_3e_cannot_enter(
 ) {
     for resolution in resolutions.read() {
         let spell = **resolution;
-        let Ok((definition, _, in_zone)) = cards.get(spell) else {
+        let Ok((definition, controller, in_zone)) = cards.get(spell) else {
             continue;
         };
         if !answers.zones.contains(STACK, **in_zone) {
@@ -33,7 +34,19 @@ pub fn r608_3e_cannot_enter(
         if !is_permanent {
             continue;
         }
-        if !answers.legal(&events::EnterTheBattlefield { permanent: spell }) {
+        let Some(battlefield) = answers.zones.find(BATTLEFIELD, Some(**controller)) else {
+            continue;
+        };
+        let entering = events::MoveToZone {
+            object: spell,
+            to: battlefield,
+            from: Some(**in_zone),
+            cause: RESOLUTION_CAUSE,
+            counters: Vec::new(),
+            is_entering_tapped: false,
+            then: None,
+        };
+        if !answers.legal(&entering) {
             graveyards.to_graveyard(spell, RESOLUTION_CAUSE);
         }
     }
