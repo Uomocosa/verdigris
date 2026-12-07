@@ -226,6 +226,23 @@ fn apply_answers<E: Event>(
 /// two or more players have to make these choices at the same time, choices are made in APNAP order
 /// (see rule 101.4).
 ///
+/// # See also
+///
+/// 614.1c Effects that read “[This permanent] enters with . . . ,” “As [this permanent] enters . .
+/// . ,” or “[This permanent] enters as . . . “ are replacement effects.
+///
+/// 614.1d Continuous effects that read “[This permanent] enters . . .” or “[Objects] enter [the
+/// battlefield] . . .” are replacement effects.
+///
+/// 614.12. Some replacement effects modify how a permanent enters the battlefield. (See rules
+/// 614.1c–d.) Such effects may come from the permanent itself if they affect only that permanent
+/// (as opposed to a general subset of permanents that includes it). They may also come from other
+/// sources. To determine which replacement effects apply and how they apply, check the
+/// characteristics of the permanent as it would exist on the battlefield, taking into account
+/// replacement effects that have already modified how it enters the battlefield (see rule 616.1),
+/// continuous effects from the permanent’s own static abilities that would apply to it once it’s on
+/// the battlefield, and continuous effects that already exist and would apply to the permanent.
+///
 /// # Notes
 ///
 /// With several applicable `Instead` effects, the affected object’s controller or affected player

@@ -97,6 +97,9 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 | "can [verb] as though ..." / "may ... anyway" | `AsThough` / `Allow` | `THIS.ignores(restriction).when(..)`, `all(..).as_though(..)` |
 | "is considered to ..." / "counts as ..." | widen a Definition | `THIS.counts_as(LETHAL_DAMAGE).when(..)`, `all(filter).counts_as(ATTACK_ALONE)` |
 | "If ... would ..., ... instead" | `Instead` | `if_you().would::<events::Draw>().instead(..)` (Thought Reflection) |
+| "enters tapped", "enters with N counters" | 614.1c `Modify` | `statics::enter_tapped()`, `statics::enters_with(amount)` |
+| "[Objects] enter tapped" | 614.1d `Modify` | `all(filter).enter_tapped()` |
+| "can't enter the battlefield" | rule change `Restrict` | `all(filter).cant::<MoveToZone>(enter_the_battlefield())` |
 | "..., and also / additionally" | `Hook` | `THIS.whenever(deals_damage()).also(..)` |
 | "doesn't [verb]", "you don't lose ..." | `Skip` | `THIS.doesnt(tap()).when_caused_by(attack())` |
 | "maximum hand size", "one additional land" | value rule | `all(..).no_maximum_hand_size()`, `all(..).play_additional_lands(1)` |
@@ -224,7 +227,8 @@ a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).pro
 
 ## 7. Status (update when it changes)
 
-- Every trigger word is a definition: `ATTACK`, `ATTACK_ALONE`, `ENTER`, `CAST` (sugar
+- Every trigger word is a definition: `ATTACK`, `ATTACK_ALONE`, `ENTER` (a definition on
+  `MoveToZone`: the new object in the destination zone, 400.6/603.6a), `CAST` (sugar
   `YOU.cast(filter)`), `BLOCK`, `BLOCK_A_CREATURE`, `BECOME_BLOCKED`, `ATTACK_AND_ISNT_BLOCKED`,
   `GAIN_LIFE`, `DEAL_COMBAT_DAMAGE`, `DIE`. `TriggerEvent` is only `Provided` plus the step moments
   (`BeginningOfStep`, `BeginningOfNextCleanup`). Never add a `TriggerEvent` variant: add a definition.

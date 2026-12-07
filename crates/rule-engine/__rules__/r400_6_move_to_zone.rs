@@ -78,7 +78,9 @@ type MovingObject<'w, 's> = Query<
 /// characteristics of the permanent as it would exist on the battlefield, taking into account
 /// replacement effects that have already modified how it enters the battlefield ... and continuous
 /// effects that already exist and would apply to the permanent." Filters on the entering object
-/// see it as it is now, not as it would exist on the battlefield. Named stopgap (Z6-6).
+/// see it as it is now, not as it would exist on the battlefield: Test No Tokens therefore drops
+/// `permanent()` and Imposing Sovereign writes `card_type(CREATURE)` instead of `creature()`.
+/// Named stopgap (Z6-6).
 pub fn r400_6_move_to_zone(
     mut moves: MessageReader<Resolve<events::MoveToZone>>,
     mut did_moves: MessageWriter<Did<events::MoveToZone>>,

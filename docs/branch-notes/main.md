@@ -238,3 +238,30 @@
 - `All::enter_tapped()` exists for continuous "[Objects] enter tapped" effects.
 - The fixture writes `card_type(CREATURE)` instead of `creature()`: `creature()` includes `permanent()` (OnBattlefield), which is false for an entering object until 614.12 is implemented (r400_6 `# Notes`).
 - `ReplacementStep` is private to the r614 file; no public API change.
+
+## 2026-12-07 (Z6-6)
+
+### Agreed with the user
+
+- Every remaining Z6 CR difference is named once in the `# Notes` of its owning file, quoting the CR words it misses (repo rule 12); docs that still show the old `EnterTheBattlefield` shape are corrected.
+
+### Changed
+
+- (pending commit) `docs(rules): record the Z6 CR differences`.
+- `crates/vocabulary/src/events/move_to_zone.rs`: `# Notes` for a non-`Fixed` entering counter amount (only `Fixed` is applied; `FromArg`/`Characteristic`/`Count` resolve to 0, so "enters with that many" needs `Rules::answer`).
+- `crates/vocabulary/src/definitions/enter.rs`: the 614.12 quote is the whole paragraph, including "continuous effects from the permanent’s own static abilities that would apply to it once it’s on the battlefield".
+- `crates/rule-engine/__rules__/r400_6_move_to_zone.rs`: the 614.12 note names the two fixtures shaped by it (Test No Tokens drops `permanent()`, Imposing Sovereign uses `card_type(CREATURE)`).
+- `crates/rule-engine/__rules__/r614_1a_r614_5_r616_1_replacement_effects.rs`: `# See also` 614.1c, 614.1d and 614.12 (616.1 is already the main quote); the existing notes name 616.1a–d and the 614.12 difference.
+- `.opencode/skills/verdigris-vocabulary/SKILL.md`: Oracle map rows for "enters tapped" / "enters with N counters" (614.1c `Modify`), "[Objects] enter tapped" (614.1d `Modify`), "can't enter the battlefield"; `ENTER` is a definition on `MoveToZone`.
+- `.opencode/skills/verdigris-rules-style/references/CHANGEABLE_RULES.md`: the `EnterTheBattlefield` examples are `MoveToZone`.
+
+### Touched outside the home area
+
+- `.opencode/skills/**` and `docs/branch-notes/main.md`: skills and notes.
+- No `lele.toml`, `clippy.toml`, justfile or hook change; no `#[allow]` added.
+
+### Heads-up for other branches
+
+- Datalog, `MoveToZone`: `ZoneIs` translates only on the candidate's holder role (`TO`, the D1 note above); a restriction that reads `FROM` (or the object's own zone) stays untranslatable and the program fails closed (400.6). These live here because `mtds/` forbids comments (LELECORE015).
+- `Candidate::from_event` skips an absent `MoveToZone::FROM` (400.7/111.1) as a special case for that event, not as a rule for every optional argument.
+- None else: docs only, no code or test changed.

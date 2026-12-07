@@ -19,12 +19,17 @@ use crate::prelude::*;
 /// `enters_under` is deferred. Card text naming a player is applied by the rule that announces
 /// the move.
 ///
-/// 614.12: "To determine which replacement effects apply and how they apply, check the
+/// 614.12. Some replacement effects modify how a permanent enters the battlefield. (See rules
+/// 614.1c–d.) Such effects may come from the permanent itself if they affect only that permanent
+/// (as opposed to a general subset of permanents that includes it). They may also come from other
+/// sources. To determine which replacement effects apply and how they apply, check the
 /// characteristics of the permanent as it would exist on the battlefield, taking into account
-/// replacement effects that have already modified how it enters the battlefield ... and continuous
-/// effects that already exist and would apply to the permanent." `enter_the_battlefield()` filters
-/// the object as it is now, not as it would exist on the battlefield; an effect that applies to a
-/// spell or a just-created token only once it is on the battlefield is not seen. Named stopgap.
+/// replacement effects that have already modified how it enters the battlefield (see rule 616.1),
+/// continuous effects from the permanent’s own static abilities that would apply to it once it’s on
+/// the battlefield, and continuous effects that already exist and would apply to the permanent.
+/// `enter_the_battlefield()` filters the object as it is now, not as it would exist on the
+/// battlefield; an effect that applies to a spell or a just-created token only once it is on the
+/// battlefield is not seen. Named stopgap.
 pub const ENTER: logic::Definition<events::MoveToZone> = logic::Definition::new(ID, default);
 
 const ID: terms::DefinitionId = terms::DefinitionId("603.6a/enters");

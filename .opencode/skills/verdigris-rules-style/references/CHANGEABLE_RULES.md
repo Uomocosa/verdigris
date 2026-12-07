@@ -415,7 +415,7 @@ Name the event after the CR verb, not one case of it. The case is a filter on th
 // Good
 Play { card }                       // "whenever you play a land" = a Play trigger filtered by land()
 PutCounters { recipient, kind, amount }
-EnterTheBattlefield { permanent }   // the CR's words
+MoveToZone { object, to, from, cause } // 400.6, the CR's words
 // Bad
 PlayLand { land }, GivePoisonCounters { player, amount }, EnterBattlefield { .. }
 ```
@@ -466,8 +466,8 @@ State that a rule already tracks lives in its component, not on the event.
 
 ```rust
 // Good: everything that enters gets cards::SummoningSick; 302.6 lifts it at its controller's turn start
-EnterTheBattlefield { permanent }
+MoveToZone { object, to, from, cause }
 // Bad
-EnterBattlefield { permanent, controller, summoning_sick: bool }
+MoveToZone { object, to, from, cause, controller, summoning_sick: bool }
 ```
 

@@ -46,6 +46,12 @@ use verdigris_event_derive::EventArgs;
 /// 122.6a If an object enters the battlefield with counters on it, the effect causing the object to
 /// be given counters may specify which player puts those counters on it. If the effect doesn’t
 /// specify a player, the object’s controller puts those counters on it.
+///
+/// # Notes
+///
+/// 614.1c: “enters with . . .” carries an amount, but only a `Fixed` amount is applied when this
+/// move is performed: `FromArg`, `Characteristic` and `Count` resolve to 0, so “enters with that
+/// many” (for example X) needs `Rules::answer` at move time.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]
 pub struct MoveToZone {
     #[arg]
