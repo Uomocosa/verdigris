@@ -335,3 +335,45 @@
 - `RemoveCounters::args()` order is now RECIPIENT, KIND, AMOUNT, CAUSE; use the field consts.
 - State-based system count is 17 (was 16); the extra system is the Did→trigger push.
 - The 702.63a last-time-counter ability (13c) is not wired to a card yet.
+
+## 2026-12-07 (13c: vanishing's upkeep removal and last-counter sacrifice)
+
+### Agreed with the user
+
+- Orchestrator decision (613.1f read): a keyword's triggered abilities ARE the object's
+  abilities, so the layer pass must include them; the leash was extended to
+  `r613_1_r613_4c_layers.rs` for the one-line `.with_keyword_triggers()` (no reorder).
+- 13c of `.local-run/orchestrator/2026-12-07-z6/plan-13-refresh.md`: the last-time-counter
+  condition is kind-checked and faithful (`KIND.is_counter(TIME)` and
+  `counters(TIME).of(RECIPIENT).is(exactly(0))`), not a bare "recipient has 0 counters".
+
+### Changed
+
+- (pending commit) `feat(keywords): vanishing (702.63)`; full report at
+  `.local-run/orchestrator/2026-12-07-z6/report-13c.md`, red/green and trace logs
+  `13c-red.log`, `13c-red-2.log`, `13c-green.log`, `13c-trace.log`, `13c-full-test.log`.
+- `vocabulary/src/keywords/r702_63a_vanishing.rs`: 702.63a abilities 2 (upkeep removal with
+  intervening if) and 3 (last time counter removed -> sacrifice); `# Notes` drops the 13a
+  "arrive later" line and records the 702.63c marker limitation and the Did-on-empty-removal
+  difference.
+- `rule-engine/__rules__/r613_1_r613_4c_layers.rs`: `.with_keyword_triggers()` in the layer pass
+  (613.1f), doc note added; without it a keyword's step trigger never gets `TriggeredAtStep`.
+- `rule-engine/__rules__/r603_4_intervening_if.rs`: new MockGame lifecycle test
+  `vanishing_removes_a_time_counter_each_upkeep_and_sacrifices_on_the_last` (red first: still 2
+  time counters after the first upkeep; green: 1, then 0 and the Wurm in the graveyard).
+- Gates: `just fmt`, `just clippy`, `just lint`, `just test` green (1868 passed, 32 skipped);
+  no test over 60 s.
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared crate): the vanishing keyword file.
+- `crates/rule-engine/__rules__/r613_1_r613_4c_layers.rs`: leash extension for 613.1f.
+- No `lele.toml`, `clippy.toml`, justfile, hook, Cargo.lock or other repo edit; no `#[allow]`.
+
+### Heads-up for other branches
+
+- Keyword-granted step triggers now register through the layer pass. `write_triggered_markers`
+  still keeps only the FIRST `BeginningOfStep`/`BeginningOfNext` trigger per permanent, so a
+  second vanishing instance (702.63c) would not get its upkeep ability; no card has two yet.
+- `vanishing(n)` now implements all of 702.63a; 702.63b (unnumbered vanishing) is still not
+  reachable: the builder always takes a number and no card has bare "Vanishing".

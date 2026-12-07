@@ -29,6 +29,11 @@ use crate::zones;
 /// 613.7. Within a layer or sublayer, determining which order effects are applied in is usually
 /// done using a timestamp system. An effect with an earlier timestamp is applied before an effect
 /// with a later timestamp.
+///
+/// # Notes
+///
+/// 613.1f: a keyword's triggered abilities are abilities the permanent has, so this layer pass
+/// includes them (`with_keyword_triggers`), exactly as `rules::characteristics` does.
 pub fn r613_1_r613_4c_layers(
     mut commands: Commands,
     cards: Query<(
@@ -48,7 +53,8 @@ pub fn r613_1_r613_4c_layers(
         applicable.sort_by_key(|effect| effect.timestamp);
         let characteristics = cards::Characteristics::from_printed(definition, on_battlefield)
             .with_effects(&applicable)
-            .with_counters(held);
+            .with_counters(held)
+            .with_keyword_triggers();
         bevy::log::trace!(
             target: "verdigris::613.1",
             card = ?card,
