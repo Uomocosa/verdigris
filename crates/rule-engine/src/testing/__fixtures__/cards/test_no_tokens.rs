@@ -9,6 +9,7 @@ pub const TEST_NO_TOKENS: Card = Card {
                 .cant::<EnterTheBattlefield>(
                     EnterTheBattlefield::PERMANENT.controller(),
                 ),
+            all(card()).cant::<MoveToZone>(enter_the_battlefield()),
         }
     },
 };

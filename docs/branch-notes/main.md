@@ -69,3 +69,33 @@
 ### Heads-up for other branches
 
 - `MoveToZone.from` is now `Option<Entity>`: wrap producers in `Some(..)` and match `Some(from)` in readers. `record_did` already writes no WAS Zone for `None`, and `DIE` / `LEAVE_THE_BATTLEFIELD` are false for `None` through `eval_in_zone`.
+
+## 2026-12-07 (D1)
+
+### Agreed with the user
+
+- 400.1/400.6/101.2: the destination of a move is the event's `TO` role; a `cant` restriction about entering reads the event's zone entity, not the object's current zone. `CantSubject<E>` is the approved overload of `All::cant`; for a `CantRestriction` it stores `!condition` (the requirement), so `VIOLATES` follows when `ZoneIs(TO)` holds.
+- `from: None` verdicts and adding `MoveToZone` to the compiled `Ruleset` stay open for Z6-2b; D1 only tests `from: Some` and the fresh-build path.
+
+### Changed
+
+- (pending commit) `feat(legality): translate ZoneIs on the event's zone role (400.6)`; full report at `.local-run/orchestrator/2026-12-07-z6/report-D1.md`.
+- `vocabulary/src/events/move_to_zone.rs`: `to` is now the second `#[arg]` (required roles first, optional `from` last), so `args()`/`from_args()` order is OBJECT, TO, FROM, CAUSE.
+- `vocabulary/src/card_text/restrictions.rs`: new `enter_the_battlefield()` verb on `MoveToZone` OBJECT/TO with `zone_is(BATTLEFIELD).of(TO)`.
+- `vocabulary/src/logic/cant_subject.rs` (new): `CantSubject<E>` with impls for `ArgId`, `ArgRef` and `CantRestriction`; wired into `logic/mod.rs`, `terms/all.rs` and `mtds/all/cant.rs`.
+- `rule-engine/src/legality/datalog_legality.rs`: `ZONE_NAME` relation; `mtds/datalog_legality/project_facts.rs` emits `zone_name(zone-entity, name)` for all zones; `candidate_for` binds a move's `P` to zone entities; `translate_condition` answers `ZoneIs` under `Of(TO, ..)`; `legality_with_facts` lets zone entities through the visibility check.
+- `rule-engine/__legality_rules__/event_args_tests.rs`: `move_to_zone_args_are_bound` expects OBJECT, TO, FROM, CAUSE.
+- Fixture `test_no_tokens.rs` keeps its `EnterTheBattlefield` line and adds `all(card()).cant::<MoveToZone>(enter_the_battlefield())` (turbofish is compiler-forced: `E` is not inferable from a `CantRestriction`); its 3 existing tests stay green.
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared crate): the event arg order, the new verb and the `All::cant` signature. Every reader of `MoveToZone::args()` order (not field names) must be re-checked; the only expectation updated is `event_args_tests.rs`.
+- `crates/rule-engine/src/prelude/mod.rs`: re-exports `enter_the_battlefield` for fixtures.
+- No `lele.toml`, `clippy.toml`, justfile or hook change; no config exemption or `#[allow]` was added.
+
+### Heads-up for other branches
+
+- `MoveToZone::args()` order changed; use field consts (`MoveToZone::TO`, `::FROM`), never positional order.
+- `All::cant` now takes `impl CantSubject<E>`; existing `.cant::<E>(arg_id_or_ref)` call sites are unchanged, but a `CantRestriction` argument needs the event type (e.g. `.cant::<MoveToZone>(enter_the_battlefield())`).
+- The Datalog candidate for `MoveToZone` is `(object, zone entity)`; `ZoneIs` is translated only for the holder (`PLAYER_VAR`) subject and stays fail-closed on other roles.
+- Z6-2b still owns: `from: None` verdicts, `MoveToZone` in the compiled ruleset, and migrating Test No Tokens off `EnterTheBattlefield`.

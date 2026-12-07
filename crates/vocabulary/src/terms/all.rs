@@ -39,7 +39,7 @@ impl All {
     #[must_use]
     pub fn cant<E: logic::event::Event>(
         &self,
-        holder: impl Into<terms::ArgRef>,
+        subject: impl logic::CantSubject<E>,
     ) -> terms::Continuous {
     }
 

@@ -23,7 +23,7 @@ pub fn legality_with_facts<E: Event>(
     for argument in &candidate.arguments {
         match argument {
             rules::ArgValue::Entity(found) => {
-                if !visible.contains(found) {
+                if !visible.contains(found) && answers.zones.get(*found).is_err() {
                     return Ok(None);
                 }
                 argued.push(Value::Entity(found.to_bits()));
@@ -85,14 +85,20 @@ pub fn legality_with_facts<E: Event>(
 
 #[cfg(test)]
 mod tests {
+    use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
     use crate::HAND;
+    use crate::RESOLUTION_CAUSE;
     use crate::events;
     use crate::legality;
     use crate::players;
+    use crate::rules;
     use crate::testing::FOREST;
+    use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::TEST_NO_TOKENS;
     use crate::testing::TestResult;
 
     use super::legality_with_facts;
@@ -114,6 +120,45 @@ mod tests {
                 legality_with_facts(answers, &event, players::PlayerId(*p1), &facts),
                 expected
             );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn oracle_matches_for_a_move_that_cannot_enter_the_battlefield() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.hand([GRIZZLY_BEARS]).battlefield([TEST_NO_TOKENS]), P2]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let hand = game.zone_entity(p1, HAND).unwrap();
+        let battlefield = game.zone_entity(p1, BATTLEFIELD).unwrap();
+        let graveyard = game.zone_entity(p1, GRAVEYARD).unwrap();
+        game.pass_priority()?;
+        let viewer = players::PlayerId(*p1);
+        game.read_rules(|answers, _legal| {
+            let entering = events::MoveToZone {
+                object: *bears,
+                to: battlefield,
+                from: Some(hand),
+                cause: RESOLUTION_CAUSE,
+                counters: Vec::new(),
+                then: None,
+            };
+            let burying = events::MoveToZone {
+                to: graveyard,
+                ..entering.clone()
+            };
+            let id = TEST_NO_TOKENS.restriction::<events::MoveToZone>().unwrap();
+            assert_eq!(
+                legality::DatalogLegality::legality(answers, &entering, viewer).unwrap(),
+                Some(rules::Legality::Illegal(vec![rules::Why::Restriction(id)]))
+            );
+            assert_eq!(
+                legality::DatalogLegality::legality(answers, &burying, viewer).unwrap(),
+                Some(rules::Legality::Legal)
+            );
+            assert!(!answers.legal(&entering));
+            assert!(answers.legal(&burying));
         })
         .unwrap();
         Ok(())

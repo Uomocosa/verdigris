@@ -414,6 +414,7 @@ impl DatalogLegality {
     pub(crate) const PLAYER_VAR: &'static str = vocabulary::datalog::constants::PLAYER_VAR;
     pub(crate) const CONTROLLER_VAR: &'static str = "H";
     pub(crate) const OBJECT: Rel = Rel("object");
+    pub(crate) const ZONE_NAME: Rel = Rel("zone_name");
     pub(crate) const PLAYER_FACT: Rel = Rel("player");
     pub(crate) const PLAY_CANDIDATE: Rel = Rel("play_candidate");
     pub(crate) const ATTACK_CANDIDATE: Rel = Rel("attack_candidate");
@@ -542,6 +543,7 @@ mod tests {
     #[test]
     fn test_usage() -> TestResult {
         assert_eq!(*legality::DatalogLegality::VIOLATES, "violates");
+        assert_eq!(*legality::DatalogLegality::ZONE_NAME, "zone_name");
         assert_eq!(*legality::DatalogLegality::SOURCE, "source");
         assert_eq!(*legality::DatalogLegality::CONTROLLER, "controller");
         assert_eq!(*legality::DatalogLegality::YOU_CONTROL, "you_control");

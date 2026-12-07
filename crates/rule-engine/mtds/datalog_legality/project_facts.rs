@@ -58,6 +58,15 @@ pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts
     legality::DatalogLegality::turn_facts(answers, &mut facts);
     legality::DatalogLegality::stack_facts(answers, &mut facts, &players_in_game);
     legality::DatalogLegality::history_facts(answers, viewer, &mut facts);
+    for (entity, zone, _owner) in answers.zones.iter() {
+        let _ = facts.add(
+            legality::DatalogLegality::ZONE_NAME,
+            vec![
+                Value::Entity(entity.to_bits()),
+                Value::Sym(legality::DatalogLegality::zone_name(*zone)),
+            ],
+        );
+    }
     for entity in &visible {
         for player in &players_in_game {
             legality::DatalogLegality::pair_facts(answers, &mut facts, *entity, *player);
@@ -113,8 +122,16 @@ mod tests {
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.pass_priority()?;
+        let battlefield = game.zone_entity(p1, BATTLEFIELD).unwrap();
         game.read_rules(|answers, _legal| {
             let facts = project_facts(answers, players::PlayerId(*p1));
+            assert!(facts.contains(
+                &legality::DatalogLegality::ZONE_NAME,
+                &[
+                    Value::Entity(battlefield.to_bits()),
+                    Value::Sym("Battlefield")
+                ]
+            ));
             assert!(facts.contains(
                 &legality::DatalogLegality::OBJECT,
                 &[Value::Entity(forest.to_bits())]

@@ -50,12 +50,13 @@ use verdigris_event_derive::EventArgs;
 pub struct MoveToZone {
     #[arg]
     pub object: Entity,
+    /// 400.1/400.6. The destination zone entity, after 400.3 decides the actual zone; the event's
+    /// second role, because the event moves the object to it.
+    #[arg]
+    pub to: Entity,
     /// 400.7. None when 111.1 / 103.6a create the object there (no prior zone).
     #[arg]
     pub from: Option<Entity>,
-    /// 400.1. The destination zone entity, after 400.3 decides the actual zone.
-    #[arg]
-    pub to: Entity,
     #[arg]
     pub cause: terms::EventId,
     pub counters: Vec<terms::CounterAmount>,

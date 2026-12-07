@@ -648,8 +648,8 @@ mod tests {
             MoveToZone::args(),
             &[
                 MoveToZone::OBJECT,
-                MoveToZone::FROM,
                 MoveToZone::TO,
+                MoveToZone::FROM,
                 MoveToZone::CAUSE,
             ]
         );

@@ -1,3 +1,5 @@
+use crate::BATTLEFIELD;
+use crate::card_text;
 use crate::events;
 use crate::logic;
 
@@ -39,6 +41,15 @@ pub const fn targeted() -> logic::CantRestriction {
         events::BecomeTarget::TARGET,
         events::BecomeTarget::SPELL_OR_ABILITY,
     )
+}
+
+#[must_use]
+pub fn enter_the_battlefield() -> logic::CantRestriction {
+    logic::CantRestriction::from_roles::<events::MoveToZone>(
+        events::MoveToZone::OBJECT,
+        events::MoveToZone::TO,
+    )
+    .as_long_as(&card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO))
 }
 
 #[must_use]

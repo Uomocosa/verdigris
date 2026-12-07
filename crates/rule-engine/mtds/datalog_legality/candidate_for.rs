@@ -6,10 +6,36 @@ use frogmyr::Term;
 use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
+use crate::events;
 use crate::legality;
 use crate::rules;
 
 pub fn candidate_for<E: Event>() -> Rule {
+    if E::ID == events::MoveToZone::ID {
+        return Rule {
+            head: Atom {
+                rel: Rel("candidate"),
+                terms: vec![
+                    Term::Val(Value::Sym(*E::ID)),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                ],
+            },
+            body: vec![
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::OBJECT,
+                    terms: vec![Term::Var(legality::DatalogLegality::CARD_VAR)],
+                }),
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::ZONE_NAME,
+                    terms: vec![
+                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Var("Z"),
+                    ],
+                }),
+            ],
+        };
+    }
     let holder_rel = match E::kinds() {
         [_, rules::ArgKind::Player] | [_] => legality::DatalogLegality::PLAYER_FACT,
         _ => legality::DatalogLegality::OBJECT,
@@ -40,6 +66,8 @@ pub fn candidate_for<E: Event>() -> Rule {
 mod tests {
     use crate::events;
     use crate::legality;
+    use frogmyr::Atom;
+    use frogmyr::Literal;
     use frogmyr::Term;
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
@@ -61,5 +89,31 @@ mod tests {
         let blocking = candidate_for::<events::DeclareBlocker>();
         assert_eq!(*blocking.head.rel, "candidate");
         assert_eq!(blocking.body.len(), 2);
+        let moving = candidate_for::<events::MoveToZone>();
+        assert_eq!(*moving.head.rel, "candidate");
+        assert_eq!(
+            moving.head.terms,
+            vec![
+                Term::Val(Value::Sym(*events::MoveToZone::ID)),
+                Term::Var(legality::DatalogLegality::CARD_VAR),
+                Term::Var(legality::DatalogLegality::PLAYER_VAR),
+            ]
+        );
+        assert_eq!(
+            moving.body,
+            vec![
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::OBJECT,
+                    terms: vec![Term::Var(legality::DatalogLegality::CARD_VAR)],
+                }),
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::ZONE_NAME,
+                    terms: vec![
+                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Var("Z"),
+                    ],
+                }),
+            ]
+        );
     }
 }
