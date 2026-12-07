@@ -4,6 +4,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::AJANIS_PRIDEMATE,
     testing::ALWAYS_WATCHING,
     testing::AMBUSH_VIPER,
+    testing::ARCBOUND_WORKER,
     testing::AZUSA_LOST_BUT_SEEKING,
     testing::BATTLEGROWTH,
     testing::BARBED_BATTERFIST,

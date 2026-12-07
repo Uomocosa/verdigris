@@ -2,7 +2,10 @@ use vocabulary::logic;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
+use crate::counters;
+use crate::events;
 use crate::rules;
+use crate::zones;
 
 pub fn resolve_amount<E: Event>(
     _performer: &rules::EffectPerformer,
@@ -18,6 +21,41 @@ pub fn resolve_amount<E: Event>(
             },
             terms::Amount::Characteristic(found) => {
                 context.answers.characteristic_amount(*found, context.event, context.source)
+            }
+            terms::Amount::Counters { kind, of } => {
+                let reference = *of;
+                let entity = context
+                    .answers
+                    .resolve(reference, context.event)
+                    .or_else(|| {
+                        (reference
+                            == terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY))
+                        .then_some(logic::ArgValue::Entity(context.source))
+                    })
+                    .and_then(|value| match value {
+                        logic::ArgValue::Entity(entity) => Some(entity),
+                        logic::ArgValue::Player(player) => Some(*player),
+                        logic::ArgValue::Entities(entities) => entities.first().copied(),
+                        logic::ArgValue::Amount(_)
+                        | logic::ArgValue::Event(_)
+                        | logic::ArgValue::Counter(_) => None,
+                    });
+                let found = entity.and_then(|entity| context.answers.entities.get(entity).ok());
+                let last_known = found
+                    .and_then(|found| found.get::<zones::LastKnown>())
+                    .map(|last_known| last_known.counters.get(*kind));
+                let live = found
+                    .and_then(|found| found.get::<counters::Counters>())
+                    .map(|held| held.get(*kind));
+                bevy::log::trace!(
+                    target: "verdigris::608.2h",
+                    ?reference,
+                    ?kind,
+                    ?last_known,
+                    ?live,
+                    "counter amount read"
+                );
+                last_known.or(live).unwrap_or_default()
             }
             terms::Amount::Count(filter) => context
                 .answers

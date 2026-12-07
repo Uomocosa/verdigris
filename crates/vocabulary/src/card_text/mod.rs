@@ -18,9 +18,9 @@ pub use abilities::{
 };
 pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
-    count, counters, damage, each, enchanted, equipped, exactly, forbid, greater_than, happened,
-    has, has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
-    never, points_to, power, stack_empty, step_is, toughness, zone_is,
+    count, counters, counters_of, damage, each, enchanted, equipped, exactly, forbid, greater_than,
+    happened, has, has_keyword, has_priority, in_zone, is, land_play_available, less_than, life,
+    main_phase, never, points_to, power, stack_empty, step_is, toughness, zone_is,
 };
 pub use effects::{
     CreatesEffect, RESULT_OBJECTS, additional_phase, attach, attack_with, become_color, becomes,
@@ -39,7 +39,7 @@ pub use keywords::{
     afflict, afterlife, annihilator, battle_cry, bushido, cycling, deathtouch, defender,
     double_strike, enchant, equip, evolve, exalted, fading, fear, first_strike, flanking, flash,
     flying, for_mirrodin, forestwalk, frenzy, haste, hexproof, horsemanship, indestructible,
-    infect, intimidate, islandwalk, landwalk, lifelink, living_weapon, menace, mentor,
+    infect, intimidate, islandwalk, landwalk, lifelink, living_weapon, menace, mentor, modular,
     mountainwalk, outlast, persist, plainswalk, poisonous, prowess, rampage, reach, reinforce,
     renown, scavenge, shadow, shroud, skulk, swampwalk, toxic, training, trample, undying,
     vanishing, vigilance, wither,

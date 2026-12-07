@@ -4,13 +4,28 @@ use derive_more::From;
 
 /// A quantity an effect applies now (608.2h).
 ///
-/// It can be fixed, read from an event argument, read from an object's characteristic, counted
-/// from objects matching a filter, or combined with saturating arithmetic.
+/// It can be fixed, read from an event argument, read from an object's characteristic, read as
+/// the counters of a kind on an object, counted from objects matching a filter, or combined with
+/// saturating arithmetic.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, From)]
 pub enum Amount {
     Fixed(u32),
     FromArg(terms::ArgId),
     Characteristic(terms::CharacteristicOf),
+    /// The number of counters of one kind on an object, read when the effect resolves.
+    ///
+    /// 608.2h If an effect requires information from the game (such as the number of creatures on
+    /// the battlefield), the answer is determined only once, when the effect is applied. If the
+    /// effect requires information from a specific object, including the source of the ability
+    /// itself, the effect uses the current information of that object if it’s in the public zone it
+    /// was expected to be in; if it’s no longer in that zone, or if the effect has moved it from a
+    /// public zone to a hidden zone, the effect uses the object’s last known information. See rule
+    /// 113.7a. If an ability states that an object does something, it’s the object as it exists—or
+    /// as it most recently existed—that does it, not the ability.
+    Counters {
+        kind: terms::CounterId,
+        of: terms::ArgRef,
+    },
     /// The number of objects matching the filter, counted when the effect resolves.
     Count(Box<logic::Filter>),
     /// The quantity minus a fixed number, never below zero.

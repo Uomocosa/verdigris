@@ -411,3 +411,45 @@
 - New card syntax: `effect.if_(condition).otherwise(effect)` builds `EffectKind::Conditional`;
   both branches run under the outer effect's target/object/affected set/duration.
 - `FADE` and `BEAST` are available from the vocabulary prelude.
+
+## 2026-12-07 (15: modular 702.43a)
+
+### Agreed with the user
+
+- Orchestrator decision: `Amount::Counters` reads the existing `zones::LastKnown` snapshot
+  (603.10a / 608.2h), not a second LKI store; Arcbound Worker's Oracle text was verified on
+  Scryfall.
+- 702.43b is covered by construction: each keyword instance contributes its own abilities.
+
+### Changed
+
+- `feat(keywords): modular (702.43)`; report at
+  `.local-run/orchestrator/2026-12-07-z6/report-15-modular.md`, red/green/trace logs
+  `15-red*.log`, `15-green-attempt-3.log`, `15-trace.log`.
+- `vocabulary/src/keywords/r702_43a_modular.rs` (new): `enters_with(n * PLUS_ONE_PLUS_ONE)` plus
+  the dies trigger `YOU.may(put_counters(PLUS_ONE_PLUS_ONE, counters_of(PLUS_ONE_PLUS_ONE, THIS))
+  .to(target(1, artifact() & creature())))`.
+- `vocabulary/src/terms/amount.rs`: `Amount::Counters { kind, of }` with the full 608.2h quote;
+  `vocabulary/src/card_text/conditions.rs`: `counters_of(kind, object)` builder.
+- `rule-engine/mtds/effect_performer/resolve_amount.rs`: resolves the new Amount from
+  `zones::LastKnown` counters first, live `Counters` second (608.2h), with a trace at
+  `verdigris::608.2h`; four exhaustive `Amount` matches gained a `Counters { .. }` arm.
+- `CONSTRUCT` subtype; Arcbound Worker fixture and both registries; new test
+  `modular_transfers_last_known_counters_to_an_artifact_creature` in
+  `rule-engine/__rules__/r603_6c_r700_4_leaves_the_battlefield.rs`.
+- Kept one diagnostic `verdigris::601.2a` cast-permission trace added while making the test red.
+- Gates: `just fmt`, `just clippy`, `just lint`, `just test` green (1870 passed, 32 skipped);
+  no test over 60 s (slowest 9.9 s).
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared crate): keyword, `Amount`, builder, `CONSTRUCT`, fixture/registry.
+- `crates/rule-engine/__rules__/r601_2a_cast.rs` (diagnostic trace only).
+- No `lele.toml`, `clippy.toml`, justfile, hook, Cargo.lock or other repo edited; no `#[allow]`.
+
+### Heads-up for other branches
+
+- New card syntax: `counters_of(kind, arg_ref)` -> `Amount`, usable anywhere an `Amount` goes;
+  at resolution it prefers `LastKnown` counters, so it can read a permanent that has left the
+  battlefield.
+- `Amount` gained a variant: exhaustive matches on `terms::Amount` need a `Counters` arm.

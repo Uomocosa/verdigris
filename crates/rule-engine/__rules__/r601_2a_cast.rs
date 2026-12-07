@@ -55,6 +55,14 @@ pub fn r601_2a_cast(
             action.player,
             &mut failure,
         );
+        bevy::log::trace!(
+            target: "verdigris::601.2a",
+            ?spell,
+            player = ?action.player,
+            ?permission,
+            ?failure,
+            "cast permission"
+        );
         if permission != Some(rules::Legality::Legal) {
             rejected.write(actions::Rejected::CannotCast { spell });
             continue;

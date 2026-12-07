@@ -71,7 +71,8 @@ mod tests {
                         | terms::Amount::Characteristic(_)
                         | terms::Amount::Count(_)
                         | terms::Amount::Minus(..)
-                        | terms::Amount::Times(..) => 0,
+                        | terms::Amount::Times(..)
+                        | terms::Amount::Counters { .. } => 0,
                     },
                 );
                 assert!(outputs.is_empty());

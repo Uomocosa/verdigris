@@ -53,7 +53,8 @@ pub fn enter_battlefield(
             | terms::Amount::Characteristic(_)
             | terms::Amount::Count(_)
             | terms::Amount::Minus(..)
-            | terms::Amount::Times(..) => 0,
+            | terms::Amount::Times(..)
+            | terms::Amount::Counters { .. } => 0,
         }
     };
     let mut held = counters::Counters::default();
