@@ -68,6 +68,7 @@ pub const DAMAGE_MARKED: terms::ResultId = terms::ResultId("120.3e/damage-marked
 pub const PLUS_ONE_PLUS_ONE: terms::CounterId = terms::CounterId("122.1a/plus-one-plus-one");
 pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus-one-minus-one");
 pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
+pub const TIME: terms::CounterId = terms::CounterId("122.1/time");
 
 /// 702.112b
 ///
@@ -134,6 +135,7 @@ pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
 pub const WARRIOR: terms::SubtypeId = terms::SubtypeId("205.3m/warrior");
 pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
 pub const WOLF: terms::SubtypeId = terms::SubtypeId("205.3m/wolf");
+pub const WURM: terms::SubtypeId = terms::SubtypeId("205.3m/wurm");
 pub const ZOMBIE: terms::SubtypeId = terms::SubtypeId("205.3m/zombie");
 
 /// Every named definition (`src/definitions/`), for the rule registry.

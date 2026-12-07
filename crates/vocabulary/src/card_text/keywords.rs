@@ -12,7 +12,7 @@ pub use crate::keywords::{
     for_mirrodin, frenzy, haste, hexproof, horsemanship, indestructible, infect, intimidate,
     landwalk, lifelink, living_weapon, menace, mentor, mobilize, outlast, persist, poisonous,
     prowess, rampage, reach, reinforce, renown, scavenge, shadow, shroud, skulk, toxic, training,
-    trample, undying, vigilance, wither,
+    trample, undying, vanishing, vigilance, wither,
 };
 
 #[must_use]

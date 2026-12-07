@@ -156,6 +156,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::VIRULENT_SLIVER,
     testing::WALKING_CORPSE,
     testing::WALL_OF_STONE,
+    testing::WANING_WURM,
     testing::WATCHWOLF,
     testing::KNIGHT_TOKEN,
     testing::WAYLAY,

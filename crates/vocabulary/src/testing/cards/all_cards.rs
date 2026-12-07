@@ -88,6 +88,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::VAMPIRE_CUTTHROAT,
     testing::VIRULENT_SLIVER,
     testing::WALKING_CORPSE,
+    testing::WANING_WURM,
     testing::WATCHWOLF,
     testing::WAYLAY,
     testing::WEI_ELITE_COMPANIONS,

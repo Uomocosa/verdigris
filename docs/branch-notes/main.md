@@ -265,3 +265,30 @@
 - Datalog, `MoveToZone`: `ZoneIs` translates only on the candidate's holder role (`TO`, the D1 note above); a restriction that reads `FROM` (or the object's own zone) stays untranslatable and the program fails closed (400.6). These live here because `mtds/` forbids comments (LELECORE015).
 - `Candidate::from_event` skips an absent `MoveToZone::FROM` (400.7/111.1) as a special case for that event, not as a rule for every optional argument.
 - None else: docs only, no code or test changed.
+
+## 2026-12-07 (13a: vanishing enters with time counters)
+
+### Agreed with the user
+
+- 702.63a's first ability ("This permanent enters with N time counters on it") is the same 614.1c `Change::Modify` that card text uses: a keyword's `abilities()` returns `enters_with(n * TIME)` through `impl From<terms::Replacement> for terms::Modification` (no new `Modification` variant).
+
+### Changed
+
+- (pending commit) `feat(keywords): vanishing enters with time counters (702.63a, 614.1c)`; full report at `.local-run/orchestrator/2026-12-07-z6/report-13a.md`.
+- `vocabulary/src/terms/modification.rs`: `From<terms::Replacement> for Modification` maps `Replacement::Rule(change)` to `Modification::Rule(*change)`.
+- `vocabulary/src/constants.rs` + `lib.rs`: `TIME` counter (`122.1/time`) and `WURM` subtype (`205.3m/wurm`).
+- `vocabulary/src/keywords/r702_63a_vanishing.rs` (new): `vanishing(n)`, first ability only (`modifications![enters_with(n * TIME)]`); `# Notes` names the upkeep removal and last-counter sacrifice as 13b/13c.
+- `vocabulary/src/keywords/mod.rs`, `card_text/keywords.rs`, `card_text/mod.rs`: re-export `vanishing`.
+- `vocabulary/src/testing/cards/waning_wurm.rs` (new) + `cards/mod.rs`, `cards/all_cards.rs`, `testing/mod.rs`: Waning Wurm, {3}{B} Zombie Wurm 7/6, `vanishing(2)`.
+- `rule-engine/src/testing/__fixtures__/cards/waning_wurm.rs` (new) + `cards/mod.rs`, `__fixtures__/mod.rs`, `testing/mod.rs`, `cards/all_cards.rs`: the rule-engine `Card` wrapper.
+- `rule-engine/__rules__/r122_6_put_counters.rs`: new test `vanishing_keyword_enters_with_time_counters` (red first: entered with no counters; green: 2 time counters and no `Did<PutCounters>`).
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared crate): the `From` impl, `TIME`, `WURM`, the keyword and the fixture.
+- No `lele.toml`, `clippy.toml`, justfile or hook change; no `#[allow]` added.
+
+### Heads-up for other branches
+
+- `vanishing(n)` exists but carries only its enters-with ability; 702.63a abilities 2 and 3 arrive in 13b/13c.
+- `TIME` (`122.1/time`) and `WURM` (`205.3m/wurm`) are new vocabulary constants.

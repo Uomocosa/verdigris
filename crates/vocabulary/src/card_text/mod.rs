@@ -41,7 +41,8 @@ pub use keywords::{
     for_mirrodin, forestwalk, frenzy, haste, hexproof, horsemanship, indestructible, infect,
     intimidate, islandwalk, landwalk, lifelink, living_weapon, menace, mentor, mountainwalk,
     outlast, persist, plainswalk, poisonous, prowess, rampage, reach, reinforce, renown, scavenge,
-    shadow, shroud, skulk, swampwalk, toxic, training, trample, undying, vigilance, wither,
+    shadow, shroud, skulk, swampwalk, toxic, training, trample, undying, vanishing, vigilance,
+    wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};

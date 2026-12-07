@@ -18,3 +18,11 @@ impl From<terms::TriggeredAbility> for Modification {
 impl From<terms::ActivatedAbility> for Modification {
     fn from(ability: terms::ActivatedAbility) -> Self { Self::Activated(Box::new(ability)) }
 }
+
+impl From<terms::Replacement> for Modification {
+    fn from(replacement: terms::Replacement) -> Self {
+        match replacement {
+            terms::Replacement::Rule(change) => Self::Rule(*change),
+        }
+    }
+}
