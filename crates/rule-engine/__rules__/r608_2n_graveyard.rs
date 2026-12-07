@@ -1,7 +1,5 @@
-use crate::events;
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, Res, With};
+use bevy::prelude::{Commands, MessageReader, Query, Res, With};
 
-use crate::Attempt;
 use crate::RESOLUTION_CAUSE;
 use crate::STACK;
 use crate::cards;
@@ -13,7 +11,7 @@ use crate::zones;
 /// stack and ceases to exist.
 pub fn r608_2n_graveyard(
     mut resolutions: MessageReader<stack::Resolution>,
-    mut graveyards: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut graveyards: zones::MoveAnnouncer,
     mut commands: Commands,
     abilities: Query<&zones::InZone, With<stack::AbilityOnStack>>,
     spells: Query<(&cards::CardDefinition, &zones::InZone)>,
@@ -47,10 +45,7 @@ pub fn r608_2n_graveyard(
         if !is_instant_or_sorcery {
             continue;
         }
-        graveyards.write(Attempt(events::PutIntoGraveyard {
-            object: spell,
-            cause: RESOLUTION_CAUSE,
-        }));
+        graveyards.to_graveyard(spell, RESOLUTION_CAUSE);
     }
 }
 

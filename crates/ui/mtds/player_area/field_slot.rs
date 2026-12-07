@@ -6,14 +6,12 @@ use gpui::{
 };
 use verdigris_rule_engine::BATTLEFIELD;
 
+use crate::cards;
 use crate::views::{
-    CARD_BORDER, CREATURE_TINT, CardClickTarget, CardFace, CardView, ClickHandler, FIELD_BORDER,
-    FIELD_TILE_HEIGHT, FIELD_TILE_RADIUS, FIELD_TILE_WIDTH, HandFan, LAND_TINT,
-    LIFE_BADGE_BACKGROUND, PlayerArea,
+    CARD_BORDER, CardClickTarget, ClickHandler, CountStack, FIELD_BORDER, FIELD_TILE_HEIGHT,
+    FIELD_TILE_RADIUS, PlayerArea,
 };
 use crate::{CardSnapshot, CardVisibility, FieldSlot};
-
-const GROUP_OFFSET: f32 = 5.0;
 
 pub fn field_slot(
     area: &PlayerArea,
@@ -22,26 +20,39 @@ pub fn field_slot(
     tile_height: f32,
 ) -> AnyElement {
     let click_for = |card: &CardSnapshot| {
-        area.on_card_click.as_ref().map(|resolver| {
-            let resolver = Rc::clone(resolver);
-            let target = CardClickTarget {
-                card: card.clone(),
-                player: area.player,
-                zone: BATTLEFIELD,
-            };
-            let handler: ClickHandler = Box::new(
-                move |_event: &ClickEvent, window: &mut Window, app: &mut App| {
-                    resolver(&target, window, app);
-                },
-            );
-            handler
-        })
+        let resolver = area.on_card_click.as_ref()?;
+        let target = CardClickTarget {
+            card: card.clone(),
+            player: area.player,
+            zone: *BATTLEFIELD,
+        };
+        let resolver = Rc::clone(resolver);
+        let handler: ClickHandler =
+            Rc::new(move |_: &ClickEvent, window: &mut Window, app: &mut App| {
+                resolver(&target, window, app);
+            });
+        Some(handler)
     };
     let face_for = |card: &CardSnapshot| {
         if card.visibility == CardVisibility::Back {
-            CardFace::Back
+            let radius = FIELD_TILE_RADIUS * tile_height / FIELD_TILE_HEIGHT;
+            div()
+                .w(px(tile_width))
+                .h(px(tile_height))
+                .rounded(px(radius))
+                .overflow_hidden()
+                .border(px(FIELD_BORDER))
+                .border_color(rgb(CARD_BORDER))
+                .child(CountStack::back_layer(radius))
+                .into_any_element()
         } else {
-            CardFace::Field(tile_height)
+            cards::BattlefieldCard {
+                card: card.clone(),
+                width: tile_width,
+                height: tile_height,
+                on_click: click_for(card),
+            }
+            .into_any_element()
         }
     };
     let top_entity = match slot {
@@ -51,58 +62,14 @@ pub fn field_slot(
     let tile = match slot {
         FieldSlot::Single(card) => {
             debug_assert_ne!(card.visibility, CardVisibility::Hidden);
-            div().child(CardView {
-                card: card.clone(),
-                face: face_for(card),
-                on_click: click_for(card),
-            })
+            div().child(face_for(card)).into_any_element()
         }
         FieldSlot::Group { top, count } => {
-            debug_assert_ne!(top.visibility, CardVisibility::Hidden);
-            let underlayers = count.saturating_sub(1).min(2);
-            let pad = GROUP_OFFSET * tile_width / FIELD_TILE_WIDTH;
-            div()
-                .relative()
-                .w(px(tile_width + pad))
-                .h(px(tile_height + pad))
-                .children((0..underlayers).map(|index| {
-                    let shift =
-                        GROUP_OFFSET * HandFan::scalar_count(index) * tile_width / FIELD_TILE_WIDTH;
-                    div()
-                        .absolute()
-                        .left(px(shift))
-                        .top(px(shift))
-                        .w(px(tile_width))
-                        .h(px(tile_height))
-                        .rounded(px(FIELD_TILE_RADIUS * tile_height / FIELD_TILE_HEIGHT))
-                        .border(px(FIELD_BORDER))
-                        .border_color(rgb(CARD_BORDER))
-                        .bg(rgb(if top.is_land {
-                            LAND_TINT
-                        } else {
-                            CREATURE_TINT
-                        }))
-                }))
-                .child(div().absolute().left(px(pad)).top(px(pad)).child(CardView {
-                    card: top.clone(),
-                    face: face_for(top),
-                    on_click: click_for(top),
-                }))
-                .child(
-                    div()
-                        .absolute()
-                        .bottom(px(2.0))
-                        .right(px(2.0))
-                        .rounded(px(4.0))
-                        .bg(rgb(LIFE_BADGE_BACKGROUND))
-                        .px(px(4.0))
-                        .text_xs()
-                        .child(format!("x{count}")),
-                )
+            PlayerArea::field_group_tile(area, top, *count, tile_width, tile_height, face_for(top))
         }
     };
     div()
-        .w(px(tile_width))
+        .min_w(px(tile_width))
         .flex()
         .flex_row()
         .justify_center()

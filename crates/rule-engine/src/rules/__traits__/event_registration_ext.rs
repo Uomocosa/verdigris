@@ -7,6 +7,7 @@ use crate::Did;
 use crate::May;
 use crate::Resolve;
 use crate::RuleSet;
+use crate::SettleEvents;
 use crate::history;
 use crate::rules;
 use vocabulary::logic::event::Event;
@@ -25,6 +26,11 @@ impl<E: Event> EventRegistrationExt for E {
         app.add_systems(
             Update,
             history::bevy_systems::record_did::record_did::<E>.in_set(RuleSet::Cleanup),
+        );
+        app.add_systems(
+            SettleEvents,
+            rules::bevy_systems::count_announced_events::count_announced_events::<E>
+                .in_set(RuleSet::SettleCounting),
         );
     }
 }

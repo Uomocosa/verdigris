@@ -4,7 +4,9 @@ use derive_more::Deref;
 use crate::abilities;
 use crate::cards;
 use crate::effects;
+use crate::players;
 use crate::rules;
+use crate::stack;
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct ChosenTarget(pub Entity);
@@ -12,8 +14,18 @@ pub struct ChosenTarget(pub Entity);
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct PendingTrigger {
     pub source: Entity,
-    pub object: Option<Entity>,
+    pub controller: Option<players::PlayerId>,
     pub ability: abilities::TriggeredAbility,
+    pub event_args: stack::TriggerEventArgs,
+    pub looks_back: bool,
+}
+
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct DelayedTrigger {
+    pub source: Entity,
+    pub controller: players::PlayerId,
+    pub ability: abilities::TriggeredAbility,
+    pub objects: Vec<Entity>,
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -25,13 +37,15 @@ pub enum CastingStage {
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct AbilityOnStack {
     pub source: Entity,
-    pub object: Option<Entity>,
     pub intervening_if: Option<rules::Condition>,
     pub effect: effects::Effect,
+    pub event_args: stack::TriggerEventArgs,
+    pub looks_back: bool,
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UnpaidCost {
     pub mana: cards::Cost,
     pub permanent: Option<abilities::PermanentActivation>,
+    pub self_cost: Option<abilities::SelfCost>,
 }

@@ -29,9 +29,9 @@ use crate::stack;
 /// nor is 509.3f’s “or at the point an effect causes it to block”. The “becomes blocked” halves of
 /// 509.3f are left to the rule that performs those triggers.
 ///
-/// The trigger's object is the blocker (its subject), so a “blocks a creature” effect that says
-/// “that creature” (the blocked creature) can't be written yet: it needs the trigger to remember
-/// the event's `BLOCKED_CREATURE`. No fixture says it.
+/// The event's roles now reach a trigger's closure (`.blocker()`, `.attacker()` through the event
+/// snapshot), so a “blocks a creature” effect can name the blocked creature: flanking uses the
+/// BLOCKER role on this event, and `BLOCKED_CREATURE` still answers conditions.
 pub fn r509_3b_r509_3f_blocks_a_creature(
     mut declared: MessageReader<Did<events::DeclareBlocker>>,
     mut queue: ResMut<stack::TriggerQueue>,

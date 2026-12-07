@@ -28,16 +28,43 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
   them, not one event plus a "fire once" set in a trigger rule. Effects that make a creature block
   then trigger correctly for free.
 - **One printed ability = one ability in code.** Chub Toad "blocks or becomes blocked" is
-  `THIS.provided(BLOCKS | BECOMES_BLOCKED)`, not two abilities.
-- **Name things with the CR's words** (`ATTACKS_ALONE`, `BecomeBlocked`, `CAST` for 601.2i "the
+  `THIS.provided(BLOCK | BECOME_BLOCKED)`, not two abilities.
+- **Name things with the CR's words** (`ATTACK_ALONE`, `BecomeBlocked`, `CAST` for 601.2i "the
   spell becomes cast"), never with an engine word.
 - **Before designing, do the rules check (§3 step 1, MANDATORY).** Never model from memory or
   from the card text alone. If the simple design and the CR disagree, follow the CR or ask
   (`verdigris-style` §1).
 
 - **Card text uses bare words.** Fixtures, keyword files and definition files start with
-  `use crate::prelude::*;` and write `whenever`, `draw`, `creature()`, `THAT_CREATURE`, never
+  `use crate::prelude::*;` and write `whenever`, `draw`, `creature()`, `DEFENDING_PLAYER`, never
   `card_text::whenever` (lele.toml `glob_import` allows the prelude there).
+
+## 0b. Syntax preferences (user-decided, 2026-12-04)
+
+1. **First-person verbs, always.** Methods and builders use the base form: `.lose_life(n)`,
+   `.sacrifice(n)`, `.get(..)`, `.deal(..)`, `.gain_life(..)`. Never `.loses_life`/`.sacrifices`.
+2. **General over specific.** One shared piece beats several specific ones: every "keyword N"
+   uses `terms::KeywordAmount(N)` (no `BushidoN`); zone moves use `put(x).into(ZONE)`.
+   A keyword-only type or verb is a smell (§6).
+3. **"Return" is `put`.** "Return" is not a CR term (not in 701, no glossary); it is a zone
+   change. `put(x).into(BATTLEFIELD)`, plus `.under(OWNER)` for 610.3c. "Is returned to a hand"
+   triggers are zone-change definitions.
+4. **Build a fix only when a test goes red without it.** Proposed helpers are hypotheses.
+5. **References are named values, never global "that" constants** (`THAT_CREATURE` was removed
+   2026-12-04):
+   - a target is the value `target(..)` returns: `let victim = target(1, creature());` then
+     reuse `victim` (each `target(..)` is its own target, in written order, 601.2c);
+   - a role of the trigger event is a closure argument:
+     `whenever((creature() & !with(flanking())).provided(BLOCK_A_CREATURE & is(THIS).of(BLOCKED_CREATURE)), |block| block.blocker().get(pt!(-1, -1)))`
+     (flanking); accessors (`.attacker()`, `.blocker()`) exist only for the event's real roles;
+   - nested abilities (delayed, reflexive 603.12, `for_each`) capture outer values as plain Rust
+     variables;
+   - closures run once when the card is built, with symbolic handles; the card stays data;
+   - `whenever` / `when` / `at` ALWAYS take a closure; write `|_|` when no role is used:
+     `whenever(YOU.cast(noncreature_spell()), |_| THIS.get(pt!(+1, +1)))`;
+   - `Definition<E> & condition` keeps the event roles; `|` of different events erases them (`|_|` only);
+   - event roles are NOT targets (hexproof, ward and 608.2b apply only to targets): keep them
+     separate types.
 
 ## 1. The building blocks
 
@@ -47,7 +74,7 @@ exactly that thing under the CR's name, and a card is written with its own Oracl
 | **Definition** | A CR-defined term or trigger word, a `logic::Definition` const with its default meaning. | `crates/vocabulary/src/definitions/` (one per file) | `&` `|` `!`, conditions; `subject.provided(..)`, `counts_as(..)` |
 | **Filter** | A quality of an object or player (`creature()`, `controlled_by(YOU)`, `attacking()`). | `logic::Filter`, `card_text/filters.rs` | `&` `|` `!`; every "which objects" slot |
 | **Condition** | A question about game state (`count(..).is(..)`, `has::<C>()`, `life().of(YOU).is(..)`, `.of(role)`). | `logic::Condition`, `card_text/conditions.rs` | `&` `|` `!`; `as_long_as`, `if_`, `when`, inside definitions |
-| **Role** | A pronoun of the text: `THIS`, `YOU`, `OPPONENT`, `THAT_CREATURE`, `DEFENDING_PLAYER`, an event's `ArgId`. | constants, `terms/arg_ref.rs` | `.of(role)`, `.get(..)`, `.controls(filter)` |
+| **Role** | A pronoun of the text: `THIS`, `YOU`, `OPPONENT`, `DEFENDING_PLAYER`, an event's `ArgId`; in a trigger, the closure's role handle (`|attack| attack.attacker()`). | constants, `terms/arg_ref.rs` | `.of(role)`, `.get(..)`, `.control(filter)` |
 | **Effect** | What a spell or ability does once (`draw(1)`, `destroy(target(1, creature()))`, `THIS.get(pt!(+1, +1))`). | `card_text/effects.rs`, `logic::Effect` | `&` (several effects), durations, targets |
 | **Static** | A continuous ability over a filter: `all(filter).<change>()`. | `terms::All`, `mtds/all/` | any Filter, `.as_long_as(condition)` |
 | **Rule change** | `RuleChange { target, change }`: a card changing a rule (can't, may, instead, also, skip, counts as, quantities). | `CHANGEABLE_RULES.md` §1 | targets: event, restriction, definition, result, value |
@@ -59,16 +86,16 @@ Read the printed sentence, then pick the block for each phrase. Same words, same
 
 | Oracle phrase | Block | Shape |
 |---|---|---|
-| "Whenever / When [subject] [trigger word]" | trigger = Filter subject + Definition | `whenever(subject.provided(DEFINITION), effect)` |
+| "Whenever / When [subject] [trigger word]" | trigger = Filter subject + Definition | `whenever(subject.provided(DEFINITION), |_| effect)` |
 | "a creature you control", "nonblack", "with flying" | Filter | `creature() & controlled_by(YOU)`, `!black()`, `has(flying())` |
-| "attacks", "attacks alone", "lethal damage" | Definition | `ATTACKS`, `ATTACKS_ALONE`, `LETHAL_DAMAGE` |
-| "as long as defending player controls an Island", "as long as you have 30 or more life" | Condition | `DEFENDING_PLAYER.controls(land() & subtype(ISLAND))`, `life().of(YOU).is(terms::Value(30).or_more())` |
-| "At the beginning of your upkeep" | step moment | `at(beginning_of(UPKEEP).of(YOU), effect)` |
+| "attacks", "attacks alone", "lethal damage" | Definition | `ATTACK`, `ATTACK_ALONE`, `LETHAL_DAMAGE` |
+| "as long as defending player controls an Island", "as long as you have 30 or more life" | Condition | `DEFENDING_PLAYER.control(land() & subtype(ISLAND))`, `life().of(YOU).is(terms::Value(30).or_more())` |
+| "At the beginning of your upkeep" | step moment | `at(beginning_of(UPKEEP).of(YOU), |_| effect)` |
 | "if [condition]" after a trigger (603.4) | intervening if | `event.if_(condition)` |
 | "[creatures ...] get +1/+1 / have flying" | Static | `all(filter).get_pt(1, 1)`, `all(filter).gain(flying())` |
 | "can't [verb]" | rule change `Restrict` | `THIS.cant_be(blocked()).except_by(filter)`, `all(filter).cant::<E>(role)` |
 | "can [verb] as though ..." / "may ... anyway" | `AsThough` / `Allow` | `THIS.ignores(restriction).when(..)`, `all(..).as_though(..)` |
-| "is considered to ..." / "counts as ..." | widen a Definition | `THIS.counts_as(LETHAL_DAMAGE).when(..)`, `all(filter).counts_as(ATTACKS_ALONE)` |
+| "is considered to ..." / "counts as ..." | widen a Definition | `THIS.counts_as(LETHAL_DAMAGE).when(..)`, `all(filter).counts_as(ATTACK_ALONE)` |
 | "If ... would ..., ... instead" | `Instead` | `if_you().would::<events::Draw>().instead(..)` (Thought Reflection) |
 | "..., and also / additionally" | `Hook` | `THIS.whenever(deals_damage()).also(..)` |
 | "doesn't [verb]", "you don't lose ..." | `Skip` | `THIS.doesnt(tap()).when_caused_by(attack())` |
@@ -93,7 +120,7 @@ For every new card, keyword or rule:
      never happens"), look-back triggers (603.10), layers (613), removal from combat (506.4),
      control changes, "triggers only once" (603.2c), copies, multiplayer (800s);
    - **interacting cards**: the fixtures that touch the same event or term, plus real cards that
-     replace, prevent, copy or "count as" it (e.g. `DIES` + Leyline of the Void: exiled instead, so
+     replace, prevent, copy or "count as" it (e.g. `DIE` + Leyline of the Void: exiled instead, so
      it left the battlefield but never died). For each one, decide: a test now (red first if it
      changes behaviour), or a `# Notes` line in the rule file naming the case (AGENTS rule 12).
    Then quote the card's Oracle text and find the CR rule that owns the behaviour (`verdigris-style` §1).
@@ -145,9 +172,9 @@ blocks with nothing extra. Example: "you cast" is everywhere, so `YOU.cast(filte
 
 ```rust
 // prowess: "Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn."
-whenever(YOU.cast(spell() & !creature()), THIS.get(pt!(+1, +1)))
+whenever(YOU.cast(spell() & !creature()), |_| THIS.get(pt!(+1, +1)))
 // the same trigger, written out
-whenever((spell() & !creature() & controlled_by(YOU)).provided(CAST), THIS.get(pt!(+1, +1)))
+whenever((spell() & !creature() & controlled_by(YOU)).provided(CAST), |_| THIS.get(pt!(+1, +1)))
 ```
 
 The sugar's body is that one line and its test asserts the two are equal.
@@ -157,8 +184,8 @@ The sugar's body is that one line and its test asserts the two are equal.
 ```rust
 // Exalted, 702.83a: "Whenever a creature you control attacks alone, that creature gets +1/+1"
 whenever(
-    (creature() & controlled_by(YOU)).provided(ATTACKS_ALONE), // Filter + Definition
-    THAT_CREATURE.get(pt!(+1, +1)),                                   // Role + Effect
+    (creature() & controlled_by(YOU)).provided(ATTACK_ALONE), // Filter + Definition
+    |attack| attack.attacker().get(pt!(+1, +1)),               // Role + Effect
 )
 
 // Fear, 702.36b: "can't be blocked except by artifact creatures and/or black creatures"
@@ -174,14 +201,14 @@ THIS.doesnt(tap()).when_caused_by(attack())                      // Skip on Tap,
 
 // Lifelink, 702.15b: damage also causes its controller to gain that much life
 THIS.whenever(deals_damage())
-    .also(its_controller().gains_life(damage_amount()))            // Hook
+    .also(its_controller().gain_life(damage_amount()))             // Hook
 
-// "Attacking creatures you control are considered to attack alone." (TEST_ATTACKS_ALONE)
-all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACKS_ALONE)              // Static + Definition
+// "Attacking creatures you control are considered to attack alone." (TEST_ATTACK_ALONE)
+all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACK_ALONE)              // Static + Definition
 ```
 
 A new card that only recombines these ("Whenever a black creature you control attacks alone, draw
-a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).provided(ATTACKS_ALONE)`.
+a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).provided(ATTACK_ALONE)`.
 
 ## 6. Smells: a too-specific helper
 
@@ -197,13 +224,14 @@ a card") needs **no new code**: `(black() & creature() & controlled_by(YOU)).pro
 
 ## 7. Status (update when it changes)
 
-- Every trigger word is a definition: `ATTACKS`, `ATTACKS_ALONE`, `ENTERS`, `CAST` (sugar
-  `YOU.cast(filter)`), `BLOCKS`, `BLOCKS_A_CREATURE`, `BECOMES_BLOCKED`, `ATTACKS_AND_ISNT_BLOCKED`,
-  `GAINS_LIFE`, `DEALS_COMBAT_DAMAGE`, `DIES`. `TriggerEvent` is only `Provided` plus the step moments
+- Every trigger word is a definition: `ATTACK`, `ATTACK_ALONE`, `ENTER`, `CAST` (sugar
+  `YOU.cast(filter)`), `BLOCK`, `BLOCK_A_CREATURE`, `BECOME_BLOCKED`, `ATTACK_AND_ISNT_BLOCKED`,
+  `GAIN_LIFE`, `DEAL_COMBAT_DAMAGE`, `DIE`. `TriggerEvent` is only `Provided` plus the step moments
   (`BeginningOfStep`, `BeginningOfNextCleanup`). Never add a `TriggerEvent` variant: add a definition.
 - A trigger rule for event `E` reads `Did<E>` and calls `TriggerQueue::push_provided(&event,
   sources, &answers)`; a new trigger word on an event no rule reads yet needs that one call in the
   rule that owns the event. Leaves-the-battlefield definitions also pass the leaving permanent as a
   source (603.10a look back).
-- Known gap: the trigger's object is its subject, so "that creature" for a different object of the
-  event (the blocked creature of `BLOCKS_A_CREATURE`) can't be written yet.
+- A trigger stores its whole event (`TriggerEventArgs`); any role of it is reachable through the
+  closure (`|block| block.attacker()`), resolved from that snapshot at resolution. Typed shared
+  definitions (`Definition<E>`) give the closure its accessors.

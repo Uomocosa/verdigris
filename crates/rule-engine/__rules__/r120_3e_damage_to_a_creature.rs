@@ -13,6 +13,22 @@ use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
 
 /// 120.3e Damage dealt to a creature by a source with neither wither nor infect causes that much
 /// damage to be marked on that creature.
+///
+/// # See also
+///
+/// 608.2h If an effect requires information from the game (such as the number of creatures on the
+/// battlefield), the answer is determined only once, when the effect is applied. If the effect
+/// requires information from a specific object, including the source of the ability itself, the
+/// effect uses the current information of that object if it’s in the public zone it was expected to
+/// be in; if it’s no longer in that zone, or if the effect has moved it from a public zone to a
+/// hidden zone, the effect uses the object’s last known information. See rule 113.7a. If an
+/// ability states that an object does something, it’s the object as it exists—or as it most
+/// recently existed—that does it, not the ability.
+///
+/// # Notes
+///
+/// The deathtouch question names `DealDamage::SOURCE`; 608.2h uses that object’s last known
+/// information when it has left the zone, so the check uses the look-back mode.
 pub fn r120_3e_damage_to_a_creature(
     mut damage_dealt: MessageReader<Resolve<events::DealDamage>>,
     mut commands: Commands,
@@ -39,7 +55,7 @@ pub fn r120_3e_damage_to_a_creature(
             commands
                 .entity(event.recipient)
                 .insert(damage::Damage(marked.saturating_add(event.amount)));
-            if answers.eval(
+            if answers.eval_for_trigger(
                 &rules::has_keyword(keywords::deathtouch().id).of(events::DealDamage::SOURCE),
                 &**event,
                 None,
@@ -128,11 +144,19 @@ mod tests {
                     cause: RESOLUTION_CAUSE,
                 };
                 assert!(answers.replaced(DAMAGE_MARKED, &damage).is_some());
-                assert!(answers.eval(
+                assert!(answers.eval_for_trigger(
                     &rules::has_keyword(keywords::wither().id).of(events::DealDamage::SOURCE),
                     &damage,
                     None,
                 ));
+                assert!(
+                    !answers.eval(
+                        &rules::has_keyword(keywords::wither().id).of(events::DealDamage::SOURCE),
+                        &damage,
+                        None,
+                    ),
+                    "603.10: a live question must not answer from the dead source's last-known wither"
+                );
             })
             .unwrap();
         Ok(())

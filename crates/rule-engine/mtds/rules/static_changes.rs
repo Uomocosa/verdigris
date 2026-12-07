@@ -38,6 +38,7 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
+    use vocabulary::logic::Event;
 
     use super::static_changes;
 
@@ -55,13 +56,12 @@ mod tests {
                 assert_eq!(
                     static_changes(&answers, *bolt),
                     vec![rules::RuleChange {
-                        target: rules::Target::event::<events::PutIntoGraveyard>(),
+                        target: rules::Target::event::<events::MoveToZone>(),
                         change: rules::Change::Instead {
-                            holder: events::PutIntoGraveyard::OBJECT.into(),
-                            when: rules::always(),
-                            then: rules::Then::Effects(vec![
-                                events::PutIntoGraveyard::OBJECT.exile(),
-                            ]),
+                            holder: events::MoveToZone::OBJECT.into(),
+                            when: rules::Condition::from(vocabulary::PUT_INTO_GRAVEYARD)
+                                .of(events::MoveToZone::HOLDER),
+                            then: rules::Then::Effects(vec![events::MoveToZone::OBJECT.exile()]),
                         },
                     }]
                 );

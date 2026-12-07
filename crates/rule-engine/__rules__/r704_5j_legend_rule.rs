@@ -4,14 +4,13 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, ResMut, With, not, on_message};
 
-use crate::Attempt;
 use crate::LEGEND;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::cards;
-use crate::events;
 use crate::players;
 use crate::rules;
+use crate::zones;
 
 const CAUSE: rules::EventId = rules::EventId("704.5j/legend-rule");
 
@@ -60,7 +59,7 @@ fn ask_which_to_keep(
 
 fn put_the_rest_into_graveyards(
     mut answers: MessageReader<actions::Answered>,
-    mut burials: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut burials: zones::MoveAnnouncer,
     mut performed: ResMut<StateBasedActionsPerformed>,
     permanents: Query<Entity, With<cards::OnBattlefield>>,
 ) {
@@ -80,10 +79,7 @@ fn put_the_rest_into_graveyards(
             if permanents.get(other).is_err() {
                 continue;
             }
-            burials.write(Attempt(events::PutIntoGraveyard {
-                object: other,
-                cause: CAUSE,
-            }));
+            burials.to_graveyard(other, CAUSE);
         }
         **performed = true;
     }

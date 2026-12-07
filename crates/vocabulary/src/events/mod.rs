@@ -7,6 +7,9 @@ pub use cast::Cast;
 mod ability_context;
 pub use ability_context::AbilityContext;
 
+mod attach;
+pub use attach::Attach;
+
 mod add_phase;
 pub use add_phase::AddPhase;
 
@@ -15,6 +18,9 @@ pub use add_turn::AddTurn;
 
 mod become_color;
 pub use become_color::BecomeColor;
+
+mod become_designation;
+pub use become_designation::BecomeDesignation;
 
 mod become_target;
 pub use become_target::BecomeTarget;
@@ -48,9 +54,6 @@ pub use draw::Draw;
 
 mod enter_the_battlefield;
 pub use enter_the_battlefield::EnterTheBattlefield;
-
-mod exile;
-pub use exile::Exile;
 
 mod gain_keyword;
 pub use gain_keyword::GainKeyword;
@@ -103,9 +106,6 @@ pub use declare_attackers::DeclareAttackers;
 pub mod play;
 pub use play::Play;
 
-mod put_into_graveyard;
-pub use put_into_graveyard::PutIntoGraveyard;
-
 mod regenerate;
 pub use regenerate::Regenerate;
 
@@ -128,5 +128,5 @@ mod become_blocking;
 pub use become_blocking::BecomeBlocking;
 mod become_unblocked;
 pub use become_unblocked::BecomeUnblocked;
-mod leave_the_battlefield;
-pub use leave_the_battlefield::LeaveTheBattlefield;
+mod move_to_zone;
+pub use move_to_zone::MoveToZone;

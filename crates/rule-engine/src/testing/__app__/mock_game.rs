@@ -19,7 +19,7 @@ use crate::zones;
 
 pub struct MockGame {
     pub(crate) players: Vec<players::PlayerId>,
-    pub(crate) zones: Vec<BTreeMap<zones::Zone, Entity>>,
+    pub(crate) zones: Vec<BTreeMap<zones::ZoneName, Entity>>,
     pub(crate) stack: Entity,
     pub(crate) app: App,
 }
@@ -100,10 +100,10 @@ impl MockGame {
     pub fn zone_entity(
         &self,
         player: testing::TestPlayer,
-        zone: impl Into<zones::Zone>,
+        zone: impl Into<zones::ZoneName>,
     ) -> Option<Entity> {
         let zone = zone.into();
-        if zone == zones::Zone::Stack {
+        if zone == zones::ZoneName::Stack {
             Some(self.stack)
         } else {
             self.zones.get((*player.seat).saturating_sub(1))?.get(&zone).copied()
@@ -205,7 +205,7 @@ impl MockGame {
     pub(crate) fn cards_in_zone(
         &self,
         player: players::PlayerId,
-        zone: zones::Zone,
+        zone: zones::ZoneName,
     ) -> Vec<testing::ZoneObject> {
     }
 

@@ -43,6 +43,16 @@ pub fn translate_condition(
             terms,
         })]
     };
+    let in_zone = |zone: vocabulary::terms::ZoneName| {
+        positive(
+            legality::DatalogLegality::IN_ZONE,
+            vec![
+                Term::Var(subject),
+                Term::Val(Value::Sym(legality::DatalogLegality::zone_name(zone))),
+                Term::Var(legality::DatalogLegality::PLAYER_VAR),
+            ],
+        )
+    };
     match condition {
         rules::Condition::HasPriority(reference) if is_holder(reference) => Ok(positive(
             legality::DatalogLegality::PRIORITY,
@@ -70,14 +80,12 @@ pub fn translate_condition(
             )
         }
         rules::Condition::True => Ok(Vec::new()),
-        rules::Condition::InZone(zone, zone_holder) if is_holder(zone_holder) => Ok(positive(
-            legality::DatalogLegality::IN_ZONE,
-            vec![
-                Term::Var(subject),
-                Term::Val(Value::Sym(legality::DatalogLegality::zone_name(*zone))),
-                Term::Var(legality::DatalogLegality::PLAYER_VAR),
-            ],
-        )),
+        rules::Condition::InZone(zone, zone_holder)
+            if is_holder(zone_holder) || *zone_holder == rules::YOU =>
+        {
+            Ok(in_zone(*zone))
+        }
+        rules::Condition::InZoneOf(zone, rules::Players::You) => Ok(in_zone(*zone)),
         rules::Condition::PointsTo(component, owner)
             if *component == rules::ComponentRef::relation::<cards::Owner>()
                 && is_holder(owner) =>
@@ -109,6 +117,7 @@ pub fn translate_condition(
 
 #[cfg(test)]
 mod tests {
+    use crate::GRAVEYARD;
     use crate::cards;
     use crate::events;
     use crate::legality;
@@ -173,23 +182,6 @@ mod tests {
             translate_condition(&always, &card, &holder, legality::DatalogLegality::CARD_VAR),
             Ok(Vec::new())
         );
-        let graveyard = rules::in_zone(zones::Zone::Graveyard, events::Play::PLAYER);
-        assert_eq!(
-            translate_condition(
-                &graveyard,
-                &card,
-                &holder,
-                legality::DatalogLegality::CARD_VAR
-            ),
-            Ok(vec![Literal::Pos(Atom {
-                rel: legality::DatalogLegality::IN_ZONE,
-                terms: vec![
-                    Term::Var(legality::DatalogLegality::CARD_VAR),
-                    Term::Val(Value::Sym("Graveyard")),
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                ],
-            })])
-        );
         let controlled = rules::Condition::True.of(events::Play::CARD.controller());
         assert_eq!(
             translate_condition(
@@ -205,6 +197,46 @@ mod tests {
                     Term::Var(legality::DatalogLegality::CONTROLLER_VAR),
                 ],
             })])
+        );
+    }
+
+    #[test]
+    fn owned_zone_conditions_translate_or_are_unsupported() {
+        let card = rules::ArgRef::Arg(events::Play::CARD);
+        let holder = rules::ArgRef::Arg(events::Play::PLAYER);
+        let expected = Ok(vec![Literal::Pos(Atom {
+            rel: legality::DatalogLegality::IN_ZONE,
+            terms: vec![
+                Term::Var(legality::DatalogLegality::CARD_VAR),
+                Term::Val(Value::Sym("Graveyard")),
+                Term::Var(legality::DatalogLegality::PLAYER_VAR),
+            ],
+        })]);
+        for condition in [
+            rules::in_zone(GRAVEYARD.of(events::Play::PLAYER)),
+            rules::in_zone(GRAVEYARD.of(rules::YOU)),
+            rules::Condition::InZoneOf(zones::ZoneName::Graveyard, rules::Players::You),
+        ] {
+            assert_eq!(
+                translate_condition(
+                    &condition,
+                    &card,
+                    &holder,
+                    legality::DatalogLegality::CARD_VAR
+                ),
+                expected
+            );
+        }
+        let in_zone_of_all =
+            rules::Condition::InZoneOf(zones::ZoneName::Graveyard, rules::Players::All);
+        assert_eq!(
+            translate_condition(
+                &in_zone_of_all,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Err(legality::TranslationError::Untranslatable(in_zone_of_all))
         );
     }
 

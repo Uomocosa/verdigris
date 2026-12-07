@@ -82,20 +82,19 @@ pub fn to_datalog_as(
                 positive(datalog::constants::CONTROLLER, vec![subject, defending]),
             ])
         }
-        logic::Condition::CountOf(filter, comparison) => match comparison {
-            logic::Comparison::OrMore(1) | logic::Comparison::GreaterThan(0) => {
-                let object = scope.fresh_var();
-                filter.to_datalog_as(scope, object)
-            }
-            _ => unsupported("Condition::CountOf"),
-        },
+        logic::Condition::CountOf(..) => condition.count_to_datalog(scope, subject),
         logic::Condition::Not(inner) => inner.not_to_datalog(scope, subject),
         logic::Condition::True => Ok(Vec::new()),
-        logic::Condition::ArgAmount(arg, comparison) => Ok(vec![Literal::Cmp(
-            scope.arg(**arg),
-            comparison.to_datalog(scope)?,
-            Term::Val(Value::Int(comparison.threshold())),
-        )]),
+        logic::Condition::ArgAmount(arg, comparison) => {
+            let Some(threshold) = comparison.fixed() else {
+                return condition.unsupported();
+            };
+            Ok(vec![Literal::Cmp(
+                scope.arg(**arg),
+                comparison.to_datalog(scope)?,
+                Term::Val(Value::Int(i64::from(threshold))),
+            )])
+        }
         _other => condition.unsupported(),
     }
 }

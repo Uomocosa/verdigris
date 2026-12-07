@@ -42,20 +42,10 @@ priority = "checks"
 stages = ["pre-commit"]
 
 [[repos.hooks]]
-id = "test"
-name = "just test"
+id = "test-all"
+name = "just test-all"
 language = "system"
-entry = "just test"
-pass_filenames = false
-always_run = true
-priority = "tests"
-stages = ["pre-push"]
-
-[[repos.hooks]]
-id = "previews"
-name = "just previews"
-language = "system"
-entry = "just previews"
+entry = "just test-all"
 pass_filenames = false
 always_run = true
 priority = "tests"

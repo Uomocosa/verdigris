@@ -13,11 +13,12 @@ pub fn visible_entities(answers: &rules::Rules, viewer: players::PlayerId) -> Ve
             let (_, zone, owner) = answers.zones.get(**in_zone).ok()?;
             if matches!(
                 *zone,
-                zones::Zone::Battlefield
-                    | zones::Zone::Graveyard
-                    | zones::Zone::Exile
-                    | zones::Zone::Stack
-            ) || *zone == zones::Zone::Hand && owner.is_some_and(|holder| ***holder == *viewer)
+                zones::ZoneName::Battlefield
+                    | zones::ZoneName::Graveyard
+                    | zones::ZoneName::Exile
+                    | zones::ZoneName::Stack
+            ) || *zone == zones::ZoneName::Hand
+                && owner.is_some_and(|holder| ***holder == *viewer)
             {
                 Some(entity.id())
             } else {
@@ -52,10 +53,10 @@ mod tests {
         let second = players::PlayerId(
             app.world_mut().spawn((players::Player, players::LandsPlayedThisTurn::NONE)).id(),
         );
-        let hand = app.world_mut().spawn((zones::Zone::Hand, cards::Owner(first))).id();
+        let hand = app.world_mut().spawn((zones::ZoneName::Hand, cards::Owner(first))).id();
         let battlefield =
-            app.world_mut().spawn((zones::Zone::Battlefield, cards::Owner(first))).id();
-        let other_hand = app.world_mut().spawn((zones::Zone::Hand, cards::Owner(second))).id();
+            app.world_mut().spawn((zones::ZoneName::Battlefield, cards::Owner(first))).id();
+        let other_hand = app.world_mut().spawn((zones::ZoneName::Hand, cards::Owner(second))).id();
         let mut state = turns::TurnState::from(turns::Turn {
             number: 1,
             active: first,

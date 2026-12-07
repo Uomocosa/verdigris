@@ -7,14 +7,14 @@ use crate::zones;
 pub struct MoveDestination<'g> {
     pub(crate) game: &'g testing::MockGame,
     pub(crate) card: testing::TestCard,
-    pub(crate) zone: zones::Zone,
+    pub(crate) zone: zones::ZoneName,
 }
 
 impl<'g> MoveDestination<'g> {
     pub(crate) const fn from_game_card_and_zone(
         game: &'g testing::MockGame,
         card: testing::TestCard,
-        zone: zones::Zone,
+        zone: zones::ZoneName,
     ) -> Self {
         Self { game, card, zone }
     }

@@ -4,7 +4,7 @@ pub const RIGHTEOUS_CAUSE: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             logic::CardDefinition::from_enchantment("Righteous Cause", cost![3, W, W]);
-            whenever(creature().provided(ATTACKS), YOU.gain_life(1)),
+            whenever(creature().provided(ATTACK), |_| YOU.gain_life(1)),
         }
     },
 };

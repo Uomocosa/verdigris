@@ -3,6 +3,14 @@
 Extends the fleet `lele-syntax-rs` RATIONALE; it does not replace it. Read both before
 writing or reviewing card definitions or adding domain items.
 
+**0. Map Magic as faithfully as possible.** (user, 2026-12-06)
+The engine is a model of the Comprehensive Rules, not a convenient approximation of them. Before
+proposing a design, quote the CR rules that define its shape (events, timing, who chooses) and make
+the design mirror them. One CR event is one engine event; CR phrases ("is put into a graveyard",
+"dies", "leaves the battlefield") are definitions on that event, never extra events (400.6, 700.4,
+603.6c). A cheaper shape that passes the tests is a simplification: name it as a CR difference in the
+rule's `# Notes` (repo rule 12), never present it as an equal option.
+
 **1. Cards read like the printed card: one `card! { base; abilities }` block.**
 One base card, then one ability per line, in printed order, so the definition can be
 checked against the Oracle text line by line.
@@ -10,7 +18,7 @@ checked against the Oracle text line by line.
 ```rust
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    abilities::whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1)),
+    abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1)),
 }
 ```
 
@@ -25,7 +33,7 @@ of item: `cards` (base card + battlefield markers like `cards::Flying`), `abilit
 ```rust
 abilities::at(
     turns::beginning_of(UPKEEP, YOU).if_(YOU.has_life_at_least(40)),
-    effects::win_the_game(),
+    |_| effects::win_the_game(),
 )
 ```
 
@@ -128,8 +136,11 @@ if_you().would::<DrawFromEmptyLibrary>().instead(win_the_game(DrawFromEmptyLibra
 ```
 
 **8. Replacement effects ("If … would …, … instead") read `if … would … instead`.**
-The only form is `if_you()` / `if_a_player()` / `if_an_opponent()` / `if_a(filter)`
-→ `.would::<E>()` → optional `.when(..)` / `.to(..)` / `.by(..)` → `.instead(..)`.
+The only form is `if_you()` / `if_a_player()` / `if_an_opponent()` / `if_a(filter)` / `if_(THIS)`
+→ `.would(DEFINITION)` → optional `.when(..)` / `.to(..)` / `.by(..)` → `.instead(..)`.
+Replacements take a definition, like triggers' `provided(DEFINITION)`: one form for both, and a
+definition narrows with `&` (`DIE = LEAVE_THE_BATTLEFIELD & to a graveyard`, 700.4). Decided
+2026-12-06; `would::<E>()` is being migrated away (job 12b) and must not be used in new code.
 Each event's `HOLDER` is the subject of "If X would …", so the common case names no
 holder. A bare effect is mandatory; only `may(..)` makes it optional.
 
@@ -190,3 +201,18 @@ card! {
 // Bad: a stray `begin_the_game_with_it_on_the_battlefield()` on Laboratory Maniac
 // — that line belongs to Leyline of the Void, not to this card.
 ```
+
+**12. Definitions are named in the base form: `ATTACK`, `ENTER`, `DIE`, `GAIN_LIFE`.**
+They read in both places a definition goes: `THIS.provided(ATTACK)` and `if_(THIS).would(DIE)`.
+Decided 2026-12-06 (rename job R1 migrates `ATTACK`, `DIE`, ...).
+
+**13. Card text never converts types.**
+No `.into()`, `ArgRef::from(..)`, `Target::from(..)` or type-annotated `let` in a card or keyword
+definition: builders take `impl Into<X>`. A reference ("it", "that creature") is never a target
+(115.1d). See SMELLS "A reference turned into a target".
+
+**14. The engine explains itself in its logs; logging is free.** (user, 2026-12-06)
+Every event step (`Attempt` / `Resolve` / `Did`), every settle and state-based pass, and every trigger check logs at
+`trace`/`debug` (`bevy::log`) what it read, what matched and why not. A red test whose cause is not certain gets more
+logging first, then one run with `RUST_LOG=<crate>=trace` and `--no-capture`; the fix follows from the log, not from a
+guess. Logs stay in the code: they are how the next person sees the rules engine work.

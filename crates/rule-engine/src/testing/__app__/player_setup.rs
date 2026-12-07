@@ -4,6 +4,7 @@ use crate::cards;
 pub struct PlayerSetup {
     pub(crate) seat: usize,
     pub(crate) hand: Vec<cards::CardDefinition>,
+    pub(crate) graveyard: Vec<cards::CardDefinition>,
     pub(crate) battlefield: Vec<cards::CardDefinition>,
     pub(crate) battlefield_owned_by: Vec<(usize, cards::CardDefinition)>,
     pub(crate) tapped_battlefield: Vec<cards::CardDefinition>,
@@ -19,6 +20,7 @@ impl PlayerSetup {
         Self {
             seat,
             hand: Vec::new(),
+            graveyard: Vec::new(),
             battlefield: Vec::new(),
             battlefield_owned_by: Vec::new(),
             tapped_battlefield: Vec::new(),
@@ -37,6 +39,15 @@ impl PlayerSetup {
         definitions: impl IntoIterator<Item = impl Into<cards::CardDefinition>>,
     ) -> Self {
         self.hand.extend(definitions.into_iter().map(Into::into));
+        self
+    }
+
+    #[must_use]
+    pub fn graveyard(
+        mut self,
+        definitions: impl IntoIterator<Item = impl Into<cards::CardDefinition>>,
+    ) -> Self {
+        self.graveyard.extend(definitions.into_iter().map(Into::into));
         self
     }
 
@@ -116,6 +127,7 @@ mod tests {
             .life(7)
             .mana_pool(mana![2, U])
             .hand([DIVINATION])
+            .graveyard([MURDER])
             .battlefield([GRIZZLY_BEARS])
             .battlefield_owned_by(&P1, [MURDER])
             .library([MURDER]);
@@ -124,6 +136,7 @@ mod tests {
         assert_eq!(setup.life, 7);
         assert_eq!(setup.mana_pool, mana![2, U]);
         assert_eq!(setup.hand, vec![cards::CardDefinition::from(DIVINATION)]);
+        assert_eq!(setup.graveyard, vec![cards::CardDefinition::from(MURDER)]);
         assert_eq!(
             setup.battlefield,
             vec![cards::CardDefinition::from(GRIZZLY_BEARS)]

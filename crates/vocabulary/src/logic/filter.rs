@@ -11,6 +11,11 @@ use crate::events;
 pub struct Filter(logic::Condition);
 
 #[rustfmt::skip]
+impl From<logic::Condition> for Filter {
+    fn from(condition: logic::Condition) -> Self { Self(condition) }
+}
+
+#[rustfmt::skip]
 impl From<logic::Players> for Filter {
     fn from(players: logic::Players) -> Self { Self::player() & Self::controlled_by(players) }
 }
@@ -28,6 +33,11 @@ impl From<&terms::All> for Filter {
 #[rustfmt::skip]
 impl From<&terms::EnchantFilter> for Filter {
     fn from(enchant: &terms::EnchantFilter) -> Self { (**enchant).clone() }
+}
+
+#[rustfmt::skip]
+impl From<terms::This> for Filter {
+    fn from(_: terms::This) -> Self { Self::source() }
 }
 
 impl Filter {
@@ -85,6 +95,11 @@ impl Filter {
     }
 
     #[must_use]
+    pub const fn equipped() -> Self {
+        Self(card_text::conditions::equipped())
+    }
+
+    #[must_use]
     pub fn controlled_by(players: impl Into<logic::Players>) -> Self {
         Self(card_text::conditions::controlled_by(players))
     }
@@ -95,8 +110,8 @@ impl Filter {
     }
 
     #[must_use]
-    pub fn from_in_zone(zone: terms::Zone, role: impl Into<terms::ArgRef>) -> Self {
-        Self(card_text::in_zone(zone, role))
+    pub fn from_in_zone(zone: terms::Zone) -> Self {
+        Self(card_text::in_zone(zone))
     }
 
     #[must_use]
@@ -149,9 +164,14 @@ impl Filter {
 
 #[atomic_delegates]
 impl Filter {
-    /// "Whenever [a filter] ..." with a definition: `creature().provided(ATTACKS)`.
+    /// "Whenever [a filter] ..." with a definition: `creature().provided(ATTACK)`.
+    /// The trigger carries the role set of the event that backs the definition.
     #[must_use]
-    pub fn provided(self, definition: impl Into<logic::Definition>) -> terms::TriggerEvent {}
+    pub fn provided<E: logic::RoleSet>(
+        self,
+        definition: logic::Definition<E>,
+    ) -> card_text::abilities::typed_trigger::TypedTrigger<E> {
+    }
 }
 
 #[rustfmt::skip]
@@ -164,6 +184,12 @@ impl std::ops::Not for Filter {
 impl std::ops::BitAnd for Filter {
     type Output = Self;
     fn bitand(self, rhs: Self) -> Self { Self((*self).clone() & (*rhs).clone()) }
+}
+
+#[rustfmt::skip]
+impl std::ops::BitAnd<logic::Condition> for Filter {
+    type Output = Self;
+    fn bitand(self, rhs: logic::Condition) -> Self { Self((*self).clone() & rhs) }
 }
 
 #[rustfmt::skip]
@@ -207,7 +233,7 @@ impl Filter {
 
 #[cfg(test)]
 mod tests {
-    use crate::ATTACKS;
+    use crate::ATTACK;
     use crate::CAST;
     use crate::card_text;
     use crate::events;
@@ -227,21 +253,25 @@ mod tests {
             logic::Filter::from(logic::Players::You),
             logic::Filter::player() & logic::Filter::controlled_by(logic::Players::You)
         );
+        assert_eq!(
+            logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Land),
+            logic::Filter::permanent() & logic::Condition::CardType(terms::CardType::Land)
+        );
         assert_eq!(!logic::Filter::token(), !logic::Filter::token());
         assert_eq!(logic::Filter::card(), logic::Filter::card());
         assert_ne!(logic::Filter::card(), logic::Filter::token());
         assert_eq!(
-            logic::Filter::permanent().provided(ATTACKS),
+            terms::TriggerEvent::from(logic::Filter::permanent().provided(ATTACK)),
             terms::TriggerEvent::Provided {
                 subject: logic::Filter::permanent(),
-                definition: ATTACKS,
+                definition: ATTACK.into(),
             }
         );
         assert_eq!(
-            logic::Filter::spell().provided(CAST),
+            terms::TriggerEvent::from(logic::Filter::spell().provided(CAST)),
             terms::TriggerEvent::Provided {
                 subject: logic::Filter::spell(),
-                definition: CAST,
+                definition: CAST.into(),
             }
         );
         assert_eq!(

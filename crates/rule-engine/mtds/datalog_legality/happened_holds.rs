@@ -37,7 +37,7 @@ pub fn happened_holds(
         inner = of;
     }
     let comparison = match pattern {
-        rules::EventPattern::Count { comparison, .. } => *comparison,
+        rules::EventPattern::Count { comparison, .. } => comparison.clone(),
         _ => rules::Comparison::OrMore(1),
     };
     let candidate_is_cast =
@@ -50,6 +50,11 @@ pub fn happened_holds(
                 rules::Comparison::Exactly(threshold) => (frogmyr::CmpOp::Eq, threshold),
                 rules::Comparison::GreaterThan(threshold) => (frogmyr::CmpOp::Gt, threshold),
                 rules::Comparison::LessThan(threshold) => (frogmyr::CmpOp::Lt, threshold),
+                rules::Comparison::Characteristic(..) => {
+                    return Err(legality::TranslationError::Untranslatable(
+                        condition.clone(),
+                    ));
+                }
             };
             let threshold = if candidate_is_cast {
                 threshold.saturating_sub(1)

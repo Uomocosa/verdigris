@@ -5,6 +5,7 @@ use bevy::prelude::Entity;
 use gpui::{AnyElement, Context, IntoElement, Render, ScrollDelta, Window};
 
 use crate::CardSnapshot;
+use crate::cards;
 use crate::views;
 
 pub struct HandFan {
@@ -79,6 +80,40 @@ impl HandFan {
 #[atomic_delegates]
 impl HandFan {
     pub(crate) fn rise_at(slot: f32, visible: usize) -> f32 {}
+
+    pub(crate) fn tilt_at(slot: f32, visible: usize) -> f32 {}
+
+    pub(crate) fn fan_card_face(
+        card: &CardSnapshot,
+        slot: f32,
+        spawn_from: f32,
+        page_visible: usize,
+        is_hovered: bool,
+        scale: f32,
+        on_click: Option<views::ClickHandler>,
+        cache: &cards::CardImageCache,
+    ) -> gpui::AnyElement {
+    }
+
+    pub(crate) fn spread_for(fan_index: usize, hovered_slot: Option<usize>) -> f32 {}
+
+    pub(crate) fn scaled_card_face(
+        card: &CardSnapshot,
+        scale: f32,
+        on_click: Option<views::ClickHandler>,
+    ) -> gpui::AnyElement {
+    }
+
+    pub(crate) fn fan_card(
+        &self,
+        cx: &Context<Self>,
+        card: &CardSnapshot,
+        fan_index: usize,
+        page_visible: usize,
+        hovered_slot: Option<usize>,
+        on_click: Option<views::ClickHandler>,
+    ) -> AnyElement {
+    }
 }
 
 #[rustfmt::skip]
@@ -152,16 +187,16 @@ mod tests {
     }
 
     #[rstest]
-    #[case::count_1_preview(1)]
-    #[case::count_2_preview(2)]
-    #[case::count_3_preview(3)]
-    #[case::count_5_preview(5)]
-    #[case::count_7_preview(7)]
-    #[case::count_10_preview(10)]
-    #[case::count_15_preview(15)]
-    #[case::count_30_preview(30)]
-    #[case::count_60_preview(60)]
-    fn hand_fan_card_counts_preview(#[case] count: usize) {
+    #[case::count_1_png_preview(1)]
+    #[case::count_2_png_preview(2)]
+    #[case::count_3_png_preview(3)]
+    #[case::count_5_png_preview(5)]
+    #[case::count_7_png_preview(7)]
+    #[case::count_10_png_preview(10)]
+    #[case::count_15_png_preview(15)]
+    #[case::count_30_png_preview(30)]
+    #[case::count_60_png_preview(60)]
+    fn hand_fan_card_counts_png_preview(#[case] count: usize) {
         let config = testing::preview_config(1280, 400);
         let labelled = PreviewElement {
             label: format!("{count} cards in hand"),
@@ -250,7 +285,7 @@ mod tests {
             }],
             timeline: Some(GpuiTimeline {
                 label: "hover sweep".to_owned(),
-                frames: 30,
+                frames: 60,
                 fps: 30,
                 apply: testing::PreviewPointer::apply,
             }),

@@ -81,7 +81,9 @@ mod tests {
         };
         assert_eq!(
             parsed("You may play lands from your graveyard."),
-            logic::Ability::from(card_text::you().play_lands_from(vocabulary::GRAVEYARD))
+            logic::Ability::from(
+                card_text::you().play_lands_from(vocabulary::GRAVEYARD.of(vocabulary::YOU)),
+            )
         );
         assert_eq!(
             parsed("Players don't lose unspent mana as steps and phases end."),

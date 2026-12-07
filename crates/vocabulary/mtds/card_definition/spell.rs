@@ -2,9 +2,9 @@ use crate::logic;
 
 pub fn spell(
     mut definition: logic::CardDefinition,
-    effect: logic::Effect,
+    effect: impl Into<logic::Effect>,
 ) -> logic::CardDefinition {
-    definition.text.push(logic::Ability::Spell(effect));
+    definition.text.push(logic::Ability::Spell(Box::new(effect.into())));
     definition
 }
 

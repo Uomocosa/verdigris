@@ -1,9 +1,11 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{Entity, Resource};
 use derive_more::Deref;
+use vocabulary::logic::event::Event;
 
 use crate::abilities;
 use crate::events;
+use crate::players;
 use crate::rules;
 use crate::stack;
 
@@ -27,23 +29,37 @@ impl TriggerQueue {
         std::mem::take(pending)
     }
 
-    pub(crate) fn push_checked(
+    pub(crate) fn push_checked_with_controller(
         &mut self,
         source: Entity,
-        object: Option<Entity>,
+        controller: Option<players::PlayerId>,
         ability: abilities::TriggeredAbility,
         answers: &rules::Rules,
+        event_args: stack::TriggerEventArgs,
     ) {
-        let context = events::AbilityContext {
-            spell_or_ability: source,
+        let triggers = {
+            let context = events::AbilityContext {
+                spell_or_ability: source,
+            };
+            ability
+                .intervening_if
+                .iter()
+                .all(|condition| answers.eval_for_trigger(condition, &context, None))
         };
-        let triggers =
-            ability.intervening_if.iter().all(|condition| answers.eval(condition, &context, None));
+        bevy::log::trace!(
+            target: "verdigris::603.2",
+            source = ?source,
+            has_intervening_if = ability.intervening_if.is_some(),
+            triggered = triggers,
+            "intervening-if check"
+        );
         if triggers {
             self.push(stack::PendingTrigger {
                 source,
-                object,
+                controller,
                 ability,
+                event_args,
+                looks_back: false,
             });
         }
     }
@@ -58,6 +74,27 @@ impl TriggerQueue {
         answers: &rules::Rules,
     ) {
     }
+
+    pub(crate) fn push_checked_with_event<E: Event + Clone>(
+        &mut self,
+        source: Entity,
+        ability: abilities::TriggeredAbility,
+        answers: &rules::Rules,
+        event: &E,
+        looks_back: bool,
+    ) {
+    }
+}
+
+#[rustfmt::skip]
+impl TriggerQueue {
+    pub(crate) fn push_checked(
+        &mut self,
+        source: Entity,
+        ability: abilities::TriggeredAbility,
+        answers: &rules::Rules,
+        event_args: stack::TriggerEventArgs,
+    ) { self.push_checked_with_controller(source, None, ability, answers, event_args); }
 }
 
 #[cfg(test)]
@@ -75,12 +112,14 @@ mod tests {
     fn test_usage() {
         let trigger = stack::PendingTrigger {
             source: Entity::PLACEHOLDER,
-            object: None,
+            controller: None,
             ability: abilities::TriggeredAbility {
-                event: another_creature().provided(vocabulary::ENTERS),
+                event: another_creature().provided(vocabulary::ENTER).into(),
                 intervening_if: None,
                 effect: YOU.gain_life(1),
             },
+            event_args: stack::TriggerEventArgs::EMPTY,
+            looks_back: false,
         };
         let mut queue = TriggerQueue::default();
         assert!(queue.is_empty());

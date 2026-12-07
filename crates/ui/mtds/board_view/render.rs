@@ -1,16 +1,19 @@
 use std::rc::Rc;
 
 use bevy::prelude::Entity;
-use gpui::{ClickEvent, Context, IntoElement, ParentElement, Styled, Window, div, px, rgb};
+use gpui::{
+    ClickEvent, Context, InteractiveElement, IntoElement, KeyDownEvent, ParentElement, Styled,
+    Window, div, rgb,
+};
 
 use crate::BoardLayout;
 use crate::BoardView;
-use crate::constants::{BACKGROUND, HEADER_BACKGROUND, TEXT};
-use crate::layout;
+use crate::constants::{MAT_EDGE, TEXT};
 use crate::views::{self, CardClickResolver, CardClickTarget, ClickHandler, HoverResolver};
 
 pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> impl IntoElement {
-    let board = &view.snapshot;
+    let about = BoardView::about_handlers(cx);
+    let first_run = BoardView::first_run_handlers(cx);
     let resolver: CardClickResolver = Rc::new(cx.listener(
         |view: &mut BoardView, target: &CardClickTarget, _window, cx| {
             view.click_card(target, cx);
@@ -23,37 +26,41 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
         },
     ));
     let on_pass: ClickHandler =
-        Box::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
+        Rc::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
             view.pass_priority(cx);
         }));
     let on_next: ClickHandler =
-        Box::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
+        Rc::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
             view.next_step(cx);
         }));
     let on_attack: ClickHandler =
-        Box::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
+        Rc::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
             view.attack_all(cx);
         }));
     let on_new: ClickHandler =
-        Box::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
+        Rc::new(cx.listener(|view: &mut BoardView, _: &ClickEvent, _, cx| {
             view.new_game(cx);
         }));
     let viewport = window.viewport_size();
-    let layout = BoardLayout::from_viewport(f32::from(viewport.width), f32::from(viewport.height));
-    let available_width = (f32::from(viewport.width) - 64.0).max(1.0);
+    let width = f32::from(viewport.width);
+    let height = f32::from(viewport.height);
+    let layout = BoardLayout::from_viewport(width, height);
+    let available_width = (width - 64.0).max(1.0);
     let (opponent, active) = BoardView::scaled_areas(
-        board,
+        &view.snapshot,
         &layout,
         available_width,
-        f32::from(viewport.height),
+        height,
         &resolver,
         &hovered,
     );
 
-    let game_over = board.is_game_over;
-    let can_attack = !game_over && BoardView::attack_action(board).is_some();
+    let game_over = view.snapshot.is_game_over;
+    let can_attack = !game_over && BoardView::attack_action(&view.snapshot).is_some();
+    let has_priority = view.snapshot.priority_player == Some(view.snapshot.players[0].id);
     let action_bar = views::ActionBar {
         can_attack,
+        has_priority,
         on_pass: if game_over { None } else { Some(on_pass) },
         on_next: if game_over { None } else { Some(on_next) },
         on_attack: if can_attack { Some(on_attack) } else { None },
@@ -64,22 +71,21 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
         .flex()
         .flex_col()
         .size_full()
-        .gap(px(6.0))
-        .p(px(12.0))
         .relative()
-        .bg(rgb(BACKGROUND))
+        .bg(rgb(MAT_EDGE))
         .text_color(rgb(TEXT))
-        .font_family("Inter");
-    let divider = div().h(px(1.0)).w_full().bg(rgb(HEADER_BACKGROUND));
-    root = root.child(opponent);
-    if layout.orientation == layout::Orientation::Portrait {
-        root = root.child(BoardView::phase_bar(board, view.toast.clone(), action_bar));
-        root = root.child(active);
-    } else {
-        root = root.child(divider);
-        root = root.child(active);
-        root = root.child(BoardView::phase_bar(board, view.toast.clone(), action_bar));
-    }
+        .font_family("Inter")
+        .child(BoardView::mat(width, height))
+        .child(BoardView::midline(width, height))
+        .child(opponent)
+        .child(active)
+        .children(BoardView::phase_bar(
+            &view.snapshot,
+            view.toast.clone(),
+            action_bar,
+            layout.orientation,
+            height,
+        ));
     if let Some(inspected) = view.hovered_card() {
         root = root.child(BoardView::inspect_overlay(
             &inspected,
@@ -87,7 +93,23 @@ pub fn render(view: &BoardView, window: &Window, cx: &Context<BoardView>) -> imp
             &hovered,
         ));
     }
-    if let Some(overlay) = BoardView::win_overlay(board) {
+    if let Some(overlay) = BoardView::win_overlay(&view.snapshot) {
+        root = root.child(overlay);
+    }
+    if let Some(handle) = &view.about_focus {
+        root = root.track_focus(handle);
+    }
+    let escape = about.escape.clone();
+    root = root.capture_key_down(
+        move |event: &KeyDownEvent, window: &mut Window, cx: &mut gpui::App| {
+            escape(event, window, cx);
+        },
+    );
+    root = root.child(BoardView::info_button(about.toggle.clone()));
+    if let Some(overlay) = view.about_overlay(cx, &about) {
+        root = root.child(overlay);
+    }
+    if let Some(overlay) = view.first_run_overlay(&first_run) {
         root = root.child(overlay);
     }
     root

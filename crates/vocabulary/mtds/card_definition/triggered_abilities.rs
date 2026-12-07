@@ -5,14 +5,14 @@ pub fn triggered_abilities(
     definition: &logic::CardDefinition,
 ) -> impl Iterator<Item = &terms::TriggeredAbility> {
     definition.text.iter().filter_map(|ability| match ability {
-        logic::Ability::Triggered(triggered) => Some(triggered),
+        logic::Ability::Triggered(triggered) => Some(triggered.as_ref()),
         _ => None,
     })
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::ENTERS;
+    use crate::ENTER;
     use crate::card_text::cards;
     use crate::logic;
     use crate::terms;
@@ -26,7 +26,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let ability = card_text::whenever(another_creature().provided(ENTERS), YOU.gain_life(1));
+        let ability = card_text::whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1));
         let definition = cards::creature(
             "Grizzly Bears",
             logic::Cost {

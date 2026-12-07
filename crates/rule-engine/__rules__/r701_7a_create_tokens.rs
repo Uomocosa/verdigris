@@ -47,13 +47,22 @@ mod tests {
             2
         );
         assert!(game.player(p1).cards_in(GRAVEYARD).has(RAISE_THE_ALARM));
-        let [soldier, _] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(SOLDIER_TOKEN)?;
+        let [soldier, other_soldier] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(SOLDIER_TOKEN)?;
         assert!(game.has::<cards::Token>(soldier));
         assert!(
             game.did_rows::<events::Create>()
                 .iter()
                 .any(|row| row.value == frogmyr::Value::Entity((*soldier).to_bits()))
         );
+        for token in [soldier, other_soldier] {
+            assert_eq!(
+                game.get::<cards::EffectiveColors>(token).unwrap().to_vec(),
+                vec![cards::Color::White]
+            );
+            let definition = game.get::<cards::CardDefinition>(token).unwrap();
+            assert_eq!(definition.cost, cards::Cost::default());
+        }
         Ok(())
     }
 }

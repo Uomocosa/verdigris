@@ -8,9 +8,9 @@ use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 pub fn perform_card_effects<E: Event>(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
-    _context: &rules::EffectContext<'_, E>,
+    context: &rules::EffectContext<'_, E>,
     affected: &[players::PlayerId],
     permanent_target: Option<Entity>,
     cause: rules::EventId,
@@ -27,7 +27,7 @@ pub fn perform_card_effects<E: Event>(
                     events::PutCounters {
                         recipient: **player,
                         kind: *kind,
-                        amount: amount(*count),
+                        amount: amount(count.clone()),
                     },
                 )));
             }
@@ -36,9 +36,20 @@ pub fn perform_card_effects<E: Event>(
                     events::PutCounters {
                         recipient,
                         kind: *kind,
-                        amount: amount(*count),
+                        amount: amount(count.clone()),
                     },
                 )));
+            }
+        }
+        terms::EffectKind::BecomeDesignation(designation) => {
+            if let Some(permanent) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(
+                    rules::AnyEvent::BecomeDesignation(events::BecomeDesignation {
+                        permanent,
+                        designation: *designation,
+                        cause,
+                    }),
+                ));
             }
         }
         terms::EffectKind::Discard(count) => {
@@ -46,22 +57,45 @@ pub fn perform_card_effects<E: Event>(
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::RequestDiscard(
                     actions::DiscardRequest {
                         player: *player,
-                        count: amount(*count),
+                        count: amount(count.clone()),
                         cause,
                     },
                 )));
             }
         }
-        terms::EffectKind::Sacrifice(count) => {
+        terms::EffectKind::Sacrifice { count, filter } => {
             for player in affected {
                 outputs.push(rules::EffectOutput::Event(
                     rules::AnyEvent::RequestSacrifice(events::sacrifice::SacrificeRequest {
                         player: *player,
-                        count: *count,
+                        count: amount(count.clone()),
                         cause,
+                        filter: filter.clone(),
                     }),
                 ));
             }
+        }
+        terms::EffectKind::SacrificeObject => {
+            if let Some(permanent) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Sacrifice(
+                    events::Sacrifice {
+                        permanent,
+                        cause,
+                        player: context.controller,
+                    },
+                )));
+            }
+        }
+        terms::EffectKind::SacrificeObjects(_) | terms::EffectKind::BecomeAttacking { .. } => {
+            outputs.extend(performer.perform_reference_effects(kind, context, cause));
+        }
+        terms::EffectKind::CreateDelayedTrigger(ability) => {
+            outputs.push(rules::EffectOutput::CreateDelayedTrigger {
+                source: context.source,
+                controller: context.controller,
+                ability: ability.clone(),
+                created: context.created.clone(),
+            });
         }
         _ => {}
     }
@@ -101,7 +135,11 @@ mod tests {
                     rules::EventId("608.2/resolve"),
                     |amount| match amount {
                         terms::Amount::Fixed(fixed) => fixed,
-                        terms::Amount::FromArg(_) | terms::Amount::Characteristic(_) => 0,
+                        terms::Amount::FromArg(_)
+                        | terms::Amount::Characteristic(_)
+                        | terms::Amount::Count(_)
+                        | terms::Amount::Minus(..)
+                        | terms::Amount::Times(..) => 0,
                     },
                 );
                 assert_eq!(outputs.len(), 1);

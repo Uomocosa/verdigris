@@ -2,11 +2,9 @@ use bevy::prelude::Entity;
 use bevy::prelude::MessageReader;
 use bevy::prelude::ParamSet;
 use bevy::prelude::Query;
-use bevy::prelude::RemovedComponents;
 use vocabulary::logic::event::Event;
 
 use crate::Did;
-use crate::cards;
 use crate::events;
 use crate::history;
 use crate::rules;
@@ -15,19 +13,18 @@ use crate::zones;
 pub fn record_did<E: Event>(
     mut did: MessageReader<Did<E>>,
     mut sets: ParamSet<(rules::Rules, Query<&mut history::GameHistory>)>,
-    mut left_battlefield: RemovedComponents<cards::OnBattlefield>,
 ) {
     let answers = sets.p0();
     let turn = answers.state.single().map_or(0, |state| state.turn.number);
-    let zone_name = |zone: zones::Zone| match zone {
-        zones::Zone::Library => "Library",
-        zones::Zone::Hand => "Hand",
-        zones::Zone::Battlefield => "Battlefield",
-        zones::Zone::Graveyard => "Graveyard",
-        zones::Zone::Exile => "Exile",
-        zones::Zone::Stack => "Stack",
+    let zone_name = |zone: zones::ZoneName| match zone {
+        zones::ZoneName::Library => "Library",
+        zones::ZoneName::Hand => "Hand",
+        zones::ZoneName::Battlefield => "Battlefield",
+        zones::ZoneName::Graveyard => "Graveyard",
+        zones::ZoneName::Exile => "Exile",
+        zones::ZoneName::Stack => "Stack",
     };
-    let zone_of = |entity: Entity| -> Option<zones::Zone> {
+    let zone_of = |entity: Entity| -> Option<zones::ZoneName> {
         let found = answers.entities.get(entity).ok()?;
         let in_zone = found.get::<zones::InZone>().copied().or_else(|| {
             found
@@ -39,17 +36,28 @@ pub fn record_did<E: Event>(
     };
     let mut argued_all: Vec<Vec<(rules::ArgId, rules::ArgValue)>> = Vec::new();
     let mut rows_all: Vec<Vec<history::WasRow>> = Vec::new();
-    let records_deaths = E::ID == events::PutIntoGraveyard::ID;
-    let left: Vec<Entity> = left_battlefield.read().collect();
+    let is_move = E::ID == events::MoveToZone::ID;
     for message in did.read() {
+        bevy::log::trace!(
+            target: "verdigris::event",
+            step = "did",
+            event = ?E::ID,
+            "event step"
+        );
         let mut argued: Vec<(rules::ArgId, rules::ArgValue)> = Vec::new();
         for id in E::args() {
             if let Some(value) = message.arg(*id) {
                 argued.push((*id, value));
             }
         }
+        let from_zone = is_move
+            .then(|| message.arg(events::MoveToZone::FROM))
+            .flatten()
+            .and_then(|value| value.entity())
+            .and_then(|from| answers.zones.get(from).ok())
+            .map(|(_, zone, _)| *zone);
         let mut rows: Vec<history::WasRow> = Vec::new();
-        for (_, value) in &argued {
+        for (id, value) in &argued {
             let members: Vec<Entity> = match value {
                 rules::ArgValue::Entity(entity) => vec![*entity],
                 rules::ArgValue::Entities(entities) => entities.clone(),
@@ -58,7 +66,8 @@ pub fn record_did<E: Event>(
                 | rules::ArgValue::Event(_) => Vec::new(),
             };
             for entity in members {
-                if let Some(power_toughness) = answers.characteristics(entity).power_toughness {
+                if let Some(power_toughness) = answers.characteristics(entity, true).power_toughness
+                {
                     rows.push(history::WasRow {
                         seq: 0,
                         entity: entity.to_bits(),
@@ -72,17 +81,17 @@ pub fn record_did<E: Event>(
                         value: frogmyr::Value::Int(i64::from(power_toughness.toughness)),
                     });
                 }
-                if let Some(zone) = zone_of(entity) {
-                    let name = if records_deaths && left.contains(&entity) {
-                        "Battlefield"
-                    } else {
-                        zone_name(zone)
-                    };
+                let zone = if is_move && *id == events::MoveToZone::OBJECT {
+                    from_zone
+                } else {
+                    zone_of(entity)
+                };
+                if let Some(zone) = zone {
                     rows.push(history::WasRow {
                         seq: 0,
                         entity: entity.to_bits(),
                         characteristic: "Zone",
-                        value: frogmyr::Value::Sym(name),
+                        value: frogmyr::Value::Sym(zone_name(zone)),
                     });
                 }
             }

@@ -28,9 +28,9 @@ pub fn ability_line(input: &mut &str) -> ModalResult<Vec<terms::TriggeredAbility
         .into_iter()
         .map(|event| {
             if whenever {
-                card_text::whenever(event, effect.clone())
+                card_text::whenever(event, |_| effect.clone())
             } else {
-                card_text::when(event, effect.clone())
+                card_text::when(event, |_| effect.clone())
             }
         })
         .collect())
@@ -50,10 +50,9 @@ mod tests {
         let parsed = ability_line(&mut input).expect("spore crawler parses");
         assert_eq!(
             parsed,
-            [card_text::when(
-                THIS.provided(vocabulary::DIES),
+            [card_text::when(THIS.provided(vocabulary::DIE), |_| {
                 card_text::draw(1)
-            )]
+            })]
         );
     }
 
@@ -64,8 +63,8 @@ mod tests {
         assert_eq!(
             parsed,
             [card_text::whenever(
-                card_text::another_creature().provided(vocabulary::ENTERS),
-                vocabulary::YOU.gain_life(1)
+                card_text::another_creature().provided(vocabulary::ENTER),
+                |_| vocabulary::YOU.gain_life(1)
             )]
         );
     }

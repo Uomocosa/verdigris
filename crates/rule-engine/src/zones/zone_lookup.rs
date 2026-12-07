@@ -9,13 +9,21 @@ use crate::zones;
 
 #[derive(Clone, Copy, SystemParam, Deref)]
 pub struct ZoneLookup<'w, 's>(
-    Query<'w, 's, (Entity, &'static zones::Zone, Option<&'static cards::Owner>)>,
+    Query<
+        'w,
+        's,
+        (
+            Entity,
+            &'static zones::ZoneName,
+            Option<&'static cards::Owner>,
+        ),
+    >,
 );
 
 #[rustfmt::skip]
 impl ZoneLookup<'_, '_> {
     #[must_use]
-    pub fn contains(&self, zone: impl Into<zones::Zone>, card_zone: Entity) -> bool { self.get(card_zone).is_ok_and(|(_, found_zone, _)| *found_zone == zone.into()) }
+    pub fn contains(&self, zone: impl Into<zones::ZoneName>, card_zone: Entity) -> bool { self.get(card_zone).is_ok_and(|(_, found_zone, _)| *found_zone == zone.into()) }
 }
 
 #[atomic_delegates]
@@ -23,7 +31,7 @@ impl ZoneLookup<'_, '_> {
     #[must_use]
     pub fn find(
         &self,
-        zone: impl Into<zones::Zone>,
+        zone: impl Into<zones::ZoneName>,
         owner: Option<players::PlayerId>,
     ) -> Option<Entity> {
     }
@@ -47,11 +55,11 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |zones: ZoneLookup| {
-                assert!(zones.contains(zones::Zone::Battlefield, battlefield));
-                assert!(!zones.contains(zones::Zone::Hand, battlefield));
-                assert_eq!(zones.find(zones::Zone::Hand, Some(p1.id)), Some(hand));
+                assert!(zones.contains(zones::ZoneName::Battlefield, battlefield));
+                assert!(!zones.contains(zones::ZoneName::Hand, battlefield));
+                assert_eq!(zones.find(zones::ZoneName::Hand, Some(p1.id)), Some(hand));
                 assert_eq!(
-                    zones.find(zones::Zone::Battlefield, Some(p1.id)),
+                    zones.find(zones::ZoneName::Battlefield, Some(p1.id)),
                     Some(battlefield)
                 );
             })

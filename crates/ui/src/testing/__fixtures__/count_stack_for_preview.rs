@@ -6,7 +6,7 @@ pub fn count_stack_for_preview(label: &str, count: usize) -> views::CountStack {
         label: label.to_owned(),
         count,
         top: None,
-        card_height: views::PILE_CARD_HEIGHT,
+        card_height: views::HAND_CARD_HEIGHT,
         on_hover: None,
     }
 }

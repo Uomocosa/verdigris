@@ -1,4 +1,4 @@
-pub use vocabulary::terms::{InZone, LeftZone, SharedZone, Zone, ZoneContents};
+pub use vocabulary::terms::{InZone, LeftZone, Zone, ZoneContents, ZoneName};
 
 #[path = "__basic__/mod.rs"]
 mod basic;
@@ -7,6 +7,10 @@ mod basic;
 pub mod bevy_systems;
 
 pub use basic::components::LastKnown;
+pub use basic::resources::LastKnownBeforeStateBasedActions;
+
+mod move_announcer;
+pub use move_announcer::MoveAnnouncer;
 
 mod move_object;
 pub use move_object::move_object;

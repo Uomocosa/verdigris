@@ -3,6 +3,7 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageWriter, Query, With};
 
 use crate::Attempt;
+use crate::EXILE;
 use crate::GameMut;
 use crate::cards;
 use crate::events;
@@ -50,16 +51,24 @@ fn objects_owned_by_players_who_left(
 }
 
 fn objects_controlled_by_players_who_left_are_exiled(
-    mut exiles: MessageWriter<Attempt<events::Exile>>,
+    mut zone_moves: MessageWriter<Attempt<events::MoveToZone>>,
     players: players::Players,
-    objects: Query<(Entity, &cards::Owner, &cards::Controller), With<zones::InZone>>,
+    objects: Query<(Entity, &cards::Owner, &cards::Controller, &zones::InZone)>,
+    zones: zones::ZoneLookup,
 ) {
     let players_who_left = players.players_who_left();
-    for (object, owner, controller) in &objects {
+    for (object, owner, controller, in_zone) in &objects {
         if players_who_left.contains(&**controller) && !players_who_left.contains(&**owner) {
-            exiles.write(Attempt(events::Exile {
+            let Some(exile) = zones.find(EXILE, Some(**owner)) else {
+                continue;
+            };
+            zone_moves.write(Attempt(events::MoveToZone {
                 object,
+                from: **in_zone,
+                to: exile,
                 cause: CAUSE,
+                counters: Vec::new(),
+                then: None,
             }));
         }
     }
@@ -80,6 +89,7 @@ fn priority_passes_to_the_next_player_still_in_the_game(mut game: GameMut) {
 #[cfg(test)]
 mod tests {
     use crate::testing::*;
+    use crate::zones;
     use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND, LIBRARY};
 
     #[test]
@@ -93,7 +103,14 @@ mod tests {
         assert_eq!(game.priority_player(), Some(p2.id));
         assert!(game.moved(bears).to(EXILE).of(p2));
         assert!(game.player(p2).cards_in(EXILE).exactly::<1>(GRIZZLY_BEARS).is_ok());
-        for zone in [BATTLEFIELD, HAND, LIBRARY, GRAVEYARD, EXILE] {
+        let zone_names: [zones::ZoneName; 5] = [
+            *BATTLEFIELD,
+            *HAND,
+            *LIBRARY,
+            *GRAVEYARD,
+            zones::ZoneName::Exile,
+        ];
+        for zone in zone_names {
             for player in [p1, p2, p3] {
                 assert!(!game.card(bears).is_in(zone).of(player));
             }

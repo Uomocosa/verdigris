@@ -1,7 +1,5 @@
-use crate::events;
-use bevy::prelude::{Entity, MessageWriter, Query, With};
+use bevy::prelude::{Entity, Query, With};
 
-use crate::Attempt;
 use crate::BATTLEFIELD;
 use crate::cards;
 use crate::rules;
@@ -12,7 +10,7 @@ const CAUSE: rules::EventId = rules::EventId("704.5m/aura-illegal");
 /// 704.5m If an Aura is attached to an illegal object or player, or is not attached to an object or
 /// player, that Aura is put into its owner’s graveyard.
 pub fn r704_5m_aura_illegal(
-    mut burials: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut burials: zones::MoveAnnouncer,
     auras: Query<(Entity, &cards::Enchanting), With<cards::OnBattlefield>>,
     enchanted_zones: Query<&zones::InZone>,
     moved: Query<(), With<zones::LeftZone>>,
@@ -26,10 +24,7 @@ pub fn r704_5m_aura_illegal(
         } else if !moved.contains(**enchanted) {
             continue;
         }
-        burials.write(Attempt(events::PutIntoGraveyard {
-            object: aura,
-            cause: CAUSE,
-        }));
+        burials.to_graveyard(aura, CAUSE);
     }
 }
 

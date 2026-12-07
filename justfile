@@ -29,6 +29,11 @@ t PATTERN="" *FLAGS:
     TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
 
 [group('dev')]
+[doc('Filtered tests of ONE package: builds only its test binaries.')]
+tp PACKAGE PATTERN *FLAGS:
+    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run -p {{ PACKAGE }} --all-targets --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
+
+[group('dev')]
 [doc('Clippy plus verdigris-lint for one package (e.g. just check-crate verdigris-game).')]
 check-crate CRATE:
     #!/usr/bin/env bash
@@ -42,10 +47,11 @@ check-crate CRATE:
         verdigris-p2p) dir=crates/p2p ;;
         verdigris-lint) dir=crates/verdigris-lint ;;
         vocabulary) dir=crates/vocabulary ;;
+        casebook) dir=crates/casebook ;;
         frogmyr) dir=crates/frogmyr ;;
         frogmyr-macros) dir=crates/frogmyr-macros ;;
         *)
-            echo "check-crate: unknown crate '{{ CRATE }}'; known: verdigris-event-derive verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-p2p verdigris-lint vocabulary frogmyr frogmyr-macros" >&2
+            echo "check-crate: unknown crate '{{ CRATE }}'; known: verdigris-event-derive verdigris-rule-engine verdigris-parser verdigris-game verdigris-ui verdigris-p2p verdigris-lint vocabulary casebook frogmyr frogmyr-macros" >&2
             exit 1
             ;;
     esac
@@ -75,6 +81,7 @@ lint:
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/p2p
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/verdigris-lint
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/vocabulary
+    cargo run --quiet -p verdigris-lint -- --config lele.toml crates/casebook
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/frogmyr
     cargo run --quiet -p verdigris-lint -- --config lele.toml crates/frogmyr-macros
 
@@ -95,13 +102,22 @@ sync-methods:
 test:
     TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass
 
+[group('gate')]
+[doc('Run slow-tagged tests (_slow).')]
+slow *FLAGS:
+    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass --ignore-default-filter -E 'test(/_slow(::|$)/)' {{ FLAGS }}
+
+[group('gate')]
+[doc('Everything: fast suite, previews, slow. Pre-push hook.')]
+test-all: test previews slow
+
 [group('previews')]
 [doc('Render UI previews; PATTERN narrows the test name; --resend re-sends every preview to Telegram.')]
 previews PATTERN="" *FLAGS:
     #!/usr/bin/env bash
     set -euo pipefail
     if [[ " {{ FLAGS }} " == *" --resend "* ]]; then export LELE_PREVIEW_RESEND_ALL=1; fi
-    VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass --ignore-default-filter -E 'test(/{{ PATTERN }}.*_preview$/)'
+    LP_NUM_THREADS=4 VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass --ignore-default-filter -E 'test(/{{ PATTERN }}.*_(png|scene|mp4)_preview(::|$)/)'
 
 [group('gate')]
 [doc('Run the full prek gate on all files (same as CI).')]

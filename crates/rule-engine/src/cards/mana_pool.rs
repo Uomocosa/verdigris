@@ -60,6 +60,15 @@ impl ManaPool {
                 colorless: self.colorless.saturating_add(amount),
                 ..self
             },
+            cards::ManaSymbol::Variable(_)
+            | cards::ManaSymbol::Snow
+            | cards::ManaSymbol::Hybrid(_, _)
+            | cards::ManaSymbol::TwoHybrid(_)
+            | cards::ManaSymbol::ColorlessHybrid(_)
+            | cards::ManaSymbol::Phyrexian(_)
+            | cards::ManaSymbol::PhyrexianHybrid(_, _)
+            | cards::ManaSymbol::Half(_)
+            | cards::ManaSymbol::Infinity => self,
         }
     }
 }

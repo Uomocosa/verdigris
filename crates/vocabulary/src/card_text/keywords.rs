@@ -7,9 +7,12 @@ use crate::card_text;
 use crate::logic;
 
 pub use crate::keywords::{
-    deathtouch, defender, double_strike, enchant, exalted, fear, first_strike, flash, flying,
-    haste, hexproof, horsemanship, indestructible, infect, intimidate, landwalk, lifelink, prowess,
-    reach, shadow, shroud, trample, vigilance, wither,
+    afflict, afterlife, annihilator, battle_cry, bushido, cycling, deathtouch, defender,
+    double_strike, enchant, equip, evolve, exalted, fear, first_strike, flanking, flash, flying,
+    for_mirrodin, frenzy, haste, hexproof, horsemanship, indestructible, infect, intimidate,
+    landwalk, lifelink, living_weapon, menace, mentor, mobilize, outlast, persist, poisonous,
+    prowess, rampage, reach, reinforce, renown, scavenge, shadow, shroud, skulk, toxic, training,
+    trample, undying, vigilance, wither,
 };
 
 #[must_use]

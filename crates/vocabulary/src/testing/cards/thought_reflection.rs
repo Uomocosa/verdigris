@@ -4,7 +4,7 @@ pub const THOUGHT_REFLECTION: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             logic::CardDefinition::from_enchantment("Thought Reflection", cost![4, U, U]);
-            if_you().would::<events::Draw>().instead(draw(2).affected_by(events::Draw::PLAYER)),
+            if_you().would(DRAW).instead(draw(2).affected_by(events::Draw::PLAYER)),
         }
     },
 };

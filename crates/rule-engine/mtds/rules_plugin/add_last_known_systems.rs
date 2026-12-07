@@ -6,10 +6,15 @@ use crate::comprehensive_rules;
 use crate::zones;
 
 pub fn add_last_known_systems(app: &mut App) {
+    app.init_resource::<zones::LastKnownBeforeStateBasedActions>();
     app.add_systems(
         StateBasedActions,
-        zones::bevy_systems::freeze_last_known::freeze_last_known
-            .before(comprehensive_rules::r611_3a_static_effects::r611_3a_static_effects),
+        (
+            zones::bevy_systems::freeze_last_known_after_state_based_actions::freeze_last_known_after_state_based_actions,
+            zones::bevy_systems::snapshot_last_known_before_state_based_actions::snapshot_last_known_before_state_based_actions,
+        )
+            .chain()
+            .before(comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness),
     );
     app.add_systems(
         Update,
@@ -37,7 +42,7 @@ mod tests {
         assert_eq!(app.get_schedule(Update).map(Schedule::systems_len), Some(2));
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
-            Some(1)
+            Some(2)
         );
     }
 }

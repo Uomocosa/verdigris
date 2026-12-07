@@ -1,5 +1,12 @@
+use crate::card_text;
 use crate::logic;
 use crate::terms;
+
+/// 110.1. A permanent is a card or token on the battlefield.
+#[must_use]
+pub fn permanent() -> logic::Filter {
+    logic::Filter::permanent()
+}
 
 /// A creature is a permanent of the creature card type on the battlefield.
 ///
@@ -9,6 +16,12 @@ use crate::terms;
 #[must_use]
 pub fn creature() -> logic::Filter {
     logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Creature)
+}
+
+/// 510.1c: the creatures blocking the referenced attacker.
+#[must_use]
+pub fn creature_blocking(who: impl Into<terms::ArgRef>) -> logic::Filter {
+    creature() & logic::Filter::from_condition(card_text::points_to::<logic::Blocking>(who))
 }
 
 /// The objects that have this keyword (CR 702.1).

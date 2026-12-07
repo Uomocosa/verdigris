@@ -6,7 +6,8 @@ use crate::terms;
 ///
 /// An amount of damage greater than or equal to a creature’s toughness. See rules 120.4a, 120.6,
 /// 510.1, and 704.5g.
-pub const LETHAL_DAMAGE: logic::Definition = logic::Definition::new(ID, default);
+pub const LETHAL_DAMAGE: logic::Definition<events::AssignCombatDamage> =
+    logic::Definition::new(ID, default);
 
 const ID: terms::DefinitionId = terms::DefinitionId("glossary/lethal-damage");
 

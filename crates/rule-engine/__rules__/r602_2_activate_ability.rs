@@ -1,4 +1,4 @@
-use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, Res, With};
+use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, Res};
 
 use crate::abilities;
 use crate::actions;
@@ -7,17 +7,20 @@ use crate::stack;
 use crate::turns;
 use crate::zones;
 
-type ActivatedPermanent<'w, 's> = Query<
+use crate::BATTLEFIELD;
+
+type ActivatedSource<'w, 's> = Query<
     'w,
     's,
     (
         &'static cards::CardDefinition,
-        &'static cards::Controller,
+        Option<&'static cards::Controller>,
+        Option<&'static cards::Owner>,
         Option<&'static cards::Tapped>,
         Has<cards::Creature>,
         Has<cards::SummoningSick>,
+        &'static zones::InZone,
     ),
-    With<cards::OnBattlefield>,
 >;
 
 /// 602.2. To activate an ability is to put it onto the stack and pay its costs, so that it will
@@ -42,6 +45,17 @@ type ActivatedPermanent<'w, 's> = Query<
 /// casting a spell listed in rules 601.2b–i. Those rules apply to activating an ability just as
 /// they apply to casting a spell. An activated ability’s analog to a spell’s mana cost (as
 /// referenced in rule 601.2f) is its activation cost.
+///
+/// 602.5d Activated abilities that read “Activate only as a sorcery” mean the player must follow
+/// the timing rules for casting a sorcery spell, though the ability isn’t actually a sorcery. The
+/// player doesn’t actually need to have a sorcery card that they could cast.
+///
+/// 307.5. If a spell, ability, or effect states that a player can do something only “any time they
+/// could cast a sorcery” or “only as a sorcery,” it means only that the player must have priority,
+/// it must be during the main phase of their turn, and the stack must be empty. The player doesn’t
+/// need to have a sorcery card they could cast. Effects that would preclude that player from
+/// casting a sorcery spell don’t affect the player’s capability to perform that action (unless the
+/// action is actually casting a sorcery spell).
 ///
 /// 602.5a A creature’s activated ability with the tap symbol ({T}) or the untap symbol ({Q}) in its
 /// activation cost can’t be activated unless the creature has been under its controller’s control
@@ -72,15 +86,20 @@ type ActivatedPermanent<'w, 's> = Query<
 /// position. Only tapped permanents can be untapped." Both cost symbols therefore skip the event
 /// pipeline, so a "whenever ... becomes untapped" trigger does not fire for either today.
 /// 702.10c's haste waiver for `{T}`/`{Q}` is not modelled: Hateflayer has no haste.
+/// A card outside the battlefield has no controller, only an owner (400.3), so an ability that
+/// functions in another zone is activated by that card's owner. The zone is already matched by the
+/// ability's own `.from(zone)`, so the owner rule applies to every non-battlefield zone: cycling
+/// (702.29a) from a hand and scavenge (702.97a) from a graveyard.
 pub fn r602_2_activate_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     state: Res<turns::TurnState>,
-    permanents: ActivatedPermanent<'_, '_>,
+    sources: ActivatedSource<'_, '_>,
+    stack_contents: Query<&zones::ZoneContents>,
     zones: zones::ZoneLookup,
 ) {
-    let Some(stack) = zones.find(zones::Zone::Stack, None) else {
+    let Some(stack) = zones.find(zones::ZoneName::Stack, None) else {
         return;
     };
     let state = state.into_inner();
@@ -90,62 +109,112 @@ pub fn r602_2_activate_ability(
         };
         let permanent = *source;
         let reject = || actions::Rejected::CannotActivateAbility { permanent };
-        let Ok((definition, controller, tapped, is_creature, is_summoning_sick)) =
-            permanents.get(permanent)
+        let Ok((definition, controller, owner, tapped, is_creature, is_summoning_sick, in_zone)) =
+            sources.get(permanent)
         else {
             rejected.write(reject());
             continue;
         };
-        let Some(abilities::ActivatedAbility::Effect { cost, effect }) = definition
-            .activated_abilities()
-            .find(|ability| matches!(ability, abilities::ActivatedAbility::Effect { .. }))
-        else {
+        let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
+        let mut printed: Vec<abilities::ActivatedAbility> =
+            definition.activated_abilities().cloned().collect();
+        printed.extend(
+            definition.keywords().flat_map(|keyword| keyword.abilities()).filter_map(
+                |modification| match modification {
+                    abilities::Modification::Activated(ability) => Some(*ability),
+                    _ => None,
+                },
+            ),
+        );
+        let Some((cost, effect, timing)) = printed.iter().find_map(|ability| match ability {
+            abilities::ActivatedAbility::Effect {
+                cost,
+                effect,
+                zone,
+                timing,
+                ..
+            } if zones.contains(*zone, **in_zone) => Some((cost, effect, *timing)),
+            _ => None,
+        }) else {
             rejected.write(reject());
             continue;
+        };
+        let may_activate = if on_battlefield {
+            controller.is_some_and(|controller| **controller == action.player)
+        } else {
+            owner.is_some_and(|owner| **owner == action.player)
         };
         let uses_tap_symbol = cost.permanent.is_some();
+        let is_sorcery_timing = state.turn.active == action.player
+            && matches!(
+                state.turn.step.phase(),
+                turns::Phase::PrecombatMain | turns::Phase::PostcombatMain
+            )
+            && stack_contents.get(stack).ok().is_none_or(|contents| contents.is_empty());
         if state.priority.holder != Some(action.player)
-            || **controller != action.player
+            || !may_activate
+            || (timing == abilities::Timing::Sorcery && !is_sorcery_timing)
+            || (uses_tap_symbol && !on_battlefield)
             || (cost.permanent == Some(abilities::PermanentActivation::Untap) && tapped.is_none())
             || (cost.permanent == Some(abilities::PermanentActivation::Tap) && tapped.is_some())
-            || (uses_tap_symbol && is_creature && is_summoning_sick)
+            || (uses_tap_symbol && on_battlefield && is_creature && is_summoning_sick)
         {
             rejected.write(reject());
             continue;
         }
         commands.spawn((
             zones::InZone(stack),
-            *controller,
+            cards::Controller(action.player),
             stack::AbilityOnStack {
                 source: permanent,
-                object: None,
                 intervening_if: None,
                 effect: (**effect).clone(),
+                event_args: stack::TriggerEventArgs::EMPTY,
+                looks_back: false,
             },
             stack::UnpaidCost {
                 mana: cost.mana,
                 permanent: cost.permanent,
+                self_cost: cost.self_cost,
             },
         ));
         if cost.permanent == Some(abilities::PermanentActivation::Untap) {
             commands.entity(permanent).remove::<cards::Tapped>();
+        }
+        if cost.permanent == Some(abilities::PermanentActivation::Tap) {
+            commands.entity(permanent).insert(cards::Tapped);
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use bevy::prelude::Entity;
+
+    use crate::prelude::*;
+    use vocabulary::ZOMBIE;
+    use vocabulary::keywords::unearth;
+
     use crate::BATTLEFIELD;
+    use crate::EXILE;
     use crate::GRAVEYARD;
     use crate::HAND;
+    use crate::LIBRARY;
     use crate::MINUS_ONE_MINUS_ONE;
+    use crate::MONSTROUS;
+    use crate::PLUS_ONE_PLUS_ONE;
+    use bevy::ecs::system::RunSystemOnce;
+
     use crate::actions;
     use crate::cards;
     use crate::counters;
     use crate::events;
     use crate::mana;
+    use crate::rules;
     use crate::stack;
     use crate::testing::*;
+    use crate::turns;
+    use crate::zones;
 
     #[test]
     fn an_untapped_permanent_cannot_activate_an_untap_cost_ability() -> TestResult {
@@ -215,6 +284,26 @@ mod tests {
     }
 
     #[test]
+    fn monstrosity_adds_counters_and_marks_the_permanent_only_once() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield([NESSIAN_ASP]).mana_pool(mana![12, G, G]), P2]);
+        let [asp] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NESSIAN_ASP)?;
+
+        game.play([p1.activate_ability(asp.activated_ability())])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let mut monstrous = counters::Counters::default();
+        monstrous.add(PLUS_ONE_PLUS_ONE, 4);
+        assert_eq!(game.get::<counters::Counters>(asp), Some(monstrous.clone()));
+        assert_eq!(game.pt(asp), Some(crate::pt!(8, 9)));
+        assert!(game.get::<cards::Designations>(asp).is_some_and(|held| held.contains(MONSTROUS)));
+
+        game.play([p1.activate_ability(asp.activated_ability())])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.get::<counters::Counters>(asp), Some(monstrous));
+        Ok(())
+    }
+
+    #[test]
     fn hateflayer_deals_its_last_known_power_as_wither_counters_when_destroyed_in_response()
     -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
@@ -277,6 +366,18 @@ mod tests {
         assert_eq!(game.did_rows::<events::PutCounters>(), Vec::new());
         assert!(game.card(hateflayer).is_in(BATTLEFIELD).of(p1));
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        let context = events::AbilityContext {
+            spell_or_ability: *sphinx,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    !answers.eval(&has_keyword(flying().id).of(THIS), &context, None),
+                    "603.10: live evaluation must not read last-known keywords"
+                );
+            })
+            .unwrap();
         Ok(())
     }
 
@@ -334,6 +435,496 @@ mod tests {
         assert!(game.stack().is_empty());
         assert!(game.is_tapped(hateflayer));
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        Ok(())
+    }
+
+    #[test]
+    fn cycling_from_hand_discards_itself_as_a_cost_and_draws_a_card() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([SECLUDED_STEPPE]).library([GRIZZLY_BEARS]).mana_pool(mana![W]),
+            P2,
+        ]);
+        let [steppe] = game.player(p1).cards_in(HAND).exactly::<1>(SECLUDED_STEPPE)?;
+        let [bears] = game.player(p1).cards_in(LIBRARY).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.activate_ability(steppe.activated_ability())])?;
+        game.tick();
+
+        assert!(game.last_rejection().is_none());
+        assert!(game.stack().has_trigger(SECLUDED_STEPPE.trigger()));
+        assert!(game.moved(steppe).to(GRAVEYARD).of(p1));
+        assert!(game.card(bears).is_in(LIBRARY).of(p1));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        let [ability] = game.stack().exactly_trigger::<1>(SECLUDED_STEPPE.trigger())?;
+        assert!(game.get::<stack::UnpaidCost>(ability).is_none());
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.tick();
+
+        assert!(game.stack().is_empty());
+        assert!(game.moved(bears).to(HAND).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn cycling_cannot_be_activated_from_the_battlefield() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.battlefield([SECLUDED_STEPPE]).mana_pool(mana![W]), P2]);
+        let [steppe] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SECLUDED_STEPPE)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: steppe.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: steppe.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn scavenge_exiles_from_the_graveyard_and_puts_counters_equal_to_last_known_power() -> TestResult
+    {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.graveyard([DREG_MANGLER]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![3, B, G]),
+            P2,
+        ]);
+        let [mangler] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(DREG_MANGLER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.activate_ability(mangler.activated_ability()).targeting(bears)])?;
+        game.tick();
+
+        assert!(game.last_rejection().is_none());
+        assert!(game.stack().has_trigger(DREG_MANGLER.trigger()));
+        assert!(game.moved(mangler).to(EXILE).of(p1));
+        assert!(!game.card(mangler).is_in(GRAVEYARD).of(p1));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        let [ability] = game.stack().exactly_trigger::<1>(DREG_MANGLER.trigger())?;
+        assert!(game.get::<stack::UnpaidCost>(ability).is_none());
+        assert_eq!(game.get::<stack::ChosenTarget>(ability).unwrap().0, *bears);
+        assert!(game.get::<zones::LastKnown>(mangler).is_some());
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 3);
+        assert_eq!(game.get::<counters::Counters>(bears), Some(expected));
+        assert_eq!(game.pt(bears), Some(crate::pt!(5, 5)));
+        assert!(
+            game.did_rows::<events::PutCounters>()
+                .iter()
+                .any(|row| row.arg == *events::PutCounters::AMOUNT
+                    && row.value == frogmyr::Value::Int(3))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn scavenge_cannot_be_activated_from_the_battlefield() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([DREG_MANGLER]).mana_pool(mana![3, B, G]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [mangler] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DREG_MANGLER)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: mangler.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: mangler.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn scavenge_cannot_be_activated_at_instant_speed() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::builder().turn(1, turns::Step::DeclareAttackers).players([
+                P1.graveyard([DREG_MANGLER]).mana_pool(mana![3, B, G]),
+                P2.battlefield([GRIZZLY_BEARS]),
+            ]);
+        let [mangler] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(DREG_MANGLER)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: mangler.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: mangler.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    const DREGSCAPE_ZOMBIE: Card = Card {
+        name: TestCardName("Dregscape Zombie"),
+        definition: || {
+            card! {
+                cards::creature("Dregscape Zombie", cost![1, B], pt!(2, 1)).subtype(ZOMBIE);
+                unearth(cost![B]),
+            }
+        },
+    };
+
+    #[test]
+    fn unearth_returns_a_graveyard_creature_with_haste_and_exiles_it_at_the_next_end_step()
+    -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.graveyard([DREGSCAPE_ZOMBIE]).mana_pool(mana![B]), P2]);
+        let [zombie] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(DREGSCAPE_ZOMBIE)?;
+
+        game.play([p1.activate_ability(zombie.activated_ability())])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        assert!(game.last_rejection().is_none());
+        assert!(game.moved(zombie).to(BATTLEFIELD).of(p1));
+        let [returned] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DREGSCAPE_ZOMBIE)?;
+
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([returned]),
+        ])?;
+        assert!(game.is_attacking(returned));
+        let delayed = game.with_query::<&stack::DelayedTrigger, _>(|found| {
+            found
+                .iter()
+                .map(|trigger| (trigger.controller, trigger.objects.clone()))
+                .collect::<Vec<_>>()
+        });
+        assert_eq!(delayed, [(p1.id, vec![Entity::from(returned)])]);
+
+        game.play([p1.pass_to(turns::Step::End), p2.pass_to(turns::Step::End)])?;
+        game.pass_priority()?;
+        assert!(game.trigger_sources().contains(&zombie.into()));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        assert!(game.moved(returned).to(EXILE).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn unearth_exiles_a_returned_creature_destroyed_before_the_end_step() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.graveyard([DREGSCAPE_ZOMBIE]).hand([MURDER]).mana_pool(mana![B, 1, B, B]),
+            P2,
+        ]);
+        let [zombie] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(DREGSCAPE_ZOMBIE)?;
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+
+        game.play([p1.activate_ability(zombie.activated_ability())])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [returned] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DREGSCAPE_ZOMBIE)?;
+
+        game.play([
+            p1.cast(murder).targeting(returned).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        assert!(game.moved(returned).to(EXILE).of(p1));
+        assert!(game.player(p1).cards_in(GRAVEYARD).has_no(DREGSCAPE_ZOMBIE));
+        Ok(())
+    }
+
+    #[test]
+    fn unearth_exiles_a_returned_creature_bounced_before_the_end_step() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.graveyard([DREGSCAPE_ZOMBIE]).hand([UNSUMMON]).mana_pool(mana![B, U]),
+            P2,
+        ]);
+        let [zombie] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(DREGSCAPE_ZOMBIE)?;
+        let [unsummon] = game.player(p1).cards_in(HAND).exactly::<1>(UNSUMMON)?;
+
+        game.play([p1.activate_ability(zombie.activated_ability())])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [returned] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DREGSCAPE_ZOMBIE)?;
+
+        game.play([
+            p1.cast(unsummon).targeting(returned).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        assert!(game.moved(returned).to(EXILE).of(p1));
+        assert!(game.player(p1).cards_in(HAND).has_no(DREGSCAPE_ZOMBIE));
+        Ok(())
+    }
+
+    #[test]
+    fn unearth_cannot_be_activated_from_the_battlefield() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.battlefield([DREGSCAPE_ZOMBIE]).mana_pool(mana![B]), P2]);
+        let [zombie] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DREGSCAPE_ZOMBIE)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: zombie.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: zombie.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn unearth_cannot_be_activated_at_instant_speed() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::builder()
+            .turn(1, turns::Step::DeclareAttackers)
+            .players([P1.graveyard([DREGSCAPE_ZOMBIE]).mana_pool(mana![B]), P2]);
+        let [zombie] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(DREGSCAPE_ZOMBIE)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: zombie.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: zombie.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn equip_cannot_be_activated_during_combat() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::builder().turn(1, turns::Step::DeclareAttackers).players([
+                P1.battlefield([BONESPLITTER, GRIZZLY_BEARS]).mana_pool(mana![1]),
+                P2,
+            ]);
+        let [bonesplitter] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BONESPLITTER)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: bonesplitter.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: bonesplitter.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn equip_cannot_be_activated_while_the_stack_is_not_empty() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BONESPLITTER, GRIZZLY_BEARS])
+                .hand([LIGHTNING_BOLT])
+                .mana_pool(mana![1, R]),
+            P2,
+        ]);
+        let [bonesplitter] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BONESPLITTER)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+
+        game.play([p1.cast(bolt).targeting(p2)])?;
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: bonesplitter.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: bonesplitter.into()
+            })
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn equip_cannot_target_an_opponents_creature() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BONESPLITTER, GRIZZLY_BEARS]).mana_pool(mana![1]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [bonesplitter] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BONESPLITTER)?;
+        let [opponent_bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        let err = game
+            .play([p1.activate_ability(bonesplitter.activated_ability()).targeting(opponent_bears)])
+            .unwrap_err();
+
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::InvalidChoice {
+                player: p1.id,
+                why: actions::ChoiceWhy::NotAllowed(opponent_bears.into())
+            })
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn outlast_pays_cost_taps_and_puts_a_plus_one_plus_one_counter_on_resolution() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([DISOWNED_ANCESTOR]).mana_pool(mana![1, B]),
+            P2,
+        ]);
+        let [ancestor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DISOWNED_ANCESTOR)?;
+
+        game.play([p1.activate_ability(ancestor.activated_ability())])?;
+        game.tick();
+
+        assert!(game.last_rejection().is_none());
+        assert!(game.is_tapped(ancestor));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        assert!(game.stack().has_trigger(DISOWNED_ANCESTOR.trigger()));
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        let mut counters = counters::Counters::default();
+        counters.add(PLUS_ONE_PLUS_ONE, 1);
+        assert_eq!(game.get::<counters::Counters>(ancestor), Some(counters));
+        assert_eq!(game.pt(ancestor), Some(crate::pt!(1, 5)));
+        Ok(())
+    }
+
+    #[test]
+    fn outlast_cannot_be_activated_during_combat() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::builder().turn(1, turns::Step::DeclareAttackers).players([
+                P1.battlefield([DISOWNED_ANCESTOR]).mana_pool(mana![1, B]),
+                P2,
+            ]);
+        let [ancestor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DISOWNED_ANCESTOR)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: ancestor.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: ancestor.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn outlast_cannot_be_activated_when_tapped() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield_tapped([DISOWNED_ANCESTOR]).mana_pool(mana![1, B]),
+            P2,
+        ]);
+        let [ancestor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DISOWNED_ANCESTOR)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: ancestor.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: ancestor.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        assert!(game.is_tapped(ancestor));
+        Ok(())
+    }
+
+    #[test]
+    fn reinforce_from_hand_discards_itself_and_puts_counters_on_target_on_resolution() -> TestResult
+    {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([BURRENTON_BOMBARDIER]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![2, W]),
+            P2,
+        ]);
+        let [bombardier] = game.player(p1).cards_in(HAND).exactly::<1>(BURRENTON_BOMBARDIER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.activate_ability(bombardier.activated_ability()).targeting(bears)])?;
+        game.tick();
+
+        assert!(game.last_rejection().is_none());
+        assert!(game.stack().has_trigger(BURRENTON_BOMBARDIER.trigger()));
+        assert!(game.moved(bombardier).to(GRAVEYARD).of(p1));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        let [ability] = game.stack().exactly_trigger::<1>(BURRENTON_BOMBARDIER.trigger())?;
+        assert!(game.get::<stack::UnpaidCost>(ability).is_none());
+        assert_eq!(game.get::<stack::ChosenTarget>(ability).unwrap().0, *bears);
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        let mut counters = counters::Counters::default();
+        counters.add(PLUS_ONE_PLUS_ONE, 2);
+        assert_eq!(game.get::<counters::Counters>(bears), Some(counters));
+        assert_eq!(game.pt(bears), Some(crate::pt!(4, 4)));
+        Ok(())
+    }
+
+    #[test]
+    fn reinforce_cannot_be_activated_from_the_battlefield() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([BURRENTON_BOMBARDIER]).mana_pool(mana![2, W]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [bombardier] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BURRENTON_BOMBARDIER)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: bombardier.into(),
+            },
+        )?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: bombardier.into()
+            })
+        );
+        assert!(game.stack().is_empty());
         Ok(())
     }
 }

@@ -6,7 +6,7 @@ use crate::rules;
 
 pub fn mods(answers: &rules::Rules, entity: Entity) -> Vec<effects::Modification> {
     let mut modifications: Vec<effects::Modification> = answers
-        .characteristics(entity)
+        .characteristics(entity, true)
         .keywords
         .into_iter()
         .flat_map(|keyword| keyword.abilities())

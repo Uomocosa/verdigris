@@ -1,4 +1,5 @@
 mod bind;
+mod count_to_datalog;
 mod distribute_of;
 mod not_to_datalog;
 mod substitute_this;
@@ -8,6 +9,7 @@ mod to_datalog_as;
 mod to_datalog_holds;
 mod unsupported;
 pub use bind::bind;
+pub use count_to_datalog::count_to_datalog;
 pub use distribute_of::distribute_of;
 pub use not_to_datalog::not_to_datalog;
 pub use substitute_this::substitute_this;

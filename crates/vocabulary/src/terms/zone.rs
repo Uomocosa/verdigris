@@ -1,36 +1,30 @@
-use crate::logic;
 use crate::terms;
-use bevy::prelude::Component;
 
-/// 400.1.
-///
-/// A zone is a place where objects can be during a game. There are normally seven zones: library,
-/// hand, battlefield, graveyard, stack, exile, and command. Some older cards also use the ante
-/// zone. Each player has their own library, hand, and graveyard. The other zones are shared by all
-/// players.
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// A zone as card text names it: a player's library, hand, or graveyard; the battlefield under a
+/// player's control; or a zone shared by all players (400.1, 110.2a).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Zone {
-    Library,
-    Hand,
-    Battlefield,
-    Graveyard,
+    Owned {
+        name: terms::OwnedZoneName,
+        of: terms::Subject,
+    },
+    Battlefield {
+        name: terms::BattlefieldName,
+        under: terms::ArgRef,
+    },
     Exile,
     Stack,
 }
 
-impl From<terms::SharedZone> for Zone {
-    fn from(_: terms::SharedZone) -> Self {
-        Self::Stack
+impl From<Zone> for terms::ZoneName {
+    fn from(zone: Zone) -> Self {
+        match zone {
+            Zone::Owned { name, .. } => *name,
+            Zone::Battlefield { name, .. } => *name,
+            Zone::Exile => Self::Exile,
+            Zone::Stack => Self::Stack,
+        }
     }
 }
 
-#[rustfmt::skip]
-impl PartialEq<terms::SharedZone> for Zone {
-    fn eq(&self, other: &terms::SharedZone) -> bool { *self == Self::from(*other) }
-}
-
-#[rustfmt::skip]
-impl Zone {
-    #[must_use]
-    pub fn of(self, player: impl Into<logic::Players>) -> terms::ZoneRef { terms::ZoneRef::from(self).of(player.into()) }
-}
+// no test_usage necessary

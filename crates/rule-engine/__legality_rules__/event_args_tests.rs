@@ -21,7 +21,6 @@ mod tests {
     use crate::events::Draw;
     use crate::events::DrawFromEmptyLibrary;
     use crate::events::EnterTheBattlefield;
-    use crate::events::Exile;
     use crate::events::GainKeyword;
     use crate::events::GainLife;
     use crate::events::JoinCombatDamageStep;
@@ -30,10 +29,10 @@ mod tests {
     use crate::events::LoseUnspentMana;
     use crate::events::Mill;
     use crate::events::ModifyPowerToughness;
+    use crate::events::MoveToZone;
     use crate::events::OpeningHandAction;
     use crate::events::Play;
     use crate::events::PutCounters;
-    use crate::events::PutIntoGraveyard;
     use crate::events::Regenerate;
     use crate::events::RegenerationApplied;
     use crate::events::RemoveCounters;
@@ -449,25 +448,7 @@ mod tests {
             &[EnterTheBattlefield::PERMANENT,]
         );
     }
-    #[test]
-    fn exile_args_are_bound() {
-        let object = Entity::PLACEHOLDER;
-        let event = Exile {
-            object,
-            cause: terms::EventId("608.2/resolve"),
-        };
-        assert_eq!(
-            event.arg(Exile::OBJECT),
-            Some(logic::ArgValue::Entity(object))
-        );
-        assert_eq!(
-            event.arg(Exile::CAUSE),
-            Some(logic::ArgValue::Event(terms::EventId("608.2/resolve")))
-        );
-        assert_eq!(Exile::ID, terms::EventId("701.13a/exile"));
-        assert_eq!(Exile::HOLDER, terms::ArgRef::Arg(Exile::OBJECT));
-        assert_eq!(Exile::args(), &[Exile::OBJECT, Exile::CAUSE,]);
-    }
+
     #[test]
     fn gain_life_args_are_bound() {
         let player = terms::PlayerId(Entity::PLACEHOLDER);
@@ -627,31 +608,41 @@ mod tests {
         );
     }
     #[test]
-    fn put_into_graveyard_args_are_bound() {
+    fn move_to_zone_args_are_bound() {
         let object = Entity::PLACEHOLDER;
-        let event = PutIntoGraveyard {
+        let from = Entity::PLACEHOLDER;
+        let to = Entity::PLACEHOLDER;
+        let event = MoveToZone {
             object,
-            cause: terms::EventId("701.8a/destroy"),
+            from,
+            to,
+            cause: terms::EventId("608.2/resolve"),
+            counters: Vec::new(),
+            then: None,
         };
         assert_eq!(
-            event.arg(PutIntoGraveyard::OBJECT),
+            event.arg(MoveToZone::OBJECT),
             Some(logic::ArgValue::Entity(object))
         );
         assert_eq!(
-            event.arg(PutIntoGraveyard::CAUSE),
-            Some(logic::ArgValue::Event(terms::EventId("701.8a/destroy")))
+            event.arg(MoveToZone::FROM),
+            Some(logic::ArgValue::Entity(from))
         );
+        assert_eq!(event.arg(MoveToZone::TO), Some(logic::ArgValue::Entity(to)));
         assert_eq!(
-            PutIntoGraveyard::ID,
-            terms::EventId("404.1/put-into-graveyard")
+            event.arg(MoveToZone::CAUSE),
+            Some(logic::ArgValue::Event(terms::EventId("608.2/resolve")))
         );
+        assert_eq!(MoveToZone::ID, terms::EventId("400.6/move-to-zone"));
+        assert_eq!(MoveToZone::HOLDER, terms::ArgRef::Arg(MoveToZone::OBJECT));
         assert_eq!(
-            PutIntoGraveyard::HOLDER,
-            terms::ArgRef::Arg(PutIntoGraveyard::OBJECT)
-        );
-        assert_eq!(
-            PutIntoGraveyard::args(),
-            &[PutIntoGraveyard::OBJECT, PutIntoGraveyard::CAUSE,]
+            MoveToZone::args(),
+            &[
+                MoveToZone::OBJECT,
+                MoveToZone::FROM,
+                MoveToZone::TO,
+                MoveToZone::CAUSE,
+            ]
         );
     }
     #[test]
@@ -858,7 +849,8 @@ mod tests {
         let target = Entity::PLACEHOLDER;
         let event = GainKeyword {
             target,
-            keyword: logic::Keyword::from_plain(terms::KeywordId("test/keyword"), |_| Vec::new()),
+            keyword: logic::Keyword::from_plain(terms::KeywordId("test/keyword"), Vec::new),
+            duration: terms::Duration::Instant,
             cause: RESOLUTION_CAUSE,
         };
         assert_eq!(

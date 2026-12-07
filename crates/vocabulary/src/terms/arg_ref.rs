@@ -12,19 +12,32 @@ pub enum ArgRef {
     OwnerOf(terms::ArgId),
     SourceOf(terms::ArgId),
     DefendingPlayerOf(terms::ArgId),
-    TriggeringObjectOf(terms::ArgId),
+    /// A role of the triggering event stored on the ability being resolved.
+    TriggerArg(terms::ArgId),
+    /// 400.7e. The new object an event's object became, in the zone it moved to.
+    NewObjectIn {
+        object: terms::ArgId,
+        zone: terms::ArgId,
+    },
+    /// The objects created by the effect whose result is being applied.
+    Created,
 }
 
 /// The controller of the spell or ability being written.
 pub const YOU: terms::ArgRef = events::AbilityContext::SPELL_OR_ABILITY.controller();
 
+/// 110.2a If an effect instructs a player to put an object onto the battlefield, that object enters
+/// the battlefield under that player’s control unless the effect states otherwise.
+///
+/// # See also
+///
+/// 610.3c An object returned to the battlefield this way returns under its owner’s control unless
+/// otherwise specified.
+pub const OWNER: terms::ArgRef = terms::ArgRef::OwnerOf(events::MoveToZone::OBJECT);
+
 /// The player taking a hook action (`Hooked::<E>::PLAYER`). Resolves against any event's arguments
 /// because a hook's player argument is named `player` (103.6, 603.5).
 pub const HOOKED_PLAYER: terms::ArgRef = terms::ArgRef::Arg(terms::ArgId("player"));
-
-/// The object the trigger event of the ability being written was about ("that creature").
-pub const THAT_CREATURE: terms::ArgRef =
-    terms::ArgRef::TriggeringObjectOf(events::AbilityContext::SPELL_OR_ABILITY);
 
 /// The attacking creature a blocker blocks, in a “blocks a creature” trigger (509.3b).
 pub const BLOCKED_CREATURE: terms::ArgRef = terms::ArgRef::Arg(events::DeclareBlocker::ATTACKER);
@@ -54,18 +67,39 @@ impl From<terms::This> for ArgRef {
 impl ArgRef {
     /// This object gets the change (as `THIS.get(..)`, for an object named by a reference).
     #[must_use]
-    pub fn get(self, got: impl logic::Gets) -> logic::Effect {}
+    pub fn get<G: logic::Gets>(self, got: G) -> G::Output {}
 
     /// This player controls at least one permanent matching the filter (CR 108.4).
     #[must_use]
-    pub fn controls(self, filter: logic::Filter) -> logic::Condition {}
+    pub fn control(self, filter: logic::Filter) -> logic::Condition {}
 }
 
 #[rustfmt::skip]
 impl ArgRef {
+    /// This object gains the keyword (611.2a).
+    pub fn gain(self, keyword: logic::Keyword) -> logic::Lasting {
+        card_text::gain(keyword).object_from(self)
+    }
+
     /// Gain the given amount of life.
     #[must_use]
-    pub fn gains_life(self, amount: impl Into<terms::Amount>) -> logic::Effect {
+    pub fn gain_life(self, amount: impl Into<terms::Amount>) -> logic::Effect {
         card_text::gain_life(amount).affected_by(self)
+    }
+
+    /// Lose the given amount of life.
+    #[must_use]
+    pub fn lose_life(self, amount: impl Into<terms::Amount>) -> logic::Effect {
+        card_text::lose_life(amount).affected_by(self)
+    }
+
+    /// Sacrifice the given number of permanents matching the filter (CR 701.21a).
+    #[must_use]
+    pub fn sacrifice(
+        self,
+        count: impl Into<terms::Amount>,
+        filter: impl Into<logic::Filter>,
+    ) -> logic::Effect {
+        card_text::sacrifice(count, filter).affected_by(self)
     }
 }

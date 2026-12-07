@@ -1,7 +1,3 @@
-use crate::card_text;
-use crate::logic;
-use crate::terms;
-use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 
 /// 122.1.
@@ -12,25 +8,3 @@ use derive_more::Deref;
 /// description are interchangeable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
 pub struct CounterId(pub &'static str);
-
-/// A number of counters of one kind, before the recipient is named.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-pub struct CounterTemplate {
-    pub(crate) kind: CounterId,
-    pub(crate) amount: terms::Amount,
-}
-
-#[atomic_delegates]
-impl CounterId {
-    /// Put this many counters of this kind.
-    #[must_use]
-    pub fn counters(self, amount: impl Into<terms::Amount>) -> CounterTemplate {}
-}
-
-impl CounterTemplate {
-    /// Put the counters on the named recipient.
-    #[must_use]
-    pub fn on(self, who: impl Into<terms::ArgRef>) -> logic::Effect {
-        card_text::put_counters(self.kind, self.amount).object_from(who)
-    }
-}

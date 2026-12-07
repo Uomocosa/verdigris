@@ -64,17 +64,21 @@ pub fn r603_3b_apnap_trigger_order(
             zones::InZone(stack),
             stack::AbilityOnStack {
                 source: trigger.source,
-                object: trigger.object,
                 intervening_if: trigger.ability.intervening_if,
                 effect: trigger.ability.effect,
+                event_args: trigger.event_args,
+                looks_back: trigger.looks_back,
             },
         ));
     }
     for trigger in queue.take_pending() {
-        let Ok(controller) = controllers.get(trigger.source) else {
+        let Some(controller) = trigger
+            .controller
+            .or_else(|| controllers.get(trigger.source).ok().map(|controller| **controller))
+        else {
             continue;
         };
-        commands.spawn((cards::Controller(**controller), trigger));
+        commands.spawn((cards::Controller(controller), trigger));
     }
 }
 

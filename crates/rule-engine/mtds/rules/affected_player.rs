@@ -11,7 +11,8 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
             | rules::ArgRef::OwnerOf(id)
             | rules::ArgRef::SourceOf(id)
             | rules::ArgRef::DefendingPlayerOf(id)
-            | rules::ArgRef::TriggeringObjectOf(id) => id,
+            | rules::ArgRef::TriggerArg(id) => id,
+            rules::ArgRef::NewObjectIn { .. } | rules::ArgRef::Created => return None,
         },
     };
     answers.resolve(rules::ArgRef::ControllerOf(arg), event)?.player()
@@ -23,6 +24,7 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
     use crate::events;
     use crate::rules;
     use crate::testing::*;
@@ -34,9 +36,15 @@ mod tests {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.battlefield_owned_by(&P2, [GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        let buried = events::PutIntoGraveyard {
+        let from = game.zone_entity(p1, BATTLEFIELD).unwrap();
+        let to = game.zone_entity(p2, GRAVEYARD).unwrap();
+        let buried = events::MoveToZone {
             object: *bears,
+            from,
+            to,
             cause: rules::EventId("701.8a/destroy"),
+            counters: Vec::new(),
+            then: None,
         };
         let damage = events::DealDamage {
             source: *bears,

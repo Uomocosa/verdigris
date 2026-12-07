@@ -16,7 +16,7 @@ pub fn eval_defines<E: Event>(
     let its_events = default.events();
     let is_one_of_its_events =
         its_events.is_empty() || its_events.iter().any(|(id, _)| *id == E::ID);
-    is_one_of_its_events && answers.waived(event, rules::Target::Definition(named.id), false)
+    is_one_of_its_events && answers.waived(event, rules::Target::Definition(named.id), false, None)
 }
 
 #[cfg(test)]
@@ -42,13 +42,23 @@ mod tests {
                     attacker: *bears,
                     player: p2.id,
                 };
-                let attacks = vocabulary::ATTACKS.named().unwrap();
-                let attacks_alone = vocabulary::ATTACKS_ALONE.named().unwrap();
-                assert!(eval_defines(&answers, attacks, &attack, Some(*bears)));
-                assert!(!eval_defines(&answers, attacks, &attack, Some(*p1.id)));
+                let attack_definition = vocabulary::ATTACK.named().unwrap();
+                let attack_alone_definition = vocabulary::ATTACK_ALONE.named().unwrap();
+                assert!(eval_defines(
+                    &answers,
+                    attack_definition,
+                    &attack,
+                    Some(*bears)
+                ));
                 assert!(!eval_defines(
                     &answers,
-                    attacks_alone,
+                    attack_definition,
+                    &attack,
+                    Some(*p1.id)
+                ));
+                assert!(!eval_defines(
+                    &answers,
+                    attack_alone_definition,
                     &attack,
                     Some(*bears)
                 ));

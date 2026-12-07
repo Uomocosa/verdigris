@@ -15,6 +15,13 @@ use frogmyr::traits::to_datalog::ToDatalog;
 pub enum Condition {
     Has(logic::ComponentRef),
     HasKeyword(terms::KeywordId),
+    /// 702.112b
+    ///
+    /// Renowned is a designation that has no rules meaning other than to act as a marker that the
+    /// renown ability and other spells and abilities can identify. Only permanents can be or become
+    /// renowned. Once a permanent becomes renowned, it stays renowned until it leaves the
+    /// battlefield. Renowned is neither an ability nor part of the permanent’s copiable values.
+    HasDesignation(terms::Designation),
     PointsTo(logic::ComponentRef, terms::ArgRef),
     Is(terms::ArgRef),
     CardType(terms::CardType),
@@ -34,7 +41,11 @@ pub enum Condition {
     Any(Vec<Self>),
     Not(Box<Self>),
     True,
-    InZone(terms::Zone, terms::ArgRef),
+    InZone(terms::ZoneName, terms::ArgRef),
+    /// The subject is the zone entity of the named zone (400.1).
+    ZoneIs(terms::ZoneName),
+    /// The object is in a zone owned by one of the named players (400.1, 400.3).
+    InZoneOf(terms::ZoneName, logic::Players),
     StepIs(logic::Step),
     StackEmpty,
     ActivePlayer(terms::ArgRef),
@@ -51,6 +62,9 @@ pub enum Condition {
     EventIs(terms::EventId, terms::ArgRef),
     /// A named definition holds: its default holds, or a card says the subject counts as it.
     Defines(logic::DefinitionRef),
+    /// Every object matching the filter is assigned an amount that satisfies the definition
+    /// (CR 702.19b, “Once all those blocking creatures are assigned lethal damage”).
+    EachAssigned(Box<logic::Filter>, logic::DefinitionRef),
 }
 
 #[rustfmt::skip]
@@ -131,6 +145,13 @@ impl Condition {
     ) -> Result<Vec<Literal>, EngineError> {
     }
 
+    pub(crate) fn count_to_datalog(
+        &self,
+        scope: &mut Scope,
+        subject: Term,
+    ) -> Result<Vec<Literal>, EngineError> {
+    }
+
     pub(crate) fn supported(&self, scope: &mut Scope, subject: Term) -> Option<Vec<Literal>> {}
 
     /// Replace `THIS` (the ability's source) with the event's own role.
@@ -146,6 +167,7 @@ impl Condition {
 
 #[cfg(test)]
 mod tests {
+    use crate::ATTACK;
     use crate::card_text;
     use crate::logic;
     use crate::terms;
@@ -161,5 +183,13 @@ mod tests {
         );
         let combined = tapped.clone() & Condition::True;
         assert_eq!(combined, Condition::All(vec![tapped, Condition::True]));
+        let assigned = logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACK);
+        assert_eq!(
+            assigned,
+            Condition::EachAssigned(
+                Box::new(logic::Filter::attacking()),
+                ATTACK.named().unwrap()
+            )
+        );
     }
 }

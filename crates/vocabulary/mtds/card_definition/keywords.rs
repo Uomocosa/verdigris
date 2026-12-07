@@ -18,7 +18,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let flying = logic::Keyword::from_plain(terms::KeywordId("test/flying"), |_| Vec::new());
+        let flying = logic::Keyword::from_plain(terms::KeywordId("test/flying"), Vec::new);
         let definition = cards::creature(
             "Grizzly Bears",
             logic::Cost {

@@ -41,9 +41,9 @@ mod tests {
     fn test_usage() {
         let fan = hand_fan_for_preview(3);
         assert_eq!(fan.cards.len(), 3);
-        assert_eq!(fan.cards.first().expect("a first card").name, "Forest");
+        assert_eq!(fan.cards.first().expect("a first card").name(), "Forest");
         assert_eq!(
-            fan.cards.get(1).expect("a second card").name,
+            fan.cards.get(1).expect("a second card").name(),
             "Grizzly Bears"
         );
         assert_eq!(fan.offset, 0);

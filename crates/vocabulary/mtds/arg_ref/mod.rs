@@ -1,4 +1,4 @@
-mod controls;
+mod control;
 mod get;
-pub use controls::controls;
+pub use control::control;
 pub use get::get;

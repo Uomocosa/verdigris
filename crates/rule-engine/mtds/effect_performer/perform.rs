@@ -1,6 +1,6 @@
+use crate::BATTLEFIELD;
 use crate::rules;
 use vocabulary::logic;
-use vocabulary::logic::ArgValue;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
@@ -9,19 +9,8 @@ pub fn perform<E: Event>(
     effect: &logic::Effect,
     context: &rules::EffectContext<'_, E>,
 ) -> Vec<rules::EffectOutput> {
-    let (affected, permanent_target, object) = performer.resolve_effect_inputs(effect, context);
-    let amount = |amount: terms::Amount| -> u32 {
-        match amount {
-            terms::Amount::Fixed(fixed) => fixed,
-            terms::Amount::FromArg(id) => match context.event.arg(id) {
-                Some(ArgValue::Amount(found)) => found,
-                _ => 0,
-            },
-            terms::Amount::Characteristic(found) => {
-                context.answers.characteristic_amount(found, context.event, context.source)
-            }
-        }
-    };
+    let (affected, permanent_target, _) = performer.resolve_effect_inputs(effect, context);
+    let amount = |amount: terms::Amount| performer.resolve_amount(&amount, context);
     let mut outputs = Vec::new();
     let mut kinds: Vec<terms::EffectKind> = std::iter::once(effect.kind.clone())
         .chain(effect.follow_ups.iter().flatten().cloned())
@@ -43,31 +32,46 @@ pub fn perform<E: Event>(
             kinds.insert(index, *chosen);
             continue;
         }
+        let (kind, targets) =
+            match kind {
+                terms::EffectKind::Each(filter, affected_effect) => (
+                    (*affected_effect).clone(),
+                    context
+                        .answers
+                        .entities
+                        .iter()
+                        .filter(|entity| {
+                            context.answers.in_zone.get(entity.id()).is_ok_and(|zone| {
+                                context.answers.zones.contains(BATTLEFIELD, **zone)
+                            }) && context.answers.eval(&filter, context.event, Some(entity.id()))
+                        })
+                        .map(|entity| Some(entity.id()))
+                        .collect(),
+                ),
+                kind => (kind, vec![permanent_target]),
+            };
         let cause = context.cause;
-        outputs.extend(performer.perform_life_effects(&kind, context, &affected, cause, amount));
-        outputs.extend(performer.perform_card_effects(
-            &kind,
-            context,
-            &affected,
-            permanent_target,
-            cause,
-            amount,
-        ));
-        outputs.extend(performer.perform_game_effects(&kind, context, &affected, cause));
-        outputs.extend(performer.perform_destruction_effects(
-            &kind,
-            context,
-            permanent_target,
-            cause,
-        ));
-        outputs.extend(performer.perform_damage_effect(&kind, context, object, cause, amount));
-        outputs.extend(performer.perform_special_effects(&kind, context, permanent_target, cause));
-        outputs.extend(performer.perform_continuous_effects(
-            &kind,
-            effect,
-            permanent_target,
-            cause,
-        ));
+        for target in targets {
+            let object = target.or(context.chosen_target);
+            outputs.extend(performer.perform_attach_effect(&kind, context, object, cause));
+            outputs
+                .extend(performer.perform_life_effects(&kind, context, &affected, cause, amount));
+            outputs.extend(
+                performer.perform_card_effects(&kind, context, &affected, target, cause, amount),
+            );
+            outputs.extend(performer.perform_game_effects(&kind, context, &affected, cause));
+            outputs.extend(performer.perform_destruction_effects(&kind, context, target, cause));
+            outputs.extend(performer.perform_damage_effect(&kind, context, object, cause, amount));
+            outputs.extend(performer.perform_special_effects(
+                &kind,
+                context,
+                target,
+                cause,
+                effect.then.as_deref(),
+            ));
+            outputs
+                .extend(performer.perform_continuous_effects(&kind, effect, target, cause, amount));
+        }
     }
     outputs
 }
@@ -141,7 +145,7 @@ mod tests {
                 let mut context = EffectContext::for_event(&event, &answers, &[], &[]);
                 context.chosen_target = Some(*p2.id);
                 let effect = THIS
-                    .deals(card_text::damage(card_text::power().of(THIS)))
+                    .deal(card_text::damage(card_text::power().of(THIS)))
                     .to(card_text::target(1, card_text::any_target()));
                 let outputs = perform(&rules::EffectPerformer, &effect, &context);
                 assert_eq!(outputs.len(), 1);

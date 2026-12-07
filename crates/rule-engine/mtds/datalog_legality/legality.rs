@@ -1,86 +1,16 @@
-use crate::players;
-use crate::rules;
-use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
 use crate::legality;
+use crate::players;
+use crate::rules;
 
 pub fn legality<E: Event>(
     answers: &rules::Rules,
     event: &E,
     viewer: players::PlayerId,
 ) -> Result<Option<rules::Legality>, legality::TranslationError> {
-    let Some(candidate) = legality::Candidate::from_event(event) else {
-        return Ok(None);
-    };
-    let in_game = answers.players_in_game(rules::Players::All, Some(viewer));
-    if !in_game.contains(&viewer) {
-        return Ok(None);
-    }
-    let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-    let mut argued: Vec<Value> = Vec::new();
-    for argument in &candidate.arguments {
-        match argument {
-            rules::ArgValue::Entity(found) => {
-                if !visible.contains(found) {
-                    return Ok(None);
-                }
-                argued.push(Value::Entity(found.to_bits()));
-            }
-            rules::ArgValue::Player(found) => {
-                if !in_game.contains(found) {
-                    return Ok(None);
-                }
-                argued.push(Value::Entity(found.to_bits()));
-            }
-            rules::ArgValue::Amount(found) => argued.push(Value::Int(i64::from(*found))),
-            rules::ArgValue::Event(found) => argued.push(Value::Sym(**found)),
-            rules::ArgValue::Entities(_) => return Ok(None),
-        }
-    }
-    let (card_value, holder_value) = match argued.as_slice() {
-        [first, second, ..] => (*first, *second),
-        [only] => (*only, Value::Entity(viewer.to_bits())),
-        [] => return Ok(None),
-    };
-    let program = legality::DatalogLegality::build_program(answers, event)?;
     let facts = legality::DatalogLegality::project_facts(answers, viewer);
-    let derived = program.evaluate(&facts)?;
-    let violated = |id: rules::RestrictionId| {
-        derived.contains(
-            &legality::DatalogLegality::VIOLATES,
-            &[
-                Value::Sym(*E::ID),
-                card_value,
-                holder_value,
-                Value::Sym(id.card),
-            ],
-        )
-    };
-    let mut reasons: Vec<rules::Why> = Vec::new();
-    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
-        if violated(restriction.id) {
-            reasons.push(rules::Why::Restriction(restriction.id));
-        }
-    }
-    for change in
-        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
-    {
-        let rules::Change::Restrict { restriction, .. } = change else {
-            continue;
-        };
-        if violated(restriction.id) {
-            reasons.push(rules::Why::Restriction(restriction.id));
-        }
-    }
-    if !answers.performs(event) {
-        reasons.push(rules::Why::NotPerformable);
-    }
-    if reasons.is_empty() {
-        Ok(Some(rules::Legality::Legal))
-    } else {
-        Ok(Some(rules::Legality::Illegal(reasons)))
-    }
+    legality::DatalogLegality::legality_with_facts(answers, event, viewer, &facts)
 }
 
 #[cfg(test)]
@@ -93,7 +23,6 @@ mod tests {
     use crate::cards;
     use crate::events;
     use crate::keywords;
-    use crate::legality::DatalogLegality;
     use crate::mana;
     use crate::players;
     use crate::rules;
@@ -148,7 +77,7 @@ mod tests {
         let first = players::PlayerId(
             app.world_mut().spawn((players::Player, players::LandsPlayedThisTurn::NONE)).id(),
         );
-        let hand = app.world_mut().spawn((zones::Zone::Hand, cards::Owner(first))).id();
+        let hand = app.world_mut().spawn((zones::ZoneName::Hand, cards::Owner(first))).id();
         let mut state = turns::TurnState::from(turns::Turn {
             number: 1,
             active: first,
@@ -211,7 +140,7 @@ mod tests {
             game.player(p1).cards_in(GRAVEYARD).exactly::<1>(LIGHTNING_BOLT).unwrap();
         game.read_rules(|answers, _legal| {
             let first = players::PlayerId(*p1);
-            let actual = DatalogLegality::legal_actions(answers, first).unwrap();
+            let actual = legality::DatalogLegality::legal_actions(answers, first).unwrap();
             let land_card = rules::Why::Restriction(events::play::NOT_A_LAND_CARD);
             let from_hand_play = rules::Why::Restriction(events::play::NOT_IN_HAND);
             let not_a_land = rules::Why::Restriction(events::cast::NOT_A_LAND);
@@ -860,7 +789,7 @@ mod tests {
         let first = players::PlayerId(
             app.world_mut().spawn((players::Player, players::LandsPlayedThisTurn::NONE)).id(),
         );
-        let hand = app.world_mut().spawn((zones::Zone::Hand, cards::Owner(first))).id();
+        let hand = app.world_mut().spawn((zones::ZoneName::Hand, cards::Owner(first))).id();
         let mut state = turns::TurnState::from(turns::Turn {
             number: 1,
             active: first,

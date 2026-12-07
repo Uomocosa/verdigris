@@ -9,7 +9,7 @@ use crate::players;
 use crate::testing;
 use crate::turns;
 use crate::zones;
-use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND, LIBRARY};
+use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
 
 pub fn spawn_game(
     builder: &testing::MockGameBuilder,
@@ -34,12 +34,22 @@ pub fn spawn_game(
 
     let mut app = App::new();
     app.add_plugins(RulesPlugin);
+    if std::env::var("RUST_LOG").is_ok() {
+        app.add_plugins(bevy::log::LogPlugin::default());
+    }
     let entities = testing::MockGameBuilder::spawn_players(&mut app, players);
 
-    let zone_maps: Vec<BTreeMap<zones::Zone, Entity>> = entities
+    let zone_maps: Vec<BTreeMap<zones::ZoneName, Entity>> = entities
         .iter()
         .map(|player| {
-            [LIBRARY, HAND, BATTLEFIELD, GRAVEYARD, EXILE]
+            let zone_names: [zones::ZoneName; 5] = [
+                *LIBRARY,
+                *HAND,
+                *BATTLEFIELD,
+                *GRAVEYARD,
+                zones::ZoneName::Exile,
+            ];
+            zone_names
                 .into_iter()
                 .map(|zone| {
                     let zone_entity = app.world_mut().spawn((zone, cards::Owner(*player))).id();
@@ -48,18 +58,18 @@ pub fn spawn_game(
                 .collect()
         })
         .collect();
-    let stack = app.world_mut().spawn((zones::Zone::Stack,)).id();
+    let stack = app.world_mut().spawn((zones::ZoneName::Stack,)).id();
 
     for (index, (player, setup)) in entities.iter().zip(players).enumerate() {
         let Some(player_zones) = zone_maps.get(index) else {
             continue;
         };
-        let hand = player_zones.get(&HAND).copied().unwrap_or(Entity::PLACEHOLDER);
+        let hand = player_zones.get(&*HAND).copied().unwrap_or(Entity::PLACEHOLDER);
         for definition in setup.hand.iter().cloned() {
             let _ = app.world_mut().spawn((definition, zones::InZone(hand), cards::Owner(*player)));
         }
 
-        let battlefield = player_zones.get(&BATTLEFIELD).copied().unwrap_or(Entity::PLACEHOLDER);
+        let battlefield = player_zones.get(&*BATTLEFIELD).copied().unwrap_or(Entity::PLACEHOLDER);
         for definition in setup.battlefield.iter().cloned() {
             let _ = app.world_mut().spawn((
                 definition,
@@ -81,7 +91,9 @@ pub fn spawn_game(
         }
         testing::MockGameBuilder::spawn_tapped_battlefield(&mut app, *player, setup, battlefield);
 
-        let library = player_zones.get(&LIBRARY).copied().unwrap_or(Entity::PLACEHOLDER);
+        testing::MockGameBuilder::spawn_graveyard(&mut app, *player, setup, player_zones);
+
+        let library = player_zones.get(&*LIBRARY).copied().unwrap_or(Entity::PLACEHOLDER);
         let library_cards = setup
             .library
             .clone()
@@ -133,8 +145,8 @@ mod tests {
         assert_eq!(game.priority_player(), None);
         assert_eq!(game.app.world().resource::<turns::TurnOrder>().len(), 2);
         assert_eq!(
-            game.get::<zones::Zone>(game.stack),
-            Some(zones::Zone::Stack)
+            game.get::<zones::ZoneName>(game.stack),
+            Some(zones::ZoneName::Stack)
         );
     }
 }

@@ -1,3 +1,5 @@
+use std::collections::BTreeMap;
+
 use bevy::prelude::Entity;
 use frogmyr::Facts;
 use frogmyr::Value;
@@ -24,10 +26,31 @@ pub fn burial_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &m
         }
         entity
     };
+    let mut moved: BTreeMap<(u32, u32), (Option<Entity>, Option<Value>)> = BTreeMap::new();
     for row in &history.happened_rows {
-        if row.event != *events::PutIntoGraveyard::ID
-            || row.arg != *events::PutIntoGraveyard::OBJECT
+        if row.event != *events::MoveToZone::ID {
+            continue;
+        }
+        let (to, cause) = moved.entry((row.turn, row.seq)).or_default();
+        if row.arg == *events::MoveToZone::TO
+            && let Value::Entity(bits) = row.value
         {
+            *to = Some(Entity::from_bits(bits));
+        } else if row.arg == *events::MoveToZone::CAUSE {
+            *cause = Some(row.value);
+        }
+    }
+    for row in &history.happened_rows {
+        if row.event != *events::MoveToZone::ID || row.arg != *events::MoveToZone::OBJECT {
+            continue;
+        }
+        let Some((to, cause)) = moved.get(&(row.turn, row.seq)) else {
+            continue;
+        };
+        let (Some(to), Some(cause)) = (to, cause) else {
+            continue;
+        };
+        if !answers.zones.contains(zones::ZoneName::Graveyard, *to) {
             continue;
         }
         let Value::Entity(bits) = row.value else {
@@ -36,6 +59,15 @@ pub fn burial_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &m
         if !visible.contains(&current_of(bits)) {
             continue;
         }
+        let _ = facts.add(
+            legality::DatalogLegality::DID_PUT_INTO_GRAVEYARD,
+            vec![
+                Value::Int(i64::from(row.turn)),
+                Value::Int(i64::from(row.seq)),
+                Value::Entity(bits),
+                *cause,
+            ],
+        );
         let Some(definition) = answers.definitions.get(Entity::from_bits(bits)).ok() else {
             continue;
         };
@@ -82,6 +114,30 @@ mod tests {
                 &legality::DatalogLegality::CARD_TYPE,
                 &[Value::Entity(bears.to_bits()), Value::Sym("Creature")],
             ));
+        })
+        .unwrap();
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([UNSUMMON]).mana_pool(mana![U]),
+            P2,
+        ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [unsummon] = game.player(p1).cards_in(HAND).exactly::<1>(UNSUMMON)?;
+        game.play([
+            p1.cast(unsummon).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(HAND).of(p1));
+        game.read_rules(|answers, _legal| {
+            let mut facts = Facts::default();
+            burial_facts(answers, p1.id, &mut facts);
+            assert!(
+                !facts.contains(
+                    &legality::DatalogLegality::CARD_TYPE,
+                    &[Value::Entity(bears.to_bits()), Value::Sym("Creature")],
+                ),
+                "only a card put into a graveyard is a buried card"
+            );
         })
         .unwrap();
         Ok(())

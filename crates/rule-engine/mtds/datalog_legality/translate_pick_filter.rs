@@ -24,6 +24,23 @@ pub fn translate_pick_filter(
             _ => None,
         };
         let untranslatable = || legality::TranslationError::Untranslatable(condition.clone());
+        let cmp = |op: CmpOp, entity: bevy::prelude::Entity| {
+            vec![vec![Literal::Cmp(
+                Term::Var("C"),
+                op,
+                Term::Val(Value::Entity(entity.to_bits())),
+            )]]
+        };
+        let in_zone = |zone: vocabulary::terms::ZoneName, holder: bevy::prelude::Entity| {
+            vec![vec![Literal::Pos(Atom {
+                rel: legality::DatalogLegality::IN_ZONE,
+                terms: vec![
+                    Term::Var("C"),
+                    Term::Val(Value::Sym(legality::DatalogLegality::zone_name(zone))),
+                    Term::Val(Value::Entity(holder.to_bits())),
+                ],
+            })]]
+        };
         match condition {
             rules::Condition::All(children) => {
                 let mut bodies = vec![Vec::new()];
@@ -50,11 +67,7 @@ pub fn translate_pick_filter(
                     let Some(entity) = ground(reference) else {
                         return Ok(vec![Vec::new()]);
                     };
-                    Ok(vec![vec![Literal::Cmp(
-                        Term::Var("C"),
-                        CmpOp::Ne,
-                        Term::Val(Value::Entity(entity.to_bits())),
-                    )]])
+                    Ok(cmp(CmpOp::Ne, entity))
                 } else {
                     match legality::DatalogLegality::translate_subject_condition(inner, None, "C")?
                         .as_deref()
@@ -64,26 +77,14 @@ pub fn translate_pick_filter(
                     }
                 }
             }
-            rules::Condition::Is(reference) => Ok(ground(reference).map_or_default(|entity| {
-                vec![vec![Literal::Cmp(
-                    Term::Var("C"),
-                    CmpOp::Eq,
-                    Term::Val(Value::Entity(entity.to_bits())),
-                )]]
-            })),
+            rules::Condition::Is(reference) => {
+                Ok(ground(reference).map_or_default(|entity| cmp(CmpOp::Eq, entity)))
+            }
             rules::Condition::InZone(zone, reference) => ground(reference).map_or_else(
                 || Err(untranslatable()),
-                |holder| {
-                    Ok(vec![vec![Literal::Pos(Atom {
-                        rel: legality::DatalogLegality::IN_ZONE,
-                        terms: vec![
-                            Term::Var("C"),
-                            Term::Val(Value::Sym(legality::DatalogLegality::zone_name(*zone))),
-                            Term::Val(Value::Entity(holder.to_bits())),
-                        ],
-                    })]])
-                },
+                |holder| Ok(in_zone(*zone, holder)),
             ),
+            rules::Condition::InZoneOf(_, _) => Err(untranslatable()),
             rules::Condition::True => Ok(vec![Vec::new()]),
             rules::Condition::Spell => Ok(vec![vec![
                 Literal::Pos(Atom {
@@ -98,6 +99,11 @@ pub fn translate_pick_filter(
             rules::Condition::ControlledBy(set) => {
                 legality::DatalogLegality::translate_pick_controlled_by(answers, *set, context)
             }
+            rules::Condition::Characteristic(_, rules::Comparison::Characteristic(..)) => Ok(vec![
+                legality::DatalogLegality::translate_pick_characteristic(
+                    answers, condition, context,
+                )?,
+            ]),
             _ => Ok(vec![
                 legality::DatalogLegality::translate_subject_condition(condition, None, "C")?
                     .map_or_else(|| Err(untranslatable()), Ok)?,
@@ -109,6 +115,8 @@ pub fn translate_pick_filter(
 
 #[cfg(test)]
 mod tests {
+    use crate::BATTLEFIELD;
+    use crate::HAND;
     use crate::cards;
     use crate::effects;
     use crate::events;
@@ -200,7 +208,7 @@ mod tests {
             assert_eq!(
                 translate_pick_filter(
                     answers,
-                    &effects::Filter::from_in_zone(zones::Zone::Hand, rules::YOU),
+                    &effects::Filter::from_in_zone(HAND.of(rules::YOU)),
                     player_context
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {
@@ -224,6 +232,24 @@ mod tests {
                     })]])
                 );
             }
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn unsupported_in_zone_of_is_reported() {
+        let (mut game, [p1, _]) = MockGame::new([P1.hand([GRIZZLY_BEARS]), P2]);
+        let player_context = events::AbilityContext {
+            spell_or_ability: *p1,
+        };
+        game.read_rules(|answers, _| {
+            let any_hand = effects::Filter::from_in_zone(HAND.of(vocabulary::ANY));
+            assert_eq!(
+                translate_pick_filter(answers, &any_hand, player_context),
+                Err(legality::TranslationError::Untranslatable(
+                    rules::Condition::InZoneOf(zones::ZoneName::Hand, rules::Players::All)
+                ))
+            );
         })
         .unwrap();
     }
@@ -265,6 +291,29 @@ mod tests {
                 Ok(vec![Vec::new()]),
                 "everything is not the missing source entity"
             );
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn relative_power_is_grounded_against_the_ability_source() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let context = events::AbilityContext {
+            spell_or_ability: *bears,
+        };
+        let lesser_power = effects::creature()
+            & rules::power().is(rules::less_than(rules::power().of(vocabulary::THIS)));
+        game.read_rules(|answers, _| {
+            let translated = translate_pick_filter(answers, &lesser_power, context);
+            assert!(translated.is_ok(), "{translated:?}");
+            let literals = &translated.unwrap()[0];
+            assert!(literals.iter().any(|literal| {
+                let Literal::Pos(atom) = literal else {
+                    return false;
+                };
+                atom.terms.iter().any(|term| *term == Term::Val(Value::Entity(bears.to_bits())))
+            }));
         })
         .unwrap();
     }

@@ -11,7 +11,7 @@ pub fn enters_with_counters(
         else {
             return None;
         };
-        Some(*amount)
+        Some(amount.clone())
     })
 }
 
@@ -45,10 +45,7 @@ mod tests {
         ))]);
         assert_eq!(
             enters_with_counters(&definition).collect::<Vec<_>>(),
-            vec![terms::CounterAmount {
-                count: 2,
-                kind: PLUS_ONE_PLUS_ONE,
-            }]
+            vec![2 * PLUS_ONE_PLUS_ONE]
         );
     }
 }

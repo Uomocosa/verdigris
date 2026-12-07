@@ -1,3 +1,5 @@
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::logic;
 use crate::terms;
 
@@ -13,19 +15,34 @@ use crate::terms;
 /// priority. Doing so puts it on the stack, where it remains until it’s countered, it resolves, or
 /// it otherwise leaves the stack. See rule 602, “Activating Activated Abilities.”
 ///
+/// 113.6b An ability that states which zones it functions in functions only from those zones.
+///
 /// 605.1a An activated ability is a mana ability if it meets all of the following criteria: it
 /// doesn’t require a target (see rule 115.6), it could add mana to a player’s mana pool when it
 /// resolves, and it’s not a loyalty ability. (See rule 606, “Loyalty Abilities.”)
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum ActivatedAbility {
     /// A mana-producing ability: no target, no stack.
     Mana {
         cost: terms::ActivationCost,
         produces: logic::ManaType,
+        zone: terms::ZoneName,
+        timing: terms::Timing,
     },
     /// An ability with an effect that uses the stack.
     Effect {
         cost: terms::ActivationCost,
         effect: Box<logic::Effect>,
+        zone: terms::ZoneName,
+        timing: terms::Timing,
     },
+}
+
+#[atomic_delegates]
+impl ActivatedAbility {
+    #[must_use]
+    pub fn from(self, zone: impl Into<terms::ZoneName>) -> Self {}
+
+    #[must_use]
+    pub const fn only_as_a_sorcery(self) -> Self {}
 }

@@ -13,7 +13,7 @@ pub fn stack_facts(
 ) {
     if answers
         .zones
-        .find(zones::SharedZone::Stack, None)
+        .find(zones::ZoneName::Stack, None)
         .is_none_or(|stack| !answers.in_zone.iter().any(|in_zone| **in_zone == stack))
     {
         for player in players_in_game {

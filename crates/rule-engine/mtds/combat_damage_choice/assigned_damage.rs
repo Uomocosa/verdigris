@@ -1,12 +1,16 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use bevy::prelude::Entity;
 
 use crate::actions;
+use crate::cards;
 use crate::damage;
+use crate::events;
+use crate::rules;
 
 pub fn assigned_damage(
     choice: &actions::CombatDamageChoice,
+    answers: &rules::Rules,
     assignments: &[actions::DamageAssignment],
 ) -> Option<Vec<damage::AssignedDamage>> {
     if assignments.is_empty() {
@@ -15,12 +19,14 @@ pub fn assigned_damage(
     let mut seen: BTreeSet<Entity> = BTreeSet::new();
     let mut totals: BTreeMap<Entity, u32> = BTreeMap::new();
     let mut attributed: Vec<(Entity, Entity, u32)> = Vec::new();
+    let mut proposal: HashMap<Entity, u32> = HashMap::new();
     for assignment in assignments {
         let required =
             choice.needed.iter().find(|required| required.legal.contains(&assignment.target))?;
         if assignment.amount == 0 || !seen.insert(assignment.target) {
             return None;
         }
+        let _ = proposal.insert(assignment.target, assignment.amount);
         attributed.push((required.source, assignment.target, assignment.amount));
         totals
             .entry(required.source)
@@ -35,20 +41,23 @@ pub fn assigned_damage(
     if !covers_all {
         return None;
     }
-    for required in &choice.needed {
-        let Some(defender) = required.trample_defender else {
-            continue;
-        };
-        if !assignments.iter().any(|assignment| assignment.target == defender) {
-            continue;
-        }
-        let all_lethal = required.lethal_by_target.iter().all(|(blocker, lethal)| {
-            assignments
-                .iter()
-                .find(|assignment| assignment.target == *blocker)
-                .is_some_and(|assignment| assignment.amount >= *lethal)
-        });
-        if !all_lethal {
+    for assignment in assignments {
+        let required =
+            choice.needed.iter().find(|required| required.legal.contains(&assignment.target))?;
+        let attacks = answers
+            .entities
+            .get(required.source)
+            .is_ok_and(|source| source.get::<cards::Attacking>().is_some());
+        if attacks
+            && !answers.legal_with_proposal(
+                &events::AssignCombatDamage {
+                    target: assignment.target,
+                    source: required.source,
+                    amount: assignment.amount,
+                },
+                &proposal,
+            )
+        {
             return None;
         }
     }
@@ -66,25 +75,37 @@ pub fn assigned_damage(
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
     use bevy::prelude::Entity;
 
     use crate::BATTLEFIELD;
     use crate::actions;
     use crate::testing::*;
+    use crate::turns;
 
     use super::assigned_damage;
 
     #[test]
     fn test_usage() -> TestResult {
-        let (game, [p1, p2, ..]) = MockGame::new([
+        let (mut game, [p1, p2, ..]) = MockGame::new([
             P1.battlefield([GARRUKS_COMPANION]),
             P2.battlefield([GRIZZLY_BEARS, GIANT_SPIDER]),
         ]);
         let [companion] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GARRUKS_COMPANION)?;
         let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [spider] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GIANT_SPIDER)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([companion]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([
+            p1.pass_priority(),
+            p2.declare_blockers([(bears, companion), (spider, companion)]),
+        ])?;
         let player = p1.id;
         let source = Entity::from(companion);
         let bears_blocking = Entity::from(bears);
@@ -96,8 +117,6 @@ mod tests {
                 source,
                 amount: 2,
                 legal: [bears_blocking, spider_blocking].into_iter().collect(),
-                trample_defender: None,
-                lethal_by_target: BTreeMap::new(),
             }],
         };
         let split = [
@@ -111,19 +130,35 @@ mod tests {
             },
         ];
 
-        assert!(assigned_damage(&choice, &split).is_some());
+        game.read_rules(|answers, _legal| {
+            assert!(assigned_damage(&choice, answers, &split).is_some());
+        })
+        .unwrap();
         Ok(())
     }
 
     #[test]
     fn assigned_damage_rejects_short_changed_illegal_and_repeated_targets() -> TestResult {
-        let (game, [p1, p2, ..]) = MockGame::new([
+        let (mut game, [p1, p2, ..]) = MockGame::new([
             P1.battlefield([GARRUKS_COMPANION]),
             P2.battlefield([GRIZZLY_BEARS, GIANT_SPIDER]),
         ]);
         let [companion] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GARRUKS_COMPANION)?;
         let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [spider] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GIANT_SPIDER)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([companion]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([
+            p1.pass_priority(),
+            p2.declare_blockers([(bears, companion), (spider, companion)]),
+        ])?;
         let player = p1.id;
         let source = Entity::from(companion);
         let bears_blocking = Entity::from(bears);
@@ -136,8 +171,6 @@ mod tests {
                 source,
                 amount: 2,
                 legal: [bears_blocking, spider_blocking].into_iter().collect(),
-                trample_defender: None,
-                lethal_by_target: BTreeMap::new(),
             }],
         };
 
@@ -145,8 +178,6 @@ mod tests {
             target: bears_blocking,
             amount: 1,
         }];
-        assert!(assigned_damage(&choice, &short).is_none());
-
         let illegal = [
             actions::DamageAssignment {
                 target: bears_blocking,
@@ -157,8 +188,6 @@ mod tests {
                 amount: 1,
             },
         ];
-        assert!(assigned_damage(&choice, &illegal).is_none());
-
         let repeated = [
             actions::DamageAssignment {
                 target: bears_blocking,
@@ -169,13 +198,17 @@ mod tests {
                 amount: 1,
             },
         ];
-        assert!(assigned_damage(&choice, &repeated).is_none());
-
         let zero = [actions::DamageAssignment {
             target: bears_blocking,
             amount: 0,
         }];
-        assert!(assigned_damage(&choice, &zero).is_none());
+        game.read_rules(|answers, _legal| {
+            assert!(assigned_damage(&choice, answers, &short).is_none());
+            assert!(assigned_damage(&choice, answers, &illegal).is_none());
+            assert!(assigned_damage(&choice, answers, &repeated).is_none());
+            assert!(assigned_damage(&choice, answers, &zero).is_none());
+        })
+        .unwrap();
         Ok(())
     }
 }

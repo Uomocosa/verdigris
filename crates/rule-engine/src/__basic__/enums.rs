@@ -10,4 +10,6 @@ pub enum RuleSet {
     StepStarted,
     Cleanup,
     TurnEnd,
+    SettlePipeline,
+    SettleCounting,
 }

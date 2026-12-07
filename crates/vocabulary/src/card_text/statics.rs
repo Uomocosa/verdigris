@@ -31,7 +31,12 @@ pub fn enchanted() -> terms::All {
 }
 
 #[must_use]
-pub const fn enters_tapped() -> terms::Replacement {
+pub fn equipped() -> terms::All {
+    card_text::all(creature() & logic::Filter::equipped())
+}
+
+#[must_use]
+pub const fn enter_tapped() -> terms::Replacement {
     terms::Replacement::EntersTapped
 }
 
@@ -41,8 +46,13 @@ pub const fn enters_with(amount: terms::CounterAmount) -> terms::Replacement {
 }
 
 #[must_use]
-pub fn if_a(filter: impl Into<logic::Filter>) -> terms::If {
+pub fn if_(filter: impl Into<logic::Filter>) -> terms::If {
     terms::If(all(filter.into()))
+}
+
+#[must_use]
+pub fn if_a(filter: impl Into<logic::Filter>) -> terms::If {
+    if_(filter)
 }
 
 #[must_use]

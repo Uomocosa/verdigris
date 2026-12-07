@@ -34,8 +34,8 @@ impl ArgId {
     }
 
     #[must_use]
-    pub fn is_in(self, zone: terms::Zone, owner: impl Into<terms::ArgRef>) -> logic::Condition {
-        card_text::in_zone(zone, owner).of(self)
+    pub fn is_in(self, zone: terms::Zone) -> logic::Condition {
+        card_text::in_zone(zone).of(self)
     }
 
     #[must_use]

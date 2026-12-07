@@ -26,6 +26,7 @@ pub mod mana_pool;
 pub mod mock_game;
 #[cfg(feature = "testing")]
 pub mod mock_game_builder;
+pub mod move_announcer;
 #[cfg(feature = "testing")]
 pub mod move_destination;
 #[cfg(feature = "testing")]

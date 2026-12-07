@@ -1,0 +1,39 @@
+use crate::logic;
+use crate::terms;
+use derive_more::From;
+
+/// The object a `put` effect moves: a target to choose, or a role of the event being resolved.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, From)]
+pub enum PutObject {
+    /// `put(target(1, creature()))`
+    Target(logic::Target),
+    /// `put(died.new_object())`
+    Arg(terms::ArgRef),
+}
+
+impl From<terms::This> for PutObject {
+    fn from(_: terms::This) -> Self {
+        Self::Arg(terms::ArgRef::from(terms::This))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::card_text;
+    use crate::creature;
+    use crate::logic;
+
+    use super::PutObject;
+
+    #[test]
+    fn test_usage() {
+        let object = PutObject::from(card_text::target(1, creature()));
+        assert_eq!(
+            object,
+            PutObject::Target(logic::Target {
+                count: 1,
+                filter: creature(),
+            })
+        );
+    }
+}

@@ -13,11 +13,11 @@ pub fn visible_entities(answers: &rules::Rules, viewer: players::PlayerId) -> Ve
             let (_, zone, owner) = answers.zones.get(**in_zone).ok()?;
             if matches!(
                 *zone,
-                zones::Zone::Battlefield
-                    | zones::Zone::Graveyard
-                    | zones::Zone::Exile
-                    | zones::Zone::Stack
-            ) || *zone == zones::Zone::Hand && owner.is_some_and(|owner| ***owner == *viewer)
+                zones::ZoneName::Battlefield
+                    | zones::ZoneName::Graveyard
+                    | zones::ZoneName::Exile
+                    | zones::ZoneName::Stack
+            ) || *zone == zones::ZoneName::Hand && owner.is_some_and(|owner| ***owner == *viewer)
             {
                 Some(entity.id())
             } else {

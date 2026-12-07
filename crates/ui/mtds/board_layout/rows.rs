@@ -9,9 +9,9 @@ pub fn rows(
         layout.row_order_mine.iter().map(|row| (*row, Vec::new())).collect();
 
     for card in battlefield {
-        let row = if card.power_toughness.is_some() {
+        let row = if card.power_toughness().is_some() {
             layout::FieldRow::Creatures
-        } else if card.is_land {
+        } else if card.is_land() {
             layout::FieldRow::Lands
         } else {
             layout::FieldRow::Other
@@ -27,9 +27,11 @@ pub fn rows(
         else {
             continue;
         };
-        if card.is_land && layout.group_identical_lands {
+        if card.is_land() && layout.group_identical_lands {
             let existing = slots.iter_mut().find(|(top, _)| {
-                top.name == card.name && top.is_land == card.is_land && top.tapped == card.tapped
+                top.name() == card.name()
+                    && top.is_land() == card.is_land()
+                    && top.is_tapped() == card.is_tapped()
             });
             if let Some((_, count)) = existing {
                 *count = count.saturating_add(1);
@@ -62,10 +64,12 @@ pub fn rows(
 
 #[cfg(test)]
 mod tests {
+    use verdigris_rule_engine::cards;
+
     use crate::CardSnapshot;
-    use crate::CardVisibility;
     use crate::layout;
     use crate::testing;
+    use crate::testing::PreviewCard;
 
     use super::rows;
 
@@ -117,10 +121,7 @@ mod tests {
     fn tapped_lands_stay_separate_from_untapped_groups() {
         let layout = layout::BoardLayout::from_viewport(1280.0, 800.0);
         let forest = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
-        let tapped = CardSnapshot {
-            tapped: true,
-            ..forest.clone()
-        };
+        let tapped = PreviewCard::new(forest.definition.clone()).tapped().build();
         let battlefield: Vec<CardSnapshot> =
             (0..4).map(|_| forest.clone()).chain(std::iter::once(tapped.clone())).collect();
 
@@ -144,15 +145,11 @@ mod tests {
         let layout = layout::BoardLayout::from_viewport(800.0, 1280.0);
         let bears =
             testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
-        let other = CardSnapshot {
-            entity: bears.entity,
-            name: "Lightning Bolt".to_string(),
-            tapped: bears.tapped,
-            is_land: bears.is_land,
-            power_toughness: None,
-            visibility: CardVisibility::Front,
-            playable: bears.playable,
-        };
+        let bolt = cards::instant(
+            "Lightning Bolt",
+            cards::Cost::default().plus(cards::ManaSymbol::Red).expect("red mana cost"),
+        );
+        let other = PreviewCard::new(bolt).build();
         let forest = testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedForest);
 
         let rows = rows(&layout, &[other.clone(), bears.clone(), forest]);

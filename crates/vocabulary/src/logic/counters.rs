@@ -55,12 +55,6 @@ mod tests {
         assert_eq!(held.get(POISON), 2);
         held.remove(POISON, 5);
         assert_eq!(held.get(POISON), 0);
-        assert_eq!(
-            3 * POISON,
-            terms::CounterAmount {
-                count: 3,
-                kind: POISON
-            }
-        );
+        assert_eq!((3 * POISON).count, terms::Amount::Fixed(3));
     }
 }

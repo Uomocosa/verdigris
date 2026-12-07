@@ -6,7 +6,8 @@ use atomic_delegate_macros::atomic_delegates;
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum TriggerEvent {
     BeginningOfStep(logic::Step, logic::Players),
-    BeginningOfNextCleanup,
+    /// 603.7b. The next time this step begins; a delayed triggered ability fires once and is gone.
+    BeginningOfNext(logic::Step),
     /// `subject.provided(definition)`: the subject meets the definition as one of the events
     /// the definition is about happens.
     Provided {
@@ -18,7 +19,7 @@ pub enum TriggerEvent {
 impl TriggerEvent {
     #[must_use]
     pub const fn beginning_of_next_cleanup() -> Self {
-        Self::BeginningOfNextCleanup
+        Self::BeginningOfNext(logic::Step::Cleanup)
     }
 }
 

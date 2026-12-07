@@ -1,3 +1,5 @@
+use crate::terms;
+
 /// 107.4.
 ///
 /// The mana symbols are {W}, {U}, {B}, {R}, {G}, and {C}; the numerical symbols {0}, {1}, {2}, {3},
@@ -15,4 +17,13 @@ pub enum ManaSymbol {
     Green,
     Colorless,
     Generic(u32),
+    Variable(terms::VariableName),
+    Snow,
+    Hybrid(terms::Color, terms::Color),
+    TwoHybrid(terms::Color),
+    ColorlessHybrid(terms::Color),
+    Phyrexian(terms::Color),
+    PhyrexianHybrid(terms::Color, terms::Color),
+    Half(Option<terms::Color>),
+    Infinity,
 }

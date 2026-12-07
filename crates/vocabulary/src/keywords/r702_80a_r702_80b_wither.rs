@@ -24,9 +24,8 @@ pub fn wither() -> logic::Keyword {
 
 const ID: terms::KeywordId = terms::KeywordId("702.80/wither");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![
-        THIS.instead_of(DAMAGE_MARKED)
-            .puts(MINUS_ONE_MINUS_ONE.counters(damage_amount()).on(recipient())),
+fn abilities() -> Vec<terms::Modification> {
+    modifications![
+        THIS.instead_of(DAMAGE_MARKED).put((damage_amount() * MINUS_ONE_MINUS_ONE).on(recipient())),
     ]
 }

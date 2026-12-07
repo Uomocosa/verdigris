@@ -8,6 +8,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
     match condition {
         logic::Condition::PointsTo(_, _) => error("Condition::PointsTo"),
         logic::Condition::Is(_) => error("Condition::Is"),
+        logic::Condition::HasDesignation(_) => error("Condition::HasDesignation"),
         logic::Condition::Spell => error("Condition::Spell"),
         logic::Condition::ControlledBy(_) => error("Condition::ControlledBy"),
         logic::Condition::OwnedBy(_) => error("Condition::OwnedBy"),
@@ -26,6 +27,9 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         logic::Condition::Happened(_, _) => error("Condition::Happened"),
         logic::Condition::EventIs(_, _) => error("Condition::EventIs"),
         logic::Condition::Defines(_) => error("Condition::Defines"),
+        logic::Condition::EachAssigned(_, _) => error("Condition::EachAssigned"),
+        logic::Condition::ZoneIs(_) => error("Condition::ZoneIs"),
+        logic::Condition::InZoneOf(_, _) => error("Condition::InZoneOf"),
         logic::Condition::True
         | logic::Condition::Has(_)
         | logic::Condition::HasKeyword(_)
@@ -48,6 +52,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
 
 #[cfg(test)]
 mod tests {
+    use crate::ATTACK;
     use crate::logic;
 
     use super::unsupported;
@@ -60,6 +65,19 @@ mod tests {
             unsupported(&logic::Condition::Enchanted),
             Err(EngineError::Untranslatable {
                 what: "Condition::Enchanted",
+            })
+        );
+        let assigned = logic::Each::Objects(logic::Filter::attacking()).is_assigned(ATTACK);
+        assert_eq!(
+            unsupported(&assigned),
+            Err(EngineError::Untranslatable {
+                what: "Condition::EachAssigned",
+            })
+        );
+        assert_eq!(
+            unsupported(&logic::Condition::ZoneIs(crate::terms::ZoneName::Graveyard)),
+            Err(EngineError::Untranslatable {
+                what: "Condition::ZoneIs",
             })
         );
     }

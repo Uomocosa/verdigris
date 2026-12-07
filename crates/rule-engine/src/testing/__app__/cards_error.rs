@@ -7,13 +7,13 @@ pub enum CardsError {
     Missing {
         owner: testing::ZoneOwner,
         card: String,
-        zone: zones::Zone,
+        zone: zones::ZoneName,
     },
     #[error("{owner} has {count} {card}{location}, expected exactly {expected}", location = owner.location(*zone))]
     WrongCount {
         owner: testing::ZoneOwner,
         card: String,
-        zone: zones::Zone,
+        zone: zones::ZoneName,
         count: usize,
         expected: usize,
     },
@@ -21,7 +21,7 @@ pub enum CardsError {
     OutOfRange {
         owner: testing::ZoneOwner,
         card: String,
-        zone: zones::Zone,
+        zone: zones::ZoneName,
         count: usize,
         index: usize,
     },

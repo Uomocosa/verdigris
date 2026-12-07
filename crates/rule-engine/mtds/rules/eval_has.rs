@@ -1,15 +1,33 @@
+use std::any::TypeId;
+
 use bevy::prelude::Entity;
 
+use crate::cards;
 use crate::rules;
+use crate::zones;
 
 pub fn eval_has(
     answers: &rules::Rules,
     component: &rules::ComponentRef,
     viewpoint: Option<Entity>,
+    look_back: bool,
 ) -> bool {
-    viewpoint.is_some_and(|subject| {
-        answers.entities.get(subject).is_ok_and(|entity| entity.contains_type_id(component.type_id))
-    })
+    let Some(subject) = viewpoint else {
+        return false;
+    };
+    let Ok(found) = answers.entities.get(subject) else {
+        return false;
+    };
+    if look_back && let Some(last_known) = found.get::<zones::LastKnown>() {
+        if component.type_id == TypeId::of::<cards::Creature>() {
+            return last_known.characteristics.on_battlefield
+                && last_known.characteristics.types.contains(&cards::CardType::Creature);
+        }
+        if component.type_id == TypeId::of::<cards::OnBattlefield>() {
+            return last_known.characteristics.on_battlefield;
+        }
+    }
+    found.contains_type_id(component.type_id)
 }
 
 #[cfg(test)]
@@ -33,12 +51,14 @@ mod tests {
                 assert!(eval_has(
                     &answers,
                     &rules::ComponentRef::of::<cards::Tapped>(),
-                    Some(*bears)
+                    Some(*bears),
+                    true
                 ));
                 assert!(!eval_has(
                     &answers,
                     &rules::ComponentRef::of::<cards::Tapped>(),
-                    None
+                    None,
+                    true
                 ));
             })
             .unwrap();

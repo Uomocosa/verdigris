@@ -91,6 +91,7 @@ fn ask_for_targets(
                 stack::UnpaidCost {
                     mana: definition.cost,
                     permanent: None,
+                    self_cost: None,
                 },
             ));
             continue;
@@ -170,6 +171,7 @@ fn take_the_chosen_targets(
             stack::UnpaidCost {
                 mana: definition.cost,
                 permanent: None,
+                self_cost: None,
             },
         ));
     }

@@ -5,7 +5,7 @@ use crate::zones;
 
 pub fn find(
     lookup: &zones::ZoneLookup,
-    zone: impl Into<zones::Zone>,
+    zone: impl Into<zones::ZoneName>,
     owner: Option<players::PlayerId>,
 ) -> Option<Entity> {
     let zone = zone.into();
@@ -40,15 +40,22 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |lookup: zones::ZoneLookup| {
-                assert_eq!(find(&lookup, zones::Zone::Stack, None), Some(stack));
-                assert_eq!(find(&lookup, zones::Zone::Hand, Some(p1.id)), Some(hand));
+                assert_eq!(find(&lookup, zones::ZoneName::Stack, None), Some(stack));
                 assert_eq!(
-                    find(&lookup, zones::Zone::Stack, Some(players::PlayerId(stack))),
+                    find(&lookup, zones::ZoneName::Hand, Some(p1.id)),
+                    Some(hand)
+                );
+                assert_eq!(
+                    find(
+                        &lookup,
+                        zones::ZoneName::Stack,
+                        Some(players::PlayerId(stack))
+                    ),
                     None
                 );
                 assert_eq!(
                     find(&lookup, STACK, None),
-                    find(&lookup, zones::Zone::Stack, None)
+                    find(&lookup, zones::ZoneName::Stack, None)
                 );
             })
             .unwrap();

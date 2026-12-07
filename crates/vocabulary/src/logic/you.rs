@@ -1,4 +1,5 @@
 use crate::card_text;
+use crate::events;
 use crate::logic;
 use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
@@ -10,23 +11,26 @@ pub struct You;
 #[rustfmt::skip]
 impl You {
     #[must_use]
-    pub fn draw(self, count: u32) -> logic::Effect { self.do_(card_text::draw(count)) }
+    pub fn draw(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::draw(count)) }
     #[must_use]
-    pub fn discard(self, count: u32) -> logic::Effect { self.do_(card_text::discard(count)) }
+    pub fn discard(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::discard(count)) }
     #[must_use]
     pub fn gain_life(self, life: u32) -> logic::Effect { self.do_(card_text::gain_life(life)) }
     #[must_use]
     pub fn lose_life(self, life: u32) -> logic::Effect { self.do_(card_text::lose_life(life)) }
     #[must_use]
-    pub fn mill(self, count: u32) -> logic::Effect { self.do_(card_text::mill(count)) }
-    /// "Whenever you [definition]": `YOU.provided(GAINS_LIFE)`.
+    pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
+    /// "Whenever you [definition]": `YOU.provided(GAIN_LIFE)`.
     #[must_use]
-    pub fn provided(self, definition: impl Into<logic::Definition>) -> terms::TriggerEvent { logic::Filter::from(self).provided(definition) }
+    pub fn provided<E: logic::RoleSet>(
+        self,
+        definition: logic::Definition<E>,
+    ) -> card_text::abilities::typed_trigger::TypedTrigger<E> { logic::Filter::from(self).provided(definition) }
     /// "Whenever you cast [a spell]": `(spell & controlled_by(YOU)).provided(CAST)` (601.2a, 601.2i).
     #[must_use]
-    pub fn cast(self, spell: logic::Filter) -> terms::TriggerEvent { logic::Players::from(self).cast(spell) }
+    pub fn cast(self, spell: logic::Filter) -> card_text::abilities::typed_trigger::TypedTrigger<events::Cast> { logic::Players::from(self).cast(spell) }
     #[must_use]
-    pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
+    pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(self.do_(logic::Effect::from_kind(got.kind()))) }
     #[must_use]
     pub fn win_the_game(self) -> logic::Effect { card_text::win_the_game().affected_by(terms::arg_ref::YOU) }
 }
@@ -61,7 +65,7 @@ impl You {
 #[cfg(test)]
 mod tests {
     use crate::CAST;
-    use crate::GAINS_LIFE;
+    use crate::GAIN_LIFE;
     use crate::logic;
     use crate::terms;
 
@@ -109,8 +113,8 @@ mod tests {
             .provided(CAST)
         );
         assert_eq!(
-            You.provided(GAINS_LIFE),
-            logic::Filter::from(logic::Players::You).provided(GAINS_LIFE)
+            You.provided(GAIN_LIFE),
+            logic::Filter::from(logic::Players::You).provided(GAIN_LIFE)
         );
         assert_eq!(
             You.win_the_game(),

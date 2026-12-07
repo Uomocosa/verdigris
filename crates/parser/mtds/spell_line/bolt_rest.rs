@@ -13,7 +13,7 @@ pub fn bolt_rest(input: &mut &str) -> ModalResult<logic::Effect> {
     literal(" damage to ").parse_next(input)?;
     let filter = grammar::spell_line::SpellLine::spell_filter.parse_next(input)?;
     literal(".").parse_next(input)?;
-    Ok(terms::This.deals(card_text::damage(amount)).to(card_text::target(1, filter)))
+    Ok(terms::This.deal(card_text::damage(amount)).to(card_text::target(1, filter)))
 }
 
 #[cfg(test)]
@@ -30,7 +30,7 @@ mod tests {
         assert_eq!(
             parsed,
             terms::This
-                .deals(card_text::damage(3))
+                .deal(card_text::damage(3))
                 .to(card_text::target(1, card_text::any_target()))
         );
     }

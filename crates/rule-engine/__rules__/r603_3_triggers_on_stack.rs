@@ -56,10 +56,12 @@ pub fn r603_3_triggers_on_stack(world: &mut World) {
     if !pending.is_empty() {
         let mut controllers = world.query::<&cards::Controller>();
         for trigger in pending {
-            let Ok(controller) = controllers.get(world, trigger.source) else {
+            let Some(controller) = trigger.controller.or_else(|| {
+                controllers.get(world, trigger.source).ok().map(|controller| **controller)
+            }) else {
                 continue;
             };
-            world.spawn((cards::Controller(**controller), trigger));
+            world.spawn((cards::Controller(controller), trigger));
         }
     }
     let Ok(apnap) = world.run_system_once(|game: Game| game.players_in_apnap_order()) else {
@@ -118,9 +120,11 @@ fn apnap_position(order: &[players::PlayerId], player: players::PlayerId) -> usi
 }
 
 fn put_on_stack(world: &mut World, instance: Entity) {
-    let mut zones = world.query::<(Entity, &zones::Zone)>();
-    let Some(stack) =
-        zones.iter(world).find(|(_, zone)| **zone == zones::Zone::Stack).map(|(entity, _)| entity)
+    let mut zones = world.query::<(Entity, &zones::ZoneName)>();
+    let Some(stack) = zones
+        .iter(world)
+        .find(|(_, zone)| **zone == zones::ZoneName::Stack)
+        .map(|(entity, _)| entity)
     else {
         return;
     };
@@ -135,9 +139,10 @@ fn put_on_stack(world: &mut World, instance: Entity) {
         zones::InZone(stack),
         stack::AbilityOnStack {
             source: trigger.source,
-            object: trigger.object,
             intervening_if: trigger.ability.intervening_if,
             effect: trigger.ability.effect,
+            event_args: trigger.event_args,
+            looks_back: trigger.looks_back,
         },
     ));
 }

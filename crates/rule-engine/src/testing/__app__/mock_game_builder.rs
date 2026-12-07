@@ -1,6 +1,9 @@
+use std::collections::BTreeMap;
+
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{App, Entity};
 
+use crate::GRAVEYARD;
 use crate::cards;
 use crate::damage;
 use crate::players;
@@ -79,10 +82,25 @@ impl MockGameBuilder {
             ));
         }
     }
+
+    pub(crate) fn spawn_graveyard(
+        app: &mut App,
+        player: players::PlayerId,
+        setup: &testing::PlayerSetup,
+        player_zones: &BTreeMap<zones::ZoneName, Entity>,
+    ) {
+        let graveyard = player_zones.get(&*GRAVEYARD).copied().unwrap_or(Entity::PLACEHOLDER);
+        for definition in setup.graveyard.iter().cloned() {
+            let _ =
+                app.world_mut().spawn((definition, zones::InZone(graveyard), cards::Owner(player)));
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeMap;
+
     use bevy::prelude::{App, Entity, With};
 
     use crate::cards;
@@ -123,5 +141,28 @@ mod tests {
         assert_eq!(found.len(), 1);
         assert_eq!(found[0].1, player);
         assert_eq!(found[0].2, battlefield);
+    }
+
+    #[test]
+    fn graveyard_spawns_cards_in_their_owners_graveyard() {
+        let mut app = App::new();
+        let player = players::PlayerId(app.world_mut().spawn_empty().id());
+        let graveyard = app.world_mut().spawn_empty().id();
+        let player_zones = BTreeMap::from([(zones::ZoneName::Graveyard, graveyard)]);
+        let setup = P1.graveyard([DREG_MANGLER]);
+
+        MockGameBuilder::spawn_graveyard(&mut app, player, &setup, &player_zones);
+
+        let mut found = app
+            .world_mut()
+            .query_filtered::<(Entity, &cards::Owner, &zones::InZone), With<cards::CardDefinition>>(
+            );
+        let found: Vec<(Entity, players::PlayerId, Entity)> = found
+            .iter(app.world())
+            .map(|(entity, owner, in_zone)| (entity, **owner, **in_zone))
+            .collect();
+        assert_eq!(found.len(), 1);
+        assert_eq!(found[0].1, player);
+        assert_eq!(found[0].2, graveyard);
     }
 }

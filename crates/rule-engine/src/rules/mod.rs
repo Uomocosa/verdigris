@@ -29,6 +29,10 @@ pub mod traits;
 #[path = "__bevy_systems__/mod.rs"]
 pub mod bevy_systems;
 
+#[path = "__basic__/mod.rs"]
+mod basic;
+pub use basic::constants::MAX_SETTLE_PASSES;
+
 mod any_event;
 pub use any_event::AnyEvent;
 

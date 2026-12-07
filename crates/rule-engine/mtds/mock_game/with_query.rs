@@ -22,9 +22,9 @@ mod tests {
     fn test_usage() {
         let (mut game, ..) = MockGame::new([P1, P2]);
 
-        with_query::<&zones::Zone, ()>(&mut game, |found| {
-            assert!(found.iter().any(|zone| *zone == zones::Zone::Battlefield));
-            assert!(found.iter().any(|zone| *zone == zones::Zone::Stack));
+        with_query::<&zones::ZoneName, ()>(&mut game, |found| {
+            assert!(found.iter().any(|zone| *zone == zones::ZoneName::Battlefield));
+            assert!(found.iter().any(|zone| *zone == zones::ZoneName::Stack));
         });
     }
 }

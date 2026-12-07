@@ -1,0 +1,14 @@
+use crate::prelude::*;
+
+/// 121.1.
+///
+/// A player draws a card by putting the top card of their library into their hand. This is done
+/// as a turn-based action during each player’s draw step. It may also be done as part of a cost or
+/// effect of a spell or ability.
+pub const DRAW: logic::Definition<events::Draw> = logic::Definition::new(ID, default);
+
+const ID: terms::DefinitionId = terms::DefinitionId("121.1/draws-a-card");
+
+const fn default() -> logic::Definition {
+    logic::Definition::event::<events::Draw>()
+}

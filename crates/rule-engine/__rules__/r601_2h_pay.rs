@@ -1,11 +1,17 @@
+use crate::EXILE;
 use crate::HAND;
 use bevy::prelude::{Commands, Entity, Has, MessageWriter, Query, With, Without};
 
+use crate::Attempt;
 use crate::abilities;
 use crate::actions;
 use crate::cards;
+use crate::events;
+use crate::rules;
 use crate::stack;
 use crate::zones;
+
+const CAUSE: rules::EventId = rules::EventId("601.2h/pay");
 
 type UntappedPermanents<'w, 's, 'controller, 'definition> = Query<
     'w,
@@ -34,12 +40,23 @@ type PayingObject<'w, 's> = Query<
 /// 601.2h The player pays the total cost. First, they pay all costs that don’t involve random
 /// elements or moving objects from the library to a public zone, in any order. Then they pay all
 /// remaining costs in any order. Partial payments are not allowed. Unpayable costs can’t be paid.
+///
+/// # Notes
+///
+/// An activated ability's self cost is paid here: discarding the source card is announced as a
+/// `Discard` event, so the card reaches its owner's graveyard before the ability resolves. Exiling
+/// the source card (702.97a scavenge) is announced as a `MoveToZone` move to the exile zone
+/// (701.13a), so the card leaves last known information for the resolving ability (608.2h, 113.7a).
 pub fn r601_2h_pay(
     mut rejected: MessageWriter<actions::Rejected>,
+    mut discards: MessageWriter<Attempt<events::Discard>>,
+    mut zone_moves: MessageWriter<Attempt<events::MoveToZone>>,
     mut commands: Commands,
     cards: PayingObject<'_, '_>,
     mut pools: Query<&mut cards::ManaPool>,
     untapped_permanents: UntappedPermanents<'_, '_, '_, '_>,
+    in_zones: Query<&zones::InZone>,
+    owners: Query<&cards::Owner>,
     zones: zones::ZoneLookup,
 ) {
     for (object, unpaid, controller, owner, definition, ability, has_token) in cards.iter() {
@@ -48,6 +65,33 @@ pub fn r601_2h_pay(
         };
         if pool.pay(unpaid.mana) {
             commands.entity(object).remove::<stack::UnpaidCost>().remove::<stack::CastingStage>();
+            if let Some(ability) = ability {
+                match unpaid.self_cost {
+                    Some(abilities::SelfCost::Discard) => {
+                        discards.write(Attempt(events::Discard {
+                            cards: vec![ability.source],
+                            cause: CAUSE,
+                        }));
+                    }
+                    Some(abilities::SelfCost::Exile) => {
+                        let source_owner = owners.get(ability.source).ok().map(|owner| **owner);
+                        if let (Ok(in_zone), Some(exile)) = (
+                            in_zones.get(ability.source),
+                            zones.find(EXILE, source_owner),
+                        ) {
+                            zone_moves.write(Attempt(events::MoveToZone {
+                                object: ability.source,
+                                from: **in_zone,
+                                to: exile,
+                                cause: CAUSE,
+                                counters: Vec::new(),
+                                then: None,
+                            }));
+                        }
+                    }
+                    None => {}
+                }
+            }
             continue;
         }
         let does_controller_have_an_untapped_permanent_with_a_mana_ability =
@@ -61,6 +105,9 @@ pub fn r601_2h_pay(
             commands.entity(object).despawn();
             if unpaid.permanent == Some(abilities::PermanentActivation::Untap) {
                 commands.entity(ability.source).insert(cards::Tapped);
+            }
+            if unpaid.permanent == Some(abilities::PermanentActivation::Tap) {
+                commands.entity(ability.source).remove::<cards::Tapped>();
             }
             rejected.write(actions::Rejected::CannotActivateAbility {
                 permanent: ability.source,

@@ -24,7 +24,10 @@ Run tasks through the justfile; never pipe `just` into `tail`/`head`/`grep` (app
 just fmt        # cargo fmt --all -- --check
 just clippy     # clippy, warnings deny
 just lint       # lele-lint, lele-bevy-lint and the verdigris rules on every crate
-just test       # nextest workspace
+just t <pat>    # nextest, only tests whose path matches <pat> (~1-2s warm): use while iterating
+just tp <pkg> <pat>  # filtered tests of one package (builds only its test binaries)
+just test       # fast suite, excludes tagged previews/_slow (~30s warm): once, before committing
+just test-all   # fast suite + previews + slow (pre-push hook)
 just ci         # build + full prek gate
 ```
 
@@ -46,7 +49,7 @@ If a git hook fails, stop and report the root cause; never use `--no-verify`.
 ## Working with AI assistants
 
 1. Read the relevant files and existing patterns before changing anything.
-2. Run `just fmt`, `just clippy`, `just lint`, `just test` after changes.
+2. While iterating, run only `just t <pattern>` for the tests you touch. Run `just fmt`, `just clippy`, `just lint` and the full `just test` once, before committing (skip `just test` if the pre-push hook runs it).
 3. Keep the change behaviour-preserving unless the task says otherwise.
 4. Never stage, commit, push, merge, rebase, or amend without an explicit user command.
 

@@ -1,34 +1,73 @@
+#[path = "../terms/typed_trigger.rs"]
+pub mod typed_trigger;
+
 use crate::card_text;
 use crate::events;
 use crate::logic;
 use crate::terms;
 
 #[must_use]
-pub fn whenever(
-    trigger: impl Into<terms::Trigger>,
-    effect: logic::Effect,
-) -> terms::TriggeredAbility {
-    let trigger = trigger.into();
+pub fn whenever<E: logic::RoleSet, F, R>(
+    trigger: impl Into<typed_trigger::TypedTrigger<E>>,
+    effect: F,
+) -> terms::TriggeredAbility
+where
+    E::Handle: Default,
+    F: FnOnce(E::Handle) -> R,
+    R: Into<logic::Effect>,
+{
+    let trigger = trigger.into().trigger;
     terms::TriggeredAbility {
         event: trigger.event,
         intervening_if: trigger.intervening_if,
-        effect,
+        effect: effect(E::Handle::default()).into(),
     }
 }
 
 #[must_use]
-pub fn at(trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> terms::TriggeredAbility {
+pub fn at<E: logic::RoleSet, F, R>(
+    trigger: impl Into<typed_trigger::TypedTrigger<E>>,
+    effect: F,
+) -> terms::TriggeredAbility
+where
+    E::Handle: Default,
+    F: FnOnce(E::Handle) -> R,
+    R: Into<logic::Effect>,
+{
     whenever(trigger, effect)
 }
 
 #[must_use]
-pub fn when(trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> terms::TriggeredAbility {
+pub fn when<E: logic::RoleSet, F, R>(
+    trigger: impl Into<typed_trigger::TypedTrigger<E>>,
+    effect: F,
+) -> terms::TriggeredAbility
+where
+    E::Handle: Default,
+    F: FnOnce(E::Handle) -> R,
+    R: Into<logic::Effect>,
+{
     whenever(trigger, effect)
+}
+
+#[must_use]
+pub const fn tap_this() -> terms::PermanentActivation {
+    terms::PermanentActivation::Tap
 }
 
 #[must_use]
 pub const fn untap() -> terms::PermanentActivation {
     terms::PermanentActivation::Untap
+}
+
+#[must_use]
+pub const fn discard_this() -> terms::SelfCost {
+    terms::SelfCost::Discard
+}
+
+#[must_use]
+pub const fn exile_this() -> terms::SelfCost {
+    terms::SelfCost::Exile
 }
 
 #[must_use]
@@ -39,6 +78,8 @@ pub fn activated(
     terms::ActivatedAbility::Effect {
         cost: cost.into(),
         effect: Box::new(effect),
+        zone: terms::ZoneName::Battlefield,
+        timing: terms::Timing::Instant,
     }
 }
 
@@ -48,8 +89,11 @@ pub fn tap_add(produces: logic::ManaType) -> terms::ActivatedAbility {
         cost: terms::ActivationCost {
             mana: logic::Cost::default(),
             permanent: Some(terms::PermanentActivation::Tap),
+            self_cost: None,
         },
         produces,
+        zone: terms::ZoneName::Battlefield,
+        timing: terms::Timing::Instant,
     }
 }
 

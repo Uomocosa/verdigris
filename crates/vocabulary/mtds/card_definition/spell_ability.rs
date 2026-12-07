@@ -2,7 +2,7 @@ use crate::logic;
 
 pub fn spell_ability(definition: &logic::CardDefinition) -> Option<&logic::Effect> {
     definition.text.iter().find_map(|ability| match ability {
-        logic::Ability::Spell(effect) => Some(effect),
+        logic::Ability::Spell(effect) => Some(effect.as_ref()),
         _ => None,
     })
 }

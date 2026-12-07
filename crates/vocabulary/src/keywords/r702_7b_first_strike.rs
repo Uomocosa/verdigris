@@ -1,6 +1,7 @@
-use crate::FIRST_COMBAT_DAMAGE_STEP;
+use crate::FIRST_STRIKE_DAMAGE_STEP;
 use crate::THIS;
 use crate::logic;
+use crate::modifications;
 use crate::terms;
 
 /// 702.7b
@@ -20,6 +21,6 @@ pub fn first_strike() -> logic::Keyword {
 
 const ID: terms::KeywordId = terms::KeywordId("702.7/first-strike");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.joins(FIRST_COMBAT_DAMAGE_STEP)]
+fn abilities() -> Vec<terms::Modification> {
+    modifications![THIS.join(FIRST_STRIKE_DAMAGE_STEP)]
 }

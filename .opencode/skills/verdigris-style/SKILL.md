@@ -255,7 +255,7 @@ is a definition, not a builder (§10).
 // Good
 THIS.cant_be(blocked()).except_by(creature() & (artifact() | black())).per(BLOCKERS)
 THIS.cant_be(blocked()).except_by(creature() & (has(flying()) | has(reach()))).per(BLOCKERS)
-DEFENDING_PLAYER.controls(land() & subtype(SWAMP))
+DEFENDING_PLAYER.control(land() & subtype(SWAMP))
 count(attacking() & creature()).is(exactly(1))        // "exactly one attacking creature"
 YOU.cast(spell() & !creature())
 green() & red()   /   green() | red()                 // both colors / either color
@@ -263,14 +263,14 @@ green() & red()   /   green() | red()                 // both colors / either co
 // Bad
 creatures().artifact().or_colored(Color::Black)
 creatures().with(flying::ID).or_with(reach::ID)
-a_creature_you_control().attacks_alone()             // a definition: .provided(ATTACKS_ALONE), §10
+a_creature_you_control().attacks_alone()             // a definition: .provided(ATTACK_ALONE), §10
 spells().noncreature()
 ```
 
 **Why:** one small grammar reads like the Oracle text, and every new quality (a colour, a type,
 a keyword, a count) works in every slot at once instead of growing one builder per slot.
 
-**How to apply:** before adding a builder, check whether a Filter (plus `count`, `controls`,
+**How to apply:** before adding a builder, check whether a Filter (plus `count`, `control`,
 `has`) already says it. If a slot only takes a special struct, grow the slot to take a Filter.
 A relational quality ("shares a color with X") is still one general Filter taking the other
 object. Missing translation to Datalog is a reason to add the translation, not a special case.
@@ -289,8 +289,8 @@ callers reaching for internals.
 ## 10. Definitions are logic units
 
 A CR-defined term ("attacks", "attacks alone", "lethal damage") is a `logic::Definition` const in its
-own file, `crates/vocabulary/src/definitions/<name>.rs`, used bare (`ATTACKS_ALONE`, never
-`definitions::ATTACKS_ALONE` or `terms::…`). The file quotes the CR sentence and holds the term's
+own file, `crates/vocabulary/src/definitions/<name>.rs`, used bare (`ATTACK_ALONE`, never
+`definitions::ATTACK_ALONE` or `terms::…`). The file quotes the CR sentence and holds the term's
 default meaning in a private `default()`, built from other definitions and conditions. List the
 const in `DEFINITIONS` (`constants.rs`) so the rule registry knows it.
 
@@ -298,17 +298,17 @@ const in `DEFINITIONS` (`constants.rs`) so the rule registry knows it.
 // src/definitions/attacks_alone.rs
 /// 506.5. A creature attacks alone if it’s the only creature declared as an attacker during the
 /// declare attackers step.
-pub const ATTACKS_ALONE: logic::Definition = logic::Definition::new(ID, default);
+pub const ATTACK_ALONE: logic::Definition = logic::Definition::new(ID, default);
 
 const ID: terms::DefinitionId = terms::DefinitionId("506.5/attacks-alone");
 
 fn default() -> logic::Definition {
-    ATTACKS & card_text::count(card_text::attacking() & card_text::creature()).is(card_text::exactly(1))
+    ATTACK & card_text::count(card_text::attacking() & card_text::creature()).is(card_text::exactly(1))
 }
 ```
 
 - Triggers are subject-first: `subject.provided(definition)`. The definition says which event the
-  trigger waits for (`ATTACKS` → `Attack`), so no `.attacks()` is ever written. Every trigger
+  trigger waits for (`ATTACK` → `Attack`), so no `.attacks()` is ever written. Every trigger
   rule calls `TriggerQueue::push_provided` for its event (`verdigris-vocabulary` §7).
 - Definitions combine like Filters, with `&` / `|` / `!`, and mix with conditions.
 - A card widens a definition with `counts_as`, filtered exactly as its Oracle text says. The widening
@@ -316,17 +316,17 @@ fn default() -> logic::Definition {
 
 ```rust
 // Good
-whenever(THIS.provided(ATTACKS_ALONE), THIS.get(pt!(+2, +0)))                        // Rogue Kavu
-whenever((creature() & controlled_by(YOU)).provided(ATTACKS_ALONE), effect)          // exalted
-whenever(THIS.provided((ATTACKS_ALONE & OTHER_DEFINITION) | DEFINITION_2), effect)
-all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACKS_ALONE) // "... are considered to attack alone"
+whenever(THIS.provided(ATTACK_ALONE), |_| THIS.get(pt!(+2, +0)))                        // Rogue Kavu
+whenever((creature() & controlled_by(YOU)).provided(ATTACK_ALONE), |_| effect)          // exalted
+whenever(THIS.provided((ATTACK_ALONE & OTHER_DEFINITION) | DEFINITION_2), |_| effect)
+all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACK_ALONE) // "... are considered to attack alone"
 
 // Bad
-THIS.attacks().provided(ATTACKS_ALONE)                       // .attacks() repeats what ATTACKS_ALONE says
+THIS.attacks().provided(ATTACK_ALONE)                       // .attacks() repeats what ATTACK_ALONE says
 creature().attacks_alone()                                   // a builder per defined term
-whenever(creature().provided(ATTACKS & count(attacking() & creature()).is(exactly(1))), ..) // the default inlined
-terms::ATTACKS_ALONE                                         // a domain prefix
-all(creature() & controlled_by(YOU)).counts_as(ATTACKS_ALONE) // Oracle says "attacking creatures"
+whenever(creature().provided(ATTACK & count(attacking() & creature()).is(exactly(1))), |_| ..) // the default inlined
+terms::ATTACK_ALONE                                         // a domain prefix
+all(creature() & controlled_by(YOU)).counts_as(ATTACK_ALONE) // Oracle says "attacking creatures"
 ```
 
 **Why:** one name per CR term, defined once next to its CR quote; a card that changes what the term

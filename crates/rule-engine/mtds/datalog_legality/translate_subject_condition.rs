@@ -2,7 +2,6 @@ use crate::cards;
 use crate::players;
 use crate::rules;
 use frogmyr::Atom;
-use frogmyr::CmpOp;
 use frogmyr::Literal;
 use frogmyr::Term;
 use frogmyr::Value;
@@ -15,7 +14,6 @@ pub fn translate_subject_condition(
     subject: &'static str,
 ) -> Result<Option<Vec<Literal>>, legality::TranslationError> {
     let term = Term::Var(subject);
-    let n = Term::Var("N");
     let positive = |relation: frogmyr::Rel, name: &'static str| {
         vec![Literal::Pos(Atom {
             rel: relation,
@@ -26,26 +24,15 @@ pub fn translate_subject_condition(
         rules::Condition::HasKeyword(id) => {
             Ok(Some(positive(legality::DatalogLegality::HAS_KEYWORD, **id)))
         }
-        rules::Condition::Characteristic(characteristic, comparison) => {
-            let name = match characteristic {
-                rules::Characteristic::Power => "Power",
-                rules::Characteristic::Toughness => "Toughness",
-            };
-            let (operator, threshold) = match *comparison {
-                rules::Comparison::OrMore(threshold) => (CmpOp::Ge, threshold),
-                rules::Comparison::OrLess(threshold) => (CmpOp::Le, threshold),
-                rules::Comparison::Exactly(threshold) => (CmpOp::Eq, threshold),
-                rules::Comparison::GreaterThan(threshold) => (CmpOp::Gt, threshold),
-                rules::Comparison::LessThan(threshold) => (CmpOp::Lt, threshold),
-            };
-            Ok(Some(vec![
-                Literal::Pos(Atom {
-                    rel: legality::DatalogLegality::CHARACTERISTIC,
-                    terms: vec![term, Term::Val(Value::Sym(name)), n],
-                }),
-                Literal::Cmp(n, operator, Term::Val(Value::Int(i64::from(threshold)))),
-            ]))
-        }
+        rules::Condition::Characteristic(characteristic, comparison) => Ok(Some(
+            legality::DatalogLegality::translate_characteristic_condition(
+                condition,
+                *characteristic,
+                comparison,
+                holder,
+                subject,
+            )?,
+        )),
         rules::Condition::CardType(card_type) => Ok(Some(positive(
             legality::DatalogLegality::CARD_TYPE,
             legality::DatalogLegality::card_type_name(*card_type),

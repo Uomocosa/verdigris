@@ -22,9 +22,10 @@ mod tests {
             logic::Effect {
                 kind: terms::EffectKind::Draw(terms::Amount::Fixed(1)),
                 follow_ups: [None, None, None, None],
+                then: None,
                 target: None,
                 affected: None,
-                duration: terms::Duration::UntilEndOfTurn,
+                duration: terms::Duration::Instant,
                 may: None,
                 object: None,
             },

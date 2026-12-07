@@ -6,16 +6,17 @@ use crate::CardSnapshot;
 
 pub fn click_action(
     card: &CardSnapshot,
-    zone: zones::Zone,
+    zone: impl Into<zones::ZoneName>,
     is_acting_player: bool,
 ) -> Option<actions::Action> {
+    let zone = zone.into();
     if !is_acting_player {
         return None;
     }
     match zone {
-        zones::Zone::Hand if card.is_land => Some(actions::Action::Play(card.entity)),
-        zones::Zone::Hand => Some(actions::Action::Cast(card.entity)),
-        zones::Zone::Battlefield if card.is_land && !card.tapped => {
+        zones::ZoneName::Hand if card.is_land() => Some(actions::Action::Play(card.entity)),
+        zones::ZoneName::Hand => Some(actions::Action::Cast(card.entity)),
+        zones::ZoneName::Battlefield if card.is_land() && !card.is_tapped() => {
             Some(actions::Action::ActivateManaAbility {
                 source: card.entity,
                 produces: cards::ManaType::from(cards::Color::Green),
@@ -31,6 +32,7 @@ mod tests {
     use verdigris_rule_engine::cards;
     use verdigris_rule_engine::{BATTLEFIELD, HAND};
 
+    use crate::testing::PreviewCard;
     use crate::{CardSnapshot, EngineHost};
 
     use super::click_action;
@@ -40,8 +42,8 @@ mod tests {
         let mut host = EngineHost::new_two_player();
         let [player, _] = host.players;
         let cards = CardSnapshot::from_zone(&mut host.game, player, HAND, player);
-        let forest = cards.iter().find(|card| card.is_land).expect("a Forest");
-        let bears = cards.iter().find(|card| !card.is_land).expect("Grizzly Bears");
+        let forest = cards.iter().find(|card| card.is_land()).expect("a Forest");
+        let bears = cards.iter().find(|card| !card.is_land()).expect("Grizzly Bears");
 
         assert_eq!(
             click_action(forest, HAND, true),
@@ -59,16 +61,7 @@ mod tests {
                 produces: cards::ManaType::from(cards::Color::Green),
             })
         );
-        assert_eq!(
-            click_action(
-                &CardSnapshot {
-                    tapped: true,
-                    ..forest.clone()
-                },
-                BATTLEFIELD,
-                true,
-            ),
-            None,
-        );
+        let tapped_forest = PreviewCard::new(forest.definition.clone()).tapped().build();
+        assert_eq!(click_action(&tapped_forest, BATTLEFIELD, true), None);
     }
 }

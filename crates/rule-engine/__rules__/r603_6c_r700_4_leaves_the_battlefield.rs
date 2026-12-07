@@ -1,11 +1,11 @@
-use bevy::prelude::{Entity, MessageWriter, Query, RemovedComponents, ResMut, With};
+use bevy::prelude::{Entity, MessageReader, Query, ResMut, With};
 
+use crate::BATTLEFIELD;
 use crate::Did;
 use crate::cards;
 use crate::events;
 use crate::rules;
 use crate::stack;
-use crate::zones;
 
 /// 603.6c Leaves-the-battlefield abilities trigger when a permanent moves from the battlefield to
 /// another zone, or when a phased-in permanent leaves the game because its owner leaves the game.
@@ -31,56 +31,112 @@ use crate::zones;
 ///
 /// 400.7. An object that moves from one zone to another becomes a new object with no memory of,
 /// or relation to, its previous existence. This rule has the following exceptions.
+///
+/// 603.10a Some zone-change triggers look back in time. These are leaves-the-battlefield abilities,
+/// abilities that trigger when a card leaves a graveyard, and abilities that trigger when an object
+/// that all players can see is put into a hand or library.
+///
+/// # Notes
+///
+/// The two `LastKnown` snapshots are the final shape. 704.3 says “the game checks for any of the
+/// listed conditions for state-based actions, then performs all applicable state-based actions
+/// simultaneously as a single event”. 603.10a says “Some zone-change triggers look back in time.
+/// These are leaves-the-battlefield abilities, abilities that trigger when a card leaves a
+/// graveyard, and abilities that trigger when an object that all players can see is put into a
+/// hand or library”, and 603.10 says the game looks back “using the existence of those abilities
+/// and the appearance of objects immediately prior to the event”.
+///
+/// `snapshot_last_known_before_state_based_actions` therefore runs at the head of
+/// `StateBasedActions`, before any 704.5 check: simultaneous actions (704.3) must see the object as
+/// it existed prior to the event. `snapshot_last_known_in_settle_events` fills only objects that
+/// have no snapshot yet at the head of the settle pass, covering moves performed by 608.2c events.
+/// Both freeze through `freeze_last_known_after_state_based_actions` only for `Added<LeftZone>`
+/// objects, so a replaced or cancelled move leaves no stale `LastKnown`. `eval_for_trigger` reads
+/// `LastKnown` for `Creature`/`OnBattlefield` when checking a trigger; resolution legality (608.2b)
+/// still reads the live components. `Tapped`/`Token` stay live-only, a CR difference
+/// because look back is limited to what `Characteristics` carries. 400.6 is one move event now:
+/// this detector reads `Did<MoveToZone>` whose `from` is a battlefield zone, and the 603.10a
+/// look-back mark comes from the trigger's definition (`DIE`/`LEAVE_THE_BATTLEFIELD`).
 pub fn r603_6c_r700_4_leaves_the_battlefield(
-    mut left: RemovedComponents<cards::OnBattlefield>,
-    mut did_leave: MessageWriter<Did<events::LeaveTheBattlefield>>,
+    mut moves: MessageReader<Did<events::MoveToZone>>,
     mut queue: ResMut<stack::TriggerQueue>,
-    new_objects: Query<&zones::LeftZone>,
     sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
-    let leaves: Vec<events::LeaveTheBattlefield> = left
+    let leaves: Vec<events::MoveToZone> = moves
         .read()
-        .filter_map(|permanent| {
-            let new_object = new_objects.get(permanent).ok()?;
-            Some(events::LeaveTheBattlefield {
-                permanent,
-                new_object: **new_object,
-            })
-        })
+        .filter(|moved| answers.zones.contains(BATTLEFIELD, moved.from))
+        .map(|moved| (**moved).clone())
         .collect();
-    did_leave.write_batch(leaves.iter().copied().map(Did));
+    bevy::log::trace!(
+        target: "verdigris::603.2",
+        event = "MoveToZone",
+        count = leaves.len(),
+        "detector"
+    );
     for leave in &leaves {
-        queue.push_provided(leave, sources.iter().chain([leave.permanent]), &answers);
+        bevy::log::trace!(
+            target: "verdigris::603.2",
+            object = ?leave.object,
+            from = ?leave.from,
+            to = ?leave.to,
+            "leave"
+        );
+        queue.push_provided(leave, sources.iter().chain([leave.object]), &answers);
     }
 }
 
 #[cfg(test)]
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
+    use frogmyr::Facts;
+    use frogmyr::Term;
+    use frogmyr::Value;
+    use vocabulary::logic::Event;
 
+    use crate::cards;
+    use crate::counters;
     use crate::events;
+    use crate::legality;
     use crate::mana;
+    use crate::mtds::datalog_legality::history_facts;
     use crate::pt;
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND, LIBRARY};
+    use crate::{
+        BATTLEFIELD, GRAVEYARD, HAND, LIBRARY, MINUS_ONE_MINUS_ONE, PLUS_ONE_PLUS_ONE, THIS,
+    };
 
     #[test]
     fn spore_crawler_draws_a_card_when_it_dies() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
-                P1.battlefield([SPORE_CRAWLER]).library([LIGHTNING_BOLT, MURDER]),
-                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
+                P1.battlefield([SPORE_CRAWLER, SAFEHOLD_ELITE, YOUNG_WOLF])
+                    .library([LIGHTNING_BOLT, MURDER]),
+                P2.active()
+                    .hand([MURDER, MURDER, MURDER, MURDER, MURDER])
+                    .mana_pool(mana![5, B, B, B, B, B, B, B, B, B, B]),
             ]);
         let [crawler] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SPORE_CRAWLER)?;
-        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [elite] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SAFEHOLD_ELITE)?;
+        let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(YOUNG_WOLF)?;
+        let [
+            murder,
+            murder_elite,
+            murder_returned,
+            murder_wolf,
+            murder_returned_wolf,
+        ] = game.player(p2).cards_in(HAND).exactly::<5>(MURDER)?;
         game.play([
             p2.cast(murder).targeting(crawler).pass_priority(),
             p1.pass_priority(),
         ])?;
         assert!(game.moved(crawler).to(GRAVEYARD).of(p1));
+        assert!(
+            !game.did_rows::<events::MoveToZone>().is_empty(),
+            "400.6: one move event must settle inside the 117.5 loop"
+        );
         assert!(
             game.did_rows::<events::Destroy>()
                 .iter()
@@ -89,6 +145,132 @@ mod tests {
         assert!(game.player(p1).cards_in(LIBRARY).has(LIGHTNING_BOLT));
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert!(game.player(p1).cards_in(HAND).has(LIGHTNING_BOLT));
+
+        game.play([
+            p2.cast(murder_elite).targeting(elite).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(elite).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        let [returned] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SAFEHOLD_ELITE)?;
+        assert!(game.moved(elite).to(BATTLEFIELD).of(p1));
+        let mut expected = counters::Counters::default();
+        expected.add(MINUS_ONE_MINUS_ONE, 1);
+        assert_eq!(game.get::<counters::Counters>(returned), Some(expected));
+        let context = events::AbilityContext {
+            spell_or_ability: *returned,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    !answers.eval(
+                        &rules::counters(MINUS_ONE_MINUS_ONE).of(THIS).is(rules::Value(0).or_less()),
+                        &context,
+                        None,
+                    ),
+                    "603.10: a live permanent answers from its current counters, not a stale snapshot"
+                );
+            })
+            .unwrap();
+
+        game.play([
+            p2.cast(murder_returned).targeting(returned).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(returned).to(GRAVEYARD).of(p1));
+        assert_eq!(
+            game.trigger_sources().len(),
+            0,
+            "702.79a: persist must not trigger when the creature last existed with a -1/-1 counter"
+        );
+        assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(SAFEHOLD_ELITE));
+
+        game.play([
+            p2.cast(murder_wolf).targeting(wolf).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(wolf).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        let [returned_wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(YOUNG_WOLF)?;
+        assert!(game.moved(wolf).to(BATTLEFIELD).of(p1));
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 1);
+        assert_eq!(
+            game.get::<counters::Counters>(returned_wolf),
+            Some(expected)
+        );
+
+        game.play([
+            p2.cast(murder_returned_wolf).targeting(returned_wolf).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(returned_wolf).to(GRAVEYARD).of(p1));
+        assert_eq!(
+            game.trigger_sources().len(),
+            0,
+            "702.93a: undying must not trigger when the creature last existed with a +1/+1 counter"
+        );
+        assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(YOUNG_WOLF));
+        Ok(())
+    }
+
+    #[test]
+    fn a_persist_return_is_not_a_second_burial() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([SAFEHOLD_ELITE]),
+                P2.active().hand([MURDER]).mana_pool(mana![1, B, B]),
+            ]);
+        let [elite] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SAFEHOLD_ELITE)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p2.cast(murder).targeting(elite).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(elite).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        assert!(game.moved(elite).to(BATTLEFIELD).of(p1));
+        let (burials, return_zone) = game
+            .read_rules(|answers, _legal| {
+                let mut facts = Facts::default();
+                history_facts(answers, p1.id, &mut facts);
+                let history = answers.history.single().expect("the game has a history");
+                let return_seq = history
+                    .happened_rows
+                    .iter()
+                    .filter(|row| row.event == *events::MoveToZone::ID)
+                    .map(|row| row.seq)
+                    .max()
+                    .expect("the return was a move event");
+                let burials = facts
+                    .matching(
+                        &legality::DatalogLegality::DID_PUT_INTO_GRAVEYARD,
+                        &[
+                            Term::Var("T"),
+                            Term::Val(Value::Int(i64::from(return_seq))),
+                            Term::Var("O"),
+                            Term::Var("C"),
+                        ],
+                    )
+                    .len();
+                let return_zone = history
+                    .was_rows
+                    .iter()
+                    .find(|was| was.seq == return_seq && was.characteristic == "Zone")
+                    .map(|was| was.value);
+                (burials, return_zone)
+            })
+            .expect("rules are readable in a MockGame");
+        assert_eq!(
+            burials, 0,
+            "700.4: returning to the battlefield is not a burial"
+        );
+        assert_eq!(
+            return_zone,
+            Some(Value::Sym("Graveyard")),
+            "400.6/603.10a: the Zone an object moved from is the event's from, not its current zone"
+        );
         Ok(())
     }
 
@@ -106,6 +288,11 @@ mod tests {
             p1.pass_priority(),
         ])?;
         assert!(game.moved(myr).to(GRAVEYARD).of(p1));
+        assert_eq!(
+            game.target_choice(),
+            Some(pick(1).from([*p1, *p2])),
+            "603.3d: the trigger's target is chosen as it goes on the stack, before priority"
+        );
         game.play([p2.pass_priority()])?;
         assert_eq!(game.target_choice(), Some(pick(1).from([*p1, *p2])));
         game.play([TestPlayerActions::of(p1).targeting(p2)])?;
@@ -185,17 +372,25 @@ mod tests {
         let (mut game, [p1, p2]) =
             MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
                 P1.battlefield([TEST_LAST_STAND]).library([LIGHTNING_BOLT]),
-                P2.active().hand([DISFIGURE, LIGHTNING_BOLT]).mana_pool(mana![B, R]),
+                P2.active()
+                    .hand([BATTLEGROWTH, DISFIGURE, LIGHTNING_BOLT])
+                    .mana_pool(mana![G, B, R]),
             ]);
         let [stand] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_LAST_STAND)?;
+        let [growth] = game.player(p2).cards_in(HAND).exactly::<1>(BATTLEGROWTH)?;
         let [disfigure] = game.player(p2).cards_in(HAND).exactly::<1>(DISFIGURE)?;
         let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([
+            p2.cast(growth).targeting(stand).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.tick();
         game.play([
             p2.cast(disfigure).targeting(stand).pass_priority(),
             p1.pass_priority(),
         ])?;
         game.tick();
-        assert_eq!(game.pt(stand), Some(pt!(1, 1)));
+        assert_eq!(game.pt(stand), Some(pt!(2, 2)));
         game.play([
             p2.cast(bolt).targeting(stand).pass_priority(),
             p1.pass_priority(),
@@ -204,15 +399,112 @@ mod tests {
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert_eq!(game.player(p1).cards_in(HAND).count(), 0);
         game.play([p1.end_turn(), p2.end_turn()])?;
+        let context = events::AbilityContext {
+            spell_or_ability: *stand,
+        };
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert_eq!(
-                    answers.characteristics(*stand).power_toughness,
-                    Some(pt!(1, 1))
+                    answers.characteristics(*stand, true).power_toughness,
+                    Some(pt!(2, 2))
+                );
+                assert!(answers.eval(
+                    &rules::counters(PLUS_ONE_PLUS_ONE).of(THIS).is(rules::Value(1).or_more()),
+                    &context,
+                    None,
+                ));
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn last_known_counters_are_from_before_state_based_actions() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([GRIZZLY_BEARS]),
+                P2.active()
+                    .battlefield_tapped([HATEFLAYER])
+                    .hand([BATTLEGROWTH])
+                    .mana_pool(mana![2, R, G]),
+            ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [hateflayer] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(HATEFLAYER)?;
+        let [growth] = game.player(p2).cards_in(HAND).exactly::<1>(BATTLEGROWTH)?;
+        game.play([
+            p2.cast(growth).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.tick();
+        game.play([
+            p2.activate_ability(hateflayer.activated_ability()).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        let context = events::AbilityContext {
+            spell_or_ability: *bears,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                bevy::log::trace!(
+                    target: "verdigris::613.1",
+                    live = ?answers.characteristics(*bears, false).power_toughness,
+                    last_known = ?answers.characteristics(*bears, true).power_toughness,
+                    live_toughness = answers.remaining_toughness(*bears, false),
+                    last_known_toughness = answers.remaining_toughness(*bears, true),
+                    "live versus last known characteristics"
+                );
+                assert!(answers.eval_for_trigger(
+                    &rules::counters(PLUS_ONE_PLUS_ONE).of(THIS).is(rules::Value(1).or_more()),
+                    &context,
+                    None,
+                ));
+                assert!(answers.eval_for_trigger(
+                    &rules::counters(MINUS_ONE_MINUS_ONE).of(THIS).is(rules::Value(5).or_more()),
+                    &context,
+                    None,
+                ));
+                assert!(
+                    !answers.eval(
+                        &rules::counters(PLUS_ONE_PLUS_ONE).of(THIS).is(rules::Value(1).or_more()),
+                        &context,
+                        None,
+                    ),
+                    "603.10: live evaluation must not read last-known counters; 704.5q removed one +1/+1 counter after the snapshot"
+                );
+                assert!(
+                    answers.eval_for_trigger(&crate::creature().of(THIS), &context, None),
+                    "603.10a: the dead permanent is a creature as it last existed"
                 );
             })
             .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn ministrant_of_obligation_creates_two_spirit_tokens_when_it_dies() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([MINISTRANT_OF_OBLIGATION]),
+                P2.active().hand([MURDER]).mana_pool(mana![B, B, B]),
+            ]);
+        let [ministrant] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MINISTRANT_OF_OBLIGATION)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p2.cast(murder).targeting(ministrant).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(ministrant).to(GRAVEYARD).of(p1));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        assert_eq!(
+            game.player(p1).cards_in(BATTLEFIELD).matching(SPIRIT_TOKEN).len(),
+            2
+        );
+        let [spirit, _] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(SPIRIT_TOKEN)?;
+        assert!(game.has::<cards::Token>(spirit));
         Ok(())
     }
 }

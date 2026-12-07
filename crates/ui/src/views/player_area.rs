@@ -31,15 +31,21 @@ impl RenderOnce for PlayerArea {
 impl PlayerArea {
     pub(crate) fn hidden_hand_strip(&self) -> gpui::AnyElement {}
 
-    pub(crate) fn life_badge(&self) -> gpui::AnyElement {}
+    pub(crate) fn avatar(&self) -> gpui::AnyElement {}
+
+    pub(crate) fn opponent_seat(&self) -> gpui::AnyElement {}
 
     pub(crate) fn piles(&self, pile_height: f32) -> gpui::AnyElement {}
 
-    pub(crate) fn rows_available_height(
+    pub(crate) fn rows_available_height(&self, viewport_height: f32) -> f32 {}
+
+    pub(crate) fn local_insets(layout: &layout::BoardLayout) -> (f32, f32) {}
+
+    pub(crate) fn local_avatar_insets(
         &self,
         layout: &layout::BoardLayout,
-        viewport_height: f32,
-    ) -> f32 {
+        viewport_width: f32,
+    ) -> (f32, f32) {
     }
 
     pub(crate) fn battlefield_rows(&self, layout: &layout::BoardLayout) -> Vec<gpui::AnyElement> {}
@@ -57,6 +63,16 @@ impl PlayerArea {
         slot: &layout::FieldSlot,
         tile_width: f32,
         tile_height: f32,
+    ) -> gpui::AnyElement {
+    }
+
+    pub(crate) fn field_group_tile(
+        area: &PlayerArea,
+        top: &CardSnapshot,
+        count: usize,
+        tile_width: f32,
+        tile_height: f32,
+        face: gpui::AnyElement,
     ) -> gpui::AnyElement {
     }
 }

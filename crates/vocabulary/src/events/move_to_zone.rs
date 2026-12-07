@@ -1,0 +1,87 @@
+use crate::logic;
+use crate::logic::event::Event;
+use crate::terms;
+
+use bevy::prelude::Entity;
+use verdigris_event_derive::EventArgs;
+
+/// 400.6. If an object would move from one zone to another, determine what event is moving the
+/// object.
+///
+/// If the object is moving to a public zone and its owner will be able to look at it in that zone,
+/// its owner looks at it to see if it has any abilities that would affect the move. If the object
+/// is moving to the battlefield, each other player who will be able to look at it in that zone does
+/// so. Then any appropriate replacement effects, whether they come from that object or from
+/// elsewhere, are applied to that event. If any effects or rules try to do two or more
+/// contradictory or mutually exclusive things to a particular object, that object’s controller—or
+/// its owner if it has no controller—chooses which effect to apply, and what that effect does.
+/// (Note that multiple instances of the same thing may be mutually exclusive; for example, two
+/// simultaneous “destroy” effects.) Then the event moves the object.
+///
+/// # See also
+///
+/// 400.1. A zone is a place where objects can be during a game. There are normally seven zones:
+/// library, hand, battlefield, graveyard, stack, exile, and command. Some older cards also use the
+/// ante zone. Each player has their own library, hand, and graveyard. The other zones are shared
+/// by all players.
+///
+/// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
+/// it goes to its owner’s corresponding zone.
+///
+/// 404.1. A player’s graveyard is their discard pile. Any object that’s countered, discarded,
+/// destroyed, or sacrificed is put on top of its owner’s graveyard, as is any instant or sorcery
+/// spell that’s finished resolving. Each player’s graveyard starts out empty.
+///
+/// 701.8a To destroy a permanent, move it from the battlefield to its owner’s graveyard.
+///
+/// 701.13a To exile an object, move it to the exile zone from wherever it is. See rule 406,
+/// “Exile.”
+///
+/// 110.2a If an effect instructs a player to put an object onto the battlefield, that object
+/// enters the battlefield under that player’s control unless the effect states otherwise.
+///
+/// 610.3c An object returned to the battlefield this way returns under its owner’s control unless
+/// otherwise specified.
+///
+/// 122.6a If an object enters the battlefield with counters on it, the effect causing the object to
+/// be given counters may specify which player puts those counters on it. If the effect doesn’t
+/// specify a player, the object’s controller puts those counters on it.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]
+pub struct MoveToZone {
+    #[arg]
+    pub object: Entity,
+    /// 400.7. The zone the object is in when this move resolves.
+    #[arg]
+    pub from: Entity,
+    /// 400.1. The destination zone entity, after 400.3 decides the actual zone.
+    #[arg]
+    pub to: Entity,
+    #[arg]
+    pub cause: terms::EventId,
+    pub counters: Vec<terms::CounterAmount>,
+    /// 400.7j. The parts of this effect that follow the move, performed on the new object.
+    pub then: Option<Box<logic::Effect>>,
+}
+
+impl Event for MoveToZone {
+    const ID: terms::EventId = terms::EventId("400.6/move-to-zone");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::OBJECT);
+}
+
+#[rustfmt::skip]
+impl From<MoveToZoneRoles> for terms::ArgRef {
+    fn from(_: MoveToZoneRoles) -> Self {
+        Self::NewObjectIn {
+            object: MoveToZone::OBJECT,
+            zone: MoveToZone::TO,
+        }
+    }
+}
+
+impl MoveToZoneRoles {
+    /// 400.7e. The new object this move's object became in the destination zone (603.6c).
+    #[must_use]
+    pub fn new_object(self) -> terms::ArgRef {
+        self.into()
+    }
+}

@@ -22,7 +22,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let keyword = logic::Keyword::from_plain(terms::KeywordId("test/flying"), |_| Vec::new());
+        let keyword = logic::Keyword::from_plain(terms::KeywordId("test/flying"), Vec::new);
         let ability = lose(&card_text::all(creature()), keyword.clone());
         assert_eq!(ability.filter, creature());
         assert_eq!(

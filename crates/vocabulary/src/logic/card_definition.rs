@@ -9,6 +9,7 @@ use bevy::prelude::Component;
 pub struct CardDefinition {
     pub name: terms::CardName,
     pub cost: logic::Cost,
+    pub stated_colors: Vec<terms::Color>,
     pub type_line: logic::TypeLine,
     pub power_toughness: Option<terms::PowerToughness>,
     pub text: Vec<logic::Ability>,
@@ -20,6 +21,7 @@ impl CardDefinition {
         Self {
             name: name.into(),
             cost,
+            stated_colors: Vec::new(),
             type_line: logic::TypeLine {
                 supertypes: Vec::new(),
                 types: vec![terms::CardType::Artifact],
@@ -35,6 +37,7 @@ impl CardDefinition {
         Self {
             name: name.into(),
             cost,
+            stated_colors: Vec::new(),
             type_line: logic::TypeLine {
                 supertypes: Vec::new(),
                 types: vec![terms::CardType::Enchantment],
@@ -52,7 +55,7 @@ impl CardDefinition {
     pub fn abilities<const N: usize>(self, list: [logic::Ability; N]) -> Self {}
 
     #[must_use]
-    pub fn spell(self, effect: logic::Effect) -> Self {}
+    pub fn spell(self, effect: impl Into<logic::Effect>) -> Self {}
 
     #[must_use]
     pub fn triggered(self, ability: terms::TriggeredAbility) -> Self {}
@@ -75,7 +78,7 @@ impl CardDefinition {
     pub fn has_mana_ability(&self) -> bool {}
 
     #[must_use]
-    pub fn enters_tapped(&self) -> bool {}
+    pub fn enter_tapped(&self) -> bool {}
 
     #[must_use]
     pub fn enters_with_counters(&self) -> impl Iterator<Item = terms::CounterAmount> + '_ {}
@@ -93,13 +96,13 @@ impl CardDefinition {
     pub fn has_keyword(&self, keyword: &logic::Keyword) -> bool { self.keywords().any(|candidate| candidate == *keyword) }
 
     #[must_use]
-    pub fn at(self, trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> Self { self.whenever(trigger, effect) }
+    pub fn at<E: logic::RoleSet, F, R>(self, trigger: impl Into<card_text::abilities::typed_trigger::TypedTrigger<E>>, effect: F) -> Self where E::Handle: Default, F: FnOnce(E::Handle) -> R, R: Into<logic::Effect> { self.whenever(trigger, effect) }
 
     #[must_use]
-    pub fn when(self, trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> Self { self.whenever(trigger, effect) }
+    pub fn when<E: logic::RoleSet, F, R>(self, trigger: impl Into<card_text::abilities::typed_trigger::TypedTrigger<E>>, effect: F) -> Self where E::Handle: Default, F: FnOnce(E::Handle) -> R, R: Into<logic::Effect> { self.whenever(trigger, effect) }
 
     #[must_use]
-    pub fn whenever(self, trigger: impl Into<terms::Trigger>, effect: logic::Effect) -> Self { self.triggered(card_text::whenever(trigger, effect)) }
+    pub fn whenever<E: logic::RoleSet, F, R>(self, trigger: impl Into<card_text::abilities::typed_trigger::TypedTrigger<E>>, effect: F) -> Self where E::Handle: Default, F: FnOnce(E::Handle) -> R, R: Into<logic::Effect> { self.triggered(card_text::whenever(trigger, effect)) }
 }
 
 impl CardDefinition {
@@ -122,7 +125,24 @@ impl CardDefinition {
     }
 
     #[must_use]
-    pub fn with_enters_tapped(mut self) -> Self {
+    pub fn creature(mut self, power_toughness: terms::PowerToughness) -> Self {
+        if !self.type_line.types.contains(&terms::CardType::Creature) {
+            self.type_line.types.push(terms::CardType::Creature);
+        }
+        self.power_toughness = Some(power_toughness);
+        self
+    }
+
+    #[must_use]
+    pub fn artifact(mut self) -> Self {
+        if !self.type_line.types.contains(&terms::CardType::Artifact) {
+            self.type_line.types.push(terms::CardType::Artifact);
+        }
+        self
+    }
+
+    #[must_use]
+    pub fn with_enter_tapped(mut self) -> Self {
         self.text.push(logic::Ability::from(terms::Replacement::EntersTapped));
         self
     }
@@ -156,7 +176,7 @@ mod tests {
         assert_eq!(bears.type_line.types, vec![terms::CardType::Creature]);
         assert_eq!(bears.colors(), vec![terms::Color::Green]);
         let indestructible =
-            logic::Keyword::from_plain(terms::KeywordId("test/indestructible"), |_| Vec::new());
+            logic::Keyword::from_plain(terms::KeywordId("test/indestructible"), Vec::new);
         let myr = cards::artifact_creature(
             "Darksteel Myr",
             logic::Cost {
@@ -180,8 +200,7 @@ mod tests {
 
     #[test]
     fn card_macro_lists_one_ability_per_line() {
-        let vigilant =
-            logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), |_| Vec::new());
+        let vigilant = logic::Keyword::from_plain(terms::KeywordId("test/vigilance"), Vec::new);
         let definition = cards::creature(
             "Grizzly Bears",
             logic::Cost {
@@ -232,8 +251,8 @@ mod tests {
 
     #[test]
     fn card_macro_accepts_an_enters_tapped_replacement() {
-        let definition = cards::land("Gruul Guildgate", []).with_enters_tapped();
-        assert!(definition.enters_tapped());
+        let definition = cards::land("Gruul Guildgate", []).with_enter_tapped();
+        assert!(definition.enter_tapped());
     }
 
     #[test]

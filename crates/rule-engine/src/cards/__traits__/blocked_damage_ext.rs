@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeSet, HashMap};
 
 use bevy::prelude::{Entity, Query};
 
@@ -39,15 +39,17 @@ impl BlockedDamageExt for cards::CardDefinition {
         blocker_needed: &mut Vec<actions::RequiredCombatDamage>,
     ) -> Vec<damage::AssignedDamage> {
         let mut writes = Vec::new();
-        let mut blockers_of: Vec<(Entity, u32)> = Vec::new();
+        let mut blockers_of: Vec<Entity> = Vec::new();
+        let mut proposal: HashMap<Entity, u32> = HashMap::new();
         for (blocker, blocking, marked, effective) in blockers.iter() {
             let attackers = blocking.attackers();
             if !attackers.contains(&source) {
                 continue;
             }
+            let marked = marked.map_or(0, |damage| **damage);
             let remaining = effective
                 .map_or(0, |pt| u32::try_from(pt.toughness).unwrap_or_default())
-                .saturating_sub(marked.map_or(0, |damage| **damage));
+                .saturating_sub(marked);
             let lethal = (1..=remaining)
                 .find(|amount| {
                     answers.defines(
@@ -60,7 +62,8 @@ impl BlockedDamageExt for cards::CardDefinition {
                     )
                 })
                 .unwrap_or(1);
-            blockers_of.push((blocker, lethal));
+            let _ = proposal.insert(blocker, lethal);
+            blockers_of.push(blocker);
             if !participants.contains(&blocker) {
                 continue;
             }
@@ -80,40 +83,38 @@ impl BlockedDamageExt for cards::CardDefinition {
                     source: blocker,
                     amount: blocker_amount,
                     legal: attackers.into_iter().collect(),
-                    trample_defender: None,
-                    lethal_by_target: BTreeMap::new(),
                 });
             }
         }
         if amount == 0 || !participants.contains(&source) {
             return writes;
         }
-        let may_assign_to_defending = answers.legal(&events::AssignCombatDamage {
-            target: defending,
-            source,
-            amount,
-        });
+        let may_assign_to_defending = answers.legal_with_proposal(
+            &events::AssignCombatDamage {
+                target: defending,
+                source,
+                amount,
+            },
+            &proposal,
+        );
         match blockers_of.as_slice() {
-            [(blocker, lethal)] => {
+            [blocker] => {
+                let lethal = proposal.get(blocker).copied().unwrap_or(1);
                 let into_blocker = if may_assign_to_defending {
-                    amount.min(*lethal)
+                    amount.min(lethal)
                 } else {
                     amount
                 };
                 let into_defender = amount.saturating_sub(into_blocker);
-                writes.extend(
-                    [
-                        (source, *blocker, into_blocker),
-                        (source, defending, into_defender),
-                    ]
-                    .into_iter()
-                    .filter(|(_, _, amount)| *amount > 0)
-                    .map(|(source, target, amount)| damage::AssignedDamage {
-                        source,
-                        target,
-                        amount,
-                    }),
-                );
+                for (target, dealt) in [(*blocker, into_blocker), (defending, into_defender)] {
+                    if dealt > 0 {
+                        writes.push(damage::AssignedDamage {
+                            source,
+                            target,
+                            amount: dealt,
+                        });
+                    }
+                }
             }
             [] if may_assign_to_defending => {
                 writes.push(damage::AssignedDamage {
@@ -124,16 +125,14 @@ impl BlockedDamageExt for cards::CardDefinition {
             }
             [] => {}
             _ => {
-                let mut legal: BTreeSet<Entity> =
-                    blockers_of.iter().map(|(blocker, _)| *blocker).collect();
-                let trample_defender = may_assign_to_defending.then_some(defending);
-                legal.extend(trample_defender);
+                let mut legal: BTreeSet<Entity> = blockers_of.iter().copied().collect();
+                if may_assign_to_defending {
+                    let _ = legal.insert(defending);
+                }
                 needed.push(actions::RequiredCombatDamage {
                     source,
                     amount,
                     legal,
-                    trample_defender,
-                    lethal_by_target: blockers_of.iter().copied().collect(),
                 });
             }
         }

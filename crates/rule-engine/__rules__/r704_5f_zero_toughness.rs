@@ -1,24 +1,20 @@
-use crate::events;
-use bevy::prelude::{Entity, MessageWriter, Query, With};
+use bevy::prelude::{Entity, Query, With};
 
-use crate::Attempt;
 use crate::cards;
 use crate::rules;
+use crate::zones;
 
 const CAUSE: rules::EventId = rules::EventId("704.5f/zero-toughness");
 
 /// 704.5f If a creature has toughness 0 or less, it’s put into its owner’s graveyard. Regeneration
 /// can’t replace this event.
 pub fn r704_5f_zero_toughness(
-    mut burials: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut burials: zones::MoveAnnouncer,
     cards: Query<(Entity, &cards::EffectivePT), With<cards::OnBattlefield>>,
 ) {
     for (creature, effective) in cards.iter() {
         if effective.toughness <= 0 {
-            burials.write(Attempt(events::PutIntoGraveyard {
-                object: creature,
-                cause: CAUSE,
-            }));
+            burials.to_graveyard(creature, CAUSE);
         }
     }
 }
