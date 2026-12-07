@@ -1,5 +1,6 @@
 use bevy::prelude::{Entity, Has};
 use verdigris_rule_engine::cards;
+use verdigris_rule_engine::counters;
 use verdigris_rule_engine::testing;
 use verdigris_rule_engine::zones;
 
@@ -22,23 +23,26 @@ pub fn from_zone(
         &cards::CardDefinition,
         &zones::InZone,
         Has<cards::Tapped>,
+        Option<&counters::Counters>,
     ), _>(|found| {
         found
             .iter()
-            .filter(|(_, _, in_zone, _)| Some(***in_zone) == zone_entity)
-            .map(|(entity, definition, _, tapped)| CardSnapshot {
-                entity,
-                name: definition.name.as_str().to_owned(),
-                tapped,
-                is_land: definition.type_line.types.contains(&cards::CardType::Land),
-                power_toughness: definition.power_toughness,
-                visibility,
-                playable: false,
+            .filter(|(_, _, in_zone, _, _)| Some(***in_zone) == zone_entity)
+            .map(|(entity, definition, _, tapped, held)| {
+                CardSnapshot::from_engine(
+                    entity,
+                    definition.clone(),
+                    None,
+                    held,
+                    visibility,
+                    tapped,
+                    false,
+                )
             })
             .collect()
     });
     for snapshot in &mut snapshots {
-        snapshot.power_toughness = game.pt(snapshot.entity).or(snapshot.power_toughness);
+        snapshot.current_power_toughness = game.pt(snapshot.entity);
     }
     snapshots
 }

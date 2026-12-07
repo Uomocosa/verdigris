@@ -1,4 +1,6 @@
 Card images from Scryfall (https://scryfall.com), unofficial Fan Content under the Wizards of the Coast Fan Content Policy.
 <snake_name>__normal.jpg = full card (hand/graveyard); <snake_name>__art_crop.jpg = art only (battlefield).
+<snake_name>.oracle.txt = Oracle rules text from Scryfall, one line per paragraph; an empty file means no printed rules text (a basic land's mana ability comes from CR 305.6).
 Forest: MDD 301, art by Samuele Bandini. Grizzly Bears: 10E 268, art by D. J. Cleland-Hura.
 card_back.jpg: standard Magic card back, from backs.scryfall.io.
+symbol_test.oracle.txt: fixture-only rules text for the card-frame symbol preview; not an Oracle card.

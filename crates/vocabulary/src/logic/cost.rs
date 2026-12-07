@@ -41,39 +41,75 @@ impl Cost {
         self
     }
 
-    #[must_use]
-    pub const fn plus(self, symbol: terms::ManaSymbol) -> Self {
+    pub const fn plus(
+        self,
+        symbol: terms::ManaSymbol,
+    ) -> Result<Self, terms::UnsupportedManaSymbol> {
         match symbol {
-            terms::ManaSymbol::White => Self {
+            terms::ManaSymbol::White => Ok(Self {
                 white: self.white.saturating_add(1),
                 ..self
-            },
-            terms::ManaSymbol::Blue => Self {
+            }),
+            terms::ManaSymbol::Blue => Ok(Self {
                 blue: self.blue.saturating_add(1),
                 ..self
-            },
-            terms::ManaSymbol::Black => Self {
+            }),
+            terms::ManaSymbol::Black => Ok(Self {
                 black: self.black.saturating_add(1),
                 ..self
-            },
-            terms::ManaSymbol::Red => Self {
+            }),
+            terms::ManaSymbol::Red => Ok(Self {
                 red: self.red.saturating_add(1),
                 ..self
-            },
-            terms::ManaSymbol::Green => Self {
+            }),
+            terms::ManaSymbol::Green => Ok(Self {
                 green: self.green.saturating_add(1),
                 ..self
-            },
-            terms::ManaSymbol::Colorless => Self {
+            }),
+            terms::ManaSymbol::Colorless => Ok(Self {
                 generic: self.generic.saturating_add(1),
                 ..self
-            },
-            terms::ManaSymbol::Generic(amount) => Self {
+            }),
+            terms::ManaSymbol::Generic(amount) => Ok(Self {
                 generic: self.generic.saturating_add(amount),
                 ..self
-            },
+            }),
+            terms::ManaSymbol::Variable(_) => Ok(self.with_variable()),
+            terms::ManaSymbol::Phyrexian(color) => Ok(self.with_phyrexian(color)),
+            terms::ManaSymbol::Snow
+            | terms::ManaSymbol::Hybrid(_, _)
+            | terms::ManaSymbol::TwoHybrid(_)
+            | terms::ManaSymbol::ColorlessHybrid(_)
+            | terms::ManaSymbol::PhyrexianHybrid(_, _)
+            | terms::ManaSymbol::Half(_)
+            | terms::ManaSymbol::Infinity => Err(terms::UnsupportedManaSymbol(symbol)),
         }
     }
+}
+
+/// The two ways a printed symbol fails to become a cost: it is not mana, or this cost cannot hold
+/// it.
+#[derive(Debug, thiserror::Error, Clone, Copy, PartialEq, Eq)]
+pub enum CostFromSymbolError {
+    #[error(transparent)]
+    NotManaSymbol(#[from] terms::NotManaSymbol),
+    #[error(transparent)]
+    UnsupportedManaSymbol(#[from] terms::UnsupportedManaSymbol),
+}
+
+impl TryFrom<terms::Symbol> for Cost {
+    type Error = CostFromSymbolError;
+
+    fn try_from(symbol: terms::Symbol) -> Result<Self, Self::Error> {
+        let mana = terms::ManaSymbol::try_from(symbol)?;
+        Ok(Self::default().plus(mana)?)
+    }
+}
+
+#[atomic_delegates]
+impl Cost {
+    #[must_use]
+    pub fn printed_symbols(&self) -> Vec<terms::ManaSymbol> {}
 }
 
 #[atomic_delegates]
@@ -91,12 +127,55 @@ mod tests {
     use crate::cost;
 
     #[test]
+    fn symbols_convert_to_and_from_mana_symbols() {
+        let green = terms::ManaSymbol::Green;
+        assert_eq!(terms::Symbol::from(green), terms::Symbol::Mana(green));
+        assert_eq!(
+            terms::ManaSymbol::try_from(terms::Symbol::Mana(green)),
+            Ok(green)
+        );
+        assert_eq!(
+            terms::ManaSymbol::try_from(terms::Symbol::Tap),
+            Err(terms::NotManaSymbol)
+        );
+        assert_eq!(
+            terms::ManaSymbol::try_from(terms::Symbol::Loyalty(terms::LoyaltyCost::MinusX)),
+            Err(terms::NotManaSymbol)
+        );
+        assert_eq!(
+            logic::Cost::try_from(terms::Symbol::Mana(green)),
+            Ok(cost![G])
+        );
+        assert_eq!(
+            logic::Cost::try_from(terms::Symbol::Tap),
+            Err(logic::CostFromSymbolError::NotManaSymbol(
+                terms::NotManaSymbol
+            ))
+        );
+        let snow = terms::ManaSymbol::Snow;
+        assert_eq!(
+            logic::Cost::try_from(terms::Symbol::Mana(snow)),
+            Err(logic::CostFromSymbolError::UnsupportedManaSymbol(
+                terms::UnsupportedManaSymbol(snow)
+            ))
+        );
+    }
+
+    #[test]
     fn test_usage() {
         let cost = cost![1, B, B];
         assert_eq!(cost.generic, 1);
         assert_eq!(cost.black, 2);
         assert_eq!(cost.red, 0);
-        assert_eq!(logic::Cost::default().plus(terms::ManaSymbol::Red).red, 1);
+        assert_eq!(
+            logic::Cost::default().plus(terms::ManaSymbol::Red).expect("red mana").red,
+            1
+        );
+        let hybrid = terms::ManaSymbol::Hybrid(terms::Color::White, terms::Color::Blue);
+        assert_eq!(
+            logic::Cost::default().plus(hybrid),
+            Err(terms::UnsupportedManaSymbol(hybrid))
+        );
         assert_eq!(cost.variable, 0);
         assert_eq!(logic::Cost::default().with_variable().variable, 1);
         let phyrexian = logic::Cost::default().with_phyrexian(terms::Color::Red);

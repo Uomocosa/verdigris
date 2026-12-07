@@ -4,7 +4,8 @@ use gpui::{
 };
 
 use crate::CardSnapshot;
-use crate::views::{CardFace, CardView, CountStack, HandFan, PILE_STACK_OFFSET};
+use crate::cards;
+use crate::views::{CountStack, HandFan, PILE_STACK_OFFSET};
 
 pub fn top_card_pile(
     stack: &CountStack,
@@ -48,9 +49,10 @@ pub fn top_card_pile(
                 .top(px(pad))
                 .w(px(card_width))
                 .h(px(stack.card_height))
-                .child(CardView {
+                .child(cards::HandCard {
                     card: card.clone(),
-                    face: CardFace::Pile(stack.card_height),
+                    mana_symbols: card.mana_cost(),
+                    width: card_width,
                     on_click: None,
                 }),
         )
@@ -61,7 +63,7 @@ pub fn top_card_pile(
 #[cfg(test)]
 mod tests {
     use crate::testing;
-    use crate::views::PILE_CARD_HEIGHT;
+    use crate::views::HAND_CARD_HEIGHT;
 
     use super::top_card_pile;
 
@@ -70,7 +72,7 @@ mod tests {
         let stack = testing::count_stack_for_preview("Graveyard", 3);
         let card =
             testing::card_snapshot_for_preview(testing::CardPreviewState::UntappedGrizzlyBears);
-        top_card_pile(&stack, &card, PILE_CARD_HEIGHT, 8.0, 5.0, 2);
+        top_card_pile(&stack, &card, HAND_CARD_HEIGHT, 8.0, 5.0, 2);
         assert_eq!(stack.label, "Graveyard");
         assert_eq!(stack.count, 3);
     }

@@ -5,6 +5,7 @@ use bevy::prelude::Entity;
 use gpui::{AnyElement, Context, IntoElement, Render, ScrollDelta, Window};
 
 use crate::CardSnapshot;
+use crate::cards;
 use crate::views;
 
 pub struct HandFan {
@@ -79,6 +80,40 @@ impl HandFan {
 #[atomic_delegates]
 impl HandFan {
     pub(crate) fn rise_at(slot: f32, visible: usize) -> f32 {}
+
+    pub(crate) fn tilt_at(slot: f32, visible: usize) -> f32 {}
+
+    pub(crate) fn fan_card_face(
+        card: &CardSnapshot,
+        slot: f32,
+        spawn_from: f32,
+        page_visible: usize,
+        is_hovered: bool,
+        scale: f32,
+        on_click: Option<views::ClickHandler>,
+        cache: &cards::CardImageCache,
+    ) -> gpui::AnyElement {
+    }
+
+    pub(crate) fn spread_for(fan_index: usize, hovered_slot: Option<usize>) -> f32 {}
+
+    pub(crate) fn scaled_card_face(
+        card: &CardSnapshot,
+        scale: f32,
+        on_click: Option<views::ClickHandler>,
+    ) -> gpui::AnyElement {
+    }
+
+    pub(crate) fn fan_card(
+        &self,
+        cx: &Context<Self>,
+        card: &CardSnapshot,
+        fan_index: usize,
+        page_visible: usize,
+        hovered_slot: Option<usize>,
+        on_click: Option<views::ClickHandler>,
+    ) -> AnyElement {
+    }
 }
 
 #[rustfmt::skip]
@@ -250,7 +285,7 @@ mod tests {
             }],
             timeline: Some(GpuiTimeline {
                 label: "hover sweep".to_owned(),
-                frames: 30,
+                frames: 60,
                 fps: 30,
                 apply: testing::PreviewPointer::apply,
             }),

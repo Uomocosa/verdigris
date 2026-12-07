@@ -11,33 +11,31 @@ use crate::scryfall;
 
 pub fn parsed_cost(card: &scryfall::OracleCard) -> Result<logic::Cost, ParseError> {
     let text = card.mana_cost.as_deref().unwrap_or("");
+    let header = || ParseError::Header {
+        card: card.name.clone(),
+        field: "mana_cost",
+        text: text.to_owned(),
+    };
+    let unsupported = |_error: terms::UnsupportedManaSymbol| header();
     let mut input = text;
     let symbols: Vec<&str> = repeat(
         0..,
         delimited('{', take_till::<char, &str, ContextError>(0.., '}'), '}'),
     )
     .parse_next(&mut input)
-    .map_err(|_| ParseError::Header {
-        card: card.name.clone(),
-        field: "mana_cost",
-        text: text.to_owned(),
-    })?;
+    .map_err(|_| header())?;
     if !input.is_empty() {
-        return Err(ParseError::Header {
-            card: card.name.clone(),
-            field: "mana_cost",
-            text: text.to_owned(),
-        });
+        return Err(header());
     }
     let mut cost = logic::Cost::default();
     for symbol in symbols {
         cost = match symbol {
-            "W" => cost.plus(terms::ManaSymbol::White),
-            "U" => cost.plus(terms::ManaSymbol::Blue),
-            "B" => cost.plus(terms::ManaSymbol::Black),
-            "R" => cost.plus(terms::ManaSymbol::Red),
-            "G" => cost.plus(terms::ManaSymbol::Green),
-            "C" => cost.plus(terms::ManaSymbol::Colorless),
+            "W" => cost.plus(terms::ManaSymbol::White).map_err(unsupported)?,
+            "U" => cost.plus(terms::ManaSymbol::Blue).map_err(unsupported)?,
+            "B" => cost.plus(terms::ManaSymbol::Black).map_err(unsupported)?,
+            "R" => cost.plus(terms::ManaSymbol::Red).map_err(unsupported)?,
+            "G" => cost.plus(terms::ManaSymbol::Green).map_err(unsupported)?,
+            "C" => cost.plus(terms::ManaSymbol::Colorless).map_err(unsupported)?,
             "X" => cost.with_variable(),
             "W/P" => cost.with_phyrexian(terms::Color::White),
             "U/P" => cost.with_phyrexian(terms::Color::Blue),
@@ -45,14 +43,8 @@ pub fn parsed_cost(card: &scryfall::OracleCard) -> Result<logic::Cost, ParseErro
             "R/P" => cost.with_phyrexian(terms::Color::Red),
             "G/P" => cost.with_phyrexian(terms::Color::Green),
             digits => match digits.parse::<u32>() {
-                Ok(amount) => cost.plus(terms::ManaSymbol::Generic(amount)),
-                Err(_) => {
-                    return Err(ParseError::Header {
-                        card: card.name.clone(),
-                        field: "mana_cost",
-                        text: text.to_owned(),
-                    });
-                }
+                Ok(amount) => cost.plus(terms::ManaSymbol::Generic(amount)).map_err(unsupported)?,
+                Err(_) => return Err(header()),
             },
         };
     }
@@ -81,7 +73,7 @@ mod tests {
         };
         assert_eq!(parsed_cost(&card).expect("bears cost parses"), cost![1, G]);
         assert_eq!(
-            logic::Cost::default().plus(terms::ManaSymbol::Green).green,
+            logic::Cost::default().plus(terms::ManaSymbol::Green).expect("green mana").green,
             1
         );
     }

@@ -1,18 +1,24 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
-use gpui::{Context, IntoElement, Render, Window};
+use gpui::{AnyElement, Context, FocusHandle, IntoElement, Render, Window};
 use verdigris_rule_engine::actions;
 use verdigris_rule_engine::testing;
+use verdigris_rule_engine::turns;
 
+use crate::cards;
 use crate::layout;
 use crate::views::{self, CardClickResolver, CardClickTarget};
-use crate::{BoardLayout, BoardSnapshot, CardSnapshot, EngineHost, PlayerSnapshot};
+use crate::{BoardLayout, BoardSnapshot, CardSnapshot, EngineHost, PlayerSnapshot, settings};
 
 pub struct BoardView {
     pub engine: EngineHost,
     pub snapshot: BoardSnapshot,
     pub toast: Option<String>,
     pub hovered: Option<Entity>,
+    pub is_about_open: bool,
+    pub about_focus: Option<FocusHandle>,
+    pub is_first_run_open: bool,
+    pub first_run_download: settings::DownloadMode,
 }
 
 impl From<EngineHost> for BoardView {
@@ -23,6 +29,10 @@ impl From<EngineHost> for BoardView {
             snapshot,
             toast: None,
             hovered: None,
+            is_about_open: false,
+            about_focus: None,
+            is_first_run_open: false,
+            first_run_download: settings::DownloadMode::default(),
         }
     }
 }
@@ -93,12 +103,24 @@ impl BoardView {
 
 #[atomic_delegates]
 impl BoardView {
+    pub fn start_card_image_refresh(&mut self, cx: &Context<Self>) {}
+}
+
+impl BoardView {
+    #[must_use]
+    pub(crate) fn inspect_panel(card: &CardSnapshot) -> AnyElement {
+        let view = cards::InspectCard::from(card);
+        view.into_any_element()
+    }
+}
+
+#[atomic_delegates]
+impl BoardView {
     pub(crate) fn refresh(&mut self, rejected: Option<actions::Rejected>, cx: &mut Context<Self>) {}
     pub(crate) fn attack_action(board: &BoardSnapshot) -> Option<actions::Action> {}
     pub(crate) fn choice_label(board: &BoardSnapshot) -> Option<String> {}
     pub(crate) fn label_for(board: &BoardSnapshot, entity: Entity) -> String {}
     pub(crate) fn hovered_card(&self) -> Option<CardSnapshot> {}
-    pub(crate) fn inspect_panel(card: &CardSnapshot) -> gpui::AnyElement {}
     pub(crate) fn inspect_overlay(
         card: &CardSnapshot,
         orientation: layout::Orientation,
@@ -135,9 +157,29 @@ impl BoardView {
         board: &BoardSnapshot,
         toast: Option<String>,
         action_bar: views::ActionBar,
-    ) -> gpui::AnyElement {
+        orientation: layout::Orientation,
+        viewport_height: f32,
+    ) -> Vec<gpui::AnyElement> {
     }
+    pub(crate) fn mat(width: f32, height: f32) -> gpui::AnyElement {}
+    pub(crate) fn midline(width: f32, height: f32) -> gpui::AnyElement {}
+    pub(crate) fn step_label(step: turns::Step) -> String {}
     pub(crate) fn win_overlay(board: &BoardSnapshot) -> Option<gpui::AnyElement> {}
+    pub(crate) fn about_handlers(cx: &Context<Self>) -> views::AboutHandlers {}
+    pub(crate) fn info_button(on_click: views::ClickHandler) -> AnyElement {}
+    pub(crate) fn about_overlay(
+        &self,
+        cx: &Context<Self>,
+        handlers: &views::AboutHandlers,
+    ) -> Option<AnyElement> {
+    }
+    pub(crate) fn first_run_handlers(cx: &Context<Self>) -> views::FirstRunHandlers {}
+    pub(crate) fn first_run_overlay(
+        &self,
+        handlers: &views::FirstRunHandlers,
+    ) -> Option<AnyElement> {
+    }
+    pub(crate) fn finish_first_run(&self, mode: settings::DownloadMode, cx: &mut Context<Self>) {}
 }
 
 #[cfg(test)]
@@ -149,7 +191,7 @@ mod tests {
     use crate::testing;
     use crate::testing::{PreviewBoardState, PreviewElement};
     use crate::views;
-    use crate::{BoardView, EngineHost};
+    use crate::{BoardView, EngineHost, settings};
 
     #[test]
     fn board_view_ui_png_preview() {
@@ -174,6 +216,10 @@ mod tests {
                         snapshot,
                         toast: None,
                         hovered: None,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
                     })
                     .into();
                 view.into_any_element()
@@ -188,7 +234,7 @@ mod tests {
                     .players
                     .first()
                     .and_then(|player| {
-                        player.battlefield.iter().find(|card| card.name == "Grizzly Bears")
+                        player.battlefield.iter().find(|card| card.name() == "Grizzly Bears")
                     })
                     .map(|card| card.entity);
                 let view: gpui::AnyView = cx
@@ -197,11 +243,16 @@ mod tests {
                         snapshot,
                         toast: None,
                         hovered,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
                     })
                     .into();
                 view.into_any_element()
             }),
         }])
+        .chain(testing::preview_overlay_states())
         .collect();
         let scene = testing::preview_scene("board_view", Kind::App, elements);
         scene.run(&config).expect("board view PNG previews");
@@ -230,6 +281,10 @@ mod tests {
                         snapshot,
                         toast: None,
                         hovered: None,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
                     })
                     .into();
                 view.into_any_element()
@@ -244,7 +299,7 @@ mod tests {
                     .players
                     .first()
                     .and_then(|player| {
-                        player.battlefield.iter().find(|card| card.name == "Grizzly Bears")
+                        player.battlefield.iter().find(|card| card.name() == "Grizzly Bears")
                     })
                     .map(|card| card.entity);
                 let view: gpui::AnyView = cx
@@ -253,6 +308,10 @@ mod tests {
                         snapshot,
                         toast: None,
                         hovered,
+                        is_about_open: false,
+                        about_focus: None,
+                        is_first_run_open: false,
+                        first_run_download: settings::DownloadMode::default(),
                     })
                     .into();
                 view.into_any_element()
@@ -295,5 +354,9 @@ mod tests {
         assert_eq!(view.snapshot.players.len(), 2);
         assert!(view.snapshot.players.iter().all(|player| player.life == 20));
         assert_eq!(view.toast, None);
+        assert!(!view.is_about_open);
+        assert!(view.about_focus.is_none());
+        assert!(!view.is_first_run_open);
+        assert_eq!(view.first_run_download, settings::DownloadMode::AsIPlay);
     }
 }

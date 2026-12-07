@@ -22,6 +22,7 @@ pub fn player_snapshot_for_preview(state: testing::PlayerAreaPreviewState) -> Pl
 
 #[cfg(test)]
 mod tests {
+    use crate::CardSnapshot;
     use crate::testing::PlayerAreaPreviewState;
     use crate::testing::player_snapshot_for_preview;
 
@@ -33,6 +34,6 @@ mod tests {
         let damaged =
             player_snapshot_for_preview(PlayerAreaPreviewState::DamagedSeatWithTappedCreature);
         assert_eq!(damaged.life, 6);
-        assert!(damaged.battlefield.iter().all(|card| card.tapped));
+        assert!(damaged.battlefield.iter().all(CardSnapshot::is_tapped));
     }
 }

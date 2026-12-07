@@ -1,4 +1,4 @@
-use gpui::{AnyElement, IntoElement, ParentElement, Styled, div};
+use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, px};
 
 use crate::layout;
 use crate::views;
@@ -7,18 +7,31 @@ pub fn battlefield_rows(area: &views::PlayerArea, layout: &layout::BoardLayout) 
     let scale = area.tile_scale;
     let tile_width = views::FIELD_TILE_WIDTH * scale;
     let tile_height = views::FIELD_TILE_HEIGHT * scale;
-    area.shown_field_rows(layout)
+    let shown_rows = area.shown_field_rows(layout);
+    let row_count = shown_rows.len();
+    shown_rows
         .into_iter()
-        .map(|shown| {
-            div()
-                .flex()
-                .flex_row()
-                .justify_center()
-                .gap_2()
-                .children(
+        .enumerate()
+        .map(|(index, shown)| {
+            let row =
+                div().flex().flex_row().justify_center().gap(px(layout::FIELD_TILE_GAP)).children(
                     shown.into_iter().map(|slot| area.field_slot(&slot, tile_width, tile_height)),
-                )
-                .into_any_element()
+                );
+            if area.is_opponent {
+                let gap = if index.saturating_add(1) == row_count {
+                    layout::BATTLEFIELD_SEAM_GAP
+                } else {
+                    layout::FIELD_ROW_GAP
+                };
+                row.mb(px(gap)).into_any_element()
+            } else {
+                let gap = if index == 0 {
+                    layout::BATTLEFIELD_SEAM_GAP
+                } else {
+                    layout::FIELD_ROW_GAP
+                };
+                row.mt(px(gap)).into_any_element()
+            }
         })
         .collect()
 }

@@ -14,7 +14,7 @@ pub fn attack_action(board: &BoardSnapshot) -> Option<actions::Action> {
     let attackers: Vec<Entity> = active
         .battlefield
         .iter()
-        .filter(|card| !card.tapped && card.power_toughness.is_some())
+        .filter(|card| !card.is_tapped() && card.power_toughness().is_some())
         .map(|card| card.entity)
         .collect();
     if attackers.is_empty() {
@@ -40,7 +40,7 @@ mod tests {
             .snapshot
             .players
             .first()
-            .and_then(|player| player.hand.iter().find(|card| card.name == "Grizzly Bears"))
+            .and_then(|player| player.hand.iter().find(|card| card.name() == "Grizzly Bears"))
             .expect("Grizzly Bears")
             .clone();
         view.snapshot.step = turns::Step::DeclareAttackers;

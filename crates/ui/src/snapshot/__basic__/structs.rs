@@ -25,3 +25,9 @@ pub struct PlayerSnapshot {
     pub graveyard: Vec<CardSnapshot>,
     pub battlefield: Vec<CardSnapshot>,
 }
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CounterSnapshot {
+    pub label: String,
+    pub amount: u32,
+}

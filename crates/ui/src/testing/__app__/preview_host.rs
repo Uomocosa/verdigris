@@ -30,7 +30,7 @@ impl Render for PreviewHost {
         let Some((element, is_centered)) = rendered else {
             return div()
                 .size_full()
-                .bg(rgb(constants::BACKGROUND))
+                .bg(rgb(constants::MAT_EDGE))
                 .font_family("Inter")
                 .into_any_element();
         };

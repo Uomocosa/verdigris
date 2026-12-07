@@ -1,5 +1,6 @@
 use vocabulary::ANGEL;
 use vocabulary::AURA;
+use vocabulary::BEAR;
 use vocabulary::HUMAN;
 use vocabulary::MONK;
 use vocabulary::WIZARD;
@@ -13,6 +14,7 @@ use crate::scryfall;
 
 const KNOWN_SUBTYPES: &[(&str, terms::SubtypeId)] = &[
     ("Angel", ANGEL),
+    ("Bear", BEAR),
     ("Aura", AURA),
     ("Goblin", GOBLIN),
     ("Human", HUMAN),

@@ -1,2 +1,4 @@
 mod bit_and_bitand_permanent_activation;
+mod printed_symbols;
 pub use bit_and_bitand_permanent_activation::bit_and_bitand_permanent_activation;
+pub use printed_symbols::printed_symbols;
