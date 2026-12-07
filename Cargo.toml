@@ -6,6 +6,7 @@ members = [
     "crates/parser",
     "crates/game",
     "crates/ui",
+    "crates/p2p",
     "crates/verdigris-lint",
     "crates/frogmyr",
     "crates/frogmyr-macros",
@@ -46,6 +47,7 @@ winnow = { version = "=1.0.5" }
 frogmyr-macros = { path = "crates/frogmyr-macros" }
 verdigris-event-derive = { path = "crates/event-derive" }
 atomic-delegate-macros = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.16" }
+freenet-libp2p-bevy-core = { default-features = false , git = "https://github.com/Uomocosa/freenet-libp2p-bevy-plugin", tag = "v0.0.15" }
 lele-bevy-lint = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.16" }
 lele-gpui-lint = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.16" }
 lele-gpui-preview = { git = "https://github.com/Uomocosa/telegram-bot-helper", tag = "v0.0.20" }
