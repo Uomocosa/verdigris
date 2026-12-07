@@ -235,7 +235,9 @@ mod tests {
                 rules::Change::Restrict { restriction, .. } => Some(restriction),
                 _ => None,
             },
-            effects::Modification::Characteristic(_) | effects::Modification::Triggered(_) => None,
+            effects::Modification::Characteristic(_)
+            | effects::Modification::Triggered(_)
+            | effects::Modification::Activated(_) => None,
         });
         for restriction in legality::DatalogLegality::restrictions_for::<events::DeclareBlocker>()
             .into_iter()

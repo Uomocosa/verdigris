@@ -4,7 +4,7 @@ pub const SOUL_WARDEN: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::creature("Soul Warden", cost![W], pt!(1, 1)).subtype(HUMAN);
-            whenever(another_creature().provided(ENTERS), YOU.gain_life(1)),
+            whenever(another_creature().provided(ENTER), |_| YOU.gain_life(1)),
         }
     },
 };

@@ -27,7 +27,7 @@ pub fn perform_damage_effect<E: Event>(
             events::DealDamage {
                 source: context.source,
                 recipient,
-                amount: amount(*to_deal),
+                amount: amount(to_deal.clone()),
                 cause,
             },
         )));
@@ -67,7 +67,11 @@ mod tests {
                     rules::EventId("608.2/resolve"),
                     |amount| match amount {
                         terms::Amount::Fixed(fixed) => fixed,
-                        terms::Amount::FromArg(_) | terms::Amount::Characteristic(_) => 0,
+                        terms::Amount::FromArg(_)
+                        | terms::Amount::Characteristic(_)
+                        | terms::Amount::Count(_)
+                        | terms::Amount::Minus(..)
+                        | terms::Amount::Times(..) => 0,
                     },
                 );
                 assert!(outputs.is_empty());

@@ -85,6 +85,30 @@ macro_rules! pt {
             toughness: -$toughness,
         }
     };
+    (+$power:expr, +$toughness:expr $(,)?) => {
+        $crate::terms::VariablePowerToughness {
+            power: $crate::terms::Amount::from($power),
+            toughness: $crate::terms::Amount::from($toughness),
+        }
+    };
+    (+$power:expr, -$toughness:expr $(,)?) => {
+        $crate::terms::PowerToughness {
+            power: $power,
+            toughness: -$toughness,
+        }
+    };
+    (-$power:expr, +$toughness:expr $(,)?) => {
+        $crate::terms::PowerToughness {
+            power: -$power,
+            toughness: $toughness,
+        }
+    };
+    (-$power:expr, -$toughness:expr $(,)?) => {
+        $crate::terms::PowerToughness {
+            power: -$power,
+            toughness: -$toughness,
+        }
+    };
     ($power:expr, $toughness:expr $(,)?) => {
         $crate::terms::PowerToughness {
             power: $power,
@@ -98,5 +122,12 @@ macro_rules! card {
     ($base:expr; $($ability:expr),* $(,)?) => {
         ($base).abilities([$($crate::logic::Ability::from($ability)),*])
             .with_card(module_path!())
+    };
+}
+
+#[macro_export]
+macro_rules! modifications {
+    ($($modification:expr),* $(,)?) => {
+        vec![$($crate::terms::Modification::from($modification)),*]
     };
 }

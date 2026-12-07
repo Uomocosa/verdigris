@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::resource::IsResource;
 use bevy::ecs::system::SystemParam;
@@ -40,7 +42,7 @@ pub struct Rules<'w, 's> {
 #[atomic_delegates]
 impl Rules<'_, '_> {
     #[must_use]
-    pub fn characteristics(&self, entity: Entity) -> cards::Characteristics {}
+    pub fn characteristics(&self, entity: Entity, look_back: bool) -> cards::Characteristics {}
 
     #[must_use]
     pub fn characteristic_amount<E: vocabulary::logic::event::Event>(
@@ -52,11 +54,13 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn eval<E: vocabulary::logic::event::Event>(
+    pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         &self,
         condition: &rules::Condition,
         event: &E,
-        viewpoint: Option<bevy::prelude::Entity>,
+        viewpoint: Option<Entity>,
+        proposal: Option<&HashMap<Entity, u32>>,
+        look_back: bool,
     ) -> bool {
     }
 
@@ -113,9 +117,9 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
-    pub fn defines<E: vocabulary::logic::event::Event>(
+    pub fn defines<D: vocabulary::logic::RoleSet, E: vocabulary::logic::event::Event>(
         &self,
-        definition: &rules::Definition,
+        definition: &rules::Definition<D>,
         event: &E,
     ) -> bool {
     }
@@ -124,6 +128,15 @@ impl Rules<'_, '_> {
     pub fn resolve<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         reference: rules::ArgRef,
+        event: &E,
+    ) -> Option<rules::ArgValue> {
+    }
+
+    #[must_use]
+    pub fn resolve_new_object_in<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        object: rules::ArgId,
+        zone: rules::ArgId,
         event: &E,
     ) -> Option<rules::ArgValue> {
     }
@@ -140,12 +153,46 @@ impl Rules<'_, '_> {
 #[rustfmt::skip]
 impl Rules<'_, '_> {
     #[must_use]
-    pub fn legal<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool { self.illegal_reasons(event).is_empty() }
+    pub fn eval<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, false) }
+
+    #[must_use]
+    pub fn legal<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool { self.illegal_reasons(event, None).is_empty() }
+
+    #[must_use]
+    pub fn legal_with_proposal<E: vocabulary::logic::event::Event>(&self, event: &E, proposal: &HashMap<Entity, u32>) -> bool { self.illegal_reasons(event, Some(proposal)).is_empty() }
 
     #[must_use]
     pub fn required<E: vocabulary::logic::event::Event>(&self, entity: Entity) -> bool {
         self.changes(entity, rules::Target::event::<E>()).contains(&rules::Change::Must)
     }
+}
+
+impl Rules<'_, '_> {
+    #[must_use]
+    pub fn zone_entity<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        zone: terms::Zone,
+        _event: &E,
+        owner: players::PlayerId,
+    ) -> Option<Entity> {
+        match zone {
+            terms::Zone::Battlefield { .. } => self.zones.find(terms::ZoneName::Battlefield, None),
+            terms::Zone::Owned { name, .. } => {
+                self.zones.find(terms::ZoneName::from(name), Some(owner))
+            }
+            terms::Zone::Exile => self.zones.find(terms::ZoneName::Exile, Some(owner)),
+            terms::Zone::Stack => self.zones.find(terms::ZoneName::from(zone), None),
+        }
+    }
+}
+
+#[rustfmt::skip]
+impl Rules<'_, '_> {
+    #[must_use]
+    pub(crate) fn eval_for_trigger<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, true) }
+
+    #[must_use]
+    pub(crate) fn eval_zone_is(&self, zone: zones::ZoneName, viewpoint: Option<Entity>) -> bool { viewpoint.is_some_and(|subject| self.zones.contains(zone, subject)) }
 }
 
 #[atomic_delegates]
@@ -165,6 +212,7 @@ impl Rules<'_, '_> {
     pub(crate) fn illegal_reasons<E: vocabulary::logic::event::Event>(
         &self,
         event: &E,
+        proposal: Option<&HashMap<Entity, u32>>,
     ) -> Vec<rules::Why> {
     }
 
@@ -190,10 +238,23 @@ impl Rules<'_, '_> {
         &self,
         component: &rules::ComponentRef,
         viewpoint: Option<Entity>,
+        look_back: bool,
     ) -> bool {
     }
 
-    pub(crate) fn eval_has_keyword(&self, id: terms::KeywordId, viewpoint: Option<Entity>) -> bool {
+    pub(crate) fn eval_has_keyword(
+        &self,
+        id: terms::KeywordId,
+        viewpoint: Option<Entity>,
+        look_back: bool,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_has_designation(
+        &self,
+        designation: terms::Designation,
+        viewpoint: Option<Entity>,
+    ) -> bool {
     }
 
     pub(crate) fn eval_points_to<E: vocabulary::logic::event_args::EventArgs>(
@@ -207,7 +268,13 @@ impl Rules<'_, '_> {
 
     pub(crate) fn eval_card_type(&self, card: cards::CardType, viewpoint: Option<Entity>) -> bool {}
 
-    pub(crate) fn eval_color(&self, color: cards::Color, viewpoint: Option<Entity>) -> bool {}
+    pub(crate) fn eval_color(
+        &self,
+        color: cards::Color,
+        viewpoint: Option<Entity>,
+        look_back: bool,
+    ) -> bool {
+    }
 
     pub(crate) fn eval_subtype(
         &self,
@@ -248,26 +315,38 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_characteristic(
+    pub(crate) fn eval_characteristic<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         characteristic: rules::Characteristic,
         comparison: rules::Comparison,
+        event: &E,
         viewpoint: Option<Entity>,
+        look_back: bool,
     ) -> bool {
     }
 
     pub(crate) fn eval_player_value(
         &self,
         quantity: rules::PlayerQuantity,
-        comparison: rules::Comparison,
+        comparison: &rules::Comparison,
         viewpoint: Option<Entity>,
+        look_back: bool,
     ) -> bool {
     }
 
     pub(crate) fn eval_in_zone<E: vocabulary::logic::event_args::EventArgs>(
         &self,
-        zone: zones::Zone,
+        zone: zones::ZoneName,
         reference: rules::ArgRef,
+        event: &E,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_in_zone_of<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        zone: zones::ZoneName,
+        players: rules::Players,
         event: &E,
         viewpoint: Option<Entity>,
     ) -> bool {
@@ -283,7 +362,7 @@ impl Rules<'_, '_> {
     pub(crate) fn eval_count_of<E: vocabulary::logic::event::Event>(
         &self,
         filter: &rules::Condition,
-        comparison: rules::Comparison,
+        comparison: &rules::Comparison,
         event: &E,
     ) -> bool {
     }
@@ -293,6 +372,15 @@ impl Rules<'_, '_> {
         named: vocabulary::logic::DefinitionRef,
         event: &E,
         viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_each_assigned<E: vocabulary::logic::event::Event>(
+        &self,
+        filter: &rules::Condition,
+        definition: vocabulary::logic::DefinitionRef,
+        event: &E,
+        proposal: Option<&HashMap<Entity, u32>>,
     ) -> bool {
     }
 
@@ -333,13 +421,14 @@ impl Rules<'_, '_> {
 
     pub(crate) fn static_changes(&self, entity: Entity) -> Vec<rules::RuleChange> {}
 
-    pub(crate) fn remaining_toughness(&self, subject: Entity) -> u32 {}
+    pub(crate) fn remaining_toughness(&self, subject: Entity, look_back: bool) -> u32 {}
 
     pub(crate) fn waived<E: vocabulary::logic::event::Event>(
         &self,
         event: &E,
         target: rules::Target,
         unwaivable: bool,
+        proposal: Option<&HashMap<Entity, u32>>,
     ) -> bool {
     }
 }

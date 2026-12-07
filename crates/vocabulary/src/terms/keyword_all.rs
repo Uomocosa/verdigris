@@ -3,9 +3,11 @@ use crate::logic;
 
 /// Every keyword ability the engine knows.
 pub const ALL: &[fn() -> logic::Keyword] = &[
+    card_text::battle_cry,
     card_text::deathtouch,
     card_text::defender,
     card_text::double_strike,
+    card_text::evolve,
     card_text::exalted,
     card_text::fear,
     card_text::first_strike,
@@ -20,13 +22,16 @@ pub const ALL: &[fn() -> logic::Keyword] = &[
     card_text::intimidate,
     card_text::islandwalk,
     card_text::lifelink,
+    card_text::menace,
     card_text::mountainwalk,
     card_text::plainswalk,
     card_text::prowess,
     card_text::reach,
     card_text::shadow,
     card_text::shroud,
+    card_text::skulk,
     card_text::swampwalk,
+    card_text::training,
     card_text::trample,
     card_text::vigilance,
     card_text::wither,

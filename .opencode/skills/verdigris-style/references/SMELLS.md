@@ -12,7 +12,7 @@ cards::creature("Soul Warden", cost![W], pt!(1, 1)).whenever(ANOTHER_CREATURE.en
 // Good
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    abilities::whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1)),
+    abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1)),
 }
 ```
 
@@ -23,11 +23,11 @@ one argument per line with trailing commas (as in
 
 ```rust
 // Bad: one 100+ char line rustfmt will not split.
-abilities::at(turns::beginning_of(UPKEEP, YOU).if_(YOU.has_life_at_least(40)), effects::win_the_game()),
+abilities::at(turns::beginning_of(UPKEEP, YOU).if_(YOU.has_life_at_least(40)), |_| effects::win_the_game()),
 // Good
 abilities::at(
     turns::beginning_of(UPKEEP, YOU).if_(YOU.has_life_at_least(40)),
-    effects::win_the_game(),
+    |_| effects::win_the_game(),
 ),
 ```
 
@@ -49,12 +49,12 @@ The body is data only; branching belongs in the engine or a domain constructor.
 // Bad
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    if lifegain { abilities::whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1)) },
+    if lifegain { abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1)) },
 }
 // Good: pick the data before the block, or add a domain item.
 card! {
     cards::creature("Soul Warden", cost![W], pt!(1, 1));
-    abilities::whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1)),
+    abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1)),
 }
 ```
 
@@ -64,9 +64,9 @@ wrong home; move them to the domain named after what they return.
 
 ```rust
 // Bad
-effects::whenever(ANOTHER_CREATURE.enters(), effects::gain_life(1))
+effects::whenever(ANOTHER_CREATURE.enters(), |_| effects::gain_life(1))
 // Good
-abilities::whenever(ANOTHER_CREATURE.enters(), effects::gain_life(1))
+abilities::whenever(ANOTHER_CREATURE.enters(), |_| effects::gain_life(1))
 ```
 
 **A new domain that near-duplicates an existing one.**
@@ -86,9 +86,9 @@ Short names hide which domain each item comes from; keep every path fully qualif
 ```rust
 // Bad
 use crate::abilities::*;
-whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1))
+whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1))
 // Good
-abilities::whenever(ANOTHER_CREATURE.enters(), YOU.gain_life(1))
+abilities::whenever(ANOTHER_CREATURE.enters(), |_| YOU.gain_life(1))
 ```
 
 **A test card test weakened to check only a field or two.**
@@ -285,9 +285,106 @@ file under `src/definitions/`, used bare, its meaning in that file's `default()`
 // Bad
 (creature() & controlled_by(YOU)).attacks().provided(count(attacking() & creature()).is(exactly(1)))
 THIS.attacks_alone()
-terms::ATTACKS_ALONE
+terms::ATTACK_ALONE
 // Good
-(creature() & controlled_by(YOU)).provided(ATTACKS_ALONE)
-THIS.provided(ATTACKS_ALONE)
-ATTACKS_ALONE
+(creature() & controlled_by(YOU)).provided(ATTACK_ALONE)
+THIS.provided(ATTACK_ALONE)
+ATTACK_ALONE
 ```
+
+**Something new built where existing pieces could be reused.**
+In general: if a behaviour can be expressed by combining definitions, consts, structs, builders,
+filters, conditions or effects that already exist, reuse them. Use `&` / `|` / `!`, `count(..)`,
+`.of(..)`, `Amount` arithmetic, existing role handles and so on. Do not add a new definition,
+const, variant, field or builder. A new piece is justified only when the composition would be
+wrong by the CR (timing, zones, who chooses) or impossible in the current syntax. Say which one,
+in one line, where you add it. The `&` case below is the most common instance.
+
+```rust
+// Bad: a new variant for something count + comparison already say
+terms::Amount::BlockersBeyondFirst
+// Good: reuse (rampage)
+terms::Amount::Minus(Box::new(count(creature_blocking(THIS)).into()), 1)
+```
+
+**A compound trigger hand-written instead of `&`, or `&` that changes the CR timing.**
+Definitions compose: `Definition & Definition`, `Definition & Condition`, `!Definition`
+(`crates/vocabulary/src/logic/definition.rs:101-122`). If the Oracle phrase is a conjunction of
+terms that hold at the SAME event, write it with `&`. Add a new named definition only when the CR
+defines the whole phrase as one term with its own timing. When you keep or propose such a name
+instead of `&`, quote that CR rule and say in one line why `&` would be wrong.
+
+```rust
+// Good: "deals combat damage to a player" is one event plus a condition on its recipient
+THIS.provided(DEAL_COMBAT_DAMAGE & player().of(recipient()))
+// Good: "attacks with another creature with greater power" is the attack event plus a count
+THIS.provided(ATTACK & count(another_creature() & attacking() & power().is(greater_than(power().of(THIS)))).is(at_least(1)))
+// Good, named on purpose: 509.3g defines "attacks and isn't blocked" as its own trigger. It fires
+// when no blockers are declared, even for a creature put onto the battlefield attacking, so it
+// cannot be `ATTACK & …`: ATTACK (508.3a) is the declare-attackers event and needs a
+// declaration. Same for ATTACK_ALONE (506.5).
+THIS.provided(ATTACK_AND_ISNT_BLOCKED)
+// Bad: a new definition for a phrase that is just two existing pieces at one event
+THIS.provided(DEAL_COMBAT_DAMAGE_TO_A_PLAYER)
+```
+
+**`.into()`, `ArgRef::from(..)` or a type-annotated `let` in card text.**
+Card text reads like the printed card; conversions are the builder's job. A builder parameter takes
+`impl Into<X>`, so the call site passes the Oracle word as is.
+
+```rust
+// Bad
+let phyrexian_germ_token: fn() -> logic::CardDefinition = germ_token;
+creates(1, phyrexian_germ_token.into())
+put(terms::ArgRef::from(THIS))
+// Good: creates(count, impl Into<logic::TokenDefinition>), put(impl Into<logic::PutObject>)
+creates(1, germ_token)
+put(THIS)
+```
+
+**A reference turned into a target.**
+Only the word "target" makes a spell or ability targeted (115.1d). "Exile it", "sacrifice it",
+"destroy that creature" name a particular object and target nothing. An object reference goes in
+`effect.object`; only `target(..)` fills `effect.target`. A reference stored as a target makes
+603.3d remove a triggered ability that has "no legal target" (unearth's delayed exile, 2026-12-06).
+
+```rust
+// Bad: From<ArgRef> for Target turns "it" into "target it"
+exile(logic::Target::from(it))
+// Good: builders take impl Into<logic::EffectSubject>; a reference stays a reference
+exile(it)
+exile(target(1, creature()))
+```
+
+**A token defined again in another test card.**
+A token that cards create (Soldier, Knight, Zombie, ...) lives once in
+`crates/vocabulary/src/testing/tokens/`, one file per token, and test cards reuse it. A token whose
+characteristics a CR rule states (702.92a Germ, 702.135a Spirit, 702.181a Warrior) lives in that
+keyword's file. The parser still builds each token from the card's own text: a printed card states
+every characteristic of its token.
+
+**A move that leaves out the zone the Oracle names.**
+"Return this card from your graveyard to the battlefield" names the source zone; write it. The move
+then does nothing if the object is no longer there when it resolves (400.7). This is separate from
+an activated ability's `.from(zone)`, which says where the ability functions (113.6).
+
+```rust
+// Bad
+put(THIS).into(BATTLEFIELD.under(OWNER))
+// Good
+put(THIS).from(GRAVEYARD).into(BATTLEFIELD.under(OWNER))
+```
+
+**A fix from a guess, or logging thrown away.**
+A system reordered, a schedule moved or a condition changed "to see if it goes green", without a log that shows
+what the engine read and decided. Also: `dbg!`/`println!` added to debug, then deleted before the commit, so the
+next failure starts blind again (Z5b, 2026-12-06: four attempts, each with temporary prints, none kept).
+
+```rust
+// Bad: temporary, removed after the run
+dbg!(queue.len());
+// Good: permanent, off by default, names the rule and the decision
+bevy::log::trace!(target: "verdigris::603.2", ?source, ?event, matched_event, matched_subject, "trigger check");
+```
+**Fix:** log first (trace/debug, at the deciding systems), run once with `RUST_LOG`, read it, then fix the cause
+by the CR rule it names; keep the log.

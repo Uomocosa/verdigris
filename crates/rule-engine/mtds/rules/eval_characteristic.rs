@@ -3,31 +3,67 @@ use bevy::prelude::Entity;
 use crate::cards;
 use crate::rules;
 use crate::zones;
+use vocabulary::logic::ArgValue;
+use vocabulary::logic::event_args::EventArgs;
+use vocabulary::terms;
 
-pub fn eval_characteristic(
+pub fn eval_characteristic<E: EventArgs>(
     answers: &rules::Rules,
     characteristic: rules::Characteristic,
     comparison: rules::Comparison,
+    event: &E,
     viewpoint: Option<Entity>,
+    look_back: bool,
 ) -> bool {
-    viewpoint.is_some_and(|subject| {
+    let characteristic_value = |characteristic, entity| {
         answers
             .entities
-            .get(subject)
+            .get(entity)
             .ok()
-            .and_then(|entity| {
-                entity
-                    .get::<zones::LastKnown>()
-                    .and_then(|last_known| last_known.power_toughness)
-                    .or_else(|| entity.get::<cards::EffectivePT>().map(|effective| **effective))
+            .and_then(|found| {
+                let last_known = look_back
+                    .then(|| {
+                        found.get::<zones::LastKnown>().and_then(|known| known.power_toughness)
+                    })
+                    .flatten();
+                let live = found.get::<cards::EffectivePT>().map(|effective| **effective);
+                bevy::log::trace!(
+                    target: "verdigris::613.1",
+                    ?entity,
+                    ?characteristic,
+                    look_back,
+                    ?last_known,
+                    ?live,
+                    "characteristic answer read"
+                );
+                last_known.or(live)
             })
-            .is_some_and(|effective| {
-                comparison.holds(match characteristic {
-                    rules::Characteristic::Power => effective.power,
-                    rules::Characteristic::Toughness => effective.toughness,
-                })
+            .map(|effective| match characteristic {
+                rules::Characteristic::Power => effective.power,
+                rules::Characteristic::Toughness => effective.toughness,
             })
-    })
+    };
+    let Some(value) = viewpoint.and_then(|subject| characteristic_value(characteristic, subject))
+    else {
+        return false;
+    };
+    match comparison {
+        rules::Comparison::Characteristic(_, ref of) => {
+            let terms::Subject::One(reference) = of.subject else {
+                return false;
+            };
+            let other = match answers.resolve(reference, event) {
+                Some(ArgValue::Entity(entity)) => Some(entity),
+                Some(ArgValue::Player(player)) => Some(*player),
+                Some(ArgValue::Entities(entities)) => entities.first().copied(),
+                Some(ArgValue::Amount(_) | ArgValue::Event(_)) | None => None,
+            };
+            other
+                .and_then(|entity| characteristic_value(of.characteristic, entity))
+                .is_some_and(|threshold| comparison.holds_against(value, threshold))
+        }
+        fixed => fixed.holds(value),
+    }
 }
 
 #[cfg(test)]
@@ -35,6 +71,7 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
+    use crate::events;
     use crate::rules;
     use crate::testing::*;
 
@@ -48,17 +85,24 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
+                let event = events::AbilityContext {
+                    spell_or_ability: *bears,
+                };
                 assert!(eval_characteristic(
                     &answers,
                     rules::Characteristic::Power,
                     rules::Comparison::OrMore(2),
+                    &event,
                     Some(*bears),
+                    false,
                 ));
                 assert!(!eval_characteristic(
                     &answers,
                     rules::Characteristic::Power,
                     rules::Comparison::OrMore(3),
+                    &event,
                     Some(*bears),
+                    false,
                 ));
             })
             .unwrap();

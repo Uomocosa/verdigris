@@ -35,6 +35,7 @@ pub fn pair_facts_for<E: Event>(
                 card_ref,
                 holder_ref,
                 &candidate,
+                None,
             )
         {
             let _ = facts.add(
@@ -60,6 +61,7 @@ pub fn pair_facts_for<E: Event>(
                 card_ref,
                 holder_ref,
                 &candidate,
+                None,
             )
         {
             let _ = facts.add(
@@ -123,7 +125,7 @@ mod tests {
         let first = players::PlayerId(
             app.world_mut().spawn((players::Player, players::LandsPlayedThisTurn::NONE)).id(),
         );
-        let hand = app.world_mut().spawn((zones::Zone::Hand, cards::Owner(first))).id();
+        let hand = app.world_mut().spawn((zones::ZoneName::Hand, cards::Owner(first))).id();
         let mut state = turns::TurnState::from(turns::Turn {
             number: 1,
             active: first,

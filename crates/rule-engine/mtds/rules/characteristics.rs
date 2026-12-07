@@ -6,10 +6,21 @@ use crate::effects;
 use crate::rules;
 use crate::zones;
 
-pub fn characteristics(answers: &rules::Rules, entity: Entity) -> cards::Characteristics {
-    if let Ok(found) = answers.entities.get(entity)
+pub fn characteristics(
+    answers: &rules::Rules,
+    entity: Entity,
+    look_back: bool,
+) -> cards::Characteristics {
+    if look_back
+        && let Ok(found) = answers.entities.get(entity)
         && let Some(last_known) = found.get::<zones::LastKnown>()
     {
+        bevy::log::trace!(
+            target: "verdigris::608.2h",
+            ?entity,
+            look_back,
+            "characteristics from last known"
+        );
         let snapshot: &cards::Characteristics = last_known;
         return snapshot.clone();
     }
@@ -56,7 +67,9 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
-                    !characteristics(&answers, *bears).keywords.contains(&keywords::vigilance())
+                    !characteristics(&answers, *bears, false)
+                        .keywords
+                        .contains(&keywords::vigilance())
                 );
             })
             .unwrap();

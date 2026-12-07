@@ -1,4 +1,7 @@
+use bevy::prelude::Entity;
+
 use crate::cards;
+use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -9,13 +12,37 @@ pub fn resolve<E: EventArgs>(
     reference: rules::ArgRef,
     event: &E,
 ) -> Option<rules::ArgValue> {
+    let defending_player = || -> Option<Entity> {
+        answers
+            .entities
+            .iter()
+            .find(|entity| entity.get::<players::DefendingPlayer>().is_some())
+            .map(|entity| entity.id())
+    };
+    if let rules::ArgRef::TriggerArg(id) = reference {
+        if let Some(value) = event.arg(id) {
+            return Some(value);
+        }
+        let Some(rules::ArgValue::Entity(spell_or_ability)) =
+            event.arg(events::AbilityContext::SPELL_OR_ABILITY)
+        else {
+            return None;
+        };
+        let ability = answers.entities.get(spell_or_ability).ok()?;
+        return ability.get::<stack::AbilityOnStack>()?.event_args.arg(id);
+    }
+    if let rules::ArgRef::NewObjectIn { object, zone } = reference {
+        return answers.resolve_new_object_in(object, zone, event);
+    }
     let id = match reference {
         rules::ArgRef::Arg(id) => return event.arg(id),
         rules::ArgRef::ControllerOf(id)
         | rules::ArgRef::OwnerOf(id)
         | rules::ArgRef::SourceOf(id)
-        | rules::ArgRef::DefendingPlayerOf(id)
-        | rules::ArgRef::TriggeringObjectOf(id) => id,
+        | rules::ArgRef::DefendingPlayerOf(id) => id,
+        rules::ArgRef::TriggerArg(_)
+        | rules::ArgRef::NewObjectIn { .. }
+        | rules::ArgRef::Created => return None,
     };
     let entity = match event.arg(id)? {
         rules::ArgValue::Entity(entity) => entity,
@@ -34,13 +61,12 @@ pub fn resolve<E: EventArgs>(
                         rules::ArgRef::OwnerOf(_) => {
                             found.get::<cards::Owner>().map(|owner| ***owner)
                         }
-                        rules::ArgRef::TriggeringObjectOf(_) => {
-                            found.get::<stack::AbilityOnStack>().and_then(|ability| ability.object)
-                        }
-                        rules::ArgRef::DefendingPlayerOf(_) => {
-                            found.get::<cards::Attacking>().map(|attacking| ***attacking)
-                        }
-                        rules::ArgRef::Arg(_) | rules::ArgRef::SourceOf(_) => None,
+                        rules::ArgRef::DefendingPlayerOf(_) => defending_player(),
+                        rules::ArgRef::Arg(_)
+                        | rules::ArgRef::SourceOf(_)
+                        | rules::ArgRef::NewObjectIn { .. }
+                        | rules::ArgRef::TriggerArg(_)
+                        | rules::ArgRef::Created => None,
                     }
                 }
             });
@@ -55,20 +81,8 @@ pub fn resolve<E: EventArgs>(
     if found.get::<players::Player>().is_some() {
         return Some(rules::ArgValue::Player(players::PlayerId(entity)));
     }
-    if let rules::ArgRef::TriggeringObjectOf(_) = reference {
-        return found
-            .get::<stack::AbilityOnStack>()
-            .and_then(|ability| ability.object)
-            .map(rules::ArgValue::Entity);
-    }
     if let rules::ArgRef::DefendingPlayerOf(_) = reference {
-        let source = found.get::<stack::AbilityOnStack>().map_or(entity, |ability| ability.source);
-        return answers
-            .entities
-            .get(source)
-            .ok()?
-            .get::<cards::Attacking>()
-            .map(|attacking| rules::ArgValue::Player(**attacking));
+        return defending_player().map(|player| rules::ArgValue::Player(players::PlayerId(player)));
     }
     if let rules::ArgRef::SourceOf(_) = reference {
         return Some(rules::ArgValue::Entity(
@@ -86,7 +100,9 @@ pub fn resolve<E: EventArgs>(
         rules::ArgRef::Arg(_)
         | rules::ArgRef::SourceOf(_)
         | rules::ArgRef::DefendingPlayerOf(_)
-        | rules::ArgRef::TriggeringObjectOf(_) => None,
+        | rules::ArgRef::NewObjectIn { .. }
+        | rules::ArgRef::TriggerArg(_)
+        | rules::ArgRef::Created => None,
     }
 }
 
@@ -99,12 +115,14 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
+    use crate::turns;
+    use vocabulary::terms::arg_ref::DEFENDING_PLAYER;
 
     use super::resolve;
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let damage = events::DealDamage {
             source: *bears,
@@ -126,6 +144,39 @@ mod tests {
                         &damage
                     ),
                     Some(rules::ArgValue::Amount(2))
+                );
+            })
+            .unwrap();
+
+        let entered = events::EnterTheBattlefield { permanent: *bears };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert_eq!(
+                    resolve(
+                        &answers,
+                        rules::ArgRef::TriggerArg(events::EnterTheBattlefield::PERMANENT),
+                        &entered,
+                    ),
+                    Some(rules::ArgValue::Entity(*bears))
+                );
+            })
+            .unwrap();
+
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+        ])?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let context = events::AbilityContext {
+                    spell_or_ability: *bears,
+                };
+                assert_eq!(
+                    resolve(&answers, DEFENDING_PLAYER, &context),
+                    Some(rules::ArgValue::Player(p2.id))
                 );
             })
             .unwrap();

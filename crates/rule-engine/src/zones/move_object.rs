@@ -28,6 +28,7 @@ pub fn move_object(
         .remove::<cards::Blocking>()
         .remove::<cards::Blocked>()
         .remove::<cards::SummoningSick>()
+        .remove::<cards::Designations>()
         .remove::<cards::WorldSince>()
         .remove::<cards::HadFirstStrikeAsDamageBegan>()
         .remove::<cards::TriggeredAtStep>()

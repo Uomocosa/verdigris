@@ -125,7 +125,7 @@ mod tests {
                 "Lightning Bolt deals 3 damage to any target."
             ),
             terms::This
-                .deals(card_text::damage(3))
+                .deal(card_text::damage(3))
                 .to(card_text::target(1, card_text::any_target()))
         );
         assert_eq!(
@@ -190,27 +190,31 @@ mod tests {
                 card_text::draw(3)
                     & card_text::lose_life(3)
                     & card_text::get(terms::CounterAmount {
-                        count: 3,
+                        count: 3.into(),
                         kind: POISON,
-                    })
+                    }),
             )
         );
         assert_eq!(
             parsed("Disfigure", "Target creature gets -2/-2 until end of turn."),
-            card_text::target(1, card_text::creature()).get(terms::PowerToughness {
-                power: -2,
-                toughness: -2
-            })
+            card_text::target(1, card_text::creature())
+                .get(terms::PowerToughness {
+                    power: -2,
+                    toughness: -2
+                })
+                .until_end_of_turn()
         );
         assert_eq!(
             parsed(
                 "Giant Growth",
                 "Target creature gets +3/+3 until end of turn."
             ),
-            card_text::target(1, card_text::creature()).get(terms::PowerToughness {
-                power: 3,
-                toughness: 3
-            })
+            card_text::target(1, card_text::creature())
+                .get(terms::PowerToughness {
+                    power: 3,
+                    toughness: 3
+                })
+                .until_end_of_turn()
         );
     }
 

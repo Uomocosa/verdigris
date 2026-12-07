@@ -9,7 +9,34 @@ pub enum EffectKind {
     Destroy,
     Regenerate,
     Exile,
+    /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,
+    /// it goes to its owner’s corresponding zone.
+    ///
+    /// `zone` names the destination; `terms::Zone::Battlefield` carries the player the object
+    /// enters under (110.2a, 610.3c); `counters` are put on the new permanent as it enters
+    /// (122.6a).
+    ///
+    /// # See also
+    ///
+    /// 110.2a If an effect instructs a player to put an object onto the battlefield, that object
+    /// enters the battlefield under that player’s control unless the effect states otherwise.
+    ///
+    /// 122.6a If an object enters the battlefield with counters on it, the effect causing the
+    /// object to be given counters may specify which player puts those counters on it. If the
+    /// effect doesn’t specify a player, the object’s controller puts those counters on it.
+    PutIntoZone {
+        zone: terms::Zone,
+        counters: Vec<terms::CounterAmount>,
+        /// 400.7. The zone the object must be in when the move resolves; otherwise nothing moves.
+        from: Option<terms::ZoneName>,
+    },
     Counter,
+    /// 701.3a To attach an Aura, Equipment, or Fortification to an object or player means to take
+    /// it from where it currently is and put it onto that object or player. If something is
+    /// attached to a permanent on the battlefield, it’s customary to place it so that it’s
+    /// physically touching the permanent. An Aura, Equipment, or Fortification can’t be
+    /// attached to an object or player it couldn’t enchant, equip, or fortify, respectively.
+    Attach,
     CreateTokens {
         count: u32,
         definition: TokenDefinition,
@@ -28,13 +55,42 @@ pub enum EffectKind {
     GainLife(terms::Amount),
     SetLifeTotal(u32),
     Discard(terms::Amount),
-    Sacrifice(u32),
+    /// 701.21a. A player can’t sacrifice something that isn’t a permanent, or something that’s a
+    /// permanent they don’t control. The filter says which permanents the effect may sacrifice.
+    Sacrifice {
+        count: terms::Amount,
+        filter: logic::Filter,
+    },
+    /// 701.21a. Sacrifice one named permanent rather than choosing permanents matching a filter.
+    SacrificeObject,
+    /// 701.21a / 603.7c. Sacrifice every object a reference names, even several of them.
+    SacrificeObjects(terms::ArgRef),
+    /// 603.7. An effect creates a delayed triggered ability that can do something at a later time.
+    CreateDelayedTrigger(Box<terms::TriggeredAbility>),
+    /// 508.4. A creature put onto the battlefield attacking is attacking without being declared,
+    /// so “attacks” abilities do not trigger for it (508.3a).
+    BecomeAttacking {
+        objects: terms::ArgRef,
+        player: terms::ArgRef,
+    },
     ModifyPowerToughness {
         power: i32,
         toughness: i32,
     },
+    /// A power/toughness change whose amounts are counted when the effect resolves (608.2h).
+    ModifyVariablePowerToughness {
+        power: terms::Amount,
+        toughness: terms::Amount,
+    },
     DoublePower,
     GainKeyword(Keyword),
+    /// 702.112b
+    ///
+    /// Renowned is a designation that has no rules meaning other than to act as a marker that the
+    /// renown ability and other spells and abilities can identify. Only permanents can be or become
+    /// renowned. Once a permanent becomes renowned, it stays renowned until it leaves the
+    /// battlefield. Renowned is neither an ability nor part of the permanent’s copiable values.
+    BecomeDesignation(terms::Designation),
     BecomeColor(Vec<terms::Color>),
     AdditionalPhase(logic::Phase),
     ExtraTurn,
@@ -52,9 +108,14 @@ pub enum EffectKind {
     /// player taking this action puts that card onto the battlefield.
     BeginTheGameOnTheBattlefield,
     DestroyAll(logic::Filter),
+    /// Each object matching the filter is affected by the nested effect. The matched set is fixed
+    /// when the effect resolves, so each object gets its own copy of the nested effect.
+    Each(logic::Filter, Box<Self>),
     Conditional {
         when: logic::Condition,
         then: Box<Self>,
         otherwise: Box<Self>,
     },
+    /// The empty branch of a conditional effect: resolving it performs nothing.
+    Nothing,
 }

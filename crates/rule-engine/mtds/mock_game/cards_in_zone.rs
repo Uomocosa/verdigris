@@ -6,13 +6,14 @@ use crate::zones;
 pub fn cards_in_zone(
     game: &testing::MockGame,
     player: players::PlayerId,
-    zone: zones::Zone,
+    zone: impl Into<zones::ZoneName>,
 ) -> Vec<testing::ZoneObject> {
+    let zone = zone.into();
     let world = game.app.world();
     let Some(zone_entity) = world
         .iter_entities()
         .find(|entity| {
-            entity.get::<zones::Zone>().is_some_and(|found| *found == zone)
+            entity.get::<zones::ZoneName>().is_some_and(|found| *found == zone)
                 && entity.get::<cards::Owner>().is_some_and(|owner| **owner == player)
         })
         .map(|entity| entity.id())

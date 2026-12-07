@@ -26,7 +26,7 @@ pub fn perform_life_effects<E: Event>(
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Draw(
                     events::Draw {
                         player,
-                        amount: amount(*count),
+                        amount: amount(count.clone()),
                         cause,
                     },
                 )));
@@ -37,7 +37,7 @@ pub fn perform_life_effects<E: Event>(
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Mill(
                     events::Mill {
                         player,
-                        amount: amount(*count),
+                        amount: amount(count.clone()),
                         cause,
                     },
                 )));
@@ -48,7 +48,7 @@ pub fn perform_life_effects<E: Event>(
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::LoseLife(
                     events::LoseLife {
                         player: *player,
-                        amount: amount(*to_lose),
+                        amount: amount(to_lose.clone()),
                     },
                 )));
             }
@@ -58,7 +58,7 @@ pub fn perform_life_effects<E: Event>(
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::GainLife(
                     events::GainLife {
                         player,
-                        amount: amount(*to_gain),
+                        amount: amount(to_gain.clone()),
                     },
                 )));
             }
@@ -111,7 +111,11 @@ mod tests {
                     rules::EventId("608.2/resolve"),
                     |amount| match amount {
                         terms::Amount::Fixed(fixed) => fixed,
-                        terms::Amount::FromArg(_) | terms::Amount::Characteristic(_) => 0,
+                        terms::Amount::FromArg(_)
+                        | terms::Amount::Characteristic(_)
+                        | terms::Amount::Count(_)
+                        | terms::Amount::Minus(..)
+                        | terms::Amount::Times(..) => 0,
                     },
                 );
                 assert_eq!(outputs.len(), 1);

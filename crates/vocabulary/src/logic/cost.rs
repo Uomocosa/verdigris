@@ -9,7 +9,7 @@ use crate::terms;
 /// A cost is an action or payment necessary to take another action or to stop another action from
 /// taking place. To pay a cost, a player carries out the instructions specified by the spell,
 /// ability, or effect that contains that cost.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct Cost {
     pub white: u8,
     pub blue: u8,
@@ -119,6 +119,13 @@ impl BitAnd<terms::PermanentActivation> for Cost {
     fn bitand(self, permanent: terms::PermanentActivation) -> Self::Output {}
 }
 
+#[atomic_delegates]
+impl BitAnd<terms::SelfCost> for Cost {
+    type Output = terms::ActivationCost;
+
+    fn bitand(self, self_cost: terms::SelfCost) -> Self::Output {}
+}
+
 #[cfg(test)]
 mod tests {
     use crate::logic;
@@ -187,6 +194,10 @@ mod tests {
             activation.permanent,
             Some(terms::PermanentActivation::Untap)
         );
+        assert_eq!(activation.self_cost, None);
+        let self_cost = cost![W] & terms::SelfCost::Discard;
+        assert_eq!(self_cost.mana, cost![W]);
+        assert_eq!(self_cost.self_cost, Some(terms::SelfCost::Discard));
         assert_eq!(terms::ActivationCost::from(cost![1]).permanent, None);
     }
 }

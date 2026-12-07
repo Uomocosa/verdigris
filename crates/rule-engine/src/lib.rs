@@ -33,9 +33,12 @@ pub mod zones;
 pub use attempt::Attempt;
 pub use basic::enums::RuleSet;
 pub use basic::messages::{Did, HooksDone, May, Resolve};
+pub use basic::resources::EventsAnnounced;
 pub use basic::resources::GameEnded;
 pub use basic::resources::StateBasedActionsPerformed;
+pub use basic::schedules::SettleEvents;
 pub use basic::schedules::StateBasedActions;
+pub use basic::schedules::TriggerStack;
 pub use game::Game;
 pub use game_mut::GameMut;
 pub use rules_plugin::RulesPlugin;
@@ -50,11 +53,11 @@ pub use effects::{
 };
 pub use vocabulary::PLAYER;
 pub use vocabulary::{
-    ASSIGNS_AGAIN, ATTACKS, ATTACKS_ALONE, BATTLEFIELD, BEGINNING_OF_COMBAT, CLEANUP,
-    COMBAT_DAMAGE, DAMAGE_MARKED, DECLARE_ATTACKERS, DECLARE_BLOCKERS, DRAW, END, END_OF_COMBAT,
-    EXILE, FIRST_COMBAT_DAMAGE_STEP, GRAVEYARD, HAND, LIBRARY, LOSES_LIFE, MAIN_1, MAIN_2,
-    MINUS_ONE_MINUS_ONE, OPPONENT, PLUS_ONE_PLUS_ONE, RESOLUTION_CAUSE, STACK, THIS, UNTAP, UPKEEP,
-    YOU,
+    ATTACK, ATTACK_ALONE, BATTLEFIELD, BEGINNING_OF_COMBAT, CLEANUP, COMBAT_DAMAGE, DAMAGE_MARKED,
+    DECLARE_ATTACKERS, DECLARE_BLOCKERS, DRAW_STEP, END_OF_COMBAT, END_STEP, EQUIPMENT, EXILE,
+    FIRST_STRIKE_DAMAGE_STEP, GRAVEYARD, HAND, LIBRARY, LOSES_LIFE, MAIN_1, MAIN_2,
+    MINUS_ONE_MINUS_ONE, MONSTROUS, OPPONENT, PLUS_ONE_PLUS_ONE, REGULAR_DAMAGE_STEP, RENOWNED,
+    RESOLUTION_CAUSE, STACK, THIS, UNTAP, UPKEEP, YOU,
 };
 
 #[path = "../mtds/mod.rs"]

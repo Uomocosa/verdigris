@@ -58,9 +58,10 @@ mod tests {
                         cards::Controller(p2.id),
                         stack::AbilityOnStack {
                             source,
-                            object: None,
                             intervening_if: None,
                             effect: effects::draw(1),
+                            event_args: stack::TriggerEventArgs::EMPTY,
+                            looks_back: false,
                         },
                     ))
                     .id()

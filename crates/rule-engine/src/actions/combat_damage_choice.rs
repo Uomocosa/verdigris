@@ -3,6 +3,7 @@ use atomic_delegate_macros::atomic_delegates;
 use crate::actions;
 use crate::damage;
 use crate::players;
+use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CombatDamageChoice {
@@ -15,6 +16,7 @@ impl CombatDamageChoice {
     #[must_use]
     pub(crate) fn assigned_damage(
         &self,
+        answers: &rules::Rules,
         assignments: &[actions::DamageAssignment],
     ) -> Option<Vec<damage::AssignedDamage>> {
     }
@@ -22,8 +24,6 @@ impl CombatDamageChoice {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::BTreeMap;
-
     use bevy::prelude::Entity;
 
     use crate::BATTLEFIELD;
@@ -45,8 +45,6 @@ mod tests {
                 source,
                 amount: 2,
                 legal: [first, second].into_iter().collect(),
-                trample_defender: None,
-                lethal_by_target: BTreeMap::new(),
             }],
         };
 
@@ -57,8 +55,6 @@ mod tests {
                 source,
                 amount: 2,
                 legal: [first, second].into_iter().collect(),
-                trample_defender: None,
-                lethal_by_target: BTreeMap::new(),
             }]
         );
     }

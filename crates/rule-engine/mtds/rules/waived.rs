@@ -1,3 +1,7 @@
+use std::collections::HashMap;
+
+use bevy::prelude::Entity;
+
 use crate::rules;
 use vocabulary::logic::event::Event;
 
@@ -6,13 +10,16 @@ pub fn waived<E: Event>(
     event: &E,
     target: rules::Target,
     unwaivable: bool,
+    proposal: Option<&HashMap<Entity, u32>>,
 ) -> bool {
     if unwaivable {
         return false;
     }
     answers.holder_changes(event, target).iter().any(|change| match change {
         rules::Change::AsThough { .. } => true,
-        rules::Change::Allow { when, .. } => answers.eval(&when.bind(event), event, None),
+        rules::Change::Allow { when, .. } => {
+            answers.eval_with_proposal(&when.bind(event), event, None, proposal, false)
+        }
         _ => false,
     })
 }
@@ -49,19 +56,22 @@ mod tests {
                     &answers,
                     &waived_event,
                     rules::Target::Restriction(UNTAPPED),
-                    false
+                    false,
+                    None,
                 ));
                 assert!(!waived(
                     &answers,
                     &waived_event,
                     rules::Target::Restriction(UNTAPPED),
-                    true
+                    true,
+                    None,
                 ));
                 assert!(!waived(
                     &answers,
                     &plain_event,
                     rules::Target::Restriction(UNTAPPED),
-                    false
+                    false,
+                    None,
                 ));
             })
             .unwrap();

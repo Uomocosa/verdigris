@@ -1,6 +1,6 @@
 use bevy::prelude::Entity;
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use crate::players;
 use crate::rules;
@@ -28,8 +28,6 @@ pub struct RequiredCombatDamage {
     pub source: Entity,
     pub amount: u32,
     pub legal: BTreeSet<Entity>,
-    pub trample_defender: Option<Entity>,
-    pub lethal_by_target: BTreeMap<Entity, u32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

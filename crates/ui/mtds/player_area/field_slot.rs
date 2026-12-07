@@ -24,7 +24,7 @@ pub fn field_slot(
         let target = CardClickTarget {
             card: card.clone(),
             player: area.player,
-            zone: BATTLEFIELD,
+            zone: *BATTLEFIELD,
         };
         let resolver = Rc::clone(resolver);
         let handler: ClickHandler =

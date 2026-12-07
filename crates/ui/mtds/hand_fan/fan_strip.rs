@@ -31,7 +31,7 @@ pub fn fan_strip(view: &views::HandFan, cx: &Context<views::HandFan>) -> AnyElem
                 let target = CardClickTarget {
                     card: card.clone(),
                     player: view.player,
-                    zone: HAND,
+                    zone: *HAND,
                 };
                 let handler: ClickHandler = Rc::new(
                     move |_event: &ClickEvent, window: &mut Window, app: &mut App| {

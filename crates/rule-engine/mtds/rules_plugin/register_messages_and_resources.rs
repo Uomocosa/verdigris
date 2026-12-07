@@ -1,5 +1,6 @@
 use bevy::prelude::App;
 
+use crate::EventsAnnounced;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
 use crate::effects;
@@ -19,6 +20,7 @@ pub fn register_messages_and_resources(app: &mut App) {
         .add_message::<stack::Resolution>();
     events::AddPhase::register(app);
     events::AddTurn::register(app);
+    events::Attach::register(app);
     events::LoseGame::register(app);
     events::LoseUnspentMana::register(app);
     events::WinGame::register(app);
@@ -36,6 +38,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::ModifyPowerToughness::register(app);
     events::GainKeyword::register(app);
     events::BecomeColor::register(app);
+    events::BecomeDesignation::register(app);
     events::SetLifeTotal::register(app);
     events::RemoveCounters::register(app);
     events::Mill::register(app);
@@ -43,8 +46,8 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::Destroy::register(app);
     events::Counter::register(app);
     events::DealDamage::register(app);
+    events::MoveToZone::register(app);
     events::EnterTheBattlefield::register(app);
-    events::Exile::register(app);
     events::BeginTheGameOnTheBattlefield::register(app);
     events::OpeningHandAction::register(app);
     events::Untap::register(app);
@@ -56,9 +59,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::BecomeBlocking::register(app);
     events::BecomeBlocked::register(app);
     events::BecomeUnblocked::register(app);
-    events::LeaveTheBattlefield::register(app);
     events::Tap::register(app);
-    events::PutIntoGraveyard::register(app);
     events::Play::register(app);
     app.add_message::<turns::StepStarted>()
         .add_message::<turns::NextStep>()
@@ -73,6 +74,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.init_resource::<turns::CombatDamageParticipants>();
     app.world_mut().spawn(history::GameHistory::default());
     app.init_resource::<StateBasedActionsPerformed>();
+    app.init_resource::<EventsAnnounced>();
     app.init_resource::<effects::Timestamp>();
     app.init_resource::<stack::TriggerQueue>();
     app.init_resource::<stack::ResolutionMayState>();

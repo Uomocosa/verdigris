@@ -330,8 +330,7 @@ rules::Change::Instead {
     holder: events::DealDamage::SOURCE.into(),
     when: rules::Condition::True,
     then: rules::Then::Effects(vec![
-        card_text::put_counters(counters::POISON, events::DealDamage::AMOUNT)
-            .object_from(events::DealDamage::RECIPIENT),
+        (card_text::damage_amount() * counters::POISON).on(card_text::recipient()),
     ]),
 }
 // lifelink (702.15b) adds "that much life" alongside the damage

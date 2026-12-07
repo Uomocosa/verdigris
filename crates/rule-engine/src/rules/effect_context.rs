@@ -5,11 +5,13 @@ use crate::players;
 use crate::rules;
 use vocabulary::logic::event::Event;
 
+#[derive(Clone)]
 pub struct EffectContext<'a, E: Event> {
     pub source: Entity,
     pub controller: players::PlayerId,
     pub chosen_target: Option<Entity>,
     pub battlefield_target: Option<Entity>,
+    pub created: Vec<Entity>,
     pub players: &'a [players::PlayerId],
     pub event: &'a E,
     pub hooked: Option<&'a E>,
@@ -28,6 +30,9 @@ impl<'a, E: Event> EffectContext<'a, E> {
         players: &'a [players::PlayerId],
     ) -> EffectContext<'a, E> {
     }
+
+    #[must_use]
+    pub fn with_created(&self, created: Vec<Entity>) -> Self {}
 }
 
 #[atomic_delegates]
@@ -66,6 +71,10 @@ mod tests {
                 let context = EffectContext::for_event(&event, &answers, &[], &[]);
                 assert_eq!(context.controller, player);
                 assert_eq!(context.cause, events::Draw::ID);
+                let token = bevy::prelude::Entity::from_raw_u32(1).unwrap();
+                let bound = context.with_created(vec![token]);
+                assert_eq!(bound.created, vec![token]);
+                assert_eq!(bound.chosen_target, Some(token));
             })
             .unwrap();
     }

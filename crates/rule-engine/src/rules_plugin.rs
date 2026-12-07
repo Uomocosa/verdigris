@@ -49,6 +49,8 @@ impl RulesPlugin {
 
     #[must_use]
     pub(crate) fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {}
+
+    pub(crate) fn settle_pipeline(app: &mut App) {}
 }
 
 #[cfg(test)]

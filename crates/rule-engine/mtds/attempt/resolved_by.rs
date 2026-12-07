@@ -2,15 +2,18 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 
 use crate::comprehensive_rules;
+use crate::rules;
 use vocabulary::logic::event::Event;
 
 pub fn resolved_by<E: Event, Marker>(
     default: impl IntoScheduleConfigs<ScheduleSystem, Marker>,
 ) -> ScheduleConfigs<ScheduleSystem> {
     (
+        rules::bevy_systems::trace_attempt::trace_attempt::<E>,
         comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
             E,
         >,
+        rules::bevy_systems::trace_resolve::trace_resolve::<E>,
         default,
     )
         .chain()
@@ -35,7 +38,7 @@ mod tests {
         else {
             panic!("resolved_by returns a group of systems");
         };
-        assert_eq!(configs.len(), 2);
+        assert_eq!(configs.len(), 4);
         assert!(matches!(metadata, Chain::Chained(_)));
     }
 }

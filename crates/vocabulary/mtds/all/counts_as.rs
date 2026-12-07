@@ -11,7 +11,7 @@ pub fn counts_as(all: &terms::All, definition: impl Into<logic::Definition>) -> 
 
 #[cfg(test)]
 mod tests {
-    use crate::ATTACKS_ALONE;
+    use crate::ATTACK_ALONE;
     use crate::YOU;
     use crate::card_text;
     use crate::logic;
@@ -24,12 +24,12 @@ mod tests {
             card_text::creature() & card_text::controlled_by(YOU) & card_text::attacking();
         let ability = counts_as(
             &card_text::all(attacking_creatures_you_control.clone()),
-            ATTACKS_ALONE,
+            ATTACK_ALONE,
         );
         assert_eq!(ability.filter, attacking_creatures_you_control);
         assert_eq!(
             ability.modification,
-            ATTACKS_ALONE.widened(logic::Condition::True)
+            ATTACK_ALONE.widened(logic::Condition::True)
         );
     }
 }

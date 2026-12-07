@@ -5,7 +5,7 @@ use crate::rules;
 pub fn eval_count_of<E: Event>(
     answers: &rules::Rules,
     filter: &rules::Condition,
-    comparison: rules::Comparison,
+    comparison: &rules::Comparison,
     event: &E,
 ) -> bool {
     let matching = answers
@@ -43,13 +43,13 @@ mod tests {
                 assert!(eval_count_of(
                     &answers,
                     &creatures,
-                    rules::exactly(25),
+                    &rules::exactly(25),
                     &tapped
                 ));
                 assert!(!eval_count_of(
                     &answers,
                     &creatures,
-                    rules::exactly(24),
+                    &rules::exactly(24),
                     &tapped
                 ));
             })

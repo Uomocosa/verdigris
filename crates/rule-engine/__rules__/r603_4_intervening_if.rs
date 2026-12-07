@@ -48,16 +48,23 @@ pub fn r603_4_intervening_if(
                         who.resolve(Some(controller), &players).contains(&state.turn.active)
                     }
                 }
-                abilities::TriggerEvent::BeginningOfNextCleanup => {
-                    **step == turns::Step::Cleanup && state.turn.active == controller
+                abilities::TriggerEvent::BeginningOfNext(expected) => {
+                    **step == expected && state.turn.active == controller
                 }
                 abilities::TriggerEvent::Provided { .. } => false,
             };
+            bevy::log::trace!(
+                target: "verdigris::603.2",
+                source = ?source,
+                step = ?**step,
+                triggered,
+                "step trigger check"
+            );
             if !triggered {
                 continue;
             }
             let ability = (**at_step).clone();
-            queue.push_checked(source, None, ability, &answers);
+            queue.push_checked(source, ability, &answers, stack::TriggerEventArgs::EMPTY);
         }
     }
 }

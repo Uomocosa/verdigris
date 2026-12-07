@@ -15,6 +15,12 @@ pub struct PowerToughness {
 }
 
 impl logic::Gets for PowerToughness {
+    type Output = logic::Lasting;
+
     #[atomic_delegate(PowerToughness, Gets)]
     fn kind(self) -> terms::EffectKind {}
+
+    fn build(effect: logic::Effect) -> Self::Output {
+        logic::Lasting::from(effect)
+    }
 }

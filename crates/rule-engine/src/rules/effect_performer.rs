@@ -18,6 +18,15 @@ impl EffectPerformer {
         context: &rules::EffectContext<'_, E>,
     ) -> Vec<rules::EffectOutput> {
     }
+
+    pub fn perform_and_write<E: Event>(
+        &self,
+        effect: &logic::Effect,
+        context: &rules::EffectContext<'_, E>,
+        commands: &mut bevy::prelude::Commands,
+        applied: &[rules::ReplacementInstance],
+    ) {
+    }
 }
 
 #[atomic_delegates]
@@ -28,6 +37,16 @@ impl EffectPerformer {
         effect: &logic::Effect,
         context: &rules::EffectContext<'_, E>,
     ) -> (Vec<players::PlayerId>, Option<Entity>, Option<Entity>) {
+    }
+
+    #[must_use]
+    pub(crate) fn perform_attach_effect<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        object: Option<Entity>,
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
     }
 
     #[must_use]
@@ -50,6 +69,15 @@ impl EffectPerformer {
         permanent_target: Option<Entity>,
         cause: rules::EventId,
         amount: impl Fn(terms::Amount) -> u32,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn perform_reference_effects<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        cause: rules::EventId,
     ) -> Vec<rules::EffectOutput> {
     }
 
@@ -91,7 +119,16 @@ impl EffectPerformer {
         context: &rules::EffectContext<'_, E>,
         permanent_target: Option<Entity>,
         cause: rules::EventId,
+        then: Option<&logic::Effect>,
     ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn resolve_amount<E: Event>(
+        &self,
+        amount: &terms::Amount,
+        context: &rules::EffectContext<'_, E>,
+    ) -> u32 {
     }
 
     #[must_use]
@@ -101,6 +138,7 @@ impl EffectPerformer {
         effect: &logic::Effect,
         permanent_target: Option<Entity>,
         cause: rules::EventId,
+        amount: impl Fn(terms::Amount) -> u32,
     ) -> Vec<rules::EffectOutput> {
     }
 }

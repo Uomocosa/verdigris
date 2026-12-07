@@ -10,6 +10,7 @@ use vocabulary::logic::event::Event;
 pub enum AnyEvent {
     WinGame(events::WinGame),
     LoseGame(events::LoseGame),
+    Attach(events::Attach),
     AddPhase(events::AddPhase),
     AddTurn(events::AddTurn),
     DrawFromEmptyLibrary(events::DrawFromEmptyLibrary),
@@ -18,13 +19,14 @@ pub enum AnyEvent {
     Discard(events::Discard),
     RequestDiscard(actions::DiscardRequest),
     GainLife(events::GainLife),
+    MoveToZone(events::MoveToZone),
     PutCounters(events::PutCounters),
     ModifyPowerToughness(events::ModifyPowerToughness),
     GainKeyword(events::GainKeyword),
+    BecomeDesignation(events::BecomeDesignation),
     BecomeColor(events::BecomeColor),
     SetLifeTotal(events::SetLifeTotal),
     Mill(events::Mill),
-    Exile(events::Exile),
     Create(events::Create),
     Destroy(events::Destroy),
     Regenerate(events::Regenerate),
@@ -55,6 +57,9 @@ impl AnyEvent {
             Self::LoseGame(happened) => {
                 commands.write_message(Attempt(happened));
             }
+            Self::Attach(happened) => {
+                commands.write_message(Attempt(happened));
+            }
             Self::AddPhase(happened) => {
                 commands.write_message(Attempt(happened));
             }
@@ -73,6 +78,7 @@ impl AnyEvent {
                 commands.write_message(requested);
             }
             Self::GainLife(happened) => Self::announce_event(commands, &happened, applied),
+            Self::MoveToZone(happened) => Self::announce_event(commands, &happened, applied),
             Self::PutCounters(happened) => {
                 commands.write_message(Attempt(happened));
             }
@@ -82,6 +88,9 @@ impl AnyEvent {
             Self::GainKeyword(happened) => {
                 commands.write_message(Attempt(happened));
             }
+            Self::BecomeDesignation(happened) => {
+                commands.write_message(Attempt(happened));
+            }
             Self::BecomeColor(happened) => {
                 commands.write_message(Attempt(happened));
             }
@@ -89,9 +98,7 @@ impl AnyEvent {
                 commands.write_message(Attempt(happened));
             }
             Self::Mill(happened) => Self::announce_event(commands, &happened, applied),
-            Self::Exile(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+
             Self::Create(happened) => Self::announce_event(commands, &happened, applied),
             Self::Destroy(happened) => {
                 commands.write_message(Attempt(happened));

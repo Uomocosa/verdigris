@@ -6,8 +6,8 @@ pub const TEST_KALITAS: Card = Card {
         card! {
             cards::creature("Test Kalitas", cost![2, B, B], pt!(3, 4));
             if_a(creature() & !token() & controlled_by(OPPONENT))
-                .would::<PutIntoGraveyard>()
-                .instead(PutIntoGraveyard::OBJECT.exile()),
+                .would(PUT_INTO_GRAVEYARD)
+                .instead(MoveToZone::OBJECT.exile()),
         }
     },
 };

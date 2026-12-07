@@ -54,7 +54,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             .copied()
             .and_then(|in_zone| answers.zones.get(*in_zone).ok())
         {
-            if *zone == zones::Zone::Stack {
+            if *zone == zones::ZoneName::Stack {
                 add(L::ON_STACK, vec![entity_value]);
             }
             if let Some(owner) = owner {
@@ -75,7 +75,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             );
         }
         if found.contains::<cards::OnBattlefield>() || found.contains::<zones::LastKnown>() {
-            for keyword in &answers.characteristics(entity).keywords {
+            for keyword in &answers.characteristics(entity, true).keywords {
                 add(L::HAS_KEYWORD, vec![entity_value, Value::Sym(*keyword.id)]);
             }
         }

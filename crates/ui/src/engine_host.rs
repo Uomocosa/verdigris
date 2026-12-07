@@ -27,7 +27,7 @@ impl EngineHost {
         &self,
         player: Entity,
         card: &CardSnapshot,
-        zone: zones::Zone,
+        zone: impl Into<zones::ZoneName>,
     ) -> Option<(testing::TestPlayer, actions::Action)> {
     }
 
@@ -36,7 +36,7 @@ impl EngineHost {
         &self,
         player: Entity,
         card: &CardSnapshot,
-        zone: zones::Zone,
+        zone: impl Into<zones::ZoneName>,
     ) -> Option<(testing::TestPlayer, actions::Action)> {
     }
 }

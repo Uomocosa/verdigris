@@ -11,10 +11,11 @@ use crate::terms;
 ///
 /// 602.1a The activation cost is everything before the colon (:). An ability’s activation cost
 /// must be paid by the player who is activating it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct ActivationCost {
     pub mana: logic::Cost,
     pub permanent: Option<terms::PermanentActivation>,
+    pub self_cost: Option<terms::SelfCost>,
 }
 
 impl From<logic::Cost> for ActivationCost {
@@ -22,6 +23,7 @@ impl From<logic::Cost> for ActivationCost {
         Self {
             mana,
             permanent: None,
+            self_cost: None,
         }
     }
 }

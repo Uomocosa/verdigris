@@ -10,6 +10,6 @@ pub fn haste() -> logic::Keyword {
 
 const ID: terms::KeywordId = terms::KeywordId("702.10/haste");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.ignores(events::attack::SUMMONING_SICK).when(&attack())]
+fn abilities() -> Vec<terms::Modification> {
+    modifications![THIS.ignores(events::attack::SUMMONING_SICK).when(&attack())]
 }

@@ -1,7 +1,7 @@
 # Keywords (CR 702)
 
 `[x]` done in `crates/vocabulary/src/keywords/`; `[ ]` not yet. Notes come from the 2026-12-02 feasibility survey.
-Done: 24 / 187.
+Done: 25 / 187.
 
 
 - [x] 702.2 Deathtouch
@@ -27,7 +27,7 @@ Done: 24 / 187.
 - [ ] 702.22 Banding
 - [ ] 702.23 Rampage
 - [ ] 702.24 Cumulative Upkeep
-- [ ] 702.25 Flanking — needs keyword triggers (`Modification::Triggered`), "becomes blocked by" trigger
+- [x] 702.25 Flanking
 - [ ] 702.26 Phasing
 - [ ] 702.27 Buyback — needs optional additional cost + return-to-hand on leave
 - [x] 702.28 Shadow

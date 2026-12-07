@@ -5,8 +5,10 @@ use crate::MAX_STATE_BASED_PASSES;
 use crate::ORDER_TRIGGERS;
 use crate::StateBasedActions;
 use crate::StateBasedActionsPerformed;
+use crate::TriggerStack;
 use crate::actions;
 use crate::comprehensive_rules;
+use crate::rules::bevy_systems::settle_events::settle_events;
 use crate::stack;
 
 /// 117.5. Each time a player would get priority, the game first performs all applicable state-based
@@ -27,13 +29,24 @@ use crate::stack;
 /// the result of the step’s first check and no triggered abilities are waiting to be put on the
 /// stack, then no player gets priority and the step ends.
 pub fn r117_5_r704_3_state_based_actions(world: &mut World) {
-    for _ in 0..MAX_STATE_BASED_PASSES {
+    settle_events(world);
+    'passes: for pass in 0..MAX_STATE_BASED_PASSES {
         **world.resource_mut::<StateBasedActionsPerformed>() = false;
         world.run_schedule(StateBasedActions);
+        settle_events(world);
+        let sba_performed = **world.resource::<StateBasedActionsPerformed>();
+        let triggers_waiting = world.resource::<stack::TriggerQueue>().len();
+        bevy::log::trace!(
+            target: "verdigris::117.5",
+            pass,
+            sba_performed,
+            triggers_waiting,
+            "state-based loop"
+        );
         if world.contains_resource::<GameEnded>() {
-            return;
+            break 'passes;
         }
-        if !**world.resource::<StateBasedActionsPerformed>() {
+        if !sba_performed {
             let queue_empty = world.resource::<stack::TriggerQueue>().is_empty();
             let held_empty = world
                 .query_filtered::<Entity, With<stack::PendingTrigger>>()
@@ -41,16 +54,19 @@ pub fn r117_5_r704_3_state_based_actions(world: &mut World) {
                 .next()
                 .is_none();
             if queue_empty && held_empty {
-                return;
+                break 'passes;
             }
             if (*world.resource::<actions::PendingChoice>()).as_ref().is_some_and(|choice| {
                 matches!(choice, actions::Choice::Pick(choice) if choice.id == ORDER_TRIGGERS)
                     || matches!(choice, actions::Choice::Pick(choice) if choice.count.min == 0)
             }) {
-                return;
+                break 'passes;
             }
             comprehensive_rules::r603_3_triggers_on_stack::r603_3_triggers_on_stack(world);
         }
+    }
+    if !world.contains_resource::<GameEnded>() {
+        world.run_schedule(TriggerStack);
     }
 }
 

@@ -1,3 +1,4 @@
+use crate::events;
 use crate::logic;
 use crate::logic::entity_component::EntityComponent;
 use crate::terms;
@@ -63,6 +64,18 @@ pub const fn enchanted() -> logic::Condition {
 }
 
 #[must_use]
+pub const fn equipped() -> logic::Condition {
+    logic::Condition::Enchanted
+}
+
+#[must_use]
+pub const fn attacked_by(_: terms::This) -> logic::Condition {
+    logic::Condition::Is(terms::ArgRef::DefendingPlayerOf(
+        events::AssignCombatDamage::SOURCE,
+    ))
+}
+
+#[must_use]
 pub const fn power() -> terms::Characteristic {
     terms::Characteristic::Power
 }
@@ -73,18 +86,43 @@ pub const fn toughness() -> terms::Characteristic {
 }
 
 #[must_use]
-pub const fn exactly(threshold: i32) -> logic::Comparison {
-    logic::Comparison::Exactly(threshold)
+pub fn exactly(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comparison {
+    match threshold.into() {
+        logic::ComparisonThreshold::Fixed(value) => logic::Comparison::Exactly(value),
+        logic::ComparisonThreshold::Characteristic(of) => {
+            logic::Comparison::Characteristic(frogmyr::CmpOp::Eq, of)
+        }
+    }
 }
 
 #[must_use]
-pub const fn greater_than(threshold: i32) -> logic::Comparison {
-    logic::Comparison::GreaterThan(threshold)
+pub fn at_least(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comparison {
+    match threshold.into() {
+        logic::ComparisonThreshold::Fixed(value) => logic::Comparison::OrMore(value),
+        logic::ComparisonThreshold::Characteristic(of) => {
+            logic::Comparison::Characteristic(frogmyr::CmpOp::Ge, of)
+        }
+    }
 }
 
 #[must_use]
-pub const fn less_than(threshold: i32) -> logic::Comparison {
-    logic::Comparison::LessThan(threshold)
+pub fn greater_than(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comparison {
+    match threshold.into() {
+        logic::ComparisonThreshold::Fixed(value) => logic::Comparison::GreaterThan(value),
+        logic::ComparisonThreshold::Characteristic(of) => {
+            logic::Comparison::Characteristic(frogmyr::CmpOp::Gt, of)
+        }
+    }
+}
+
+#[must_use]
+pub fn less_than(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comparison {
+    match threshold.into() {
+        logic::ComparisonThreshold::Fixed(value) => logic::Comparison::LessThan(value),
+        logic::ComparisonThreshold::Characteristic(of) => {
+            logic::Comparison::Characteristic(frogmyr::CmpOp::Lt, of)
+        }
+    }
 }
 
 #[must_use]
@@ -98,8 +136,27 @@ pub fn is(role: impl Into<terms::ArgRef>) -> logic::Condition {
 }
 
 #[must_use]
-pub fn in_zone(zone: terms::Zone, role: impl Into<terms::ArgRef>) -> logic::Condition {
-    logic::Condition::InZone(zone, role.into())
+pub fn in_zone(zone: terms::Zone) -> logic::Condition {
+    match zone {
+        terms::Zone::Owned { name, of } => match of {
+            terms::Subject::One(reference) => logic::Condition::InZone(*name, reference),
+            terms::Subject::Each(players) | terms::Subject::An(players) => {
+                logic::Condition::InZoneOf(*name, players)
+            }
+        },
+        terms::Zone::Battlefield { name, under } => logic::Condition::InZone(*name, under),
+        terms::Zone::Exile => {
+            logic::Condition::InZoneOf(terms::ZoneName::Exile, logic::Players::All)
+        }
+        terms::Zone::Stack => {
+            logic::Condition::InZoneOf(terms::ZoneName::Stack, logic::Players::All)
+        }
+    }
+}
+
+#[must_use]
+pub fn zone_is(zone: impl Into<terms::ZoneName>) -> logic::Condition {
+    logic::Condition::ZoneIs(zone.into())
 }
 
 #[must_use]
@@ -178,8 +235,8 @@ pub fn cast_by(players: impl Into<logic::Players>) -> logic::EventPattern {
 }
 
 #[must_use]
-pub fn each(players: impl Into<logic::Players>) -> logic::Each {
-    logic::Each(players.into())
+pub fn each(subjects: impl Into<logic::Each>) -> logic::Each {
+    subjects.into()
 }
 
 #[must_use]

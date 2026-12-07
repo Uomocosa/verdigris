@@ -17,7 +17,7 @@ pub fn r305_1_play() -> Vec<rules::Restriction> {
     vec![
         forbid(!Play::PLAYER.has_priority()).citing(play::NO_PRIORITY),
         forbid(!Play::CARD.is_a(cards::CardType::Land)).citing(play::NOT_A_LAND_CARD),
-        forbid(!Play::CARD.is_in(HAND_ZONE, Play::PLAYER)).citing(play::NOT_IN_HAND),
+        forbid(!Play::CARD.is_in(HAND_ZONE.of(Play::PLAYER))).citing(play::NOT_IN_HAND),
         forbid(!main_phase()).citing(play::NOT_MAIN_PHASE),
         forbid(!stack_empty()).citing(play::STACK_NOT_EMPTY),
         forbid(!Play::CARD.is_owned_by(Play::PLAYER)).citing(play::NOT_OWNED),

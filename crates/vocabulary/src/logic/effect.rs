@@ -8,6 +8,7 @@ use atomic_delegate_macros::atomic_delegates;
 pub struct Effect {
     pub kind: terms::EffectKind,
     pub follow_ups: [Option<terms::EffectKind>; 4],
+    pub then: Option<Box<Self>>,
     pub target: Option<logic::Target>,
     pub affected: Option<terms::Subject>,
     pub duration: terms::Duration,
@@ -27,6 +28,7 @@ impl std::ops::BitAnd for Effect {
             duration,
             may,
             object,
+            then,
         } = self;
         match follow_ups {
             [None, second, third, fourth] => Self {
@@ -37,6 +39,7 @@ impl std::ops::BitAnd for Effect {
                 duration,
                 may,
                 object,
+                then,
             },
             [first, None, third, fourth] => Self {
                 kind,
@@ -46,6 +49,7 @@ impl std::ops::BitAnd for Effect {
                 duration,
                 may,
                 object,
+                then,
             },
             [first, second, None, fourth] => Self {
                 kind,
@@ -55,6 +59,7 @@ impl std::ops::BitAnd for Effect {
                 duration,
                 may,
                 object,
+                then,
             },
             [first, second, third, None] => Self {
                 kind,
@@ -64,12 +69,14 @@ impl std::ops::BitAnd for Effect {
                 duration,
                 may,
                 object,
+                then,
             },
             _ => {
                 Self::assert_chain_has_room(&follow_ups);
                 Self {
                     kind,
                     follow_ups,
+                    then,
                     target,
                     affected,
                     duration,
@@ -93,7 +100,42 @@ impl Effect {
     pub fn object_from(self, object: impl Into<terms::ArgRef>) -> Self {}
 
     #[must_use]
-    pub fn until_end_of_combat(self) -> Self {}
+    pub fn then(self, follow_up: impl FnOnce(logic::Created) -> Self) -> Self {}
+}
+
+impl Effect {
+    pub(crate) const fn from_kind(kind: terms::EffectKind) -> Self {
+        Self {
+            kind,
+            follow_ups: [None, None, None, None],
+            then: None,
+            duration: terms::Duration::Instant,
+            target: None,
+            affected: None,
+            may: None,
+            object: None,
+        }
+    }
+
+    /// 122.6a If an object enters the battlefield with counters on it, the effect causing the
+    /// object to be given counters may specify which player puts those counters on it. If the
+    /// effect doesn’t specify a player, the object’s controller puts those counters on it.
+    #[must_use]
+    pub fn with(mut self, amount: impl Into<terms::CounterAmount>) -> Self {
+        if let terms::EffectKind::PutIntoZone { counters, .. } = &mut self.kind {
+            counters.push(amount.into());
+        }
+        self
+    }
+
+    pub(crate) fn for_subject(kind: terms::EffectKind, subject: logic::EffectSubject) -> Self {
+        let mut effect = Self::from_kind(kind);
+        match subject {
+            logic::EffectSubject::Target(target) => effect.target = Some(target),
+            logic::EffectSubject::Object(reference) => effect.object = Some(reference),
+        }
+        effect
+    }
 }
 
 impl Effect {
@@ -113,20 +155,23 @@ mod tests {
 
     use crate::terms;
 
+    use crate::BATTLEFIELD;
+    use crate::MINUS_ONE_MINUS_ONE;
     use crate::POISON;
     use crate::THIS;
     use crate::any_target;
+    use crate::terms::arg_ref::OWNER;
 
     #[test]
     fn test_usage() {
-        let effect = THIS.deals(card_text::damage(3)).to(card_text::target(1, any_target()));
+        let effect = THIS.deal(card_text::damage(3)).to(card_text::target(1, any_target()));
         assert_eq!(
             effect.kind,
             terms::EffectKind::Damage(terms::Amount::Fixed(3))
         );
         assert_eq!(effect.target, Some(card_text::target(1, any_target())));
         let from_power =
-            THIS.deals(card_text::damage(power().of(THIS))).to(card_text::target(1, any_target()));
+            THIS.deal(card_text::damage(power().of(THIS))).to(card_text::target(1, any_target()));
         assert_eq!(
             from_power.kind,
             terms::EffectKind::Damage(terms::Amount::Characteristic(power().of(THIS)))
@@ -147,6 +192,17 @@ mod tests {
                 kind: POISON,
                 amount: terms::Amount::Fixed(3),
             })
+        );
+        let entered = card_text::put(card_text::target(1, card_text::any_target()))
+            .into(BATTLEFIELD.under(OWNER))
+            .with(1 * MINUS_ONE_MINUS_ONE);
+        assert_eq!(
+            entered.kind,
+            terms::EffectKind::PutIntoZone {
+                zone: BATTLEFIELD.under(OWNER),
+                counters: vec![1 * MINUS_ONE_MINUS_ONE],
+                from: None,
+            }
         );
         let full = longer & card_text::gain_life(1) & card_text::discard(1);
         assert_eq!(

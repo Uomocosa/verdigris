@@ -1,7 +1,7 @@
 use crate::events;
+use crate::zones;
 use bevy::prelude::{MessageReader, MessageWriter, Query, With};
 
-use crate::Attempt;
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
@@ -33,7 +33,7 @@ use vocabulary::logic::event::Event;
 /// battlefield”, so an exiled permanent does not die.
 pub fn r701_8a_destroy(
     mut destructions: MessageReader<Resolve<events::Destroy>>,
-    mut moves_to_graveyard: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut moves_to_graveyard: zones::MoveAnnouncer,
     mut did_destructions: MessageWriter<Did<events::Destroy>>,
     permanents: Query<(), With<cards::OnBattlefield>>,
 ) {
@@ -41,10 +41,7 @@ pub fn r701_8a_destroy(
         if permanents.get(destruction.permanent).is_err() {
             continue;
         }
-        moves_to_graveyard.write(Attempt(events::PutIntoGraveyard {
-            object: destruction.permanent,
-            cause: events::Destroy::ID,
-        }));
+        moves_to_graveyard.to_graveyard(destruction.permanent, events::Destroy::ID);
         did_destructions.write(Did(**destruction));
     }
 }

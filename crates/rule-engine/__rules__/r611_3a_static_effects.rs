@@ -147,6 +147,13 @@ fn spawn_creature_effects(
         if already_applied(applied, source, candidate, &ability.modification) {
             continue;
         }
+        bevy::log::trace!(
+            target: "verdigris::613.1",
+            source = ?source,
+            affected = ?candidate,
+            timestamp = stamp,
+            "spawn continuous effect"
+        );
         commands.spawn(effects::ContinuousEffect {
             affected: candidate,
             source: Some(source),
@@ -173,6 +180,13 @@ fn spawn_player_effects(
         if already_applied(applied, source, **candidate, &ability.modification) {
             continue;
         }
+        bevy::log::trace!(
+            target: "verdigris::613.1",
+            source = ?source,
+            affected = ?**candidate,
+            timestamp = stamp,
+            "spawn continuous effect"
+        );
         commands.spawn(effects::ContinuousEffect {
             affected: **candidate,
             source: Some(source),
@@ -248,14 +262,14 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     answers
-                        .characteristics(*bears)
+                        .characteristics(*bears, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::vigilance().id)
                 );
                 assert!(
                     !answers
-                        .characteristics(*foe)
+                        .characteristics(*foe, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::vigilance().id)
@@ -270,7 +284,7 @@ mod tests {
                 .run_system_once(move |answers: rules::Rules| {
                     assert!(
                         !answers
-                            .characteristics(*soldier)
+                            .characteristics(*soldier, false)
                             .keywords
                             .iter()
                             .any(|keyword| keyword.id == keywords::vigilance().id)
@@ -302,7 +316,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     !answers
-                        .characteristics(*foe)
+                        .characteristics(*foe, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::vigilance().id)
@@ -391,7 +405,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     answers
-                        .characteristics(*sovereign)
+                        .characteristics(*sovereign, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::vigilance().id)
@@ -414,7 +428,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     !answers
-                        .characteristics(*sovereign)
+                        .characteristics(*sovereign, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::vigilance().id)
@@ -449,7 +463,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     answers
-                        .characteristics(*bears)
+                        .characteristics(*bears, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::vigilance().id)
@@ -466,7 +480,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     !answers
-                        .characteristics(*bears)
+                        .characteristics(*bears, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::vigilance().id)
@@ -618,7 +632,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     answers
-                        .characteristics(*serra)
+                        .characteristics(*serra, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::flying().id)
@@ -636,7 +650,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     !answers
-                        .characteristics(*serra)
+                        .characteristics(*serra, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::flying().id)
@@ -661,7 +675,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     answers
-                        .characteristics(*hound_on_battlefield)
+                        .characteristics(*hound_on_battlefield, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::haste().id)
@@ -689,7 +703,7 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 assert!(
                     !answers
-                        .characteristics(*resting)
+                        .characteristics(*resting, false)
                         .keywords
                         .iter()
                         .any(|keyword| keyword.id == keywords::haste().id)

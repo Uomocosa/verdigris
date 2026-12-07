@@ -20,31 +20,39 @@ impl From<terms::This> for Target {
 }
 
 #[rustfmt::skip]
+impl From<terms::ArgRef> for Target {
+    fn from(reference: terms::ArgRef) -> Self {
+        Self {
+            count: 1,
+            filter: logic::Condition::Is(reference).into(),
+        }
+    }
+}
+
+#[rustfmt::skip]
 impl Target {
     #[must_use]
-    pub fn draw(self, count: u32) -> logic::Effect { self.do_(card_text::draw(count)) }
+    pub fn draw(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::draw(count)) }
     #[must_use]
-    pub fn discard(self, count: u32) -> logic::Effect { self.do_(card_text::discard(count)) }
+    pub fn discard(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::discard(count)) }
     #[must_use]
-    pub fn sacrifice(self, count: u32) -> logic::Effect { self.do_(card_text::sacrifice(count)) }
+    pub fn sacrifice(self, count: impl Into<terms::Amount>, filter: impl Into<logic::Filter>) -> logic::Effect {
+        self.do_(card_text::sacrifice(count, filter))
+    }
     #[must_use]
     pub fn gain_life(self, life: u32) -> logic::Effect { self.do_(card_text::gain_life(life)) }
     #[must_use]
     pub fn lose_life(self, life: u32) -> logic::Effect { self.do_(card_text::lose_life(life)) }
     #[must_use]
-    pub fn mill(self, count: u32) -> logic::Effect { self.do_(card_text::mill(count)) }
+    pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]
     pub fn win_the_game(self) -> logic::Effect { self.do_(card_text::win_the_game()) }
     #[must_use]
-    pub fn takes_an_extra_turn(self) -> logic::Effect { self.do_(card_text::takes_an_extra_turn()) }
+    pub fn take_an_extra_turn(self) -> logic::Effect { self.do_(card_text::take_an_extra_turn()) }
     #[must_use]
-    pub fn get(self, got: impl logic::Gets) -> logic::Effect { self.do_(card_text::get(got)) }
-    #[must_use]
-    pub fn gain(self, kw: logic::Keyword) -> logic::Effect { self.do_(card_text::gain(kw)) }
-    #[must_use]
-    pub fn become_color(self, color: terms::Color) -> logic::Effect {
-        self.do_(card_text::become_color(color))
-    }
+    pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(self.do_(logic::Effect::from_kind(got.kind()))) }
+    pub fn gain(self, kw: logic::Keyword) -> logic::Lasting { logic::Lasting::from(self.do_(logic::Effect::from_kind(terms::EffectKind::GainKeyword(kw)))) }
+    pub fn become_color(self, color: terms::Color) -> logic::Lasting { card_text::become_color(color).to(self) }
 }
 
 impl Target {
@@ -83,8 +91,14 @@ mod tests {
             terms::EffectKind::Discard(terms::Amount::Fixed(2))
         );
         assert_eq!(effect.target, Some(target));
-        let sacrificed = card_text::target(1, PLAYER).sacrifice(1);
-        assert_eq!(sacrificed.kind, terms::EffectKind::Sacrifice(1));
+        let sacrificed = card_text::target(1, PLAYER).sacrifice(1, creature());
+        assert_eq!(
+            sacrificed.kind,
+            terms::EffectKind::Sacrifice {
+                count: terms::Amount::Fixed(1),
+                filter: creature(),
+            }
+        );
         assert_eq!(sacrificed.target, Some(card_text::target(1, PLAYER)));
         assert_eq!(effect.affected, None);
         let drawn = card_text::target(1, PLAYER).draw(3);
@@ -107,13 +121,15 @@ mod tests {
         );
         let won = card_text::target(1, PLAYER).win_the_game();
         assert_eq!(won.kind, terms::EffectKind::WinTheGame);
-        let extra = card_text::target(1, PLAYER).takes_an_extra_turn();
+        let extra = card_text::target(1, PLAYER).take_an_extra_turn();
         assert_eq!(extra.kind, terms::EffectKind::ExtraTurn);
         assert_eq!(extra.target, Some(card_text::target(1, PLAYER)));
-        let pumped = card_text::target(1, creature()).get(terms::PowerToughness {
-            power: 3,
-            toughness: 3,
-        });
+        let pumped = card_text::target(1, creature())
+            .get(terms::PowerToughness {
+                power: 3,
+                toughness: 3,
+            })
+            .until_end_of_turn();
         assert_eq!(
             pumped.kind,
             terms::EffectKind::ModifyPowerToughness {
@@ -129,10 +145,12 @@ mod tests {
                 amount: terms::Amount::Fixed(3),
             }
         );
-        let granted = card_text::target(1, creature()).gain(logic::Keyword::from_plain(
-            terms::KeywordId("test/hexproof"),
-            |_| Vec::new(),
-        ));
+        let granted = card_text::target(1, creature())
+            .gain(logic::Keyword::from_plain(
+                terms::KeywordId("test/hexproof"),
+                Vec::new,
+            ))
+            .until_end_of_turn();
         assert_eq!(
             granted.target,
             Some(Target {
@@ -140,7 +158,8 @@ mod tests {
                 filter: creature(),
             })
         );
-        let recoloured = card_text::target(1, creature()).become_color(terms::Color::Blue);
+        let recoloured =
+            card_text::target(1, creature()).become_color(terms::Color::Blue).until_end_of_turn();
         assert_eq!(
             recoloured.kind,
             terms::EffectKind::BecomeColor(vec![terms::Color::Blue])
@@ -158,6 +177,12 @@ mod tests {
         assert_eq!(
             done.follow_ups[0],
             Some(terms::EffectKind::LoseLife(terms::Amount::Fixed(3)))
+        );
+        let created = Target::from(terms::ArgRef::Created);
+        assert_eq!(created.count, 1);
+        assert_eq!(
+            created.filter,
+            logic::Filter::from(logic::Condition::Is(terms::ArgRef::Created))
         );
     }
 }

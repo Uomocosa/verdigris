@@ -40,14 +40,14 @@ impl Symbols {
     }
 
     #[must_use]
-    pub const fn zone(zone: terms::Zone) -> &'static str {
+    pub const fn zone(zone: terms::ZoneName) -> &'static str {
         match zone {
-            terms::Zone::Library => "Library",
-            terms::Zone::Hand => "Hand",
-            terms::Zone::Battlefield => "Battlefield",
-            terms::Zone::Graveyard => "Graveyard",
-            terms::Zone::Exile => "Exile",
-            terms::Zone::Stack => "Stack",
+            terms::ZoneName::Library => "Library",
+            terms::ZoneName::Hand => "Hand",
+            terms::ZoneName::Battlefield => "Battlefield",
+            terms::ZoneName::Graveyard => "Graveyard",
+            terms::ZoneName::Exile => "Exile",
+            terms::ZoneName::Stack => "Stack",
         }
     }
 
@@ -84,7 +84,7 @@ mod tests {
         assert_eq!(Symbols::card_type(terms::CardType::Instant), "Instant");
         assert_eq!(Symbols::color(terms::Color::Black), "Black");
         assert_eq!(Symbols::supertype(terms::Supertype::Basic), "Basic");
-        assert_eq!(Symbols::zone(terms::Zone::Hand), "Hand");
+        assert_eq!(Symbols::zone(terms::ZoneName::Hand), "Hand");
         assert_eq!(Symbols::step(logic::Step::PrecombatMain), "PrecombatMain");
         assert_eq!(Symbols::step(logic::Step::PostcombatMain), "PostcombatMain");
     }

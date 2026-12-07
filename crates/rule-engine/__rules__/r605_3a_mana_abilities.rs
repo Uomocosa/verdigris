@@ -54,6 +54,7 @@ pub fn r605_3a_mana_abilities(
             abilities::ActivatedAbility::Mana {
                 cost,
                 produces: ability_produces,
+                ..
             } if *ability_produces == produces => Some(cost),
             _ => None,
         }) else {

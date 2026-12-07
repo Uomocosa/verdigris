@@ -16,6 +16,6 @@ pub fn reach() -> logic::Keyword {
 
 const ID: terms::KeywordId = terms::KeywordId("702.17/reach");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.ignores(keywords::flying::BLOCKERS).when(&block())]
+fn abilities() -> Vec<terms::Modification> {
+    modifications![THIS.ignores(keywords::flying::BLOCKERS).when(&block())]
 }

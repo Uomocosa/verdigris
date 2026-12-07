@@ -9,7 +9,7 @@ pub struct If(pub terms::All);
 #[rustfmt::skip]
 impl If {
     #[must_use]
-    pub fn would<E: logic::event::Event>(self) -> logic::Would<E> {
-        logic::Would::of(&*self)
+    pub fn would<E: logic::event::Event + logic::RoleSet>(self, definition: logic::Definition<E>) -> logic::Would<E> {
+        logic::Would::of(&*self, definition)
     }
 }

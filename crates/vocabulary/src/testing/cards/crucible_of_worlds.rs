@@ -4,7 +4,7 @@ pub const CRUCIBLE_OF_WORLDS: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             logic::CardDefinition::from_artifact("Crucible of Worlds", cost![3]);
-            you().play_lands_from(GRAVEYARD),
+            you().play_lands_from(GRAVEYARD.of(YOU)),
         }
     },
 };

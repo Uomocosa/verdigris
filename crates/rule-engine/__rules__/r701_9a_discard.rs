@@ -1,23 +1,20 @@
 use bevy::prelude::{MessageReader, MessageWriter};
 
-use crate::Attempt;
 use crate::Did;
 use crate::Resolve;
 use crate::events;
+use crate::zones;
 use vocabulary::logic::event::Event;
 
 /// 701.9a To discard a card, move it from its owner’s hand to that player’s graveyard.
 pub fn r701_9a_discard(
     mut discards: MessageReader<Resolve<events::Discard>>,
-    mut graveyards: MessageWriter<Attempt<events::PutIntoGraveyard>>,
+    mut graveyards: zones::MoveAnnouncer,
     mut did_discard: MessageWriter<Did<events::Discard>>,
 ) {
     for discard in discards.read() {
         for card in &discard.cards {
-            graveyards.write(Attempt(events::PutIntoGraveyard {
-                object: *card,
-                cause: events::Discard::ID,
-            }));
+            graveyards.to_graveyard(*card, events::Discard::ID);
         }
         did_discard.write(Did((**discard).clone()));
     }

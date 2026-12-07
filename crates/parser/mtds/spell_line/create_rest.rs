@@ -12,7 +12,7 @@ pub fn create_rest(input: &mut &str) -> ModalResult<logic::Effect> {
     let count = cut_err(grammar::spell_line::SpellLine::word_number).parse_next(input)?;
     cut_err(literal(" ")).parse_next(input)?;
     let token = cut_err(grammar::spell_line::SpellLine::token_kind).parse_next(input)?;
-    Ok(card_text::creates(count, token))
+    Ok(card_text::CreatesEffect::of(count, token).into())
 }
 
 #[cfg(test)]
@@ -27,15 +27,16 @@ mod tests {
         let mut input = " two 1/1 white Soldier creature tokens.";
         let parsed = create_rest(&mut input).expect("raise the alarm parses");
         let soldier: fn() -> vocabulary::logic::CardDefinition = || {
-            vocabulary::card_text::cards::creature(
-                "Soldier",
-                vocabulary::cost![W],
-                vocabulary::pt!(1, 1),
-            )
+            vocabulary::card_text::cards::token([vocabulary::WHITE])
+                .creature(vocabulary::pt!(1, 1))
+                .subtype(vocabulary::SOLDIER)
         };
         assert_eq!(
             parsed,
-            card_text::creates(2, logic::TokenDefinition::from(soldier))
+            logic::Effect::from(card_text::CreatesEffect::of(
+                2,
+                logic::TokenDefinition::from(soldier)
+            ))
         );
     }
 }

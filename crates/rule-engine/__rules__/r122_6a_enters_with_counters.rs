@@ -1,9 +1,13 @@
 use bevy::prelude::{MessageReader, MessageWriter, Query};
 
 use crate::Attempt;
+use crate::BATTLEFIELD;
 use crate::Did;
 use crate::cards;
 use crate::events;
+use crate::rules;
+use crate::zones;
+use vocabulary::terms;
 
 /// 122.6a If an object enters the battlefield with counters on it, the effect causing the object to
 /// be given counters may specify which player puts those counters on it. If the effect doesn’t
@@ -15,10 +19,17 @@ use crate::events;
 /// puts those counters on it. If the effect doesn’t specify a player, the object’s controller puts
 /// those counters on it." `PutCounters` has no argument for that player, so this system cannot
 /// express who puts the counters on the entering permanent.
+///
+/// 122.6 and 614.1c: "[This permanent] enters with . . ." is a replacement effect on the move, so
+/// the counters belong to the move itself. Until Z6 this stays a post-entry `PutCounters`
+/// announcement.
 pub fn r122_6a_enters_with_counters(
     mut entered: MessageReader<Did<events::EnterTheBattlefield>>,
+    mut moved: MessageReader<Did<events::MoveToZone>>,
     mut given: MessageWriter<Attempt<events::PutCounters>>,
     definitions: Query<&cards::CardDefinition>,
+    left_zones: Query<&zones::LeftZone>,
+    answers: rules::Rules,
 ) {
     for event in entered.read() {
         let Ok(definition) = definitions.get(event.permanent) else {
@@ -28,7 +39,37 @@ pub fn r122_6a_enters_with_counters(
             Attempt(events::PutCounters {
                 recipient: event.permanent,
                 kind: amount.kind,
-                amount: amount.count,
+                amount: match &amount.count {
+                    terms::Amount::Fixed(count) => *count,
+                    terms::Amount::FromArg(_)
+                    | terms::Amount::Characteristic(_)
+                    | terms::Amount::Count(_)
+                    | terms::Amount::Minus(..)
+                    | terms::Amount::Times(..) => 0,
+                },
+            })
+        }));
+    }
+    for event in moved.read() {
+        if !answers.zones.contains(BATTLEFIELD, event.to) {
+            continue;
+        }
+        let Ok(entered_from) = left_zones.get(event.object) else {
+            continue;
+        };
+        let permanent = **entered_from;
+        given.write_batch(event.counters.iter().map(|amount| {
+            Attempt(events::PutCounters {
+                recipient: permanent,
+                kind: amount.kind,
+                amount: match &amount.count {
+                    terms::Amount::Fixed(count) => *count,
+                    terms::Amount::FromArg(_)
+                    | terms::Amount::Characteristic(_)
+                    | terms::Amount::Count(_)
+                    | terms::Amount::Minus(..)
+                    | terms::Amount::Times(..) => 0,
+                },
             })
         }));
     }

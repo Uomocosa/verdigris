@@ -5,13 +5,13 @@ pub fn triggered(
     mut definition: logic::CardDefinition,
     ability: terms::TriggeredAbility,
 ) -> logic::CardDefinition {
-    definition.text.push(logic::Ability::Triggered(ability));
+    definition.text.push(logic::Ability::Triggered(Box::new(ability)));
     definition
 }
 
 #[cfg(test)]
 mod tests {
-    use crate::ENTERS;
+    use crate::ENTER;
     use crate::card_text::cards;
     use crate::logic;
     use crate::terms;
@@ -36,7 +36,7 @@ mod tests {
             },
         );
         let ability = terms::TriggeredAbility {
-            event: another_creature().provided(ENTERS),
+            event: another_creature().provided(ENTER).into(),
             intervening_if: None,
             effect: YOU.gain_life(1),
         };

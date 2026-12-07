@@ -80,9 +80,12 @@ pub fn answer_may<E: Event>(
             rules::Then::Effects(effects) => {
                 let context = rules::EffectContext::for_event(&event, &answers, &applied, &[]);
                 for effect in effects {
-                    for output in rules::EffectPerformer.perform(&effect, &context) {
-                        output.write(&mut commands, &applied);
-                    }
+                    rules::EffectPerformer.perform_and_write(
+                        &effect,
+                        &context,
+                        &mut commands,
+                        &applied,
+                    );
                 }
             }
         }

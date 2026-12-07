@@ -5,28 +5,37 @@ use crate::damage;
 use crate::rules;
 use crate::zones;
 
-pub fn remaining_toughness(answers: &rules::Rules, subject: Entity) -> u32 {
-    answers
-        .entities
-        .get(subject)
-        .ok()
-        .and_then(|entity| {
-            entity
-                .get::<zones::LastKnown>()
-                .and_then(|last_known| last_known.power_toughness)
-                .or_else(|| entity.get::<cards::EffectivePT>().map(|effective| **effective))
+pub fn remaining_toughness(answers: &rules::Rules, subject: Entity, look_back: bool) -> u32 {
+    let found = answers.entities.get(subject).ok();
+    let last_known = look_back
+        .then(|| {
+            found.as_ref().and_then(|entity| {
+                entity.get::<zones::LastKnown>().and_then(|known| known.power_toughness)
+            })
         })
+        .flatten();
+    let live = found
+        .as_ref()
+        .and_then(|entity| entity.get::<cards::EffectivePT>().map(|effective| **effective));
+    let damage = found
+        .as_ref()
+        .and_then(bevy::ecs::world::EntityRef::get::<damage::Damage>)
+        .map_or(0, |marked| **marked);
+    bevy::log::trace!(
+        target: "verdigris::613.1",
+        ?subject,
+        look_back,
+        ?last_known,
+        ?live,
+        ?damage,
+        "remaining toughness read"
+    );
+    last_known
+        .or(live)
         .map_or(0, |effective| {
             u32::try_from(effective.toughness).unwrap_or_default()
         })
-        .saturating_sub(
-            answers
-                .entities
-                .get(subject)
-                .ok()
-                .and_then(|entity| entity.get::<damage::Damage>())
-                .map_or(0, |marked| **marked),
-        )
+        .saturating_sub(damage)
 }
 
 #[cfg(test)]
@@ -47,7 +56,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert_eq!(remaining_toughness(&answers, *bears), 2);
+                assert_eq!(remaining_toughness(&answers, *bears, false), 2);
             })
             .unwrap();
         Ok(())

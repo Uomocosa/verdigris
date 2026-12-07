@@ -1,4 +1,5 @@
 use bevy::prelude::Entity;
+use vocabulary::logic::EventWithSource;
 use vocabulary::logic::event::Event;
 
 use crate::abilities;
@@ -16,7 +17,7 @@ pub fn push_provided<E: Event>(
         let context = events::AbilityContext {
             spell_or_ability: source,
         };
-        for ability in answers.characteristics(source).triggered_abilities {
+        for ability in answers.characteristics(source, true).triggered_abilities {
             let abilities::TriggerEvent::Provided {
                 subject,
                 definition,
@@ -24,21 +25,43 @@ pub fn push_provided<E: Event>(
             else {
                 continue;
             };
-            let held_by = definition
-                .events()
+            let looks_back = definition.named().is_some_and(|named| {
+                [
+                    vocabulary::DIE.named(),
+                    vocabulary::LEAVE_THE_BATTLEFIELD.named(),
+                ]
                 .into_iter()
-                .filter(|(id, _)| *id == E::ID)
-                .filter_map(|(_, holder)| match answers.resolve(holder, event) {
+                .flatten()
+                .any(|look_back| look_back == named)
+            });
+            let checked = EventWithSource {
+                event: event.clone(),
+                source,
+            };
+            for (_id, holder) in definition.events().into_iter().filter(|(id, _)| *id == E::ID) {
+                let Some(candidate) = (match answers.resolve(holder, event) {
                     Some(rules::ArgValue::Entity(found)) => Some(found),
                     Some(rules::ArgValue::Player(player)) => Some(*player),
                     _ => None,
-                })
-                .find(|candidate| {
-                    answers.eval(subject, &context, Some(*candidate))
-                        && answers.eval(definition, event, Some(*candidate))
-                });
-            if let Some(subject) = held_by {
-                queue.push_checked(source, Some(subject), ability, answers);
+                }) else {
+                    continue;
+                };
+                let matched_subject = answers.eval_for_trigger(subject, &context, Some(candidate));
+                let matched_event = answers.eval_for_trigger(definition, &checked, Some(candidate));
+                bevy::log::trace!(
+                    target: "verdigris::603.2",
+                    source = ?source,
+                    event = ?E::ID,
+                    candidate = ?candidate,
+                    matched_event,
+                    matched_subject,
+                    looks_back,
+                    "trigger check"
+                );
+                if matched_event && matched_subject {
+                    queue.push_checked_with_event(source, ability, answers, event, looks_back);
+                    break;
+                }
             }
         }
     }
@@ -53,6 +76,7 @@ mod tests {
     use crate::rules;
     use crate::stack;
     use crate::testing::*;
+    use vocabulary::logic;
 
     use super::push_provided;
 
@@ -74,7 +98,10 @@ mod tests {
                 push_provided(&mut queue, &attack, [*cause, *bears], &answers);
                 assert_eq!(queue.len(), 1);
                 assert_eq!(queue[0].source, *cause);
-                assert_eq!(queue[0].object, Some(*bears));
+                assert_eq!(
+                    queue[0].event_args.arg(events::Attack::ATTACKER),
+                    Some(logic::ArgValue::Entity(*bears))
+                );
             })
             .unwrap();
         Ok(())

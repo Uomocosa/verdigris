@@ -27,9 +27,9 @@ mod tests {
     fn test_usage() {
         let (mut game, ..) = MockGame::new([P1, P2]);
 
-        with_queries::<&players::Life, &zones::Zone, ()>(&mut game, |lives, found| {
+        with_queries::<&players::Life, &zones::ZoneName, ()>(&mut game, |lives, found| {
             assert!(lives.iter().all(|life| **life == 20));
-            assert!(found.iter().any(|zone| *zone == zones::Zone::Battlefield));
+            assert!(found.iter().any(|zone| *zone == zones::ZoneName::Battlefield));
         });
     }
 }

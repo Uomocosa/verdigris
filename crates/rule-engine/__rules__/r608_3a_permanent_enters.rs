@@ -1,5 +1,5 @@
 use crate::events;
-use crate::{BATTLEFIELD, GRAVEYARD, STACK};
+use crate::{BATTLEFIELD, STACK};
 use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
@@ -7,6 +7,8 @@ use crate::cards;
 use crate::rules;
 use crate::stack;
 use crate::zones;
+
+const CAUSE: rules::EventId = rules::EventId("608.3a/permanent-enters");
 
 type ResolvingPermanent<'w, 's> = Query<
     'w,
@@ -38,6 +40,7 @@ type ResolvingPermanent<'w, 's> = Query<
 pub fn r608_3a_permanent_enters(
     mut resolutions: MessageReader<stack::Resolution>,
     mut entering: MessageWriter<Attempt<events::EnterTheBattlefield>>,
+    mut burials: zones::MoveAnnouncer,
     mut commands: Commands,
     cards: ResolvingPermanent<'_, '_>,
     battlefield: Query<Entity, With<cards::OnBattlefield>>,
@@ -46,7 +49,7 @@ pub fn r608_3a_permanent_enters(
 ) {
     for resolution in resolutions.read() {
         let spell = **resolution;
-        let Ok((definition, _, owner, in_zone, chosen, has_token)) = cards.get(spell) else {
+        let Ok((definition, _, owner, in_zone, chosen, _)) = cards.get(spell) else {
             continue;
         };
         if !zones.contains(STACK, **in_zone) {
@@ -73,16 +76,7 @@ pub fn r608_3a_permanent_enters(
                 still_matches && battlefield.contains(target)
             });
             if !is_legal {
-                if let Some(graveyard) = zones.find(GRAVEYARD, Some(**owner)) {
-                    zones::move_object(
-                        &mut commands,
-                        spell,
-                        definition.clone(),
-                        *owner,
-                        has_token.then_some(cards::Token),
-                        graveyard,
-                    );
-                }
+                burials.to_graveyard(spell, CAUSE);
                 continue;
             }
             if let Some(chosen) = chosen {

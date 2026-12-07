@@ -13,6 +13,6 @@ const ID: terms::KeywordId = terms::KeywordId("702.12/indestructible");
 pub const CANT_BE_DESTROYED: logic::RestrictionId =
     logic::RestrictionId::rule("702.12b/indestructible");
 
-fn abilities(_: &logic::Keyword) -> Vec<terms::Modification> {
-    vec![THIS.cant_be(destroyed()).per(CANT_BE_DESTROYED)]
+fn abilities() -> Vec<terms::Modification> {
+    modifications![THIS.cant_be(destroyed()).per(CANT_BE_DESTROYED)]
 }

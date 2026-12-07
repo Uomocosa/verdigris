@@ -10,7 +10,9 @@ pub fn with_keyword_triggers(
         .flat_map(vocabulary::logic::Keyword::abilities)
         .filter_map(|modification| match modification {
             effects::Modification::Triggered(ability) => Some(*ability),
-            effects::Modification::Characteristic(_) | effects::Modification::Rule(_) => None,
+            effects::Modification::Characteristic(_)
+            | effects::Modification::Rule(_)
+            | effects::Modification::Activated(_) => None,
         })
         .collect();
     characteristics.triggered_abilities.extend(granted);

@@ -21,8 +21,8 @@ impl From<terms::ArgId> for Subject {
 }
 
 #[rustfmt::skip]
-impl From<logic::Each> for Subject {
-    fn from(each: logic::Each) -> Self { Self::Each(*each) }
+impl From<logic::Players> for Subject {
+    fn from(players: logic::Players) -> Self { Self::Each(players) }
 }
 
 #[rustfmt::skip]

@@ -13,7 +13,7 @@ pub fn accepts(choice: &actions::Choice, answers: &rules::Rules, answer: &action
             let actions::Action::AssignCombatDamage(assignments) = answer else {
                 return false;
             };
-            choice.assigned_damage(assignments).is_some()
+            choice.assigned_damage(answers, assignments).is_some()
         }
         actions::Choice::Replacement(choice) => {
             let actions::Action::ChooseReplacement(index) = answer else {

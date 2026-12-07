@@ -23,7 +23,7 @@ pub fn eval_happened<E: Event>(
         inner = of;
     }
     let comparison = match pattern {
-        rules::EventPattern::Count { comparison, .. } => *comparison,
+        rules::EventPattern::Count { comparison, .. } => comparison.clone(),
         _ => rules::Comparison::OrMore(1),
     };
     match inner {
@@ -64,8 +64,8 @@ pub fn eval_happened<E: Event>(
             let mut deaths = 0i32;
             for row in &history.happened_rows {
                 if row.turn != current
-                    || row.event != *events::PutIntoGraveyard::ID
-                    || row.arg != *events::PutIntoGraveyard::OBJECT
+                    || row.event != *events::MoveToZone::ID
+                    || row.arg != *events::MoveToZone::OBJECT
                 {
                     continue;
                 }

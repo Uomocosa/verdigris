@@ -25,17 +25,23 @@ pub fn r120_3_damage_results(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
+    use crate::counters;
     use crate::testing::*;
     use crate::turns;
 
     #[test]
     fn damage_is_announced_so_a_damage_trigger_fires() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([SCROLL_THIEF]), P2]);
+        const BILIOUS_SKULLDWELLER: Card =
+            Card::from_reference(vocabulary::testing::BILIOUS_SKULLDWELLER);
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield([SCROLL_THIEF, BILIOUS_SKULLDWELLER]), P2]);
         let [thief] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SCROLL_THIEF)?;
+        let [skulldweller] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BILIOUS_SKULLDWELLER)?;
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([thief]),
+            p1.declare_attackers([thief, skulldweller]),
         ])?;
         game.play([
             p1.pass_to(turns::Step::CombatDamage),
@@ -43,7 +49,11 @@ mod tests {
             p1.pass_priority(),
         ])?;
 
+        assert_eq!(game.life(p2), 18);
         assert!(game.trigger_sources().contains(&thief.into()));
+        let mut expected = counters::Counters::default();
+        expected.add(counters::POISON, 1);
+        assert_eq!(game.get::<counters::Counters>(p2), Some(expected));
         Ok(())
     }
 

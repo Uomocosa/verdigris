@@ -9,12 +9,25 @@ pub fn creature(
     logic::CardDefinition {
         name: name.into(),
         cost,
+        stated_colors: Vec::new(),
         type_line: logic::TypeLine {
             supertypes: Vec::new(),
             types: vec![terms::CardType::Creature],
             subtypes: Vec::new(),
         },
         power_toughness: Some(power_toughness),
+        text: Vec::new(),
+    }
+}
+
+#[must_use]
+pub fn token(colors: impl IntoIterator<Item = terms::Color>) -> logic::CardDefinition {
+    logic::CardDefinition {
+        name: terms::CardName::from(String::new()),
+        cost: logic::Cost::default(),
+        stated_colors: colors.into_iter().collect(),
+        type_line: logic::TypeLine::default(),
+        power_toughness: None,
         text: Vec::new(),
     }
 }
@@ -27,6 +40,7 @@ pub fn artifact_creature(
     logic::CardDefinition {
         name: name.into(),
         cost,
+        stated_colors: Vec::new(),
         type_line: logic::TypeLine {
             supertypes: Vec::new(),
             types: vec![terms::CardType::Artifact, terms::CardType::Creature],
@@ -41,6 +55,7 @@ pub fn instant(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::Ca
     logic::CardDefinition {
         name: name.into(),
         cost,
+        stated_colors: Vec::new(),
         type_line: logic::TypeLine {
             supertypes: Vec::new(),
             types: vec![terms::CardType::Instant],
@@ -55,6 +70,7 @@ pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::Ca
     logic::CardDefinition {
         name: name.into(),
         cost,
+        stated_colors: Vec::new(),
         type_line: logic::TypeLine {
             supertypes: Vec::new(),
             types: vec![terms::CardType::Sorcery],
@@ -72,6 +88,7 @@ pub fn land(
     logic::CardDefinition {
         name: name.into(),
         cost: logic::Cost::default(),
+        stated_colors: Vec::new(),
         type_line: logic::TypeLine {
             supertypes: Vec::new(),
             types: vec![terms::CardType::Land],

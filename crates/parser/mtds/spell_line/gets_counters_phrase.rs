@@ -13,7 +13,7 @@ pub fn gets_counters_phrase(input: &mut &str) -> ModalResult<logic::Effect> {
     let count = grammar::spell_line::SpellLine::number.parse_next(input)?;
     literal(" poison counters").parse_next(input)?;
     Ok(card_text::get(terms::CounterAmount {
-        count,
+        count: count.into(),
         kind: POISON,
     }))
 }
@@ -34,7 +34,7 @@ mod tests {
         assert_eq!(
             parsed,
             card_text::get(terms::CounterAmount {
-                count: 3,
+                count: 3.into(),
                 kind: POISON,
             })
         );

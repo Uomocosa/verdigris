@@ -74,6 +74,16 @@ impl EventArgsExpansion {
             quote!(pub const #upper: crate::terms::ArgId = crate::terms::ArgId(#text);)
         });
         let uppers = self.fields.iter().map(|(field, _)| Self::const_name(field));
+        let roles_name = format_ident!("{}Roles", name);
+        let role_methods = self.fields.iter().map(|(field, _)| {
+            let upper = Self::const_name(field);
+            quote!(
+                #[must_use]
+                pub fn #field(self) -> crate::terms::ArgRef {
+                    crate::terms::ArgRef::TriggerArg(#name::#upper)
+                }
+            )
+        });
         let reads = self.fields.iter().map(|(field, _)| {
             let text = field.to_string();
             quote!(#text => Some(crate::logic::ArgValue::from(self.#field.clone())))
@@ -99,6 +109,14 @@ impl EventArgsExpansion {
         Ok(quote! {
             impl #name {
                 #(#consts)*
+            }
+            #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+            pub struct #roles_name;
+            impl #roles_name {
+                #(#role_methods)*
+            }
+            impl crate::logic::RoleSet for #name {
+                type Handle = #roles_name;
             }
             impl crate::logic::event_args::EventArgs for #name {
                 fn arg(&self, id: crate::terms::ArgId) -> Option<crate::logic::ArgValue> {
@@ -192,6 +210,10 @@ mod tests {
         let expanded = EventArgsExpansion::expanded(input).unwrap().to_string();
         assert!(expanded.contains("pub const SOURCE"));
         assert!(expanded.contains("pub const AMOUNT"));
+        assert!(expanded.contains("pub struct DealDamageRoles"));
+        assert!(expanded.contains("Default"));
+        assert!(expanded.contains("TriggerArg (DealDamage :: SOURCE)"));
+        assert!(expanded.contains("type Handle = DealDamageRoles"));
         assert!(!expanded.contains("OTHER_FIELD"));
         assert!(expanded.contains("crate :: terms :: ArgId"));
         assert!(expanded.contains("crate :: logic :: ArgValue :: from"));

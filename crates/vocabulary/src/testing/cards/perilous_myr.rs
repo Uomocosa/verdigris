@@ -4,7 +4,7 @@ pub const PERILOUS_MYR: testing::ReferenceCard = testing::ReferenceCard {
     definition: || {
         card! {
             cards::artifact_creature("Perilous Myr", cost![2], pt!(1, 1)).subtype(MYR);
-            when(THIS.provided(DIES), THIS.deals(damage(2)).to(target(1, any_target()))),
+            when(THIS.provided(DIE), |_| THIS.deal(damage(2)).to(target(1, any_target()))),
         }
     },
 };

@@ -16,9 +16,17 @@ pub fn r119_9_life_gain_triggers(
     sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
 ) {
+    let mut count = 0usize;
     for gain in gains.read() {
+        count = count.saturating_add(1);
         queue.push_provided(&**gain, sources.iter(), &answers);
     }
+    bevy::log::trace!(
+        target: "verdigris::603.2",
+        event = "GainLife",
+        count,
+        "detector"
+    );
 }
 
 #[cfg(test)]

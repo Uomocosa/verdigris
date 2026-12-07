@@ -17,8 +17,11 @@ pub fn static_rest(input: &mut &str) -> ModalResult<logic::Ability> {
             .map(|(_, count, _)| {
                 logic::Ability::from(card_text::you().play_additional_lands(count))
             }),
-        literal("may play lands from your graveyard.")
-            .map(|_| logic::Ability::from(card_text::you().play_lands_from(vocabulary::GRAVEYARD))),
+        literal("may play lands from your graveyard.").map(|_| {
+            logic::Ability::from(
+                card_text::you().play_lands_from(vocabulary::GRAVEYARD.of(vocabulary::YOU)),
+            )
+        }),
         literal("have no maximum hand size.")
             .map(|_| logic::Ability::from(card_text::you().no_maximum_hand_size())),
         literal("may cast spells as though they had flash.")

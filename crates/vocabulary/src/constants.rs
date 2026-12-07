@@ -1,17 +1,23 @@
-use crate::ASSIGNS_AGAIN;
-use crate::ATTACKS;
-use crate::ATTACKS_ALONE;
-use crate::ATTACKS_AND_ISNT_BLOCKED;
-use crate::BECOMES_BLOCKED;
-use crate::BLOCKS;
-use crate::BLOCKS_A_CREATURE;
+use crate::ATTACK;
+use crate::ATTACK_ALONE;
+use crate::ATTACK_AND_ISNT_BLOCKED;
+use crate::BECOME_BLOCKED;
+use crate::BLOCK;
+use crate::BLOCK_A_CREATURE;
 use crate::CAST;
-use crate::DEALS_COMBAT_DAMAGE;
-use crate::DIES;
-use crate::ENTERS;
-use crate::FIRST_COMBAT_DAMAGE_STEP;
-use crate::GAINS_LIFE;
+use crate::DEAL_COMBAT_DAMAGE;
+use crate::DEAL_DAMAGE;
+use crate::DIE;
+use crate::DRAW;
+use crate::DRAW_FROM_EMPTY_LIBRARY;
+use crate::ENTER;
+use crate::FIRST_STRIKE_DAMAGE_STEP;
+use crate::GAIN_LIFE;
+use crate::LEAVE_THE_BATTLEFIELD;
 use crate::LETHAL_DAMAGE;
+use crate::MOVE_TO_ZONE;
+use crate::PUT_INTO_GRAVEYARD;
+use crate::REGULAR_DAMAGE_STEP;
 use crate::logic;
 use crate::terms;
 
@@ -19,16 +25,24 @@ pub const YOU: logic::You = logic::You;
 pub const OPPONENT: logic::Players = logic::Players::Opponents;
 pub const PLAYER: logic::Players = logic::Players::All;
 
-pub const HAND: terms::Zone = terms::Zone::Hand;
-pub const BATTLEFIELD: terms::Zone = terms::Zone::Battlefield;
-pub const GRAVEYARD: terms::Zone = terms::Zone::Graveyard;
-pub const LIBRARY: terms::Zone = terms::Zone::Library;
+/// The players a card names with "any" or "a" rather than one specific player.
+///
+/// 400.1: "Each player has their own library, hand, and graveyard. The other zones are shared by
+/// all players." 400.3 sends an object that would go to any library, graveyard, or hand other than
+/// its owner's to its owner's corresponding zone.
+pub const ANY: logic::Players = logic::Players::All;
+
+pub const HAND: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Hand);
+pub const BATTLEFIELD: terms::BattlefieldName =
+    terms::BattlefieldName::new(terms::ZoneName::Battlefield);
+pub const GRAVEYARD: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Graveyard);
+pub const LIBRARY: terms::OwnedZoneName = terms::OwnedZoneName::new(terms::ZoneName::Library);
 pub const EXILE: terms::Zone = terms::Zone::Exile;
-pub const STACK: terms::SharedZone = terms::SharedZone::Stack;
+pub const STACK: terms::Zone = terms::Zone::Stack;
 
 pub const UNTAP: logic::Step = logic::Step::Untap;
 pub const UPKEEP: logic::Step = logic::Step::Upkeep;
-pub const DRAW: logic::Step = logic::Step::Draw;
+pub const DRAW_STEP: logic::Step = logic::Step::Draw;
 pub const MAIN_1: logic::Step = logic::Step::PrecombatMain;
 pub const BEGINNING_OF_COMBAT: logic::Step = logic::Step::BeginningOfCombat;
 pub const DECLARE_ATTACKERS: logic::Step = logic::Step::DeclareAttackers;
@@ -36,11 +50,17 @@ pub const DECLARE_BLOCKERS: logic::Step = logic::Step::DeclareBlockers;
 pub const COMBAT_DAMAGE: logic::Step = logic::Step::CombatDamage;
 pub const END_OF_COMBAT: logic::Step = logic::Step::EndOfCombat;
 pub const MAIN_2: logic::Step = logic::Step::PostcombatMain;
-pub const END: logic::Step = logic::Step::End;
+pub const END_STEP: logic::Step = logic::Step::End;
 pub const CLEANUP: logic::Step = logic::Step::Cleanup;
 
 /// The source of “it” in printed text such as “it gets +2/+0”: the ability's own source.
 pub const THIS: terms::This = terms::This;
+
+pub const WHITE: terms::Color = terms::Color::White;
+pub const BLUE: terms::Color = terms::Color::Blue;
+pub const BLACK: terms::Color = terms::Color::Black;
+pub const RED: terms::Color = terms::Color::Red;
+pub const GREEN: terms::Color = terms::Color::Green;
 
 pub const LOSES_LIFE: terms::ResultId = terms::ResultId("120.3a/loses-life");
 pub const DAMAGE_MARKED: terms::ResultId = terms::ResultId("120.3e/damage-marked");
@@ -48,6 +68,22 @@ pub const DAMAGE_MARKED: terms::ResultId = terms::ResultId("120.3e/damage-marked
 pub const PLUS_ONE_PLUS_ONE: terms::CounterId = terms::CounterId("122.1a/plus-one-plus-one");
 pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus-one-minus-one");
 pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
+
+/// 702.112b
+///
+/// Renowned is a designation that has no rules meaning other than to act as a marker that
+/// the renown ability and other spells and abilities can identify. Only permanents can be or become
+/// renowned. Once a permanent becomes renowned, it stays renowned until it leaves the battlefield.
+/// Renowned is neither an ability nor part of the permanent’s copiable values.
+pub const RENOWNED: terms::Designation = terms::Designation("702.112/renowned");
+
+/// 701.37b
+///
+/// Monstrous is a designation that has no rules meaning other than to act as a marker that
+/// the monstrosity action and other spells and abilities can identify. Only permanents can be or
+/// become monstrous. Once a permanent becomes monstrous, it stays monstrous until it leaves the
+/// battlefield. Monstrous is neither an ability nor part of the permanent’s copiable values.
+pub const MONSTROUS: terms::Designation = terms::Designation("701.37/monstrous");
 
 pub const RESOLUTION_CAUSE: terms::EventId = terms::EventId("608.2/resolve");
 
@@ -62,36 +98,67 @@ pub const SORCERY: terms::CardType = terms::CardType::Sorcery;
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
 pub const BEAR: terms::SubtypeId = terms::SubtypeId("205.3m/bear");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
+pub const BIRD: terms::SubtypeId = terms::SubtypeId("205.3m/bird");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
+pub const CLERIC: terms::SubtypeId = terms::SubtypeId("205.3m/cleric");
+pub const ELDRAZI: terms::SubtypeId = terms::SubtypeId("205.3m/eldrazi");
 pub const ELEMENTAL: terms::SubtypeId = terms::SubtypeId("205.3m/elemental");
+pub const EQUIPMENT: terms::SubtypeId = terms::SubtypeId("205.3g/equipment");
+pub const ELF: terms::SubtypeId = terms::SubtypeId("205.3m/elf");
 pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
+pub const GERM: terms::SubtypeId = terms::SubtypeId("205.3m/germ");
 pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");
 pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
+pub const INSECT: terms::SubtypeId = terms::SubtypeId("205.3m/insect");
 pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
+pub const JACKAL: terms::SubtypeId = terms::SubtypeId("205.3m/jackal");
+pub const KITHKIN: terms::SubtypeId = terms::SubtypeId("205.3m/kithkin");
+pub const KNIGHT: terms::SubtypeId = terms::SubtypeId("205.3m/knight");
 pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
 pub const MOUNTAIN: terms::SubtypeId = terms::SubtypeId("205.3i/mountain");
+pub const MUTANT: terms::SubtypeId = terms::SubtypeId("205.3m/mutant");
 pub const MYR: terms::SubtypeId = terms::SubtypeId("205.3m/myr");
+pub const OX: terms::SubtypeId = terms::SubtypeId("205.3m/ox");
+pub const PHYREXIAN: terms::SubtypeId = terms::SubtypeId("205.3m/phyrexian");
 pub const PLAINS: terms::SubtypeId = terms::SubtypeId("205.3i/plains");
+pub const PLANT: terms::SubtypeId = terms::SubtypeId("205.3m/plant");
+pub const REBEL: terms::SubtypeId = terms::SubtypeId("205.3m/rebel");
 pub const SHAMAN: terms::SubtypeId = terms::SubtypeId("205.3m/shaman");
+pub const SLIVER: terms::SubtypeId = terms::SubtypeId("205.3m/sliver");
+pub const SAMURAI: terms::SubtypeId = terms::SubtypeId("205.3m/samurai");
+pub const SCOUT: terms::SubtypeId = terms::SubtypeId("205.3m/scout");
+pub const SNAKE: terms::SubtypeId = terms::SubtypeId("205.3m/snake");
 pub const SOLDIER: terms::SubtypeId = terms::SubtypeId("205.3m/soldier");
 pub const SPIRIT: terms::SubtypeId = terms::SubtypeId("205.3m/spirit");
 pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
+pub const WARRIOR: terms::SubtypeId = terms::SubtypeId("205.3m/warrior");
 pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
+pub const WOLF: terms::SubtypeId = terms::SubtypeId("205.3m/wolf");
+pub const ZOMBIE: terms::SubtypeId = terms::SubtypeId("205.3m/zombie");
 
 /// Every named definition (`src/definitions/`), for the rule registry.
-pub const DEFINITIONS: &[logic::Definition] = &[
-    ASSIGNS_AGAIN,
-    ATTACKS,
-    ATTACKS_ALONE,
-    ATTACKS_AND_ISNT_BLOCKED,
-    BECOMES_BLOCKED,
-    BLOCKS,
-    BLOCKS_A_CREATURE,
-    CAST,
-    DEALS_COMBAT_DAMAGE,
-    DIES,
-    ENTERS,
-    FIRST_COMBAT_DAMAGE_STEP,
-    GAINS_LIFE,
-    LETHAL_DAMAGE,
-];
+pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
+    std::sync::LazyLock::new(|| {
+        vec![
+            REGULAR_DAMAGE_STEP.into(),
+            ATTACK.into(),
+            ATTACK_ALONE.into(),
+            ATTACK_AND_ISNT_BLOCKED.into(),
+            BECOME_BLOCKED.into(),
+            BLOCK.into(),
+            BLOCK_A_CREATURE.into(),
+            CAST.into(),
+            DEAL_COMBAT_DAMAGE.into(),
+            DEAL_DAMAGE.into(),
+            DIE.into(),
+            DRAW.into(),
+            DRAW_FROM_EMPTY_LIBRARY.into(),
+            ENTER.into(),
+            FIRST_STRIKE_DAMAGE_STEP.into(),
+            GAIN_LIFE.into(),
+            LEAVE_THE_BATTLEFIELD.into(),
+            LETHAL_DAMAGE.into(),
+            PUT_INTO_GRAVEYARD.into(),
+            MOVE_TO_ZONE.into(),
+        ]
+    });

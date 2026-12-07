@@ -25,6 +25,12 @@ use crate::rules;
 /// that creates a regeneration shield is the same as regenerating a permanent. Effects that say
 /// that a permanent can’t be regenerated don’t preclude such abilities from being activated or
 /// such spells from being cast; rather, they cause regeneration shields to not be applied.
+///
+/// # Notes
+///
+/// This regeneration shield is a hand-written `Instead` replacement on `Destroy` (not card text
+/// and not a named definition). 614.8 makes regeneration a destruction-replacement effect. It
+/// stays hand-written for now; follow-up when the destruction/replacement shape changes.
 pub fn r701_19a_regenerate(
     mut regenerates: MessageReader<Resolve<events::Regenerate>>,
     mut did_regenerations: MessageWriter<Did<events::Regenerate>>,

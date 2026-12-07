@@ -24,7 +24,9 @@ Run tasks through the justfile; never pipe `just` into `tail`/`head`/`grep` (app
 just fmt        # cargo fmt --all -- --check
 just clippy     # clippy, warnings deny
 just lint       # lele-lint, lele-bevy-lint and the verdigris rules on every crate
-just test       # nextest workspace
+just tp <pkg> <pat>  # filtered tests of one package (builds only its test binaries)
+just test       # nextest workspace (fast suite; excludes tagged previews/_slow)
+just test-all   # fast suite + previews + slow (pre-push hook)
 just ci         # build + full prek gate
 ```
 

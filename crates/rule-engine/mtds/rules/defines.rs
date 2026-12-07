@@ -1,9 +1,9 @@
 use crate::rules;
 use vocabulary::logic::event::Event;
 
-pub fn defines<E: Event>(
+pub fn defines<D: vocabulary::logic::RoleSet, E: Event>(
     answers: &rules::Rules,
-    definition: &rules::Definition,
+    definition: &rules::Definition<D>,
     event: &E,
 ) -> bool {
     let holder = match answers.resolve(E::HOLDER, event) {
@@ -11,7 +11,8 @@ pub fn defines<E: Event>(
         Some(rules::ArgValue::Player(player)) => Some(*player),
         _ => None,
     };
-    answers.eval(definition, event, holder)
+    let erased: rules::Definition = rules::Definition::from((**definition).clone());
+    answers.eval(&erased, event, holder)
 }
 
 #[cfg(test)]

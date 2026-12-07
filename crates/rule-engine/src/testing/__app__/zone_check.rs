@@ -4,14 +4,14 @@ use crate::zones;
 pub struct ZoneCheck<'g> {
     game: &'g testing::MockGame,
     card: testing::TestCard,
-    zone: zones::Zone,
+    zone: zones::ZoneName,
 }
 
 impl<'g> ZoneCheck<'g> {
     pub(crate) const fn from_game_card_and_zone(
         game: &'g testing::MockGame,
         card: testing::TestCard,
-        zone: zones::Zone,
+        zone: zones::ZoneName,
     ) -> Self {
         Self { game, card, zone }
     }

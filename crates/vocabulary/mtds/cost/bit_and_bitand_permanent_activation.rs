@@ -8,6 +8,7 @@ pub const fn bit_and_bitand_permanent_activation(
     terms::ActivationCost {
         mana: cost,
         permanent: Some(permanent),
+        self_cost: None,
     }
 }
 

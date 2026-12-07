@@ -8,8 +8,9 @@ use crate::zones;
 pub fn eval_player_value(
     answers: &rules::Rules,
     quantity: rules::PlayerQuantity,
-    comparison: rules::Comparison,
+    comparison: &rules::Comparison,
     viewpoint: Option<Entity>,
+    look_back: bool,
 ) -> bool {
     viewpoint.is_some_and(|subject| {
         answers
@@ -17,7 +18,37 @@ pub fn eval_player_value(
             .get(subject)
             .ok()
             .and_then(|entity| {
-                entity.get::<players::Player>()?;
+                if entity.get::<players::Player>().is_none() {
+                    return match quantity {
+                        rules::PlayerQuantity::Counters(kind) => {
+                            let last_known = look_back
+                                .then(|| {
+                                    entity
+                                        .get::<zones::LastKnown>()
+                                        .map(|last_known| last_known.counters.get(kind))
+                                })
+                                .flatten();
+                            let live =
+                                entity.get::<counters::Counters>().map(|held| held.get(kind));
+                            bevy::log::trace!(
+                                target: "verdigris::608.2h",
+                                ?subject,
+                                ?kind,
+                                look_back,
+                                ?live,
+                                ?last_known,
+                                "counters answer read"
+                            );
+                            last_known
+                                .or(live)
+                                .and_then(|value| i32::try_from(value).ok())
+                                .map(|value| comparison.holds(value))
+                        }
+                        rules::PlayerQuantity::Life
+                        | rules::PlayerQuantity::CardsInHand
+                        | rules::PlayerQuantity::CardsInLibrary => None,
+                    };
+                }
                 match quantity {
                     rules::PlayerQuantity::Life => {
                         entity.get::<players::Life>().map(|life| comparison.holds(**life))
@@ -29,9 +60,9 @@ pub fn eval_player_value(
                     }
                     rules::PlayerQuantity::CardsInHand | rules::PlayerQuantity::CardsInLibrary => {
                         let wanted = if quantity == rules::PlayerQuantity::CardsInHand {
-                            zones::Zone::Hand
+                            zones::ZoneName::Hand
                         } else {
-                            zones::Zone::Library
+                            zones::ZoneName::Library
                         };
                         let found = answers
                             .in_zone
@@ -71,38 +102,44 @@ mod tests {
                 assert!(eval_player_value(
                     &answers,
                     rules::PlayerQuantity::Life,
-                    rules::Comparison::OrMore(20),
+                    &rules::Comparison::OrMore(20),
                     Some(*p1.id),
+                    false,
                 ));
                 assert!(!eval_player_value(
                     &answers,
                     rules::PlayerQuantity::Life,
-                    rules::Comparison::OrMore(21),
+                    &rules::Comparison::OrMore(21),
                     Some(*p1.id),
+                    false,
                 ));
                 assert!(eval_player_value(
                     &answers,
                     rules::PlayerQuantity::CardsInLibrary,
-                    rules::Comparison::OrMore(12),
+                    &rules::Comparison::OrMore(12),
                     Some(*p1.id),
+                    false,
                 ));
                 assert!(!eval_player_value(
                     &answers,
                     rules::PlayerQuantity::CardsInHand,
-                    rules::Comparison::OrMore(1),
+                    &rules::Comparison::OrMore(1),
                     Some(*p1.id),
+                    false,
                 ));
                 assert!(!eval_player_value(
                     &answers,
                     rules::PlayerQuantity::Life,
-                    rules::Comparison::OrMore(1),
+                    &rules::Comparison::OrMore(1),
                     Some(*bears),
+                    false,
                 ));
                 assert!(!eval_player_value(
                     &answers,
                     rules::PlayerQuantity::Life,
-                    rules::Comparison::OrMore(1),
+                    &rules::Comparison::OrMore(1),
                     None,
+                    false,
                 ));
             })
             .unwrap();

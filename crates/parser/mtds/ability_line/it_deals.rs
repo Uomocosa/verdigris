@@ -23,7 +23,7 @@ mod tests {
         let parsed = it_deals(&mut input).expect("it deals parses");
         assert_eq!(
             parsed,
-            THIS.deals(card_text::damage(2)).to(card_text::target(1, card_text::any_target()))
+            THIS.deal(card_text::damage(2)).to(card_text::target(1, card_text::any_target()))
         );
     }
 }

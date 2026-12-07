@@ -9,14 +9,30 @@ pub fn eval_has_keyword(
     answers: &rules::Rules,
     id: terms::KeywordId,
     viewpoint: Option<Entity>,
+    look_back: bool,
 ) -> bool {
     viewpoint.is_some_and(|subject| {
         answers.entities.get(subject).is_ok_and(|entity| {
-            if let Some(last_known) = entity.get::<zones::LastKnown>() {
+            let last_known = look_back.then(|| entity.get::<zones::LastKnown>()).flatten();
+            let on_battlefield = entity.contains::<cards::OnBattlefield>();
+            bevy::log::trace!(
+                target: "verdigris::613.1",
+                ?subject,
+                ?id,
+                look_back,
+                has_last_known = last_known.is_some(),
+                on_battlefield,
+                "keyword answer read"
+            );
+            if let Some(last_known) = last_known {
                 return last_known.keywords.iter().any(|keyword| keyword.id == id);
             }
-            entity.contains::<cards::OnBattlefield>()
-                && answers.characteristics(subject).keywords.iter().any(|keyword| keyword.id == id)
+            on_battlefield
+                && answers
+                    .characteristics(subject, false)
+                    .keywords
+                    .iter()
+                    .any(|keyword| keyword.id == id)
         })
     })
 }
@@ -45,14 +61,21 @@ mod tests {
                 assert!(eval_has_keyword(
                     &answers,
                     keywords::flying().id,
-                    Some(*drake)
+                    Some(*drake),
+                    false
                 ));
                 assert!(!eval_has_keyword(
                     &answers,
                     keywords::flying().id,
-                    Some(*bears)
+                    Some(*bears),
+                    false
                 ));
-                assert!(!eval_has_keyword(&answers, keywords::flying().id, None));
+                assert!(!eval_has_keyword(
+                    &answers,
+                    keywords::flying().id,
+                    None,
+                    false
+                ));
             })
             .unwrap();
         Ok(())

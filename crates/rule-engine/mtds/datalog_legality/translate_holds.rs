@@ -81,9 +81,11 @@ pub fn translate_holds(
                 holds,
                 next_hold,
             ),
-            rules::Condition::CountOf(filter, rules::Comparison::OrMore(1)) => {
+            rules::Condition::CountOf(filter, rules::Comparison::OrMore(threshold))
+                if *threshold >= 1 =>
+            {
                 legality::DatalogLegality::count_holds(
-                    filter, card, holder, candidate, holds, next_hold,
+                    filter, *threshold, card, holder, candidate, holds, next_hold,
                 )
             }
             rules::Condition::Happened(..) => {
@@ -111,6 +113,7 @@ pub fn translate_holds(
 
 #[cfg(test)]
 mod tests {
+    use crate::GRAVEYARD as ZONE_GRAVEYARD;
     use crate::cards;
     use crate::events;
     use crate::keywords;
@@ -125,7 +128,6 @@ mod tests {
     use crate::legality::relations::__frogmyr_relation_owner;
     use crate::legality::relations::__frogmyr_relation_step;
     use crate::rules;
-    use crate::zones;
     use frogmyr::Atom;
     use frogmyr::Literal;
     use frogmyr::Term;
@@ -389,7 +391,7 @@ mod tests {
                 rules![holds_0(C, P) <- candidate(PLAY, C, P), active(P)],
             ),
             (
-                rules::in_zone(zones::Zone::Graveyard, events::Play::PLAYER).of(events::Play::CARD),
+                rules::in_zone(ZONE_GRAVEYARD.of(events::Play::PLAYER)).of(events::Play::CARD),
                 rules![holds_0(C, P) <- candidate(PLAY, C, P), in_zone(C, GRAVEYARD, P)],
             ),
             (

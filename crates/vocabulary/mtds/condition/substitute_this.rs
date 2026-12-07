@@ -19,6 +19,9 @@ pub fn substitute_this(condition: &logic::Condition, subject: terms::ArgId) -> l
             logic::Condition::PointsTo(*component, reference(role))
         }
         logic::Condition::Is(role) => logic::Condition::Is(reference(role)),
+        logic::Condition::Characteristic(characteristic, comparison) => {
+            logic::Condition::Characteristic(*characteristic, comparison.substitute_this(subject))
+        }
         logic::Condition::Not(inner) => logic::Condition::Not(recurse(inner)),
         logic::Condition::All(children) => logic::Condition::All(
             children.iter().map(|child| child.substitute_this(subject)).collect(),
@@ -27,14 +30,19 @@ pub fn substitute_this(condition: &logic::Condition, subject: terms::ArgId) -> l
             children.iter().map(|child| child.substitute_this(subject)).collect(),
         ),
         logic::Condition::CountOf(inner, comparison) => {
-            logic::Condition::CountOf(recurse(inner), *comparison)
+            logic::Condition::CountOf(recurse(inner), comparison.clone())
         }
+        logic::Condition::EachAssigned(filter, definition) => logic::Condition::EachAssigned(
+            Box::new(logic::Filter::from_condition(*recurse(filter))),
+            *definition,
+        ),
         other => other.clone(),
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::ATTACK;
     use crate::THIS;
     use crate::card_text;
     use crate::events;
@@ -50,8 +58,16 @@ mod tests {
         );
         let lands = logic::Filter::card_type(terms::CardType::Land);
         assert_eq!(
-            terms::arg_ref::DEFENDING_PLAYER.controls(lands.clone()).substitute_this(attacker),
-            terms::ArgRef::DefendingPlayerOf(attacker).controls(lands)
+            terms::arg_ref::DEFENDING_PLAYER.control(lands.clone()).substitute_this(attacker),
+            terms::ArgRef::DefendingPlayerOf(attacker).control(lands)
+        );
+        let blockers = logic::Filter::from_condition(card_text::points_to::<logic::Blocking>(THIS));
+        let assigned = logic::Condition::EachAssigned(Box::new(blockers), ATTACK.named().unwrap());
+        let substituted_blockers =
+            logic::Filter::from_condition(card_text::points_to::<logic::Blocking>(attacker));
+        assert_eq!(
+            assigned.substitute_this(attacker),
+            logic::Condition::EachAssigned(Box::new(substituted_blockers), ATTACK.named().unwrap())
         );
     }
 }

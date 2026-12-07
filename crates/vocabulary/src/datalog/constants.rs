@@ -37,6 +37,6 @@ pub const ATTACKING: &str = "attacking";
 
 pub const LAND: &str = datalog::Symbols::card_type(terms::CardType::Land);
 pub const INSTANT: &str = datalog::Symbols::card_type(terms::CardType::Instant);
-pub const HAND: &str = datalog::Symbols::zone(terms::Zone::Hand);
+pub const HAND: &str = datalog::Symbols::zone(terms::ZoneName::Hand);
 pub const PRECOMBAT_MAIN: &str = datalog::Symbols::step(logic::Step::PrecombatMain);
 pub const POSTCOMBAT_MAIN: &str = datalog::Symbols::step(logic::Step::PostcombatMain);

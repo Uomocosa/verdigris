@@ -1,7 +1,9 @@
 use bevy::prelude::Entity;
 
+use crate::cards;
 use crate::events;
 use crate::rules;
+use vocabulary::logic;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
@@ -11,6 +13,7 @@ pub fn perform_special_effects<E: Event>(
     context: &rules::EffectContext<'_, E>,
     permanent_target: Option<Entity>,
     cause: rules::EventId,
+    then: Option<&logic::Effect>,
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
     match kind {
@@ -19,7 +22,50 @@ pub fn perform_special_effects<E: Event>(
                 count: *count,
                 definition: *definition,
                 owner: context.controller,
+                then: then.map(|effect| Box::new(effect.clone())),
             });
+        }
+        terms::EffectKind::PutIntoZone {
+            zone,
+            counters,
+            from,
+        } => {
+            if let Some(object) = context.chosen_target.or(permanent_target) {
+                let Some(owner) = context
+                    .answers
+                    .entities
+                    .get(object)
+                    .ok()
+                    .and_then(|entity| entity.get::<cards::Owner>())
+                    .map(|owner| **owner)
+                else {
+                    return outputs;
+                };
+                let Some(from_entity) =
+                    context.answers.in_zone.get(object).ok().map(|in_zone| **in_zone)
+                else {
+                    return outputs;
+                };
+                if let Some(name) = from
+                    && !context.answers.zones.contains(*name, from_entity)
+                {
+                    return outputs;
+                }
+                let Some(to_entity) = context.answers.zone_entity(*zone, context.event, owner)
+                else {
+                    return outputs;
+                };
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(
+                    events::MoveToZone {
+                        object,
+                        from: from_entity,
+                        to: to_entity,
+                        cause,
+                        counters: counters.clone(),
+                        then: then.map(|follow_up| Box::new(follow_up.clone())),
+                    },
+                )));
+            }
         }
         terms::EffectKind::RegenerationApplied => {
             if let Some(permanent) = permanent_target {
@@ -75,6 +121,7 @@ mod tests {
                     &context,
                     None,
                     rules::EventId("608.2/resolve"),
+                    None,
                 );
                 assert_eq!(outputs.len(), 1);
             })

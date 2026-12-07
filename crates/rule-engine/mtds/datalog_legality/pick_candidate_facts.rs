@@ -59,6 +59,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
                     &card,
                     &holder,
                     &candidate,
+                    None,
                 )
             {
                 let _ = facts.add(
@@ -86,6 +87,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
                     &card,
                     &holder,
                     &candidate,
+                    None,
                 )
             {
                 let _ = facts.add(

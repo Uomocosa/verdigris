@@ -15,7 +15,7 @@ pub struct Players<'w, 's> {
         'w,
         's,
         (
-            &'static zones::Zone,
+            &'static zones::ZoneName,
             &'static cards::Owner,
             &'static zones::ZoneContents,
         ),

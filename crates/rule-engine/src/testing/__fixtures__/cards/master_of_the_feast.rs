@@ -9,7 +9,7 @@ pub const MASTER_OF_THE_FEAST: Card = Card {
             this().must_attack(),
             at(
                 beginning_of(UPKEEP).of(YOU),
-                each(OPPONENT).draw(1),
+                |_| each(OPPONENT).draw(1),
             ),
         }
     },

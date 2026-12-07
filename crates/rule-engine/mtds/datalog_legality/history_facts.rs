@@ -62,7 +62,7 @@ pub fn history_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &
             ],
         );
     }
-    let views: [(&str, Rel, &[&str]); 5] = [
+    let views: [(&str, Rel, &[&str]); 4] = [
         (
             *events::Cast::ID,
             legality::DatalogLegality::DID_CAST,
@@ -84,14 +84,6 @@ pub fn history_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &
             &[
                 *events::DeclareBlocker::BLOCKER,
                 *events::DeclareBlocker::ATTACKER,
-            ],
-        ),
-        (
-            *events::PutIntoGraveyard::ID,
-            legality::DatalogLegality::DID_PUT_INTO_GRAVEYARD,
-            &[
-                *events::PutIntoGraveyard::OBJECT,
-                *events::PutIntoGraveyard::CAUSE,
             ],
         ),
     ];

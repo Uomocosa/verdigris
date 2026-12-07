@@ -9,8 +9,9 @@ pub fn action_for_click(
     host: &EngineHost,
     player: Entity,
     card: &CardSnapshot,
-    zone: zones::Zone,
+    zone: impl Into<zones::ZoneName>,
 ) -> Option<(testing::TestPlayer, actions::Action)> {
+    let zone = zone.into();
     if let Some(answer) = host.action_for_choice(player, card, zone) {
         return Some(answer);
     }
@@ -37,15 +38,15 @@ mod tests {
     fn test_usage() {
         let mut host = EngineHost::new_two_player();
         let [player, opponent] = host.players;
-        let hand = CardSnapshot::from_zone(&mut host.game, player, zones::Zone::Hand, player);
+        let hand = CardSnapshot::from_zone(&mut host.game, player, zones::ZoneName::Hand, player);
         let forest = hand.iter().find(|card| card.is_land()).expect("a Forest");
 
         assert_eq!(
-            action_for_click(&host, Entity::from(player), forest, zones::Zone::Hand),
+            action_for_click(&host, Entity::from(player), forest, zones::ZoneName::Hand),
             Some((player, actions::Action::Play(forest.entity)))
         );
         assert_eq!(
-            action_for_click(&host, Entity::from(opponent), forest, zones::Zone::Hand),
+            action_for_click(&host, Entity::from(opponent), forest, zones::ZoneName::Hand),
             None,
         );
     }
