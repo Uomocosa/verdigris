@@ -25,3 +25,22 @@
 
 - `Rules::replacements`, `PendingReplacement.options` and `ReplacementChoice.options` now hold `rules::ReplacementOutcome` instead of `rules::Then`; match `Replaced(then)` for the old behaviour.
 - `Event::modified` is a new default method; an event that can be modified overrides it.
+
+## 2026-12-07 (Z6-1 follow-up)
+
+### Agreed with the user
+
+- An inapplicable entering modification must not drop the event: CR 616.1f repeats the process "taking into account only replacement or prevention effects that would now be applicable".
+
+### Changed
+
+- (pending commit) `fix(rule-engine): an inapplicable entering modification keeps the event (616.1f)`
+- `__rules__/r614_1a_r614_5_r616_1_replacement_effects.rs`: `apply_outcome` pushes the `Modify` instance into `applied` and re-announces the unchanged event as `ReplacedAttempt` when `Event::modified` returns `None`, so the same instance is not offered again (614.5) and the event still happens (616.1f). The 616.1f note lives in the system's doc comment (VRDG007 forbids other comments).
+
+### Touched outside the home area
+
+- None (rule-engine only).
+
+### Heads-up for other branches
+
+- None.

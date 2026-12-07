@@ -130,12 +130,9 @@ fn apply_outcome<E: Event>(
                 is_modified = modified.is_some(),
                 "modify"
             );
-            let Some(modified) = modified else {
-                return;
-            };
             applied.push(instance);
             commands.write_message(rules::ReplacedAttempt {
-                event: modified,
+                event: modified.unwrap_or_else(|| event.clone()),
                 applied,
             });
         }
@@ -199,6 +196,11 @@ fn apply_answers<E: Event>(
 /// the set; and only
 /// `Draw`, `Mill`, `Create`, `Counter`, `DealDamage`, `LoseLife` and `GainLife` carry it on
 /// `ReplacedAttempt`.
+///
+/// A `Modify` outcome keeps the event (614.1c): the modified event re-enters the pipeline, and when
+/// it has no modified form the unchanged event does, with the instance in the applied set. 616.1f:
+/// "this process is repeated (taking into account only replacement or prevention effects that would
+/// now be applicable)".
 ///
 /// 121.2a applies replacements “that refer to the number of cards drawn” to an instruction before
 /// its individual draws. A change refers to the number when its condition reads `Draw::AMOUNT` or
