@@ -44,3 +44,28 @@
 ### Heads-up for other branches
 
 - None.
+
+## 2026-12-07 (Z6-2a)
+
+### Agreed with the user
+
+- `MoveToZone.from` is `Option<Entity>` (400.7): `None` means 111.1 / 103.6a created the object there, so there is no prior zone and no sentinel entity.
+
+### Changed
+
+- (pending commit) `refactor(vocabulary): a move may have no prior zone (400.7)`
+- `crates/vocabulary/src/events/move_to_zone.rs`: `from: Option<Entity>`; `arg(FROM)` is `None` when there is no prior zone.
+- `crates/event-derive/src/lib.rs`: an `Option<Entity>` `#[arg]` reads as `self.field.map(ArgValue::from)` with `ArgKind::Entity`; the `Vec<Entity>` arm shares the new `require_entity_argument` check.
+- Every `MoveToZone` producer wraps its zone in `Some(..)` (10 construction sites); nobody writes `None` yet (tokens / begin-the-game come in Z6-2b).
+- `__rules__/r400_6_move_to_zone.rs`: the 400.7 "from changed" guard applies only when `from` is `Some`.
+- `__rules__/r603_6c_r700_4_leaves_the_battlefield.rs`: only a `Some(from)` in a battlefield zone is a leave.
+- `__legality_rules__/event_args_tests.rs`: `move_to_zone_args_are_bound` asserts `Some(Entity)` for `Some(zone)` and `None` for `from: None`.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/events/move_to_zone.rs` (shared crate), `crates/event-derive/src/lib.rs`, `crates/rule-engine/__legality_rules__/event_args_tests.rs` (legality path).
+- `MoveToZone.from` is a type other crates read: any reader matching on it must handle `Some(..)`.
+
+### Heads-up for other branches
+
+- `MoveToZone.from` is now `Option<Entity>`: wrap producers in `Some(..)` and match `Some(from)` in readers. `record_did` already writes no WAS Zone for `None`, and `DIE` / `LEAVE_THE_BATTLEFIELD` are false for `None` through `eval_in_zone`.

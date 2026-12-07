@@ -58,7 +58,7 @@ pub fn perform_special_effects<E: Event>(
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(
                     events::MoveToZone {
                         object,
-                        from: from_entity,
+                        from: Some(from_entity),
                         to: to_entity,
                         cause,
                         counters: counters.clone(),

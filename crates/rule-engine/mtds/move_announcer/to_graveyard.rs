@@ -28,7 +28,7 @@ pub fn to_graveyard(announcer: &mut zones::MoveAnnouncer, object: Entity, cause:
     );
     announcer.moves.write(Attempt(events::MoveToZone {
         object,
-        from: **in_zone,
+        from: Some(**in_zone),
         to: graveyard,
         cause,
         counters: Vec::new(),

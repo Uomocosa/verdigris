@@ -58,7 +58,7 @@ pub fn perform_destruction_effects<E: Event>(
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(
                     events::MoveToZone {
                         object: target,
-                        from: from_entity,
+                        from: Some(from_entity),
                         to: to_entity,
                         cause,
                         counters: Vec::new(),

@@ -74,7 +74,7 @@ mod tests {
                 let ability = ability.clone();
                 let event = events::MoveToZone {
                     object: Entity::PLACEHOLDER,
-                    from: Entity::PLACEHOLDER,
+                    from: Some(Entity::PLACEHOLDER),
                     to: Entity::PLACEHOLDER,
                     cause: rules::EventId("701.8a/destroy"),
                     counters: Vec::new(),

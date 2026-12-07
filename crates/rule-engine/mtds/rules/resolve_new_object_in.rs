@@ -105,7 +105,7 @@ mod tests {
 
         let to_graveyard = events::MoveToZone {
             object: old,
-            from,
+            from: Some(from),
             to,
             cause: rules::EventId("701.8a/destroy"),
             counters: Vec::new(),

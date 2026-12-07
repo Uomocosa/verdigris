@@ -64,7 +64,7 @@ fn objects_controlled_by_players_who_left_are_exiled(
             };
             zone_moves.write(Attempt(events::MoveToZone {
                 object,
-                from: **in_zone,
+                from: Some(**in_zone),
                 to: exile,
                 cause: CAUSE,
                 counters: Vec::new(),

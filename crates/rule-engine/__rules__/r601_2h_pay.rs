@@ -81,7 +81,7 @@ pub fn r601_2h_pay(
                         ) {
                             zone_moves.write(Attempt(events::MoveToZone {
                                 object: ability.source,
-                                from: **in_zone,
+                                from: Some(**in_zone),
                                 to: exile,
                                 cause: CAUSE,
                                 counters: Vec::new(),

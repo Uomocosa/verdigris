@@ -74,7 +74,7 @@ pub fn r400_6_move_to_zone(
             bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no in-zone", ?event.object, "move");
             continue;
         };
-        if **in_zone != event.from {
+        if event.from.is_some_and(|from| **in_zone != from) {
             bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "from changed", ?event.object, "move");
             continue;
         }

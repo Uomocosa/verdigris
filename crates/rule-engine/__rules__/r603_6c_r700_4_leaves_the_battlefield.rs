@@ -65,7 +65,7 @@ pub fn r603_6c_r700_4_leaves_the_battlefield(
 ) {
     let leaves: Vec<events::MoveToZone> = moves
         .read()
-        .filter(|moved| answers.zones.contains(BATTLEFIELD, moved.from))
+        .filter(|moved| moved.from.is_some_and(|from| answers.zones.contains(BATTLEFIELD, from)))
         .map(|moved| (**moved).clone())
         .collect();
     bevy::log::trace!(

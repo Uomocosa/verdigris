@@ -84,9 +84,13 @@ impl EventArgsExpansion {
                 }
             )
         });
-        let reads = self.fields.iter().map(|(field, _)| {
+        let reads = self.fields.iter().map(|(field, ty)| {
             let text = field.to_string();
-            quote!(#text => Some(crate::logic::ArgValue::from(self.#field.clone())))
+            if Self::is_option(ty) {
+                quote!(#text => self.#field.map(crate::logic::ArgValue::from))
+            } else {
+                quote!(#text => Some(crate::logic::ArgValue::from(self.#field.clone())))
+            }
         });
         let mut kinds = Vec::with_capacity(self.fields.len());
         let mut bindings = Vec::with_capacity(self.fields.len());
@@ -167,20 +171,15 @@ impl EventArgsExpansion {
                 quote!(crate::terms::ArgKind::Event),
                 quote!(#value.event()?),
             )),
+            "Option" => {
+                Self::require_entity_argument(ty, last)?;
+                Ok((
+                    quote!(crate::terms::ArgKind::Entity),
+                    quote!(Some(#value.entity()?)),
+                ))
+            }
             "Vec" => {
-                let syn::PathArguments::AngleBracketed(bracketed) = &last.arguments else {
-                    return Err(syn::Error::new_spanned(ty, "unsupported #[arg] type"));
-                };
-                let [syn::GenericArgument::Type(syn::Type::Path(inner))] =
-                    bracketed.args.iter().collect::<Vec<_>>().as_slice()
-                else {
-                    return Err(syn::Error::new_spanned(ty, "unsupported #[arg] type"));
-                };
-                let is_entity =
-                    inner.path.segments.last().is_some_and(|segment| segment.ident == "Entity");
-                if !is_entity {
-                    return Err(syn::Error::new_spanned(ty, "unsupported #[arg] type"));
-                }
+                Self::require_entity_argument(ty, last)?;
                 Ok((
                     quote!(crate::terms::ArgKind::Entities),
                     quote!(#value.entities()?),
@@ -188,6 +187,32 @@ impl EventArgsExpansion {
             }
             _ => Err(syn::Error::new_spanned(ty, "unsupported #[arg] type")),
         }
+    }
+
+    pub(crate) fn is_option(ty: &syn::Type) -> bool {
+        matches!(
+            ty,
+            syn::Type::Path(path)
+                if path.path.segments.last().is_some_and(|segment| segment.ident == "Option")
+        )
+    }
+
+    pub(crate) fn require_entity_argument(
+        ty: &syn::Type,
+        segment: &syn::PathSegment,
+    ) -> syn::Result<()> {
+        let syn::PathArguments::AngleBracketed(bracketed) = &segment.arguments else {
+            return Err(syn::Error::new_spanned(ty, "unsupported #[arg] type"));
+        };
+        let [syn::GenericArgument::Type(syn::Type::Path(inner))] =
+            bracketed.args.iter().collect::<Vec<_>>().as_slice()
+        else {
+            return Err(syn::Error::new_spanned(ty, "unsupported #[arg] type"));
+        };
+        if inner.path.segments.last().is_none_or(|segment| segment.ident != "Entity") {
+            return Err(syn::Error::new_spanned(ty, "unsupported #[arg] type"));
+        }
+        Ok(())
     }
 }
 
@@ -204,12 +229,17 @@ mod tests {
                 pub source: Entity,
                 #[arg]
                 pub amount: u32,
+                #[arg]
+                pub from: Option<Entity>,
                 pub other_field: u8,
             }
         };
         let expanded = EventArgsExpansion::expanded(input).unwrap().to_string();
         assert!(expanded.contains("pub const SOURCE"));
         assert!(expanded.contains("pub const AMOUNT"));
+        assert!(expanded.contains("pub const FROM"));
+        assert!(expanded.contains("ArgValue :: from (self . source . clone ())"));
+        assert!(expanded.contains("self . from . map (crate :: logic :: ArgValue :: from)"));
         assert!(expanded.contains("pub struct DealDamageRoles"));
         assert!(expanded.contains("Default"));
         assert!(expanded.contains("TriggerArg (DealDamage :: SOURCE)"));

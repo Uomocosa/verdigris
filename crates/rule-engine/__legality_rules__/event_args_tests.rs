@@ -614,7 +614,7 @@ mod tests {
         let to = Entity::PLACEHOLDER;
         let event = MoveToZone {
             object,
-            from,
+            from: Some(from),
             to,
             cause: terms::EventId("608.2/resolve"),
             counters: Vec::new(),
@@ -627,6 +627,15 @@ mod tests {
         assert_eq!(
             event.arg(MoveToZone::FROM),
             Some(logic::ArgValue::Entity(from))
+        );
+        assert_eq!(
+            MoveToZone {
+                from: None,
+                ..event.clone()
+            }
+            .arg(MoveToZone::FROM),
+            None,
+            "400.7: an object created in a zone has no prior zone"
         );
         assert_eq!(event.arg(MoveToZone::TO), Some(logic::ArgValue::Entity(to)));
         assert_eq!(

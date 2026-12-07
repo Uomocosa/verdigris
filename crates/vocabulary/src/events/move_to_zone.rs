@@ -50,9 +50,9 @@ use verdigris_event_derive::EventArgs;
 pub struct MoveToZone {
     #[arg]
     pub object: Entity,
-    /// 400.7. The zone the object is in when this move resolves.
+    /// 400.7. None when 111.1 / 103.6a create the object there (no prior zone).
     #[arg]
-    pub from: Entity,
+    pub from: Option<Entity>,
     /// 400.1. The destination zone entity, after 400.3 decides the actual zone.
     #[arg]
     pub to: Entity,
