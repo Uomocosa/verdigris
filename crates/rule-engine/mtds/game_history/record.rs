@@ -18,6 +18,7 @@ pub fn record(
             rules::ArgValue::Player(player) => vec![frogmyr::Value::Entity(player.to_bits())],
             rules::ArgValue::Amount(amount) => vec![frogmyr::Value::Int(i64::from(*amount))],
             rules::ArgValue::Event(id) => vec![frogmyr::Value::Sym(**id)],
+            rules::ArgValue::Counter(kind) => vec![frogmyr::Value::Sym(**kind)],
         };
         for value in values {
             history.happened_rows.push(history::HappenedRow {

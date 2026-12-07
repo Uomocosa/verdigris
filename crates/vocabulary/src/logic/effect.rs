@@ -225,4 +225,17 @@ mod tests {
             & card_text::discard(1)
             & card_text::get(1 * POISON);
     }
+
+    #[test]
+    fn removed_from_builds_a_counter_removal_effect() {
+        let effect = (1 * terms::CounterId("122.1/time")).removed_from(THIS);
+        assert_eq!(
+            effect.kind,
+            terms::EffectKind::RemoveCounters {
+                kind: terms::CounterId("122.1/time"),
+                amount: terms::Amount::Fixed(1),
+            }
+        );
+        assert!(effect.object.is_some());
+    }
 }

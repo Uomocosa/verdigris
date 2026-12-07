@@ -10,6 +10,7 @@ pub enum ArgValue {
     Player(terms::PlayerId),
     Amount(u32),
     Event(terms::EventId),
+    Counter(terms::CounterId),
 }
 
 #[rustfmt::skip]
@@ -59,6 +60,14 @@ impl ArgValue {
     }
 
     #[must_use]
+    pub const fn counter(&self) -> Option<terms::CounterId> {
+        match self {
+            Self::Counter(counter) => Some(*counter),
+            _ => None,
+        }
+    }
+
+    #[must_use]
     pub const fn kind(&self) -> terms::ArgKind {
         match self {
             Self::Entity(_) => terms::ArgKind::Entity,
@@ -66,6 +75,7 @@ impl ArgValue {
             Self::Player(_) => terms::ArgKind::Player,
             Self::Amount(_) => terms::ArgKind::Amount,
             Self::Event(_) => terms::ArgKind::Event,
+            Self::Counter(_) => terms::ArgKind::Counter,
         }
     }
 }
@@ -81,6 +91,7 @@ mod tests {
         let entity = Entity::PLACEHOLDER;
         let player = terms::PlayerId(Entity::from_raw_u32(1).unwrap());
         let event = terms::EventId("601.2a/cast");
+        let counter = terms::CounterId("122.1/time");
         assert_eq!(ArgValue::Entity(entity).entity(), Some(entity));
         assert_eq!(ArgValue::Entity(entity).kind(), terms::ArgKind::Entity);
         assert_eq!(
@@ -97,6 +108,8 @@ mod tests {
         assert_eq!(ArgValue::Amount(3).kind(), terms::ArgKind::Amount);
         assert_eq!(ArgValue::Event(event).event(), Some(event));
         assert_eq!(ArgValue::Event(event).kind(), terms::ArgKind::Event);
+        assert_eq!(ArgValue::Counter(counter).counter(), Some(counter));
+        assert_eq!(ArgValue::Counter(counter).kind(), terms::ArgKind::Counter);
         assert_eq!(ArgValue::Entity(entity).player(), None);
         assert_eq!(ArgValue::Amount(3).entity(), None);
     }

@@ -51,6 +51,8 @@ pub enum Condition {
     ActivePlayer(terms::ArgRef),
     HasPriority(terms::ArgRef),
     ArgAmount(terms::ArgId, logic::Comparison),
+    /// The event's named argument is this kind of counter (702.63a, "last time counter").
+    ArgCounter(terms::ArgId, terms::CounterId),
     ArgAtLeastRemainingToughness(terms::ArgId),
     Count(terms::ArgId, logic::Comparison),
     /// The number of objects matching the filter (a `logic::Filter`'s condition).
@@ -190,6 +192,15 @@ mod tests {
                 Box::new(logic::Filter::attacking()),
                 ATTACK.named().unwrap()
             )
+        );
+    }
+
+    #[test]
+    fn counter_arg_is_a_condition_on_the_event_argument() {
+        let kind = terms::CounterId("122.1/time");
+        assert_eq!(
+            terms::ArgId("kind").is_counter(kind),
+            Condition::ArgCounter(terms::ArgId("kind"), kind)
         );
     }
 }

@@ -56,7 +56,9 @@ pub fn eval_characteristic<E: EventArgs>(
                 Some(ArgValue::Entity(entity)) => Some(entity),
                 Some(ArgValue::Player(player)) => Some(*player),
                 Some(ArgValue::Entities(entities)) => entities.first().copied(),
-                Some(ArgValue::Amount(_) | ArgValue::Event(_)) | None => None,
+                Some(ArgValue::Amount(_) | ArgValue::Event(_) | ArgValue::Counter(_)) | None => {
+                    None
+                }
             };
             other
                 .and_then(|entity| characteristic_value(of.characteristic, entity))

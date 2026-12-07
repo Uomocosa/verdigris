@@ -292,3 +292,46 @@
 
 - `vanishing(n)` exists but carries only its enters-with ability; 702.63a abilities 2 and 3 arrive in 13b/13c.
 - `TIME` (`122.1/time`) and `WURM` (`205.3m/wurm`) are new vocabulary constants.
+
+## 2026-12-07 (13b: removing counters is a recorded event)
+
+### Agreed with the user
+
+- Orchestrator decisions 2/3: `RemoveCounters.kind` is an event arg; a new
+  `__rules__/r122_3_remove_counters.rs` owns perform + `Did` + provided-trigger push while
+  `r704_5q` only announces; Datalog treats Counter conditions as untranslatable (fail closed).
+- 122.3/704.5q cancellation keeps its `122.3/remove-counters` event id; 122.1 is the general
+  counter rule. The id choice is named in the new rule file's `# Notes`.
+
+### Changed
+
+- (not committed — `just fmt` blocked by the sibling `freenet-libp2p-bevy-plugin`) 13b of
+  `.local-run/orchestrator/2026-12-07-z6/plan-13-refresh.md`; full report
+  `.local-run/orchestrator/2026-12-07-z6/report-13b.md`, red/green trace `13b-trace.log`.
+- `vocabulary`: `EffectKind::RemoveCounters`, `card_text::remove_counters`,
+  `CounterAmount::removed_from`, `ArgValue::Counter`/`ArgKind::Counter`, `Condition::ArgCounter`,
+  `ArgId::is_counter`, `#[arg] kind` on `RemoveCounters` and the `CounterId` derive mapping.
+- `rule-engine`: `AnyEvent::RemoveCounters`, effect performer arm, one performer in the new
+  `r122_3` chain (perform → Did → `push_provided`), `r704_5q` announce-only, registration in the
+  old chain position (`add_state_based_systems.rs:15-16`); 704.5q red test extended with a
+  `Did<RemoveCounters>` + kind assert.
+- Gates: build/clippy/lint/`just test` green (1867 passed, 32 skipped); scoped fmt + lele-fmt
+  green; `just fmt` blocked only by sibling-repo files.
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared crate): effect kind, builder, counter amount, event arg,
+  `ArgValue`/`ArgKind`/`Condition` and the `CounterId` derive mapping; `crates/event-derive`.
+- `crates/rule-engine/__legality_rules__/event_args_tests.rs` (datalog branch's folder): KIND arg
+  expectation; `mtds/datalog_legality/*`, `mtds/candidate/values.rs`, `mtds/game_history/*`,
+  `src/history/__bevy_systems__/record_did.rs`: compiler-forced fail-closed arms only.
+- No `lele.toml`, `clippy.toml`, justfile, hook, Cargo.lock or other repo edited.
+
+### Heads-up for other branches
+
+- Card text can now write `(n * TIME).removed_from(THIS)`; a trigger condition reads
+  `RemoveCounters::KIND.is_counter(TIME)` (new DSL syntax). Counter args appear as `Value::Sym`
+  in history/Datalog facts; `Condition::ArgCounter` is untranslatable (fail closed).
+- `RemoveCounters::args()` order is now RECIPIENT, KIND, AMOUNT, CAUSE; use the field consts.
+- State-based system count is 17 (was 16); the extra system is the Did→trigger push.
+- The 702.63a last-time-counter ability (13c) is not wired to a card yet.

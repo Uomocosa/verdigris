@@ -63,7 +63,8 @@ pub fn record_did<E: Event>(
                 rules::ArgValue::Entities(entities) => entities.clone(),
                 rules::ArgValue::Player(_)
                 | rules::ArgValue::Amount(_)
-                | rules::ArgValue::Event(_) => Vec::new(),
+                | rules::ArgValue::Event(_)
+                | rules::ArgValue::Counter(_) => Vec::new(),
             };
             for entity in members {
                 if let Some(power_toughness) = answers.characteristics(entity, true).power_toughness

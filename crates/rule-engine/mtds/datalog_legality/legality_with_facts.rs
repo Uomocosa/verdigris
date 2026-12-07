@@ -36,6 +36,7 @@ pub fn legality_with_facts<E: Event>(
             }
             rules::ArgValue::Amount(found) => argued.push(Value::Int(i64::from(*found))),
             rules::ArgValue::Event(found) => argued.push(Value::Sym(**found)),
+            rules::ArgValue::Counter(found) => argued.push(Value::Sym(**found)),
             rules::ArgValue::Entities(_) => return Ok(None),
         }
     }

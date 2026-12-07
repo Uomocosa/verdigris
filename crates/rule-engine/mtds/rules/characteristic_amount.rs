@@ -29,7 +29,7 @@ pub fn characteristic_amount<E: Event>(
             ArgValue::Entity(entity) => Some(entity),
             ArgValue::Player(player) => Some(*player),
             ArgValue::Entities(entities) => entities.first().copied(),
-            ArgValue::Amount(_) | ArgValue::Event(_) => None,
+            ArgValue::Amount(_) | ArgValue::Event(_) | ArgValue::Counter(_) => None,
         });
     entity.and_then(|entity| answers.characteristics(entity, true).power_toughness).map_or(
         0,

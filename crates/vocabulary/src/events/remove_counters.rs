@@ -8,6 +8,7 @@ use verdigris_event_derive::EventArgs;
 pub struct RemoveCounters {
     #[arg]
     pub recipient: Entity,
+    #[arg]
     pub kind: terms::CounterId,
     #[arg]
     pub amount: u32,

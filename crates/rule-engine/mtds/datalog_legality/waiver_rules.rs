@@ -30,7 +30,8 @@ pub fn waiver_rules<E: Event>(
                 rules::ArgValue::Player(found) => Some(*found),
                 rules::ArgValue::Entities(_)
                 | rules::ArgValue::Amount(_)
-                | rules::ArgValue::Event(_) => None,
+                | rules::ArgValue::Event(_)
+                | rules::ArgValue::Counter(_) => None,
             }) else {
                 continue;
             };

@@ -12,7 +12,8 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r704_5f_zero_toughness::r704_5f_zero_toughness,
             comprehensive_rules::r704_5g_lethal_damage::r704_5g_lethal_damage,
             comprehensive_rules::r704_5h_deathtouch_damage::r704_5h_deathtouch_damage,
-            comprehensive_rules::r704_5q_counter_cancellation::r704_5q_counter_cancellation(),
+            comprehensive_rules::r704_5q_counter_cancellation::r704_5q_counter_cancellation,
+            comprehensive_rules::r122_3_remove_counters::r122_3_remove_counters(),
             comprehensive_rules::r704_5j_legend_rule::r704_5j_legend_rule(),
             comprehensive_rules::r704_5k_world_rule::r704_5k_world_rule,
             comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal,
@@ -59,7 +60,7 @@ mod tests {
         assert_eq!(app.get_schedule(Update).map(Schedule::systems_len), Some(8));
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
-            Some(16)
+            Some(17)
         );
         assert_eq!(
             app.get_schedule(TriggerStack).map(Schedule::systems_len),

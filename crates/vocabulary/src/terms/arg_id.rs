@@ -66,6 +66,11 @@ impl ArgId {
     pub const fn is_amount(self, comparison: logic::Comparison) -> logic::Condition {
         logic::Condition::ArgAmount(self, comparison)
     }
+
+    #[must_use]
+    pub const fn is_counter(self, kind: terms::CounterId) -> logic::Condition {
+        logic::Condition::ArgCounter(self, kind)
+    }
 }
 
 #[atomic_delegates]

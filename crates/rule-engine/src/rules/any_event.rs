@@ -21,6 +21,7 @@ pub enum AnyEvent {
     GainLife(events::GainLife),
     MoveToZone(events::MoveToZone),
     PutCounters(events::PutCounters),
+    RemoveCounters(events::RemoveCounters),
     ModifyPowerToughness(events::ModifyPowerToughness),
     GainKeyword(events::GainKeyword),
     BecomeDesignation(events::BecomeDesignation),
@@ -79,6 +80,9 @@ impl AnyEvent {
             Self::GainLife(happened) => Self::announce_event(commands, &happened, applied),
             Self::MoveToZone(happened) => Self::announce_event(commands, &happened, applied),
             Self::PutCounters(happened) => {
+                commands.write_message(Attempt(happened));
+            }
+            Self::RemoveCounters(happened) => {
                 commands.write_message(Attempt(happened));
             }
             Self::ModifyPowerToughness(happened) => {

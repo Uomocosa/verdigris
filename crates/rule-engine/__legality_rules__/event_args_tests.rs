@@ -700,6 +700,10 @@ mod tests {
             Some(logic::ArgValue::Entity(recipient))
         );
         assert_eq!(
+            event.arg(RemoveCounters::KIND),
+            Some(logic::ArgValue::Counter(PLUS_ONE_PLUS_ONE))
+        );
+        assert_eq!(
             event.arg(RemoveCounters::AMOUNT),
             Some(logic::ArgValue::Amount(1))
         );
@@ -716,6 +720,7 @@ mod tests {
             RemoveCounters::args(),
             &[
                 RemoveCounters::RECIPIENT,
+                RemoveCounters::KIND,
                 RemoveCounters::AMOUNT,
                 RemoveCounters::CAUSE,
             ]

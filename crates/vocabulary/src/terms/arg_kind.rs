@@ -6,4 +6,5 @@ pub enum ArgKind {
     Player,
     Amount,
     Event,
+    Counter,
 }

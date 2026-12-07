@@ -9,6 +9,7 @@ pub fn values(candidate: &legality::Candidate) -> Option<(Value, Value, Value)> 
         rules::ArgValue::Player(found) => Some(Value::Entity(found.to_bits())),
         rules::ArgValue::Amount(found) => Some(Value::Int(i64::from(*found))),
         rules::ArgValue::Event(found) => Some(Value::Sym(**found)),
+        rules::ArgValue::Counter(found) => Some(Value::Sym(**found)),
         rules::ArgValue::Entities(_) => None,
     };
     let [first, second] = candidate.arguments.as_slice() else {

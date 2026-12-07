@@ -95,12 +95,12 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
                 i32::try_from(value).is_ok_and(|narrow| comparison.holds(narrow))
             })
         }
-        rules::Condition::ArgAtLeastRemainingToughness(id) => viewpoint.is_some_and(|subject| {
-            amount(id).is_some_and(|found| found >= answers.remaining_toughness(subject, look_back))
-        }),
-        rules::Condition::CausedBy(cause) => {
-            E::args().iter().any(|id| event.arg(*id) == Some(rules::ArgValue::Event(*cause)))
-        }
+        #[rustfmt::skip]
+        rules::Condition::ArgCounter(id, kind) => event.arg(*id) == Some(rules::ArgValue::Counter(*kind)),
+        #[rustfmt::skip]
+        rules::Condition::ArgAtLeastRemainingToughness(id) => viewpoint.is_some_and(|subject| amount(id).is_some_and(|found| found >= answers.remaining_toughness(subject, look_back))),
+        #[rustfmt::skip]
+        rules::Condition::CausedBy(cause) => E::args().iter().any(|id| event.arg(*id) == Some(rules::ArgValue::Event(*cause))),
         rules::Condition::Happened(pattern, window) => {
             answers.eval_happened(pattern, *window, event)
         }

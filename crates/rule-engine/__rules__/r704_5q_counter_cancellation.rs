@@ -1,11 +1,8 @@
-use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
-use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, ResMut, With};
+use bevy::prelude::{Entity, MessageWriter, Query, ResMut, With};
 
 use crate::Attempt;
 use crate::MINUS_ONE_MINUS_ONE;
 use crate::PLUS_ONE_PLUS_ONE;
-use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::cards;
 use crate::counters;
@@ -23,15 +20,13 @@ const CAUSE: rules::EventId = rules::EventId("704.5q/counter-cancellation");
 /// 122.3. If a permanent has both a +1/+1 counter and a -1/-1 counter on it, N +1/+1 and N -1/-1
 /// counters are removed from it as a state-based action, where N is the smaller of the number of
 /// +1/+1 and -1/-1 counters on it. See rule 704.
-pub fn r704_5q_counter_cancellation() -> ScheduleConfigs<ScheduleSystem> {
-    (
-        announce_counter_cancellation,
-        Attempt::<events::RemoveCounters>::resolved_by(remove_counters),
-    )
-        .chain()
-}
-
-fn announce_counter_cancellation(
+///
+/// # See also
+///
+/// 122.3. If a permanent has both a +1/+1 counter and a -1/-1 counter on it, N +1/+1 and N -1/-1
+/// counters are removed from it as a state-based action, where N is the smaller of the number of
+/// +1/+1 and -1/-1 counters on it. See rule 704.
+pub fn r704_5q_counter_cancellation(
     mut removals: MessageWriter<Attempt<events::RemoveCounters>>,
     mut performed: ResMut<StateBasedActionsPerformed>,
     permanents: Query<(Entity, &counters::Counters), With<cards::OnBattlefield>>,
@@ -55,17 +50,6 @@ fn announce_counter_cancellation(
         **performed = true;
     }
     removals.write_batch(removals_in_permanent_order.into_iter().map(Attempt));
-}
-
-fn remove_counters(
-    mut removals: MessageReader<Resolve<events::RemoveCounters>>,
-    mut counted: Query<&mut counters::Counters>,
-) {
-    for removal in removals.read() {
-        if let Ok(mut held) = counted.get_mut(removal.recipient) {
-            held.remove(removal.kind, removal.amount);
-        }
-    }
 }
 
 #[cfg(test)]
@@ -116,6 +100,12 @@ mod tests {
         expected.add(PLUS_ONE_PLUS_ONE, 1);
         assert_eq!(game.get::<counters::Counters>(spider), Some(expected));
         assert_eq!(game.pt(spider), Some(crate::pt!(3, 5)));
+        assert!(
+            game.did_rows::<crate::events::RemoveCounters>().iter().any(|row| {
+                row.arg == "kind" && row.value == frogmyr::Value::Sym(*PLUS_ONE_PLUS_ONE)
+            }),
+            "603.2/122.3: cancellation records a RemoveCounters event with its cancelled kind"
+        );
         Ok(())
     }
 }

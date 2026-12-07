@@ -22,21 +22,29 @@ pub fn perform_card_effects<E: Event>(
             kind,
             amount: count,
         } => {
-            for player in affected {
-                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PutCounters(
-                    events::PutCounters {
-                        recipient: **player,
-                        kind: *kind,
-                        amount: amount(count.clone()),
-                    },
-                )));
-            }
-            if let Some(recipient) = permanent_target {
+            let recipients = affected.iter().map(|player| **player).chain(permanent_target);
+            for recipient in recipients {
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PutCounters(
                     events::PutCounters {
                         recipient,
                         kind: *kind,
                         amount: amount(count.clone()),
+                    },
+                )));
+            }
+        }
+        terms::EffectKind::RemoveCounters {
+            kind,
+            amount: count,
+        } => {
+            let recipients = affected.iter().map(|player| **player).chain(permanent_target);
+            for recipient in recipients {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::RemoveCounters(
+                    events::RemoveCounters {
+                        recipient,
+                        kind: *kind,
+                        amount: amount(count.clone()),
+                        cause,
                     },
                 )));
             }

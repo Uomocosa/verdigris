@@ -52,6 +52,11 @@ pub enum EffectKind {
         kind: terms::CounterId,
         amount: terms::Amount,
     },
+    /// 122.1. Counters with the same name or description are interchangeable.
+    RemoveCounters {
+        kind: terms::CounterId,
+        amount: terms::Amount,
+    },
     GainLife(terms::Amount),
     SetLifeTotal(u32),
     Discard(terms::Amount),

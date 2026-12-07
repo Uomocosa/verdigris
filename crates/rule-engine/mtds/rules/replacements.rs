@@ -41,7 +41,8 @@ pub fn replacements<E: Event>(
                 rules::ArgValue::Player(player) => Some(*player),
                 rules::ArgValue::Entities(_)
                 | rules::ArgValue::Amount(_)
-                | rules::ArgValue::Event(_) => None,
+                | rules::ArgValue::Event(_)
+                | rules::ArgValue::Counter(_) => None,
             })?;
             let source = answers
                 .static_sources

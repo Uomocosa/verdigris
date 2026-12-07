@@ -171,6 +171,10 @@ impl EventArgsExpansion {
                 quote!(crate::terms::ArgKind::Event),
                 quote!(#value.event()?),
             )),
+            "CounterId" => Ok((
+                quote!(crate::terms::ArgKind::Counter),
+                quote!(#value.counter()?),
+            )),
             "Option" => {
                 Self::require_entity_argument(ty, last)?;
                 Ok((
@@ -278,6 +282,16 @@ mod tests {
         let expanded_mixed = EventArgsExpansion::expanded(mixed).unwrap().to_string();
         assert!(expanded_mixed.contains("fn kinds"));
         assert!(!expanded_mixed.contains("fn from_args"));
+        let counter_arg = quote! {
+            struct RemoveCounters {
+                #[arg]
+                pub kind: CounterId,
+            }
+        };
+        let expanded_counter = EventArgsExpansion::expanded(counter_arg).unwrap().to_string();
+        assert!(expanded_counter.contains("pub const KIND"));
+        assert!(expanded_counter.contains("ArgKind :: Counter"));
+        assert!(expanded_counter.contains("ArgValue :: from (self . kind . clone ())"));
         let unsupported_arg = quote! {
             struct Odd {
                 #[arg]
