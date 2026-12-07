@@ -67,6 +67,33 @@ fn effect_kind_refers_to_amount(
     )
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum ReplacementStep {
+    SelfReplacement,
+    Control,
+    Copy,
+    BackFaceUp,
+    Any,
+}
+
+impl ReplacementStep {
+    const IN_ORDER: [Self; 5] = [
+        Self::SelfReplacement,
+        Self::Control,
+        Self::Copy,
+        Self::BackFaceUp,
+        Self::Any,
+    ];
+
+    const fn of(outcome: &rules::ReplacementOutcome) -> Self {
+        match outcome {
+            rules::ReplacementOutcome::Replaced(_) | rules::ReplacementOutcome::Modified(_) => {
+                Self::Any
+            }
+        }
+    }
+}
+
 fn choose<E: Event>(
     answers: &rules::Rules,
     event: &E,
@@ -84,6 +111,18 @@ fn choose<E: Event>(
                 || change_refers_to_amount(&instance.change.change, events::Draw::AMOUNT)
         })
         .collect();
+    let step = ReplacementStep::IN_ORDER
+        .into_iter()
+        .find(|step| options.iter().any(|(_, outcome)| ReplacementStep::of(outcome) == *step))
+        .unwrap_or(ReplacementStep::Any);
+    bevy::log::trace!(
+        target: "verdigris::616.1",
+        ?step,
+        options = options.len(),
+        "replacement step"
+    );
+    let options: Vec<_> =
+        options.into_iter().filter(|(_, outcome)| ReplacementStep::of(outcome) == step).collect();
     match options.len() {
         0 => None,
         1 => options.into_iter().next(),
@@ -201,6 +240,19 @@ fn apply_answers<E: Event>(
 /// it has no modified form the unchanged event does, with the instance in the applied set. 616.1f:
 /// "this process is repeated (taking into account only replacement or prevention effects that would
 /// now be applicable)".
+///
+/// 616.1's steps: only 616.1e is modelled, so any applicable effect may be chosen. 616.1a "If any
+/// of the replacement and/or prevention effects are self-replacement effects (see rule 614.15),
+/// one of them must be chosen" is not modelled: `Then` carries no self-replacement marker. 616.1b
+/// "If any ... would modify under whose control an object would enter the battlefield, one of
+/// them must be chosen" is deferred with 110.2a (`MoveToZone` has no control-changing field).
+/// 616.1c "... would cause an object to become a copy of another object as it enters the
+/// battlefield ..." is not modelled (no copy system). 616.1d "... would cause a card to enter the
+/// battlefield with its back face up ..." is not modelled (no back-face system).
+///
+/// 614.12: filters see the entering object as it is now, not as it would exist on the battlefield
+/// (`r400_6` `# Notes`), so a continuous "[Objects] enter tapped" effect is evaluated while the
+/// entering object is still a spell.
 ///
 /// 121.2a applies replacements “that refer to the number of cards drawn” to an instruction before
 /// its individual draws. A change refers to the number when its condition reads `Draw::AMOUNT` or
@@ -368,6 +420,38 @@ mod tests {
         game.play([p1.cast(divination).pass_priority(), p2.pass_priority()])?;
         assert!(!game.has_won(p1));
         assert!(!game.has_lost(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn entering_replacements_ask_the_entering_objects_controller() -> TestResult {
+        use crate::{BATTLEFIELD, PLUS_ONE_PLUS_ONE, counters};
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([IMPOSING_SOVEREIGN]),
+                P2.active().hand([SPIKE_FEEDER]).mana_pool(mana![1, G, G]),
+            ]);
+        let [spike_feeder] = game.player(p2).cards_in(HAND).exactly::<1>(SPIKE_FEEDER)?;
+        game.play([p2.cast(spike_feeder).pass_priority(), p1.pass_priority()])?;
+
+        let Some(actions::Choice::Replacement(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P2 to choose which entering replacement applies");
+        };
+        assert_eq!(choice.player, p2.id);
+        assert_eq!(choice.options.len(), 2);
+
+        game.play([p2.choose_replacement(0)])?;
+
+        let [entered] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(SPIKE_FEEDER)?;
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 2);
+        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
+        assert!(
+            game.is_tapped(entered),
+            "616.1f: after one is applied, the other is re-evaluated and applied"
+        );
         Ok(())
     }
 

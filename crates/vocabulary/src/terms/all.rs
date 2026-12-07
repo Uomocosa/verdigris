@@ -87,6 +87,9 @@ impl All {
     pub fn perform<E: logic::event::Event>(&self) -> terms::Continuous {}
 
     #[must_use]
+    pub fn enter_tapped(&self) -> terms::Continuous {}
+
+    #[must_use]
     pub fn play_lands_from(&self, zone: terms::Zone) -> terms::Continuous {}
 
     #[must_use]

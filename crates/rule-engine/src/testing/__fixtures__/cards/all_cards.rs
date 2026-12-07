@@ -49,6 +49,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::HIGH_GROUND,
     testing::HOLY_STRENGTH,
     testing::HUMBLE_BUDOKA,
+    testing::IMPOSING_SOVEREIGN,
     testing::IRON_GOLEM,
     testing::ISAMARU_HOUND_OF_KONDA,
     testing::JUMP,

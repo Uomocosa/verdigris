@@ -211,3 +211,30 @@
 - `terms::Replacement::EntersWithCounters` is gone; `statics::enters_with(..)` now returns `Replacement::Rule(..)` carrying `Change::Modify`.
 - `CardDefinition::enters_with_counters()` is gone; entering counters are read as `MoveToZone.counters`.
 - `Replacement` has a single variant (`Rule`) now; `if let Replacement::Rule(..)` is an irrefutable-pattern warning.
+
+## 2026-12-07 (Z6-5)
+
+### Agreed with the user
+
+- 616.1 ordering without 616.1b: `enters_under` / `EntersUnder` is deferred (PLAN.md decision 4), so this job names 616.1a-e and leaves only 616.1e reachable.
+- 616.1f is already implemented by the `ReplacedAttempt` re-announce; the job proves it with a test instead of re-implementing it.
+
+### Changed
+
+- (pending commit) `feat(rules): order entering replacements (616.1)`; full report at `.local-run/orchestrator/2026-12-07-z6/report-Z6-5.md`.
+- `__rules__/r614_1a_r614_5_r616_1_replacement_effects.rs`: `ReplacementStep` names 616.1a-e in CR order; `choose` keeps only the options of the first step that applies (616.1e today) and logs the step at trace. `# Notes` records 616.1a/c/d as not modelled and 616.1b as deferred, plus the 614.12 limitation.
+- `vocabulary/src/terms/all.rs` + `mtds/all/enter_tapped.rs`: `All::enter_tapped()` is a 614.1d continuous replacement ("[Objects] enter tapped").
+- `rule-engine/src/testing/__fixtures__/cards/imposing_sovereign.rs`: Imposing Sovereign, {1}{W} Human 2/1, `all(card_type(CREATURE) & controlled_by(OPPONENT)).enter_tapped()`.
+- `__rules__/r614…` test `entering_replacements_ask_the_entering_objects_controller`: P1 controls Imposing Sovereign, P2 casts Spike Feeder; P2 is asked to choose among two `Modify` options, chooses one, and the other still applies (616.1f): the entered Spike Feeder is tapped with two +1/+1 counters.
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared crate): `All::enter_tapped` and its `mtds` body.
+- `crates/rule-engine/src/testing/prelude/mod.rs`: `card_type` and `CREATURE` for the fixture.
+- No `lele.toml`, `clippy.toml`, justfile or hook change; no config exemption or `#[allow]` added.
+
+### Heads-up for other branches
+
+- `All::enter_tapped()` exists for continuous "[Objects] enter tapped" effects.
+- The fixture writes `card_type(CREATURE)` instead of `creature()`: `creature()` includes `permanent()` (OnBattlefield), which is false for an entering object until 614.12 is implemented (r400_6 `# Notes`).
+- `ReplacementStep` is private to the r614 file; no public API change.
