@@ -21,6 +21,7 @@ pub struct MockGame {
     pub(crate) players: Vec<players::PlayerId>,
     pub(crate) zones: Vec<BTreeMap<zones::ZoneName, Entity>>,
     pub(crate) stack: Entity,
+    pub(crate) exile: Entity,
     pub(crate) app: App,
 }
 
@@ -105,6 +106,8 @@ impl MockGame {
         let zone = zone.into();
         if zone == zones::ZoneName::Stack {
             Some(self.stack)
+        } else if zone == zones::ZoneName::Exile {
+            Some(self.exile)
         } else {
             self.zones.get((*player.seat).saturating_sub(1))?.get(&zone).copied()
         }

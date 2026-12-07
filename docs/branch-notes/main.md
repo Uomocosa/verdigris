@@ -482,3 +482,44 @@
 
 - `counters_of` now reads live counters for a permanent still on the battlefield; the LKI branch
   is entered only when the object has `LeftZone`. No change to the keyword or card text.
+
+## 2026-12-07 (X1: one shared exile zone)
+
+### Agreed with the user
+
+- CR 400.1: “Each player has their own library, hand, and graveyard. The other zones are shared by
+  all players.” Exile is ONE ownerless zone entity (like the stack); 400.2/406.3 keep it public.
+- `find(shared zone, Some(owner))` returns the shared zone. `InZone`/`InZoneOf` on a shared zone is
+  location only; “a card you own in exile” is `in_zone(EXILE) & owned_by(YOU)`. Datalog exile facts
+  follow the ownerless stack (no `IN_ZONE` fact, no new owner meaning). `P1.exile([..])` deferred.
+- Battlefield stays per-player (a 400.1 difference, queued); its note lives in r800_4a’s doc comment
+  because LELECORE015 forbids comments in `mtds/` where zones are spawned.
+
+### Changed
+
+- `fix(zones): exile is one shared zone (400.1)`; full report
+  `.local-run/orchestrator/2026-12-07-z6/report-X1.md`, trace `x1-trace.log`.
+- `mtds/mock_game_builder/spawn_game.rs`, `src/testing/__app__/mock_game.rs`: spawn one ownerless
+  exile entity, store it on `MockGame`, return it from `zone_entity` for any player.
+- `mtds/mock_game/cards_in_zone.rs`: shared zones resolve by name and filter by the CARD’s owner;
+  per-player zones keep their old zone-owner lookup (battlefield cards may have another owner).
+- `mtds/zone_lookup/find.rs`, `src/rules/rules.rs`, `__rules__/r601_2h_pay.rs`,
+  `__rules__/r800_4a_priority_of_a_player_who_left.rs`: exile is found with `None`, not an owner.
+- `mtds/rules/eval_in_zone.rs`: a shared zone needs no zone owner to match. `vocabulary/logic/condition.rs`:
+  `InZoneOf` doc now distinguishes owned zones from shared-zone location.
+- Red first: `priority_passes_on_when_its_holder_concedes` failed with `Some(244v0) != Some(249v0)`
+  (P1’s vs P2’s exile entity); green after the fix. Gates `just fmt`, `just clippy`, `just lint`,
+  `just test` green (1871 passed, 32 skipped); no test over 60 s.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/logic/condition.rs` (doc only; shared crate, listed per its AGENTS.md).
+- No `lele.toml`, `clippy.toml`, justfile, hook, Cargo.lock or other repo edited; no `#[allow]`.
+
+### Heads-up for other branches
+
+- `MockGame` gains `pub(crate) exile: Entity`; any constructor outside `spawn_game.rs` must set it.
+- `ZoneLookup::find(Exile, Some(p))` now returns the shared exile zone, and `find(Stack, Some(_))`
+  likewise ignores the owner (its old `None` test now expects `Some(stack)`).
+- Cards in exile no longer produce Datalog `IN_ZONE` facts (the zone has no owner, as for stack);
+  no current card or legality rule queries exile, but a future one must ask location + `OWNER`.

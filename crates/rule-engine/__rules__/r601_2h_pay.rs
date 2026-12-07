@@ -56,7 +56,6 @@ pub fn r601_2h_pay(
     mut pools: Query<&mut cards::ManaPool>,
     untapped_permanents: UntappedPermanents<'_, '_, '_, '_>,
     in_zones: Query<&zones::InZone>,
-    owners: Query<&cards::Owner>,
     zones: zones::ZoneLookup,
 ) {
     for (object, unpaid, controller, owner, definition, ability, has_token) in cards.iter() {
@@ -74,11 +73,9 @@ pub fn r601_2h_pay(
                         }));
                     }
                     Some(abilities::SelfCost::Exile) => {
-                        let source_owner = owners.get(ability.source).ok().map(|owner| **owner);
-                        if let (Ok(in_zone), Some(exile)) = (
-                            in_zones.get(ability.source),
-                            zones.find(EXILE, source_owner),
-                        ) {
+                        if let (Ok(in_zone), Some(exile)) =
+                            (in_zones.get(ability.source), zones.find(EXILE, None))
+                        {
                             zone_moves.write(Attempt(events::MoveToZone {
                                 object: ability.source,
                                 from: Some(**in_zone),

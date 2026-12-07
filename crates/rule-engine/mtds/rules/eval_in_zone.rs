@@ -23,16 +23,20 @@ pub fn eval_in_zone<E: EventArgs>(
     };
     viewpoint.is_some_and(|subject| {
         holders.iter().all(|holder| {
-            answers
+            let matched = answers
                 .entities
                 .get(subject)
                 .ok()
                 .and_then(|entity| entity.get::<zones::InZone>())
                 .is_some_and(|in_zone| {
                     answers.zones.get(**in_zone).is_ok_and(|(_, found, owner)| {
-                        *found == zone && owner.is_some_and(|owner| ***owner == *holder)
+                        *found == zone
+                            && (matches!(*found, zones::ZoneName::Exile | zones::ZoneName::Stack)
+                                || owner.is_some_and(|owner| ***owner == *holder))
                     })
-                })
+                });
+            bevy::log::trace!(target: "verdigris::400.1", ?zone, ?holder, ?subject, matched, "eval in zone");
+            matched
         })
     })
 }

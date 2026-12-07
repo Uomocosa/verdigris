@@ -180,7 +180,7 @@ impl Rules<'_, '_> {
             terms::Zone::Owned { name, .. } => {
                 self.zones.find(terms::ZoneName::from(name), Some(owner))
             }
-            terms::Zone::Exile => self.zones.find(terms::ZoneName::Exile, Some(owner)),
+            terms::Zone::Exile => self.zones.find(terms::ZoneName::Exile, None),
             terms::Zone::Stack => self.zones.find(terms::ZoneName::from(zone), None),
         }
     }

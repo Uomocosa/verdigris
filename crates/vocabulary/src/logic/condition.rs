@@ -44,7 +44,10 @@ pub enum Condition {
     InZone(terms::ZoneName, terms::ArgRef),
     /// The subject is the zone entity of the named zone (400.1).
     ZoneIs(terms::ZoneName),
-    /// The object is in a zone owned by one of the named players (400.1, 400.3).
+    /// The object is in an owned zone (library, hand, graveyard, battlefield today) of one of the
+    /// named players (400.1, 400.3). For shared zones (exile, stack) this is location only: the
+    /// player set is not a zone-owner selector. “A card you own in exile” is
+    /// `in_zone(EXILE) & owned_by(YOU)`.
     InZoneOf(terms::ZoneName, logic::Players),
     StepIs(logic::Step),
     StackEmpty,

@@ -28,6 +28,9 @@ const CAUSE: rules::EventId = rules::EventId("800.4a/player-left");
 /// who’s still in the game. Not implemented: “any effects which give that player control of any
 /// objects or players end”; “Then, if that player controlled any objects on the stack not
 /// represented by cards, those objects cease to exist”.
+///
+/// Zones are spawned in `mtds/mock_game_builder/spawn_game.rs`: exile is one ownerless zone shared
+/// by all players (400.1); the battlefield is still per-player (a 400.1 difference, queued).
 pub fn r800_4a_priority_of_a_player_who_left() -> ScheduleConfigs<ScheduleSystem> {
     (
         objects_owned_by_players_who_left,
@@ -59,7 +62,7 @@ fn objects_controlled_by_players_who_left_are_exiled(
     let players_who_left = players.players_who_left();
     for (object, owner, controller, in_zone) in &objects {
         if players_who_left.contains(&**controller) && !players_who_left.contains(&**owner) {
-            let Some(exile) = zones.find(EXILE, Some(**owner)) else {
+            let Some(exile) = zones.find(EXILE, None) else {
                 continue;
             };
             zone_moves.write(Attempt(events::MoveToZone {
@@ -102,6 +105,8 @@ mod tests {
         game.play([p1.concede()])?;
 
         assert_eq!(game.priority_player(), Some(p2.id));
+        assert_eq!(game.zone_entity(p1, EXILE), game.zone_entity(p2, EXILE));
+        assert_eq!(game.zone_entity(p2, EXILE), game.zone_entity(p3, EXILE));
         assert!(game.moved(bears).to(EXILE).of(p2));
         assert!(game.player(p2).cards_in(EXILE).exactly::<1>(GRIZZLY_BEARS).is_ok());
         let zone_names: [zones::ZoneName; 5] = [

@@ -10,20 +10,29 @@ pub fn cards_in_zone(
 ) -> Vec<testing::ZoneObject> {
     let zone = zone.into();
     let world = game.app.world();
+    let is_shared_zone = matches!(zone, zones::ZoneName::Exile | zones::ZoneName::Stack);
     let Some(zone_entity) = world
         .iter_entities()
         .find(|entity| {
             entity.get::<zones::ZoneName>().is_some_and(|found| *found == zone)
-                && entity.get::<cards::Owner>().is_some_and(|owner| **owner == player)
+                && if is_shared_zone {
+                    entity.get::<cards::Owner>().is_none()
+                } else {
+                    entity.get::<cards::Owner>().is_some_and(|owner| **owner == player)
+                }
         })
         .map(|entity| entity.id())
     else {
+        bevy::log::trace!(target: "verdigris::400.1", ?zone, queried_owner = ?player, found = false, "cards_in_zone resolved zone");
         return Vec::new();
     };
-    world
+    bevy::log::trace!(target: "verdigris::400.1", ?zone, queried_owner = ?player, found = true, zone_entity = ?zone_entity, "cards_in_zone resolved zone");
+    let objects: Vec<_> = world
         .iter_entities()
         .filter(|entity| {
             entity.get::<zones::InZone>().is_some_and(|in_zone| **in_zone == zone_entity)
+                && (!is_shared_zone
+                    || entity.get::<cards::Owner>().is_some_and(|owner| **owner == player))
         })
         .filter_map(|entity| {
             let definition = entity.get::<cards::CardDefinition>()?;
@@ -32,7 +41,9 @@ pub fn cards_in_zone(
                 name: definition.name.clone(),
             })
         })
-        .collect()
+        .collect();
+    bevy::log::trace!(target: "verdigris::400.1", ?zone, queried_owner = ?player, cards = objects.len(), is_shared_zone, "cards_in_zone found cards");
+    objects
 }
 
 #[cfg(test)]

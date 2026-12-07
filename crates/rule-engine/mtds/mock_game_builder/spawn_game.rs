@@ -42,23 +42,21 @@ pub fn spawn_game(
     let zone_maps: Vec<BTreeMap<zones::ZoneName, Entity>> = entities
         .iter()
         .map(|player| {
-            let zone_names: [zones::ZoneName; 5] = [
-                *LIBRARY,
-                *HAND,
-                *BATTLEFIELD,
-                *GRAVEYARD,
-                zones::ZoneName::Exile,
-            ];
+            let zone_names: [zones::ZoneName; 4] = [*LIBRARY, *HAND, *BATTLEFIELD, *GRAVEYARD];
             zone_names
                 .into_iter()
                 .map(|zone| {
                     let zone_entity = app.world_mut().spawn((zone, cards::Owner(*player))).id();
+                    bevy::log::trace!(target: "verdigris::400.1", ?zone, owner = ?*player, entity = ?zone_entity, "spawn zone");
                     (zone, zone_entity)
                 })
                 .collect()
         })
         .collect();
     let stack = app.world_mut().spawn((zones::ZoneName::Stack,)).id();
+    bevy::log::trace!(target: "verdigris::400.1", zone = ?zones::ZoneName::Stack, owner = "none", entity = ?stack, "spawn zone");
+    let exile = app.world_mut().spawn((zones::ZoneName::Exile,)).id();
+    bevy::log::trace!(target: "verdigris::400.1", zone = ?zones::ZoneName::Exile, owner = "none", entity = ?exile, "spawn zone");
 
     for (index, (player, setup)) in entities.iter().zip(players).enumerate() {
         let Some(player_zones) = zone_maps.get(index) else {
@@ -120,6 +118,7 @@ pub fn spawn_game(
         players: entities.clone(),
         zones: zone_maps,
         stack,
+        exile,
         app,
     };
     (game, entities)
@@ -148,5 +147,10 @@ mod tests {
             game.get::<zones::ZoneName>(game.stack),
             Some(zones::ZoneName::Stack)
         );
+        assert_eq!(
+            game.get::<zones::ZoneName>(game.exile),
+            Some(zones::ZoneName::Exile)
+        );
+        assert_ne!(game.exile, game.stack);
     }
 }
