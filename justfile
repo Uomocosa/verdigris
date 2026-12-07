@@ -59,9 +59,9 @@ check-crate CRATE:
     cargo run --quiet -p verdigris-lint -- --config lele.toml "$dir"
 
 [group('dev')]
-[doc('Check formatting (cargo fmt --all -- --check).')]
+[doc('Check formatting (cargo fmt -- --check).')]
 fmt:
-    cargo fmt --all -- --check
+    cargo fmt -- --check
     lele-fmt --check --config lele.toml
 
 [group('dev')]
