@@ -1,5 +1,6 @@
 use crate::card_text;
 use crate::creature;
+use crate::events;
 use crate::logic;
 use crate::terms;
 
@@ -36,8 +37,15 @@ pub fn equipped() -> terms::All {
 }
 
 #[must_use]
-pub const fn enter_tapped() -> terms::Replacement {
-    terms::Replacement::EntersTapped
+pub fn enter_tapped() -> terms::Replacement {
+    terms::Replacement::Rule(Box::new(terms::RuleChange {
+        target: terms::Target::event::<events::MoveToZone>(),
+        change: terms::Change::Modify {
+            holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
+            when: logic::Condition::True,
+            modification: terms::EnteringModification::EntersTapped,
+        },
+    }))
 }
 
 #[must_use]

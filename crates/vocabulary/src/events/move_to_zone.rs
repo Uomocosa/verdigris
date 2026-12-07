@@ -70,6 +70,16 @@ pub struct MoveToZone {
 impl Event for MoveToZone {
     const ID: terms::EventId = terms::EventId("400.6/move-to-zone");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::OBJECT);
+
+    fn modified(&self, modification: &terms::EnteringModification) -> Option<Self> {
+        match modification {
+            terms::EnteringModification::EntersTapped => Some(Self {
+                is_entering_tapped: true,
+                ..self.clone()
+            }),
+            terms::EnteringModification::EntersWithCounters(_) => None,
+        }
+    }
 }
 
 #[rustfmt::skip]

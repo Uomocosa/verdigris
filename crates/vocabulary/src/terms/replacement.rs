@@ -8,7 +8,6 @@ use crate::terms;
 /// that event with a different event. They act like “shields” around whatever they’re affecting.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Replacement {
-    EntersTapped,
     EntersWithCounters(terms::CounterAmount),
     Rule(Box<terms::RuleChange>),
 }

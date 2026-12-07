@@ -132,3 +132,30 @@
 - `MoveToZone.is_entering_tapped` is a new non-arg field: all literals need it; Z6-3/Z6-4 will drive it with `Change::Modify` instead of the card-definition reads.
 - `ZoneLookup::enter_battlefield` is a delegate method, not a free `zones::enter_battlefield` (LELECORE016 forbids the latter without a config exemption).
 - `r400_7j` is in the settle chain after `ApplyDeferred`; a follow-up on a move now runs in the same settle pass as the `Did`.
+
+## 2026-12-07 (Z6-3)
+
+### Agreed with the user
+
+- 614.1c: "enters tapped" is a replacement effect, `Change::Modify { holder, when, modification: EnteringModification::EntersTapped }` on `MoveToZone`, applied by the replacement pipeline to the event (`MoveToZone.is_entering_tapped`) instead of read from the card definition at spawn. 110.5b is the untapped default.
+- The card's own replacement is found from any zone through `mods()` / `holder_changes`; the trace shows the guildgate's `Modify` applied while it is still in hand.
+
+### Changed
+
+- (pending commit) `feat(vocabulary): enters tapped is a 614.1c replacement`; full report at `.local-run/orchestrator/2026-12-07-z6/report-Z6-3.md`.
+- `vocabulary/src/card_text/statics.rs`: `enter_tapped()` returns `Replacement::Rule(RuleChange { target: Target::event::<MoveToZone>(), change: Change::Modify { holder: Arg(MoveToZone::OBJECT), when: Condition::True, modification: EntersTapped } })`; it is no longer `const`.
+- `vocabulary/src/events/move_to_zone.rs`: `Event::modified` sets `is_entering_tapped` for `EntersTapped`, returns `None` for `EntersWithCounters` (Z6-4).
+- `vocabulary/src/logic/card_definition.rs`: `with_enter_tapped` pushes that rule replacement; `CardDefinition::enter_tapped` and `mtds/card_definition/enter_tapped.rs` are deleted; `terms::Replacement::EntersTapped` is deleted.
+- `rule-engine/mtds/zone_lookup/enter_battlefield.rs`: reads only `event.is_entering_tapped`.
+- `__rules__/r400_6_move_to_zone.rs`: `# Notes` keeps only the counters stopgap (Z6-4).
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared crate): one `Replacement` variant removed, the `enter_tapped` static builder changed, one `CardDefinition` method deleted.
+- No `lele.toml`, `clippy.toml`, justfile or hook change; no config exemption or `#[allow]` added.
+
+### Heads-up for other branches
+
+- `terms::Replacement::EntersTapped` is gone; `statics::enter_tapped()` now returns `Replacement::Rule(..)` carrying `Change::Modify`.
+- `CardDefinition::enter_tapped()` is gone; the applied replacement is read as `MoveToZone.is_entering_tapped`.
+- Mobilize's Warrior token still calls `.with_enter_tapped()` (keeping it compiling); 702.181a "Those tokens enter tapped and attacking" is an instruction of the creating ability, so it should set `is_entering_tapped` on the creating move instead (proposed in report-Z6-3, no edit).

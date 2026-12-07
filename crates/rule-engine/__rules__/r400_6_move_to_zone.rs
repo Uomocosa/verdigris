@@ -67,9 +67,10 @@ type MovingObject<'w, 's> = Query<
 /// checked. The event is registered after `DealDamage` so the 704.5g burial it performs is recorded
 /// after the 120.3 damage result that caused it.
 ///
-/// 614.1c "enters with . . ." is a replacement effect on this move. Until Z6-3/Z6-4 the tapped and
-/// counter reads in the entry helper are a stopgap: `definition.enter_tapped()` and
-/// `definition.enters_with_counters()` are applied at spawn, not by a `Modify` change.
+/// 614.1c "enters with . . ." is a replacement effect on this move: "enters tapped" is a `Modify`
+/// change applied to the event before it is performed (616.1f), and the entry helper reads only
+/// `is_entering_tapped`. Until Z6-4 the counter read is a stopgap:
+/// `definition.enters_with_counters()` is applied at spawn, not by a `Modify` change.
 ///
 /// 400.7/111.1/103.6a: a created object has no prior zone, so its `from` is absent; the entry
 /// helper inserts it into the battlefield without a second move.

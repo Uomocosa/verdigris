@@ -41,7 +41,7 @@ pub fn enter_battlefield(
     if let Some(enchanting) = enchanting {
         commands.entity(entered).insert(enchanting);
     }
-    if event.is_entering_tapped || definition.enter_tapped() {
+    if event.is_entering_tapped {
         commands.entity(entered).insert(cards::Tapped);
     } else {
         commands.entity(entered).remove::<cards::Tapped>();
