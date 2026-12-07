@@ -60,9 +60,6 @@ pub fn enter_battlefield(
     for amount in &event.counters {
         held.add(amount.kind, fixed(amount));
     }
-    for amount in definition.enters_with_counters() {
-        held.add(amount.kind, fixed(&amount));
-    }
     if held.is_empty() {
         commands.entity(entered).remove::<counters::Counters>();
     } else {
@@ -102,7 +99,7 @@ mod tests {
             to: battlefield,
             from: Some(game.zone_entity(p1, HAND).unwrap()),
             cause: rules::EventId("test/enter-battlefield"),
-            counters: Vec::new(),
+            counters: vec![2 * PLUS_ONE_PLUS_ONE],
             is_entering_tapped: false,
             then: None,
         };

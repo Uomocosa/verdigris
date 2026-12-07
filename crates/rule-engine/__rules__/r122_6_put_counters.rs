@@ -8,6 +8,13 @@ use crate::counters;
 /// 122.6. Some spells and abilities refer to counters being put on an object. This refers to
 /// putting counters on that object while it’s on the battlefield and also to an object that’s
 /// given counters as it enters the battlefield.
+///
+/// # Notes
+///
+/// 122.6: a reader of "counters put on" must also match a battlefield `MoveToZone` with counters;
+/// no such reader exists yet.
+///
+/// 122.6a: who puts entering counters is not modelled (the object's controller does).
 pub fn r122_6_put_counters(
     mut given: MessageReader<Resolve<events::PutCounters>>,
     mut did_counters: MessageWriter<Did<events::PutCounters>>,
@@ -67,6 +74,10 @@ mod tests {
         expected.add(PLUS_ONE_PLUS_ONE, 2);
         assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
         assert_eq!(game.pt(entered), Some(crate::pt!(2, 2)));
+        assert!(
+            game.did_rows::<events::PutCounters>().is_empty(),
+            "614.1c/122.6: the counters arrive with the move, not as a later PutCounters event"
+        );
         Ok(())
     }
 

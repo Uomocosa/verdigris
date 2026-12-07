@@ -180,3 +180,34 @@
 ### Heads-up for other branches
 
 - A `Modify` for entering now only applies when the move's `TO` is a battlefield zone; a card's own entering replacement is no longer applied to its non-battlefield moves.
+
+## 2026-12-07 (Z6-4)
+
+### Agreed with the user
+
+- 614.1c/122.6: "enters with N counters" is a replacement effect, `Change::Modify { holder, when, modification: EnteringModification::EntersWithCounters(amount) }` on `MoveToZone`, applied by the replacement pipeline to the event (`MoveToZone.counters`); the counters are part of the move, not a later `PutCounters` event (122.6: entering counters ARE "counters put on" the object).
+
+### Changed
+
+- (pending commit) `feat(rule-engine): enters with counters is part of the move (614.1c)`; full report at `.local-run/orchestrator/2026-12-07-z6/report-Z6-4.md`.
+- `vocabulary/src/card_text/statics.rs`: `enters_with(amount)` returns `Replacement::Rule(RuleChange { target: Target::event::<MoveToZone>(), change: Change::Modify { holder: Arg(MoveToZone::OBJECT), when: zone_is(BATTLEFIELD).of(MoveToZone::TO), modification: EntersWithCounters(amount) } })`.
+- `vocabulary/src/events/move_to_zone.rs`: `Event::modified` pushes the amount onto `counters` for `EntersWithCounters`.
+- `vocabulary/src/logic/card_definition.rs`: `CardDefinition::enters_with_counters` and `mtds/card_definition/enters_with_counters.rs` are deleted; `terms::Replacement::EntersWithCounters` is deleted.
+- `rule-engine/mtds/zone_lookup/enter_battlefield.rs`: applies only `event.counters`.
+- `__rules__/r400_6_move_to_zone.rs`: `# Notes` no longer names a counters stopgap; the entering trace logs `counters` and `is_entering_tapped`.
+- `__rules__/r122_6_put_counters.rs`: `# Notes` names the two 122.6/122.6a CR differences; the Spike Feeder test asserts no `Did<PutCounters>`.
+- `__rules__/r704_5f_zero_toughness.rs`: a 0/0 Spike Feeder that enters with two +1/+1 counters is a 2/2 on the battlefield, never buried.
+- `__rules__/r603_6c_r700_4_leaves_the_battlefield.rs`: the persist return test asserts no `Did<PutCounters>` (the counter comes with the return move).
+- `src/rules/rule_registry.rs`: the now-single-variant `Replacement` match uses `let` instead of an irrefutable `if let` (compiler-forced).
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared crate): one `Replacement` variant removed, the `enters_with` static builder changed, one `CardDefinition` method deleted.
+- `crates/rule-engine/src/rules/rule_registry.rs`: compiler-forced irrefutable-pattern fix, no behaviour change.
+- No `lele.toml`, `clippy.toml`, justfile or hook change; no config exemption or `#[allow]` added.
+
+### Heads-up for other branches
+
+- `terms::Replacement::EntersWithCounters` is gone; `statics::enters_with(..)` now returns `Replacement::Rule(..)` carrying `Change::Modify`.
+- `CardDefinition::enters_with_counters()` is gone; entering counters are read as `MoveToZone.counters`.
+- `Replacement` has a single variant (`Rule`) now; `if let Replacement::Rule(..)` is an irrefutable-pattern warning.

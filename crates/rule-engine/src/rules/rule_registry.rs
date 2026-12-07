@@ -82,10 +82,9 @@ mod tests {
                             modifications.extend(keyword.abilities());
                         }
                         abilities::StaticAbility::Replacement(replacement) => {
-                            if let abilities::Replacement::Rule(change) = replacement {
-                                modifications
-                                    .push(effects::Modification::Rule(change.as_ref().clone()));
-                            }
+                            let abilities::Replacement::Rule(change) = replacement;
+                            modifications
+                                .push(effects::Modification::Rule(change.as_ref().clone()));
                         }
                     }
                 }
@@ -174,10 +173,9 @@ mod tests {
                             modifications.extend(keyword.abilities());
                         }
                         abilities::StaticAbility::Replacement(replacement) => {
-                            if let abilities::Replacement::Rule(change) = replacement {
-                                modifications
-                                    .push(effects::Modification::Rule(change.as_ref().clone()));
-                            }
+                            let abilities::Replacement::Rule(change) = replacement;
+                            modifications
+                                .push(effects::Modification::Rule(change.as_ref().clone()));
                         }
                     }
                 }

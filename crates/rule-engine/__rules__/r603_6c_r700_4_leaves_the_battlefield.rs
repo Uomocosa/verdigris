@@ -231,6 +231,10 @@ mod tests {
         assert!(game.moved(elite).to(GRAVEYARD).of(p1));
         game.play([p2.pass_priority(), p1.pass_priority()])?;
         assert!(game.moved(elite).to(BATTLEFIELD).of(p1));
+        assert!(
+            game.did_rows::<events::PutCounters>().is_empty(),
+            "614.1c/122.6: a persist counter is part of the return move, not a PutCounters event"
+        );
         let (burials, return_zone) = game
             .read_rules(|answers, _legal| {
                 let mut facts = Facts::default();

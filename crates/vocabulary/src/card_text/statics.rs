@@ -50,8 +50,15 @@ pub fn enter_tapped() -> terms::Replacement {
 }
 
 #[must_use]
-pub const fn enters_with(amount: terms::CounterAmount) -> terms::Replacement {
-    terms::Replacement::EntersWithCounters(amount)
+pub fn enters_with(amount: terms::CounterAmount) -> terms::Replacement {
+    terms::Replacement::Rule(Box::new(terms::RuleChange {
+        target: terms::Target::event::<events::MoveToZone>(),
+        change: terms::Change::Modify {
+            holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
+            when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
+            modification: terms::EnteringModification::EntersWithCounters(amount),
+        },
+    }))
 }
 
 #[must_use]

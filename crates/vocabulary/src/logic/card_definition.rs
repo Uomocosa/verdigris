@@ -78,9 +78,6 @@ impl CardDefinition {
     pub fn has_mana_ability(&self) -> bool {}
 
     #[must_use]
-    pub fn enters_with_counters(&self) -> impl Iterator<Item = terms::CounterAmount> + '_ {}
-
-    #[must_use]
     pub fn with_card(self, module: &'static str) -> Self {}
 
     #[must_use]

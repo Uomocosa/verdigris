@@ -77,7 +77,10 @@ impl Event for MoveToZone {
                 is_entering_tapped: true,
                 ..self.clone()
             }),
-            terms::EnteringModification::EntersWithCounters(_) => None,
+            terms::EnteringModification::EntersWithCounters(amount) => Some(Self {
+                counters: self.counters.iter().chain([amount]).cloned().collect(),
+                ..self.clone()
+            }),
         }
     }
 }
