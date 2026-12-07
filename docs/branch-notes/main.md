@@ -453,3 +453,32 @@
   at resolution it prefers `LastKnown` counters, so it can read a permanent that has left the
   battlefield.
 - `Amount` gained a variant: exhaustive matches on `terms::Amount` need a `Counters` arm.
+
+## 2026-12-07 (16: 608.2h counters-amount fix)
+
+### Agreed with the user
+
+- Orchestrator report: `Amount::Counters` must use current information while the object is still
+  in its expected zone (608.2h), not prefer `LastKnown` unconditionally.
+- One experiment decided the hypotheses: (b) `LastKnown` is a component only on objects with
+  `LeftZone`; live battlefield objects have no `LastKnown` component. Branch made explicit anyway.
+
+### Changed
+
+- `fix(rule-engine): counters amount reads current info while in the zone (608.2h)`; report
+  `.local-run/orchestrator/2026-12-07-z6/report-15-modular.md`, experiment trace `16-experiment.log`.
+- `rule-engine/mtds/effect_performer/resolve_amount.rs`: branch on `zones::LeftZone`; live counters
+  while in the zone, `LastKnown` counters after leaving; trace logs `left_zone` and `amount`.
+  Added regression test `counters_amount_reads_current_counters_while_on_the_battlefield`.
+- Gates: `just fmt`, `just clippy`, `just lint`, `just test` green (1871 passed, 32 skipped);
+  no test over 60 s.
+
+### Touched outside the home area
+
+- Only `crates/rule-engine/mtds/effect_performer/resolve_amount.rs` (shared crate untouched).
+- No `lele.toml`, `clippy.toml`, justfile, hook, Cargo.lock or other repo edited; no `#[allow]`.
+
+### Heads-up for other branches
+
+- `counters_of` now reads live counters for a permanent still on the battlefield; the LKI branch
+  is entered only when the object has `LeftZone`. No change to the keyword or card text.

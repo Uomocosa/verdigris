@@ -41,21 +41,26 @@ pub fn resolve_amount<E: Event>(
                         | logic::ArgValue::Counter(_) => None,
                     });
                 let found = entity.and_then(|entity| context.answers.entities.get(entity).ok());
-                let last_known = found
-                    .and_then(|found| found.get::<zones::LastKnown>())
+                let left_zone = found.is_some_and(|found| found.get::<zones::LeftZone>().is_some());
+                let last_known = left_zone
+                    .then(|| found.and_then(|found| found.get::<zones::LastKnown>()))
+                    .flatten()
                     .map(|last_known| last_known.counters.get(*kind));
                 let live = found
                     .and_then(|found| found.get::<counters::Counters>())
                     .map(|held| held.get(*kind));
+                let amount = if left_zone { last_known.or(live) } else { live };
                 bevy::log::trace!(
                     target: "verdigris::608.2h",
                     ?reference,
                     ?kind,
+                    left_zone,
                     ?last_known,
                     ?live,
+                    ?amount,
                     "counter amount read"
                 );
-                last_known.or(live).unwrap_or_default()
+                amount.unwrap_or_default()
             }
             terms::Amount::Count(filter) => context
                 .answers
@@ -80,11 +85,17 @@ pub fn resolve_amount<E: Event>(
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
+    use crate::BATTLEFIELD;
+    use crate::counters;
     use crate::events;
+    use crate::mana;
     use crate::rules;
     use crate::rules::EffectContext;
     use crate::testing::*;
+    use crate::zones;
+    use vocabulary::card_text;
     use vocabulary::terms;
+    use vocabulary::{PLUS_ONE_PLUS_ONE, THIS};
 
     use super::resolve_amount;
 
@@ -127,5 +138,40 @@ mod tests {
                 );
             })
             .unwrap();
+    }
+
+    #[test]
+    fn counters_amount_reads_current_counters_while_on_the_battlefield() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.battlefield([NESSIAN_ASP]).mana_pool(mana![12, G, G]), P2]);
+        let [asp] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NESSIAN_ASP)?;
+        game.play([p1.activate_ability(asp.activated_ability())])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 4);
+        assert_eq!(game.get::<counters::Counters>(asp), Some(expected));
+
+        let asp = *asp;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let found = answers.entities.get(asp).expect("the asp exists");
+                assert!(found.get::<zones::LeftZone>().is_none());
+                assert!(found.get::<zones::LastKnown>().is_none());
+                let event = events::AbilityContext {
+                    spell_or_ability: asp,
+                };
+                let context = EffectContext::for_event(&event, &answers, &[], &[]);
+                assert_eq!(
+                    resolve_amount(
+                        &rules::EffectPerformer,
+                        &card_text::counters_of(PLUS_ONE_PLUS_ONE, THIS),
+                        &context,
+                    ),
+                    4
+                );
+            })
+            .unwrap();
+        Ok(())
     }
 }
