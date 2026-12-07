@@ -3,6 +3,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::AJANIS_PRIDEMATE,
     testing::AZUSA_LOST_BUT_SEEKING,
     testing::BATTLEGROWTH,
+    testing::BLASTODERM,
     testing::BLESSED_WIND,
     testing::BILIOUS_SKULLDWELLER,
     testing::BORDERLAND_MARAUDER,

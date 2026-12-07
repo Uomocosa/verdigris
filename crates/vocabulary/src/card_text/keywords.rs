@@ -8,11 +8,11 @@ use crate::logic;
 
 pub use crate::keywords::{
     afflict, afterlife, annihilator, battle_cry, bushido, cycling, deathtouch, defender,
-    double_strike, enchant, equip, evolve, exalted, fear, first_strike, flanking, flash, flying,
-    for_mirrodin, frenzy, haste, hexproof, horsemanship, indestructible, infect, intimidate,
-    landwalk, lifelink, living_weapon, menace, mentor, mobilize, outlast, persist, poisonous,
-    prowess, rampage, reach, reinforce, renown, scavenge, shadow, shroud, skulk, toxic, training,
-    trample, undying, vanishing, vigilance, wither,
+    double_strike, enchant, equip, evolve, exalted, fading, fear, first_strike, flanking, flash,
+    flying, for_mirrodin, frenzy, haste, hexproof, horsemanship, indestructible, infect,
+    intimidate, landwalk, lifelink, living_weapon, menace, mentor, mobilize, outlast, persist,
+    poisonous, prowess, rampage, reach, reinforce, renown, scavenge, shadow, shroud, skulk, toxic,
+    training, trample, undying, vanishing, vigilance, wither,
 };
 
 #[must_use]

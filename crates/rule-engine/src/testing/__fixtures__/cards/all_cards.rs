@@ -9,6 +9,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::BARBED_BATTERFIST,
     testing::BLESSED_WIND,
     testing::BLADEBRAND,
+    testing::BLASTODERM,
     testing::BONESPLITTER,
     testing::BORDERLAND_MARAUDER,
     testing::BURRENTON_BOMBARDIER,

@@ -377,3 +377,37 @@
   second vanishing instance (702.63c) would not get its upkeep ability; no card has two yet.
 - `vanishing(n)` now implements all of 702.63a; 702.63b (unnumbered vanishing) is still not
   reachable: the builder always takes a number and no card has bare "Vanishing".
+
+## 2026-12-07 (14: fading 702.32a)
+
+### Agreed with the user
+
+- Orchestrator decision: fading's "If you can't" is checked at resolution (the permanent has no
+  fade counter), not as an intervening-if; the upkeep ability always triggers (702.32a, 101.3).
+- Blastoderm Oracle text verified by the orchestrator on Scryfall.
+
+### Changed
+
+- `feat(keywords): fading (702.32)`; report at
+  `.local-run/orchestrator/2026-12-07-z6/report-14-fading.md`, red/green/trace logs
+  `14-red.log`, `14-green.log`, `14-trace.log`.
+- `vocabulary/src/keywords/r702_32a_fading.rs` (new): `enters_with(n * FADE)` plus the upkeep
+  conditional removal-or-sacrifice.
+- `vocabulary/src/card_text/effects.rs`: `Effect::if_(condition)` ->
+  `Conditional::otherwise(effect)` over `EffectKind::Conditional` (new card syntax).
+- `vocabulary/src/constants.rs` + `lib.rs`: `FADE` (`122.1/fade`), `BEAST` (`205.3m/beast`).
+- Blastoderm fixture in both crates; `rule-engine/__rules__/r603_4_intervening_if.rs`: new
+  lifecycle test `fading_removes_a_fade_counter_each_upkeep_and_sacrifices_when_it_cant`.
+- Gates: `just fmt`, `just clippy`, `just lint`, `just test` green (1869 passed, 32 skipped);
+  no test over 60 s.
+
+### Touched outside the home area
+
+- `crates/vocabulary/*` (shared crate): keyword file, conditional builder, constants.
+- No `lele.toml`, `clippy.toml`, justfile, hook, Cargo.lock or other repo edited; no `#[allow]`.
+
+### Heads-up for other branches
+
+- New card syntax: `effect.if_(condition).otherwise(effect)` builds `EffectKind::Conditional`;
+  both branches run under the outer effect's target/object/affected set/duration.
+- `FADE` and `BEAST` are available from the vocabulary prelude.

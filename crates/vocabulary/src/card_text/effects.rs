@@ -386,6 +386,35 @@ pub fn creates(count: u32, token: fn() -> logic::CardDefinition) -> CreatesEffec
     CreatesEffect::of(count, logic::TokenDefinition::from(token))
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Conditional {
+    when: logic::Condition,
+    then: logic::Effect,
+}
+
+impl logic::Effect {
+    #[must_use]
+    pub const fn if_(self, when: logic::Condition) -> Conditional {
+        Conditional { when, then: self }
+    }
+}
+
+impl Conditional {
+    #[must_use]
+    pub fn otherwise(self, otherwise: impl Into<logic::Effect>) -> logic::Effect {
+        let Self { when, then } = self;
+        let otherwise = otherwise.into();
+        logic::Effect {
+            kind: terms::EffectKind::Conditional {
+                when,
+                then: Box::new(then.kind.clone()),
+                otherwise: Box::new(otherwise.kind),
+            },
+            ..then
+        }
+    }
+}
+
 #[must_use]
 pub fn monstrosity(n: i32) -> logic::Effect {
     debug_assert!(n >= 0, "keyword amount must be non-negative");

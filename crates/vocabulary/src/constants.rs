@@ -69,6 +69,7 @@ pub const PLUS_ONE_PLUS_ONE: terms::CounterId = terms::CounterId("122.1a/plus-on
 pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus-one-minus-one");
 pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
 pub const TIME: terms::CounterId = terms::CounterId("122.1/time");
+pub const FADE: terms::CounterId = terms::CounterId("122.1/fade");
 
 /// 702.112b
 ///
@@ -98,6 +99,7 @@ pub const SORCERY: terms::CardType = terms::CardType::Sorcery;
 
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
 pub const BEAR: terms::SubtypeId = terms::SubtypeId("205.3m/bear");
+pub const BEAST: terms::SubtypeId = terms::SubtypeId("205.3m/beast");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
 pub const BIRD: terms::SubtypeId = terms::SubtypeId("205.3m/bird");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
