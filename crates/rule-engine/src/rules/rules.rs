@@ -71,7 +71,7 @@ impl Rules<'_, '_> {
     pub fn replacements<E: vocabulary::logic::event::Event>(
         &self,
         event: &E,
-    ) -> Vec<(rules::ReplacementInstance, rules::Then)> {
+    ) -> Vec<(rules::ReplacementInstance, rules::ReplacementOutcome)> {
     }
 
     #[must_use]

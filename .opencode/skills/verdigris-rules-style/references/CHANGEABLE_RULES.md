@@ -78,6 +78,7 @@ pub enum Change {
     Set(u32), Increase(u32), Decrease(u32), NoMaximum,
     // replacement (614): one named result becomes other events
     Instead { holder: rules::ArgRef, when: rules::Condition, then: rules::Then }, // Then::Effects(Vec<logic::Effect>)
+    Modify { holder: rules::ArgRef, when: rules::Condition, modification: terms::EnteringModification }, // 614.1c/d: keep the event, change how it happens
     // hook: an additional result alongside the default (lifelink)
     Hook { holder: rules::ArgRef, when: rules::Condition, then: rules::Then },
 }

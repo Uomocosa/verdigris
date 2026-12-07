@@ -137,7 +137,9 @@ mod tests {
             }),
             actions::Choice::Replacement(actions::ReplacementChoice {
                 player: chooser,
-                options: vec![rules::Then::Effects(Vec::new())],
+                options: vec![rules::ReplacementOutcome::Replaced(rules::Then::Effects(
+                    Vec::new(),
+                ))],
             }),
             actions::Choice::Pick(actions::PickChoice {
                 id: ORDER_TRIGGERS,

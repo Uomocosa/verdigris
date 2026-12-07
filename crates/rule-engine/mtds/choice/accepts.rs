@@ -76,8 +76,8 @@ mod tests {
         let choice = actions::Choice::Replacement(actions::ReplacementChoice {
             player: p1.id,
             options: vec![
-                rules::Then::Effects(Vec::new()),
-                rules::Then::Effects(Vec::new()),
+                rules::ReplacementOutcome::Replaced(rules::Then::Effects(Vec::new())),
+                rules::ReplacementOutcome::Replaced(rules::Then::Effects(Vec::new())),
             ],
         });
         game.app

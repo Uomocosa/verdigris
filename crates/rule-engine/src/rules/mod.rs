@@ -9,6 +9,7 @@ pub use vocabulary::logic::Definition;
 pub use vocabulary::terms::An;
 pub use vocabulary::terms::ReplacedAttempt;
 pub use vocabulary::terms::ReplacementInstance;
+pub use vocabulary::terms::ReplacementOutcome;
 pub use vocabulary::terms::Restriction;
 pub use vocabulary::terms::RuleChange;
 pub use vocabulary::terms::{Amount, ArgKind, Change, EventId, Legality, ResultId, RuleId, Why};

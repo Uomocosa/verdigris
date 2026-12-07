@@ -9,20 +9,34 @@ use vocabulary::logic::event::Event;
 pub fn replacements<E: Event>(
     answers: &rules::Rules,
     event: &E,
-) -> Vec<(rules::ReplacementInstance, rules::Then)> {
+) -> Vec<(rules::ReplacementInstance, rules::ReplacementOutcome)> {
     let target = rules::Target::event::<E>();
     let mut used: Vec<Entity> = Vec::new();
     answers
         .holder_changes(event, target)
         .into_iter()
         .filter_map(|change| {
-            let rules::Change::Instead { holder, when, then } = &change else {
-                return None;
+            let (holder, when, outcome) = match &change {
+                rules::Change::Instead { holder, when, then } => (
+                    *holder,
+                    when,
+                    rules::ReplacementOutcome::Replaced(then.clone()),
+                ),
+                rules::Change::Modify {
+                    holder,
+                    when,
+                    modification,
+                } => (
+                    *holder,
+                    when,
+                    rules::ReplacementOutcome::Modified(modification.clone()),
+                ),
+                _ => return None,
             };
             if !answers.eval(&when.bind(event), event, None) {
                 return None;
             }
-            let affected = answers.resolve(*holder, event).and_then(|value| match value {
+            let affected = answers.resolve(holder, event).and_then(|value| match value {
                 rules::ArgValue::Entity(entity) => Some(entity),
                 rules::ArgValue::Player(player) => Some(*player),
                 rules::ArgValue::Entities(_)
@@ -67,7 +81,7 @@ pub fn replacements<E: Event>(
                         change: change.clone(),
                     },
                 },
-                then.clone(),
+                outcome,
             ))
         })
         .collect()
@@ -96,13 +110,13 @@ mod tests {
                 let changes: Vec<_> =
                     replacements(&answers, &events::DrawFromEmptyLibrary { player })
                         .into_iter()
-                        .map(|(_, then)| then)
+                        .map(|(_, outcome)| outcome)
                         .collect();
                 assert_eq!(
                     changes,
-                    vec![rules::Then::Effects(vec![
-                        crate::effects::win_the_game().affected_by(rules::YOU),
-                    ])]
+                    vec![rules::ReplacementOutcome::Replaced(rules::Then::Effects(
+                        vec![crate::effects::win_the_game().affected_by(rules::YOU)]
+                    ))]
                 );
                 assert_eq!(
                     replacements(&answers, &events::LoseGame { player }),
@@ -136,14 +150,16 @@ mod tests {
             .run_system_once(move |answers: rules::Rules| {
                 let options = replacements(&answers, &buried);
                 assert_eq!(options.len(), 2);
-                let (first_instance, first_then) = &options[0];
+                let (first_instance, first_outcome) = &options[0];
                 assert_eq!(
                     first_instance.change.target,
                     rules::Target::event::<events::MoveToZone>()
                 );
                 assert_eq!(
-                    *first_then,
-                    rules::Then::Effects(vec![events::MoveToZone::OBJECT.exile()])
+                    *first_outcome,
+                    rules::ReplacementOutcome::Replaced(rules::Then::Effects(vec![
+                        events::MoveToZone::OBJECT.exile()
+                    ]))
                 );
             })
             .unwrap();

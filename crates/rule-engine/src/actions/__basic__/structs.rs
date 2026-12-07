@@ -33,5 +33,5 @@ pub struct RequiredCombatDamage {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReplacementChoice {
     pub player: players::PlayerId,
-    pub options: Vec<rules::Then>,
+    pub options: Vec<rules::ReplacementOutcome>,
 }

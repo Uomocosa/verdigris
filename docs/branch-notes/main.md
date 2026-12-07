@@ -1,0 +1,27 @@
+# main
+
+## 2026-12-07
+
+### Agreed with the user
+
+- Z6-1 of the Z6 plan: `Change::Modify { holder, when, modification }` with `terms::EnteringModification` (not `MoveModification`); `EntersTapped` and `EntersWithCounters(CounterAmount)` now, no `EntersUnder` yet.
+
+### Changed
+
+- (pending commit) `feat(vocabulary): a Modify change for entering replacements`
+- `terms/entering_modification.rs` (new): `EnteringModification`, the 614.1c/d modification a replacement applies to an entering event.
+- `terms/replacement_outcome.rs` (new): `ReplacementOutcome::{Replaced(Then), Modified(EnteringModification)}`, re-exported as `rules::ReplacementOutcome` next to `rules::ReplacementInstance`.
+- `terms/change.rs`: `Change::Modify` after `Instead`; `logic/event.rs`: `Event::modified` defaults to `None` (MoveToZone overrides it in Z6-3/4).
+- `mtds/rules/replacements.rs`: one shared filter/eval/resolve/source path for `Instead` and `Modify`; returns `(ReplacementInstance, ReplacementOutcome)`.
+- `__rules__/r614_1a_r614_5_r616_1_replacement_effects.rs`: `Replaced` is today's path; `Modified` asks `event.modified`, logs at `verdigris::614.1c` trace, and re-announces `ReplacedAttempt` with the applied set (614.5, 616.1f).
+- `PendingReplacement.options` and `actions::ReplacementChoice.options` carry `ReplacementOutcome`; both `holder_changes` treat `Modify` like `Instead`; `keyword_rule_change::to_datalog` reports `Modify` as untranslatable.
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/terms/{change,entering_modification,replacement_outcome}.rs`, `crates/vocabulary/src/logic/event.rs`, `crates/vocabulary/src/prelude.rs`, `crates/vocabulary/mtds/keyword_rule_change/to_datalog.rs`.
+- `.opencode/skills/verdigris-rules-style/references/CHANGEABLE_RULES.md` (the `Change` list gains `Modify`).
+
+### Heads-up for other branches
+
+- `Rules::replacements`, `PendingReplacement.options` and `ReplacementChoice.options` now hold `rules::ReplacementOutcome` instead of `rules::Then`; match `Replaced(then)` for the old behaviour.
+- `Event::modified` is a new default method; an event that can be modified overrides it.

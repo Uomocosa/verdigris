@@ -4,7 +4,7 @@ use crate::rules;
 pub struct PendingReplacement<E> {
     pub choice: Option<actions::Choice>,
     pub event: Option<E>,
-    pub options: Vec<(rules::ReplacementInstance, rules::Then)>,
+    pub options: Vec<(rules::ReplacementInstance, rules::ReplacementOutcome)>,
     pub applied: Vec<rules::ReplacementInstance>,
 }
 

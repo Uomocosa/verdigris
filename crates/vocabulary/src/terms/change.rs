@@ -1,5 +1,5 @@
 use crate::logic;
-use crate::terms::{ArgRef, Restriction, Then};
+use crate::terms::{ArgRef, EnteringModification, Restriction, Then};
 
 /// How a rule changes the event it applies to.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -30,6 +30,12 @@ pub enum Change {
         holder: ArgRef,
         when: logic::Condition,
         then: Then,
+    },
+    /// 614.1c/d/614.12. Keep the event and change how it happens (616.1f).
+    Modify {
+        holder: ArgRef,
+        when: logic::Condition,
+        modification: EnteringModification,
     },
     Hook {
         holder: ArgRef,

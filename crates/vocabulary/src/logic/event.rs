@@ -25,6 +25,12 @@ pub trait Event: EventArgs + Clone + Send + Sync + 'static {
     fn individual_events(&self) -> Vec<Self> {
         vec![self.clone()]
     }
+
+    /// 614.1c/d. This event with one entering modification applied, if it applies.
+    #[must_use]
+    fn modified(&self, _modification: &terms::EnteringModification) -> Option<Self> {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -48,6 +54,10 @@ mod tests {
         );
         assert_eq!(event.affected(), vec![*player]);
         assert_eq!(events::LoseGame::ID, terms::EventId("104.3/lose-game"));
+        assert_eq!(
+            event.modified(&terms::EnteringModification::EntersTapped),
+            None
+        );
     }
 
     #[test]

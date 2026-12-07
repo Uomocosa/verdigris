@@ -16,6 +16,7 @@ fn change_refers_to_amount(change: &rules::Change, amount: rules::ArgId) -> bool
         rules::Change::Instead { when, then, .. } | rules::Change::Hook { when, then, .. } => {
             condition_refers_to_amount(when, amount) || then_refers_to_amount(then, amount)
         }
+        rules::Change::Modify { when, .. } => condition_refers_to_amount(when, amount),
         _ => false,
     }
 }
@@ -73,7 +74,7 @@ fn choose<E: Event>(
     choices_to_ask: &mut Vec<rules::PendingReplacement<E>>,
     asked: &mut bool,
     instruction_only: bool,
-) -> Option<(rules::ReplacementInstance, rules::Then)> {
+) -> Option<(rules::ReplacementInstance, rules::ReplacementOutcome)> {
     let options: Vec<_> = answers
         .replacements(event)
         .into_iter()
@@ -92,7 +93,7 @@ fn choose<E: Event>(
             };
             let choice = actions::Choice::Replacement(actions::ReplacementChoice {
                 player,
-                options: options.iter().map(|(_, then)| then.clone()).collect(),
+                options: options.iter().map(|(_, outcome)| outcome.clone()).collect(),
             });
             choices_to_ask.push(rules::PendingReplacement {
                 choice: Some(choice),
@@ -102,6 +103,41 @@ fn choose<E: Event>(
             });
             *asked = true;
             None
+        }
+    }
+}
+
+fn apply_outcome<E: Event>(
+    (instance, outcome): (rules::ReplacementInstance, rules::ReplacementOutcome),
+    event: &E,
+    mut applied: Vec<rules::ReplacementInstance>,
+    answers_rules: &rules::Rules,
+    commands: &mut Commands,
+    asks: &mut MessageWriter<May<E>>,
+    performed: &mut StateBasedActionsPerformed,
+) {
+    match outcome {
+        rules::ReplacementOutcome::Replaced(then) => {
+            applied.push(instance);
+            then.announce_with_applied(event, answers_rules, commands, asks, performed, &applied);
+        }
+        rules::ReplacementOutcome::Modified(modification) => {
+            let modified = event.modified(&modification);
+            bevy::log::trace!(
+                target: "verdigris::614.1c",
+                ?instance,
+                ?modification,
+                is_modified = modified.is_some(),
+                "modify"
+            );
+            let Some(modified) = modified else {
+                return;
+            };
+            applied.push(instance);
+            commands.write_message(rules::ReplacedAttempt {
+                event: modified,
+                applied,
+            });
         }
     }
 }
@@ -124,15 +160,21 @@ fn apply_answers<E: Event>(
             continue;
         };
         let answered_entry = pending.remove(pending_index);
-        let Some((instance, then)) = answered_entry.options.into_iter().nth(*index) else {
+        let Some(outcome) = answered_entry.options.into_iter().nth(*index) else {
             continue;
         };
         let Some(event) = answered_entry.event else {
             continue;
         };
-        let mut applied = answered_entry.applied;
-        applied.push(instance);
-        then.announce_with_applied(&event, answers_rules, commands, asks, performed, &applied);
+        apply_outcome(
+            outcome,
+            &event,
+            answered_entry.applied,
+            answers_rules,
+            commands,
+            asks,
+            performed,
+        );
     }
 }
 
@@ -209,16 +251,15 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
             &mut asked,
             instruction,
         ) {
-            Some((instance, then)) => {
-                let mut applied = applied;
-                applied.push(instance);
-                then.announce_with_applied(
+            Some(outcome) => {
+                apply_outcome(
+                    outcome,
                     &event,
+                    applied,
                     &answers_rules,
                     &mut commands,
                     &mut asks,
                     &mut state_based_actions_performed,
-                    &applied,
                 );
             }
             None if asked => {}
@@ -237,16 +278,15 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
                         &mut individual_asked,
                         false,
                     ) {
-                        Some((instance, then)) => {
-                            let mut individual_applied = applied.clone();
-                            individual_applied.push(instance);
-                            then.announce_with_applied(
+                        Some(outcome) => {
+                            apply_outcome(
+                                outcome,
                                 &individual,
+                                applied.clone(),
                                 &answers_rules,
                                 &mut commands,
                                 &mut asks,
                                 &mut state_based_actions_performed,
-                                &individual_applied,
                             );
                         }
                         None if individual_asked => {}
