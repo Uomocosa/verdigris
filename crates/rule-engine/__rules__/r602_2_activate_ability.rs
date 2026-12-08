@@ -1,9 +1,10 @@
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, Res};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, Res, ResMut};
 
 use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::events;
+use crate::legality;
 use crate::rules;
 use crate::stack;
 use crate::turns;
@@ -93,6 +94,7 @@ pub fn r602_2_activate_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
+    mut failure: ResMut<legality::LegalityFailure>,
     answers: rules::Rules,
     state: Res<turns::TurnState>,
     sources: ActivatedSource<'_, '_>,
@@ -143,11 +145,17 @@ pub fn r602_2_activate_ability(
             owner.is_some_and(|owner| **owner == action.player)
         };
         let uses_tap_symbol = cost.permanent.is_some();
-        let permission = answers.legal(&events::Activate {
-            permanent,
-            player: action.player,
-            permanent_symbols: u32::from(uses_tap_symbol),
-        });
+        let permission = legality::DatalogLegality::legality_or_illegal(
+            &answers,
+            &events::Activate {
+                permanent,
+                player: action.player,
+                permanent_symbols: u32::from(uses_tap_symbol),
+            },
+            action.player,
+            &mut failure,
+        );
+        bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?permission, "activate");
         let is_sorcery_timing = state.turn.active == action.player
             && matches!(
                 state.turn.step.phase(),
@@ -160,7 +168,7 @@ pub fn r602_2_activate_ability(
             || (uses_tap_symbol && !on_battlefield)
             || (cost.permanent == Some(abilities::PermanentActivation::Untap) && tapped.is_none())
             || (cost.permanent == Some(abilities::PermanentActivation::Tap) && tapped.is_some())
-            || !permission
+            || permission != Some(rules::Legality::Legal)
         {
             rejected.write(reject());
             continue;
@@ -356,10 +364,15 @@ mod tests {
     #[test]
     fn monstrosity_adds_counters_and_marks_the_permanent_only_once() -> TestResult {
         let (mut game, [p1, p2]) =
-            MockGame::new([P1.battlefield([NESSIAN_ASP]).mana_pool(mana![12, G, G]), P2]);
+            MockGame::new([P1.hand([NESSIAN_ASP]).mana_pool(mana![19, G, G, G]), P2]);
+        let [asp_in_hand] = game.player(p1).cards_in(HAND).exactly::<1>(NESSIAN_ASP)?;
+
+        game.play([p1.cast(asp_in_hand).pass_priority(), p2.pass_priority()])?;
         let [asp] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(NESSIAN_ASP)?;
+        assert!(game.has::<cards::SummoningSick>(asp));
 
         game.play([p1.activate_ability(asp.activated_ability())])?;
+        assert!(game.last_rejection().is_none());
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         let mut monstrous = counters::Counters::default();
         monstrous.add(PLUS_ONE_PLUS_ONE, 4);

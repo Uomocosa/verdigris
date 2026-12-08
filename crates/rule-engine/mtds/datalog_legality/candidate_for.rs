@@ -37,7 +37,9 @@ pub fn candidate_for<E: Event>() -> Rule {
         };
     }
     let holder_rel = match E::kinds() {
-        [_, rules::ArgKind::Player] | [_] => legality::DatalogLegality::PLAYER_FACT,
+        [_, rules::ArgKind::Player] | [_, rules::ArgKind::Player, ..] | [_] => {
+            legality::DatalogLegality::PLAYER_FACT
+        }
         _ => legality::DatalogLegality::OBJECT,
     };
     Rule {
@@ -89,6 +91,15 @@ mod tests {
         let blocking = candidate_for::<events::DeclareBlocker>();
         assert_eq!(*blocking.head.rel, "candidate");
         assert_eq!(blocking.body.len(), 2);
+        let activation = candidate_for::<events::Activate>();
+        assert_eq!(
+            activation.body[1],
+            Literal::Pos(Atom {
+                rel: legality::DatalogLegality::PLAYER_FACT,
+                terms: vec![Term::Var(legality::DatalogLegality::PLAYER_VAR)],
+            }),
+            "Activate's holder is its second (Player) argument, not an object"
+        );
         let moving = candidate_for::<events::MoveToZone>();
         assert_eq!(*moving.head.rel, "candidate");
         assert_eq!(

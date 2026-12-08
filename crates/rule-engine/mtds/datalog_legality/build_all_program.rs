@@ -31,6 +31,10 @@ pub fn build_all_program(
         }
         staged.compile_source(
             id,
+            legality::DatalogLegality::compile_card::<events::Activate>(answers, id)?,
+        );
+        staged.compile_source(
+            id,
             legality::DatalogLegality::compile_card::<events::Play>(answers, id)?,
         );
         staged.compile_source(

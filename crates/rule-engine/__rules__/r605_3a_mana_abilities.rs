@@ -1,9 +1,10 @@
-use bevy::prelude::{Commands, MessageReader, MessageWriter, ParamSet, Query, Res, With};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, ParamSet, Query, Res, ResMut, With};
 
 use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::events;
+use crate::legality;
 use crate::rules;
 use crate::turns;
 
@@ -35,6 +36,7 @@ pub fn r605_3a_mana_abilities(
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     mut sets: ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>,
+    mut failure: ResMut<legality::LegalityFailure>,
     state: Res<turns::TurnState>,
     permanents: TappablePermanent<'_, '_>,
 ) {
@@ -64,15 +66,21 @@ pub fn r605_3a_mana_abilities(
             if cost.permanent != Some(abilities::PermanentActivation::Tap) {
                 continue;
             }
-            let permission = answers.legal(&events::Activate {
-                permanent,
-                player: action.player,
-                permanent_symbols: 1,
-            });
+            let permission = legality::DatalogLegality::legality_or_illegal(
+                &answers,
+                &events::Activate {
+                    permanent,
+                    player: action.player,
+                    permanent_symbols: 1,
+                },
+                action.player,
+                &mut failure,
+            );
+            bevy::log::trace!(target: "verdigris::605.3a", ?permanent, ?permission, "mana");
             if state.priority.holder != Some(action.player)
                 || **controller != action.player
                 || tapped.is_some()
-                || !permission
+                || permission != Some(rules::Legality::Legal)
             {
                 rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
                 continue;

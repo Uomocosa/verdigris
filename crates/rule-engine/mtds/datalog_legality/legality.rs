@@ -36,6 +36,7 @@ mod tests {
     use crate::testing::JUMP;
     use crate::testing::LEYLINE_OF_ANTICIPATION;
     use crate::testing::LIGHTNING_BOLT;
+    use crate::testing::LLANOWAR_ELVES;
     use crate::testing::MASTER_OF_THE_FEAST;
     use crate::testing::MIND_ROT;
     use crate::testing::MockGame;
@@ -70,6 +71,7 @@ mod tests {
     use crate::zones;
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::App;
+    use vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() {
@@ -3372,5 +3374,157 @@ mod tests {
             .unwrap();
         eprintln!("ORACLE block-not-yours candidates={pairs}");
         assert_eq!(pairs, 3);
+    }
+
+    #[test]
+    fn activate_602_5a_is_decided_by_the_cached_datalog_program() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([FOREST]).hand([LLANOWAR_ELVES]),
+            P2.battlefield([WIND_DRAKE]),
+        ]);
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [elf] = game.player(p1).cards_in(HAND).exactly::<1>(LLANOWAR_ELVES)?;
+        game.play([
+            p1.activate_ability(forest.ability()).cast(elf).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [elf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+        assert!(game.has::<cards::SummoningSick>(elf));
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let ruleset = answers.rulesets.iter().next().unwrap();
+            assert!(ruleset.revision > 0);
+            let sick_with_tap = events::Activate {
+                permanent: *elf,
+                player: viewer,
+                permanent_symbols: 1,
+            };
+            let sick_without_tap = events::Activate {
+                permanent: *elf,
+                player: viewer,
+                permanent_symbols: 0,
+            };
+            assert_eq!(
+                legality::DatalogLegality::build_program(answers, &sick_with_tap).unwrap(),
+                ruleset.program_for(*events::Activate::ID),
+                "a compiled ruleset takes the cached Activate program"
+            );
+            let restriction = rules::Why::Restriction(events::activate::SUMMONING_SICK);
+            assert_eq!(
+                legality(answers, &sick_with_tap, viewer).unwrap(),
+                Some(rules::Legality::Illegal(vec![restriction]))
+            );
+            assert_eq!(
+                legality(answers, &sick_without_tap, viewer).unwrap(),
+                Some(rules::Legality::Legal)
+            );
+            assert!(!answers.legal(&sick_with_tap) && answers.legal(&sick_without_tap));
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn haste_waives_602_5a_for_datalog_activations() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([FOREST, TEST_HASTY_BANNER]).hand([LLANOWAR_ELVES]),
+            P2.battlefield([WIND_DRAKE]),
+        ]);
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [elf] = game.player(p1).cards_in(HAND).exactly::<1>(LLANOWAR_ELVES)?;
+        game.play([
+            p1.activate_ability(forest.ability()).cast(elf).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [elf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+        assert!(game.has::<cards::SummoningSick>(elf));
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            let event = events::Activate {
+                permanent: *elf,
+                player: viewer,
+                permanent_symbols: 1,
+            };
+            assert_eq!(
+                legality(answers, &event, viewer).unwrap(),
+                Some(rules::Legality::Legal)
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn activate_602_5a_in_the_uncached_datalog_program() {
+        let mut app = App::new();
+        let player = players::PlayerId(
+            app.world_mut().spawn((players::Player, players::LandsPlayedThisTurn::NONE)).id(),
+        );
+        let battlefield =
+            app.world_mut().spawn((zones::ZoneName::Battlefield, cards::Owner(player))).id();
+        let elf = app
+            .world_mut()
+            .spawn((
+                (LLANOWAR_ELVES.definition)(),
+                cards::Creature,
+                cards::SummoningSick,
+                cards::Controller(player),
+                zones::InZone(battlefield),
+            ))
+            .id();
+        let goblin = app
+            .world_mut()
+            .spawn((
+                (RAGING_GOBLIN.definition)(),
+                cards::Creature,
+                cards::SummoningSick,
+                cards::Controller(player),
+                zones::InZone(battlefield),
+            ))
+            .id();
+        let mut state = turns::TurnState::from(turns::Turn {
+            number: 1,
+            active: player,
+            step: turns::Step::PrecombatMain,
+        });
+        state.priority = turns::Priority::held_by(player);
+        app.insert_resource(state);
+        app.world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(answers.rulesets.is_empty());
+                let with_tap = events::Activate {
+                    permanent: elf,
+                    player,
+                    permanent_symbols: 1,
+                };
+                let without_tap = events::Activate {
+                    permanent: elf,
+                    player,
+                    permanent_symbols: 0,
+                };
+                assert_eq!(
+                    legality(&answers, &with_tap, player).unwrap(),
+                    Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
+                        events::activate::SUMMONING_SICK
+                    )]))
+                );
+                assert_eq!(
+                    legality(&answers, &without_tap, player).unwrap(),
+                    Some(rules::Legality::Legal)
+                );
+                let hasty = events::Activate {
+                    permanent: goblin,
+                    player,
+                    permanent_symbols: 1,
+                };
+                assert_eq!(
+                    legality(&answers, &hasty, player).unwrap(),
+                    Some(rules::Legality::Legal),
+                    "702.10c: haste's printed keyword waives 602.5a without a compiled ruleset"
+                );
+            })
+            .unwrap();
     }
 }

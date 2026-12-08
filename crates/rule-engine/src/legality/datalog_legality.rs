@@ -266,6 +266,10 @@ impl DatalogLegality {
         candidate: &frogmyr::Atom,
     ) -> bool {
     }
+    pub(crate) fn translate_arg_amount(
+        condition: &rules::Condition,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
     pub(crate) fn translate_condition(
         condition: &rules::Condition,
         card: &rules::ArgRef,
