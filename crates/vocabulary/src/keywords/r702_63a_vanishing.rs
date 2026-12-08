@@ -33,19 +33,13 @@ pub fn vanishing(n: i32) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.63/vanishing");
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    // 702.63a: "When the last time counter is removed from this permanent..." is a time
-    // counter removal that leaves no time counter.
-    let last_time_counter_removed: logic::Definition<events::RemoveCounters> =
-        logic::Definition::event::<events::RemoveCounters>()
-            & events::RemoveCounters::KIND.is_counter(TIME)
-            & counters(TIME).of(events::RemoveCounters::RECIPIENT).is(exactly(0));
     modifications![
         enters_with(n * TIME),
         at(
             beginning_of(UPKEEP).of(YOU).if_(counters(TIME).of(THIS).is(at_least(1))),
             |_| (1 * TIME).removed_from(THIS),
         ),
-        when(THIS.provided(last_time_counter_removed), |_| {
+        when(THIS.provided(LAST_TIME_COUNTER_REMOVED), |_| {
             sacrifice_object(THIS)
         }),
     ]
