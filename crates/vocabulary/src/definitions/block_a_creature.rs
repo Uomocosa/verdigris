@@ -10,7 +10,7 @@ use crate::prelude::*;
 pub const BLOCK_A_CREATURE: logic::Definition<events::DeclareBlocker> =
     logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("509.3b/blocks-a-creature");
+const ID: terms::DefinitionId = terms::DefinitionId("509.3b/block-a-creature");
 
 const fn default() -> logic::Definition {
     logic::Definition::event::<events::DeclareBlocker>()

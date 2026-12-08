@@ -7,7 +7,7 @@ use crate::prelude::*;
 pub const DRAW_FROM_EMPTY_LIBRARY: logic::Definition<events::DrawFromEmptyLibrary> =
     logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("121.4/draws-from-empty-library");
+const ID: terms::DefinitionId = terms::DefinitionId("121.4/draw-from-empty-library");
 
 const fn default() -> logic::Definition {
     logic::Definition::event::<events::DrawFromEmptyLibrary>()

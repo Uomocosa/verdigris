@@ -19,7 +19,7 @@ use crate::prelude::*;
 pub const BECOME_BLOCKED_BY: logic::Definition<events::DeclareBlocker> =
     logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("509.3d/becomes-blocked-by-a-creature");
+const ID: terms::DefinitionId = terms::DefinitionId("509.3d/become-blocked-by");
 
 const fn default() -> logic::Definition {
     logic::Definition::event_by::<events::DeclareBlocker>(events::DeclareBlocker::ATTACKER)

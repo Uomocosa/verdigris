@@ -9,7 +9,7 @@ use crate::prelude::*;
 /// trigger if the creature is put onto the battlefield blocking.
 pub const BLOCK: logic::Definition<events::BecomeBlocking> = logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("509.3a/blocks");
+const ID: terms::DefinitionId = terms::DefinitionId("509.3a/block");
 
 const fn default() -> logic::Definition {
     logic::Definition::event::<events::BecomeBlocking>()

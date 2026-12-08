@@ -7,7 +7,7 @@ use crate::prelude::*;
 pub const DEAL_COMBAT_DAMAGE: logic::Definition<events::DealDamage> =
     logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("glossary/combat-damage");
+const ID: terms::DefinitionId = terms::DefinitionId("glossary/deal-combat-damage");
 
 fn default() -> logic::Definition {
     logic::Definition::event::<events::DealDamage>()

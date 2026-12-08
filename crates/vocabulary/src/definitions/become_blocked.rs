@@ -11,7 +11,7 @@ use crate::prelude::*;
 pub const BECOME_BLOCKED: logic::Definition<events::BecomeBlocked> =
     logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("509.3c/becomes-blocked");
+const ID: terms::DefinitionId = terms::DefinitionId("509.3c/become-blocked");
 
 const fn default() -> logic::Definition {
     logic::Definition::event::<events::BecomeBlocked>()

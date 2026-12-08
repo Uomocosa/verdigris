@@ -63,5 +63,6 @@ mod tests {
         assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG006"));
         assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG007"));
         assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG014"));
+        assert!(linter.rules.iter().any(|rule| rule.code() == "VRDG015"));
     }
 }

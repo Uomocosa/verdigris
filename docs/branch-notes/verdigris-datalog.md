@@ -222,3 +222,23 @@
 ### Heads-up for other branches
 - Production verdicts for Activate now come from Datalog; the cached path uses the base program whenever `revision > 0`, and haste's Activate waiver is compiled as a card fragment (not an untranslated `waived` fact in `pair_facts`). `legal_actions` still enumerates only Play/Cast/Attack/DeclareBlocker/MoveToZone and never sees an Activate candidate.
 - 602.5a covers only {T}/{Q} abilities: a summoning-sick creature may still activate an ability without those symbols (Nessian Asp monstrosity test). `lele.toml` untouched; no new lint relaxations.
+
+## 2026-12-08
+
+### Agreed with the user
+- VRDG015 `definition_named` (RATIONALE #15) got the explicit go (AGENTS rule 10); code VRDG008 is reserved for `rule_test_shape`, so this rule uses VRDG015. The user approved the `lele.toml` tables with commit trailer `Lele-Config-Request: 2. RATIONALE #15 as a lint rule: yes good`.
+- Design: strict `DefinitionId` slug == file stem, rule number == the first CR number at the start of the const's doc comment; inline `Definition::event` / `Definition::new` banned outside `definitions/`, `src/logic/` and `mtds/definition/`, with only `#[cfg(test)]` code exempt (card fixtures are not). The definitions folder is derived from `[verdigris.lint] keywords_dir` (sibling), no new config key.
+
+### Changed
+- `feat(verdigris-lint): VRDG015 definition_named` (this commit; hash in report-V.md): new rule, check body, bad/good examples and unit tests; registered in `rules/mod.rs`, `mtds/mod.rs` and `from_error_format.rs`. Enabled in root `lele.toml` and every crate that lists `rule_implemented_once`. Red first: the bad example reported nothing before the check was written.
+- The new rule found 16 violations in 15 definition files: 15 old-style slugs and `deal_damage.rs`'s `120.2` vs `120.2a`. All IDs were renamed to `<rule>/<stem-with-dashes>`; `mtds/definition/widened.rs`'s test literal for `506.5/attacks-alone` followed the rename. No const names, file names or CR quotes changed. Gate: `just fmt`, `just clippy`, `just lint`, `just test`.
+
+### Touched outside the home area
+- `crates/vocabulary/src/definitions/*.rs` (15 files) and `crates/vocabulary/mtds/definition/widened.rs` — shared vocabulary: `DefinitionId` strings only. `crates/vocabulary/AGENTS.md` asks for small additive changes; these are symbol renames with no behaviour change.
+- `lele.toml` and 11 crate `lele.toml` files: only the user-requested `[…verdigris.definition_named]` tables and their `# VRDG015 · …` lines; no exemptions or other config changed.
+- `.opencode/skills/verdigris-linter-rules/SKILL.md` and this branch note only; no other skill or historical note rewritten.
+
+### Heads-up for other branches
+- Every `DefinitionId` string changed above is an internal symbol used in Datalog facts and logs; any branch holding a literal ID from before this commit must update it. The Rust const names (`ATTACK`, `DIE`, …) are unchanged.
+- Docs in `.opencode/skills/verdigris-style/SKILL.md:303` and past branch notes still quote the old `506.5/attacks-alone` ID; they are historical examples outside this job's leash and were left verbatim.
+- `deal_damage.rs` now cites `120.2a` (the first rule quoted in its doc comment) instead of the unlettered `120.2`; glossary definitions keep their `glossary/` prefix because their doc comment does not start with a numbered rule.
