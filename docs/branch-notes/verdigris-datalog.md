@@ -87,3 +87,22 @@
 - Any card whose text says "becomes blocked by a creature" can now use `BECOME_BLOCKED_BY` with `THIS.provided(..)`; one trigger fires per `DeclareBlocker` event, i.e. per blocking creature (509.3d).
 - Both the new definition and flanking record the current limitation: "In addition, it will trigger if a creature is put onto the battlefield blocking that creature" (509.3d) is not implemented — no engine path puts a creature onto the battlefield blocking; effect-caused blocks are covered only when they perform `DeclareBlocker`.
 - 509.3f's characteristics check runs when the trigger is checked on `Did<DeclareBlocker>` with `look_back = true` (`crates/rule-engine/src/rules/rules.rs:192`, `crates/rule-engine/mtds/rules/eval_has_keyword.rs:16,27-29`); no later characteristics change can make flanking trigger.
+
+## 2026-12-08
+
+### Agreed with the user
+- J4 design: counter removal is written `remove(amount).from(who)`; `.if_you_cant(otherwise)` exists only on that builder's output type, so a non-removal effect cannot call it. "Can't" means the recipient has fewer counters of that kind than the amount when the effect applies (101.3, 702.32a); the check is an `EffectKind::Conditional` with the removal on the true branch.
+- `Did<RemoveCounters>` now carries the amount actually removed and is not written when nothing was removed (122.1: counters are markers, so removing none is not a removal and cannot trigger 702.63a's "last time counter was removed").
+
+### Changed
+- `feat(vocabulary): remove(..).from(..).if_you_cant(..) (101.3)` (this commit; hash in the J4 report): added `card_text::remove` / `CounterRemoval`, deleted `CounterAmount::removed_from`, rewrote fading and vanishing in Oracle words, and changed `r122_3_remove_counters` to log every removal and write `Did` only when at least one counter came off. Removed vanishing's `# Notes` gap. Unit tests: two in `vocabulary/src/logic/effect.rs` for the builder/conditional; no world-mutating test added (see Heads-up). Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (1872 passed); filtered `fading|vanishing|counter` (43) and vocabulary builder (2) green.
+
+### Touched outside the home area
+- `crates/vocabulary/src/card_text/{mod.rs,remove.rs}`, `crates/vocabulary/src/terms/counter_amount.rs`, `crates/vocabulary/src/logic/effect.rs`, `crates/vocabulary/src/keywords/r702_32a_fading.rs`, `crates/vocabulary/src/keywords/r702_63a_vanishing.rs` — shared vocabulary.
+
+- `crates/rule-engine/__rules__/r122_3_remove_counters.rs` — rule-engine-owned rule system, edited for the 122.1 rules gap per the brief.
+- Public API changes: removed `CounterAmount::removed_from`; added `vocabulary::card_text::remove`, `vocabulary::card_text::CounterRemoval` with `.from(..)` / `.if_you_cant(..)` and `From<CounterRemoval> for logic::Effect`; `Did<RemoveCounters>.amount` is now the actual removed amount.
+
+### Heads-up for other branches
+- No `MockGame` action can reach "remove a time counter from a permanent with none": vanishing's 603.4 intervening-if and fading's conditional both stop it, counter cancellation filters `amount > 0`, and no fixture card removes counters. The gap therefore has no red `MockGame` test; it is covered by the builder unit tests and by the unchanged fading/vanishing rule tests. A future card that removes counters needs a real action/scenario test for this behaviour.
+- `if_you_cant` compares counters with a fixed threshold; `logic::Comparison` has no amount-vs-amount form, so a non-fixed removal amount currently compares with one counter. Both present call sites remove exactly one counter, so current behaviour is CR-correct; a card removing a dynamic amount needs a new condition atom first.

@@ -21,9 +21,9 @@ use crate::prelude::*;
 /// only the first beginning-of-step trigger of a permanent, so a second instance's upkeep
 /// ability is not registered (no card has two instances yet).
 ///
-/// The last-counter trigger reads `Did<RemoveCounters>`; the performer writes it even when the
-/// removal took nothing (saturating removal), so an effect removing a time counter from a
-/// permanent with none would trigger it too (no such card yet).
+/// The last-counter trigger reads `Did<RemoveCounters>`; the performer writes it only when a
+/// counter was actually removed (122.1: a removal that removes no counter did not remove a
+/// counter), so an impossible removal cannot trigger it.
 #[must_use]
 pub fn vanishing(n: i32) -> logic::Keyword {
     logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
@@ -36,7 +36,7 @@ fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
         enters_with(n * TIME),
         at(
             beginning_of(UPKEEP).of(YOU).if_(counters(TIME).of(THIS).is(at_least(1))),
-            |_| (1 * TIME).removed_from(THIS),
+            |_| remove(1 * TIME).from(THIS),
         ),
         when(THIS.provided(LAST_TIME_COUNTER_REMOVED), |_| {
             sacrifice_object(THIS)
