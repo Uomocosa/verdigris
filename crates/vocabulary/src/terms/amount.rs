@@ -67,7 +67,7 @@ impl std::ops::Sub<u32> for Amount {
 impl std::ops::Sub<u32> for terms::Count {
     type Output = Amount;
 
-    fn sub(self, rhs: u32) -> Self::Output { std::ops::Sub::sub(Amount::from(self), rhs) }
+    fn sub(self, rhs: u32) -> Self::Output { Amount::from(self) - rhs }
 }
 
 #[rustfmt::skip]
