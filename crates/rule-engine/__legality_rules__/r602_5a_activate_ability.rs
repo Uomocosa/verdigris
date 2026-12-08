@@ -50,8 +50,8 @@ mod tests {
     fn translation_matches_the_rule() {
         let datalog_rules = rules![
             violates(Activate::ID, C, P, activate::SUMMONING_SICK)
-                <- candidate(Activate::ID, C, P), has(A, creature), has(A, summoning_sick),
-                   B > 0, !waived(Activate::ID, C, P, activate::SUMMONING_SICK);
+                <- candidate(Activate::ID, C, P), has(C, creature), has(C, summoning_sick),
+                   A > 0, !waived(Activate::ID, C, P, activate::SUMMONING_SICK);
         ];
         assert_datalog!(r602_5a_activate_ability(), datalog_rules);
     }

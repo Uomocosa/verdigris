@@ -147,3 +147,21 @@
 ### Heads-up for other branches
 - No player-visible behaviour yet: `crates/rule-engine/__rules__/r602_2_activate_ability.rs` still checks summoning sickness with its hardcoded boolean, so the new waiver cannot apply until Job 3 changes that system to ask `answers.legal(&Activate { .. })`. Job 4 must do the same for `r605_3a_mana_abilities.rs`.
 - The Datalog translation is a syntactic oracle only. `bind_event_arguments.rs:16-66` does not bind `Activate` roles, so the oracle uses two unbound variables (`A` for the permanent, `B` for the symbol count); the production path for this restriction is the Rust evaluator. Wiring Activate into Datalog as production owner needs event-argument facts (plan §4), not part of this job.
+
+## 2026-12-08
+
+### Agreed with the user
+- Job 3 (J5-3) applies the decided design: haste waives the summoning-sickness restriction ONLY for activated abilities whose cost includes {T} or {Q} (702.10c). The scope stays in the 602.5a restriction condition (`permanent_symbols > 0`), so haste can never widen any other activation; that decision is recorded in `crates/vocabulary/src/keywords/r702_10a_haste.rs` under `# Restates 702.10b, 702.10c, 702.10d` (Job 2, untouched here).
+- Orchestrator review item: `bind_event_arguments.rs` had no `Activate` branch, so the static oracle asserted `has(A, creature)` with A unbound ("some creature is summoning sick"). Added the branch (PERMANENT -> C, PLAYER -> P) and kept the symbol count unbound as `A`, the r120_8 convention; no lele.toml or linter change.
+- Red first: `haste_lets_a_summoning_sick_creature_activate_its_tap_ability` and `haste_lets_a_summoning_sick_hateflayer_untap_and_activate` both failed with `CannotActivateAbility` on the old hardcoded boolean, then passed after the change. The un-ignored `a_summoning_sick_tapped_hateflayer_cannot_activate_its_ability` is the {Q} regression test (no haste, still rejected); existing outlast/Hateflayer/cycling/scavenge/unearth/equip tests were checked first and none reached a summoning-sick {T}/{Q} activation.
+
+### Changed
+- `fix(legality): consult 602.5a for activations; haste waives {T}/{Q} (702.10c)` (this commit; hash in the J5-3 report): `r602_2_activate_ability.rs` now asks `answers.legal(&Activate { permanent, player, permanent_symbols: u32::from(uses_tap_symbol) })` instead of checking `Has<Creature>`/`Has<SummoningSick>` inline; priority, control, timing and cost-payment checks stay in the system per §1.6. Removed the 702.10c "not modelled" note, added the haste/{Q} tests and un-ignored the Hateflayer regression test. Added the Activate rule-number and args tests, plus the `Activate` binding branch with a corrected oracle in `r602_5a_activate_ability.rs`. Gate green: `just fmt`, `just clippy`, `just lint`, `just test`; filtered `just tp verdigris-rule-engine 'r602_2_activate_ability|r602_5a_activate_ability|activate_args_are_bound|activate_restriction_rule_numbers|bind_event_arguments'` (33 passed).
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r602_2_activate_ability.rs` — rule-engine-owned rule system; its `pub fn` now takes `rules::Rules` as a system param and no longer reads `Has<Creature>`/`Has<SummoningSick>` in `ActivatedSource`. No public vocabulary type changed.
+- `__legality_rules__/`, `src/legality/` are inside the datalog home area (`docs/WORKFLOW.md:15`); `lele.toml` untouched.
+
+### Heads-up for other branches
+- `r605_3a_mana_abilities.rs` still hardcodes `is_creature && is_summoning_sick` for mana abilities: a summoning-sick Llanowar Elves with haste still cannot tap for mana (Job 4 of the plan; known 702.10c difference). Its existing test `a_summoning_sick_llanowar_elves_cannot_tap_for_mana` remains green and is unaffected by this job.
+- The Datalog translation is still a syntactic oracle only: `Activate` roles now bind to C/P, but the {T}/{Q} count stays an unbound variable in the static program; production legality for this restriction is the Rust evaluator (`Rules::legal`). Wiring Activate into Datalog as the production owner needs event-argument facts (plan §4).

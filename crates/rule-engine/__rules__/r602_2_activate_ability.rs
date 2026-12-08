@@ -1,8 +1,10 @@
-use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, Res};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, Res};
 
 use crate::abilities;
 use crate::actions;
 use crate::cards;
+use crate::events;
+use crate::rules;
 use crate::stack;
 use crate::turns;
 use crate::zones;
@@ -17,8 +19,6 @@ type ActivatedSource<'w, 's> = Query<
         Option<&'static cards::Controller>,
         Option<&'static cards::Owner>,
         Option<&'static cards::Tapped>,
-        Has<cards::Creature>,
-        Has<cards::SummoningSick>,
         &'static zones::InZone,
     ),
 >;
@@ -85,7 +85,6 @@ type ActivatedSource<'w, 's> = Query<
 /// step. 701.26b says "To untap a permanent, rotate it back to the upright position from a sideways
 /// position. Only tapped permanents can be untapped." Both cost symbols therefore skip the event
 /// pipeline, so a "whenever ... becomes untapped" trigger does not fire for either today.
-/// 702.10c's haste waiver for `{T}`/`{Q}` is not modelled: Hateflayer has no haste.
 /// A card outside the battlefield has no controller, only an owner (400.3), so an ability that
 /// functions in another zone is activated by that card's owner. The zone is already matched by the
 /// ability's own `.from(zone)`, so the owner rule applies to every non-battlefield zone: cycling
@@ -94,6 +93,7 @@ pub fn r602_2_activate_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
+    answers: rules::Rules,
     state: Res<turns::TurnState>,
     sources: ActivatedSource<'_, '_>,
     stack_contents: Query<&zones::ZoneContents>,
@@ -109,9 +109,7 @@ pub fn r602_2_activate_ability(
         };
         let permanent = *source;
         let reject = || actions::Rejected::CannotActivateAbility { permanent };
-        let Ok((definition, controller, owner, tapped, is_creature, is_summoning_sick, in_zone)) =
-            sources.get(permanent)
-        else {
+        let Ok((definition, controller, owner, tapped, in_zone)) = sources.get(permanent) else {
             rejected.write(reject());
             continue;
         };
@@ -145,6 +143,11 @@ pub fn r602_2_activate_ability(
             owner.is_some_and(|owner| **owner == action.player)
         };
         let uses_tap_symbol = cost.permanent.is_some();
+        let permission = answers.legal(&events::Activate {
+            permanent,
+            player: action.player,
+            permanent_symbols: u32::from(uses_tap_symbol),
+        });
         let is_sorcery_timing = state.turn.active == action.player
             && matches!(
                 state.turn.step.phase(),
@@ -157,7 +160,7 @@ pub fn r602_2_activate_ability(
             || (uses_tap_symbol && !on_battlefield)
             || (cost.permanent == Some(abilities::PermanentActivation::Untap) && tapped.is_none())
             || (cost.permanent == Some(abilities::PermanentActivation::Tap) && tapped.is_some())
-            || (uses_tap_symbol && on_battlefield && is_creature && is_summoning_sick)
+            || !permission
         {
             rejected.write(reject());
             continue;
@@ -241,8 +244,75 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "needs a fixture or effect that taps a summoning-sick creature: 302.6"]
-    fn a_summoning_sick_tapped_hateflayer_cannot_activate_its_ability() {}
+    fn haste_lets_a_summoning_sick_creature_activate_its_tap_ability() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TEST_HASTY_BANNER]).hand([DISOWNED_ANCESTOR]).mana_pool(mana![2, B, B]),
+            P2,
+        ]);
+        let [ancestor] = game.player(p1).cards_in(HAND).exactly::<1>(DISOWNED_ANCESTOR)?;
+
+        game.play([p1.cast(ancestor).pass_priority(), p2.pass_priority()])?;
+        let [ancestor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DISOWNED_ANCESTOR)?;
+        assert!(game.has::<cards::SummoningSick>(ancestor));
+
+        game.play([p1.activate_ability(ancestor.activated_ability())])?;
+
+        assert!(game.last_rejection().is_none());
+        assert!(game.is_tapped(ancestor));
+        assert!(game.stack().has_trigger(DISOWNED_ANCESTOR.trigger()));
+        Ok(())
+    }
+
+    #[test]
+    fn a_summoning_sick_tapped_hateflayer_cannot_activate_its_ability() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([HATEFLAYER]).mana_pool(mana![7, R, R, R]),
+            P2.battlefield([IMPOSING_SOVEREIGN, GRIZZLY_BEARS]),
+        ]);
+        let [hateflayer] = game.player(p1).cards_in(HAND).exactly::<1>(HATEFLAYER)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast(hateflayer).pass_priority(), p2.pass_priority()])?;
+        let [hateflayer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HATEFLAYER)?;
+        assert!(game.is_tapped(hateflayer));
+        assert!(game.has::<cards::SummoningSick>(hateflayer));
+
+        let err = game
+            .play([p1.activate_ability(hateflayer.activated_ability()).targeting(bears)])
+            .unwrap_err();
+
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: hateflayer.into()
+            })
+        );
+        assert!(game.stack().is_empty());
+        assert!(game.is_tapped(hateflayer));
+        Ok(())
+    }
+
+    #[test]
+    fn haste_lets_a_summoning_sick_hateflayer_untap_and_activate() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TEST_HASTY_BANNER]).hand([HATEFLAYER]).mana_pool(mana![7, R, R, R]),
+            P2.battlefield([IMPOSING_SOVEREIGN, GRIZZLY_BEARS]),
+        ]);
+        let [hateflayer] = game.player(p1).cards_in(HAND).exactly::<1>(HATEFLAYER)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast(hateflayer).pass_priority(), p2.pass_priority()])?;
+        let [hateflayer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HATEFLAYER)?;
+        assert!(game.is_tapped(hateflayer));
+        assert!(game.has::<cards::SummoningSick>(hateflayer));
+
+        game.play([p1.activate_ability(hateflayer.activated_ability()).targeting(bears)])?;
+
+        assert!(game.last_rejection().is_none());
+        assert!(!game.is_tapped(hateflayer));
+        assert!(game.stack().has_trigger(HATEFLAYER.trigger()));
+        Ok(())
+    }
 
     #[test]
     fn a_tapped_hateflayer_untaps_and_deals_five_wither_counters() -> TestResult {
