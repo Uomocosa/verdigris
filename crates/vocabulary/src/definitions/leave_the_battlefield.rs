@@ -6,7 +6,7 @@ use crate::prelude::*;
 pub const LEAVE_THE_BATTLEFIELD: logic::Definition<events::MoveToZone> =
     logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("603.6c/leaves-the-battlefield");
+const ID: terms::DefinitionId = terms::DefinitionId("603.6c/leave-the-battlefield");
 
 fn default() -> logic::Definition {
     (MOVE_TO_ZONE & zone_is(terms::ZoneName::Battlefield).of(events::MoveToZone::FROM)).into()

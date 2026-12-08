@@ -26,6 +26,10 @@ pub fn bind_event_arguments(event: &'static str, scope: &mut Scope) {
         && let Some((card, holder)) = legality::DatalogLegality::event_refs::<events::Attack>()
     {
         bind(card, holder, scope);
+    } else if event == *events::Activate::ID
+        && let Some((card, holder)) = legality::DatalogLegality::event_refs::<events::Activate>()
+    {
+        bind(card, holder, scope);
     } else if event == *events::DeclareBlocker::ID
         && let Some((card, holder)) =
             legality::DatalogLegality::event_refs::<events::DeclareBlocker>()
@@ -81,6 +85,11 @@ mod tests {
         let mut scope = Scope::new(*events::Attack::ID);
         bind_event_arguments(*events::Attack::ID, &mut scope);
         assert_eq!(scope.arg(*events::Attack::ATTACKER), Term::Var("C"));
+
+        let mut scope = Scope::new(*events::Activate::ID);
+        bind_event_arguments(*events::Activate::ID, &mut scope);
+        assert_eq!(scope.arg(*events::Activate::PERMANENT), Term::Var("C"));
+        assert_eq!(scope.arg(*events::Activate::PLAYER), Term::Var("P"));
 
         let mut scope = Scope::new(*events::DeclareBlocker::ID);
         bind_event_arguments(*events::DeclareBlocker::ID, &mut scope);

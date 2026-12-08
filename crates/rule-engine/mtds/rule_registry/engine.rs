@@ -48,6 +48,7 @@ mod tests {
         let registry = engine();
         assert!(registry.events.contains(&events::Draw::ID));
         assert!(registry.restrictions.contains(&events::attack::SUMMONING_SICK));
+        assert!(registry.restrictions.contains(&events::activate::SUMMONING_SICK));
         assert!(registry.values.contains(&rules::LandPlays::ID));
         assert_eq!(events::Draw::ID, rules::EventId("121.1/draw"));
     }

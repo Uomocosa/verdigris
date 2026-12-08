@@ -13,6 +13,9 @@ pub fn restrictions_for<E: Event>() -> Vec<rules::Restriction> {
     if E::ID == events::Attack::ID {
         return legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers();
     }
+    if E::ID == events::Activate::ID {
+        return legality_rules::r602_5a_activate_ability::r602_5a_activate_ability();
+    }
     if E::ID == events::Cast::ID {
         return legality_rules::r601_2a_cast::r601_2a_cast();
     }

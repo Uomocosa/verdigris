@@ -9,7 +9,8 @@ use vocabulary::logic::hook_event::HookEvent;
 pub fn engine_ids_and_lists() -> (Vec<rules::EventId>, Vec<Vec<rules::Restriction>>) {
     #[rustfmt::skip]
     let ids = vec![
-        events::AddPhase::ID, events::AddTurn::ID, events::AssignCombatDamage::ID, events::Attack::ID,
+        events::Activate::ID, events::AddPhase::ID, events::AddTurn::ID,
+        events::AssignCombatDamage::ID, events::Attack::ID,
         events::Attach::ID, events::BecomeColor::ID, events::BecomeTarget::ID, events::Cast::ID,
         events::Counter::ID,
         events::Create::ID, events::DealDamage::ID, events::DeclareAttackers::ID,
@@ -26,6 +27,7 @@ pub fn engine_ids_and_lists() -> (Vec<rules::EventId>, Vec<Vec<rules::Restrictio
         events::BeginTheGameOnTheBattlefield::ID,
     ];
     let mut lists = vec![
+        legality::DatalogLegality::restrictions_for::<events::Activate>(),
         legality::DatalogLegality::restrictions_for::<events::AddPhase>(),
         legality::DatalogLegality::restrictions_for::<events::AddTurn>(),
         legality::DatalogLegality::restrictions_for::<events::AssignCombatDamage>(),

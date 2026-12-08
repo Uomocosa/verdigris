@@ -14,5 +14,6 @@ pub mod r509_1a_declare_blockers;
 pub mod r510_1c_assign_combat_damage;
 pub mod r601_2a_cast;
 pub mod r601_2c_become_target;
+pub mod r602_5a_activate_ability;
 pub mod r701_21a_sacrifice;
 pub mod r701_9a_discard;

@@ -9,7 +9,7 @@ use crate::prelude::*;
 pub const ATTACK_AND_ISNT_BLOCKED: logic::Definition<events::BecomeUnblocked> =
     logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("509.3g/attacks-and-isnt-blocked");
+const ID: terms::DefinitionId = terms::DefinitionId("509.3g/attack-and-isnt-blocked");
 
 const fn default() -> logic::Definition {
     logic::Definition::event::<events::BecomeUnblocked>()

@@ -17,7 +17,8 @@ pub fn registry_rules<E: Event>(
     program_rules: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<bool, legality::TranslationError> {
-    if E::ID == events::Attack::ID
+    if E::ID == events::Activate::ID
+        || E::ID == events::Attack::ID
         || E::ID == events::Play::ID
         || E::ID == events::Cast::ID
         || E::ID == events::DeclareBlocker::ID

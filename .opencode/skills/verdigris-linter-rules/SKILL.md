@@ -221,3 +221,7 @@ __keywords__/r702_90b_infect.rs  (quotes 120.3b under `# Restates`)
 Good — the keyword file implements it once; the `__rules__/` performer cites it without naming it (`__rules__/r120_3a_damage_to_a_player.rs` quotes 702.90b under `# See also`).
 
 How the linter checks it: collect the quoted implemented ids of every `__keywords__/` file and flag any `__rules__/` file name that lists one of them.
+
+## VRDG015 definition_named · ENFORCED
+
+Every definition is a named `pub const` in `definitions/`, with a `DefinitionId` citing the rule that first defines it; a keyword or card body only names definitions and never builds one inline. (verdigris-style RATIONALE #15; SMELLS "An inline definition".) The definitions folder is derived as the sibling of `[verdigris.lint] keywords_dir`; calls ending in `Definition::event` / `Definition::new` are allowed only there, in `src/logic/` and in `mtds/definition/`, and `#[cfg(test)]` code is exempt (card fixtures are not). Each `definitions/<stem>.rs` except `mod.rs` holds exactly one `pub const NAME` (`NAME` = uppercased stem) initialised with `Definition::new(ID, default)`, a private `ID` of `<rule>/<slug>` (`slug` = stem with `_` changed to `-`, `rule` = the first CR rule number at the start of the const's doc comment), a private `default`, and a `pub use` of `NAME` in `definitions/mod.rs`.

@@ -1,5 +1,6 @@
 pub use crate::cards;
 pub use crate::events;
+pub use crate::events::Activate;
 pub use crate::events::AssignCombatDamage;
 pub use crate::events::Attack;
 pub use crate::events::Cast;
@@ -8,6 +9,7 @@ pub use crate::events::DeclareBlocker;
 pub use crate::events::OpeningHandAction;
 pub use crate::events::Play;
 pub use crate::events::Sacrifice;
+pub use crate::events::activate;
 pub use crate::events::assign_combat_damage;
 pub use crate::events::attack;
 pub use crate::events::cast;

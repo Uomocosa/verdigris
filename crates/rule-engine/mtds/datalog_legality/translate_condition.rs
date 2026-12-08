@@ -67,6 +67,9 @@ pub fn translate_condition(
             )
         }
         rules::Condition::True => Ok(Vec::new()),
+        rules::Condition::ArgAmount(..) => {
+            legality::DatalogLegality::translate_arg_amount(condition)
+        }
         rules::Condition::InZone(zone, zone_holder)
             if is_holder(zone_holder) || *zone_holder == rules::YOU =>
         {
@@ -494,6 +497,26 @@ mod tests {
                 legality::DatalogLegality::CARD_VAR
             ),
             Err(legality::TranslationError::Untranslatable(foreign.clone()))
+        );
+    }
+
+    #[test]
+    fn arg_amount_reads_the_per_query_event_arg_fact() {
+        let card = rules::ArgRef::Arg(events::Activate::PERMANENT);
+        let holder = rules::ArgRef::Arg(events::Activate::PLAYER);
+        let amount = events::Activate::PERMANENT_SYMBOLS.is_amount(rules::greater_than(0));
+        assert_eq!(
+            translate_condition(&amount, &card, &holder, legality::DatalogLegality::CARD_VAR),
+            Ok(vec![
+                Literal::Pos(Atom {
+                    rel: vocabulary::datalog::constants::EVENT_ARG,
+                    terms: vec![
+                        Term::Val(Value::Sym(*events::Activate::PERMANENT_SYMBOLS)),
+                        Term::Var("A"),
+                    ],
+                }),
+                Literal::Cmp(Term::Var("A"), frogmyr::CmpOp::Gt, Term::Val(Value::Int(0))),
+            ])
         );
     }
 }

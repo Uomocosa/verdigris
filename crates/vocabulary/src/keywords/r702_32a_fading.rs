@@ -17,7 +17,6 @@ use crate::prelude::*;
 /// effect, so it is checked only when the effect is applied.
 #[must_use]
 pub fn fading(n: i32) -> logic::Keyword {
-    debug_assert!(n >= 0, "keyword amount must be non-negative");
     logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 
@@ -27,10 +26,7 @@ fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     modifications![
         enters_with(n * FADE),
         at(beginning_of(UPKEEP).of(YOU), |_| {
-            (1 * FADE)
-                .removed_from(THIS)
-                .if_(counters(FADE).of(THIS).is(at_least(1)))
-                .otherwise(sacrifice_object(THIS))
+            remove(1 * FADE).from(THIS).if_you_cant(sacrifice_object(THIS))
         }),
     ]
 }

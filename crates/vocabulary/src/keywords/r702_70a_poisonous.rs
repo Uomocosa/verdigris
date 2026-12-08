@@ -16,7 +16,6 @@ use crate::prelude::*;
 /// rule 810 for additional rules for Two-Headed Giant games.)
 #[must_use]
 pub fn poisonous(n: i32) -> logic::Keyword {
-    debug_assert!(n >= 0, "keyword amount must be non-negative");
     logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 

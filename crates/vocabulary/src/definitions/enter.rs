@@ -32,7 +32,7 @@ use crate::prelude::*;
 /// battlefield is not seen. Named stopgap.
 pub const ENTER: logic::Definition<events::MoveToZone> = logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("603.6a/enters");
+const ID: terms::DefinitionId = terms::DefinitionId("603.6a/enter");
 
 fn default() -> logic::Definition {
     (logic::Condition::EventIs(

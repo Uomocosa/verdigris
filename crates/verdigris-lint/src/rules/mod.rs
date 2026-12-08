@@ -1,5 +1,7 @@
 pub mod comprehensive_rules;
 pub mod comprehensive_rules_error;
+pub(crate) mod definition_dirs;
+pub(crate) mod definition_named;
 pub(crate) mod rule_comments;
 pub(crate) mod rule_doc_text;
 pub(crate) mod rule_file_name;

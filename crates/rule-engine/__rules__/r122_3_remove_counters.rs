@@ -35,7 +35,9 @@ use crate::stack;
 /// The event keeps its `122.3/remove-counters` id from the cancellation rule, although 122.3 is
 /// only one case of removal: 122.1 is the general counter rule, and the event also carries
 /// removals from card effects. The last-time-counter trigger reads this `Did` and compares the
-/// removed `kind` (702.63a).
+/// removed `kind` (702.63a). Only a removal that actually took counters writes `Did`: 122.1 says
+/// counters are markers, so a saturating removal of nothing did not remove a counter and cannot
+/// make “the last time counter was removed” true.
 pub fn r122_3_remove_counters() -> ScheduleConfigs<ScheduleSystem> {
     Attempt::<events::RemoveCounters>::resolved_by(
         (remove_counters, push_counter_removal_triggers).chain(),
@@ -48,17 +50,27 @@ fn remove_counters(
     mut counted: Query<&mut counters::Counters>,
 ) {
     for removal in removals.read() {
-        if let Ok(mut held) = counted.get_mut(removal.recipient) {
+        let actually_removed = counted.get_mut(removal.recipient).map_or(0, |mut held| {
+            let available = held.get(removal.kind);
+            let removed = removal.amount.min(available);
             held.remove(removal.kind, removal.amount);
-        }
+            removed
+        });
         bevy::log::trace!(
             target: "verdigris::122.3",
             recipient = ?removal.recipient,
             kind = ?removal.kind,
-            amount = removal.amount,
+            requested = removal.amount,
+            removed = actually_removed,
             "remove counters"
         );
-        removed.write(Did(**removal));
+        if actually_removed == 0 {
+            continue;
+        }
+        removed.write(Did(events::RemoveCounters {
+            amount: actually_removed,
+            ..**removal
+        }));
     }
 }
 

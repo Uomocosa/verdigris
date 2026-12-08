@@ -6,7 +6,7 @@ use crate::terms;
 /// is declared as an attacker.
 pub const ATTACK: logic::Definition<events::Attack> = logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("508.3a/attacks");
+const ID: terms::DefinitionId = terms::DefinitionId("508.3a/attack");
 
 const fn default() -> logic::Definition {
     logic::Definition::event::<events::Attack>()

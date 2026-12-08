@@ -4,6 +4,7 @@ relations! {
     object(Entity);
     player(Entity);
     candidate(Sym, Value, Value);
+    event_arg(Sym, Value);
     pick_candidate(Sym, Entity, Entity);
     pick_match(Sym, Entity, Entity);
     card_type(Entity, Sym);
@@ -133,6 +134,11 @@ mod tests {
         assert_eq!(
             candidate("s", DUMMY, DUMMY),
             (Rel("candidate"), vec![Value::Sym("s"), DUMMY, DUMMY])
+        );
+        super::__frogmyr_relation_event_arg!(2);
+        assert_eq!(
+            event_arg("amount", DUMMY),
+            (Rel("event_arg"), vec![Value::Sym("amount"), DUMMY])
         );
         super::__frogmyr_relation_violates!(4);
         assert_eq!(

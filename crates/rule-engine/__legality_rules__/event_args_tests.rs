@@ -2,6 +2,7 @@
 mod tests {
     use crate::RESOLUTION_CAUSE;
     use crate::events::AbilityContext;
+    use crate::events::Activate;
     use crate::events::AddPhase;
     use crate::events::AddTurn;
     use crate::events::AssignCombatDamage;
@@ -65,6 +66,38 @@ mod tests {
             terms::ArgRef::Arg(AbilityContext::SPELL_OR_ABILITY)
         );
         assert_eq!(AbilityContext::args(), &[AbilityContext::SPELL_OR_ABILITY]);
+    }
+    #[test]
+    fn activate_args_are_bound() {
+        let permanent = Entity::PLACEHOLDER;
+        let player = terms::PlayerId(Entity::PLACEHOLDER);
+        let event = Activate {
+            permanent,
+            player,
+            permanent_symbols: 1,
+        };
+        assert_eq!(
+            event.arg(Activate::PERMANENT),
+            Some(logic::ArgValue::Entity(permanent))
+        );
+        assert_eq!(
+            event.arg(Activate::PLAYER),
+            Some(logic::ArgValue::Player(player))
+        );
+        assert_eq!(
+            event.arg(Activate::PERMANENT_SYMBOLS),
+            Some(logic::ArgValue::Amount(1))
+        );
+        assert_eq!(Activate::ID, terms::EventId("602.2/activate-ability"));
+        assert_eq!(Activate::HOLDER, terms::ArgRef::Arg(Activate::PERMANENT));
+        assert_eq!(
+            Activate::args(),
+            &[
+                Activate::PERMANENT,
+                Activate::PLAYER,
+                Activate::PERMANENT_SYMBOLS
+            ]
+        );
     }
     #[test]
     fn add_phase_args_are_bound() {

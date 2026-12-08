@@ -2,6 +2,7 @@ use crate::ATTACK;
 use crate::ATTACK_ALONE;
 use crate::ATTACK_AND_ISNT_BLOCKED;
 use crate::BECOME_BLOCKED;
+use crate::BECOME_BLOCKED_BY;
 use crate::BLOCK;
 use crate::BLOCK_A_CREATURE;
 use crate::CAST;
@@ -150,6 +151,7 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             ATTACK_ALONE.into(),
             ATTACK_AND_ISNT_BLOCKED.into(),
             BECOME_BLOCKED.into(),
+            BECOME_BLOCKED_BY.into(),
             BLOCK.into(),
             BLOCK_A_CREATURE.into(),
             CAST.into(),

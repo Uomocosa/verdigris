@@ -17,7 +17,6 @@ use crate::prelude::*;
 /// used; choosing a planeswalker or battle is not modelled yet.
 #[must_use]
 pub fn mobilize(n: i32) -> logic::Keyword {
-    debug_assert!(n >= 0, "keyword amount must be non-negative");
     logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 
@@ -29,10 +28,9 @@ pub(crate) fn warrior_token() -> logic::CardDefinition {
 }
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    let count = u32::try_from(*n).unwrap_or(0);
     modifications![whenever(THIS.provided(ATTACK), |attack| {
         let defender = attack.player();
-        creates(count, warrior_token).then(move |created| {
+        creates(n, warrior_token).then(move |created| {
             attack_with(created.tokens(), defender)
                 & delayed(at(the_next(END_STEP), move |_| {
                     sacrifice_objects(created.tokens())

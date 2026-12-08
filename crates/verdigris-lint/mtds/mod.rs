@@ -1,4 +1,6 @@
 pub mod comprehensive_rules;
+pub mod definition_dirs;
+pub mod definition_named;
 pub mod rule_comments;
 pub mod rule_doc_text;
 pub mod rule_file_name;

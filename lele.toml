@@ -228,6 +228,9 @@ members = ["crates/rule-engine", "crates/event-derive", "crates/parser", "crates
 # VRDG014 · A Comprehensive Rules paragraph quoted by a `__keywords__/` file is implemented nowhere else: no…
 [workspace.rules.verdigris.rule_implemented_once]
 
+# VRDG015 · Every definition is a named `pub const` in `definitions/`; a keyword or card only names definitions.
+[workspace.rules.verdigris.definition_named]
+
 [workspace.honesty]
 declared_dishonest = ["std::time::SystemTime::now", "std::time::Instant::now", "rand::thread_rng", "rand::random", "getrandom::getrandom", "std::fs::read", "std::fs::write", "std::env::var"]
 

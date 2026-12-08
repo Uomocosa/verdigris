@@ -17,6 +17,10 @@ pub struct Ruleset {
 impl Default for Ruleset {
     fn default() -> Self {
         let mut base = BTreeMap::new();
+        base.insert(
+            *events::Activate::ID,
+            Self::base_rules::<events::Activate>(),
+        );
         base.insert(*events::Play::ID, Self::base_rules::<events::Play>());
         base.insert(*events::Cast::ID, Self::base_rules::<events::Cast>());
         base.insert(*events::Attack::ID, Self::base_rules::<events::Attack>());
@@ -91,6 +95,7 @@ mod tests {
             std::collections::BTreeMap::<u64, Vec<legality::CompiledCardRules>>::new()
         );
         for event in [
+            *events::Activate::ID,
             *events::Play::ID,
             *events::Cast::ID,
             *events::Attack::ID,

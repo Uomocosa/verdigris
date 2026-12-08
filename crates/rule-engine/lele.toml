@@ -350,3 +350,7 @@ workspace = true
 # VRDG014 · A Comprehensive Rules paragraph quoted by a `__keywords__/` file is implemented nowhere else: no…
 [rules.verdigris.rule_implemented_once]
 workspace = true
+
+# VRDG015 · Every definition is a named `pub const` in `definitions/`; a keyword or card only names definitions.
+[rules.verdigris.definition_named]
+workspace = true

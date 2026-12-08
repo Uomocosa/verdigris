@@ -14,7 +14,6 @@ use crate::prelude::*;
 /// activated abilities.
 #[must_use]
 pub fn reinforce(n: i32, cost: logic::Cost) -> logic::Keyword {
-    debug_assert!(n >= 0, "keyword amount must be non-negative");
     logic::Keyword::from_params(ID, (terms::KeywordAmount(n), cost), |(n, cost)| {
         abilities(*n, *cost)
     })

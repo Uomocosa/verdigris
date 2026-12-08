@@ -5,6 +5,7 @@ use bevy::prelude::Entity;
 use bevy::prelude::Query;
 use bevy::prelude::ResMut;
 use bevy::prelude::With;
+use vocabulary::logic::event::Event;
 
 use crate::events;
 use crate::legality;
@@ -36,6 +37,7 @@ pub fn compile_rules(
         }
         seen.insert(id.to_bits());
         for compiled in [
+            legality::DatalogLegality::compile_card::<events::Activate>(&answers, id),
             legality::DatalogLegality::compile_card::<events::Play>(&answers, id),
             legality::DatalogLegality::compile_card::<events::Cast>(&answers, id),
             legality::DatalogLegality::compile_card::<events::Attack>(&answers, id),
@@ -43,7 +45,22 @@ pub fn compile_rules(
             legality::DatalogLegality::compile_card::<events::MoveToZone>(&answers, id),
         ] {
             match compiled {
-                Ok(compiled) => staged.compile_source(id, compiled),
+                Ok(compiled) => {
+                    if compiled.event == *events::Activate::ID {
+                        let waived: Vec<&frogmyr::Rule> = compiled
+                            .rules
+                            .iter()
+                            .filter(|rule| *rule.head.rel == *legality::DatalogLegality::WAIVED)
+                            .collect();
+                        bevy::log::trace!(
+                            target: "verdigris::legality",
+                            ?id,
+                            ?waived,
+                            "compiled Activate card waivers"
+                        );
+                    }
+                    staged.compile_source(id, compiled);
+                }
                 Err(error) => {
                     if !failure.contains(&error) {
                         failure.push(error);

@@ -22,12 +22,6 @@ impl CounterAmount {
     pub fn on(self, who: impl Into<terms::ArgRef>) -> logic::Effect {
         card_text::put_counters(self.kind, self.count).object_from(who)
     }
-
-    /// Remove the counters from the named recipient.
-    #[must_use]
-    pub fn removed_from(self, who: impl Into<terms::ArgRef>) -> logic::Effect {
-        card_text::remove_counters(self.kind, self.count).object_from(who)
-    }
 }
 
 impl logic::Gets for CounterAmount {

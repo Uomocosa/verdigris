@@ -1,9 +1,11 @@
 use std::collections::BTreeSet;
 
+use frogmyr::Facts;
 use frogmyr::Program;
 use frogmyr::Rel;
 use frogmyr::Rule;
 use frogmyr::Value;
+use vocabulary::datalog::constants::EVENT_ARG;
 use vocabulary::logic::event::Event;
 
 use crate::legality;
@@ -48,7 +50,41 @@ pub fn compare_rule_sets<E: Event>(
         &mut shared,
         &mut next_hold,
     )?;
-    let facts = legality::DatalogLegality::project_facts(answers, viewer);
+    let projected = legality::DatalogLegality::project_facts(answers, viewer);
+    let extend = |facts: Facts| -> Option<Facts> {
+        let in_game = answers.players_in_game(rules::Players::All, Some(viewer));
+        if !in_game.contains(&viewer) {
+            return None;
+        }
+        let visible = legality::DatalogLegality::visible_entities(answers, viewer);
+        let mut extended = facts;
+        for id in E::args() {
+            let Some(argument) = event.arg(*id) else {
+                continue;
+            };
+            let value = match argument {
+                rules::ArgValue::Entity(found) => {
+                    if !visible.contains(&found) && answers.zones.get(found).is_err() {
+                        return None;
+                    }
+                    Value::Entity(found.to_bits())
+                }
+                rules::ArgValue::Player(found) => {
+                    if !in_game.contains(&found) {
+                        return None;
+                    }
+                    Value::Entity(found.to_bits())
+                }
+                rules::ArgValue::Amount(found) => Value::Int(i64::from(found)),
+                rules::ArgValue::Event(found) => Value::Sym(*found),
+                rules::ArgValue::Counter(found) => Value::Sym(*found),
+                rules::ArgValue::Entities(_) => return None,
+            };
+            let _ = extended.add(EVENT_ARG, vec![Value::Sym(**id), value]);
+        }
+        Some(extended)
+    };
+    let facts = extend(projected.clone()).unwrap_or(projected);
     let derive =
         |given: Vec<Rule>| -> Result<BTreeSet<(Rel, Vec<Value>)>, legality::VerdictDifference> {
             let mut rules = shared.clone();
@@ -88,9 +124,11 @@ mod tests {
     use vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
+    use crate::RESOLUTION_CAUSE;
     use crate::events;
     use crate::legality;
     use crate::legality::prelude::translate_restrictions;
+    use crate::legality::relations::*;
     use crate::players;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -167,6 +205,40 @@ mod tests {
                 untapped_tuple.clone()
             )));
             assert!(actual_only.contains(&(legality::DatalogLegality::WAIVED, untapped_tuple)));
+
+            let deal = |amount| events::DealDamage {
+                source: *bears,
+                recipient: *bears,
+                amount,
+                cause: RESOLUTION_CAUSE,
+            };
+            let zero = frogmyr::rules![
+                violates(events::DealDamage::ID, C, P, events::deal_damage::ZERO_DAMAGE)
+                    <- candidate(events::DealDamage::ID, C, P), event_arg(amount, A), A == 0;
+            ];
+            let zero_tuple = vec![
+                Value::Sym(*events::DealDamage::ID),
+                Value::Entity(bears.to_bits()),
+                Value::Entity(bears.to_bits()),
+                Value::Sym(events::deal_damage::ZERO_DAMAGE.card),
+            ];
+            let Err(legality::VerdictDifference::Differs {
+                expected_only,
+                actual_only,
+            }) = compare_rule_sets(answers, &deal(0), viewer, zero.clone(), Vec::new())
+            else {
+                panic!("a 0-damage event must violate 120.8, so the value must bind");
+            };
+            assert!(expected_only.contains(&(
+                legality::DatalogLegality::VIOLATES,
+                zero_tuple
+            )));
+            assert_eq!(actual_only, Vec::<(Rel, Vec<Value>)>::new());
+            assert_eq!(
+                compare_rule_sets(answers, &deal(2), viewer, zero, Vec::new()),
+                Ok(()),
+                "2 damage satisfies 120.8"
+            );
         })
         .unwrap();
         Ok(())

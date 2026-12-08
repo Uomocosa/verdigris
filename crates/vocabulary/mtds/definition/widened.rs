@@ -31,7 +31,7 @@ mod tests {
         assert_eq!(
             widened(&ATTACK_ALONE, logic::Condition::True),
             terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::Definition(terms::DefinitionId("506.5/attacks-alone")),
+                target: terms::Target::Definition(terms::DefinitionId("506.5/attack-alone")),
                 change: terms::Change::Allow {
                     holder: events::Attack::HOLDER,
                     when: logic::Condition::True,

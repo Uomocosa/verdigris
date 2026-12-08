@@ -6,6 +6,7 @@ pub mod filters;
 pub mod keywords;
 pub mod macros;
 pub mod permissions;
+pub mod remove;
 pub mod replacements;
 pub mod restrictions;
 pub mod rules;
@@ -45,9 +46,10 @@ pub use keywords::{
     vanishing, vigilance, wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
+pub use remove::remove;
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};
 pub use restrictions::{
-    SpellsOrAbilities, attack, block, blocked, destroyed, spells_or_abilities, targeted,
+    SpellsOrAbilities, activating, attack, block, blocked, destroyed, spells_or_abilities, targeted,
 };
 pub use rules::may;
 pub use statics::{

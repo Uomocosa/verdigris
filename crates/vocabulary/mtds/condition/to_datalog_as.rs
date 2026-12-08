@@ -89,11 +89,18 @@ pub fn to_datalog_as(
             let Some(threshold) = comparison.fixed() else {
                 return condition.unsupported();
             };
-            Ok(vec![Literal::Cmp(
-                scope.arg(**arg),
-                comparison.to_datalog(scope)?,
-                Term::Val(Value::Int(i64::from(threshold))),
-            )])
+            let value = scope.arg(**arg);
+            Ok(vec![
+                positive(
+                    datalog::constants::EVENT_ARG,
+                    vec![Term::Val(Value::Sym(**arg)), value],
+                ),
+                Literal::Cmp(
+                    value,
+                    comparison.to_datalog(scope)?,
+                    Term::Val(Value::Int(i64::from(threshold))),
+                ),
+            ])
         }
         _other => condition.unsupported(),
     }

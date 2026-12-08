@@ -1,4 +1,5 @@
 use frogmyr::Value;
+use vocabulary::datalog::constants::EVENT_ARG;
 use vocabulary::logic::event::Event;
 
 use crate::legality;
@@ -11,34 +12,40 @@ pub fn legality_with_facts<E: Event>(
     viewer: players::PlayerId,
     facts: &frogmyr::Facts,
 ) -> Result<Option<rules::Legality>, legality::TranslationError> {
-    let Some(candidate) = legality::Candidate::from_event(event) else {
+    if legality::Candidate::from_event(event).is_none() {
         return Ok(None);
-    };
+    }
     let in_game = answers.players_in_game(rules::Players::All, Some(viewer));
     if !in_game.contains(&viewer) {
         return Ok(None);
     }
     let visible = legality::DatalogLegality::visible_entities(answers, viewer);
     let mut argued: Vec<Value> = Vec::new();
-    for argument in &candidate.arguments {
-        match argument {
+    let mut extended = facts.clone();
+    for id in E::args() {
+        let Some(argument) = event.arg(*id) else {
+            continue;
+        };
+        let value = match argument {
             rules::ArgValue::Entity(found) => {
-                if !visible.contains(found) && answers.zones.get(*found).is_err() {
+                if !visible.contains(&found) && answers.zones.get(found).is_err() {
                     return Ok(None);
                 }
-                argued.push(Value::Entity(found.to_bits()));
+                Value::Entity(found.to_bits())
             }
             rules::ArgValue::Player(found) => {
-                if !in_game.contains(found) {
+                if !in_game.contains(&found) {
                     return Ok(None);
                 }
-                argued.push(Value::Entity(found.to_bits()));
+                Value::Entity(found.to_bits())
             }
-            rules::ArgValue::Amount(found) => argued.push(Value::Int(i64::from(*found))),
-            rules::ArgValue::Event(found) => argued.push(Value::Sym(**found)),
-            rules::ArgValue::Counter(found) => argued.push(Value::Sym(**found)),
+            rules::ArgValue::Amount(found) => Value::Int(i64::from(found)),
+            rules::ArgValue::Event(found) => Value::Sym(*found),
+            rules::ArgValue::Counter(found) => Value::Sym(*found),
             rules::ArgValue::Entities(_) => return Ok(None),
-        }
+        };
+        let _ = extended.add(EVENT_ARG, vec![Value::Sym(**id), value]);
+        argued.push(value);
     }
     let (card_value, holder_value) = match argued.as_slice() {
         [first, second, ..] => (*first, *second),
@@ -46,7 +53,7 @@ pub fn legality_with_facts<E: Event>(
         [] => return Ok(None),
     };
     let program = legality::DatalogLegality::build_program(answers, event)?;
-    let derived = program.evaluate(facts)?;
+    let derived = program.evaluate(&extended)?;
     let violated = |id: rules::RestrictionId| {
         derived.contains(
             &legality::DatalogLegality::VIOLATES,

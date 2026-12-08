@@ -8,7 +8,6 @@ use crate::prelude::*;
 /// 702.68b If a creature has multiple instances of frenzy, each triggers separately.
 #[must_use]
 pub fn frenzy(n: i32) -> logic::Keyword {
-    debug_assert!(n >= 0, "keyword amount must be non-negative");
     logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 

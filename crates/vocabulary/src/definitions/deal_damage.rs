@@ -11,7 +11,7 @@ use crate::prelude::*;
 /// object deals that damage.
 pub const DEAL_DAMAGE: logic::Definition<events::DealDamage> = logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("120.2/deals-damage");
+const ID: terms::DefinitionId = terms::DefinitionId("120.2a/deal-damage");
 
 const fn default() -> logic::Definition {
     logic::Definition::event::<events::DealDamage>()

@@ -1,8 +1,11 @@
-use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, Res, With};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, ParamSet, Query, Res, ResMut, With};
 
 use crate::abilities;
 use crate::actions;
 use crate::cards;
+use crate::events;
+use crate::legality;
+use crate::rules;
 use crate::turns;
 
 type TappablePermanent<'w, 's> = Query<
@@ -12,8 +15,6 @@ type TappablePermanent<'w, 's> = Query<
         &'static cards::CardDefinition,
         &'static cards::Controller,
         Option<&'static cards::Tapped>,
-        Has<cards::Creature>,
-        Has<cards::SummoningSick>,
     ),
     With<cards::OnBattlefield>,
 >;
@@ -34,44 +35,62 @@ pub fn r605_3a_mana_abilities(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
+    mut sets: ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>,
+    mut failure: ResMut<legality::LegalityFailure>,
     state: Res<turns::TurnState>,
     permanents: TappablePermanent<'_, '_>,
-    mut pools: Query<&mut cards::ManaPool>,
 ) {
     let state = state.into_inner();
-    for action in actions.read() {
-        let actions::Action::ActivateManaAbility { source, produces } = &action.action else {
-            continue;
-        };
-        let produces = *produces;
-        let permanent = *source;
-        let Ok((definition, controller, tapped, is_creature, is_summoning_sick)) =
-            permanents.get(permanent)
-        else {
-            continue;
-        };
-        let Some(cost) = definition.activated_abilities().find_map(|ability| match ability {
-            abilities::ActivatedAbility::Mana {
-                cost,
-                produces: ability_produces,
-                ..
-            } if *ability_produces == produces => Some(cost),
-            _ => None,
-        }) else {
-            continue;
-        };
-        if cost.permanent != Some(abilities::PermanentActivation::Tap) {
-            continue;
+    let mut activations = Vec::new();
+    {
+        let answers = sets.p0();
+        for action in actions.read() {
+            let actions::Action::ActivateManaAbility { source, produces } = &action.action else {
+                continue;
+            };
+            let produces = *produces;
+            let permanent = *source;
+            let Ok((definition, controller, tapped)) = permanents.get(permanent) else {
+                continue;
+            };
+            let Some(cost) = definition.activated_abilities().find_map(|ability| match ability {
+                abilities::ActivatedAbility::Mana {
+                    cost,
+                    produces: ability_produces,
+                    ..
+                } if *ability_produces == produces => Some(cost),
+                _ => None,
+            }) else {
+                continue;
+            };
+            if cost.permanent != Some(abilities::PermanentActivation::Tap) {
+                continue;
+            }
+            let permission = legality::DatalogLegality::legality_or_illegal(
+                &answers,
+                &events::Activate {
+                    permanent,
+                    player: action.player,
+                    permanent_symbols: 1,
+                },
+                action.player,
+                &mut failure,
+            );
+            bevy::log::trace!(target: "verdigris::605.3a", ?permanent, ?permission, "mana");
+            if state.priority.holder != Some(action.player)
+                || **controller != action.player
+                || tapped.is_some()
+                || permission != Some(rules::Legality::Legal)
+            {
+                rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
+                continue;
+            }
+            activations.push((*action.player, permanent, produces));
         }
-        if state.priority.holder != Some(action.player)
-            || **controller != action.player
-            || tapped.is_some()
-            || (is_creature && is_summoning_sick)
-        {
-            rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
-            continue;
-        }
-        let Ok(mut pool) = pools.get_mut(*action.player) else {
+    }
+    let mut pools = sets.p1();
+    for (player, permanent, produces) in activations {
+        let Ok(mut pool) = pools.get_mut(player) else {
             rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
             continue;
         };
@@ -208,6 +227,32 @@ mod tests {
 
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         assert!(game.moved(myr).to(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn haste_lets_a_summoning_sick_llanowar_elves_tap_for_mana() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([FOREST, TEST_HASTY_BANNER]).hand([LLANOWAR_ELVES]),
+            P2,
+        ]);
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [elf] = game.player(p1).cards_in(HAND).exactly::<1>(LLANOWAR_ELVES)?;
+
+        game.play([
+            p1.activate_ability(forest.ability()).cast(elf).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [elf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+        assert!(game.has::<cards::SummoningSick>(elf));
+
+        game.play([
+            p1.activate_ability(elf.mana_ability(cards::ManaType::from(cards::Color::Green)))
+        ])?;
+
+        assert!(game.last_rejection().is_none());
+        assert_eq!(game.mana_pool(p1), mana![G]);
+        assert!(game.is_tapped(elf));
         Ok(())
     }
 

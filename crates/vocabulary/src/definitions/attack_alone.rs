@@ -9,7 +9,7 @@ use crate::prelude::*;
 /// combat phase. See rule 506.5.
 pub const ATTACK_ALONE: logic::Definition<events::Attack> = logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("506.5/attacks-alone");
+const ID: terms::DefinitionId = terms::DefinitionId("506.5/attack-alone");
 
 fn default() -> logic::Definition {
     (ATTACK & count(attacking() & creature()).is(exactly(1))).into()

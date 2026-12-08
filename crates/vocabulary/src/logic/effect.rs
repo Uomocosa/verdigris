@@ -152,6 +152,7 @@ impl Effect {
 mod tests {
     use crate::card_text;
     use crate::card_text::power;
+    use crate::logic;
 
     use crate::terms;
 
@@ -227,8 +228,9 @@ mod tests {
     }
 
     #[test]
-    fn removed_from_builds_a_counter_removal_effect() {
-        let effect = (1 * terms::CounterId("122.1/time")).removed_from(THIS);
+    fn remove_from_builds_a_counter_removal_effect() {
+        let effect: logic::Effect =
+            card_text::remove(1 * terms::CounterId("122.1/time")).from(THIS).into();
         assert_eq!(
             effect.kind,
             terms::EffectKind::RemoveCounters {
@@ -236,6 +238,34 @@ mod tests {
                 amount: terms::Amount::Fixed(1),
             }
         );
+        assert!(effect.object.is_some());
+    }
+
+    #[test]
+    fn if_you_cant_branches_on_the_removed_counters() {
+        let effect = card_text::remove(1 * terms::CounterId("122.1/time"))
+            .from(THIS)
+            .if_you_cant(card_text::sacrifice_object(THIS));
+        let terms::EffectKind::Conditional {
+            when,
+            then,
+            otherwise,
+        } = &effect.kind
+        else {
+            panic!("if_you_cant must build a conditional effect");
+        };
+        assert_eq!(
+            *when,
+            card_text::counters(terms::CounterId("122.1/time")).of(THIS).is(card_text::at_least(1))
+        );
+        assert_eq!(
+            **then,
+            terms::EffectKind::RemoveCounters {
+                kind: terms::CounterId("122.1/time"),
+                amount: terms::Amount::Fixed(1),
+            }
+        );
+        assert_eq!(**otherwise, terms::EffectKind::SacrificeObject);
         assert!(effect.object.is_some());
     }
 }
