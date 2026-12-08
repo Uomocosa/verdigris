@@ -8,7 +8,7 @@ use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 pub fn perform_special_effects<E: Event>(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
     context: &rules::EffectContext<'_, E>,
     permanent_target: Option<Entity>,
@@ -19,7 +19,7 @@ pub fn perform_special_effects<E: Event>(
     match kind {
         terms::EffectKind::CreateTokens { count, definition } => {
             outputs.push(rules::EffectOutput::CreateTokens {
-                count: *count,
+                count: performer.resolve_amount(count, context),
                 definition: *definition,
                 owner: context.controller,
                 then: then.map(|effect| Box::new(effect.clone())),

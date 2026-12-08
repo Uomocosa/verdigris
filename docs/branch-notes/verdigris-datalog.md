@@ -33,3 +33,23 @@
 ### Heads-up for other branches
 - No existing rampage-named tests exist in any crate (`grep -rni 'rampage' crates --include='*.rs'`): `just tp vocabulary rampage` matched 0 tests, compiled green; the rule-engine BECOME_BLOCKED and `resolve_amount` tests cover the path.
 - Other keyword/card text can now use the same `std::ops` impls instead of hand-built `Amount` variants; outside `crates/vocabulary`, clippy still rejects the `*` / `-` operator spelling for these types until the allow-list is extended (see `docs/branch-notes/archive/2026-12-07.md:1430-1433` for the same situation with `CounterId`).
+
+## 2026-12-08
+
+### Agreed with the user
+- Token count is an `Amount`, resolved when the creation effect is applied (701.7a, 608.2h): afterlife and mobilize pass their N straight to `creates`, so `From<KeywordAmount> for Amount` clamps a negative N to zero (107.1b; `crates/vocabulary/src/terms/amount.rs:37-41`). No new test: behaviour-preserving refactor.
+
+### Changed
+- `refactor(vocabulary): token count is an amount` (this commit; hash in the J2b report): `EffectKind::CreateTokens.count` is now `terms::Amount` (`crates/vocabulary/src/terms/effect_kind.rs:42`); `CreatesEffect::of` takes `terms::Amount` and `creates` takes `impl Into<terms::Amount>` (`crates/vocabulary/src/card_text/effects.rs:356,385`); afterlife/mobilize pass `n` (`r702_135a_afterlife.rs:30`, `r702_181a_mobilize.rs:34`); the rule engine resolves the amount through `resolve_amount` like `Draw` (`mtds/effect_performer/perform_special_effects.rs:22`). Gate green.
+
+### Touched outside the home area
+- `crates/vocabulary/src/terms/effect_kind.rs`, `crates/vocabulary/src/card_text/effects.rs`, `crates/vocabulary/src/keywords/r702_135a_afterlife.rs`, `crates/vocabulary/src/keywords/r702_181a_mobilize.rs` — shared vocabulary, outside the datalog home area.
+- `crates/rule-engine/mtds/effect_performer/perform_special_effects.rs`, `crates/rule-engine/mtds/effect_performer/perform_and_write.rs` (test), `crates/rule-engine/src/effects/__basic__/card_text.rs` — rule-engine owned; these failed to compile because of the field type change, so only the type/conversion was updated.
+- `crates/parser/mtds/spell_line/create_rest.rs`, `crates/parser/mtds/spell_line/token_kind.rs` — parser owned; `CreatesEffect::of` call sites failed to compile and were given `.into()`/`2u32.into()`.
+- Public API change: `vocabulary::terms::EffectKind::CreateTokens.count: u32 -> terms::Amount`, `vocabulary::card_text::CreatesEffect::of(u32, ..) -> of(terms::Amount, ..)`, `vocabulary::card_text::creates(u32, ..) -> creates(impl Into<terms::Amount>, ..)`.
+
+### Heads-up for other branches
+- Any code constructing or matching `EffectKind::CreateTokens { count, .. }`, calling `CreatesEffect::of`, or calling `card_text::creates` must now supply an `Amount` (or anything `Into<Amount>`, e.g. `u32`/`i32`/`KeywordAmount` through `creates`).
+- `perform_special_effects` now resolves the amount via `EffectPerformer::resolve_amount` (608.2h) instead of copying a `u32`; `rules::EffectOutput::CreateTokens.count` stays `u32` and is unchanged.
+- `crates/rule-engine/src/effects/__basic__/card_text.rs` keeps its `u32` public signature and stays `const fn` by building `terms::Amount::Fixed(count)` — no break for its external callers.
+- `just tp verdigris-rule-engine afterlife` matches 0 tests; `mobilize` (1 test) and `token` (13 tests, including Ministrant of Obligation's afterlife and Raise the Alarm) are green, as is the full `just test` (1871 passed).

@@ -37,8 +37,9 @@ pub enum EffectKind {
     /// physically touching the permanent. An Aura, Equipment, or Fortification can’t be
     /// attached to an object or player it couldn’t enchant, equip, or fortify, respectively.
     Attach,
+    /// 701.7a. The number of tokens is read when the effect resolves (608.2h).
     CreateTokens {
-        count: u32,
+        count: terms::Amount,
         definition: TokenDefinition,
     },
     Draw(terms::Amount),

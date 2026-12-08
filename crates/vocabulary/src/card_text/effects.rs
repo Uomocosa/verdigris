@@ -353,7 +353,7 @@ pub struct CreatesEffect(logic::Effect);
 
 impl CreatesEffect {
     #[must_use]
-    pub const fn of(count: u32, definition: logic::TokenDefinition) -> Self {
+    pub const fn of(count: terms::Amount, definition: logic::TokenDefinition) -> Self {
         Self(logic::Effect {
             kind: terms::EffectKind::CreateTokens { count, definition },
             follow_ups: [None, None, None, None],
@@ -382,8 +382,11 @@ impl From<CreatesEffect> for logic::Effect {
 }
 
 #[must_use]
-pub fn creates(count: u32, token: fn() -> logic::CardDefinition) -> CreatesEffect {
-    CreatesEffect::of(count, logic::TokenDefinition::from(token))
+pub fn creates(
+    count: impl Into<terms::Amount>,
+    token: fn() -> logic::CardDefinition,
+) -> CreatesEffect {
+    CreatesEffect::of(count.into(), logic::TokenDefinition::from(token))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
