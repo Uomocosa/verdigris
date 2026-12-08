@@ -36,7 +36,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.25/flanking");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![whenever(
-        THIS.provided(BECOME_BLOCKED_BY & !with(flanking()).of(BLOCKING_CREATURE)),
+        THIS.provided(BECOME_BLOCKED_BY & (creature() & !with(flanking())).of(BLOCKING_CREATURE)),
         |block| block.blocker().get(pt!(-1, -1)).until_end_of_turn(),
     )]
 }
