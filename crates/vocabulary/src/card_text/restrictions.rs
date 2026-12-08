@@ -4,6 +4,14 @@ use crate::events;
 use crate::logic;
 
 #[must_use]
+pub const fn activating() -> logic::CantRestriction {
+    logic::CantRestriction::from_roles::<events::Activate>(
+        events::Activate::PERMANENT,
+        events::Activate::PLAYER,
+    )
+}
+
+#[must_use]
 pub const fn attack() -> logic::CantRestriction {
     logic::CantRestriction::from_roles::<events::Attack>(
         events::Attack::ATTACKER,

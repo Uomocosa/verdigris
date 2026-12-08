@@ -1,3 +1,6 @@
+pub mod activate;
+pub use activate::Activate;
+
 pub mod attack;
 pub use attack::Attack;
 
