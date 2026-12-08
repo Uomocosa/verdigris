@@ -129,3 +129,21 @@
 - Nothing consumes `Activate` yet: no legality rule, registry entry or keyword change in this commit. Until Jobs 2–4 land, 702.10c's haste waiver for {T}/{Q} abilities remains unmodelled (known gap at `crates/rule-engine/__rules__/r602_2_activate_ability.rs:88`). Do not treat the new event as active behaviour.
 - Job 2 must add the haste doc sentence above and `THIS.ignores(events::activate::SUMMONING_SICK).when(&activating())` to `r702_10a_haste.rs`; Job 3 must put the {T}/{Q} condition (`PERMANENT_SYMBOLS.is_amount(greater_than(0))`) in the 602.5a restriction, not in haste's waiver.
 - `permanent_symbols: u32` is a count, not a tap-vs-untap enum: 602.5a and 702.10c need only "at least one {T}/{Q}"; the rule engine keeps the exact `PermanentActivation` for cost payment.
+
+## 2026-12-08
+
+### Agreed with the user
+- Job 2 (J5-2) applies the approved haste plan's §1 design: haste waives the summoning-sickness restriction ONLY for activated abilities whose cost includes {T} or {Q} (702.10c). The scope lives in the restriction condition (`permanent_symbols > 0`), so haste can never widen any other activation; that decision is recorded in the haste file's doc under `# Restates 702.10b, 702.10c, 702.10d`.
+- Red first: `keyword_abilities_tests::haste_ability_matches_its_definition` was extended to expect the second modification and run red (only the attack waiver was present), then turned green.
+
+### Changed
+- `feat(legality): haste waives 602.5a for {T}/{Q} abilities (702.10c)` (this commit; hash in the J5-2 report): added `__legality_rules__/r602_5a_activate_ability.rs` with one restriction `activate::SUMMONING_SICK` scoped to a creature with `permanent_symbols > 0`; added the haste waiver `THIS.ignores(events::activate::SUMMONING_SICK).when(&activating())`; wired the restriction into `restrictions_for::<Activate>()`, the engine ids/lists and the registry assertion. Tests: the red-first keyword test plus `test_usage` and the `assert_datalog!` oracle in the new rule file.
+
+### Touched outside the home area
+- `crates/vocabulary/src/keywords/r702_10a_haste.rs` — shared vocabulary, outside the datalog home area (`docs/WORKFLOW.md:15`). Public API: `haste()` now returns two `Modification`s (attack waiver + activation waiver); no signature changed.
+- `crates/rule-engine/mtds/rule_registry/{engine.rs,engine_ids_and_lists.rs}` — rule-engine-owned, outside the datalog home area. `Activate::ID` and its restriction list are now registered; `activate::SUMMONING_SICK` appears in the engine registry.
+- `lele.toml` untouched.
+
+### Heads-up for other branches
+- No player-visible behaviour yet: `crates/rule-engine/__rules__/r602_2_activate_ability.rs` still checks summoning sickness with its hardcoded boolean, so the new waiver cannot apply until Job 3 changes that system to ask `answers.legal(&Activate { .. })`. Job 4 must do the same for `r605_3a_mana_abilities.rs`.
+- The Datalog translation is a syntactic oracle only. `bind_event_arguments.rs:16-66` does not bind `Activate` roles, so the oracle uses two unbound variables (`A` for the permanent, `B` for the symbol count); the production path for this restriction is the Rust evaluator. Wiring Activate into Datalog as production owner needs event-argument facts (plan §4), not part of this job.

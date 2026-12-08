@@ -16,12 +16,20 @@ mod tests {
         assert_eq!(haste().id, terms::KeywordId("702.10/haste"));
         assert_eq!(
             haste::haste().abilities(),
-            vec![terms::Modification::Rule(terms::RuleChange {
-                target: terms::Target::Restriction(events::attack::SUMMONING_SICK),
-                change: terms::Change::AsThough {
-                    holder: events::Attack::ATTACKER.into(),
-                },
-            })]
+            vec![
+                terms::Modification::Rule(terms::RuleChange {
+                    target: terms::Target::Restriction(events::attack::SUMMONING_SICK),
+                    change: terms::Change::AsThough {
+                        holder: events::Attack::ATTACKER.into(),
+                    },
+                }),
+                terms::Modification::Rule(terms::RuleChange {
+                    target: terms::Target::Restriction(events::activate::SUMMONING_SICK),
+                    change: terms::Change::AsThough {
+                        holder: events::Activate::PERMANENT.into(),
+                    },
+                }),
+            ]
         );
     }
     #[test]
