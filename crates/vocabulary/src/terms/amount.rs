@@ -54,3 +54,25 @@ impl From<terms::Count> for Amount {
         }
     }
 }
+
+/// The quantity minus a fixed number, never below zero (107.1b).
+#[rustfmt::skip]
+impl std::ops::Sub<u32> for Amount {
+    type Output = Self;
+
+    fn sub(self, rhs: u32) -> Self::Output { Self::Minus(Box::new(self), rhs) }
+}
+
+#[rustfmt::skip]
+impl std::ops::Sub<u32> for terms::Count {
+    type Output = Amount;
+
+    fn sub(self, rhs: u32) -> Self::Output { std::ops::Sub::sub(Amount::from(self), rhs) }
+}
+
+#[rustfmt::skip]
+impl std::ops::Mul<terms::Amount> for terms::KeywordAmount {
+    type Output = Amount;
+
+    fn mul(self, rhs: terms::Amount) -> Self::Output { Amount::Times(self, Box::new(rhs)) }
+}
