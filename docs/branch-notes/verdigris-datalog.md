@@ -165,3 +165,22 @@
 ### Heads-up for other branches
 - `r605_3a_mana_abilities.rs` still hardcodes `is_creature && is_summoning_sick` for mana abilities: a summoning-sick Llanowar Elves with haste still cannot tap for mana (Job 4 of the plan; known 702.10c difference). Its existing test `a_summoning_sick_llanowar_elves_cannot_tap_for_mana` remains green and is unaffected by this job.
 - The Datalog translation is still a syntactic oracle only: `Activate` roles now bind to C/P, but the {T}/{Q} count stays an unbound variable in the static program; production legality for this restriction is the Rust evaluator (`Rules::legal`). Wiring Activate into Datalog as the production owner needs event-argument facts (plan §4).
+
+## 2026-12-08
+
+### Agreed with the user
+- Job 4 (J5-4) applies the decided design to the mana-ability path: haste waives the summoning-sickness restriction ONLY for activated abilities whose cost includes {T} or {Q} (702.10c). The scope remains in the restriction condition (`permanent_symbols > 0`), so haste can never widen any other activation; the decision is already recorded in `crates/vocabulary/src/keywords/r702_10a_haste.rs` under `# Restates 702.10b, 702.10c, 702.10d` (Job 2, verified, untouched).
+- Red first: the new `haste_lets_a_summoning_sick_llanowar_elves_tap_for_mana` failed with `CannotActivateManaAbility` on the old boolean; an unexpected B0001 query conflict on the first implementation was logged, traced to `Rules::entities` (`src/rules/rules.rs:21-40`), and fixed with the repo's `ParamSet` pattern (`src/history/__bevy_systems__/record_did.rs:15,17,103`), not by reordering systems. Log kept at `.local-run/orchestrator/2026-12-08-keyword-syntax/log-J5-4-b0001.md`.
+- The existing `a_summoning_sick_llanowar_elves_cannot_tap_for_mana` was checked first and still covers the no-haste case; it was extended indirectly (same file, one new test) rather than duplicated.
+
+### Changed
+- `fix(legality): mana abilities consult 602.5a; haste waives {T} (702.10c)` (this commit; hash in the J5-4 report): `crates/rule-engine/__rules__/r605_3a_mana_abilities.rs` now asks `answers.legal(&events::Activate { permanent, player, permanent_symbols: 1 })` instead of the inline `is_creature && is_summoning_sick`, and drops `Has<Creature>` / `Has<SummoningSick>` from the query. `ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>` separates the legality question (p0) from pool writes (p1). Added the haste Llanowar Elves test; the non-haste test still passes. Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (1880 passed, 31 skipped); filtered `just tp verdigris-rule-engine 'r602_2_activate_ability|r602_5a_activate_ability|r605_3a_mana_abilities|r601_2g_mana_abilities'` (39 passed).
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r605_3a_mana_abilities.rs` — rule-engine-owned rule system; its `pub fn` now takes a `ParamSet` instead of `answers: rules::Rules` plus `mut pools`, and no longer reads `Has<Creature>` / `Has<SummoningSick>`. No public API or vocabulary type changed.
+- `docs/branch-notes/verdigris-datalog.md` — branch record. `lele.toml` untouched; no new lint relaxations.
+
+### Heads-up for other branches
+- 702.10c now holds on both activation paths: `r602_2` (spent abilities) and `r605_3a` (mana abilities). A summoning-sick creature with haste can tap for mana the turn it enters; without haste it cannot.
+- `rules::Rules` cannot be a plain system param next to any `&mut` query: `entities: Query<EntityRef, Without<IsResource>>` (`src/rules/rules.rs:25`) reads every component. Use `ParamSet` as in `record_did.rs:15` when a legality question and a mutable write share a system.
+- Datalog ownership of activation legality remains the follow-up in plan §4 (event-argument facts); production still uses the Rust evaluator. Control changes are still approximate (302.6), as recorded in the plan's risks.
