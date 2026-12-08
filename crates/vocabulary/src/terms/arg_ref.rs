@@ -42,6 +42,9 @@ pub const HOOKED_PLAYER: terms::ArgRef = terms::ArgRef::Arg(terms::ArgId("player
 /// The attacking creature a blocker blocks, in a “blocks a creature” trigger (509.3b).
 pub const BLOCKED_CREATURE: terms::ArgRef = terms::ArgRef::Arg(events::DeclareBlocker::ATTACKER);
 
+/// The blocking creature in a “becomes blocked by a creature” trigger (509.3d).
+pub const BLOCKING_CREATURE: terms::ArgRef = terms::ArgRef::Arg(events::DeclareBlocker::BLOCKER);
+
 /// The defending player of the source of the spell or ability being written.
 ///
 /// # See also

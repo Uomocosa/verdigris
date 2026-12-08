@@ -69,3 +69,21 @@
 ### Heads-up for other branches
 - A card granting a keyword whose N comes from a characteristic (e.g. "bushido X, where X is its power") can now build it with a negative N; the clamp to zero still happens when N becomes an effect result (`crates/vocabulary/src/terms/amount.rs:37-41`, `crates/rule-engine/mtds/effect_performer/resolve_amount.rs:76-77`).
 - 702.1b's reevaluation is not modelled: N is fixed when the keyword is built. A future card that needs it must change `KeywordAmount` to hold an `Amount` (public API change; ask the user first).
+
+## 2026-12-08
+
+### Agreed with the user
+- Flanking is 509.3d ("becomes blocked by a creature"), not 509.3b ("blocks a creature"): the 509.3b definition says "It won't trigger if the creature is put onto the battlefield blocking", while 509.3d says it *does* trigger then. A new named definition is justified: it is a CR trigger term with its own holder (the attacked creature) and its own timing (J3, pre-approved design).
+- The trigger's subject is the attacking creature (`THIS`), and the blocker's missing flanking is a 509.3f characteristic check on the event's `BLOCKER` role at the moment it becomes a blocker. No new filter/condition combinator: `Filter::of(role)` already applies a filter to an event argument (`crates/vocabulary/src/logic/filter.rs:201-207`). A `BLOCKING_CREATURE` ArgRef was added next to `BLOCKED_CREATURE` so the keyword reads like Oracle text; its one-line `prelude.rs` re-export is part of that name's exposure.
+
+### Changed
+- `feat(vocabulary): becomes-blocked-by definition (509.3d) for flanking` (this commit; hash in the J3 report): added `BECOME_BLOCKED_BY` with `DefinitionId("509.3d/becomes-blocked-by-a-creature")` on `DeclareBlocker::ATTACKER`, registered it in `DEFINITIONS` and re-exported it; rewrote flanking as `THIS.provided(BECOME_BLOCKED_BY & !with(flanking()).of(BLOCKING_CREATURE))`; updated both `# Notes` blocks with the "put onto the battlefield blocking" limitation. No test added: behaviour-preserving for declared blockers. Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (1871 passed); `just tp verdigris-rule-engine flanking` (1), `blocks_a_creature` (3), `blocker_triggers` (5) green.
+
+### Touched outside the home area
+- `crates/vocabulary/src/definitions/`, `crates/vocabulary/src/lib.rs`, `crates/vocabulary/src/constants.rs`, `crates/vocabulary/src/prelude.rs`, `crates/vocabulary/src/keywords/r702_25a_flanking.rs`, `crates/vocabulary/src/terms/arg_ref.rs` — shared vocabulary, outside the datalog home area. No rule-engine code changed: `r509_3b_r509_3f_blocks_a_creature.rs:35-44` already pushes provided triggers for `Did<DeclareBlocker>`.
+- Public API additions: `vocabulary::BECOME_BLOCKED_BY`, `vocabulary::terms::arg_ref::BLOCKING_CREATURE` (also bare in the prelude). `DEFINITIONS` gains one entry; existing signatures unchanged.
+
+### Heads-up for other branches
+- Any card whose text says "becomes blocked by a creature" can now use `BECOME_BLOCKED_BY` with `THIS.provided(..)`; one trigger fires per `DeclareBlocker` event, i.e. per blocking creature (509.3d).
+- Both the new definition and flanking record the current limitation: "In addition, it will trigger if a creature is put onto the battlefield blocking that creature" (509.3d) is not implemented — no engine path puts a creature onto the battlefield blocking; effect-caused blocks are covered only when they perform `DeclareBlocker`.
+- 509.3f's characteristics check runs when the trigger is checked on `Did<DeclareBlocker>` with `look_back = true` (`crates/rule-engine/src/rules/rules.rs:192`, `crates/rule-engine/mtds/rules/eval_has_keyword.rs:16,27-29`); no later characteristics change can make flanking trigger.
