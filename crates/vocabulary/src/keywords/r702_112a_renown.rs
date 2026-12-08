@@ -15,7 +15,6 @@ use crate::prelude::*;
 /// will have no effect. (See rule 603.4)
 #[must_use]
 pub fn renown(n: i32) -> logic::Keyword {
-    debug_assert!(n >= 0, "keyword amount must be non-negative");
     logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 

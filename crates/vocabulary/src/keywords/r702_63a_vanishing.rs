@@ -26,7 +26,6 @@ use crate::prelude::*;
 /// permanent with none would trigger it too (no such card yet).
 #[must_use]
 pub fn vanishing(n: i32) -> logic::Keyword {
-    debug_assert!(n >= 0, "keyword amount must be non-negative");
     logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 

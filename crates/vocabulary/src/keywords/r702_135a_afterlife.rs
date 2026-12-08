@@ -11,7 +11,6 @@ use crate::prelude::*;
 /// 702.135b If a permanent has multiple instances of afterlife, each triggers separately.
 #[must_use]
 pub fn afterlife(n: i32) -> logic::Keyword {
-    debug_assert!(n >= 0, "keyword amount must be non-negative");
     logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 

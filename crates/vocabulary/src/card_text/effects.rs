@@ -420,7 +420,6 @@ impl Conditional {
 
 #[must_use]
 pub fn monstrosity(n: i32) -> logic::Effect {
-    debug_assert!(n >= 0, "keyword amount must be non-negative");
     let is_monstrous = THIS.is(MONSTROUS);
     let counters = logic::Effect::from_kind(terms::EffectKind::Conditional {
         when: !is_monstrous.clone(),

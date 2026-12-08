@@ -17,7 +17,6 @@ use crate::prelude::*;
 /// used; choosing a planeswalker or battle is not modelled yet.
 #[must_use]
 pub fn mobilize(n: i32) -> logic::Keyword {
-    debug_assert!(n >= 0, "keyword amount must be non-negative");
     logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 

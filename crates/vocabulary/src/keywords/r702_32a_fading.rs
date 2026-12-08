@@ -17,7 +17,6 @@ use crate::prelude::*;
 /// effect, so it is checked only when the effect is applied.
 #[must_use]
 pub fn fading(n: i32) -> logic::Keyword {
-    debug_assert!(n >= 0, "keyword amount must be non-negative");
     logic::Keyword::from_params(ID, terms::KeywordAmount(n), |n| abilities(*n))
 }
 

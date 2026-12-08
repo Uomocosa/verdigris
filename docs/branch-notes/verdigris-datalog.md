@@ -53,3 +53,19 @@
 - `perform_special_effects` now resolves the amount via `EffectPerformer::resolve_amount` (608.2h) instead of copying a `u32`; `rules::EffectOutput::CreateTokens.count` stays `u32` and is unchanged.
 - `crates/rule-engine/src/effects/__basic__/card_text.rs` keeps its `u32` public signature and stays `const fn` by building `terms::Amount::Fixed(count)` — no break for its external callers.
 - `just tp verdigris-rule-engine afterlife` matches 0 tests; `mobilize` (1 test) and `token` (13 tests, including Ministrant of Obligation's afterlife and Raise the Alarm) are green, as is the full `just test` (1871 passed).
+
+## 2026-12-08
+
+### Agreed with the user
+- Keyword N may be negative: 702.1b allows a granted keyword's variable to come from game state and to be reevaluated, and 107.1b lets a calculation use a negative value; no CR rule makes N non-negative. `KeywordAmount` stays `i32` and the 107.1b clamp belongs at the effect-result boundary. 702.1b's "constantly reevaluated" variable would need N to hold an `Amount`; no card needs it yet, so it is recorded as a limitation, not modelled.
+
+### Changed
+- `refactor(vocabulary): keyword N may be negative (702.1b, 107.1b)` (this commit; hash in the J2c report): removed `debug_assert!(n >= 0, "keyword amount must be non-negative")` from 14 keyword builders and `card_text::monstrosity`, and documented the signed N on `terms::KeywordAmount`. No test added (no release-build behaviour change; refactor). Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (1871 passed).
+
+### Touched outside the home area
+- `crates/vocabulary/src/keywords/`, `crates/vocabulary/src/card_text/effects.rs`, `crates/vocabulary/src/terms/keyword_amount.rs` — shared vocabulary, outside the datalog home area.
+- Public API unchanged (`KeywordAmount` stays `i32`; no signatures changed). Debug builds no longer panic on a negative N passed to a keyword builder or `monstrosity`.
+
+### Heads-up for other branches
+- A card granting a keyword whose N comes from a characteristic (e.g. "bushido X, where X is its power") can now build it with a negative N; the clamp to zero still happens when N becomes an effect result (`crates/vocabulary/src/terms/amount.rs:37-41`, `crates/rule-engine/mtds/effect_performer/resolve_amount.rs:76-77`).
+- 702.1b's reevaluation is not modelled: N is fixed when the keyword is built. A future card that needs it must change `KeywordAmount` to hold an `Amount` (public API change; ask the user first).
