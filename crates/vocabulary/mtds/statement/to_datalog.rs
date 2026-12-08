@@ -150,6 +150,10 @@ mod tests {
                         rel: CANDIDATE,
                         terms: vec![event, Term::Var("C"), Term::Var("P")],
                     }),
+                    Literal::Pos(Atom {
+                        rel: Rel("event_arg"),
+                        terms: vec![Term::Val(Value::Sym("amount")), Term::Var("V0")],
+                    }),
                     Literal::Cmp(Term::Var("V0"), CmpOp::Eq, Term::Val(Value::Int(0))),
                     Literal::Neg(Atom {
                         rel: WAIVED,

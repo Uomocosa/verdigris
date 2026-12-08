@@ -1,10 +1,14 @@
 use crate::logic;
 use crate::terms;
 
+use crate::datalog;
+
+use frogmyr::Atom;
 use frogmyr::EngineError;
 use frogmyr::Literal;
 use frogmyr::Scope;
 use frogmyr::Term;
+use frogmyr::Value;
 
 pub fn not_to_datalog(
     inner: &logic::Condition,
@@ -28,11 +32,18 @@ pub fn not_to_datalog(
             let Some(threshold) = comparison.fixed() else {
                 return inner.unsupported();
             };
-            Ok(vec![Literal::Cmp(
-                scope.arg(**arg),
-                comparison.negated_cmp_op(),
-                frogmyr::Term::Val(frogmyr::Value::Int(i64::from(threshold))),
-            )])
+            let value = scope.arg(**arg);
+            Ok(vec![
+                Literal::Pos(Atom {
+                    rel: datalog::constants::EVENT_ARG,
+                    terms: vec![Term::Val(Value::Sym(**arg)), value],
+                }),
+                Literal::Cmp(
+                    value,
+                    comparison.negated_cmp_op(),
+                    Term::Val(Value::Int(i64::from(threshold))),
+                ),
+            ])
         }
         logic::Condition::Any(children) => {
             let mut literals = Vec::new();

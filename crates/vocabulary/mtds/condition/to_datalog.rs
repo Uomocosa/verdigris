@@ -20,9 +20,11 @@ mod tests {
 
     use super::to_datalog;
 
+    use frogmyr::Atom;
     use frogmyr::CmpOp;
     use frogmyr::EngineError;
     use frogmyr::Literal;
+    use frogmyr::Rel;
     use frogmyr::Scope;
     use frogmyr::Term;
     use frogmyr::Value;
@@ -31,13 +33,16 @@ mod tests {
     fn test_usage() {
         let condition = terms::ArgId("amount").is_amount(card_text::exactly(0));
         let mut scope = Scope::new("120.8/zero-damage");
+        let amount_fact = Literal::Pos(Atom {
+            rel: Rel("event_arg"),
+            terms: vec![Term::Val(Value::Sym("amount")), Term::Var("V0")],
+        });
         assert_eq!(
             to_datalog(&condition, &mut scope),
-            Ok(vec![Literal::Cmp(
-                Term::Var("V0"),
-                CmpOp::Eq,
-                Term::Val(Value::Int(0)),
-            )])
+            Ok(vec![
+                amount_fact,
+                Literal::Cmp(Term::Var("V0"), CmpOp::Eq, Term::Val(Value::Int(0))),
+            ])
         );
     }
 
@@ -45,22 +50,28 @@ mod tests {
     fn negated_amount_flips_the_comparison() {
         let condition = !(!terms::ArgId("amount").is_amount(card_text::exactly(0)));
         let mut scope = Scope::new("120.8/zero-damage");
+        let amount_fact = Literal::Pos(Atom {
+            rel: Rel("event_arg"),
+            terms: vec![Term::Val(Value::Sym("amount")), Term::Var("V0")],
+        });
         assert_eq!(
             to_datalog(&condition, &mut scope),
-            Ok(vec![Literal::Cmp(
-                Term::Var("V0"),
-                CmpOp::Eq,
-                Term::Val(Value::Int(0)),
-            )])
+            Ok(vec![
+                amount_fact,
+                Literal::Cmp(Term::Var("V0"), CmpOp::Eq, Term::Val(Value::Int(0))),
+            ])
         );
         let negated = !terms::ArgId("amount").is_amount(card_text::exactly(0));
+        let amount_fact = Literal::Pos(Atom {
+            rel: Rel("event_arg"),
+            terms: vec![Term::Val(Value::Sym("amount")), Term::Var("V0")],
+        });
         assert_eq!(
             to_datalog(&negated, &mut scope),
-            Ok(vec![Literal::Cmp(
-                Term::Var("V0"),
-                CmpOp::Ne,
-                Term::Val(Value::Int(0)),
-            )])
+            Ok(vec![
+                amount_fact,
+                Literal::Cmp(Term::Var("V0"), CmpOp::Ne, Term::Val(Value::Int(0))),
+            ])
         );
     }
 

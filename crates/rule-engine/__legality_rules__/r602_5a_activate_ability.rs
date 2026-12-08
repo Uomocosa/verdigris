@@ -51,7 +51,8 @@ mod tests {
         let datalog_rules = rules![
             violates(Activate::ID, C, P, activate::SUMMONING_SICK)
                 <- candidate(Activate::ID, C, P), has(C, creature), has(C, summoning_sick),
-                   A > 0, !waived(Activate::ID, C, P, activate::SUMMONING_SICK);
+                   event_arg(permanent_symbols, A), A > 0,
+                   !waived(Activate::ID, C, P, activate::SUMMONING_SICK);
         ];
         assert_datalog!(r602_5a_activate_ability(), datalog_rules);
     }
