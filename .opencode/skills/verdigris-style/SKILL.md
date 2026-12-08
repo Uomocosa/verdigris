@@ -300,7 +300,7 @@ const in `DEFINITIONS` (`constants.rs`) so the rule registry knows it.
 /// declare attackers step.
 pub const ATTACK_ALONE: logic::Definition = logic::Definition::new(ID, default);
 
-const ID: terms::DefinitionId = terms::DefinitionId("506.5/attacks-alone");
+const ID: terms::DefinitionId = terms::DefinitionId("506.5/attack-alone");
 
 fn default() -> logic::Definition {
     ATTACK & card_text::count(card_text::attacking() & card_text::creature()).is(card_text::exactly(1))
