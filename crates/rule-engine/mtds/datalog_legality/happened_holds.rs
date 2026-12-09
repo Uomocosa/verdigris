@@ -50,7 +50,7 @@ pub fn happened_holds(
                 rules::Comparison::Exactly(threshold) => (frogmyr::CmpOp::Eq, threshold),
                 rules::Comparison::GreaterThan(threshold) => (frogmyr::CmpOp::Gt, threshold),
                 rules::Comparison::LessThan(threshold) => (frogmyr::CmpOp::Lt, threshold),
-                rules::Comparison::Characteristic(..) => {
+                rules::Comparison::Characteristic(..) | rules::Comparison::PlayerQuantity(..) => {
                     return Err(legality::TranslationError::Untranslatable(
                         condition.clone(),
                     ));

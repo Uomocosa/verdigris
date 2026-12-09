@@ -92,6 +92,9 @@ pub fn exactly(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Compa
         logic::ComparisonThreshold::Characteristic(of) => {
             logic::Comparison::Characteristic(frogmyr::CmpOp::Eq, of)
         }
+        logic::ComparisonThreshold::PlayerQuantity(of) => {
+            logic::Comparison::PlayerQuantity(frogmyr::CmpOp::Eq, of)
+        }
     }
 }
 
@@ -101,6 +104,9 @@ pub fn at_least(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comp
         logic::ComparisonThreshold::Fixed(value) => logic::Comparison::OrMore(value),
         logic::ComparisonThreshold::Characteristic(of) => {
             logic::Comparison::Characteristic(frogmyr::CmpOp::Ge, of)
+        }
+        logic::ComparisonThreshold::PlayerQuantity(of) => {
+            logic::Comparison::PlayerQuantity(frogmyr::CmpOp::Ge, of)
         }
     }
 }
@@ -112,6 +118,9 @@ pub fn greater_than(threshold: impl Into<logic::ComparisonThreshold>) -> logic::
         logic::ComparisonThreshold::Characteristic(of) => {
             logic::Comparison::Characteristic(frogmyr::CmpOp::Gt, of)
         }
+        logic::ComparisonThreshold::PlayerQuantity(of) => {
+            logic::Comparison::PlayerQuantity(frogmyr::CmpOp::Gt, of)
+        }
     }
 }
 
@@ -121,6 +130,9 @@ pub fn less_than(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Com
         logic::ComparisonThreshold::Fixed(value) => logic::Comparison::LessThan(value),
         logic::ComparisonThreshold::Characteristic(of) => {
             logic::Comparison::Characteristic(frogmyr::CmpOp::Lt, of)
+        }
+        logic::ComparisonThreshold::PlayerQuantity(of) => {
+            logic::Comparison::PlayerQuantity(frogmyr::CmpOp::Lt, of)
         }
     }
 }

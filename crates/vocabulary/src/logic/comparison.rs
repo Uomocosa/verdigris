@@ -15,6 +15,8 @@ pub enum Comparison {
     LessThan(i32),
     /// The quantity is compared with another object's characteristic (CR 702.118b).
     Characteristic(CmpOp, Box<terms::CharacteristicOf>),
+    /// The quantity is compared with another player's quantity (dethrone 702.105a).
+    PlayerQuantity(CmpOp, Box<terms::PlayerQuantityOf>),
 }
 
 #[rustfmt::skip]
@@ -33,7 +35,7 @@ impl Comparison {
             | Self::Exactly(threshold)
             | Self::GreaterThan(threshold)
             | Self::LessThan(threshold) => Some(*threshold),
-            Self::Characteristic(..) => None,
+            Self::Characteristic(..) | Self::PlayerQuantity(..) => None,
         }
     }
 
@@ -47,7 +49,7 @@ impl Comparison {
             Self::Exactly(threshold) => value == *threshold,
             Self::GreaterThan(threshold) => value > *threshold,
             Self::LessThan(threshold) => value < *threshold,
-            Self::Characteristic(..) => false,
+            Self::Characteristic(..) | Self::PlayerQuantity(..) => false,
         }
     }
 
@@ -58,18 +60,7 @@ impl Comparison {
             Self::Exactly(_) => CmpOp::Eq,
             Self::GreaterThan(_) => CmpOp::Gt,
             Self::LessThan(_) => CmpOp::Lt,
-            Self::Characteristic(operator, _) => *operator,
-        }
-    }
-
-    /// The ability's source, written as `THIS` in the compared object, becomes the restricted role.
-    #[must_use]
-    pub(crate) fn substitute_this(&self, subject: terms::ArgId) -> Self {
-        match self {
-            Self::Characteristic(operator, of) => {
-                Self::Characteristic(*operator, Box::new(of.as_ref().substitute_this(subject)))
-            }
-            fixed => fixed.clone(),
+            Self::Characteristic(operator, _) | Self::PlayerQuantity(operator, _) => *operator,
         }
     }
 }
@@ -84,6 +75,10 @@ impl Comparison {
 #[atomic_delegates]
 impl Comparison {
     pub(crate) fn negated_cmp_op(&self) -> CmpOp {}
+
+    /// The ability's source, written as `THIS` in the compared object, becomes the restricted role.
+    #[must_use]
+    pub(crate) fn substitute_this(&self, subject: terms::ArgId) -> Self {}
 }
 
 #[cfg(test)]
@@ -124,5 +119,21 @@ mod tests {
         assert!(comparison.holds_against(3, 2));
         assert!(!comparison.holds_against(2, 2));
         assert_eq!(comparison.negated_cmp_op(), CmpOp::Le);
+    }
+
+    #[test]
+    fn a_comparison_against_another_players_quantity_uses_its_value() {
+        use crate::terms::arg_ref::ATTACKED_PLAYER;
+
+        let of = terms::PlayerQuantity::Life.of(ATTACKED_PLAYER);
+        let comparison = Comparison::PlayerQuantity(CmpOp::Gt, Box::new(of));
+        assert_eq!(comparison.fixed(), None);
+        assert!(comparison.holds_against(25, 20));
+        assert!(!comparison.holds_against(20, 20));
+        assert_eq!(comparison.negated_cmp_op(), CmpOp::Le);
+        assert_eq!(
+            comparison.substitute_this(events::Attack::PLAYER),
+            comparison
+        );
     }
 }

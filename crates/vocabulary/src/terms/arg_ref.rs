@@ -39,6 +39,12 @@ pub const OWNER: terms::ArgRef = terms::ArgRef::OwnerOf(events::MoveToZone::OBJE
 /// because a hook's player argument is named `player` (103.6, 603.5).
 pub const HOOKED_PLAYER: terms::ArgRef = terms::ArgRef::Arg(terms::ArgId("player"));
 
+/// The player a creature attacks, in an “attacks a player” trigger (508.1a, 508.3a).
+/// The event's `player` argument is the attacking player, so the attacked player is the
+/// defender of the attacker (506.2).
+pub const ATTACKED_PLAYER: terms::ArgRef =
+    terms::ArgRef::DefendingPlayerOf(events::Attack::ATTACKER);
+
 /// The attacking creature a blocker blocks, in a “blocks a creature” trigger (509.3b).
 pub const BLOCKED_CREATURE: terms::ArgRef = terms::ArgRef::Arg(events::DeclareBlocker::ATTACKER);
 

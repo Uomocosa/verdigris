@@ -325,10 +325,11 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_player_value(
+    pub(crate) fn eval_player_value<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         quantity: rules::PlayerQuantity,
         comparison: &rules::Comparison,
+        event: &E,
         viewpoint: Option<Entity>,
         look_back: bool,
     ) -> bool {

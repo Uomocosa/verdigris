@@ -1,4 +1,5 @@
 pub mod r702_100a_evolve;
+pub mod r702_105a_dethrone;
 pub mod r702_107a_outlast;
 pub mod r702_108a_prowess;
 pub mod r702_10a_haste;
@@ -145,6 +146,8 @@ pub use r702_97a_scavenge as scavenge;
 pub use r702_97a_scavenge::scavenge;
 pub use r702_100a_evolve as evolve;
 pub use r702_100a_evolve::evolve;
+pub use r702_105a_dethrone as dethrone;
+pub use r702_105a_dethrone::dethrone;
 pub use r702_107a_outlast as outlast;
 pub use r702_107a_outlast::outlast;
 pub use r702_108a_prowess as prowess;

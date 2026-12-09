@@ -7,7 +7,7 @@ use crate::card_text;
 use crate::logic;
 
 pub use crate::keywords::{
-    afflict, afterlife, annihilator, battle_cry, bushido, cycling, deathtouch, defender,
+    afflict, afterlife, annihilator, battle_cry, bushido, cycling, deathtouch, defender, dethrone,
     double_strike, enchant, equip, evolve, exalted, fading, fear, first_strike, flanking, flash,
     flying, for_mirrodin, fortify, frenzy, haste, hexproof, horsemanship, indestructible, infect,
     intimidate, job_select, landwalk, level_up, lifelink, living_weapon, menace, mentor, mobilize,

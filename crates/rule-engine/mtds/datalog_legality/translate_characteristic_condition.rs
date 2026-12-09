@@ -58,7 +58,9 @@ pub fn translate_characteristic_condition(
                 rules::Comparison::Exactly(threshold) => (CmpOp::Eq, *threshold),
                 rules::Comparison::GreaterThan(threshold) => (CmpOp::Gt, *threshold),
                 rules::Comparison::LessThan(threshold) => (CmpOp::Lt, *threshold),
-                rules::Comparison::Characteristic(..) => return Err(untranslatable()),
+                rules::Comparison::Characteristic(..) | rules::Comparison::PlayerQuantity(..) => {
+                    return Err(untranslatable());
+                }
             };
             Ok(vec![
                 Literal::Pos(Atom {

@@ -47,6 +47,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::LEYLINE_OF_THE_VOID,
     testing::LIGHTNING_BOLT,
     testing::LLANOWAR_ELVES,
+    testing::MARCHESAS_EMISSARY,
     testing::MIND_ROT,
     testing::MINISTRANT_OF_OBLIGATION,
     testing::MOGG_FLUNKIES,

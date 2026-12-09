@@ -53,7 +53,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::Enchanted => answers.eval_enchanted(event, viewpoint),
         rules::Condition::Characteristic(c, comparison) => characteristic(*c, comparison),
         rules::Condition::PlayerValue(quantity, comparison) => {
-            answers.eval_player_value(*quantity, comparison, viewpoint, look_back)
+            answers.eval_player_value(*quantity, comparison, event, viewpoint, look_back)
         }
         rules::Condition::Of(reference, inner) => match answers.resolve(*reference, event) {
             Some(rules::ArgValue::Entities(elements)) => elements.iter().all(|candidate| {

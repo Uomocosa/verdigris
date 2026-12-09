@@ -17,7 +17,7 @@ pub use crate::logic::{
 };
 pub use crate::terms;
 pub use crate::terms::arg_ref::{
-    BLOCKED_CREATURE, BLOCKING_CREATURE, DEFENDING_PLAYER, HOOKED_PLAYER, OWNER,
+    ATTACKED_PLAYER, BLOCKED_CREATURE, BLOCKING_CREATURE, DEFENDING_PLAYER, HOOKED_PLAYER, OWNER,
 };
 pub use crate::terms::{
     ALL, ActivatedAbility, ActivationCost, All, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,

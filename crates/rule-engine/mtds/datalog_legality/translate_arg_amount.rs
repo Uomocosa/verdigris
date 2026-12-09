@@ -26,7 +26,7 @@ pub fn translate_arg_amount(
         rules::Comparison::Exactly(_) => frogmyr::CmpOp::Eq,
         rules::Comparison::GreaterThan(_) => frogmyr::CmpOp::Gt,
         rules::Comparison::LessThan(_) => frogmyr::CmpOp::Lt,
-        rules::Comparison::Characteristic(..) => {
+        rules::Comparison::Characteristic(..) | rules::Comparison::PlayerQuantity(..) => {
             return Err(legality::TranslationError::Untranslatable(
                 condition.clone(),
             ));

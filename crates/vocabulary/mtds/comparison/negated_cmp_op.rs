@@ -9,7 +9,8 @@ pub const fn negated_cmp_op(comparison: &logic::Comparison) -> CmpOp {
         logic::Comparison::Exactly(_) => CmpOp::Ne,
         logic::Comparison::GreaterThan(_) => CmpOp::Le,
         logic::Comparison::LessThan(_) => CmpOp::Ge,
-        logic::Comparison::Characteristic(operator, _) => match operator {
+        logic::Comparison::Characteristic(operator, _)
+        | logic::Comparison::PlayerQuantity(operator, _) => match operator {
             CmpOp::Eq => CmpOp::Ne,
             CmpOp::Ne => CmpOp::Eq,
             CmpOp::Lt => CmpOp::Ge,
