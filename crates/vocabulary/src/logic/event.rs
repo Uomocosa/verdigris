@@ -36,6 +36,12 @@ pub trait Event: EventArgs + Clone + Send + Sync + 'static {
     fn modified(&self, _modification: &terms::EnteringModification) -> Option<Self> {
         None
     }
+
+    /// 615.6/120.4b. This event with `prevented` damage prevented, if prevention applies to it.
+    #[must_use]
+    fn prevented(&self, _prevented: u32) -> Option<Self> {
+        None
+    }
 }
 
 #[cfg(test)]
@@ -63,6 +69,7 @@ mod tests {
             event.modified(&terms::EnteringModification::EntersTapped),
             None
         );
+        assert_eq!(event.prevented(1), None);
     }
 
     #[test]

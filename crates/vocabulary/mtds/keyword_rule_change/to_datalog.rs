@@ -76,6 +76,9 @@ pub fn to_datalog(
         terms::Change::Modify { .. } => Err(EngineError::Untranslatable {
             what: "Change::Modify",
         }),
+        terms::Change::Prevent { .. } => Err(EngineError::Untranslatable {
+            what: "Change::Prevent",
+        }),
         terms::Change::Hook { .. } => Err(EngineError::Untranslatable {
             what: "Change::Hook",
         }),

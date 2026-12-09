@@ -7,6 +7,9 @@ pub enum ReplacementOutcome {
     Replaced(terms::Then),
     /// 614.1c/d. The event stays and enters differently; the pipeline repeats (616.1f).
     Modified(terms::EnteringModification),
+    /// 615.1/615.6/616.1. The event stays with `amount` damage prevented; the pipeline repeats
+    /// (616.1f), and a fully prevented event never happens.
+    Prevented(u32),
 }
 
 // no test_usage necessary

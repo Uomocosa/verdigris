@@ -32,6 +32,19 @@ pub fn replacements<E: Event>(
                     when,
                     rules::ReplacementOutcome::Modified(modification.clone()),
                 ),
+                rules::Change::Prevent {
+                    holder,
+                    when,
+                    amount,
+                } => {
+                    let context = rules::EffectContext::for_event(event, answers, &[], &[]);
+                    let prevented = rules::EffectPerformer.resolve_amount(amount, &context);
+                    (
+                        *holder,
+                        when,
+                        rules::ReplacementOutcome::Prevented(prevented),
+                    )
+                }
                 _ => return None,
             };
             let affected = answers.resolve(holder, event).and_then(|value| match value {

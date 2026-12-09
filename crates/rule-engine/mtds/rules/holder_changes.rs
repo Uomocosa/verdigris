@@ -62,6 +62,7 @@ pub fn holder_changes<E: Event>(
                     | rules::Change::Allow { holder, .. }
                     | rules::Change::Instead { holder, .. }
                     | rules::Change::Modify { holder, .. }
+                    | rules::Change::Prevent { holder, .. }
                     | rules::Change::Hook { holder, .. } => *holder == reference,
                     _ => false,
                 };

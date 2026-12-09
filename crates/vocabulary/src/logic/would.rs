@@ -48,6 +48,10 @@ impl<E: logic::event::Event + logic::RoleSet> Would<E> {
 impl<E: logic::event::Event + logic::RoleSet> Would<E> {
     #[must_use]
     pub fn instead(self, then: impl Into<terms::Then>) -> terms::Continuous {}
+
+    /// 615.1a/702.64a. The named holder prevents part of the damage this event would deal.
+    #[must_use]
+    pub fn prevent(self, amount: impl Into<terms::Amount>) -> terms::Continuous {}
 }
 
 impl Would<events::DealDamage> {

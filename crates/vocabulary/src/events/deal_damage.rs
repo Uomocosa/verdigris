@@ -2,6 +2,7 @@ use crate::logic;
 use crate::logic::event::Event;
 use crate::terms;
 
+use atomic_delegate_macros::atomic_delegate;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
@@ -27,4 +28,7 @@ impl Event for DealDamage {
 
     #[rustfmt::skip]
     fn affected(&self) -> Vec<Entity> { vec![self.recipient] }
+
+    #[atomic_delegate(DealDamage, Event)]
+    fn prevented(&self, prevented: u32) -> Option<Self> {}
 }
