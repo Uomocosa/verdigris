@@ -1,3 +1,4 @@
+use crate::logic;
 use crate::terms;
 
 /// 614.1.
@@ -9,4 +10,18 @@ use crate::terms;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Replacement {
     Rule(Box<terms::RuleChange>),
+}
+
+impl Replacement {
+    #[must_use]
+    pub fn if_(self, condition: logic::Condition) -> Self {
+        let Self::Rule(mut change) = self;
+        match &mut change.change {
+            terms::Change::Modify { when, .. } | terms::Change::Instead { when, .. } => {
+                *when = when.clone() & condition;
+            }
+            _ => {}
+        }
+        Self::Rule(change)
+    }
 }

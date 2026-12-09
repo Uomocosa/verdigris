@@ -1,4 +1,5 @@
 use bevy::prelude::Entity;
+use vocabulary::logic::EventWithSource;
 
 use crate::BATTLEFIELD;
 use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
@@ -33,9 +34,6 @@ pub fn replacements<E: Event>(
                 ),
                 _ => return None,
             };
-            if !answers.eval(&when.bind(event), event, None) {
-                return None;
-            }
             let affected = answers.resolve(holder, event).and_then(|value| match value {
                 rules::ArgValue::Entity(entity) => Some(entity),
                 rules::ArgValue::Player(player) => Some(*player),
@@ -73,6 +71,16 @@ pub fn replacements<E: Event>(
                         .map(|effect| effect.source.unwrap_or(affected))
                 })
                 .unwrap_or(affected);
+            if used.contains(&source) {
+                return None;
+            }
+            let viewed = EventWithSource {
+                event: event.clone(),
+                source,
+            };
+            if !answers.eval(&when.bind(&viewed), &viewed, None) {
+                return None;
+            }
             used.push(source);
             Some((
                 rules::ReplacementInstance {

@@ -46,6 +46,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::GLADECOVER_SCOUT,
     testing::GOBLIN_ARSONIST,
     testing::GORE_HOUSE_CHAINWALKER,
+    testing::GOREHORN_MINOTAURS,
     testing::GRIZZLY_BEARS,
     testing::GUT_SHOT,
     testing::HATEFLAYER,

@@ -316,3 +316,56 @@
   now read the attacked player at declaration time, including "can't attack you" cards.
 - `ATTACKED_PLAYER`, `cards::Attacking(player)` and `BecomeAttacking.player` keep the attacked-player
   meaning. Other clones should grep `Attack::PLAYER` / `cards::Attacking` before merging.
+
+## 2026-12-09
+
+Job J5a, plan-J5.md §D6 commits 1–3 (past events for any definition + bloodthirst 702.54a).
+
+### Agreed with the user
+- Orchestrator decisions: `happened(trigger).at(role)`, names `ProvidedEvent`,
+  `EventPattern::Provided`, `Replacement::if_`. `EventPattern::Never` is kept: a step moment CAN
+  reach `From<TypedTrigger<E>>` (`card_text::turns::the_next` and `BeginningOf::of` both return
+  `TypedTrigger<NoRoles>`), so a fallback variant is needed for `happened(beginning_of(..))`.
+- `replacements()` now evaluates `when` with `EventWithSource { event, source }`, found before the
+  check; `YOU`/`OPPONENT` in a replacement condition mean the source's controller (CR 109.5).
+  All four existing replacement tests stayed green (`just tp verdigris-rule-engine replacements`).
+- 702.54b (Bloodthirst X) is out of scope and recorded in the keyword's `# Notes`.
+
+### Changed
+- `034445d6 feat(vocabulary): a past event pattern for any definition` — `ProvidedEvent` +
+  `EventPattern::Provided`/`Never`, `happened(impl Into<EventPattern>)`, `Happened::at`,
+  `Event::event_id` and `EventWithSource`'s forwarding. Minimal `false`/`Untranslatable` arms in
+  `eval_happened.rs` and `happened_holds.rs` kept the workspace compiling between commits.
+- `b8829f80 feat(rule-engine): evaluate a definition over recorded events` — a non-generic
+  `history::RecordedEvent` view over `HappenedRow`s (recorded values first, only
+  `AbilityContext::SPELL_OR_ABILITY` forwarded from the outer event), grouping rows by `seq`,
+  threading `viewpoint` into `eval_happened` and comparing `event_id()` in `eval_event_is`.
+- This commit, `feat(vocabulary): bloodthirst (702.54a)` — `Replacement::if_` ANDs into
+  `Change::Modify`/`Instead.when`; the `r702_54a_bloodthirst` keyword, a Gorehorn Minotaurs fixture
+  in both fixture folders, and `bloodthirst_enters_with_counters_only_after_damage_to_an_opponent`
+  in `r122_6_put_counters.rs` (Bolt on P2 → 2 counters; no damage → none).
+
+### Touched outside the home area
+- Shared vocabulary (as above): `logic/event_pattern.rs`, `terms/provided_event.rs`, `terms/mod.rs`,
+  `terms/happened.rs`, `card_text/conditions.rs`, `logic/event.rs`, `logic/event_with_source.rs`,
+  `terms/replacement.rs`, `keywords/r702_54a_bloodthirst.rs`, `keywords/mod.rs`, `constants.rs`,
+  `testing/cards/{mod,all_cards,gorehorn_minotaurs}.rs`, `src/testing/mod.rs`, and — beyond the
+  plan's file list — `card_text/keywords.rs` and `card_text/mod.rs`, which are the two re-export
+  lists needed for the bare `bloodthirst(2)` call in a card fixture.
+- `crates/frogmyr` was read only (Value variants); no file changed there.
+- Rule-engine: `mtds/rules/{eval_happened,eval_event_is,eval_with_proposal,replacements}.rs`,
+  `src/rules/rules.rs`, `src/history/{mod.rs,__basic__/mod.rs,__basic__/recorded_event.rs}`,
+  `__rules__/r122_6_put_counters.rs`, and the five testing/fixture registration files.
+
+### Heads-up for other branches
+- `Event::event_id()` is now the id to compare in evaluators; `E::ID` is only the static default.
+  `RecordedEvent` is deliberately NOT generic over the outer event: `RecordedEvent<E>` with
+  `outer: E` made `eval_happened::<RecordedEvent<..>>` recurse into ever-nested types and hit the
+  compiler's recursion limit. Storing just the source entity is enough for 109.5.
+- `Condition::Happened` with `Provided`/`Never` is untranslatable to Datalog
+  (`mtds/datalog_legality/happened_holds.rs`); a legality restriction using it is waivable only
+  with an explicit `Allow`. `ThisCombat` (commit 4) is not implemented yet.
+- The keyword's `# Notes` records the 608.2i limitation: `WasRow` stores only P/T and Zone, so a
+  creature that stops being a creature after the event still counts here; bloodthirst's damaged
+  player is a player, so it is exact. 702.54c multiple instances are not distinguished yet.
+- Commits 4–5 of plan-J5 (ThisCombat window, melee) were NOT started.

@@ -36,6 +36,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::GOBLIN_ARSONIST,
     testing::GOBLIN_WARDRIVER,
     testing::GORE_HOUSE_CHAINWALKER,
+    testing::GOREHORN_MINOTAURS,
     testing::GRIZZLY_BEARS,
     testing::GRYFF_RIDER,
     testing::GUT_SHOT,
