@@ -41,6 +41,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::GRYFF_RIDER,
     testing::GUT_SHOT,
     testing::HATEFLAYER,
+    testing::HAZARD_OF_THE_DUNES,
     testing::HIGH_GROUND,
     testing::ISAMARU_HOUND_OF_KONDA,
     testing::KHENRA_ETERNAL,
