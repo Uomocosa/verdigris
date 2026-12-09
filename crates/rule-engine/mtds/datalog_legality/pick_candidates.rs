@@ -79,6 +79,7 @@ pub fn pick_candidates(
                     permanent: Entity::from_bits(*candidate),
                     cause: *cause,
                     player: pick.player,
+                    source: pick.source.unwrap_or(Entity::PLACEHOLDER),
                 },
             ));
         }

@@ -78,6 +78,7 @@ pub fn perform_card_effects<E: Event>(
                         player: *player,
                         count: amount(count.clone()),
                         cause,
+                        source: context.source,
                         filter: filter.clone(),
                     }),
                 ));
@@ -90,6 +91,7 @@ pub fn perform_card_effects<E: Event>(
                         permanent,
                         cause,
                         player: context.controller,
+                        source: context.source,
                     },
                 )));
             }

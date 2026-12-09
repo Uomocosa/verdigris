@@ -21,6 +21,9 @@ pub struct Sacrifice {
     pub cause: terms::EventId,
     #[arg]
     pub player: terms::PlayerId,
+    /// 113.7. The source of the ability whose resolution performs the sacrifice (702.110b).
+    #[arg]
+    pub source: Entity,
 }
 
 impl Event for Sacrifice {

@@ -38,8 +38,8 @@ pub use filters::{
 };
 pub use keywords::{
     afflict, afterlife, annihilator, battle_cry, bushido, cycling, deathtouch, defender, dethrone,
-    double_strike, enchant, equip, evolve, exalted, fading, fear, first_strike, flanking, flash,
-    flying, for_mirrodin, forestwalk, fortify, frenzy, haste, hexproof, horsemanship,
+    double_strike, enchant, equip, evolve, exalted, exploit, fading, fear, first_strike, flanking,
+    flash, flying, for_mirrodin, forestwalk, fortify, frenzy, haste, hexproof, horsemanship,
     indestructible, infect, intimidate, islandwalk, job_select, landwalk, level_up, lifelink,
     living_weapon, menace, mentor, modular, mountainwalk, outlast, persist, plainswalk, poisonous,
     prowess, rampage, reach, reinforce, renown, riot, scavenge, shadow, shroud, skulk, swampwalk,

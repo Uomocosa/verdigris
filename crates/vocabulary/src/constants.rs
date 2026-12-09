@@ -12,6 +12,7 @@ use crate::DIE;
 use crate::DRAW;
 use crate::DRAW_FROM_EMPTY_LIBRARY;
 use crate::ENTER;
+use crate::EXPLOIT;
 use crate::FIRST_STRIKE_DAMAGE_STEP;
 use crate::GAIN_LIFE;
 use crate::LEAVE_THE_BATTLEFIELD;
@@ -107,6 +108,7 @@ pub const BIRD: terms::SubtypeId = terms::SubtypeId("205.3m/bird");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
 pub const CLERIC: terms::SubtypeId = terms::SubtypeId("205.3m/cleric");
 pub const CONSTRUCT: terms::SubtypeId = terms::SubtypeId("205.3m/construct");
+pub const DJINN: terms::SubtypeId = terms::SubtypeId("205.3m/djinn");
 pub const ELDRAZI: terms::SubtypeId = terms::SubtypeId("205.3m/eldrazi");
 pub const ELEMENTAL: terms::SubtypeId = terms::SubtypeId("205.3m/elemental");
 pub const EQUIPMENT: terms::SubtypeId = terms::SubtypeId("205.3g/equipment");
@@ -165,6 +167,7 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             DRAW.into(),
             DRAW_FROM_EMPTY_LIBRARY.into(),
             ENTER.into(),
+            EXPLOIT.into(),
             FIRST_STRIKE_DAMAGE_STEP.into(),
             GAIN_LIFE.into(),
             LEAVE_THE_BATTLEFIELD.into(),

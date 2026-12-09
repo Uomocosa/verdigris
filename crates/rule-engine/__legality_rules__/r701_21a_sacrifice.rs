@@ -19,6 +19,7 @@ pub fn r701_21a_sacrifice() -> Vec<rules::Restriction> {
 
 #[cfg(test)]
 mod tests {
+    use bevy::prelude::Entity;
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
@@ -73,6 +74,7 @@ mod tests {
                     permanent,
                     cause: rules::EventId("608.2/resolve"),
                     player: viewer,
+                    source: Entity::PLACEHOLDER,
                 };
                 legality_rules::assert_translation_matches::assert_old_translation_matches_new(
                     answers, &event, viewer, card, holder, 1,

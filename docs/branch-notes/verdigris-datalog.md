@@ -163,3 +163,51 @@
 - 702.136b multiple riot instances are still not distinguishable: `replacements` keeps one change
   per source and `ReplacementInstance` has no ability index. Fixing it touches `May.applied`,
   `ReplacedAttempt` and `PendingReplacement`.
+
+## 2026-12-09
+
+### Agreed with the user
+- Job J4: 702.110b is its own CR term, so `EXPLOIT` is a named definition (RATIONALE #15), not
+  `ENTER & ...`. The orchestrator confirmed the identity choice (`Sacrifice::source` plus the
+  608.2 resolution cause, not a new per-ability cause) and the Oracle-shaped keyword body
+  `YOU.may(YOU.sacrifice(1, creature()))` with a new first-person `You::sacrifice` verb.
+- The butcher test's last assertion was wrong, not the engine: a cast card is a new object on the
+  battlefield (400.7), so the test re-looks-up the entered permanent (orchestrator confirmation).
+- Silumgar Butcher prints both printed subtypes now (`ZOMBIE`, `DJINN`); `DJINN` is a new
+  `SubtypeId("205.3m/djinn")` in the shared vocabulary.
+
+### Changed
+- `fix(rule-engine): keep the sacrifice cause when the player chooses (701.21a)` (`865de360`):
+  the asked path now reads `cause` from the `CandidateCheck::Sacrifice` in the pick; red assert
+  added to `the_targeted_player_chooses_which_creature_to_sacrifice` first.
+- `feat(keywords): exploit (702.110) + EXPLOIT definition` (this commit; hash in `report-J4.md`):
+  exploit keyword + definition + rule registry, `Sacrifice`/`SacrificeRequest` gain `source` (113.7)
+  threaded through the ask paths and performer, a `Did<Sacrifice>` trigger detector in
+  `r701_21a_sacrifice` (603.2), Silumgar Butcher in both fixture registries, and a red-first
+  scenario test (accept/pick Bears shrinks an opponent's Watchwolf; decline does nothing).
+- Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (1909 passed, 31 skipped).
+  Two shape assertions were updated for the new data: `event_args_tests::sacrifice_args_are_bound`
+  and `mtds/rules_plugin/resolution_pipeline.rs` (75 -> 76 systems). No `#[allow(clippy::…])`,
+  no `lele.toml` change.
+
+### Touched outside the home area
+- Shared vocabulary: `events/sacrifice.rs` + `events/sacrifice_request.rs` (new `source` arg/field),
+  `logic/you.rs` (`sacrifice` verb), `card_text/{keywords,mod}.rs`, `constants.rs` (`DJINN`),
+  `definitions/{exploit.rs,mod.rs}`, `keywords/{r702_110a_exploit.rs,mod.rs}`, `lib.rs`,
+  and the two new testing cards with their registrations. The `Sacrifice` API change reaches every
+  constructor in the rule engine (effect performer, legality helpers/tests) — those are updated.
+- Rule engine: `__rules__/r701_21a_sacrifice.rs` and `src/keywords/mod.rs` are owned by
+  `verdigris-rule-engine`; the legality paths (`__legality_rules__/`, `mtds/datalog_legality/`) and
+  `mtds/rules_plugin/resolution_pipeline.rs` are this branch's home area. The rule-engine branch
+  should review the rule-file renumbering of the pipeline count when merging.
+
+### Heads-up for other branches
+- `Sacrifice` now carries `#[arg] source: Entity` and `SacrificeRequest` carries `source`; any other
+  branch constructing these events must supply it (113.7: the source of the ability or spell).
+- `EXPLOIT` is registered in `DEFINITIONS` with id `702.110b/exploit`; its default reads the
+  sacrifice's `SOURCE` and `CausedBy(RESOLUTION_CAUSE)`. The detector adds `sacrifice.source` to the
+  trigger sources so a creature that exploits itself is still seen (603.10a look back).
+- `YOU.sacrifice(count, filter)` is the first-person verb for "you sacrifice"; bare `sacrifice`
+  has no subject and announces no request.
+- No CR difference recorded: 702.110a/b, 701.21a, 603.5/608.2d and 603.10a are covered by the
+  keyword, definition, detector and test.

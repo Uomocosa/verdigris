@@ -20,6 +20,8 @@ impl You {
     pub fn lose_life(self, life: u32) -> logic::Effect { self.do_(card_text::lose_life(life)) }
     #[must_use]
     pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
+    #[must_use]
+    pub fn sacrifice(self, count: impl Into<terms::Amount>, filter: impl Into<logic::Filter>) -> logic::Effect { self.do_(card_text::sacrifice(count, filter)) }
     /// "Whenever you [definition]": `YOU.provided(GAIN_LIFE)`.
     #[must_use]
     pub fn provided<E: logic::RoleSet>(

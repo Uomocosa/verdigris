@@ -304,6 +304,7 @@ mod tests {
             permanent: Entity::PLACEHOLDER,
             cause: rules::EventId("608.2/resolve"),
             player: players::PlayerId(Entity::PLACEHOLDER),
+            source: Entity::PLACEHOLDER,
         };
         let sacrifice_card = rules::ArgRef::Arg(events::Sacrifice::PERMANENT);
         let sacrifice_candidate =

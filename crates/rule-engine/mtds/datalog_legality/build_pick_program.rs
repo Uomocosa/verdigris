@@ -1,3 +1,4 @@
+use bevy::prelude::Entity;
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Rel;
@@ -89,6 +90,7 @@ pub fn build_pick_program(
                 permanent: target,
                 cause: *cause,
                 player: pick.player,
+                source: pick.source.unwrap_or(Entity::PLACEHOLDER),
             },
             &card,
             &holder,
