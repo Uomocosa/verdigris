@@ -211,3 +211,46 @@
   has no subject and announces no request.
 - No CR difference recorded: 702.110a/b, 701.21a, 603.5/608.2d and 603.10a are covered by the
   keyword, definition, detector and test.
+
+## 2026-12-09
+
+### Agreed with the user
+- Job J2b: a declared `Attack` names the attacked player in `player` (508.1b, 508.3a); mobilize's
+  tokens attack that player (508.4). The orchestrator accepted the 508.1a legality probe keeping
+  the declaring player in `player` as a documented stopgap: a separate attacked-player argument is
+  the clean alternative, rejected for size (~40 literals in ~20 files). A trace showed the event
+  pipeline re-checks that restriction on `Attempt<Attack>`, so the stopgap is stage-dependent:
+  `Attempt`/`Resolve` keep the declaring player and `Did` (what triggers read) names the defender.
+- No per-attacker target yet: 802.2/802.3 multiple defenders and planeswalker/battle attacks are
+  recorded in `# Notes`, not implemented. There is no real game path to declare attackers without
+  a defending player (506.2 marks the sole opponent at beginning of combat; 507.1 asks in
+  multiplayer), so no `WrongTiming` rejection branch or test for that state was added; the marker
+  lookup mirrors `mtds/rules/resolve.rs:15-21`.
+
+### Changed
+- `fix(attack): the declared attack names the attacked player (508.1b); mobilize attacks the defender (508.4)`
+  (this commit): `r508_1k` resolves the `DefendingPlayer` marker into `Did<Attack>::player` and
+  `cards::Attacking`; red-first asserts in `r508_1k` and the mobilize test pin the attacked player.
+  `r508_1a` keeps the declaring player in `Attempt`/`Resolve`: a trace showed the pipeline
+  re-checks 508.1a's `NOT_CONTROLLED` restriction on that event, which reads `player` as the
+  attacker's controller (`J2b-trace-attack.log:15-16`).
+- `refactor(vocabulary): ATTACKED_PLAYER is the attack event's player (702.105a, 702.181a)` (next
+  commit): `ATTACKED_PLAYER` drops the `DefendingPlayerOf(ATTACKER)` indirection; docs on dethrone,
+  mobilize, `attacking`, `BecomeAttacking` and the `resolve` test state the new meaning.
+- Both new asserts failed before the fix (p1 where p2 was expected) and pass after it; dethrone
+  and the legality/translation tests are the guard that the probe did not change.
+
+### Touched outside the home area
+- Shared vocabulary: `events/attack.rs`, `terms/arg_ref.rs`, `terms/attacking.rs`,
+  `terms/effect_kind.rs`, `keywords/r702_105a_dethrone.rs`, `keywords/r702_181a_mobilize.rs`
+  (docs/notes and one const value; no new public name).
+- Rule-engine branch's files: `__rules__/r508_1a_declare_attackers.rs`, `__rules__/r508_1k_becomes_attacking.rs`,
+  `__rules__/r603_7_delayed_triggered_abilities.rs`, `mtds/rules/resolve.rs`; the legality path
+  `__legality_rules__/r508_1a_declare_attackers.rs` is this branch's home area.
+
+### Heads-up for other branches
+- `events::Attack::player` now means the attacked player in every declared event (508.1b/508.3a);
+  the 508.1a legality probe still builds it with the declaring player. Any branch reading
+  `Attack::PLAYER` from a trigger gets the defender.
+- `cards::Attacking(player)`, `BecomeAttacking.player` and `ATTACKED_PLAYER` all mean the attacked
+  player. Other clones should grep `Attack::PLAYER` / `cards::Attacking` before merging.

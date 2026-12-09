@@ -12,6 +12,18 @@ use crate::rules;
 ///
 /// # See also
 ///
+/// 508.1b If the defending player controls any planeswalkers, is the protector of any battles, or
+/// the game allows the active player to attack multiple other players, the active player announces
+/// which player, planeswalker, or battle each of the chosen creatures is attacking.
+///
+/// 802.2. As the combat phase starts, the attacking player doesn’t choose an opponent to become the
+/// defending player. Instead, all the attacking player’s opponents are defending players during the
+/// combat phase.
+///
+/// 802.3. As the attacking player declares each attacking creature, they choose a defending player,
+/// a planeswalker controlled by a defending player, or a battle protected by a defending player for
+/// it to attack. See rule 508, “Declare Attackers Step.”
+///
 /// 508.1d The active player checks each creature they control to see whether it’s affected by any
 /// requirements (effects that say a creature attacks if able, or that it attacks if some condition
 /// is met). If the number of requirements that are being obeyed is fewer than the maximum possible
@@ -35,6 +47,23 @@ use crate::rules;
 /// since their most recent turn began. A creature can’t attack unless it has been under its
 /// controller’s control continuously since their most recent turn began. This rule is informally
 /// called the “summoning sickness” rule.
+///
+/// # Notes
+///
+/// 506.2. During the combat phase, the active player is the attacking player; creatures that player
+/// controls may attack. During the combat phase of a two-player game, the nonactive player is the
+/// defending player; that player, planeswalkers they control, and battles they protect may be
+/// attacked.
+///
+/// The 508.1a probe and the announced `Attack` keep the declaring player in `player`: the event
+/// pipeline re-checks 508.1a's `NOT_CONTROLLED` restriction against that event, which reads the
+/// role as the attacker's controller. `r508_1k` names the defending player on `Did<Attack>` and on
+/// `cards::Attacking` (508.1b, 508.3a); see the dual-role note on `events::Attack` and
+/// `__legality_rules__/r508_1a_declare_attackers.rs`. Engine support stops at
+/// one defending player per combat (506.2, 507.1): 802.2/802.3 multiple defending players and
+/// planeswalker/battle attack targets are not modelled, so every chosen creature attacks the
+/// `players::DefendingPlayer` marker. Rule 506.3 ("Only a creature can attack or block. Only a
+/// player, a planeswalker, or a battle can be attacked.") is enforced only for player attacks.
 pub fn r508_1a_declare_attackers(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,

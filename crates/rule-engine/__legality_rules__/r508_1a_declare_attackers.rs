@@ -19,6 +19,22 @@ use crate::legality::prelude::*;
 /// any restrictions (effects that say a creature can’t attack, or that it can’t attack unless
 /// some condition is met). If any restrictions are being disobeyed, the declaration of
 /// attackers is illegal.
+///
+/// # Notes
+///
+/// `Attack::PLAYER` is the declaring (attacking) player in this legality probe:
+/// `is_controlled_by(Attack::PLAYER)` must translate to the viewer-relative `you_control(C)`, and
+/// the Datalog `candidate(E, C, P)` shape binds its second argument to the acting player. The
+/// `Attempt`/`Resolve` stages keep that role so the pipeline can re-check this restriction; the
+/// `Did<Attack>` event read by triggers names the player being attacked in `player` (508.3a):
+///
+/// 508.1b If the defending player controls any planeswalkers, is the protector of any battles, or
+/// the game allows the active player to attack multiple other players, the active player announces
+/// which player, planeswalker, or battle each of the chosen creatures is attacking.
+///
+/// The clean shape is a separate attacked-player argument (`Attack { attacker, player, defender }`)
+/// so each role has one meaning; it is not done here because it would change ~40 event literals in
+/// ~20 files. See the dual-role note on `events::Attack`.
 pub fn r508_1a_declare_attackers() -> Vec<rules::Restriction> {
     vec![
         forbid(!Attack::ATTACKER.is::<cards::Creature>()).citing(attack::NOT_A_CREATURE),
