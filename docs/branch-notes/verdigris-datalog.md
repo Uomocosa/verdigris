@@ -610,3 +610,32 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
 - `just clippy` (whole workspace) initially failed in a path dependency outside this repo
   (`freenet-libp2p-bevy-plugin/crates/vocabulary`, `#[atomic_delegates]` looking for `crate::methods`);
   the scoped clippy for `vocabulary` + `verdigris-rule-engine` passes, as does the pre-commit hook.
+
+## 2026-12-09
+
+### Agreed with the user
+- Orchestrator review of J8: `.by(events::DealDamage::RECIPIENT)` in the absorb keyword was engine
+  wording in a keyword (AGENTS rule 2) and repeated `.to(THIS)`. A prevention is held by the object
+  or player the damage would be dealt to — 615.1's "shields around whatever they're affecting" and
+  616.1's affected object — so `Would::prevent(..)` now chooses that holder itself.
+- `.to(..)` and `.instead(..)` keep their behaviour; absorb reads
+  `if_a(any_source()).would(DEAL_DAMAGE).to(THIS).prevent(n)`.
+
+### Changed
+- (this commit) `refactor(rules): a prevention is held by the protected object (615.1)` —
+  `Would::prevent`'s delegate builds `Change::Prevent` with `holder: DealDamage::RECIPIENT` and a
+  615.1 doc quote; the `.by(..)` call is removed from the absorb keyword and from the delegate's
+  usage test. The unchanged `absorb_prevents_one_damage_from_each_source` test passes on the first
+  run; `just fmt`, `just lint`, scoped clippy and the full `just test` (1931 passed, 32 skipped) pass.
+
+### Touched outside the home area
+- Shared vocabulary: `logic/would.rs`, `mtds/would/prevent.rs`, `keywords/r702_64a_absorb.rs`.
+- No rule-engine code, fixture, `lele.toml`, `clippy.toml`, justfile or hook change.
+
+### Heads-up for other branches
+- `Would::prevent(..)` always holds the prevention on `DealDamage::RECIPIENT`; a `.by(..)` override
+  before `.prevent(..)` is now ignored by that builder (it still works for `.instead(..)`). No new
+  public type or variant: the holder rule is internal to the delegate.
+- Whole-workspace `just clippy` was previously blocked by the unrelated path dependency
+  `freenet-libp2p-bevy-plugin/crates/vocabulary`; scoped clippy for `vocabulary` and
+  `verdigris-rule-engine` passes.

@@ -18,12 +18,5 @@ pub fn absorb(n: i32) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.64/absorb");
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
-    modifications![
-        if_a(any_source())
-            .would(DEAL_DAMAGE)
-            .by(events::DealDamage::RECIPIENT)
-            .to(THIS)
-            .prevent(n)
-            .modification
-    ]
+    modifications![if_a(any_source()).would(DEAL_DAMAGE).to(THIS).prevent(n).modification]
 }

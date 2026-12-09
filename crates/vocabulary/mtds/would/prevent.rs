@@ -1,3 +1,4 @@
+use crate::events;
 use crate::logic;
 use crate::terms;
 
@@ -11,7 +12,7 @@ pub fn prevent<E: logic::event::Event + logic::RoleSet>(
         modification: terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::event::<E>(),
             change: terms::Change::Prevent {
-                holder: would.holder,
+                holder: terms::ArgRef::Arg(events::DealDamage::RECIPIENT),
                 when: would.when,
                 amount: amount.into(),
             },
@@ -32,7 +33,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let ability = prevent(
-            card_text::if_a(creature()).would(DEAL_DAMAGE).by(events::DealDamage::RECIPIENT),
+            card_text::if_a(creature()).would(DEAL_DAMAGE),
             terms::KeywordAmount(1),
         );
         assert_eq!(ability.filter, creature());
