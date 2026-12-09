@@ -71,6 +71,7 @@ pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus
 pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
 pub const TIME: terms::CounterId = terms::CounterId("122.1/time");
 pub const FADE: terms::CounterId = terms::CounterId("122.1/fade");
+pub const LEVEL: terms::CounterId = terms::CounterId("122.1/level");
 
 /// 702.112b
 ///
@@ -109,10 +110,12 @@ pub const CONSTRUCT: terms::SubtypeId = terms::SubtypeId("205.3m/construct");
 pub const ELDRAZI: terms::SubtypeId = terms::SubtypeId("205.3m/eldrazi");
 pub const ELEMENTAL: terms::SubtypeId = terms::SubtypeId("205.3m/elemental");
 pub const EQUIPMENT: terms::SubtypeId = terms::SubtypeId("205.3g/equipment");
+pub const FORTIFICATION: terms::SubtypeId = terms::SubtypeId("205.3g/fortification");
 pub const ELF: terms::SubtypeId = terms::SubtypeId("205.3m/elf");
 pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
 pub const GERM: terms::SubtypeId = terms::SubtypeId("205.3m/germ");
 pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");
+pub const HERO: terms::SubtypeId = terms::SubtypeId("205.3m/hero");
 pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
 pub const INSECT: terms::SubtypeId = terms::SubtypeId("205.3m/insect");
 pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");

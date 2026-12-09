@@ -39,11 +39,11 @@ pub use filters::{
 pub use keywords::{
     afflict, afterlife, annihilator, battle_cry, bushido, cycling, deathtouch, defender,
     double_strike, enchant, equip, evolve, exalted, fading, fear, first_strike, flanking, flash,
-    flying, for_mirrodin, forestwalk, frenzy, haste, hexproof, horsemanship, indestructible,
-    infect, intimidate, islandwalk, landwalk, lifelink, living_weapon, menace, mentor, modular,
-    mountainwalk, outlast, persist, plainswalk, poisonous, prowess, rampage, reach, reinforce,
-    renown, scavenge, shadow, shroud, skulk, swampwalk, toxic, training, trample, undying,
-    vanishing, vigilance, wither,
+    flying, for_mirrodin, forestwalk, fortify, frenzy, haste, hexproof, horsemanship,
+    indestructible, infect, intimidate, islandwalk, job_select, landwalk, level_up, lifelink,
+    living_weapon, menace, mentor, modular, mountainwalk, outlast, persist, plainswalk, poisonous,
+    prowess, rampage, reach, reinforce, renown, scavenge, shadow, shroud, skulk, swampwalk, toxic,
+    training, trample, undying, vanishing, vigilance, wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use remove::remove;
