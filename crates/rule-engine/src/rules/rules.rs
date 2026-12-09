@@ -415,6 +415,7 @@ impl Rules<'_, '_> {
         pattern: &rules::EventPattern,
         window: rules::Window,
         event: &E,
+        viewpoint: Option<bevy::prelude::Entity>,
     ) -> bool {
     }
 

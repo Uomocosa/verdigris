@@ -102,7 +102,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         #[rustfmt::skip]
         rules::Condition::CausedBy(cause) => E::args().iter().any(|id| event.arg(*id) == Some(rules::ArgValue::Event(*cause))),
         rules::Condition::Happened(pattern, window) => {
-            answers.eval_happened(pattern, *window, event)
+            answers.eval_happened(pattern, *window, event, viewpoint)
         }
         rules::Condition::LandPlayAvailable(who) => answers.eval_land_play_available(*who, event),
         rules::Condition::EventIs(id, holder) => {

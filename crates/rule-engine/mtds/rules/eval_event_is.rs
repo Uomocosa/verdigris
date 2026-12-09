@@ -15,7 +15,7 @@ pub fn eval_event_is<E: Event>(
         Some(rules::ArgValue::Player(player)) => Some(*player),
         _ => None,
     };
-    E::ID == id && viewpoint.is_some() && held_by == viewpoint
+    event.event_id() == id && viewpoint.is_some() && held_by == viewpoint
 }
 
 #[cfg(test)]
