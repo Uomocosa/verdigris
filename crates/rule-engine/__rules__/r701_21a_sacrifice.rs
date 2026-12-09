@@ -101,10 +101,17 @@ fn sacrifice_chosen_permanent(
         let actions::Action::Choose(chosen) = &answered.answer else {
             continue;
         };
+        let actions::Candidates::Matching {
+            check: actions::CandidateCheck::Sacrifice { cause },
+            ..
+        } = &choice.among
+        else {
+            continue;
+        };
         for &permanent in chosen {
             sacrifices.write(Attempt(events::Sacrifice {
                 permanent,
-                cause: events::Sacrifice::ID,
+                cause: *cause,
                 player: choice.player,
             }));
         }
@@ -201,6 +208,10 @@ mod tests {
         assert!(game.moved(bears).to(GRAVEYARD).of(p2));
         assert!(game.card(scout).is_in(BATTLEFIELD).of(p2));
         assert!(game.card(wolf).is_in(BATTLEFIELD).of(p1));
+        assert!(game.did_rows::<events::Sacrifice>().iter().any(|row| {
+            row.arg == *events::Sacrifice::CAUSE
+                && row.value == frogmyr::Value::from(crate::RESOLUTION_CAUSE)
+        }));
         Ok(())
     }
 
