@@ -98,6 +98,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::SICKLE_RIPPER,
     testing::SIGN_IN_BLOOD,
     testing::SILUMGAR_BUTCHER,
+    testing::SIMIC_INITIATE,
     testing::SOUL_WARDEN,
     testing::SPHINX_OF_THE_SECOND_SUN,
     testing::SPIKE_FEEDER,

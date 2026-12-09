@@ -73,6 +73,18 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn perform_counter_effects<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        affected: &[players::PlayerId],
+        recipient: Option<Entity>,
+        cause: rules::EventId,
+        amount: impl Fn(terms::Amount) -> u32,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn perform_reference_effects<E: Event>(
         &self,
         kind: &terms::EffectKind,

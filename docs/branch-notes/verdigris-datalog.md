@@ -417,3 +417,45 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   the keyword's `# Notes`; two identical instances remain indistinguishable.
 - Commits 4–5 land on this branch; other clones need the new vocabulary variants only if they use
   `happened(...).this_combat()` or `keywords::melee()`.
+
+## 2026-12-09
+
+### Agreed with the user
+- Job J7 of the keyword proposal: card text is `move_counter(amount).from(THIS).onto(recipient)`,
+  one atomic `EffectKind::MoveCounters` performs 122.5's all-or-nothing move, and graft is written
+  with an intervening `if` (603.4) plus `YOU.may` (603.5).
+- Per the orchestrator's decision, the 122.5 test lives beside the enters-with tests in
+  `__rules__/r122_6_put_counters.rs`; no test-only `r122_5_*.rs` rule file is added because 122.5 is
+  performed by the effect performer, not a rule system. The 122.5 quote and the "can't have counters
+  put onto it" gap live on `EffectKind::MoveCounters` (comments are banned in `mtds/`).
+
+### Changed
+- (this commit) `feat(keywords): graft (702.58) + move a counter (122.5)` — new `graft` keyword,
+  `move_counter` builder / `CounterMove` terms and `MoveCounters` effect kind; the performer
+  preflights identity, counter supply and zone/counter-eligibility before announcing
+  `RemoveCounters` + `PutCounters`; Simic Initiate fixtures in both fixture trees. Red:
+  `graft_moves_a_counter_onto_an_entering_creature` (accept moves the only counter and 704.5f buries
+  the 0/0 initiate; decline moves nothing).
+
+### Touched outside the home area
+- Shared vocabulary (additive): `terms/effect_kind.rs`, `terms/counter_move.rs`, `terms/mod.rs`,
+  `card_text/move_counter.rs`, `card_text/mod.rs`, `card_text/keywords.rs`, `keywords/r702_58a_graft.rs`,
+  `keywords/mod.rs`, and the vocabulary fixture files/registrations.
+- Rule engine (outside the legality home area): `mtds/effect_performer/perform_card_effects.rs`,
+  `__rules__/r122_6_put_counters.rs`, and the rule-engine fixture files/registrations.
+- Beyond the plan's file list: `card_text/keywords.rs` re-exports `graft` for the fixture; clippy's
+  `too_many_lines` forced the counter arms into a new `EffectPerformer::perform_counter_effects`
+  delegate (`src/rules/effect_performer.rs` shell, `mtds/effect_performer/perform_counter_effects.rs`
+  body, `mtds/effect_performer/mod.rs` index). No `lele.toml` / `clippy.toml` / justfile / hook change.
+  `HUMAN` and `MUTANT` already existed; `constants.rs` needed no edit.
+
+### Heads-up for other branches
+- New public vocabulary names: `EffectKind::MoveCounters`, `terms::CounterMove`,
+  `terms::CounterMoveFrom`, `card_text::move_counter`, `keywords::graft`. Exhaustive matches over
+  `EffectKind` in other clones need a `MoveCounters` arm (the workspace uses a catch-all today).
+- 122.5's "second object can't have counters put onto it" has no engine veto yet; the gap is
+  recorded in `EffectKind::MoveCounters`'s `# Notes`. Multiple graft instances are separate
+  trigger sources, but `ReplacementInstance` equality still cannot distinguish identical instances.
+- The performer announces both halves; in this clone the pipeline settles `PutCounters` before
+  `RemoveCounters`. Both halves are gated by the same preflight, so no counter is removed if the
+  move is impossible.

@@ -73,6 +73,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::SECLUDED_STEPPE,
     testing::SIGN_IN_BLOOD,
     testing::SILUMGAR_BUTCHER,
+    testing::SIMIC_INITIATE,
     testing::SOUL_WARDEN,
     testing::MONASTERY_SWIFTSPEAR,
     testing::SPECTRAL_RIDER,

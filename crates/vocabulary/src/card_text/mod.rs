@@ -5,6 +5,7 @@ pub mod effects;
 pub mod filters;
 pub mod keywords;
 pub mod macros;
+pub mod move_counter;
 pub mod permissions;
 pub mod remove;
 pub mod replacements;
@@ -39,13 +40,14 @@ pub use filters::{
 pub use keywords::{
     afflict, afterlife, annihilator, battle_cry, bloodthirst, bushido, cycling, deathtouch,
     defender, dethrone, double_strike, enchant, equip, evolve, exalted, exploit, fading, fear,
-    first_strike, flanking, flash, flying, for_mirrodin, forestwalk, fortify, frenzy, haste,
+    first_strike, flanking, flash, flying, for_mirrodin, forestwalk, fortify, frenzy, graft, haste,
     hexproof, horsemanship, indestructible, infect, intimidate, islandwalk, job_select, landwalk,
     level_up, lifelink, living_weapon, melee, menace, mentor, modular, mountainwalk, outlast,
     persist, plainswalk, poisonous, prowess, rampage, reach, reinforce, renown, riot, scavenge,
     shadow, shroud, skulk, swampwalk, toxic, training, trample, undying, unleash, vanishing,
     vigilance, wither,
 };
+pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use remove::remove;
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};

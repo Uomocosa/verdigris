@@ -18,36 +18,17 @@ pub fn perform_card_effects<E: Event>(
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
     match kind {
-        terms::EffectKind::PutCounters {
-            kind,
-            amount: count,
-        } => {
-            let recipients = affected.iter().map(|player| **player).chain(permanent_target);
-            for recipient in recipients {
-                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PutCounters(
-                    events::PutCounters {
-                        recipient,
-                        kind: *kind,
-                        amount: amount(count.clone()),
-                    },
-                )));
-            }
-        }
-        terms::EffectKind::RemoveCounters {
-            kind,
-            amount: count,
-        } => {
-            let recipients = affected.iter().map(|player| **player).chain(permanent_target);
-            for recipient in recipients {
-                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::RemoveCounters(
-                    events::RemoveCounters {
-                        recipient,
-                        kind: *kind,
-                        amount: amount(count.clone()),
-                        cause,
-                    },
-                )));
-            }
+        terms::EffectKind::PutCounters { .. }
+        | terms::EffectKind::RemoveCounters { .. }
+        | terms::EffectKind::MoveCounters { .. } => {
+            outputs.extend(performer.perform_counter_effects(
+                kind,
+                context,
+                affected,
+                permanent_target,
+                cause,
+                amount,
+            ));
         }
         terms::EffectKind::BecomeDesignation(designation) => {
             if let Some(permanent) = permanent_target {

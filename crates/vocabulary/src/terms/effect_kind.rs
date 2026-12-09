@@ -58,6 +58,30 @@ pub enum EffectKind {
         kind: terms::CounterId,
         amount: terms::Amount,
     },
+    /// 122.5. If an effect says to “move” a counter, it means to remove that counter from the
+    /// object it’s currently on and put it onto a second object. If either of these actions
+    /// isn’t possible, it’s not possible to move a counter, and no counter is removed from or
+    /// put onto anything. This may occur if the first and second objects are the same object;
+    /// if the first object doesn’t have the appropriate kind of counter on it; if the second
+    /// object can’t have counters put onto it; or if either object is no longer in the correct
+    /// zone.
+    ///
+    /// # Notes
+    ///
+    /// 122.5: "the second object can’t have counters put onto it" has no engine hook today. The
+    /// performer checks object identity, counter supply and zone/counter-eligibility, but a
+    /// card that forbids counters on the recipient cannot yet veto the move.
+    ///
+    /// # See also
+    ///
+    /// 122.6. Some spells and abilities refer to counters being put on an object. This refers to
+    /// putting counters on that object while it’s on the battlefield and also to an object that’s
+    /// given counters as it enters the battlefield.
+    MoveCounters {
+        kind: terms::CounterId,
+        amount: terms::Amount,
+        from: terms::ArgRef,
+    },
     GainLife(terms::Amount),
     SetLifeTotal(u32),
     Discard(terms::Amount),
