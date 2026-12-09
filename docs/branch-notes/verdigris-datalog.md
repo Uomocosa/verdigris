@@ -254,3 +254,54 @@
   `Attack::PLAYER` from a trigger gets the defender.
 - `cards::Attacking(player)`, `BecomeAttacking.player` and `ATTACKED_PLAYER` all mean the attacked
   player. Other clones should grep `Attack::PLAYER` / `cards::Attacking` before merging.
+
+## 2026-12-09
+
+### Agreed with the user
+- Job J2c removes J2b's stage-dependent stopgap: `Attack::PLAYER` is the attacked player on
+  `Attempt`, `Resolve` and `Did`. 508.1a's control check no longer reads a player argument of the
+  event: 506.2 makes the active player the attacking player, so the restriction asks whether the
+  attacker is controlled by the active player (`active_player(Attack::ATTACKER.controller())`).
+- The orchestrator's two hypotheses were tested: the viewer is passed separately to legality but
+  there is no viewer `ArgRef`, so the check uses the existing `Condition::ActivePlayer` and the
+  Datalog `controller`/`active` facts. Both translation paths (production `translate_condition`
+  and the vocabulary `ToDatalog` oracle) were extended by one small branch so they agree with the
+  Rust evaluator. No third event argument was added.
+- 802.2/802.3 multiple defenders and planeswalker/battle attack targets remain unmodelled and are
+  still recorded in `# Notes`.
+
+### Changed
+- `refactor(attack): the attack event names the attacked player at every stage (508.1a, 508.1b)`
+  (this commit): `__legality_rules__/r508_1a` now forbids an attacker not controlled by the active
+  player; `r508_1a` writes the `DefendingPlayer` marker into `Attempt<Attack>::player`;
+  `r508_1k` copies `Resolve<Attack>` to `Did<Attack>` unchanged instead of resolving the marker
+  again. The `# Notes` on `events/attack.rs`, `terms/arg_ref.rs` and both rule files no longer
+  describe a dual role.
+- One translation branch each in `mtds/datalog_legality/translate_condition.rs` (joins
+  `controller(C, H), active(H)`) and `vocabulary/mtds/condition/supported.rs` (a `holds` rule bound
+  by `candidate`), plus the matching oracle expectation and a focused translation test. Existing
+  508.1a tests, including the p1-attacks-with-p2's-creature case and both translation oracles,
+  stayed green unchanged in behaviour.
+- The fast suite found one test encoding the old dual role: `legality::tests::test_usage_attack`
+  expected `Illegal(NOT_CONTROLLED)` only because the event's player was changed to the other
+  player. It now probes the attacked player (`other`) and expects `Legal` for the active player's
+  Bears, and uses an opponent-controlled Bear for the `NOT_CONTROLLED` case. Evidence:
+  `.local-run/orchestrator/2026-12-09-propose-next-keywords/J2c-trace.log`.
+
+### Touched outside the home area
+- Shared vocabulary: `events/attack.rs`, `terms/arg_ref.rs` (doc only) and
+  `vocabulary/mtds/condition/supported.rs` (one `ActivePlayer(ControllerOf(_))` translation branch).
+- Rule-engine branch's files: `__rules__/r508_1a_declare_attackers.rs` and
+  `__rules__/r508_1k_becomes_attacking.rs`. The legality path
+  `__legality_rules__/r508_1a_declare_attackers.rs`, `mtds/datalog_legality/translate_condition.rs`
+  and `mtds/datalog_legality/legality.rs` (test only) are this branch's home area.
+
+### Heads-up for other branches
+- `events::Attack::player` now means the attacked player at **every** stage, with no probe
+  exception. Legality probing (`validate_attackers`, `legal_actions`) still builds a transient
+  `Attack` with the acting player, but no 508.1a condition reads that field any more; those probe
+  values are not emitted game events.
+- Restrictions/replacements on `attack()` that use the `PLAYER` role (`.by(..)` / `.except_by(..)`)
+  now read the attacked player at declaration time, including "can't attack you" cards.
+- `ATTACKED_PLAYER`, `cards::Attacking(player)` and `BecomeAttacking.player` keep the attacked-player
+  meaning. Other clones should grep `Attack::PLAYER` / `cards::Attacking` before merging.

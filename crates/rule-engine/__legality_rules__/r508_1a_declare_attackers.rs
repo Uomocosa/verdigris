@@ -22,25 +22,22 @@ use crate::legality::prelude::*;
 ///
 /// # Notes
 ///
-/// `Attack::PLAYER` is the declaring (attacking) player in this legality probe:
-/// `is_controlled_by(Attack::PLAYER)` must translate to the viewer-relative `you_control(C)`, and
-/// the Datalog `candidate(E, C, P)` shape binds its second argument to the acting player. The
-/// `Attempt`/`Resolve` stages keep that role so the pipeline can re-check this restriction; the
-/// `Did<Attack>` event read by triggers names the player being attacked in `player` (508.3a):
+/// `Attack::PLAYER` is the player being attacked at every stage (508.1b, 508.3a), so this check
+/// does not read a player argument of the event at all. 506.2 makes the active player the attacking
+/// player, so 508.1a's control condition is `active_player(Attack::ATTACKER.controller())`: the
+/// attacker is controlled by the active player. The same condition holds in the Rust evaluator and
+/// both Datalog translations; the restrictions that read `attack()`'s player role (`.by(..)` /
+/// `.except_by(..)`) see the attacked player.
 ///
 /// 508.1b If the defending player controls any planeswalkers, is the protector of any battles, or
 /// the game allows the active player to attack multiple other players, the active player announces
 /// which player, planeswalker, or battle each of the chosen creatures is attacking.
-///
-/// The clean shape is a separate attacked-player argument (`Attack { attacker, player, defender }`)
-/// so each role has one meaning; it is not done here because it would change ~40 event literals in
-/// ~20 files. See the dual-role note on `events::Attack`.
 pub fn r508_1a_declare_attackers() -> Vec<rules::Restriction> {
     vec![
         forbid(!Attack::ATTACKER.is::<cards::Creature>()).citing(attack::NOT_A_CREATURE),
         forbid(
             !Attack::ATTACKER.is::<cards::OnBattlefield>()
-                | !Attack::ATTACKER.is_controlled_by(Attack::PLAYER),
+                | !rules::active_player(Attack::ATTACKER.controller()),
         )
         .citing(attack::NOT_CONTROLLED),
         forbid(Attack::ATTACKER.is::<cards::Tapped>()).citing(attack::TAPPED),
@@ -83,7 +80,7 @@ mod tests {
         assert_eq!(
             restrictions[1].condition,
             !(!Attack::ATTACKER.is::<cards::OnBattlefield>()
-                | !Attack::ATTACKER.is_controlled_by(Attack::PLAYER))
+                | !rules::active_player(Attack::ATTACKER.controller()))
         );
         assert_eq!(restrictions[2].id, attack::TAPPED);
         assert_eq!(restrictions[3].id, attack::SUMMONING_SICK);
@@ -121,24 +118,44 @@ mod tests {
                 )),
             ]
         };
-        for condition in [
-            frogmyr::Literal::Neg(atom(
+        datalog_rules.push(frogmyr::Rule {
+            head: atom(
+                "violates",
+                vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+            ),
+            body: body(frogmyr::Literal::Neg(atom(
                 "has",
                 vec![
                     frogmyr::Term::Var("C"),
                     frogmyr::Term::Val(frogmyr::Value::Sym("on_battlefield")),
                 ],
-            )),
-            frogmyr::Literal::Neg(atom("you_control", vec![frogmyr::Term::Var("C")])),
-        ] {
-            datalog_rules.push(frogmyr::Rule {
-                head: atom(
-                    "violates",
-                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
-                ),
-                body: body(condition),
-            });
-        }
+            ))),
+        });
+        let holds = atom(
+            "holds_0",
+            vec![frogmyr::Term::Var("C"), frogmyr::Term::Var("P")],
+        );
+        datalog_rules.push(frogmyr::Rule {
+            head: atom(
+                "violates",
+                vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+            ),
+            body: body(frogmyr::Literal::Neg(holds.clone())),
+        });
+        datalog_rules.push(frogmyr::Rule {
+            head: holds,
+            body: vec![
+                frogmyr::Literal::Pos(atom(
+                    "candidate",
+                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P")],
+                )),
+                frogmyr::Literal::Pos(atom(
+                    "controller",
+                    vec![frogmyr::Term::Var("C"), frogmyr::Term::Var("W")],
+                )),
+                frogmyr::Literal::Pos(atom("active", vec![frogmyr::Term::Var("W")])),
+            ],
+        });
         assert_datalog!(r508_1a_declare_attackers(), datalog_rules);
     }
 
@@ -163,7 +180,7 @@ mod tests {
             let viewer = players::PlayerId(*p1);
             let event = events::Attack {
                 attacker: tapped,
-                player: viewer,
+                player: p2.id,
             };
             let verdicts =
                 legality_rules::assert_translation_matches::assert_new_translation_matches_old(

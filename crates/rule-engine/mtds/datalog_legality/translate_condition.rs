@@ -7,6 +7,7 @@ use frogmyr::Value;
 
 use crate::legality;
 
+#[rustfmt::skip]
 pub fn translate_condition(
     condition: &rules::Condition,
     card: &rules::ArgRef,
@@ -14,103 +15,32 @@ pub fn translate_condition(
     subject: &'static str,
 ) -> Result<Vec<Literal>, legality::TranslationError> {
     let is_holder = |reference: &rules::ArgRef| *reference == *holder;
-    #[rustfmt::skip]
     let positive = |relation: frogmyr::Rel, terms: Vec<Term>| vec![Literal::Pos(Atom { rel: relation, terms })];
-    #[rustfmt::skip]
     let player_fact = |relation: frogmyr::Rel| positive(relation, vec![Term::Var(legality::DatalogLegality::PLAYER_VAR)]);
-    if let Some(literals) =
-        legality::DatalogLegality::translate_subject_condition(condition, Some(*holder), subject)?
-    {
-        return Ok(literals);
-    }
+    if let Some(literals) = legality::DatalogLegality::translate_subject_condition(condition, Some(*holder), subject)? { return Ok(literals); }
     if *condition == rules::main_phase() {
-        return Ok([
-            positive(legality::DatalogLegality::STEP, vec![Term::Var("S")]),
-            positive(legality::DatalogLegality::MAIN_STEP, vec![Term::Var("S")]),
-        ]
-        .concat());
+        return Ok([positive(legality::DatalogLegality::STEP, vec![Term::Var("S")]), positive(legality::DatalogLegality::MAIN_STEP, vec![Term::Var("S")])].concat());
     }
-    if *condition == rules::stack_empty() {
-        return Ok(player_fact(legality::DatalogLegality::STACK_EMPTY));
-    }
-    let in_zone = |zone: vocabulary::terms::ZoneName| {
-        positive(
-            legality::DatalogLegality::IN_ZONE,
-            vec![
-                Term::Var(subject),
-                Term::Val(Value::Sym(legality::DatalogLegality::zone_name(zone))),
-                Term::Var(legality::DatalogLegality::PLAYER_VAR),
-            ],
-        )
-    };
+    if *condition == rules::stack_empty() { return Ok(player_fact(legality::DatalogLegality::STACK_EMPTY)); }
+    let in_zone = |zone: vocabulary::terms::ZoneName| positive(legality::DatalogLegality::IN_ZONE, vec![Term::Var(subject), Term::Val(Value::Sym(legality::DatalogLegality::zone_name(zone))), Term::Var(legality::DatalogLegality::PLAYER_VAR)]);
     match condition {
-        rules::Condition::HasPriority(reference) if is_holder(reference) => {
-            Ok(player_fact(legality::DatalogLegality::PRIORITY))
+        rules::Condition::HasPriority(reference) if is_holder(reference) => Ok(player_fact(legality::DatalogLegality::PRIORITY)),
+        rules::Condition::ActivePlayer(reference) if is_holder(reference) => Ok(player_fact(legality::DatalogLegality::ACTIVE)),
+        rules::Condition::ActivePlayer(rules::ArgRef::ControllerOf(id)) if rules::ArgRef::Arg(*id) == *card => {
+            Ok([positive(legality::DatalogLegality::CONTROLLER, vec![Term::Var(subject), Term::Var(legality::DatalogLegality::CONTROLLER_VAR)]), positive(legality::DatalogLegality::ACTIVE, vec![Term::Var(legality::DatalogLegality::CONTROLLER_VAR)])].concat())
         }
-        rules::Condition::ActivePlayer(reference) if is_holder(reference) => {
-            Ok(player_fact(legality::DatalogLegality::ACTIVE))
-        }
-        rules::Condition::LandPlayAvailable(reference) if is_holder(reference) => {
-            Ok(player_fact(legality::DatalogLegality::LAND_PLAY_AVAILABLE))
-        }
-        rules::Condition::Of(entity, inner) if *entity == *card => {
-            translate_condition(inner, card, holder, legality::DatalogLegality::CARD_VAR)
-                .map_err(|_| legality::TranslationError::Untranslatable(condition.clone()))
-        }
-        rules::Condition::Of(entity, inner) if *entity == *holder => {
-            translate_condition(inner, card, holder, legality::DatalogLegality::PLAYER_VAR)
-                .map_err(|_| legality::TranslationError::Untranslatable(condition.clone()))
-        }
-        rules::Condition::Of(rules::ArgRef::ControllerOf(id), inner) => {
-            legality::DatalogLegality::translate_controller_subject(
-                condition, card, holder, id, inner,
-            )
-        }
+        rules::Condition::LandPlayAvailable(reference) if is_holder(reference) => Ok(player_fact(legality::DatalogLegality::LAND_PLAY_AVAILABLE)),
+        rules::Condition::Of(entity, inner) if *entity == *card => translate_condition(inner, card, holder, legality::DatalogLegality::CARD_VAR).map_err(|_| legality::TranslationError::Untranslatable(condition.clone())),
+        rules::Condition::Of(entity, inner) if *entity == *holder => translate_condition(inner, card, holder, legality::DatalogLegality::PLAYER_VAR).map_err(|_| legality::TranslationError::Untranslatable(condition.clone())),
+        rules::Condition::Of(rules::ArgRef::ControllerOf(id), inner) => legality::DatalogLegality::translate_controller_subject(condition, card, holder, id, inner),
         rules::Condition::True => Ok(Vec::new()),
-        rules::Condition::ArgAmount(..) => {
-            legality::DatalogLegality::translate_arg_amount(condition)
-        }
-        rules::Condition::InZone(zone, zone_holder)
-            if is_holder(zone_holder) || *zone_holder == rules::YOU =>
-        {
-            Ok(in_zone(*zone))
-        }
+        rules::Condition::ArgAmount(..) => legality::DatalogLegality::translate_arg_amount(condition),
+        rules::Condition::InZone(zone, zone_holder) if is_holder(zone_holder) || *zone_holder == rules::YOU => Ok(in_zone(*zone)),
         rules::Condition::InZoneOf(zone, rules::Players::You) => Ok(in_zone(*zone)),
-        rules::Condition::ZoneIs(zone) if subject == legality::DatalogLegality::PLAYER_VAR => {
-            Ok(positive(
-                legality::DatalogLegality::ZONE_NAME,
-                vec![
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                    Term::Val(Value::Sym(legality::DatalogLegality::zone_name(*zone))),
-                ],
-            ))
-        }
-        rules::Condition::PointsTo(component, owner)
-            if *component == rules::ComponentRef::relation::<cards::Owner>()
-                && is_holder(owner) =>
-        {
-            Ok(positive(
-                legality::DatalogLegality::OWNER,
-                vec![
-                    Term::Var(subject),
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                ],
-            ))
-        }
-        rules::Condition::Is(rules::ArgRef::ControllerOf(id))
-            if rules::ArgRef::Arg(*id) == *holder =>
-        {
-            Ok(positive(
-                legality::DatalogLegality::CONTROLLER,
-                vec![
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                    Term::Var(subject),
-                ],
-            ))
-        }
-        _ => Err(legality::TranslationError::Untranslatable(
-            condition.clone(),
-        )),
+        rules::Condition::ZoneIs(zone) if subject == legality::DatalogLegality::PLAYER_VAR => Ok(positive(legality::DatalogLegality::ZONE_NAME, vec![Term::Var(legality::DatalogLegality::PLAYER_VAR), Term::Val(Value::Sym(legality::DatalogLegality::zone_name(*zone)))])),
+        rules::Condition::PointsTo(component, owner) if *component == rules::ComponentRef::relation::<cards::Owner>() && is_holder(owner) => Ok(positive(legality::DatalogLegality::OWNER, vec![Term::Var(subject), Term::Var(legality::DatalogLegality::PLAYER_VAR)])),
+        rules::Condition::Is(rules::ArgRef::ControllerOf(id)) if rules::ArgRef::Arg(*id) == *holder => Ok(positive(legality::DatalogLegality::CONTROLLER, vec![Term::Var(legality::DatalogLegality::PLAYER_VAR), Term::Var(subject)])),
+        _ => Err(legality::TranslationError::Untranslatable(condition.clone())),
     }
 }
 
@@ -497,6 +427,34 @@ mod tests {
                 legality::DatalogLegality::CARD_VAR
             ),
             Err(legality::TranslationError::Untranslatable(foreign.clone()))
+        );
+    }
+
+    #[test]
+    fn active_player_of_the_card_controller_joins_the_active_fact() {
+        let card = rules::ArgRef::Arg(events::Attack::ATTACKER);
+        let holder = rules::ArgRef::Arg(events::Attack::ATTACKER);
+        let condition = rules::active_player(events::Attack::ATTACKER.controller());
+        assert_eq!(
+            translate_condition(
+                &condition,
+                &card,
+                &holder,
+                legality::DatalogLegality::CARD_VAR
+            ),
+            Ok(vec![
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::CONTROLLER,
+                    terms: vec![
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Var(legality::DatalogLegality::CONTROLLER_VAR),
+                    ],
+                }),
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::ACTIVE,
+                    terms: vec![Term::Var(legality::DatalogLegality::CONTROLLER_VAR)],
+                }),
+            ])
         );
     }
 

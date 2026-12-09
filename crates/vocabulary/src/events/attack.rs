@@ -21,6 +21,11 @@ pub const SUMMONING_SICK: logic::RestrictionId =
 ///
 /// # See also
 ///
+/// 506.2. During the combat phase, the active player is the attacking player; creatures that player
+/// controls may attack. During the combat phase of a two-player game, the nonactive player is the
+/// defending player; that player, planeswalkers they control, and battles they protect may be
+/// attacked.
+///
 /// 508.1b If the defending player controls any planeswalkers, is the protector of any battles, or
 /// the game allows the active player to attack multiple other players, the active player announces
 /// which player, planeswalker, or battle each of the chosen creatures is attacking.
@@ -32,15 +37,12 @@ pub const SUMMONING_SICK: logic::RestrictionId =
 ///
 /// # Notes
 ///
-/// `player` is the player being attacked on the `Did<Attack>` event read by triggers (508.1b,
-/// 508.3a): the defending player found from the `DefendingPlayer` marker (506.2). The 508.1a
-/// legality probe, and the `Attempt`/`Resolve` stages re-checked with its restrictions, instead
-/// carry the declaring player in `player`: the Datalog `candidate(E, C, P)` shape binds its
-/// second argument to the acting player, and `is_controlled_by(Arg(_))` translates to the
-/// viewer-relative `you_control(C)`. The legality rule therefore keeps reading `Attack::PLAYER` as
-/// the attacker. The clean alternative is a third argument,
-/// `Attack { attacker, player, defender }`, with one meaning per field; it is not done here
-/// because it would add a field to ~40 literals in ~20 files.
+/// `player` is the player being attacked at every stage: the 508.1a announcement, the pipeline's
+/// `Attempt`/`Resolve`, and the `Did<Attack>` read by triggers (508.1b, 508.3a). The attacking
+/// player is the attacker's controller; 506.2 makes that the active player, so the 508.1a control
+/// restriction asks about the attacker's controller instead of naming a second player role on the
+/// event. Restrictions and replacements that read `attack()`'s `PLAYER` role (`.by(..)` /
+/// `.except_by(..)`) therefore read the attacked player.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct Attack {
     #[arg]

@@ -4,8 +4,6 @@ use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::events;
-use crate::players;
-use crate::rules;
 
 /// 508.1k Each chosen creature still controlled by the active player becomes an attacking creature.
 /// It remains an attacking creature until it’s removed from combat or the combat phase ends,
@@ -25,38 +23,19 @@ use crate::rules;
 /// # Notes
 ///
 /// `cards::Attacking(player)` holds the player the creature attacks (508.1b), not its controller.
-/// The `Resolve<Attack>` event still carries the declaring player in `player` because the pipeline
-/// re-checks 508.1a's control restriction on it; this rule resolves the `DefendingPlayer` marker
-/// and writes the attacked player on `Did<Attack>` (read by 508.3a triggers) and on `Attacking`.
-/// The marker lookup mirrors `mtds/rules/resolve.rs`: 506.2/507.1 guarantee a defender before
-/// declare attackers, so a missing marker is not a game state and no event is announced.
+/// `Attempt`/`Resolve`/`Did<Attack>` all carry the attacked player in `player`: 508.1a names the
+/// defending player when announcing the event, and 506.2 derives the attacking player (the
+/// attacker's controller) from game state for the 508.1a control restriction. This rule therefore
+/// copies the event unchanged. 506.2/507.1 guarantee the defender's marker before declare
+/// attackers, so no missing-marker case needs handling here.
 pub fn r508_1k_becomes_attacking(
     mut declared: MessageReader<Resolve<events::Attack>>,
     mut did_declare: MessageWriter<Did<events::Attack>>,
     mut commands: Commands,
-    answers: rules::Rules,
 ) {
-    let defending = answers
-        .entities
-        .iter()
-        .find(|entity| entity.get::<players::DefendingPlayer>().is_some())
-        .map(|entity| players::PlayerId(entity.id()));
     for declared in declared.read() {
-        bevy::log::trace!(
-            target: "verdigris::508.1k",
-            attacker = ?declared.attacker,
-            declaring = ?declared.player,
-            ?defending,
-            "naming the attacked player"
-        );
-        let Some(defending) = defending else {
-            continue;
-        };
-        commands.entity(declared.attacker).insert(cards::Attacking(defending));
-        did_declare.write(Did(events::Attack {
-            attacker: declared.attacker,
-            player: defending,
-        }));
+        commands.entity(declared.attacker).insert(cards::Attacking(declared.player));
+        did_declare.write(Did(**declared));
     }
 }
 

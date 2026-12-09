@@ -49,9 +49,8 @@ pub const HOOKED_PLAYER: terms::ArgRef = terms::ArgRef::Arg(terms::ArgId("player
 ///
 /// # Notes
 ///
-/// The `Did<Attack>` event read by triggers carries the attacked player in `player`, so this is
-/// that argument, not the attacker's `DefendingPlayerOf` marker. The 508.1a probe and the
-/// `Attempt`/`Resolve` stages carry the declaring player instead; see `events::Attack`.
+/// The `Attack` event carries the attacked player in `player` at every stage, so this is that
+/// argument, not the attacker's `DefendingPlayerOf` marker; see `events::Attack`.
 pub const ATTACKED_PLAYER: terms::ArgRef = terms::ArgRef::Arg(events::Attack::PLAYER);
 
 /// The attacking creature a blocker blocks, in a “blocks a creature” trigger (509.3b).

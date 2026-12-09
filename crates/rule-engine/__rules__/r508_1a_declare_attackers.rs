@@ -1,9 +1,10 @@
-use bevy::prelude::{MessageReader, MessageWriter};
+use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
 use crate::Game;
 use crate::actions;
 use crate::events;
+use crate::players;
 use crate::rules;
 
 /// 508.1a The active player chooses which creatures that they control, if any, will attack. The
@@ -55,12 +56,10 @@ use crate::rules;
 /// defending player; that player, planeswalkers they control, and battles they protect may be
 /// attacked.
 ///
-/// The 508.1a probe and the announced `Attack` keep the declaring player in `player`: the event
-/// pipeline re-checks 508.1a's `NOT_CONTROLLED` restriction against that event, which reads the
-/// role as the attacker's controller. `r508_1k` names the defending player on `Did<Attack>` and on
-/// `cards::Attacking` (508.1b, 508.3a); see the dual-role note on `events::Attack` and
-/// `__legality_rules__/r508_1a_declare_attackers.rs`. Engine support stops at
-/// one defending player per combat (506.2, 507.1): 802.2/802.3 multiple defending players and
+/// The announced `Attack` names the defending player in `player` at every stage (508.1b, 508.3a).
+/// The 506.2 active player is the attacker's controller, so the 508.1a control restriction derives
+/// it from game state instead of carrying the declaring player on the event. Engine support stops
+/// at one defending player per combat (506.2, 507.1): 802.2/802.3 multiple defending players and
 /// planeswalker/battle attack targets are not modelled, so every chosen creature attacks the
 /// `players::DefendingPlayer` marker. Rule 506.3 ("Only a creature can attack or block. Only a
 /// player, a planeswalker, or a battle can be attacked.") is enforced only for player attacks.
@@ -70,6 +69,7 @@ pub fn r508_1a_declare_attackers(
     mut declared: MessageWriter<Attempt<events::Attack>>,
     game: Game,
     answers: rules::Rules,
+    defending: Query<Entity, With<players::DefendingPlayer>>,
 ) {
     for action in actions.read() {
         let actions::Action::DeclareAttackers(attackers) = &action.action else {
@@ -82,10 +82,20 @@ pub fn r508_1a_declare_attackers(
             });
             continue;
         }
+        let Some(defending) = defending.iter().next() else {
+            rejected.write(actions::Rejected::CannotAttack {
+                attackers: attackers.clone(),
+                why: vec![actions::DeclarationWhy {
+                    creature: None,
+                    why: rules::Why::WrongTiming,
+                }],
+            });
+            continue;
+        };
         for attacker in attackers {
             declared.write(Attempt(events::Attack {
                 attacker: *attacker,
-                player: action.player,
+                player: players::PlayerId(defending),
             }));
         }
     }
@@ -137,7 +147,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let event = events::Attack {
                 attacker: *bears,
-                player: p1.id,
+                player: p2.id,
             };
             let restriction =
                 legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers()
