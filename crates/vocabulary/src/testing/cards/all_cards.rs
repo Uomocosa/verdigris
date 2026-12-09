@@ -92,6 +92,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::UNLEASH_FURY,
     testing::UNSUMMON,
     testing::UPWELLING,
+    testing::USHER_OF_THE_FALLEN,
     testing::VAMPIRE_CUTTHROAT,
     testing::VIRULENT_SLIVER,
     testing::WALKING_CORPSE,

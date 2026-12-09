@@ -520,3 +520,43 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
 - An index shift when an object gains an activated ability (602.5c) is a known limit recorded in
   the `AbilityIndex` and r602_2 docs; 702.177b's "begun to activate" is not modelled because mana
   abilities and unpaid activations leave no `Did<Activate>`. Both are inputs to commits 4–5.
+
+## 2026-12-09
+
+### Agreed with the user
+- Job J6b of plan-J6.md, commits 4–5: the approved `boast` and `exhaust` keyword names and the
+  test cards Usher of the Fallen and Hazard of the Dunes. Boast is the card's own activated
+  ability (`boast(cost, effect)`), with `only_if(happened(THIS.provided(ATTACK)).this_turn())`
+  (508.6: declared attackers only, 508.4: tokens put onto the battlefield attacking never
+  "attacked") and `only_once_each_turn` (702.142a); exhaust is `only_once` (702.177a).
+- Adaptations reported to the user: `creates(..)` yields `CreatesEffect`, so both keyword builders
+  take `impl Into<logic::Effect>` to keep conversions out of card text; no Plains fixture exists,
+  so the boast test taps real Tundra cards for `{W}{W}` in the step where it activates (500.4).
+
+### Changed
+- (this commit) `feat(vocabulary): boast (702.142a)` — new `keywords/r702_142a_boast.rs` with the
+  CR quote, the `702.142b` seam and the 602.5c index-shift note; Usher of the Fallen and the
+  reusable 1/1 white Human Warrior token. Red: `boast_only_after_attacking_and_once_each_turn`
+  failed before the restriction was added: a precombat activation succeeded (`last_rejection()`
+  was `None` rather than `CannotActivateAbility`). Green after `.only_if(..).only_once_each_turn()`;
+  all 30 r602_2 tests pass.
+- (next commit) `feat(vocabulary): exhaust (702.177a)` — new `keywords/r702_177a_exhaust.rs`,
+  Hazard of the Dunes and `exhaust_activates_only_once`.
+
+### Touched outside the home area
+- Shared vocabulary (additive): `keywords/r702_142a_boast.rs`, `keywords/mod.rs`,
+  `card_text/{keywords,mod}.rs` (the bare prelude re-export), `testing/cards/usher_of_the_fallen.rs`,
+  `testing/cards/{mod,all_cards}.rs`, `testing/tokens/human_warrior_token.rs`,
+  `testing/tokens/mod.rs` and `testing/mod.rs` (new `USHER_OF_THE_FALLEN` and
+  `HUMAN_WARRIOR_TOKEN` re-exports).
+- Rule engine tests only: `__rules__/r602_2_activate_ability.rs` gains two local
+  `Card::from_reference` constants and the boast scenario.
+- No `lele.toml` / `clippy.toml` / justfile / hook change.
+
+### Heads-up for other branches
+- New public vocabulary names: `boast(cost, effect)`, `exhaust(cost, effect)` (both
+  `impl Into<logic::Effect>`), `testing::{USHER_OF_THE_FALLEN, HAZARD_OF_THE_DUNES}` and
+  `testing::{tokens::HUMAN_WARRIOR_TOKEN, HUMAN_WARRIOR_TOKEN}`. Call them from the prelude; do not
+  reach into the keyword modules for their private `ID`.
+- 702.142b ("boasting") and 702.177b ("begun to activate") are still not modelled: the recorded
+  `Did<Activate>` is the named seam, and no `ACTIVATE` definition exists yet.

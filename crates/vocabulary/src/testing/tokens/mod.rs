@@ -1,7 +1,9 @@
 mod decayed_zombie_token;
+mod human_warrior_token;
 mod knight_token;
 mod soldier_token;
 
 pub use decayed_zombie_token::DECAYED_ZOMBIE_TOKEN;
+pub use human_warrior_token::HUMAN_WARRIOR_TOKEN;
 pub use knight_token::KNIGHT_TOKEN;
 pub use soldier_token::SOLDIER_TOKEN;

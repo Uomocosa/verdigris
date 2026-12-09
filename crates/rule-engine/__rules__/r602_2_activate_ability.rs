@@ -499,6 +499,90 @@ mod tests {
         Ok(())
     }
 
+    const USHER_OF_THE_FALLEN: Card =
+        Card::from_reference(vocabulary::testing::USHER_OF_THE_FALLEN);
+    const HUMAN_WARRIOR_TOKEN: Card =
+        Card::from_reference(vocabulary::testing::tokens::HUMAN_WARRIOR_TOKEN);
+
+    #[test]
+    fn boast_only_after_attacking_and_once_each_turn() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([USHER_OF_THE_FALLEN, TUNDRA, TUNDRA, TUNDRA, TUNDRA])
+                .mana_pool(mana![1, W]),
+            P2,
+        ]);
+        let [usher] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(USHER_OF_THE_FALLEN)?;
+        let [tundra_1, tundra_2, tundra_3, tundra_4] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<4>(TUNDRA)?;
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: usher.into(),
+                ability: terms::AbilityIndex(0),
+            },
+        )?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: usher.into()
+            })
+        );
+
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([usher]),
+        ])?;
+        game.play([p1
+            .activate_ability(tundra_1.mana_ability(cards::ManaType::from(cards::Color::White)))
+            .activate_ability(tundra_2.mana_ability(cards::ManaType::from(cards::Color::White)))])?;
+        game.play([p1.activate_ability(usher.activated_ability())])?;
+
+        assert!(game.last_rejection().is_none());
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [human_warrior] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HUMAN_WARRIOR_TOKEN)?;
+        assert!(game.has::<cards::Token>(human_warrior));
+        assert_eq!(game.pt(human_warrior), Some(crate::pt!(1, 1)));
+        assert_eq!(
+            game.did_rows::<events::Activate>()
+                .iter()
+                .filter(|row| row.arg == *events::Activate::PERMANENT)
+                .count(),
+            1
+        );
+
+        game.play([p1
+            .activate_ability(tundra_3.mana_ability(cards::ManaType::from(cards::Color::White)))
+            .activate_ability(tundra_4.mana_ability(cards::ManaType::from(cards::Color::White)))])?;
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: usher.into(),
+                ability: terms::AbilityIndex(0),
+            },
+        )?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: usher.into()
+            })
+        );
+        assert_eq!(
+            game.player(p1).cards_in(BATTLEFIELD).matching(HUMAN_WARRIOR_TOKEN).len(),
+            1
+        );
+        assert_eq!(
+            game.did_rows::<events::Activate>()
+                .iter()
+                .filter(|row| row.arg == *events::Activate::PERMANENT)
+                .count(),
+            1
+        );
+        Ok(())
+    }
+
     #[test]
     fn monstrosity_adds_counters_and_marks_the_permanent_only_once() -> TestResult {
         let (mut game, [p1, p2]) =

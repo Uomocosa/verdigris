@@ -38,7 +38,7 @@ pub use filters::{
     permanent, player, red, sharing_a_color_with, spell, subtype, supertype, token, white, with,
 };
 pub use keywords::{
-    afflict, afterlife, annihilator, battle_cry, bloodthirst, bushido, cycling, deathtouch,
+    afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido, cycling, deathtouch,
     defender, dethrone, double_strike, enchant, equip, evolve, exalted, exploit, fading, fear,
     first_strike, flanking, flash, flying, for_mirrodin, forestwalk, fortify, frenzy, graft, haste,
     hexproof, horsemanship, indestructible, infect, intimidate, islandwalk, job_select, landwalk,
