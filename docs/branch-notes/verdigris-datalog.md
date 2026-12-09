@@ -287,10 +287,21 @@
   player. It now probes the attacked player (`other`) and expects `Legal` for the active player's
   Bears, and uses an opponent-controlled Bear for the `NOT_CONTROLLED` case. Evidence:
   `.local-run/orchestrator/2026-12-09-propose-next-keywords/J2c-trace.log`.
+- Orchestrator review follow-up (this commit): `refactor(datalog): split the active-player-of-controller
+  translation out (no rustfmt skip)`. Both dispatch functions were restored to rustfmt formatting
+  (keeping the pre-existing `#[rustfmt::skip]` on their local closure bindings); the added arms now
+  delegate to `Condition::supported_active_player_of_controller`,
+  `Condition::supported_points_to_controller_of`, `DatalogLegality::translate_active_player_of_controller`
+  and `DatalogLegality::translate_zone_is` (the latter moved to get under clippy's `too_many_lines`),
+  each with a `test_usage`. Dethrone's doc now says `Attack::PLAYER` is the attacked player at every
+  stage. No `#[allow(clippy::…])` was added.
 
 ### Touched outside the home area
-- Shared vocabulary: `events/attack.rs`, `terms/arg_ref.rs` (doc only) and
-  `vocabulary/mtds/condition/supported.rs` (one `ActivePlayer(ControllerOf(_))` translation branch).
+- Shared vocabulary: `events/attack.rs`, `terms/arg_ref.rs`,
+  `keywords/r702_105a_dethrone.rs` (docs), `mtds/condition/supported.rs`,
+  `mtds/condition/supported_active_player_of_controller.rs`,
+  `mtds/condition/supported_points_to_controller_of.rs`, `src/logic/condition.rs` and
+  `mtds/condition/mod.rs` (new atomic delegates).
 - Rule-engine branch's files: `__rules__/r508_1a_declare_attackers.rs` and
   `__rules__/r508_1k_becomes_attacking.rs`. The legality path
   `__legality_rules__/r508_1a_declare_attackers.rs`, `mtds/datalog_legality/translate_condition.rs`

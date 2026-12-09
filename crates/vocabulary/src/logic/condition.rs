@@ -159,6 +159,20 @@ impl Condition {
 
     pub(crate) fn supported(&self, scope: &mut Scope, subject: Term) -> Option<Vec<Literal>> {}
 
+    pub(crate) fn supported_active_player_of_controller(
+        &self,
+        scope: &mut Scope,
+        subject: Term,
+    ) -> Option<Vec<Literal>> {
+    }
+
+    pub(crate) fn supported_points_to_controller_of(
+        &self,
+        scope: &mut Scope,
+        subject: Term,
+    ) -> Option<Vec<Literal>> {
+    }
+
     /// Replace `THIS` (the ability's source) with the event's own role.
     #[must_use]
     pub(crate) fn substitute_this(&self, subject: terms::ArgId) -> Self {}

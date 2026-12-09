@@ -287,6 +287,13 @@ impl DatalogLegality {
         subject: &'static str,
     ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
     }
+    pub(crate) fn translate_active_player_of_controller(
+        condition: &rules::Condition,
+        subject: &'static str,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
+    #[must_use]
+    pub(crate) fn translate_zone_is(zone: vocabulary::terms::ZoneName) -> Vec<frogmyr::Literal> {}
     pub(crate) fn translate_subject_condition(
         condition: &rules::Condition,
         holder: Option<rules::ArgRef>,

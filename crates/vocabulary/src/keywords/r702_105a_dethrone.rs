@@ -14,8 +14,8 @@ use crate::prelude::*;
 /// a battle, even if its protector has the most life.” The engine has no planeswalker/battle attack
 /// declarations yet, so every `Attack` currently compares the defending player's life.
 ///
-/// `ATTACKED_PLAYER` is the `Did<Attack>` event's `player` (508.1b, 508.3a): the attacked player,
-/// resolved directly instead of through the attacker's `DefendingPlayerOf` marker. A
+/// `ATTACKED_PLAYER` is the `Attack` event's `player` at every stage (508.1b, 508.3a): the attacked
+/// player, resolved directly instead of through the attacker's `DefendingPlayerOf` marker. A
 /// planeswalker/battle target and the Gatherer "doesn't trigger" ruling above remain unmodelled.
 #[must_use]
 pub fn dethrone() -> logic::Keyword {

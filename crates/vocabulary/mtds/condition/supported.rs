@@ -4,54 +4,106 @@ use crate::terms;
 
 use frogmyr::Atom;
 use frogmyr::Literal;
-use frogmyr::Rule;
 use frogmyr::Scope;
 use frogmyr::Term;
 use frogmyr::Value;
 
-#[rustfmt::skip]
 pub fn supported(
     condition: &logic::Condition,
     scope: &mut Scope,
     subject: Term,
 ) -> Option<Vec<Literal>> {
-    let atom = |relation: frogmyr::Rel, terms: Vec<Term>| vec![Literal::Pos(Atom { rel: relation, terms })];
+    let atom = |relation: frogmyr::Rel, terms: Vec<Term>| {
+        vec![Literal::Pos(Atom {
+            rel: relation,
+            terms,
+        })]
+    };
     let mut term = |role: &terms::ArgRef| match role {
         terms::ArgRef::Arg(id) => scope.arg(**id),
         _ => subject,
     };
     match condition {
-        logic::Condition::HasPriority(role) => Some(atom(datalog::constants::PRIORITY, vec![term(role)])),
+        logic::Condition::HasPriority(role) => {
+            Some(atom(datalog::constants::PRIORITY, vec![term(role)]))
+        }
         logic::Condition::ActivePlayer(terms::ArgRef::ControllerOf(_)) => {
-            let head = Atom { rel: scope.fresh_holds(), terms: vec![subject, scope.player()] };
-            let controller = Term::Var("W");
-            scope.push_rule(Rule {
-                head: head.clone(),
-                body: [
-                    atom(datalog::constants::CANDIDATE, vec![Term::Val(Value::Sym(scope.event())), subject, scope.player()]),
-                    atom(datalog::constants::CONTROLLER, vec![subject, controller]),
-                    atom(datalog::constants::ACTIVE, vec![controller]),
-                ].concat(),
-            });
-            Some(vec![Literal::Pos(head)])
+            condition.supported_active_player_of_controller(scope, subject)
         }
-        logic::Condition::ActivePlayer(role) => Some(atom(datalog::constants::ACTIVE, vec![term(role)])),
-        logic::Condition::LandPlayAvailable(role) => Some(atom(datalog::constants::LAND_PLAY_AVAILABLE, vec![term(role)])),
-        logic::Condition::StackEmpty => Some(atom(datalog::constants::STACK_EMPTY, vec![scope.player()])),
-        logic::Condition::CardType(card_type) => Some(atom(datalog::constants::CARD_TYPE, vec![subject, Term::Val(Value::Sym(datalog::Symbols::card_type(*card_type)))])),
-        logic::Condition::Color(color) => Some(atom(datalog::constants::COLOR, vec![subject, Term::Val(Value::Sym(datalog::Symbols::color(*color)))])),
-        logic::Condition::Subtype(subtype) => Some(atom(datalog::constants::SUBTYPE, vec![subject, Term::Val(Value::Sym(**subtype))])),
-        logic::Condition::Supertype(supertype) => Some(atom(datalog::constants::SUPERTYPE, vec![subject, Term::Val(Value::Sym(datalog::Symbols::supertype(*supertype)))])),
-        logic::Condition::StepIs(step) => Some(atom(datalog::constants::STEP, vec![Term::Val(Value::Sym(datalog::Symbols::step(*step)))])),
-        logic::Condition::InZone(zone, role) => Some(atom(datalog::constants::IN_ZONE, vec![subject, Term::Val(Value::Sym(datalog::Symbols::zone(*zone))), term(role)])),
-        logic::Condition::PointsTo(component, role) if *component == logic::ComponentRef::relation::<terms::Owner>() => Some(atom(datalog::constants::OWNER, vec![subject, term(role)])),
-        logic::Condition::PointsTo(component, role) if *component == logic::ComponentRef::relation::<logic::Blocking>() => Some(atom(datalog::constants::BLOCKING, vec![subject, term(role)])),
-        logic::Condition::PointsTo(component, terms::ArgRef::Arg(_)) if *component == logic::ComponentRef::relation::<terms::Controller>() => Some(atom(datalog::constants::YOU_CONTROL, vec![subject])),
-        logic::Condition::PointsTo(component, terms::ArgRef::ControllerOf(id)) if *component == logic::ComponentRef::relation::<terms::Controller>() => {
-            let controller = Term::Var("W");
-            Some([atom(datalog::constants::CONTROLLER, vec![subject, controller]), atom(datalog::constants::CONTROLLER, vec![scope.arg(**id), controller])].concat())
+        logic::Condition::ActivePlayer(role) => {
+            Some(atom(datalog::constants::ACTIVE, vec![term(role)]))
         }
-        logic::Condition::Is(terms::ArgRef::ControllerOf(id)) => Some(atom(datalog::constants::CONTROLLER, vec![scope.arg(**id), subject])),
+        logic::Condition::LandPlayAvailable(role) => Some(atom(
+            datalog::constants::LAND_PLAY_AVAILABLE,
+            vec![term(role)],
+        )),
+        logic::Condition::StackEmpty => {
+            Some(atom(datalog::constants::STACK_EMPTY, vec![scope.player()]))
+        }
+        logic::Condition::CardType(card_type) => Some(atom(
+            datalog::constants::CARD_TYPE,
+            vec![
+                subject,
+                Term::Val(Value::Sym(datalog::Symbols::card_type(*card_type))),
+            ],
+        )),
+        logic::Condition::Color(color) => Some(atom(
+            datalog::constants::COLOR,
+            vec![
+                subject,
+                Term::Val(Value::Sym(datalog::Symbols::color(*color))),
+            ],
+        )),
+        logic::Condition::Subtype(subtype) => Some(atom(
+            datalog::constants::SUBTYPE,
+            vec![subject, Term::Val(Value::Sym(**subtype))],
+        )),
+        logic::Condition::Supertype(supertype) => Some(atom(
+            datalog::constants::SUPERTYPE,
+            vec![
+                subject,
+                Term::Val(Value::Sym(datalog::Symbols::supertype(*supertype))),
+            ],
+        )),
+        logic::Condition::StepIs(step) => Some(atom(
+            datalog::constants::STEP,
+            vec![Term::Val(Value::Sym(datalog::Symbols::step(*step)))],
+        )),
+        logic::Condition::InZone(zone, role) => Some(atom(
+            datalog::constants::IN_ZONE,
+            vec![
+                subject,
+                Term::Val(Value::Sym(datalog::Symbols::zone(*zone))),
+                term(role),
+            ],
+        )),
+        logic::Condition::PointsTo(component, role)
+            if *component == logic::ComponentRef::relation::<terms::Owner>() =>
+        {
+            Some(atom(datalog::constants::OWNER, vec![subject, term(role)]))
+        }
+        logic::Condition::PointsTo(component, role)
+            if *component == logic::ComponentRef::relation::<logic::Blocking>() =>
+        {
+            Some(atom(
+                datalog::constants::BLOCKING,
+                vec![subject, term(role)],
+            ))
+        }
+        logic::Condition::PointsTo(component, terms::ArgRef::Arg(_))
+            if *component == logic::ComponentRef::relation::<terms::Controller>() =>
+        {
+            Some(atom(datalog::constants::YOU_CONTROL, vec![subject]))
+        }
+        logic::Condition::PointsTo(component, terms::ArgRef::ControllerOf(_))
+            if *component == logic::ComponentRef::relation::<terms::Controller>() =>
+        {
+            condition.supported_points_to_controller_of(scope, subject)
+        }
+        logic::Condition::Is(terms::ArgRef::ControllerOf(id)) => Some(atom(
+            datalog::constants::CONTROLLER,
+            vec![scope.arg(**id), subject],
+        )),
         _ => None,
     }
 }
