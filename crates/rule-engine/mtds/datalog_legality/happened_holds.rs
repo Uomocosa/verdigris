@@ -22,8 +22,7 @@ pub fn happened_holds(
     };
     let head = legality::DatalogLegality::holds_head(*next_hold);
     *next_hold = next_hold.saturating_add(1);
-    let vars =
-        |names: &[&'static str]| names.iter().map(|name| Term::Var(name)).collect::<Vec<Term>>();
+    let vars = |n: &[&'static str]| n.iter().map(|name| Term::Var(name)).collect::<Vec<_>>();
     let mut body = vec![
         Literal::Pos(candidate.clone()),
         Literal::Pos(Atom {
@@ -103,7 +102,9 @@ pub fn happened_holds(
                 body.extend(literals);
             }
         }
-        rules::EventPattern::Count { .. } => {
+        rules::EventPattern::Count { .. }
+        | rules::EventPattern::Provided(_)
+        | rules::EventPattern::Never => {
             return Err(legality::TranslationError::Untranslatable(
                 condition.clone(),
             ));

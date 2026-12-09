@@ -8,6 +8,11 @@ use bevy::prelude::Entity;
 pub trait Event: EventArgs + Clone + Send + Sync + 'static {
     const ID: terms::EventId;
     const HOLDER: terms::ArgRef;
+    /// The id of this event, including a view over a recorded event.
+    #[must_use]
+    fn event_id(&self) -> terms::EventId {
+        Self::ID
+    }
     #[must_use]
     fn affected(&self) -> Vec<Entity> {
         Self::args()

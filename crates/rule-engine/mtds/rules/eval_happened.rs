@@ -87,7 +87,9 @@ pub fn eval_happened<E: Event>(
             }
             comparison.holds(deaths)
         }
-        rules::EventPattern::Count { .. } => false,
+        rules::EventPattern::Count { .. }
+        | rules::EventPattern::Provided(_)
+        | rules::EventPattern::Never => false,
     }
 }
 

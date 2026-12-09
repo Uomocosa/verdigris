@@ -243,8 +243,8 @@ pub fn count(what: impl Into<terms::Count>) -> terms::Count {
 }
 
 #[must_use]
-pub const fn happened(pattern: logic::EventPattern) -> terms::Happened {
-    terms::Happened(pattern)
+pub fn happened(pattern: impl Into<logic::EventPattern>) -> terms::Happened {
+    terms::Happened(pattern.into())
 }
 
 #[must_use]

@@ -33,6 +33,9 @@ impl<E: EventArgs> EventArgs for EventWithSource<E> {
 impl<E: Event> Event for EventWithSource<E> {
     const ID: terms::EventId = E::ID;
     const HOLDER: terms::ArgRef = E::HOLDER;
+
+    #[rustfmt::skip]
+    fn event_id(&self) -> terms::EventId { self.event.event_id() }
 }
 
 #[cfg(test)]
