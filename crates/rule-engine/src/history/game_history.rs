@@ -7,6 +7,7 @@ use crate::rules;
 #[derive(Component, Debug, Clone, Default, PartialEq, Eq)]
 pub struct GameHistory {
     pub(crate) next_seq: u32,
+    pub(crate) combat_start_seq: u32,
     pub(crate) happened_rows: Vec<history::HappenedRow>,
     pub(crate) was_rows: Vec<history::WasRow>,
 }
@@ -19,6 +20,15 @@ impl GameHistory {
         event: rules::EventId,
         args: &[(rules::ArgId, rules::ArgValue)],
     ) -> u32 {
+    }
+}
+
+impl GameHistory {
+    pub(crate) const fn window_start(&self, window: rules::Window) -> u32 {
+        match window {
+            rules::Window::ThisTurn => 0,
+            rules::Window::ThisCombat => self.combat_start_seq,
+        }
     }
 }
 

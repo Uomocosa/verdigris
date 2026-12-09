@@ -15,19 +15,17 @@ pub fn eval_happened<E: Event>(
     event: &E,
     viewpoint: Option<Entity>,
 ) -> bool {
-    let rules::Window::ThisTurn = window;
     let current = answers.state.single().map_or(0, |state| state.turn.number);
     let Ok(history) = answers.history.single() else {
         return false;
     };
+    let window_start = history.window_start(window);
     let mut inner = pattern;
     while let rules::EventPattern::Count { of, .. } = inner {
         inner = of;
     }
-    let comparison = match pattern {
-        rules::EventPattern::Count { comparison, .. } => comparison.clone(),
-        _ => rules::Comparison::OrMore(1),
-    };
+    #[rustfmt::skip]
+    let comparison = match pattern { rules::EventPattern::Count { comparison, .. } => comparison.clone(), _ => rules::Comparison::OrMore(1) };
     match inner {
         rules::EventPattern::Cast { caster } => {
             let pinned = if E::args() == events::Cast::args() {
@@ -44,7 +42,8 @@ pub fn eval_happened<E: Event>(
             );
             let mut casts = 0i32;
             for row in &history.happened_rows {
-                if row.turn != current
+                if row.seq < window_start
+                    || row.turn != current
                     || row.event != *events::Cast::ID
                     || row.arg != *events::Cast::CASTER
                 {
@@ -65,7 +64,8 @@ pub fn eval_happened<E: Event>(
         rules::EventPattern::Died { subject } => {
             let mut deaths = 0i32;
             for row in &history.happened_rows {
-                if row.turn != current
+                if row.seq < window_start
+                    || row.turn != current
                     || row.event != *events::MoveToZone::ID
                     || row.arg != *events::MoveToZone::OBJECT
                 {
@@ -98,6 +98,9 @@ pub fn eval_happened<E: Event>(
             let mut count = 0i32;
             for (event_id, holder) in definition.events() {
                 for seq in history::RecordedEvent::seqs_in_window(history, event_id, current) {
+                    if seq < window_start {
+                        continue;
+                    }
                     let rows = history::RecordedEvent::rows_for_seq(history, seq);
                     let recorded = history::RecordedEvent::from_rows(event_id, &rows, source);
                     let Some(subject) = recorded.arg_entity(answers, holder) else {

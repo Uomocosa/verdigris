@@ -15,10 +15,9 @@ pub fn happened_holds(
     holds: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<Atom, legality::TranslationError> {
-    let rules::Condition::Happened(pattern, window) = condition else {
-        return Err(legality::TranslationError::Untranslatable(
-            condition.clone(),
-        ));
+    let pattern = match condition {
+        rules::Condition::Happened(pattern, rules::Window::ThisTurn) => pattern,
+        other => return Err(legality::TranslationError::Untranslatable(other.clone())),
     };
     let head = legality::DatalogLegality::holds_head(*next_hold);
     *next_hold = next_hold.saturating_add(1);
@@ -30,7 +29,6 @@ pub fn happened_holds(
             terms: vars(&["T"]),
         }),
     ];
-    let rules::Window::ThisTurn = window;
     let mut inner = pattern;
     while let rules::EventPattern::Count { of, .. } = inner {
         inner = of;

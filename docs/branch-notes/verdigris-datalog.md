@@ -369,3 +369,40 @@ Job J5a, plan-J5.md §D6 commits 1–3 (past events for any definition + bloodth
   creature that stops being a creature after the event still counts here; bloodthirst's damaged
   player is a player, so it is exact. 702.54c multiple instances are not distinguished yet.
 - Commits 4–5 of plan-J5 (ThisCombat window, melee) were NOT started.
+
+## 2026-12-09
+
+Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a).
+
+### Agreed with the user
+- Orchestrator decisions: `Window::ThisCombat` and `Happened::this_combat()`; combat start is
+  recorded at the beginning of combat by a new 506.1 rule. Counts inside `happened(...)` use
+  current characteristics (608.2h); the 608.2i look-back case gets a `# Notes` line in melee.
+- The two-opponent melee case stays ignored: 802.2 multi-defender is not implemented, and declare
+  attackers takes one defending player.
+- The red test needed Upwelling: unspent mana empties at every step end (500.4), so a second Bolt
+  in the beginning-of-combat step is otherwise unpayable.
+
+### Changed
+- (this commit) `feat(vocabulary): the this-combat window (506.1)` — `Window::ThisCombat`,
+  `Happened::this_combat()`, `GameHistory.combat_start_seq` (+ `window_start`), the new
+  `r506_1_combat_phase` rule that remembers `next_seq` when BeginningOfCombat begins, row/seq
+  filtering by window start in `eval_happened`, and `Untranslatable` for `ThisCombat` in Datalog.
+  Red: `the_combat_window_starts_at_the_beginning_of_combat` (Bolt before/after the step boundary).
+
+### Touched outside the home area
+- Shared vocabulary: `terms/window.rs`, `terms/happened.rs` (additive; no new public names beyond
+  the approved `ThisCombat` / `this_combat`).
+- Rule engine: `mtds/rules/eval_happened.rs`, `mtds/datalog_legality/happened_holds.rs`,
+  `src/history/game_history.rs`, `__rules__/r506_1_combat_phase.rs`.
+- Beyond the plan's commit-4 file list: `__rules__/mod.rs` and
+  `mtds/rules_plugin/add_step_started_systems.rs` register the new rule system (the latter's
+  system-count assertion moved 22 → 23). No lele.toml / clippy.toml / hook change.
+
+### Heads-up for other branches
+- `GameHistory` has a new field `combat_start_seq`; `Default` is still 0, so windows before the
+  first combat behave like `ThisTurn`. `GameHistory::window_start(window)` is the single reader.
+- `Condition::Happened(..., ThisCombat)` is untranslatable to Datalog (like `Provided`/`Never`);
+  a restriction using it needs an explicit runtime `Allow` waiver.
+- Commits 4–5 land on this branch; other clones need the new vocabulary variants only if they use
+  `happened(...).this_combat()`.

@@ -21,4 +21,10 @@ impl Happened {
         let Self(pattern) = self;
         logic::Condition::Happened(pattern, terms::Window::ThisTurn)
     }
+
+    #[must_use]
+    pub fn this_combat(self) -> logic::Condition {
+        let Self(pattern) = self;
+        logic::Condition::Happened(pattern, terms::Window::ThisCombat)
+    }
 }

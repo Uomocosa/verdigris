@@ -40,6 +40,7 @@ pub mod r500_7_extra_turns;
 pub mod r500_8_add_phases;
 pub mod r502_3_untap;
 pub mod r504_1_draw_step;
+pub mod r506_1_combat_phase;
 pub mod r506_2_defending_player;
 pub mod r506_4_leaves_the_battlefield;
 pub mod r506_5_r508_1m_r508_2a_r508_3a_attack_triggers;

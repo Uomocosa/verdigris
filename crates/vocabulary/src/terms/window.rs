@@ -2,4 +2,5 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Window {
     ThisTurn,
+    ThisCombat,
 }

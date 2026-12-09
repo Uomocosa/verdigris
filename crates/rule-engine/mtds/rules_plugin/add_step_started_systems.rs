@@ -36,6 +36,7 @@ pub fn add_step_started_systems(app: &mut App) {
         Update,
         (
             (
+                comprehensive_rules::r506_1_combat_phase::r506_1_combat_phase(),
                 comprehensive_rules::r506_2_defending_player::r506_2_defending_player(),
                 comprehensive_rules::r507_1_choose_defending_player::r507_1_choose_defending_player(
                 ),
@@ -71,7 +72,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(22)
+            Some(23)
         );
     }
 }
