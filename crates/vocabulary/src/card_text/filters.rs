@@ -2,6 +2,16 @@ use crate::card_text;
 use crate::logic;
 use crate::terms;
 
+/// 609.7. Some effects apply to damage from a source—for example, “The next time a red source of
+/// your choice would deal damage to you this turn, prevent that damage.”
+///
+/// 609.7a. A source may be a permanent, a spell on the stack, or another object or player, so this
+/// filter is wider than `permanent()`.
+#[must_use]
+pub const fn any_source() -> logic::Filter {
+    logic::Filter::from_condition(logic::Condition::True)
+}
+
 /// 110.1. A permanent is a card or token on the battlefield.
 #[must_use]
 pub fn permanent() -> logic::Filter {

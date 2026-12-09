@@ -64,6 +64,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::LEYLINE_OF_THE_VOID,
     testing::LIGHTNING_BOLT,
     testing::LLANOWAR_ELVES,
+    testing::LYMPH_SLIVER,
     testing::MARCHESAS_EMISSARY,
     testing::MASTER_OF_THE_FEAST,
     testing::MIND_ROT,

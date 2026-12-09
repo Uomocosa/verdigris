@@ -560,3 +560,53 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   reach into the keyword modules for their private `ID`.
 - 702.142b ("boasting") and 702.177b ("begun to activate") are still not modelled: the recorded
   `Did<Activate>` is the named seam, and no `ACTIVATE` definition exists yet.
+
+## 2026-12-09
+
+### Agreed with the user
+- Job J8 of plan-J8.md: the approved `Change::Prevent` variant (615.1a), `ReplacementOutcome::Prevented`,
+  `Event::prevented`, and absorb (702.64) on Lymph Sliver. The 609.7 "any source" filter is named
+  `any_source()` (not `source()`, which already means "this object" in `card_text/statics.rs:27`).
+- Deviation from the plan's card text, required by 616.1 and by `holder_changes`: the keyword uses
+  `if_a(any_source()).would(DEAL_DAMAGE).by(DealDamage::RECIPIENT).to(THIS).prevent(n)`. Without
+  `.by(RECIPIENT)` the change would be looked up on the damage source (DealDamage's `HOLDER`) while
+  absorb is granted to the damaged creature, so it would never apply. The holder is the affected
+  object, as 616.1 requires.
+- A fully prevented event (amount 0) is consumed with no `Resolve`/`Did` (615.6/120.8). No system
+  requires every `Attempt<DealDamage>` to reach `Resolve`; only `r510_1`/`r510_2` write those attempts.
+- The generic `608.2h` amount resolver (`EffectPerformer::resolve_amount`) is used in the collector,
+  so no fixed-amount-only gap is recorded.
+
+### Changed
+- `42ddd4ab` `feat(rules): prevention effects (615) in the 616.1 loop` — new `Change::Prevent`,
+  `ReplacementOutcome::Prevented`, `Event::prevented` (DealDamage only, saturating subtraction),
+  `Would::prevent`, generic amount resolution in `mtds/rules/replacements.rs`, holder lookup, and the
+  `Prevented` arm in the 616.1 loop (Any bucket, 616.1f repeat, drop on zero). Red first:
+  `absorb_prevents_one_damage_from_each_source` failed with 3 marked instead of 2; the saved traces
+  at `.local-run/orchestrator/2026-12-09-propose-next-keywords/J8-trace*.log` showed the reduced event
+  needs one more settle frame, so the test calls `game.tick()` after each cast. Green after that.
+- (this commit) `feat(keywords): absorb (702.64)` — `keywords/r702_64a_absorb.rs` with `702.64a-c`,
+  the `any_source()` filter, Lymph Sliver in both fixture folders, and the red→green rule test.
+
+### Touched outside the home area
+- Shared vocabulary (additive): `terms/{change,replacement_outcome}.rs`, `logic/{event,would}.rs`,
+  `events/deal_damage.rs`, `mtds/deal_damage/`, `mtds/would/`, `mtds/mod.rs`,
+  `mtds/keyword_rule_change/to_datalog.rs`, `card_text/{filters,keywords,mod}.rs`, `keywords/mod.rs`,
+  `keywords/r702_64a_absorb.rs`, and `testing/` card registrations for `LYMPH_SLIVER`.
+- Rule engine: `mtds/rules/{replacements,holder_changes}.rs`, `__rules__/r614_1a_...rs` (code + CR
+  quotes + notes), `__rules__/r120_3e_damage_to_a_creature.rs` (new test), and `testing/` registrations.
+- No `lele.toml` / `clippy.toml` / justfile / hook change.
+
+### Heads-up for other branches
+- New public vocabulary names: `Change::Prevent { holder, when, amount }`,
+  `ReplacementOutcome::Prevented(u32)`, `Would::prevent(impl Into<Amount>)`, `card_text::any_source()`,
+  `keywords::absorb(i32)`, `testing::{LYMPH_SLIVER}`. Exhaustive `Change` matches need a no-op
+  `Prevent` arm; exhaustive `ReplacementOutcome` matches need a `Prevented` arm.
+- `Event::prevented(&self, u32) -> Option<Self>` is a new default trait method (None for events
+  prevention does not apply to); a delegate body is mandatory for multi-line impls.
+- 702.64c is only partly modelled: two *identical* absorb instances on one creature are deduplicated
+  by source/applied set, so the second does not apply. Different amounts still apply in turn.
+  This CR difference is recorded in the 616.1 rule file's `# Notes`.
+- `just clippy` (whole workspace) initially failed in a path dependency outside this repo
+  (`freenet-libp2p-bevy-plugin/crates/vocabulary`, `#[atomic_delegates]` looking for `crate::methods`);
+  the scoped clippy for `vocabulary` + `verdigris-rule-engine` passes, as does the pre-commit hook.

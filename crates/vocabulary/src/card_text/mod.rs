@@ -32,20 +32,21 @@ pub use effects::{
     sacrifice_object, sacrifice_objects, set_life_total, take_an_extra_turn, target, win_the_game,
 };
 pub use filters::{
-    another_creature, any_target, artifact, attacking, black, blocking_or_blocked_by, blue, card,
-    card_type, color, controlled_by, creature, creature_blocking, creature_spell, enchantment,
-    enchantment_spell, green, instant_spell, land, nonblack_creature, noncreature_spell, owned_by,
-    permanent, player, red, sharing_a_color_with, spell, subtype, supertype, token, white, with,
+    another_creature, any_source, any_target, artifact, attacking, black, blocking_or_blocked_by,
+    blue, card, card_type, color, controlled_by, creature, creature_blocking, creature_spell,
+    enchantment, enchantment_spell, green, instant_spell, land, nonblack_creature,
+    noncreature_spell, owned_by, permanent, player, red, sharing_a_color_with, spell, subtype,
+    supertype, token, white, with,
 };
 pub use keywords::{
-    afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido, cycling, deathtouch,
-    defender, dethrone, double_strike, enchant, equip, evolve, exalted, exhaust, exploit, fading,
-    fear, first_strike, flanking, flash, flying, for_mirrodin, forestwalk, fortify, frenzy, graft,
-    haste, hexproof, horsemanship, indestructible, infect, intimidate, islandwalk, job_select,
-    landwalk, level_up, lifelink, living_weapon, melee, menace, mentor, modular, mountainwalk,
-    outlast, persist, plainswalk, poisonous, prowess, rampage, reach, reinforce, renown, riot,
-    scavenge, shadow, shroud, skulk, swampwalk, toxic, training, trample, undying, unleash,
-    vanishing, vigilance, wither,
+    absorb, afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido, cycling,
+    deathtouch, defender, dethrone, double_strike, enchant, equip, evolve, exalted, exhaust,
+    exploit, fading, fear, first_strike, flanking, flash, flying, for_mirrodin, forestwalk,
+    fortify, frenzy, graft, haste, hexproof, horsemanship, indestructible, infect, intimidate,
+    islandwalk, job_select, landwalk, level_up, lifelink, living_weapon, melee, menace, mentor,
+    modular, mountainwalk, outlast, persist, plainswalk, poisonous, prowess, rampage, reach,
+    reinforce, renown, riot, scavenge, shadow, shroud, skulk, swampwalk, toxic, training, trample,
+    undying, unleash, vanishing, vigilance, wither,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
