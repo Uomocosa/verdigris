@@ -62,6 +62,7 @@ mod tests {
                             effect: effects::draw(1),
                             event_args: stack::TriggerEventArgs::EMPTY,
                             looks_back: false,
+                            activation: None,
                         },
                     ))
                     .id()

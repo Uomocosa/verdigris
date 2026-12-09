@@ -1,16 +1,18 @@
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, Res, ResMut};
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, Res, ResMut};
 
 use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::events;
 use crate::legality;
+use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::turns;
 use crate::zones;
 
 use crate::BATTLEFIELD;
+use vocabulary::terms;
 
 type ActivatedSource<'w, 's> = Query<
     'w,
@@ -35,6 +37,12 @@ type ActivatedSource<'w, 's> = Query<
 ///
 /// # See also
 ///
+/// 602.1b Some text after the colon of an activated ability states instructions that must be
+/// followed while activating that ability. Such text may state which players can activate that
+/// ability, may restrict when a player can activate the ability, or may define some aspect of the
+/// activation cost. This text is not part of the ability’s effect. It functions at all times. If an
+/// activated ability has any activation instructions, they appear last, after the ability’s effect.
+///
 /// 602.2a The player announces that they are activating the ability. If an activated ability is
 /// being activated from a hidden zone, the card that has that ability is revealed (see rule
 /// 701.20a). That ability is created on the stack as an object that’s not a card. It becomes the
@@ -57,6 +65,13 @@ type ActivatedSource<'w, 's> = Query<
 /// need to have a sorcery card they could cast. Effects that would preclude that player from
 /// casting a sorcery spell don’t affect the player’s capability to perform that action (unless the
 /// action is actually casting a sorcery spell).
+///
+/// 602.5b If an activated ability has a restriction on its use (for example, “Activate only once
+/// each turn”), the restriction continues to apply to that object even if its controller changes.
+///
+/// 602.5c If an object acquires an activated ability with a restriction on its use from another
+/// object, that restriction applies only to that ability as acquired from that object. It doesn’t
+/// apply to other, identically worded abilities.
 ///
 /// 602.5a A creature’s activated ability with the tap symbol ({T}) or the untap symbol ({Q}) in its
 /// activation cost can’t be activated unless the creature has been under its controller’s control
@@ -90,6 +105,17 @@ type ActivatedSource<'w, 's> = Query<
 /// functions in another zone is activated by that card's owner. The zone is already matched by the
 /// ability's own `.from(zone)`, so the owner rule applies to every non-battlefield zone: cycling
 /// (702.29a) from a hand and scavenge (702.97a) from a graveyard.
+///
+/// The use restriction is checked here by `eval`, not as a Datalog restriction on `Activate`: the
+/// restriction is per ability while a Datalog candidate is per permanent, and `happened(Provided)`
+/// is untranslatable. A base `Activate` restriction would therefore propagate as
+/// `Illegal(NotPerformable)` instead of falling back to eval. `only_if` is evaluated against
+/// `AbilityContext { spell_or_ability: permanent }` because `THIS` resolves from that event's role.
+/// The ability index is the position in the object's ordered list; 602.5c means a gained ability
+/// can shift a later index while its restriction belongs to the old ability, which is a known
+/// limitation until an object can gain an activated ability. A completed activation is recorded as
+/// `Did<Activate>` only after 601.2h pays, so 702.177b's "begun to activate" is not modelled: an
+/// unpaid activation and a mana ability never leave a history row.
 pub fn r602_2_activate_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -125,14 +151,14 @@ pub fn r602_2_activate_ability(
             rejected.write(reject());
             continue;
         };
-        let (cost, effect, timing) = match ability {
+        let (cost, effect, timing, instructions) = match ability {
             abilities::ActivatedAbility::Effect {
                 cost,
                 effect,
                 zone,
                 timing,
-                ..
-            } if zones.contains(*zone, **in_zone) => (cost, effect, *timing),
+                instructions,
+            } if zones.contains(*zone, **in_zone) => (cost, effect, *timing, instructions),
             _ => {
                 rejected.write(reject());
                 continue;
@@ -144,23 +170,27 @@ pub fn r602_2_activate_ability(
             owner.is_some_and(|owner| **owner == action.player)
         };
         let uses_tap_symbol = cost.permanent.is_some();
+        let activate = events::Activate {
+            permanent,
+            player: action.player,
+            permanent_symbols: u32::from(uses_tap_symbol),
+            ability: **index,
+        };
         let permission = legality::DatalogLegality::legality_or_illegal(
             &answers,
-            &events::Activate {
-                permanent,
-                player: action.player,
-                permanent_symbols: u32::from(uses_tap_symbol),
-            },
+            &activate,
             action.player,
             &mut failure,
         );
-        bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?permission, "activate");
+        bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?activate, ?permission, "activate");
         let is_sorcery_timing = state.turn.active == action.player
             && matches!(
                 state.turn.step.phase(),
                 turns::Phase::PrecombatMain | turns::Phase::PostcombatMain
             )
             && stack_contents.get(stack).ok().is_none_or(|contents| contents.is_empty());
+        let instructions_hold =
+            instructions_allow(&answers, instructions, permanent, *index, state.turn.number);
         if state.priority.holder != Some(action.player)
             || !may_activate
             || (timing == abilities::Timing::Sorcery && !is_sorcery_timing)
@@ -168,32 +198,82 @@ pub fn r602_2_activate_ability(
             || (cost.permanent == Some(abilities::PermanentActivation::Untap) && tapped.is_none())
             || (cost.permanent == Some(abilities::PermanentActivation::Tap) && tapped.is_some())
             || permission != Some(rules::Legality::Legal)
+            || !instructions_hold
         {
             rejected.write(reject());
             continue;
         }
-        commands.spawn((
-            zones::InZone(stack),
-            cards::Controller(action.player),
-            stack::AbilityOnStack {
-                source: permanent,
-                intervening_if: None,
-                effect: (**effect).clone(),
-                event_args: stack::TriggerEventArgs::EMPTY,
-                looks_back: false,
-            },
-            stack::UnpaidCost {
-                mana: cost.mana,
-                permanent: cost.permanent,
-                self_cost: cost.self_cost,
-            },
-        ));
-        if cost.permanent == Some(abilities::PermanentActivation::Untap) {
-            commands.entity(permanent).remove::<cards::Tapped>();
-        }
-        if cost.permanent == Some(abilities::PermanentActivation::Tap) {
-            commands.entity(permanent).insert(cards::Tapped);
-        }
+        put_ability_on_stack(
+            &mut commands,
+            stack,
+            permanent,
+            action.player,
+            cost,
+            effect,
+            activate,
+        );
+    }
+}
+
+fn instructions_allow(
+    answers: &rules::Rules,
+    instructions: &terms::ActivationInstructions,
+    permanent: Entity,
+    ability: terms::AbilityIndex,
+    current_turn: u32,
+) -> bool {
+    let context = events::AbilityContext {
+        spell_or_ability: permanent,
+    };
+    let only_if_holds = instructions
+        .only_if
+        .as_ref()
+        .is_none_or(|condition| answers.eval(condition, &context, None));
+    let already_activated = answers.history.single().is_ok_and(|history| {
+        history.has_activated(permanent, ability, instructions.limit, current_turn)
+    });
+    bevy::log::trace!(
+        target: "verdigris::602.2",
+        ?permanent,
+        ?ability,
+        only_if_holds,
+        already_activated,
+        "activation instructions"
+    );
+    only_if_holds && !already_activated
+}
+
+fn put_ability_on_stack(
+    commands: &mut Commands,
+    stack: Entity,
+    source: Entity,
+    player: players::PlayerId,
+    cost: &abilities::ActivationCost,
+    effect: &vocabulary::logic::Effect,
+    activation: events::Activate,
+) {
+    commands.spawn((
+        zones::InZone(stack),
+        cards::Controller(player),
+        stack::AbilityOnStack {
+            source,
+            intervening_if: None,
+            effect: effect.clone(),
+            event_args: stack::TriggerEventArgs::EMPTY,
+            looks_back: false,
+            activation: Some(activation),
+        },
+        stack::UnpaidCost {
+            mana: cost.mana,
+            permanent: cost.permanent,
+            self_cost: cost.self_cost,
+        },
+    ));
+    if cost.permanent == Some(abilities::PermanentActivation::Untap) {
+        commands.entity(source).remove::<cards::Tapped>();
+    }
+    if cost.permanent == Some(abilities::PermanentActivation::Tap) {
+        commands.entity(source).insert(cards::Tapped);
     }
 }
 
@@ -408,6 +488,14 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert!(game.moved(bears).to(HAND).of(p1));
         assert_eq!(game.life(p1), 20);
+        let activations = game.did_rows::<events::Activate>();
+        assert_eq!(
+            activations.iter().filter(|row| row.arg == *events::Activate::PERMANENT).count(),
+            1
+        );
+        assert!(activations.iter().any(|row| {
+            row.arg == *events::Activate::ABILITY && row.value == frogmyr::Value::Int(1)
+        }));
         Ok(())
     }
 

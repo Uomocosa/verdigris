@@ -22,6 +22,10 @@ pub struct Activate {
     /// (CR 107.5, 107.6); 0 or 1 in practice.
     #[arg]
     pub permanent_symbols: u32,
+    /// The activated ability's position in the permanent's ordered list of activated abilities
+    /// (602.5b: a use restriction follows that ability and object, even after a control change).
+    #[arg]
+    pub ability: u32,
 }
 
 impl Event for Activate {

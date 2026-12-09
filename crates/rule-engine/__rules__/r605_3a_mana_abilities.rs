@@ -53,14 +53,18 @@ pub fn r605_3a_mana_abilities(
             let Ok((definition, controller, tapped)) = permanents.get(permanent) else {
                 continue;
             };
-            let Some(cost) = definition.activated_abilities().find_map(|ability| match ability {
-                abilities::ActivatedAbility::Mana {
-                    cost,
-                    produces: ability_produces,
-                    ..
-                } if *ability_produces == produces => Some(cost),
-                _ => None,
-            }) else {
+            let Some((index, cost)) =
+                definition.activated_abilities().enumerate().find_map(|(index, ability)| {
+                    match ability {
+                        abilities::ActivatedAbility::Mana {
+                            cost,
+                            produces: ability_produces,
+                            ..
+                        } if *ability_produces == produces => Some((index, cost)),
+                        _ => None,
+                    }
+                })
+            else {
                 continue;
             };
             if cost.permanent != Some(abilities::PermanentActivation::Tap) {
@@ -72,6 +76,7 @@ pub fn r605_3a_mana_abilities(
                     permanent,
                     player: action.player,
                     permanent_symbols: 1,
+                    ability: u32::try_from(index).unwrap_or(0),
                 },
                 action.player,
                 &mut failure,

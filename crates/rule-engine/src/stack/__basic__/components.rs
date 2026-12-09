@@ -4,6 +4,7 @@ use derive_more::Deref;
 use crate::abilities;
 use crate::cards;
 use crate::effects;
+use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -41,6 +42,7 @@ pub struct AbilityOnStack {
     pub effect: effects::Effect,
     pub event_args: stack::TriggerEventArgs,
     pub looks_back: bool,
+    pub activation: Option<events::Activate>,
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]

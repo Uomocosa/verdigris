@@ -18,6 +18,7 @@ pub fn register_messages_and_resources(app: &mut App) {
         .add_message::<actions::Ask>()
         .add_message::<actions::Answered>()
         .add_message::<stack::Resolution>();
+    events::Activate::register(app);
     events::AddPhase::register(app);
     events::AddTurn::register(app);
     events::Attach::register(app);

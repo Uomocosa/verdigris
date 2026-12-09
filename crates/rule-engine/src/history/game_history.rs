@@ -1,8 +1,9 @@
 use atomic_delegate_macros::atomic_delegates;
-use bevy::prelude::Component;
+use bevy::prelude::{Component, Entity};
 
 use crate::history;
 use crate::rules;
+use vocabulary::terms;
 
 #[derive(Component, Debug, Clone, Default, PartialEq, Eq)]
 pub struct GameHistory {
@@ -20,6 +21,15 @@ impl GameHistory {
         event: rules::EventId,
         args: &[(rules::ArgId, rules::ArgValue)],
     ) -> u32 {
+    }
+
+    pub fn has_activated(
+        &self,
+        permanent: Entity,
+        ability: terms::AbilityIndex,
+        limit: terms::ActivationLimit,
+        current_turn: u32,
+    ) -> bool {
     }
 }
 

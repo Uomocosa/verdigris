@@ -75,6 +75,7 @@ mod tests {
             permanent,
             player,
             permanent_symbols: 1,
+            ability: 2,
         };
         assert_eq!(
             event.arg(Activate::PERMANENT),
@@ -88,6 +89,10 @@ mod tests {
             event.arg(Activate::PERMANENT_SYMBOLS),
             Some(logic::ArgValue::Amount(1))
         );
+        assert_eq!(
+            event.arg(Activate::ABILITY),
+            Some(logic::ArgValue::Amount(2))
+        );
         assert_eq!(Activate::ID, terms::EventId("602.2/activate-ability"));
         assert_eq!(Activate::HOLDER, terms::ArgRef::Arg(Activate::PERMANENT));
         assert_eq!(
@@ -95,7 +100,8 @@ mod tests {
             &[
                 Activate::PERMANENT,
                 Activate::PLAYER,
-                Activate::PERMANENT_SYMBOLS
+                Activate::PERMANENT_SYMBOLS,
+                Activate::ABILITY
             ]
         );
     }

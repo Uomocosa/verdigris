@@ -3403,11 +3403,13 @@ mod tests {
                 permanent: *elf,
                 player: viewer,
                 permanent_symbols: 1,
+                ability: 0,
             };
             let sick_without_tap = events::Activate {
                 permanent: *elf,
                 player: viewer,
                 permanent_symbols: 0,
+                ability: 0,
             };
             assert_eq!(
                 legality::DatalogLegality::build_program(answers, &sick_with_tap).unwrap(),
@@ -3450,6 +3452,7 @@ mod tests {
                 permanent: *elf,
                 player: viewer,
                 permanent_symbols: 1,
+                ability: 0,
             };
             assert_eq!(
                 legality(answers, &event, viewer).unwrap(),
@@ -3502,11 +3505,13 @@ mod tests {
                     permanent: elf,
                     player,
                     permanent_symbols: 1,
+                    ability: 0,
                 };
                 let without_tap = events::Activate {
                     permanent: elf,
                     player,
                     permanent_symbols: 0,
+                    ability: 0,
                 };
                 assert_eq!(
                     legality(&answers, &with_tap, player).unwrap(),
@@ -3522,6 +3527,7 @@ mod tests {
                     permanent: goblin,
                     player,
                     permanent_symbols: 1,
+                    ability: 0,
                 };
                 assert_eq!(
                     legality(&answers, &hasty, player).unwrap(),

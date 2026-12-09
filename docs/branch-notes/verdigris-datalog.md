@@ -459,3 +459,64 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
 - The performer announces both halves; in this clone the pipeline settles `PutCounters` before
   `RemoveCounters`. Both halves are gated by the same preflight, so no counter is removed if the
   move is impossible.
+
+## 2026-12-09
+
+### Agreed with the user
+- Job J6a of plan-J6.md, commits 1–3: activation instructions on `ActivatedAbility::Effect` with the
+  public card-text builders `.only_if(..)`, `.only_once()`, `.only_once_each_turn()`; an
+  `AbilityIndex` in the action and `Activate` event; and `Did<Activate>` after payment (601.2h).
+- Orchestrator decisions: keep the accepted names `ActivationInstructions`, `ActivationLimit`,
+  `AbilityIndex`; no `ACTIVATE` definition yet (D7); enforce the limit by eval in r602_2, not
+  Datalog (D5), recording why in the rule file's `# Notes`; boast and exhaust themselves (plan
+  commits 4–5) belong to the next job.
+
+### Changed
+- `19608dca feat(vocabulary): activation instructions on an activated ability` — new
+  `ActivationInstructions`, `ActivationLimit`, `AbilityIndex` terms, `only_if`/`with_limit`
+  delegates and the three builders on `ActivatedAbility::Effect`; `card_text::activated` supplies
+  `Default::default()`.
+- `10531874 feat(vocabulary): an ability index names one activated ability` —
+  `Action::ActivateAbility { source, ability }`, `TestAbility::ActivatedAt`,
+  `TestCard::activated_ability_at`, r602_2 selects `printed[index]` (out of range or wrong
+  zone/variant rejected). Red: `the_action_names_which_activated_ability` (a two-ability test card:
+  index 1 draws, index 0 gains life). All 29 existing r602_2/cycling/scavenge/equip tests stayed
+  green unchanged through the helper resolving the first `Effect` index.
+- (this commit) `feat(rule-engine): record a completed activation (602.2)` — `Activate::ABILITY`,
+  `AbilityOnStack.activation`, `Did<Activate>` after `pool.pay` in 601.2h, `Activate::register`,
+  `GameHistory::has_activated`, r602_2 eval of `only_if` + the limit, and the mana ability's real
+  index in 605.3a. Red: `has_activated` `test_usage` (once-per-turn expires, once does not). The
+  index test also asserts one `PERMANENT` history row for the chosen ability.
+
+### Touched outside the home area
+- Shared vocabulary (additive): `terms/ability_index.rs`, `terms/activation_instructions.rs`,
+  `terms/activation_limit.rs`, `terms/mod.rs`, `terms/activated_ability.rs`,
+  `card_text/abilities.rs`, `mtds/activated_ability/{only_if,with_limit}.rs` + `mod.rs`, and
+  `events/activate.rs`.
+- Rule engine outside legality: `actions/action.rs`, `testing/__app__/{test_ability,test_card}.rs`,
+  `mtds/mock_game/play.rs`, `mtds/rules_plugin/register_messages_and_resources.rs`,
+  `src/stack/__basic__/components.rs`, `src/history/game_history.rs`,
+  `mtds/game_history/{has_activated,mod}.rs`, `__rules__/{r602_2,r601_2h,r605_3a,r603_3,r603_3b}.rs`,
+  `mtds/targeting/is_legal_target.rs`.
+- Legality home area: `__legality_rules__/event_args_tests.rs` asserts the new `ABILITY` arg;
+  `mtds/datalog_legality/legality.rs` test literals add `ability: 0`.
+- Beyond the plan's file list, clippy's `too_many_lines` forced three delegate bodies out of
+  `mtds/mock_game/play.rs` into `mtds/test_ability/activated_ability.rs` (with `mod.rs` and
+  `mtds/mod.rs`) and `mtds/test_card/activated_ability_at.rs`; r602_2 keeps three private helpers
+  after its system (the `__rules__` exemption allows them). No `lele.toml` / `clippy.toml` /
+  justfile / hook change.
+
+### Heads-up for other branches
+- New public vocabulary names: `terms::{AbilityIndex,ActivationInstructions,ActivationLimit}`,
+  `.only_if(..)`, `.only_once()`, `.only_once_each_turn()`, `events::Activate::ABILITY`.
+  `ActivatedAbility::Effect` has a new field, so exhaustive literals need `instructions`; all
+  in-repo literals use `..` except `card_text::activated`.
+- `Action::ActivateAbility` and `events::Activate` gained an `ability` field; raw action literals
+  in other clones will not compile until they pass an index. `ability: 0` is the default meaning
+  for existing single-ability cards.
+- `AbilityOnStack` gained `activation: Option<events::Activate>`; spell/trigger literals use `None`.
+  `Did<Activate>` is now a registered, recorded event: one history row per argument with a shared
+  `seq`; `GameHistory::has_activated` groups by `seq` and compares `PERMANENT`/`ABILITY`.
+- An index shift when an object gains an activated ability (602.5c) is a known limit recorded in
+  the `AbilityIndex` and r602_2 docs; 702.177b's "begun to activate" is not modelled because mana
+  abilities and unpaid activations leave no `Did<Activate>`. Both are inputs to commits 4–5.
