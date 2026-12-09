@@ -42,8 +42,8 @@ pub use keywords::{
     flying, for_mirrodin, forestwalk, fortify, frenzy, haste, hexproof, horsemanship,
     indestructible, infect, intimidate, islandwalk, job_select, landwalk, level_up, lifelink,
     living_weapon, menace, mentor, modular, mountainwalk, outlast, persist, plainswalk, poisonous,
-    prowess, rampage, reach, reinforce, renown, scavenge, shadow, shroud, skulk, swampwalk, toxic,
-    training, trample, undying, vanishing, vigilance, wither,
+    prowess, rampage, reach, reinforce, renown, riot, scavenge, shadow, shroud, skulk, swampwalk,
+    toxic, training, trample, undying, unleash, vanishing, vigilance, wither,
 };
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use remove::remove;

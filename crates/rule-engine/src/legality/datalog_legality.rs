@@ -2,7 +2,9 @@ use std::collections::HashMap;
 
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
+use frogmyr::CmpOp;
 use frogmyr::Facts;
+use frogmyr::Literal;
 use frogmyr::Program;
 use frogmyr::Rel;
 use frogmyr::Value;
@@ -73,6 +75,13 @@ impl DatalogLegality {
 
 #[atomic_delegates]
 impl DatalogLegality {
+    pub(crate) fn translate_player_value_condition(
+        condition: &rules::Condition,
+        quantity: rules::PlayerQuantity,
+        comparison: &rules::Comparison,
+        subject: &'static str,
+    ) -> Result<Vec<Literal>, legality::TranslationError> {
+    }
     pub(crate) fn legality_or_illegal<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
@@ -129,6 +138,7 @@ impl DatalogLegality {
     ) {
     }
     pub(crate) fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
+    pub(crate) fn counter_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     pub(crate) fn blocking_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     #[must_use]
     pub(crate) fn event_reasons<E: vocabulary::logic::event::Event>(
@@ -451,6 +461,7 @@ impl DatalogLegality {
     pub(crate) const DID_PUT_INTO_GRAVEYARD: Rel = Rel("did_put_into_graveyard");
     pub(crate) const HAS_KEYWORD: Rel = vocabulary::datalog::constants::HAS_KEYWORD;
     pub(crate) const CHARACTERISTIC: Rel = Rel("characteristic");
+    pub(crate) const COUNTERS: Rel = Rel("counters");
     pub(crate) const POINTS_TO: Rel = Rel("points_to");
     pub(crate) const HAS: Rel = vocabulary::datalog::constants::HAS;
     pub(crate) const CREATURE: &'static str = vocabulary::datalog::constants::CREATURE;
@@ -481,6 +492,19 @@ impl DatalogLegality {
             cards::Supertype::Ongoing => "Ongoing",
             cards::Supertype::Snow => "Snow",
             cards::Supertype::World => "World",
+        }
+    }
+    #[must_use]
+    pub(crate) const fn comparison_operator(
+        comparison: &rules::Comparison,
+    ) -> Option<(CmpOp, i32)> {
+        match comparison {
+            rules::Comparison::OrMore(threshold) => Some((CmpOp::Ge, *threshold)),
+            rules::Comparison::OrLess(threshold) => Some((CmpOp::Le, *threshold)),
+            rules::Comparison::Exactly(threshold) => Some((CmpOp::Eq, *threshold)),
+            rules::Comparison::GreaterThan(threshold) => Some((CmpOp::Gt, *threshold)),
+            rules::Comparison::LessThan(threshold) => Some((CmpOp::Lt, *threshold)),
+            rules::Comparison::Characteristic(..) | rules::Comparison::PlayerQuantity(..) => None,
         }
     }
     #[must_use]

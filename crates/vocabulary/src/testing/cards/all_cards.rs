@@ -35,6 +35,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::GIANT_GROWTH,
     testing::GOBLIN_ARSONIST,
     testing::GOBLIN_WARDRIVER,
+    testing::GORE_HOUSE_CHAINWALKER,
     testing::GRIZZLY_BEARS,
     testing::GRYFF_RIDER,
     testing::GUT_SHOT,
@@ -96,6 +97,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::WAYLAY,
     testing::WEI_ELITE_COMPANIONS,
     testing::YOUNG_WOLF,
+    testing::ZHUR_TAA_GOBLIN,
 ];
 
 #[cfg(test)]

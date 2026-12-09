@@ -110,3 +110,56 @@
 - The new threshold is general: "player with the most life" cards, cross-player quantity
   comparisons (for example cards in hand vs. another player) and power-vs-life comparisons can now
   be written without another syntax change.
+
+## 2026-12-09
+
+### Agreed with the user
+- Job J3 implements the approved plan with the orchestrator's corrections: card text reads like
+  Oracle text (`YOU.may_have(enters_with(...)).otherwise(...)`), no `ArgRef::NewObjectIn` in a
+  keyword body; the closure handle is the existing `events::MoveToZoneRoles`.
+- Gore-House Chainwalker replaces Rakdos Cackler (hybrid mana cannot be represented); both cards
+  live in the shared fixture folders. `BERSERKER` is not a `SubtypeId` in this crate, so
+  Zhur-Taa Goblin's type line is `GOBLIN` only — recorded as a difference in the report.
+- The `counters` Datalog relation and `PlayerValue` translation are in scope; the fixed-comparison
+  mapping is shared by characteristic and counter conditions (no duplicated match).
+- 702.136b (multiple instances of riot) is not modelled; the gap is quoted in riot's `# Notes`.
+- The third run of the unleash test failed with `WrongTiming` plus the expected restriction; the
+  orchestrator confirmed the fix was `game.play([p1.pass_priority()])` after `pass_to(DeclareBlockers)`
+  before the rejected `game.act`, with no change to the assertion.
+
+### Changed
+- `feat(keywords): riot (702.136) and unleash (702.98) — optional enters-with (614.12a)` (this
+  commit; hash in `report-J3.md`): two keywords, optional entering modification + builder, the
+  614.12a branch expansion in the replacement pipeline, live counter facts in Datalog, and two
+  real test cards. Red first: the riot tests panicked because the single replacement was
+  auto-applied; the unleash block failed with `NotPerformable` before the `PlayerValue` translation.
+- Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (1908 passed, 31 skipped). Lint
+  fixes were structural only: moved the counters projection to `DatalogLegality::counter_facts`,
+  removed a `terms/` test (`no_tests` folder) into `mtds/you/may_have.rs`, and dropped comments
+  VRDG007/LELECORE015 rejected. No `#[allow(clippy::…])`, no `lele.toml` change.
+
+### Touched outside the home area
+- Shared vocabulary: `terms/optional_entering.rs` (new), `terms/entering_modification.rs`,
+  `terms/mod.rs`, `logic/you.rs`, `mtds/you/*`, `events/move_to_zone.rs`, `events/mod.rs`,
+  `mtds/move_to_zone/*`, `mtds/mod.rs`, the two keyword files and all keyword/card-text exports,
+  plus the two new testing cards and their registration. All additive; no existing behaviour
+  changed except `MoveToZone::modified` gaining the two new variants.
+- Rule engine: `__rules__/r614_1a_r614_5_r616_1_replacement_effects.rs` (choice expansion + two
+  tests) and `__rules__/r509_1a_declare_blockers.rs` (unleash test) are owned by
+  `verdigris-rule-engine`; the legality paths (`src/legality/datalog_legality.rs`,
+  `mtds/datalog_legality/*`) are this branch's home area. The rule-engine branch should review the
+  two rule-file edits when merging.
+
+### Heads-up for other branches
+- `You::may_have(replacement)` returns `terms::OptionalEntering`; `.otherwise(closure)` supplies
+  the "if you don't" follow-up on `events::MoveToZoneRoles::new_object()`. The pipeline expands
+  `EnteringModification::Optional` into accept and `Declined` branches before the 616.1 choice,
+  so any other optional entering keyword can use the same shape.
+- Datalog now projects `counters(Entity, CounterId, Count)` for every visible entity and translates
+  `Condition::PlayerValue` with fixed comparisons; `DatalogLegality::comparison_operator` is the
+  shared mapping. Non-counter player values (life, cards in hand) remain untranslatable there.
+- `keywords::unleash::CANT_BLOCK` is a rule restriction id; the block veto reads the live counter
+  set, so a counter from any source makes the creature unable to block.
+- 702.136b multiple riot instances are still not distinguishable: `replacements` keeps one change
+  per source and `ReplacementInstance` has no ability index. Fixing it touches `May.applied`,
+  `ReplacedAttempt` and `PendingReplacement`.

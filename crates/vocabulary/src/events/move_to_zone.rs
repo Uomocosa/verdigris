@@ -2,6 +2,7 @@ use crate::logic;
 use crate::logic::event::Event;
 use crate::terms;
 
+use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
 use verdigris_event_derive::EventArgs;
 
@@ -87,8 +88,20 @@ impl Event for MoveToZone {
                 counters: self.counters.iter().chain([amount]).cloned().collect(),
                 ..self.clone()
             }),
+            terms::EnteringModification::Optional { modification, .. } => {
+                self.modified(modification)
+            }
+            terms::EnteringModification::Declined(otherwise) => {
+                Some(self.with_follow_up_after_move(otherwise.clone()))
+            }
         }
     }
+}
+
+#[atomic_delegates]
+impl MoveToZone {
+    /// 400.7j: append the declined branch's effect after the instruction's own follow-up.
+    pub(crate) fn with_follow_up_after_move(&self, next: Option<Box<logic::Effect>>) -> Self {}
 }
 
 #[rustfmt::skip]

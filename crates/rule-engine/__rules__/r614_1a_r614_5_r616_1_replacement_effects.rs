@@ -110,6 +110,26 @@ fn choose<E: Event>(
             !instruction_only
                 || change_refers_to_amount(&instance.change.change, events::Draw::AMOUNT)
         })
+        .flat_map(|(instance, outcome)| match outcome {
+            rules::ReplacementOutcome::Modified(
+                vocabulary::terms::EnteringModification::Optional {
+                    modification,
+                    otherwise,
+                },
+            ) => vec![
+                (
+                    instance.clone(),
+                    rules::ReplacementOutcome::Modified(*modification),
+                ),
+                (
+                    instance,
+                    rules::ReplacementOutcome::Modified(
+                        vocabulary::terms::EnteringModification::Declined(otherwise),
+                    ),
+                ),
+            ],
+            other => vec![(instance, other)],
+        })
         .collect();
     let step = ReplacementStep::IN_ORDER
         .into_iter()
@@ -244,6 +264,10 @@ fn apply_answers<E: Event>(
 /// the battlefield, and continuous effects that already exist and would apply to the permanent.
 ///
 /// # Notes
+///
+/// 614.12a: an optional entering modification (riot 702.136a, unleash 702.98a) is asked as the
+/// ordinary replacement choice; the pipeline materializes its two branches so `ChooseReplacement`
+/// answers it, and 616.1e/616.1f order the rest.
 ///
 /// With several applicable `Instead` effects, the affected object’s controller or affected player
 /// chooses one; the chosen `Then` reaches the performer through the same pipeline as a single
@@ -392,7 +416,9 @@ mod tests {
     use crate::HAND;
     use crate::LIBRARY;
     use crate::actions;
+    use crate::events;
     use crate::mana;
+    use crate::rules;
     use crate::testing::*;
     use crate::turns;
 
@@ -469,6 +495,81 @@ mod tests {
             game.is_tapped(entered),
             "616.1f: after one is applied, the other is re-evaluated and applied"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn riot_declined_enters_without_a_counter_and_can_attack() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::counters;
+
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([ZHUR_TAA_GOBLIN]).mana_pool(mana![R, G]), P2]);
+        let [goblin] = game.player(p1).cards_in(HAND).exactly::<1>(ZHUR_TAA_GOBLIN)?;
+        game.play([p1.cast(goblin).pass_priority(), p2.pass_priority()])?;
+
+        let Some(actions::Choice::Replacement(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose whether Zhur-Taa Goblin enters with a counter");
+        };
+        assert_eq!(choice.player, p1.id);
+        assert_eq!(choice.options.len(), 2);
+        game.play([p1.choose_replacement(1)])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ZHUR_TAA_GOBLIN)?;
+        assert_eq!(game.get::<counters::Counters>(entered), None);
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([entered]),
+        ])?;
+        assert_eq!(game.last_rejection(), None);
+        assert!(game.is_attacking(entered));
+        Ok(())
+    }
+
+    #[test]
+    fn riot_counter_branch_enters_with_one_counter_and_no_haste() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::PLUS_ONE_PLUS_ONE;
+        use crate::counters;
+
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([ZHUR_TAA_GOBLIN]).mana_pool(mana![R, G]), P2]);
+        let [goblin] = game.player(p1).cards_in(HAND).exactly::<1>(ZHUR_TAA_GOBLIN)?;
+        game.play([p1.cast(goblin).pass_priority(), p2.pass_priority()])?;
+
+        let Some(actions::Choice::Replacement(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose a counter for Zhur-Taa Goblin");
+        };
+        assert_eq!(choice.player, p1.id);
+        assert_eq!(choice.options.len(), 2);
+        game.play([p1.choose_replacement(0)])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ZHUR_TAA_GOBLIN)?;
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 1);
+        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
+        assert_eq!(game.pt(entered), Some(crate::pt!(3, 3)));
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+        ])?;
+        game.act(p1, actions::Action::DeclareAttackers(vec![entered.into()]))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotAttack {
+                attackers: vec![entered.into()],
+                why: vec![actions::DeclarationWhy {
+                    creature: Some(entered.into()),
+                    why: rules::Why::Restriction(events::attack::SUMMONING_SICK),
+                }],
+            })
+        );
+        assert!(!game.is_attacking(entered));
         Ok(())
     }
 

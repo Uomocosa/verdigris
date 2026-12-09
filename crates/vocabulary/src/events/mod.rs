@@ -129,4 +129,4 @@ pub use become_blocking::BecomeBlocking;
 mod become_unblocked;
 pub use become_unblocked::BecomeUnblocked;
 mod move_to_zone;
-pub use move_to_zone::MoveToZone;
+pub use move_to_zone::{MoveToZone, MoveToZoneRoles};

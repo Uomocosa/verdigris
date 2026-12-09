@@ -19,6 +19,7 @@ pub mod event_rule;
 pub mod filter;
 pub mod keyword;
 pub mod keyword_rule_change;
+pub mod move_to_zone;
 pub mod owned_zone_name;
 pub mod player_quantity;
 pub mod power_toughness;

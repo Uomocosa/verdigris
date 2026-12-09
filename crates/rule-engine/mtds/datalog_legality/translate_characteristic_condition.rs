@@ -1,7 +1,6 @@
 use crate::legality;
 use crate::rules;
 use frogmyr::Atom;
-use frogmyr::CmpOp;
 use frogmyr::Literal;
 use frogmyr::Term;
 use frogmyr::Value;
@@ -52,15 +51,9 @@ pub fn translate_characteristic_condition(
             ])
         }
         fixed => {
-            let (operator, threshold) = match fixed {
-                rules::Comparison::OrMore(threshold) => (CmpOp::Ge, *threshold),
-                rules::Comparison::OrLess(threshold) => (CmpOp::Le, *threshold),
-                rules::Comparison::Exactly(threshold) => (CmpOp::Eq, *threshold),
-                rules::Comparison::GreaterThan(threshold) => (CmpOp::Gt, *threshold),
-                rules::Comparison::LessThan(threshold) => (CmpOp::Lt, *threshold),
-                rules::Comparison::Characteristic(..) | rules::Comparison::PlayerQuantity(..) => {
-                    return Err(untranslatable());
-                }
+            let Some((operator, threshold)) = legality::DatalogLegality::comparison_operator(fixed)
+            else {
+                return Err(untranslatable());
             };
             Ok(vec![
                 Literal::Pos(Atom {

@@ -33,6 +33,11 @@ pub fn translate_subject_condition(
                 subject,
             )?,
         )),
+        rules::Condition::PlayerValue(quantity, comparison) => Ok(Some(
+            legality::DatalogLegality::translate_player_value_condition(
+                condition, *quantity, comparison, subject,
+            )?,
+        )),
         rules::Condition::CardType(card_type) => Ok(Some(positive(
             legality::DatalogLegality::CARD_TYPE,
             legality::DatalogLegality::card_type_name(*card_type),

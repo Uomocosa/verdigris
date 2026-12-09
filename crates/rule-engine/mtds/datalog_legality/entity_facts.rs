@@ -12,6 +12,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     use crate::legality::DatalogLegality as L;
 
     L::controller_facts(answers, facts, entity);
+    L::counter_facts(answers, facts, entity);
     L::blocking_facts(answers, facts, entity);
     let entity_value = Value::Entity(entity.to_bits());
     let mut add = |relation, terms| {

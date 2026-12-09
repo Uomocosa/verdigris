@@ -11,8 +11,9 @@ pub use crate::keywords::{
     double_strike, enchant, equip, evolve, exalted, fading, fear, first_strike, flanking, flash,
     flying, for_mirrodin, fortify, frenzy, haste, hexproof, horsemanship, indestructible, infect,
     intimidate, job_select, landwalk, level_up, lifelink, living_weapon, menace, mentor, mobilize,
-    modular, outlast, persist, poisonous, prowess, rampage, reach, reinforce, renown, scavenge,
-    shadow, shroud, skulk, toxic, training, trample, undying, vanishing, vigilance, wither,
+    modular, outlast, persist, poisonous, prowess, rampage, reach, reinforce, renown, riot,
+    scavenge, shadow, shroud, skulk, toxic, training, trample, undying, unleash, vanishing,
+    vigilance, wither,
 };
 
 #[must_use]
