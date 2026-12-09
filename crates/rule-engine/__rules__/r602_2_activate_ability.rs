@@ -106,7 +106,11 @@ pub fn r602_2_activate_ability(
     };
     let state = state.into_inner();
     for action in actions.read() {
-        let actions::Action::ActivateAbility { source } = &action.action else {
+        let actions::Action::ActivateAbility {
+            source,
+            ability: index,
+        } = &action.action
+        else {
             continue;
         };
         let permanent = *source;
@@ -116,28 +120,23 @@ pub fn r602_2_activate_ability(
             continue;
         };
         let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
-        let mut printed: Vec<abilities::ActivatedAbility> =
-            definition.activated_abilities().cloned().collect();
-        printed.extend(
-            definition.keywords().flat_map(|keyword| keyword.abilities()).filter_map(
-                |modification| match modification {
-                    abilities::Modification::Activated(ability) => Some(*ability),
-                    _ => None,
-                },
-            ),
-        );
-        let Some((cost, effect, timing)) = printed.iter().find_map(|ability| match ability {
+        let printed = ordered_activated_abilities(definition);
+        let Some(ability) = printed.get(usize::try_from(**index).unwrap_or(usize::MAX)) else {
+            rejected.write(reject());
+            continue;
+        };
+        let (cost, effect, timing) = match ability {
             abilities::ActivatedAbility::Effect {
                 cost,
                 effect,
                 zone,
                 timing,
                 ..
-            } if zones.contains(*zone, **in_zone) => Some((cost, effect, *timing)),
-            _ => None,
-        }) else {
-            rejected.write(reject());
-            continue;
+            } if zones.contains(*zone, **in_zone) => (cost, effect, *timing),
+            _ => {
+                rejected.write(reject());
+                continue;
+            }
         };
         let may_activate = if on_battlefield {
             controller.is_some_and(|controller| **controller == action.player)
@@ -198,13 +197,31 @@ pub fn r602_2_activate_ability(
     }
 }
 
+fn ordered_activated_abilities(
+    definition: &cards::CardDefinition,
+) -> Vec<abilities::ActivatedAbility> {
+    let mut abilities: Vec<abilities::ActivatedAbility> =
+        definition.activated_abilities().cloned().collect();
+    abilities.extend(
+        definition.keywords().flat_map(|keyword| keyword.abilities()).filter_map(|modification| {
+            match modification {
+                abilities::Modification::Activated(ability) => Some(*ability),
+                _ => None,
+            }
+        }),
+    );
+    abilities
+}
+
 #[cfg(test)]
 mod tests {
     use bevy::prelude::Entity;
 
     use crate::prelude::*;
     use vocabulary::ZOMBIE;
+    use vocabulary::card_text::activated;
     use vocabulary::keywords::unearth;
+    use vocabulary::terms;
 
     use crate::BATTLEFIELD;
     use crate::EXILE;
@@ -237,6 +254,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: hateflayer.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -358,6 +376,38 @@ mod tests {
                 .any(|row| row.arg == *events::PutCounters::AMOUNT
                     && row.value == frogmyr::Value::Int(5))
         );
+        Ok(())
+    }
+
+    const TEST_TWO_ACTIVATED_ABILITIES: Card = Card {
+        name: TestCardName("Test Two Activated Abilities"),
+        definition: || {
+            card! {
+                cards::creature("Test Two Activated Abilities", cost![2], pt!(1, 1));
+                activated(cost![R], gain_life(1)),
+                activated(cost![G], draw(1)),
+            }
+        },
+    };
+
+    #[test]
+    fn the_action_names_which_activated_ability() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TEST_TWO_ACTIVATED_ABILITIES])
+                .library([GRIZZLY_BEARS])
+                .mana_pool(mana![R, G]),
+            P2,
+        ]);
+        let [card] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_TWO_ACTIVATED_ABILITIES)?;
+        let [bears] = game.player(p1).cards_in(LIBRARY).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.activate_ability(card.activated_ability_at(terms::AbilityIndex(1)))])?;
+
+        assert!(game.last_rejection().is_none());
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(bears).to(HAND).of(p1));
+        assert_eq!(game.life(p1), 20);
         Ok(())
     }
 
@@ -560,6 +610,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: steppe.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -623,6 +674,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: mangler.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -649,6 +701,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: mangler.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -764,6 +817,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: zombie.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -788,6 +842,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: zombie.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -814,6 +869,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: bonesplitter.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -843,6 +899,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: bonesplitter.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -916,6 +973,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: ancestor.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -941,6 +999,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: ancestor.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -998,6 +1057,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: bombardier.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 

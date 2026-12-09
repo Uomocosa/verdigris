@@ -39,21 +39,17 @@ pub fn play(
                 game.act_checked(index, &step, *player, actions::Action::Choose(picked))?;
             }
             testing::PlayStep::Activate(player, ability) => {
-                let source = match ability {
-                    testing::TestAbility::Activated { source }
-                    | testing::TestAbility::Only { source }
-                    | testing::TestAbility::Mana { source, .. } => *source,
-                };
+                let source = ability.source();
+                if let Some(ability) = ability.activated_ability(game) {
+                    game.act_checked(
+                        index,
+                        &step,
+                        *player,
+                        actions::Action::ActivateAbility { source, ability },
+                    )?;
+                    continue;
+                }
                 let produces = match ability {
-                    testing::TestAbility::Activated { .. } => {
-                        game.act_checked(
-                            index,
-                            &step,
-                            *player,
-                            actions::Action::ActivateAbility { source },
-                        )?;
-                        continue;
-                    }
                     testing::TestAbility::Mana { produces, .. } => Some(*produces),
                     testing::TestAbility::Only { .. } => game
                         .app
@@ -66,6 +62,8 @@ pub fn play(
                                 .filter(|_| land_types.len() == 1)
                                 .map(|land| cards::ManaType::from(land.color()))
                         }),
+                    testing::TestAbility::Activated { .. }
+                    | testing::TestAbility::ActivatedAt { .. } => None,
                 };
                 let Some(produces) = produces else {
                     let count = game

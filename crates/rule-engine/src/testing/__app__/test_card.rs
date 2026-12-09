@@ -12,6 +12,13 @@ pub struct TestCard(#[deref] pub(crate) Entity);
 impl TestCard {
     #[must_use]
     pub fn mana_ability(self, produces: cards::ManaType) -> testing::TestAbility {}
+
+    #[must_use]
+    pub fn activated_ability_at(
+        self,
+        ability: vocabulary::terms::AbilityIndex,
+    ) -> testing::TestAbility {
+    }
 }
 
 #[rustfmt::skip]
