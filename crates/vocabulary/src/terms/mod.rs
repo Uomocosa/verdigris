@@ -1,5 +1,8 @@
+pub mod ability_index;
 pub mod activated_ability;
 pub mod activation_cost;
+pub mod activation_instructions;
+pub mod activation_limit;
 pub mod all;
 pub mod amount;
 pub mod an;
@@ -120,8 +123,11 @@ pub mod zone;
 pub mod zone_contents;
 pub mod zone_name;
 
+pub use ability_index::AbilityIndex;
 pub use activated_ability::ActivatedAbility;
 pub use activation_cost::ActivationCost;
+pub use activation_instructions::ActivationInstructions;
+pub use activation_limit::ActivationLimit;
 pub use all::All;
 pub use amount::Amount;
 pub use an::An;

@@ -80,6 +80,7 @@ pub fn activated(
         effect: Box::new(effect),
         zone: terms::ZoneName::Battlefield,
         timing: terms::Timing::Instant,
+        instructions: terms::ActivationInstructions::default(),
     }
 }
 
