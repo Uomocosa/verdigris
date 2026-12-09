@@ -75,6 +75,9 @@ pub enum EffectKind {
     CreateDelayedTrigger(Box<terms::TriggeredAbility>),
     /// 508.4. A creature put onto the battlefield attacking is attacking without being declared,
     /// so “attacks” abilities do not trigger for it (508.3a).
+    ///
+    /// `player` is the player being attacked (508.1b, 508.4), not the controller of the objects:
+    /// mobilize passes the defending player from the `Attack` event.
     BecomeAttacking {
         objects: terms::ArgRef,
         player: terms::ArgRef,

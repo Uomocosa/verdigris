@@ -118,7 +118,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
-    use vocabulary::terms::arg_ref::DEFENDING_PLAYER;
+    use vocabulary::terms::arg_ref::{ATTACKED_PLAYER, DEFENDING_PLAYER};
 
     use super::resolve;
 
@@ -188,6 +188,22 @@ mod tests {
                 assert_eq!(
                     resolve(&answers, DEFENDING_PLAYER, &context),
                     Some(rules::ArgValue::Player(p2.id))
+                );
+                let attack = events::Attack {
+                    attacker: *bears,
+                    player: p2.id,
+                };
+                let attacked = resolve(&answers, ATTACKED_PLAYER, &attack);
+                assert_eq!(attacked, Some(rules::ArgValue::Player(p2.id)));
+                assert_eq!(
+                    attacked,
+                    resolve(
+                        &answers,
+                        DEFENDING_PLAYER,
+                        &events::AbilityContext {
+                            spell_or_ability: *bears,
+                        }
+                    )
                 );
             })
             .unwrap();
