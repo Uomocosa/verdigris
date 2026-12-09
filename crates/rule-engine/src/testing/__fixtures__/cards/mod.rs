@@ -162,6 +162,7 @@ mod waning_wurm;
 mod watchwolf;
 mod waylay;
 mod wind_drake;
+mod wings_of_the_guard;
 mod young_wolf;
 mod zhur_taa_goblin;
 
@@ -329,6 +330,7 @@ pub use waning_wurm::WANING_WURM;
 pub use watchwolf::WATCHWOLF;
 pub use waylay::{KNIGHT_TOKEN, WAYLAY};
 pub use wind_drake::WIND_DRAKE;
+pub use wings_of_the_guard::WINGS_OF_THE_GUARD;
 pub use young_wolf::YOUNG_WOLF;
 pub use zhur_taa_goblin::ZHUR_TAA_GOBLIN;
 

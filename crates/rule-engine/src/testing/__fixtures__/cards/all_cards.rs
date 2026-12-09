@@ -167,6 +167,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::KNIGHT_TOKEN,
     testing::WAYLAY,
     testing::WIND_DRAKE,
+    testing::WINGS_OF_THE_GUARD,
     testing::YOUNG_WOLF,
     testing::ZHUR_TAA_GOBLIN,
 ];

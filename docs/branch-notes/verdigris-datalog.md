@@ -384,11 +384,16 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   in the beginning-of-combat step is otherwise unpayable.
 
 ### Changed
-- (this commit) `feat(vocabulary): the this-combat window (506.1)` — `Window::ThisCombat`,
+- `be279d22 feat(vocabulary): the this-combat window (506.1)` — `Window::ThisCombat`,
   `Happened::this_combat()`, `GameHistory.combat_start_seq` (+ `window_start`), the new
   `r506_1_combat_phase` rule that remembers `next_seq` when BeginningOfCombat begins, row/seq
   filtering by window start in `eval_happened`, and `Untranslatable` for `ThisCombat` in Datalog.
   Red: `the_combat_window_starts_at_the_beginning_of_combat` (Bolt before/after the step boundary).
+- (this commit) `feat(vocabulary): melee (702.121a)` — the `melee` keyword counts distinct opponents
+  attacked this combat via `happened((creature() & controlled_by(YOU)).provided(ATTACK)).at(ATTACKED_PLAYER).this_combat()`,
+  with Wings of the Guard fixtures in both fixture trees. Red:
+  `melee_pumps_for_each_opponent_attacked` (Wings resolves to 2/2; two creatures at one opponent
+  stay 2/2); a 3-player test is `#[ignore = "needs 802.2 multi-defender"]`.
 
 ### Touched outside the home area
 - Shared vocabulary: `terms/window.rs`, `terms/happened.rs` (additive; no new public names beyond
@@ -398,11 +403,17 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
 - Beyond the plan's commit-4 file list: `__rules__/mod.rs` and
   `mtds/rules_plugin/add_step_started_systems.rs` register the new rule system (the latter's
   system-count assertion moved 22 → 23). No lele.toml / clippy.toml / hook change.
+- For commit 5, beyond the plan's file list: `card_text/keywords.rs` and `card_text/mod.rs`
+  (re-export `melee` for the fixture), `testing/mod.rs` in vocabulary and both testing trees, and
+  the five Wings fixture registration files. `BIRD` already existed in `constants.rs:108`.
 
 ### Heads-up for other branches
 - `GameHistory` has a new field `combat_start_seq`; `Default` is still 0, so windows before the
   first combat behave like `ThisTurn`. `GameHistory::window_start(window)` is the single reader.
 - `Condition::Happened(..., ThisCombat)` is untranslatable to Datalog (like `Provided`/`Never`);
   a restriction using it needs an explicit runtime `Allow` waiver.
+- Melee uses `Filter::controlled_by` as an associated function via `(creature() & controlled_by(YOU))`
+  — there is no `.controlled_by(YOU)` method in this clone. The 608.2i look-back limitation is in
+  the keyword's `# Notes`; two identical instances remain indistinguishable.
 - Commits 4–5 land on this branch; other clones need the new vocabulary variants only if they use
-  `happened(...).this_combat()`.
+  `happened(...).this_combat()` or `keywords::melee()`.
