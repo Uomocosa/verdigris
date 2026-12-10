@@ -124,3 +124,17 @@ impl ArgRef {
         card_text::sacrifice(count, filter).affected_by(self)
     }
 }
+
+impl ArgRef {
+    #[must_use]
+    pub fn do_(self, effect: logic::Effect) -> logic::Effect {
+        if effect.affected.is_some() {
+            effect
+        } else {
+            logic::Effect {
+                affected: Some(terms::Subject::One(self)),
+                ..effect
+            }
+        }
+    }
+}

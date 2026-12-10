@@ -1181,3 +1181,56 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   gives the same saturating result, including the no-PT no-op.
 - A devoid granted by an effect is still not applied to colour (604.3a(2), 613.3): it lands in layer
   6 after the layer-5 CDA. UI card frames still use the printed colour, not `EffectiveColors`.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J3 applies plan-J3 Commits 1 and 2. The decided ArgRef shape is
+  `TopCardOfLibrary { player: ArgId }`; `LIBRARY.of(player)` returns `terms::Zone`
+  (`terms/owned_zone_name.rs:36`), so `top_card_of` takes that type and reads its player — no new
+  public type was needed. The decided spelling is `top_card_of(LIBRARY.of(dealt.recipient()))`,
+  with `dealt.recipient().do_(...)`, and the Culling Drone fixture is the complete printed card
+  (`devoid(), ingest()`).
+- Rules quoted before the edit: 702.115a/b (`docs/MagicCompRules-20250919.txt:4781-4785`),
+  401.2 (`:1991`), 608.2h (`:2791`) and 400.7 (`:1945`). The top card is read at resolution.
+- An empty library yields no object: Exile must not fall back to `context.source` for an unresolved
+  `TopCardOfLibrary`, or the drone would exile itself. The fallback stays for every other object
+  reference, so unearth's 400.7j hidden-zone path is unchanged. No datalog change.
+
+### Changed
+- `78973e02 feat(vocabulary): top card of a library as an object (608.2h)`: the Copy-safe
+  `ArgRef::TopCardOfLibrary` variant, the `card_text::top_card_of` reference builder exported through
+  the prelude, and the resolution seam. `Rules::resolve_top_card_of_library` (an atomic-delegate
+  method, body in `mtds/rules/resolve_top_card_of_library.rs`) resolves the player as a trigger role
+  (with a plain-arg fallback), finds their library and takes the first `ZoneContents` entry. The
+  three exhaustive `ArgRef` matches in `mtds/rules/resolve.rs` and `mtds/rules/affected_player.rs`
+  handle the new variant.
+- This commit, `feat(keywords): ingest (702.115) and Culling Drone`: the `ingest()` keyword
+  (`whenever(THIS.provided(DEAL_COMBAT_DAMAGE & player().of(recipient())), …)`), `ArgRef::do_`,
+  the Culling Drone fixture and its four registration lists, and two red-first tests in
+  `r510_3a_combat_damage_triggers.rs` (top card to exile; empty library leaves the drone). The
+  Exile performer gained a narrow `names_unresolved_top_card` flag so only an empty
+  `TopCardOfLibrary` skips the source fallback.
+- Red was seen before the fixture existed (`CULLING_DRONE` unresolved), and again when the default
+  MockGame library had 12 Bears; `P2.empty_library()` fixed the setup. Both ingest tests are green;
+  the unearth tests still pass.
+
+### Touched outside the home area
+- Shared vocabulary (additive only): `terms/arg_ref.rs` (new variant and `ArgRef::do_`),
+  `card_text/arg_refs.rs`, `card_text/mod.rs`, `card_text/keywords.rs`, `keywords/mod.rs`, and the
+  new `keywords/r702_115a_r702_115b_ingest.rs`.
+- Rule engine (owned by `verdigris-rule-engine`): `src/keywords/mod.rs`, `src/prelude/mod.rs`, the
+  `culling_drone` fixture and its four registration lists, `mtds/effect_performer/{perform,
+  perform_destruction_effects}.rs`, `src/rules/effect_performer.rs`, and the test edits in
+  `__rules__/r510_3a_combat_damage_triggers.rs`. That branch should review those on merge.
+- No `lele.toml`, justfile, hook or datalog change.
+
+### Heads-up for other branches
+- New public names: `keywords::ingest` (both crates), `card_text::top_card_of`,
+  `ArgRef::TopCardOfLibrary`, `ArgRef::do_`, and `Rules::resolve_top_card_of_library`.
+- `EffectPerformer::perform_destruction_effects` has a new `names_unresolved_top_card: bool`
+  parameter; every caller must pass it. Only `TopCardOfLibrary` with no top card sets it.
+- `CULLING_DRONE` is a fully printed fixture (`{1}{B}`, Eldrazi Drone 2/2, Devoid / Ingest) and is
+  in `ALL_CARDS`.
+- Datalog treats the new reference as unresolved (no target, no restriction subject), matching the
+  existing handling of non-`Arg` references; no legality path changed.

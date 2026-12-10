@@ -20,6 +20,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::CHUB_TOAD,
     testing::CONCORDANT_CROSSROADS,
     testing::CRUCIBLE_OF_WORLDS,
+    testing::CULLING_DRONE,
     testing::DAUTHI_MARAUDER,
     testing::DARKSTEEL_MYR,
     testing::DEAD_WEIGHT,

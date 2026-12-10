@@ -115,6 +115,7 @@ impl EffectPerformer {
         kind: &terms::EffectKind,
         context: &rules::EffectContext<'_, E>,
         permanent_target: Option<Entity>,
+        names_unresolved_top_card: bool,
         cause: rules::EventId,
     ) -> Vec<rules::EffectOutput> {
     }

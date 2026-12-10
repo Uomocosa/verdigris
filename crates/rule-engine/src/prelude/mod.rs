@@ -18,8 +18,8 @@ pub use crate::events::{
 };
 pub use crate::keywords::{
     deathtouch, decayed, defender, devoid, double_strike, enchant, equip, first_strike, flash,
-    flying, forecast, haste, hexproof, hexproof_from, indestructible, infect, lifelink, mobilize,
-    persist, protection, reach, shadow, shroud, soulshift, trample, umbra_armor, undying,
+    flying, forecast, haste, hexproof, hexproof_from, indestructible, infect, ingest, lifelink,
+    mobilize, persist, protection, reach, shadow, shroud, soulshift, trample, umbra_armor, undying,
     vigilance, wither,
 };
 pub use crate::rules::{
