@@ -126,6 +126,7 @@ pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");
 pub const HERO: terms::SubtypeId = terms::SubtypeId("205.3m/hero");
 pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
 pub const INSECT: terms::SubtypeId = terms::SubtypeId("205.3m/insect");
+pub const WALL: terms::SubtypeId = terms::SubtypeId("205.3m/wall");
 pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
 pub const JACKAL: terms::SubtypeId = terms::SubtypeId("205.3m/jackal");
 pub const KITHKIN: terms::SubtypeId = terms::SubtypeId("205.3m/kithkin");
