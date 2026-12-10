@@ -244,6 +244,11 @@ pub fn regenerate(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
 }
 
 #[must_use]
+pub fn remove_all_damage(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
+    logic::Effect::for_subject(terms::EffectKind::RemoveAllDamage, subject.into())
+}
+
+#[must_use]
 pub fn double_power(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
     let mut effect = logic::Effect::for_subject(terms::EffectKind::DoublePower, subject.into());
     effect.duration = terms::Duration::UntilEndOfTurn;

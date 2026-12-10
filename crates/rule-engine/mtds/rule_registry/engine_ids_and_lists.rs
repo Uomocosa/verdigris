@@ -22,7 +22,8 @@ pub fn engine_ids_and_lists() -> (Vec<rules::EventId>, Vec<Vec<rules::Restrictio
         events::LoseUnspentMana::ID, events::Mill::ID, events::ModifyPowerToughness::ID,
         events::Play::ID, events::MoveToZone::ID,
         events::Regenerate::ID, events::RegenerationApplied::ID, events::RemoveCounters::ID,
-        events::Sacrifice::ID, events::SetLifeTotal::ID, events::Tap::ID, events::Untap::ID,
+        events::RemoveDamage::ID, events::Sacrifice::ID, events::SetLifeTotal::ID, events::Tap::ID,
+        events::Untap::ID,
         events::WinGame::ID, events::OpeningHandAction::ID,
         events::BeginTheGameOnTheBattlefield::ID,
     ];
@@ -59,6 +60,7 @@ pub fn engine_ids_and_lists() -> (Vec<rules::EventId>, Vec<Vec<rules::Restrictio
         legality::DatalogLegality::restrictions_for::<events::Regenerate>(),
         legality::DatalogLegality::restrictions_for::<events::RegenerationApplied>(),
         legality::DatalogLegality::restrictions_for::<events::RemoveCounters>(),
+        legality::DatalogLegality::restrictions_for::<events::RemoveDamage>(),
         legality::DatalogLegality::restrictions_for::<events::Sacrifice>(),
         legality::DatalogLegality::restrictions_for::<events::SetLifeTotal>(),
         legality::DatalogLegality::restrictions_for::<events::Tap>(),

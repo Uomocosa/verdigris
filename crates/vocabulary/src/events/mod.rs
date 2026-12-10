@@ -67,6 +67,9 @@ pub use put_counters::PutCounters;
 mod remove_counters;
 pub use remove_counters::RemoveCounters;
 
+mod remove_damage;
+pub use remove_damage::RemoveDamage;
+
 mod join_combat_damage_step;
 pub use join_combat_damage_step::JoinCombatDamageStep;
 

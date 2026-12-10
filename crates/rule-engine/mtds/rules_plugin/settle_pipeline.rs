@@ -20,6 +20,9 @@ pub fn settle_pipeline(app: &mut App) {
                 Attempt::<events::RegenerationApplied>::resolved_by(
                     effects::RegenerationShield::applied,
                 ),
+                Attempt::<events::RemoveDamage>::resolved_by(
+                    comprehensive_rules::r120_6_remove_damage::r120_6_remove_damage,
+                ),
                 Attempt::<events::MoveToZone>::resolved_by(
                     comprehensive_rules::r400_6_move_to_zone::r400_6_move_to_zone,
                 ),

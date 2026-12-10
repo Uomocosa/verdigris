@@ -137,6 +137,13 @@ pub enum EffectKind {
     /// destroyed this turn, instead remove all damage marked on it and its controller taps it. If
     /// it’s an attacking or blocking creature, remove it from combat.”
     RegenerationApplied,
+    /// 120.6. Damage marked on a creature remains until the cleanup step, even if that permanent
+    /// stops being a creature. If the total damage marked on a creature is greater than or
+    /// equal to its toughness, that creature has been dealt lethal damage and is destroyed as a
+    /// state-based action (see rule 704). All damage marked on a permanent is removed when it
+    /// regenerates (see rule 701.19, “Regenerate”) and during the cleanup step (see rule
+    /// 514.2).
+    RemoveAllDamage,
     /// 103.6a If a card allows a player to begin the game with that card on the battlefield, the
     /// player taking this action puts that card onto the battlefield.
     BeginTheGameOnTheBattlefield,

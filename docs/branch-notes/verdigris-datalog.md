@@ -682,3 +682,49 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   applicable effects; both are off by default and stay in the code for the next diagnosis.
 - A card in hand can now source a targeted continuous effect; no engine change was needed for
   its zone. The settle-frame need is a MockGame-script concern, not a CR difference.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J3a is commit 1 of `plan-J3.md` §8: the DESTROY definition and the 120.6 `RemoveDamage`
+  event/effect/rule plumbing, with no keyword and no card yet. 120.6 and 701.8a/b were quoted from
+  `docs/MagicCompRules-20250919.txt:1125,3302,3304` before any edit.
+- Plan open question 1 resolved by grep: events are registered at
+  `rule-engine/mtds/rules_plugin/register_messages_and_resources.rs:34` (next to
+  `RegenerationApplied`); the rule system is registered at `settle_pipeline.rs:23` with
+  `Attempt::<RemoveDamage>::resolved_by`. Open question 2 resolved: the new event id and its
+  restriction list were added to `rule_registry/engine_ids_and_lists.rs:25,62` to keep the registry
+  aligned.
+- The performer arm follows the real shape at `perform_special_effects.rs:75-84` (`permanent_target`,
+  not the plan's `.or(object)` guess). The new rule's test is `#[ignore = "needs umbra armor (J3b):
+  no card removes damage yet"]` per AGENTS rule 7: no player action can emit `RemoveDamage` today
+  (regeneration and cleanup still insert `Damage(0)` directly, out of scope). The 120.6 rule file's
+  `# Notes` records that remaining CR gap.
+
+### Changed
+- (this commit; hash in `report-J3a.md`) `feat: destroy definition, remove-damage event and effect
+  (120.6)`: new `definitions/destroy.rs`, `events/remove_damage.rs` and
+  `__rules__/r120_6_remove_damage.rs`; `EffectKind::RemoveAllDamage`, `remove_all_damage()`,
+  `AnyEvent::RemoveDamage`, performer arm, event registration, rule registry id, settle-pipeline
+  system and all exports. Gate green, each run once in the foreground: `just fmt`, `just clippy`,
+  `just lint`, `just test` (1933 passed, 33 skipped). No `#[allow(clippy::…)]`, no
+  `lele.toml`/justfile/hook change.
+
+### Touched outside the home area
+- Shared vocabulary (additive): `src/definitions/{destroy,mod}.rs`, `src/events/{remove_damage,mod}.rs`,
+  `src/terms/effect_kind.rs`, `src/card_text/{effects,mod}.rs`, `constants.rs`, `lib.rs`.
+- Rule engine (owned by `verdigris-rule-engine`): `__rules__/{r120_6_remove_damage,mod}.rs`,
+  `src/rules/any_event.rs`, `mtds/effect_performer/perform_special_effects.rs`,
+  `mtds/rule_registry/engine_ids_and_lists.rs`,
+  `mtds/rules_plugin/{register_messages_and_resources,settle_pipeline}.rs`. The rule-engine branch
+  should review these when merging.
+
+### Heads-up for other branches
+- New public names: `vocabulary::DESTROY`, `events::RemoveDamage`, `EffectKind::RemoveAllDamage`,
+  `card_text::remove_all_damage()`, `AnyEvent::RemoveDamage`. J3b uses them for umbra armor.
+- `DESTROY` is registered in `vocabulary::DEFINITIONS`, so rule changes can target
+  `DefinitionId("701.8a/destroy")`.
+- J3b must un-ignore `umbra_armor_removes_all_damage_when_it_replaces_a_destroy`
+  (`__rules__/r120_6_remove_damage.rs`) when Hyena Umbra exists; it currently has no aura to attach.
+- Moving regeneration (`r701_19a_regenerate.rs:84`) and cleanup (`r514_2_cleanup_step.rs:24`) onto
+  this event is a follow-up refactor, deliberately not in this commit.

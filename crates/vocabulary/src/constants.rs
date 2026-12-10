@@ -8,6 +8,7 @@ use crate::BLOCK_A_CREATURE;
 use crate::CAST;
 use crate::DEAL_COMBAT_DAMAGE;
 use crate::DEAL_DAMAGE;
+use crate::DESTROY;
 use crate::DIE;
 use crate::DRAW;
 use crate::DRAW_FROM_EMPTY_LIBRARY;
@@ -164,6 +165,7 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             CAST.into(),
             DEAL_COMBAT_DAMAGE.into(),
             DEAL_DAMAGE.into(),
+            DESTROY.into(),
             DIE.into(),
             DRAW.into(),
             DRAW_FROM_EMPTY_LIBRARY.into(),

@@ -20,6 +20,7 @@ pub mod r119_9_life_gain_triggers;
 pub mod r120_3_damage_results;
 pub mod r120_3a_damage_to_a_player;
 pub mod r120_3e_damage_to_a_creature;
+pub mod r120_6_remove_damage;
 pub mod r121_1_r121_2_draw;
 pub mod r121_4_draw_from_empty_library;
 pub mod r122_3_remove_counters;
