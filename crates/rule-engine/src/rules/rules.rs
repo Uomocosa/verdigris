@@ -142,6 +142,14 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
+    pub fn resolve_top_card_of_library<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        player: terms::ArgId,
+        event: &E,
+    ) -> Option<rules::ArgValue> {
+    }
+
+    #[must_use]
     pub fn players_in_game(
         &self,
         set: rules::Players,

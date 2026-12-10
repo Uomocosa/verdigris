@@ -34,6 +34,9 @@ pub fn resolve<E: EventArgs>(
     if let rules::ArgRef::NewObjectIn { object, zone } = reference {
         return answers.resolve_new_object_in(object, zone, event);
     }
+    if let rules::ArgRef::TopCardOfLibrary { player } = reference {
+        return answers.resolve_top_card_of_library(player, event);
+    }
     let id = match reference {
         rules::ArgRef::Arg(id) => return event.arg(id),
         rules::ArgRef::ControllerOf(id)
@@ -42,6 +45,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::DefendingPlayerOf(id) => id,
         rules::ArgRef::TriggerArg(_)
         | rules::ArgRef::NewObjectIn { .. }
+        | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::Created => return None,
     };
     let entity = match event.arg(id)? {
@@ -65,6 +69,7 @@ pub fn resolve<E: EventArgs>(
                         rules::ArgRef::Arg(_)
                         | rules::ArgRef::SourceOf(_)
                         | rules::ArgRef::NewObjectIn { .. }
+                        | rules::ArgRef::TopCardOfLibrary { .. }
                         | rules::ArgRef::TriggerArg(_)
                         | rules::ArgRef::Created => None,
                     }
@@ -103,6 +108,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::SourceOf(_)
         | rules::ArgRef::DefendingPlayerOf(_)
         | rules::ArgRef::NewObjectIn { .. }
+        | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::TriggerArg(_)
         | rules::ArgRef::Created => None,
     }

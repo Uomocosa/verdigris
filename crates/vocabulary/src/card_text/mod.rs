@@ -1,4 +1,5 @@
 pub mod abilities;
+pub mod arg_refs;
 pub mod cards;
 pub mod conditions;
 pub mod effects;
@@ -18,6 +19,7 @@ pub use abilities::{
     activated, at, begin_the_game_with_it_on_the_battlefield, discard_this, exile_this,
     opening_hand_action, reveal_this, tap_add, tap_this, untap, when, whenever,
 };
+pub use arg_refs::top_card_of;
 pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
     count, counters, counters_of, damage, each, enchanted, equipped, exactly, forbid, greater_than,

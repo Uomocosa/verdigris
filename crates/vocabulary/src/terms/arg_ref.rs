@@ -19,6 +19,10 @@ pub enum ArgRef {
         object: terms::ArgId,
         zone: terms::ArgId,
     },
+    /// 401.2/608.2h: the top card of a player's library, read when the effect resolves.
+    TopCardOfLibrary {
+        player: terms::ArgId,
+    },
     /// The objects created by the effect whose result is being applied.
     Created,
 }

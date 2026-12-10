@@ -1,0 +1,27 @@
+use crate::LIBRARY;
+use crate::terms;
+
+#[must_use]
+pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
+    let terms::Zone::Owned { name, of } = library else {
+        return terms::ArgRef::Created;
+    };
+    if name != LIBRARY {
+        return terms::ArgRef::Created;
+    }
+    let terms::Subject::One(reference) = of else {
+        return terms::ArgRef::Created;
+    };
+    let player = match reference {
+        terms::ArgRef::Arg(id)
+        | terms::ArgRef::ControllerOf(id)
+        | terms::ArgRef::OwnerOf(id)
+        | terms::ArgRef::SourceOf(id)
+        | terms::ArgRef::DefendingPlayerOf(id)
+        | terms::ArgRef::TriggerArg(id) => id,
+        terms::ArgRef::NewObjectIn { .. }
+        | terms::ArgRef::TopCardOfLibrary { .. }
+        | terms::ArgRef::Created => return terms::ArgRef::Created,
+    };
+    terms::ArgRef::TopCardOfLibrary { player }
+}
