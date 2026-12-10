@@ -30,6 +30,7 @@ impl std::ops::BitAnd for Effect {
             object,
             then,
         } = self;
+        let may = next.may.or(may);
         match follow_ups {
             [None, second, third, fourth] => Self {
                 kind,
@@ -101,6 +102,14 @@ impl Effect {
 
     #[must_use]
     pub fn then(self, follow_up: impl FnOnce(logic::Created) -> Self) -> Self {}
+
+    /// 608.2c: the instructions before a trailing may-or-else resolve first, then the choice.
+    ///
+    /// Returns `(before, may)`: `before` is the chain without its last may-or-else, `may` is that
+    /// instruction as an effect of its own carrying the chain's `may` subject. `None` when the
+    /// chain has no trailing may-or-else, or has a `then` that would run after it.
+    #[must_use]
+    pub fn split_at_may(&self) -> Option<(Self, Self)> {}
 }
 
 impl Effect {
@@ -177,6 +186,7 @@ impl Effect {
 mod tests {
     use crate::card_text;
     use crate::card_text::power;
+    use crate::cost;
     use crate::logic;
 
     use crate::terms;
@@ -307,5 +317,23 @@ mod tests {
             otherwise.kind,
             terms::EffectKind::GainLife(terms::Amount::Fixed(1))
         );
+    }
+
+    #[test]
+    fn pay_builds_a_scaled_cost_effect() {
+        let effect = card_text::pay(cost![1] * terms::Amount::Fixed(3));
+        assert_eq!(
+            effect.kind,
+            terms::EffectKind::Pay(terms::ScaledCost {
+                cost: cost![1],
+                times: terms::Amount::Fixed(3),
+            })
+        );
+    }
+
+    #[test]
+    fn a_chained_may_belongs_to_the_chain() {
+        let chained = card_text::draw(1) & YOU.may(card_text::gain_life(1));
+        assert_eq!(chained.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
     }
 }

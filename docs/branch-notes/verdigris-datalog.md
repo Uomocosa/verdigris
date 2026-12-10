@@ -1234,3 +1234,57 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   in `ALL_CARDS`.
 - Datalog treats the new reference as unresolved (no target, no restriction subject), matching the
   existing handling of non-`Arg` references; no legality path changed.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J4a (B2 cumulative upkeep) lands plan-J4.md Commits 1–3, vocabulary only: `ScaledCost` and
+  `Cost * Amount`, the `Pay` effect and `AGE` counter, and `Effect::split_at_may`. No keyword, card
+  fixture or rule-engine file: the keyword, the 605.3a wait and the MockGame tests are later jobs.
+- Rules quoted from `docs/MagicCompRules-20250919.txt` before editing: 702.24a (`:4098`, including
+  "Partial payments aren't allowed"), 702.24b (`:4102`, count at resolution), 118.12 (`:1026`, the
+  action is a cost paid when the ability resolves), 608.2h (`:2791`), 605.3a (`:2677`) and 117.2e
+  (`:941`). Orchestrator §7 answers applied: `terms::ScaledCost { cost, times }` inside
+  `EffectKind::Pay`, the user-decided `cost * counters_of(AGE, THIS)`, `split_at_may` +
+  `pending_effect`; 117.2e priority suspension is J4d.
+- Toolchain contradicted three plan guesses, each fixed in code: `#[atomic_delegates]` passes a
+  by-value `self` to the delegate (`mtds/cost/times.rs` takes `logic::Cost`); clippy nursery
+  `missing_const_for_fn` forced `pub const fn scaled_by`; `LELE045` bans tests in `src/terms`
+  (`crates/vocabulary/lele.toml:148`), so the `ScaledCost` assertions live in `logic/cost.rs`.
+  `LELECORE015` bans doc comments in `card_text/effects.rs` (only `filters.rs` is exempt), so the
+  CR quote stays on `EffectKind::Pay` and `pay` has none.
+- `split_at_may` exceeded three statements, so `LELECORE009` moved its body to
+  `mtds/effect/split_at_may.rs` — exactly the fallback plan-J4 §6 names — behind an atomic shell;
+  clippy `needless_pass_by_value` changed the receiver to `&self`. No `#[allow(clippy::…)]`, no
+  `lele.toml`, lint config, justfile or hook change.
+
+### Changed
+- `f3a17571 feat(vocabulary): scaled costs (Cost * Amount)` — `terms/scaled_cost.rs` (new),
+  `Cost::scaled_by`, `impl Mul<terms::Amount> for Cost`, the `Cost::times` delegate saturating every
+  field, and its exports.
+- `1aa4a928 feat(vocabulary): the Pay effect and the age counter` — `EffectKind::Pay(ScaledCost)`,
+  `card_text::pay`, `constants::AGE` and their export lists.
+- (this commit) `feat(vocabulary): a chain ending in a may belongs to the chain` — `Effect::bitand`
+  propagates the last instruction's `may`; `Effect::split_at_may` returns `(before, may)`; tests for
+  the chained may, the split and the `pay` builder. Gate green per commit, each run once in the
+  foreground: `just fmt`, `just clippy`, `just lint`, `just test` (1963 passed, 33 skipped here).
+  Filtered runs all green: `cost` (8), `scaled` (1), `pay` (0), `constants` (0), `effect` (16).
+
+### Touched outside the home area
+- Shared vocabulary (additive only): `src/terms/{scaled_cost,mod,effect_kind}.rs`,
+  `src/logic/{cost,effect}.rs`, `src/card_text/{effects,mod}.rs`, `src/constants.rs`, `src/lib.rs`,
+  `src/prelude.rs`, `mtds/cost/{times,mod}.rs`, `mtds/effect/{split_at_may,mod}.rs`. The only
+  existing behaviour changed is `Effect::bitand` now keeping the last instruction's `may`.
+- No rule-engine, parser, UI or Datalog file; no `lele.toml`, `clippy.toml`, justfile or hook change.
+
+### Heads-up for other branches
+- New public names: `terms::ScaledCost`, `Cost::scaled_by`, `Cost * terms::Amount`, `Cost::times`,
+  `EffectKind::Pay`, `card_text::pay`, `constants::AGE`, `Effect::split_at_may(&self)`. Exhaustive
+  `EffectKind` matches use a catch-all today; `can_pay` and the held-payment window are the next job.
+- `Effect::split_at_may(&self)` returns owned halves; call it on an `Effect` (auto-ref) and store the
+  may branch in `ResolutionMayState::pending_effect` as plan-J4 §3.2 specifies.
+- `Cost::times` saturates each field; a multiplied Phyrexian cost cannot hold per-counter choices
+  (702.24a "each choice is made separately"): record that gap in the keyword's `# Notes`.
+- Flow of Maggots keeps its printed second line, needing a `WALL` subtype and a
+  `THIS.cant_be(blocked()).except_by(creature() & subtype(WALL))` restriction; `docs/KEYWORDS.md` is
+  left alone. Both belong to the keyword/doc jobs, not this one.
