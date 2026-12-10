@@ -1,6 +1,6 @@
 # Keyword abilities (CR 702) — implementation checklist
 
-Generated from `docs/MagicCompRules-20250919.txt` and `crates/vocabulary/src/keywords/` (verdigris-datalog). Done: 68 / 187.
+Generated from `docs/MagicCompRules-20250919.txt` and `crates/vocabulary/src/keywords/` (verdigris-datalog). Done: 73 / 187.
 
 Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` from the repo root, redirect into this file.
 
@@ -59,7 +59,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
   > 702.15a Lifelink is a static ability.
   > 702.15b Damage dealt by a source with lifelink causes that source’s controller, or its owner if it has no controller, to gain that much life (in addition to any other results that damage causes). See rule 120.3.
 
-- [ ] **702.16 Protection**
+- [x] **702.16 Protection**
   > 702.16a Protection is a static ability, written “Protection from [quality].” This quality is usually a color (as in “protection from black”) but can be any characteristic value or information. If the quality happens to be a card name, it is treated as such only if the protection ability specifies that the quality is a name. If the quality is a card type, subtype, or supertype, the ability applies to sources that are permanents with that card type, subtype, or supertype and to any sources not on the battlefield that are of that card type, subtype, or supertype. This is an exception to rule 109.2.
   > 702.16n Some Auras both give the enchanted creature protection from a quality and say “this effect doesn’t remove” either that specific Aura or all Auras. This means that the specified Auras aren’t put into their owners’ graveyards as a state-based action. If the creature has other instances of protection from the same quality, those instances affect Auras as normal.
   > 702.16p One Aura (Benevolent Blessing) gives the enchanted creature protection from a quality and says the effect doesn’t remove certain permanents that are “already attached to” that creature. This means that, when the protection effect starts to apply, any objects with the stated quality that are already attached to that creature (including the Aura giving that creature protection) will not be put into their owners’ graveyards as a state-based action. Other permanents with the stated quality can’t become attached to the creature. If the creature has other instances of protection from the same quality, those instances affect attached permanents as normal.
@@ -162,7 +162,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [x] **702.45 Bushido**
   > 702.45a Bushido is a triggered ability. “Bushido N” means “Whenever this creature blocks or becomes blocked, it gets +N/+N until end of turn.” (See rule 509, “Declare Blockers Step.”)
 
-- [ ] **702.46 Soulshift**
+- [x] **702.46 Soulshift**
   > 702.46a Soulshift is a triggered ability. “Soulshift N” means “When this permanent is put into a graveyard from the battlefield, you may return target Spirit card with mana value N or less from your graveyard to your hand.”
 
 - [ ] **702.47 Splice**
@@ -197,7 +197,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.56 Replicate**
   > 702.56a Replicate is a keyword that represents two abilities. The first is a static ability that functions while the spell with replicate is on the stack. The second is a triggered ability that functions while the spell with replicate is on the stack. “Replicate [cost]” means “As an additional cost to cast this spell, you may pay [cost] any number of times” and “When you cast this spell, if a replicate cost was paid for it, copy it for each time its replicate cost was paid. If the spell has any targets, you may choose new targets for any of the copies.” Paying a spell’s replicate cost follows the rules for paying additional costs in rules 601.2b and 601.2f–h.
 
-- [ ] **702.57 Forecast**
+- [x] **702.57 Forecast**
   > 702.57a A forecast ability is a special kind of activated ability that can be activated only from a player’s hand. It’s written “Forecast — [Activated ability].”
   > 702.57b A forecast ability may be activated only during the upkeep step of the card’s owner and only once each turn. The controller of the forecast ability reveals the card with that ability from their hand as the ability is activated. That player plays with that card revealed in their hand until it leaves the player’s hand or until a step or phase that isn’t an upkeep step begins, whichever comes first.
 
@@ -297,7 +297,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.88 Rebound**
   > 702.88a Rebound appears on some instants and sorceries. It represents a static ability that functions while the spell is on the stack and may create a delayed triggered ability. “Rebound” means “If this spell was cast from your hand, instead of putting it into your graveyard as it resolves, exile it and, at the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.”
 
-- [ ] **702.89 Umbra Armor**
+- [x] **702.89 Umbra Armor**
   > 702.89a Umbra armor is a static ability that appears on some Auras. “Umbra armor” means “If enchanted permanent would be destroyed, instead remove all damage marked on it and destroy this Aura.”
 
 - [x] **702.90 Infect**
@@ -405,7 +405,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
   > 702.122a Crew is an activated ability of Vehicle cards. “Crew N” means “Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes an artifact creature until end of turn.”
   > 702.122d Some Vehicles have abilities that trigger when they become crewed. “Whenever [this Vehicle] becomes crewed” means “Whenever a crew ability of [this Vehicle] resolves.” If that ability has an intervening “if” clause that refers to information about the creatures that crewed it, it means only creatures that were tapped to pay the cost of the crew ability that caused it to trigger.
 
-- [ ] **702.123 Fabricate**
+- [x] **702.123 Fabricate**
   > 702.123a Fabricate is a triggered ability. “Fabricate N” means “When this permanent enters, you may put N +1/+1 counters on it. If you don’t, create N 1/1 colorless Servo artifact creature tokens.”
 
 - [ ] **702.124 Partner**
