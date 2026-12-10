@@ -82,15 +82,27 @@ mod tests {
 
     #[test]
     fn battlefield_cards_get_derived_markers() -> TestResult {
-        let (mut game, [p1, _]) =
-            MockGame::new([P1.battlefield([GRIZZLY_BEARS]).hand([GIANT_GROWTH]), P2]);
+        let (mut game, [p1, _]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([GIANT_GROWTH, SILENT_SKIMMER]),
+            P2,
+        ]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [growth] = game.player(p1).cards_in(HAND).exactly::<1>(GIANT_GROWTH)?;
+        let [skimmer] = game.player(p1).cards_in(HAND).exactly::<1>(SILENT_SKIMMER)?;
         game.pass_priority()?;
         assert!(game.has::<cards::OnBattlefield>(bears));
         assert_eq!(game.pt(bears), Some(crate::pt!(2, 2)));
         assert!(!game.has::<cards::OnBattlefield>(growth));
         assert!(game.pt(growth).is_none());
+        assert_eq!(
+            game.get::<cards::EffectiveColors>(bears).map(|colors| colors.to_vec()),
+            Some(vec![cards::Color::Green])
+        );
+        assert_eq!(
+            game.get::<cards::EffectiveColors>(skimmer).map(|colors| colors.to_vec()),
+            Some(Vec::new()),
+            "604.3: a card's own CDA functions in every zone"
+        );
         Ok(())
     }
 

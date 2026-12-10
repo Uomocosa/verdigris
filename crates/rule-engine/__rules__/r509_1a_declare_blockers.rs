@@ -946,11 +946,12 @@ mod tests {
     fn a_black_creature_cannot_block_a_creature_with_protection_from_black() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([WHITE_KNIGHT]),
-            P2.battlefield([WALKING_CORPSE, GRIZZLY_BEARS]),
+            P2.battlefield([WALKING_CORPSE, GRIZZLY_BEARS, SILENT_SKIMMER]),
         ]);
         let [knight] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WHITE_KNIGHT)?;
         let [corpse] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE)?;
         let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [skimmer] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(SILENT_SKIMMER)?;
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),
@@ -980,8 +981,9 @@ mod tests {
         );
         assert!(!game.is_blocking(corpse));
 
-        game.play([p2.declare_blockers([(bears, knight)])])?;
+        game.play([p2.declare_blockers([(bears, knight), (skimmer, knight)])])?;
         assert!(game.is_blocking(bears));
+        assert!(game.is_blocking(skimmer));
         Ok(())
     }
 

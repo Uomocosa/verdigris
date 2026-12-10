@@ -1136,3 +1136,48 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   a devoid card is still a black card to the engine.
 - Only a devoid printed on the card is intended to apply; one granted by an effect would land in
   layer 6 after the layer-5 CDA (613.3) and is not modelled.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J2b applies plan-J2 Commit 4 (the seam and its two red tests). The orchestrator directed that
+  Silent Skimmer be used everywhere the plan says Culling Drone: `SILENT_SKIMMER` is already
+  committed (`crates/rule-engine/src/testing/__fixtures__/cards/silent_skimmer.rs:3-14`) and Culling
+  Drone's printed "Ingest" cannot be modeled yet. The commit message is the one the job specified.
+- Rules quoted from `docs/MagicCompRules-20250919.txt` before the edit: 702.114a (`:4779`), 604.3
+  (`:2652`), 105.2c (`:395`) and 702.16f (`:3996`). 613.3 (`:2965`) puts a CDA first within layer 5,
+  so `from_printed` applies the card's own CDAs before `with_effects`.
+- Reuse decision: `with_layered` owns all four `Layered` variants (`terms/layered.rs:6-11`) and
+  `with_effects` delegates to it, rather than duplicating the colour/keyword arms. Granted devoid is
+  still out of scope and stays under `# Notes` in `r702_114a_devoid.rs`.
+
+### Changed
+- `feat(rules): devoid as a characteristic-defining ability in every zone (604.3, 702.114a)`
+  (this commit; hash in `report-J2b.md`): the two red-first test extensions (both failed on the old
+  code with the expected reasons: `702.16f/blocked` on the skimmer, and `Some([Black])` vs `Some([])`
+  for the hand marker), then `Characteristics::with_layered` and its delegate, `from_printed`
+  applying the card's own `Modification::Characteristic`s, and `with_effects` reduced to a loop.
+  The old three `with_effects` tests still pass unchanged.
+- Gate green once after a clippy fix (`.flat_map(vocabulary::logic::Keyword::abilities)` replaced a
+  redundant closure): `just fmt`, `just clippy`, `just lint`, `just test` (1955 passed, 33 skipped).
+  No new lint exemption in either banner.
+
+### Touched outside the home area
+- Shared vocabulary: `crates/vocabulary/src/keywords/r702_114a_devoid.rs` — `# Notes` only, removing
+  the "not yet in effect" gap and naming the seam; no code or API change.
+- Rule engine (owned by `verdigris-rule-engine`): `src/cards/characteristics.rs`,
+  `mtds/characteristics/{from_printed,mod,with_effects}.rs`, the new
+  `mtds/characteristics/with_layered.rs`, and the tests in
+  `__rules__/r509_1a_declare_blockers.rs` and `__rules__/r613_1_r613_4c_layers.rs`. That branch
+  should review the `__rules__/` test edits on merge.
+- No `lele.toml`, justfile, hook or registration-list change.
+
+### Heads-up for other branches
+- New `pub(crate) fn Characteristics::with_layered(&effects::Layered)`; `from_printed` now applies
+  every top-level `Modification::Characteristic` of a card's keywords to the card itself, in every
+  zone, before continuous effects. `EffectiveColors`, Datalog `color` facts (`entity_facts.rs:40-52`)
+  and `eval_color` need no change because they already read the marker.
+- `with_effects` no longer runs PT deltas in a second pass; one ordered loop over `with_layered`
+  gives the same saturating result, including the no-PT no-op.
+- A devoid granted by an effect is still not applied to colour (604.3a(2), 613.3): it lands in layer
+  6 after the layer-5 CDA. UI card frames still use the printed colour, not `EffectiveColors`.

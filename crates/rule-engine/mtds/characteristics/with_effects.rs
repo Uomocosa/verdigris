@@ -7,35 +7,9 @@ pub fn with_effects(
 ) -> cards::Characteristics {
     for effect in effects {
         if let effects::Modification::Characteristic(modification) = &effect.modification {
-            if let effects::Layered::BecomeColor(colors) = modification {
-                characteristics.colors.clone_from(colors);
-            }
-            if let effects::Layered::GainKeyword(keyword) = modification
-                && !characteristics.keywords.contains(keyword)
-            {
-                characteristics.keywords.push(keyword.clone());
-            }
-            if let effects::Layered::LoseKeyword(keyword) = modification {
-                characteristics.keywords.retain(|kept| kept != keyword);
-            }
+            characteristics = characteristics.with_layered(modification);
         }
     }
-    let Some(base) = characteristics.power_toughness else {
-        return characteristics;
-    };
-    let mut power = base.power;
-    let mut toughness = base.toughness;
-    for effect in effects {
-        if let effects::Modification::Characteristic(effects::Layered::ModifyPT {
-            power: delta_power,
-            toughness: delta_toughness,
-        }) = &effect.modification
-        {
-            power = power.saturating_add(*delta_power);
-            toughness = toughness.saturating_add(*delta_toughness);
-        }
-    }
-    characteristics.power_toughness = Some(cards::PowerToughness { power, toughness });
     characteristics
 }
 

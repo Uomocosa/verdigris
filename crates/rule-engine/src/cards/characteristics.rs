@@ -44,6 +44,9 @@ impl Characteristics {
 
 #[atomic_delegates]
 impl Characteristics {
+    #[must_use]
+    pub(crate) fn with_layered(self, modification: &effects::Layered) -> Self {}
+
     pub(crate) fn write_triggered_markers(
         &self,
         entity: &mut EntityCommands,
