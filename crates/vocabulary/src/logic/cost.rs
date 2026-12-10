@@ -87,6 +87,21 @@ impl Cost {
     }
 }
 
+#[rustfmt::skip]
+impl Cost {
+    #[must_use]
+    pub const fn scaled_by(self, times: terms::Amount) -> terms::ScaledCost {
+        terms::ScaledCost { cost: self, times }
+    }
+}
+
+#[rustfmt::skip]
+impl std::ops::Mul<terms::Amount> for Cost {
+    type Output = terms::ScaledCost;
+
+    fn mul(self, times: terms::Amount) -> Self::Output { self.scaled_by(times) }
+}
+
 /// The two ways a printed symbol fails to become a cost: it is not mana, or this cost cannot hold
 /// it.
 #[derive(Debug, thiserror::Error, Clone, Copy, PartialEq, Eq)]
@@ -121,6 +136,10 @@ impl Cost {
     /// `Cost::plus` rejects hybrid symbols (`terms::UnsupportedManaSymbol`).
     #[must_use]
     pub fn mana_value(&self) -> u32 {}
+
+    /// A cost repeated `times` times, saturating each field (a cost can exceed a `u8`).
+    #[must_use]
+    pub fn times(self, times: u32) -> Self {}
 }
 
 #[atomic_delegates]
@@ -177,6 +196,16 @@ mod tests {
                 terms::UnsupportedManaSymbol(snow)
             ))
         );
+    }
+
+    #[test]
+    fn costs_scale_into_scaled_costs() {
+        let once = terms::ScaledCost::from(cost![1, B]);
+        assert_eq!(once.cost, cost![1, B]);
+        assert_eq!(once.times, terms::Amount::Fixed(1));
+        let repeated = cost![2] * terms::Amount::Fixed(3);
+        assert_eq!(repeated.cost, cost![2]);
+        assert_eq!(repeated.times, terms::Amount::Fixed(3));
     }
 
     #[test]

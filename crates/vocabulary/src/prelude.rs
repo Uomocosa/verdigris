@@ -31,7 +31,7 @@ pub use crate::terms::{
     LostOrGameIsADraw, LoyaltyCost, ManaSymbol, MaximumHandSize, Modification, NotManaSymbol,
     OnBattlefield, OwnedZoneName, Owner, PermanentActivation, Player, PlayerId, PlayerQuantity,
     PlayerQuantityOf, PowerToughness, ReplacedAttempt, Replacement, ReplacementInstance,
-    ReplacementOutcome, Restriction, ResultId, RuleChange, RuleId, SelfCost, Statement,
+    ReplacementOutcome, Restriction, ResultId, RuleChange, RuleId, ScaledCost, SelfCost, Statement,
     StaticAbility, Status, StatusItem, StillInTheGame, Subject, SubtypeId, SummoningSick,
     Supertype, Symbol, Tapped, Then, This, Timing, Token, Trigger, TriggerEvent, TriggeredAbility,
     TriggeredAtStep, Turn, UnsupportedManaSymbol, Value, VariableName, VariablePowerToughness, Why,
