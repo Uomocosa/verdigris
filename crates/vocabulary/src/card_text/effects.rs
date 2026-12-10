@@ -55,6 +55,11 @@ pub fn mill(count: impl Into<terms::Amount>) -> logic::Effect {
 }
 
 #[must_use]
+pub fn pay(cost: impl Into<terms::ScaledCost>) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::Pay(cost.into()))
+}
+
+#[must_use]
 pub fn lose_life(amount: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::LoseLife(amount.into()),

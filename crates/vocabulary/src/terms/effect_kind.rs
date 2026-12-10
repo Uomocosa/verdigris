@@ -163,6 +163,11 @@ pub enum EffectKind {
         then: Box<logic::Effect>,
         otherwise: Box<logic::Effect>,
     },
+    /// 118.12. "[A player] may [do something]. If [that player] [does, doesn't, or can't],
+    /// [effect]": the action is a cost, paid when the spell or ability resolves. `cost` is paid
+    /// `times` times, counted at resolution (608.2h, 702.24b); the whole set is paid or none of it
+    /// (702.24a "Partial payments aren't allowed").
+    Pay(terms::ScaledCost),
     /// The empty branch of a conditional effect: resolving it performs nothing.
     Nothing,
 }
