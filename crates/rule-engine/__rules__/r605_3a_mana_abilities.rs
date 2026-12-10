@@ -6,6 +6,7 @@ use crate::cards;
 use crate::events;
 use crate::legality;
 use crate::rules;
+use crate::stack;
 use crate::turns;
 
 type TappablePermanent<'w, 's> = Query<
@@ -38,9 +39,11 @@ pub fn r605_3a_mana_abilities(
     mut sets: ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>,
     mut failure: ResMut<legality::LegalityFailure>,
     state: Res<turns::TurnState>,
+    payment: Res<stack::ResolutionPayment>,
     permanents: TappablePermanent<'_, '_>,
 ) {
     let state = state.into_inner();
+    let payment = payment.into_inner();
     let mut activations = Vec::new();
     {
         let answers = sets.p0();
@@ -82,7 +85,16 @@ pub fn r605_3a_mana_abilities(
                 &mut failure,
             );
             bevy::log::trace!(target: "verdigris::605.3a", ?permanent, ?permission, "mana");
-            if state.priority.holder != Some(action.player)
+            let lacks_priority = state.priority.holder != Some(action.player)
+                && payment.is_none_or(|(_, payer, _)| payer != action.player);
+            bevy::log::debug!(
+                target: "verdigris::605.3a",
+                ?permanent,
+                player = ?action.player,
+                lacks_priority,
+                "whether a mana ability may be activated"
+            );
+            if lacks_priority
                 || **controller != action.player
                 || tapped.is_some()
                 || permission != Some(rules::Legality::Legal)

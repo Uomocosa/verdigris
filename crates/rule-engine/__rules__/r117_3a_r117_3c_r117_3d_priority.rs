@@ -24,6 +24,12 @@ pub fn r117_3a_r117_3c_r117_3d_priority(
         let holder = game.priority_holder().map(|holder| holder.id);
         if holder.is_none_or(|holder| action.player != holder) {
             if matches!(&action.action, actions::Action::PassPriority) {
+                bevy::log::debug!(
+                    target: "verdigris::117.2e",
+                    player = ?action.player,
+                    ?holder,
+                    "pass rejected: no player has priority while a spell or ability resolves"
+                );
                 rejected.write(actions::Rejected::NoPriority {
                     player: action.player,
                 });

@@ -1,5 +1,6 @@
 use bevy::prelude::{Commands, MessageReader, Query, Res, With};
 
+use crate::GameMut;
 use crate::RESOLUTION_CAUSE;
 use crate::STACK;
 use crate::cards;
@@ -17,6 +18,7 @@ pub fn r608_2n_graveyard(
     spells: Query<(&cards::CardDefinition, &zones::InZone)>,
     zones: zones::ZoneLookup,
     may: Res<stack::ResolutionMayState>,
+    mut game: GameMut,
 ) {
     let may = may.into_inner();
     for resolution in resolutions.read() {
@@ -28,6 +30,7 @@ pub fn r608_2n_graveyard(
             if zones.contains(STACK, **in_zone) {
                 commands.entity(spell).despawn();
             }
+            game.resume_priority();
             continue;
         }
         let Ok((definition, in_zone)) = spells.get(spell) else {
@@ -46,6 +49,7 @@ pub fn r608_2n_graveyard(
             continue;
         }
         graveyards.to_graveyard(spell, RESOLUTION_CAUSE);
+        game.resume_priority();
     }
 }
 

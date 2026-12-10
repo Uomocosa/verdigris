@@ -183,6 +183,16 @@ pub fn r602_2_activate_ability(
             &mut failure,
         );
         bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?activate, ?permission, "activate");
+        let no_priority = state.priority.holder != Some(action.player);
+        if no_priority {
+            bevy::log::debug!(
+                target: "verdigris::117.2e",
+                ?permanent,
+                player = ?action.player,
+                holder = ?state.priority.holder,
+                "activation rejected: no player has priority while a spell or ability resolves"
+            );
+        }
         let is_sorcery_timing = state.turn.active == action.player
             && matches!(
                 state.turn.step.phase(),
@@ -191,7 +201,7 @@ pub fn r602_2_activate_ability(
             && stack_contents.get(stack).ok().is_none_or(|contents| contents.is_empty());
         let instructions_hold =
             instructions_allow(&answers, instructions, permanent, *index, state.turn.number);
-        if state.priority.holder != Some(action.player)
+        if no_priority
             || !may_activate
             || (timing == abilities::Timing::Sorcery && !is_sorcery_timing)
             || (uses_tap_symbol && !on_battlefield)

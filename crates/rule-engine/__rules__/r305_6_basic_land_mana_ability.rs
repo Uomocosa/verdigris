@@ -3,6 +3,7 @@ use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, Res, With};
 use crate::abilities;
 use crate::actions;
 use crate::cards;
+use crate::stack;
 use crate::turns;
 
 /// 305.6. The basic land types are Plains, Island, Swamp, Mountain, and Forest. If an object uses
@@ -42,6 +43,7 @@ pub fn r305_6_basic_land_mana_ability(
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     state: Res<turns::TurnState>,
+    payment: Res<stack::ResolutionPayment>,
     permanents: Query<
         (
             &cards::CardDefinition,
@@ -53,6 +55,7 @@ pub fn r305_6_basic_land_mana_ability(
     mut pools: Query<&mut cards::ManaPool>,
 ) {
     let state = state.into_inner();
+    let payment = payment.into_inner();
     for action in actions.read() {
         let actions::Action::ActivateManaAbility { source, produces } = &action.action else {
             continue;
@@ -84,10 +87,16 @@ pub fn r305_6_basic_land_mana_ability(
             rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
             continue;
         };
-        if state.priority.holder != Some(action.player)
-            || **controller != action.player
-            || tapped.is_some()
-        {
+        let lacks_priority = state.priority.holder != Some(action.player)
+            && payment.is_none_or(|(_, payer, _)| payer != action.player);
+        bevy::log::debug!(
+            target: "verdigris::605.3a",
+            ?permanent,
+            player = ?action.player,
+            lacks_priority,
+            "whether a basic land mana ability may be activated"
+        );
+        if lacks_priority || **controller != action.player || tapped.is_some() {
             rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
             continue;
         }

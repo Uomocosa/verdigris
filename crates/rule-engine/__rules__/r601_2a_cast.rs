@@ -64,6 +64,14 @@ pub fn r601_2a_cast(
             "cast permission"
         );
         if permission != Some(rules::Legality::Legal) {
+            bevy::log::debug!(
+                target: "verdigris::117.2e",
+                ?spell,
+                player = ?action.player,
+                ?permission,
+                ?failure,
+                "cast rejected: no player has priority while a spell or ability resolves"
+            );
             rejected.write(actions::Rejected::CannotCast { spell });
             continue;
         }

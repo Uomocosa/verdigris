@@ -46,12 +46,8 @@ use vocabulary::terms;
 /// may report "nothing" before the choice is made.
 ///
 /// 118.12: a "may pay" is a cost paid as the ability resolves, so `ResolutionPayment` holds it
-/// across ticks while 605.3a lets the payer activate mana abilities.
-///
-/// 117.2e "Even if a player is doing so, no player has priority while a spell or ability is
-/// resolving": the engine still resumes the priority holder after the may answer, so other
-/// actions besides mana abilities are possible during the payment window. Deferred to J4d,
-/// which will keep priority suspended and let only the payer's mana abilities through 605.3a.
+/// across ticks while 605.3a lets the payer activate mana abilities. 117.2e keeps priority
+/// suspended for the whole wait: `answer_asks` resumes only once the ability has finished.
 ///
 /// # See also
 ///

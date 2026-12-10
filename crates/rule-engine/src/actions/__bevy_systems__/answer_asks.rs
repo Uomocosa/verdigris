@@ -1,8 +1,9 @@
-use bevy::prelude::{MessageReader, MessageWriter, Messages, ParamSet, ResMut};
+use bevy::prelude::{MessageReader, MessageWriter, Messages, ParamSet, Res, ResMut};
 
 use crate::actions;
 use crate::players;
 use crate::rules;
+use crate::stack;
 use crate::turns;
 
 pub fn answer_asks(
@@ -14,7 +15,11 @@ pub fn answer_asks(
     mut queue: ResMut<actions::AskQueue>,
     mut state_and_answers: ParamSet<(ResMut<turns::TurnState>, rules::Rules)>,
     players: players::Players,
+    may: Res<stack::ResolutionMayState>,
+    payment: Res<stack::ResolutionPayment>,
 ) {
+    let may = may.into_inner();
+    let payment = payment.into_inner();
     queue.ingest(&mut asks, &players);
     pending.refresh(&queue, &players);
     for action in player_actions.read() {
@@ -71,7 +76,16 @@ pub fn answer_asks(
         *pending = actions::PendingChoice(None);
     }
     pending.refresh(&queue, &players);
-    if !pending.blocks_priority() {
+    let resolution_is_waiting = may.pending.is_some() || payment.is_some();
+    let blocks_priority = pending.blocks_priority();
+    bevy::log::debug!(
+        target: "verdigris::117.2e",
+        ?resolution_is_waiting,
+        blocks_priority,
+        holder = ?state_and_answers.p0().priority.holder,
+        "priority after an answer"
+    );
+    if !blocks_priority && !resolution_is_waiting {
         state_and_answers.p0().resume_priority();
     }
 }

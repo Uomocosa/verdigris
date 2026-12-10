@@ -1398,3 +1398,54 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   after its earlier instructions. `r608_2n_graveyard` keeps skipping while `may.pending` is set.
 - `Pay` is still a no-op in the performer: the cost is spent only by `wait_for_payment` through
   `ManaPool::pay`. The 117.2e gap (other actions possible during payment) is J4d.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J4d closes plan-J4 §7 Q4/Q6: no player has priority while a spell or ability resolves
+  (117.2e, `docs/MagicCompRules-20250919.txt:941`), and the active player receives it after the
+  ability finishes (117.3b, `:947`). The payer may still activate mana abilities when a rule or
+  effect asks for a payment (605.3a, `:2677`). No new building block, event, definition or card.
+- `answer_asks.rs:75` resumed the holder as soon as the may answer cleared the pending choice. It
+  now also checks `ResolutionMayState.pending` and `ResolutionPayment`, so priority stays suspended
+  through the whole wait; `r117_4_priority.rs:12-41` already returns when there is no holder, which
+  closes Q6's re-announcement without touching that system. 608.2n restores priority when the
+  ability actually finishes (117.3b), via a new `pub(crate) GameMut::resume_priority`.
+- The proposal's `r605_3a` pointer was confirmed but incomplete: `r605_3a_mana_abilities.rs:66-76`
+  skips basic-land mana abilities, which `r305_6_basic_land_mana_ability.rs:87` owns and rejected on
+  the missing holder. Both rules now take `ResolutionPayment` and admit the payer. The trace that
+  named `r305_6` is `.local-run/orchestrator/2026-12-10-propose-next-keywords-2/j4d-green-run1.log`.
+- Keeping priority suspended in `answer_asks` alone first broke the plain-"may" Goblin Arsonist test,
+  which asserts priority in the answer frame (`j4d-regression-trace.log` showed `resolution_is_waiting
+  =true` after the decline). Restoring at 608.2n instead of one frame later keeps that test green
+  without weakening 117.2e.
+- The harness drives an action through the current holder, so "P2 acts while P1 pays" is expressed
+  as the nearest real scenario: P1's pass and P2's cast are both attempted while the cost is held;
+  before the fix the cast was Legal (`j4d-red-run2.log`), after it is `CannotCast`.
+
+### Changed
+- (this commit; hash in `report-J4d.md`) `fix(rules): no priority while a resolving ability waits
+  for a choice or payment (117.2e)` — `answer_asks` keeps priority suspended while a resolution
+  waits, `r608_2n` restores it when the ability leaves the stack (117.3b), the two mana-ability
+  rules admit the payer from `ResolutionPayment`, debug logs at `verdigris::117.2e` name each
+  rejected pass/cast/activation and `verdigris::605.3a` names the mana decision, the J4c pay test
+  covers the held window and 117.3b, and the `# Notes` gap in `r608_2_r608_2c_resolve` is removed.
+  Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (1967 passed, 33 skipped).
+
+### Touched outside the home area
+- Rule engine (owned by `verdigris-rule-engine`): `src/{actions/__bevy_systems__/answer_asks,
+  game_mut}.rs` and `__rules__/{r117_3a_r117_3c_r117_3d_priority, r305_6_basic_land_mana_ability,
+  r601_2a_cast, r602_2_activate_ability, r603_4_intervening_if, r605_3a_mana_abilities,
+  r608_2_r608_2c_resolve, r608_2n_graveyard}.rs`. That branch should review these on merge. No
+  vocabulary file, `lele.toml`, `clippy.toml`, justfile or hook change. No new system: the pipeline
+  count stays 77.
+
+### Heads-up for other branches
+- `answer_asks` now reads `stack::ResolutionMayState` and `stack::ResolutionPayment`; a system
+  that leaves `may.pending` or a payment set after the resolution actually finishes would keep
+  priority suspended. Both resources are cleared by `wait_for_payment` / `apply_decision`, and
+  `r608_2n` calls `GameMut::resume_priority` as the final part of resolution.
+- `GameMut` has one new `pub(crate)` method, `resume_priority`, wrapping `TurnState::resume_priority`.
+- `r305_6_basic_land_mana_ability` and `r605_3a_mana_abilities` now grant 605.3a from
+  `ResolutionPayment` for that player only; the opponent's mana abilities remain rejected during
+  a resolution.
