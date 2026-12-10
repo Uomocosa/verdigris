@@ -35,6 +35,16 @@ pub fn card_restriction_rules<E: Event>(
             &mut scratch,
             &mut scratch_next,
         )?;
+        bevy::log::trace!(
+            target: "verdigris::601.2c/datalog",
+            restriction = ?restriction.id,
+            condition = ?restriction.condition,
+            root = ?root,
+            holds_rules = ?scratch,
+            ?card,
+            ?holder,
+            "translated restriction condition"
+        );
         rules.append(&mut scratch);
         *next_hold = scratch_next;
         let mut body = vec![Literal::Pos(candidate.clone()), Literal::Neg(root)];
@@ -72,6 +82,12 @@ pub fn card_restriction_rules<E: Event>(
             },
             body,
         });
+        bevy::log::trace!(
+            target: "verdigris::601.2c/datalog",
+            restriction = ?restriction.id,
+            violates_rule = ?rules.last(),
+            "compiled restriction violates rule"
+        );
     }
     Ok(())
 }

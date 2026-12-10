@@ -37,12 +37,6 @@ use crate::prelude::*;
 /// wrongly let losing protection from black strip protection from white (702.16b). The other two
 /// halves of 702.11e (waivers and "looks for a card with hexproof") hold for free: the quality uses
 /// this keyword's `ID` and `CANT_BE_TARGETED`.
-///
-/// The quality half of 702.11d's "can't be the target of [quality] spells your opponents control"
-/// is only partly modelled in Datalog: a black opponent spell is refused, but a non-black one is
-/// refused too because the compiled `Not(All(..))` restriction does not distinguish the quality
-/// when the spell's source fact is read. The black case is covered by the r601.2c test; the
-/// non-black case is parked rather than claimed.
 #[must_use]
 pub fn hexproof_from(quality: impl Into<logic::Filter>) -> logic::Keyword {
     logic::Keyword::from_params(ID, terms::ProtectionQuality(quality.into()), abilities_from)

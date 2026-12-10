@@ -2,6 +2,7 @@ use crate::rules;
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Rule;
+use frogmyr::Term;
 
 use crate::legality;
 
@@ -25,10 +26,21 @@ pub fn translate_holds(
         holds: &mut Vec<Rule>,
         next_hold: &mut usize,
     ) -> Result<Atom, legality::TranslationError> {
+        let holds_head_for = |next: &mut usize| {
+            let atom = L::holds_head(*next);
+            *next = next.saturating_add(1);
+            if subject != L::SOURCE_VAR {
+                return atom;
+            }
+            let terms = [L::CARD_VAR, L::PLAYER_VAR, L::SOURCE_VAR];
+            Atom {
+                rel: atom.rel,
+                terms: terms.into_iter().map(Term::Var).collect(),
+            }
+        };
         match condition {
             rules::Condition::All(children) => {
-                let head = L::holds_head(*next_hold);
-                *next_hold = next_hold.saturating_add(1);
+                let head = holds_head_for(next_hold);
                 let mut body = vec![Literal::Pos(candidate.clone())];
                 for child in children {
                     body.push(Literal::Pos(recursion(
@@ -39,11 +51,11 @@ pub fn translate_holds(
                     head: head.clone(),
                     body,
                 });
+                bevy::log::trace!(target: "verdigris::datalog/holds", arm = "All", head = ?head, "holds arm");
                 Ok(head)
             }
             rules::Condition::Any(children) if *condition != rules::main_phase() => {
-                let head = L::holds_head(*next_hold);
-                *next_hold = next_hold.saturating_add(1);
+                let head = holds_head_for(next_hold);
                 for child in children {
                     let child_head =
                         recursion(child, card, holder, subject, candidate, holds, next_hold)?;
@@ -55,8 +67,7 @@ pub fn translate_holds(
                 Ok(head)
             }
             rules::Condition::Not(inner) => {
-                let head = L::holds_head(*next_hold);
-                *next_hold = next_hold.saturating_add(1);
+                let head = holds_head_for(next_hold);
                 let child_head =
                     recursion(inner, card, holder, subject, candidate, holds, next_hold)?;
                 holds.push(Rule {
@@ -76,6 +87,7 @@ pub fn translate_holds(
             rules::Condition::Of(rules::ArgRef::SourceOf(id), inner)
                 if rules::ArgRef::Arg(*id) == *holder =>
             {
+                bevy::log::trace!(target: "verdigris::datalog/holds", arm = "SourceOf", arg = ?id, ?holder, "holds arm");
                 L::translate_source_holds(inner, card, holder, candidate, holds, next_hold)
             }
             rules::Condition::CountOf(filter, rules::Comparison::OrMore(threshold))
@@ -89,14 +101,14 @@ pub fn translate_holds(
                 L::happened_holds(condition, candidate, holds, next_hold)
             }
             _ => {
-                let head = L::holds_head(*next_hold);
-                *next_hold = next_hold.saturating_add(1);
+                let head = holds_head_for(next_hold);
                 let mut body = vec![Literal::Pos(candidate.clone())];
                 body.extend(L::translate_condition(condition, card, holder, subject)?);
                 holds.push(Rule {
                     head: head.clone(),
                     body,
                 });
+                bevy::log::trace!(target: "verdigris::datalog/holds", arm = "fallback", ?condition, ?subject, "holds arm");
                 Ok(head)
             }
         }
@@ -251,6 +263,14 @@ mod tests {
                 ],
             })),
             "the quality is asked of the stack object's source"
+        );
+        assert!(
+            holds[1].body.iter().any(|literal| matches!(
+                literal,
+                Literal::Pos(Atom { terms, .. })
+                    if terms.contains(&Term::Var(legality::DatalogLegality::SOURCE_VAR))
+            )),
+            "the quality head must carry the source so the join binds the same object"
         );
         assert_eq!(root, legality::DatalogLegality::holds_head(1));
     }

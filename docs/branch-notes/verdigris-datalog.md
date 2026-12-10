@@ -1056,3 +1056,41 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
 - The Datalog translation of `Not(All(..))` restrictions does not let a non-black opponent spell
   target a creature with `hexproof from black`; fixing it needs a legality seam change outside this
   job's leash.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J1b fixes orchestrator open question 1: 702.11d requires a non-black opponent spell to be
+  able to target Knight of Grace. This is a model fix, not a stopgap; the J1 `# Notes` gap line was
+  removed. Logged first (`definition-logging`): the saved trace is
+  `.local-run/orchestrator/2026-12-10-propose-next-keywords-2/trace-J1b.log`.
+- The trace named the cause, contradicting the ranked hypotheses: `arm="SourceOf"` **did** fire
+  (log line 3609), but the child rule was `holds_6(C,P) <- candidate, color(SOURCE, Black)` —
+  `SOURCE` appeared only in the body (log line 3612). The parent `source_of(P, SOURCE)` then joined
+  an unbound black object, so any opponent spell was forbidden while any black object existed.
+- The fix carries `SOURCE` in the child head: `translate_holds` adds `Term::Var(SOURCE_VAR)` as a
+  third head term when its subject is the source. A closure in `recursion` keeps the shape (an inner
+  `fn` would break LELE021) and the line count under clippy's 100-line cap. A permanent trace in
+  `card_restriction_rules.rs` prints each translated restriction and its `violates` rule.
+
+### Changed
+- `fix(datalog): bind the source of a quality restriction in the holds head` (this commit; hash in
+  `report-J1b.md`): `mtds/datalog_legality/translate_holds.rs`, `card_restriction_rules.rs`, the
+  extended `a_source_of_quality_joins_through_the_stack_objects_source` test, the r601.2c hexproof
+  tests (black refused / Lightning Bolt allowed; the second scenario is now its own test because
+  clippy caps a test at 100 lines), and the removed keyword `# Notes` gap line.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r601_2c_targets.rs` (owned by `verdigris-rule-engine`): test only,
+  no rule system. That branch should review on merge.
+- `crates/vocabulary/src/keywords/r702_11b_r702_11d_hexproof.rs` (shared): removed the gap note.
+
+### Heads-up for other branches
+- The holds-head arity is now three terms for source-subjected conditions. Any hand-written Datalog
+  program that references a `holds_N` atom produced under `ArgRef::SourceOf` must use the same
+  three-term shape; the existing tests and the full suite are green.
+- White Knight protection uses the same `Of(SourceOf, Color(Black))` condition and had the same
+  latent over-restriction; it is fixed by the same change. No test for its non-black case yet.
+- 702.11e's "lose hexproof loses every hexproof from [quality]" is still a stopgap (by-ID removal
+  would wrongly strip protection from white); cast-time quality still cannot read a spell's colour
+  because `source_of` facts exist only for stack objects. Both remain recorded in `report-J1b.md`.

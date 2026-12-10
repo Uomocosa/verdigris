@@ -545,12 +545,17 @@ mod tests {
                     )));
             })
             .unwrap();
+        Ok(())
+    }
 
+    #[test]
+    fn an_opponent_cannot_target_a_creature_with_hexproof_from_black() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([DOOM_BLADE]).mana_pool(mana![1, B]),
+            P1.hand([DOOM_BLADE, LIGHTNING_BOLT]).mana_pool(mana![1, B, R]),
             P2.battlefield([KNIGHT_OF_GRACE, GRIZZLY_BEARS]),
         ]);
         let [blade] = game.player(p1).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
         let [knight] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(KNIGHT_OF_GRACE)?;
         let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.cast(blade).targeting(bears)])?;
@@ -586,6 +591,38 @@ mod tests {
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *bears
                         && *legality == rules::Legality::Legal)
+                );
+            })
+            .unwrap();
+        game.play([p1.cast(bolt).targeting(bears)])?;
+        let [bolt_on_stack] = game.stack().exactly::<1>(LIGHTNING_BOLT)?;
+        let red_choice = actions::PickChoice {
+            id: TARGET,
+            player: p1.id,
+            source: Some(*bolt_on_stack),
+            among: actions::Candidates::Matching {
+                filter: effects::creature(),
+                context: events::AbilityContext {
+                    spell_or_ability: *bolt_on_stack,
+                },
+                check: actions::CandidateCheck::BecomeTarget,
+            },
+            count: actions::Count::exactly(1),
+            ordered: false,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed = legality::DatalogLegality::pick_candidates(
+                    &answers,
+                    &red_choice,
+                    red_choice.player,
+                )
+                .unwrap();
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *knight
+                        && *legality == rules::Legality::Legal),
+                    "a non-black spell can target hexproof from black"
                 );
             })
             .unwrap();
