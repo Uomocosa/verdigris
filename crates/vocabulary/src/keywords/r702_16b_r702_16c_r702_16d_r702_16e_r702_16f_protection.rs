@@ -5,6 +5,19 @@ use crate::prelude::*;
 /// A permanent or player with protection can’t be targeted by spells with the stated quality and
 /// can’t be targeted by abilities from a source with the stated quality.
 ///
+/// 702.16c
+///
+/// A permanent or player with protection can’t be enchanted by Auras that have the stated quality.
+/// Such Auras attached to the permanent or player with protection will be put into their owners’
+/// graveyards as a state-based action. (See rule 704, “State-Based Actions.”)
+///
+/// 702.16d
+///
+/// A permanent with protection can’t be equipped by Equipment that have the stated quality or
+/// fortified by Fortifications that have the stated quality. Such Equipment or Fortifications
+/// become unattached from that permanent as a state-based action, but remain on the battlefield.
+/// (See rule 704, “State-Based Actions.”)
+///
 /// 702.16e
 ///
 /// Any damage that would be dealt by sources that have the stated quality to a permanent or player
@@ -25,19 +38,6 @@ use crate::prelude::*;
 /// ability applies to sources that are permanents with that card type, subtype, or supertype and to
 /// any sources not on the battlefield that are of that card type, subtype, or supertype. This is an
 /// exception to rule 109.2.
-///
-/// 702.16c
-///
-/// A permanent or player with protection can’t be enchanted by Auras that have the stated quality.
-/// Such Auras attached to the permanent or player with protection will be put into their owners’
-/// graveyards as a state-based action. (See rule 704, “State-Based Actions.”)
-///
-/// 702.16d
-///
-/// A permanent with protection can’t be equipped by Equipment that have the stated quality or
-/// fortified by Fortifications that have the stated quality. Such Equipment or Fortifications
-/// become unattached from that permanent as a state-based action, but remain on the battlefield.
-/// (See rule 704, “State-Based Actions.”)
 ///
 /// 702.16g
 ///
@@ -102,9 +102,10 @@ use crate::prelude::*;
 /// # Notes
 ///
 /// 702.16a: `quality` is a characteristic filter, not a permanent filter, so a card-type quality
-/// also covers sources off the battlefield. 702.16c and 702.16d (attachment illegality and the
-/// 704.5m/704.5n state-based actions) are pending a later commit. 702.16k's “owns not controlled by
-/// another player”, 702.16n and 702.16p are not modelled.
+/// also covers sources off the battlefield. 702.16c/d forbid the attachment itself; the
+/// already-attached cases are handled by 704.5m (Auras) and 704.5n (Equipment/Fortification),
+/// which read the same restrictions. 702.16k's “owns not controlled by another player”, 702.16n
+/// and 702.16p are not modelled.
 #[must_use]
 pub fn protection(quality: impl Into<logic::Filter>) -> logic::Keyword {
     logic::Keyword::from_params(ID, terms::ProtectionQuality(quality.into()), abilities)
@@ -113,6 +114,8 @@ pub fn protection(quality: impl Into<logic::Filter>) -> logic::Keyword {
 const ID: terms::KeywordId = terms::KeywordId("702.16/protection");
 
 pub const CANT_BE_TARGETED: logic::RestrictionId = logic::RestrictionId::rule("702.16b/targeted");
+pub const CANT_BE_ENCHANTED: logic::RestrictionId = logic::RestrictionId::rule("702.16c/enchanted");
+pub const CANT_BE_EQUIPPED: logic::RestrictionId = logic::RestrictionId::rule("702.16d/equipped");
 pub const CANT_BE_BLOCKED: logic::RestrictionId = logic::RestrictionId::rule("702.16f/blocked");
 
 fn abilities(quality: &terms::ProtectionQuality) -> Vec<terms::Modification> {
@@ -121,6 +124,10 @@ fn abilities(quality: &terms::ProtectionQuality) -> Vec<terms::Modification> {
         THIS.cant_be(targeted())
             .by(spells_or_abilities().with(quality.clone()))
             .per(CANT_BE_TARGETED),
+        THIS.cant_be(attached()).by(aura() & quality.clone()).per(CANT_BE_ENCHANTED),
+        THIS.cant_be(attached())
+            .by((equipment() | fortification()) & quality.clone())
+            .per(CANT_BE_EQUIPPED),
         if_a(any_source())
             .would(DEAL_DAMAGE & quality.clone().of(events::DealDamage::SOURCE))
             .to(THIS)

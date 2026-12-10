@@ -16,7 +16,7 @@ mod caress_of_phyrexia;
 mod chub_toad;
 mod cloudfin_raptor;
 mod crucible_of_worlds;
-
+mod dead_weight;
 mod demystify;
 mod devoted_retainer;
 mod diabolic_edict;
@@ -131,6 +131,7 @@ pub use caress_of_phyrexia::CARESS_OF_PHYREXIA;
 pub use chub_toad::CHUB_TOAD;
 pub use cloudfin_raptor::CLOUDFIN_RAPTOR;
 pub use crucible_of_worlds::CRUCIBLE_OF_WORLDS;
+pub use dead_weight::DEAD_WEIGHT;
 
 pub use demystify::DEMYSTIFY;
 pub use devoted_retainer::DEVOTED_RETAINER;

@@ -1,4 +1,5 @@
 use crate::card_text;
+use crate::constants;
 use crate::logic;
 use crate::terms;
 
@@ -109,6 +110,24 @@ pub fn sharing_a_color_with(who: impl Into<terms::ArgRef>) -> logic::Filter {
 #[must_use]
 pub fn enchantment() -> logic::Filter {
     logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Enchantment)
+}
+
+/// 205.3h: Auras are enchantments with the Aura subtype (109.2; 702.16c).
+#[must_use]
+pub fn aura() -> logic::Filter {
+    permanent() & subtype(constants::AURA)
+}
+
+/// 205.3g: Equipment are artifacts with the Equipment subtype (109.2; 702.16d).
+#[must_use]
+pub fn equipment() -> logic::Filter {
+    permanent() & subtype(constants::EQUIPMENT)
+}
+
+/// 205.3g: Fortifications are artifacts with the Fortification subtype (109.2; 702.16d).
+#[must_use]
+pub fn fortification() -> logic::Filter {
+    permanent() & subtype(constants::FORTIFICATION)
 }
 
 #[must_use]

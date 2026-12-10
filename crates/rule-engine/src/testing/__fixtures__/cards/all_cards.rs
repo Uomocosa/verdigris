@@ -22,6 +22,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::CRUCIBLE_OF_WORLDS,
     testing::DAUTHI_MARAUDER,
     testing::DARKSTEEL_MYR,
+    testing::DEAD_WEIGHT,
     testing::DECAYED_ZOMBIE_TOKEN,
     testing::DEMYSTIFY,
     testing::DIABOLIC_EDICT,

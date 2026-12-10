@@ -33,11 +33,12 @@ pub use effects::{
     win_the_game,
 };
 pub use filters::{
-    another_creature, any_source, any_target, artifact, attacking, black, blocking_or_blocked_by,
-    blue, card, card_type, color, controlled_by, creature, creature_blocking, creature_spell,
-    enchanted_permanent, enchantment, enchantment_spell, green, instant_spell, land,
-    nonblack_creature, noncreature_spell, owned_by, permanent, player, red, sharing_a_color_with,
-    spell, subtype, supertype, token, white, with,
+    another_creature, any_source, any_target, artifact, attacking, aura, black,
+    blocking_or_blocked_by, blue, card, card_type, color, controlled_by, creature,
+    creature_blocking, creature_spell, enchanted_permanent, enchantment, enchantment_spell,
+    equipment, fortification, green, instant_spell, land, nonblack_creature, noncreature_spell,
+    owned_by, permanent, player, red, sharing_a_color_with, spell, subtype, supertype, token,
+    white, with,
 };
 pub use keywords::{
     absorb, afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido, cycling,
@@ -54,7 +55,8 @@ pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use remove::remove;
 pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};
 pub use restrictions::{
-    SpellsOrAbilities, activating, attack, block, blocked, destroyed, spells_or_abilities, targeted,
+    SpellsOrAbilities, activating, attached, attack, block, blocked, destroyed,
+    spells_or_abilities, targeted,
 };
 pub use rules::may;
 pub use statics::{

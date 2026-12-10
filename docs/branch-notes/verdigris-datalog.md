@@ -968,3 +968,50 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   and will not produce a Datalog `VIOLATES`; real casts and triggers use stack entities.
 - J5b must add 702.16c/d: `attached()`, the 701.3a legality check in `r701_3_attach.rs`, the
   Aura-only 704.5m check and the new 704.5n unattach rule, and rename the keyword file.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J5b completes plan-J5.md commit (b): 702.16c/d attachment restrictions, 701.3a attach
+  legality, Aura-only 704.5m, and a new 704.5n that unattaches Equipment/Fortifications.
+- The keyword file is renamed to `r702_16b_r702_16c_r702_16d_r702_16e_r702_16f_protection.rs`
+  so VRDG003 sees c/d as implemented top-level paragraphs. New restriction ids:
+  `702.16c/enchanted` and `702.16d/equipped`.
+- Dead Weight's Oracle text was fetched from Scryfall (2026-12-10, `scryfall` skill): `{B}`,
+  Enchantment — Aura, Enchant creature, Enchanted creature gets -2/-2. It is a real card fixture
+  in both crates.
+- The 704.5m "protected Aura" test is `#[ignore]` with a reason (AGENTS rule 7): 702.16b forbids
+  a black Aura spell from targeting White Knight, so no existing card reaches an attached black
+  Aura on a creature with protection from black. It was seen red before the fix (cast rejected).
+- No `lele.toml`, lint config, justfile or hook change; no `#[allow(clippy::…)]`.
+
+### Changed
+- `feat: protection attachment (702.16c/d), 701.3a legality and 704.5m/n` (this commit;
+  hash in `report-J5b.md`).
+- Vocabulary: `attached()`, `aura()`/`equipment()`/`fortification()` subtype filters, two new
+  protection restrictions, the renamed keyword file, and the Dead Weight reference card.
+- Rule engine: `r701_3_attach` refuses illegal `Attach` (`answers.legal`, trace at
+  `verdigris::701.3a`); `r704_5m` buries Auras only and also when the attachment is illegal;
+  new `r704_5n` unattaches illegal Equipment/Fortifications and leaves them on the battlefield.
+- Red first: the black-Aura test failed at cast (702.16b), and the equipped-creature-dies test
+  failed because 704.5m buried Bonesplitter. After the fix, the 704.5n test passes and the
+  existing 704.5m/701.3 tests stay green.
+
+### Touched outside the home area
+- Shared vocabulary (additive only): `card_text/restrictions.rs`, `card_text/filters.rs`,
+  `card_text/mod.rs`, `keywords/mod.rs`, renamed keyword file, and four fixture-registration files.
+- Rule engine (owned by `verdigris-rule-engine`): `__rules__/r701_3_attach.rs`,
+  `__rules__/r704_5m_aura_illegal.rs`, new `__rules__/r704_5n_equipment_illegal.rs`,
+  `__rules__/mod.rs`, `mtds/rules_plugin/add_state_based_systems.rs` (system count 17 → 18),
+  and the Dead Weight fixture plus its four registrations. That branch should review on merge.
+
+### Heads-up for other branches
+- New public names: `card_text::attached()`, `card_text::aura()`, `card_text::equipment()`,
+  `card_text::fortification()`, `keywords::protection::CANT_BE_ENCHANTED` and
+  `CANT_BE_EQUIPPED`, `testing::DEAD_WEIGHT` in both crates, and the new rule
+  `r704_5n_equipment_illegal`.
+- Equipment and Fortifications now become unattached (component removed) instead of being buried
+  when their target leaves the battlefield or becomes illegal; any downstream code that expected
+  `Enchanting` to stay on a dead creature's Equipment must change.
+- 702.16n/p (the "doesn't remove" Aura exceptions) are still unmodelled and recorded in the
+  keyword's `# Notes`; a card that needs them will require a way to name attached permanents.
