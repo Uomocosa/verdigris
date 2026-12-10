@@ -127,7 +127,7 @@ For every new card, keyword or rule:
      it left the battlefield but never died). For each one, decide: a test now (red first if it
      changes behaviour), or a `# Notes` line in the rule file naming the case (AGENTS rule 12).
    Then quote the card's Oracle text and find the CR rule that owns the behaviour (`verdigris-style` §1).
-   Rules questions (how an MTG rule works, current Oracle text) are never asked to the user: settle them from `docs/MagicCompRules-20250919.txt` or online (Scryfall / Gatherer rulings), cite the rule or source, and continue. Only design/naming choices go to the user.
+   Rules questions (how an MTG rule works, current Oracle text) are never asked to the user: settle them from `docs/MagicCompRules-20250919.txt` or online (Scryfall / Gatherer rulings; query Scryfall only as the `scryfall` skill says), cite the rule or source, and continue. Only design/naming choices go to the user.
 2. **Split the sentence into phrases** and map each phrase with §2.
 3. **Write it with existing blocks first.** Search before adding:
    `src/definitions/`, `card_text/filters.rs`, `card_text/conditions.rs`, `card_text/effects.rs`,
