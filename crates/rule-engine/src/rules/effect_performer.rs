@@ -29,6 +29,12 @@ impl EffectPerformer {
     }
 }
 
+#[rustfmt::skip]
+impl EffectPerformer {
+    #[must_use]
+    pub(crate) fn can_perform<E: Event>(&self, effect: &logic::Effect, context: &rules::EffectContext<'_, E>) -> bool { !self.perform(effect, context).is_empty() }
+}
+
 #[atomic_delegates]
 impl EffectPerformer {
     #[must_use]
@@ -184,6 +190,10 @@ mod tests {
                 let outputs =
                     EffectPerformer.perform(&effects::draw(1).affected_by(HOOKED_PLAYER), &context);
                 assert_eq!(outputs.len(), 1);
+                assert!(
+                    EffectPerformer
+                        .can_perform(&effects::draw(1).affected_by(HOOKED_PLAYER), &context)
+                );
             })
             .unwrap();
     }

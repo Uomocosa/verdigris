@@ -775,3 +775,49 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
 - `Continuous` now derives `Hash` so `Modification` can keep its `Hash` derive.
 - `r120_6_remove_damage.rs`'s two-scenario test covers Murder and lethal-damage SBA; the Scryfall
   rulings (not regeneration, indestructible does nothing) are quoted in the keyword's `# Notes`.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J2 (approved plan-J2.md + orchestrator redirections) writes `YOU.may(x).otherwise(y)` as
+  603.5/608.2d: one whole `logic::Effect` per branch (`EffectKind::MayOrElse`), chosen at
+  resolution. The "yes is impossible" dry run is applied only to `MayOrElse`; plain `may` still
+  always asks, and that scope limit is quoted under `r608_2_r608_2c_resolve.rs`'s `# Notes`.
+- Fabricate (702.123a/b) quotes the CR and the Glint-Sleeve Artisan 2016-09-20 Scryfall ruling in
+  `r702_123a_fabricate.rs`; the Servo is that rule's own token. The third test's Bolt is cast by
+  P2 so the Bolt and the dead Artisan go to different graveyards and no 404.3 graveyard-order pick
+  suspends priority while the fabricate trigger waits to resolve.
+- `card_text/keywords.rs` also needed the `fabricate` export (plan §4.7 listed only
+  `card_text/mod.rs`); additive re-export, no lint config or `lele.toml` change.
+
+### Changed
+- `feat(keywords): fabricate (702.123) and may-or-else effects (603.5, 608.2d)` (this commit):
+  `EffectKind::MayOrElse`, `Effect::otherwise`, the keyword + Servo token, the three subtype
+  constants, Glint-Sleeve Artisan reference/fixture and all wiring, `EffectPerformer::can_perform`,
+  the ask/apply sites in 608.2c, the performer arm and the PutCounters recipient guard. Three new
+  rule tests in `r122_6_put_counters.rs` plus the `otherwise` unit test.
+- Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (1939 passed, 32 skipped). No
+  `#[allow(clippy::…)]`, no `lele.toml` change; no new line in the lint banner.
+- Red first: the three fabricate tests failed before the engine change; the impossible-yes test
+  needed two extra run budgets (see `report-J2.md`) to land the P2-casts-Bolt choreography.
+
+### Touched outside the home area
+- Shared vocabulary (additive only): `terms/effect_kind.rs`, `logic/effect.rs`, `constants.rs`,
+  `lib.rs`, `keywords/mod.rs`, `keywords/r702_123a_fabricate.rs`, `card_text/keywords.rs`,
+  `card_text/mod.rs`, `testing/cards/*`, `testing/mod.rs`.
+- Rule engine (owned by `verdigris-rule-engine`): `__rules__/r608_2_r608_2c_resolve.rs`,
+  `__rules__/r122_6_put_counters.rs`, `mtds/effect_performer/perform.rs`,
+  `mtds/effect_performer/perform_counter_effects.rs`, `src/rules/effect_performer.rs`, and the
+  Glint-Sleeve Artisan fixture registration. The rule-engine branch should review these on merge.
+- No parser/UI/datalog/legality path changed; no `EffectKind` translation exists in Datalog.
+
+### Heads-up for other branches
+- New public names: `EffectKind::MayOrElse`, `Effect::otherwise`, `keywords::fabricate()`,
+  `constants::SERVO`/`DWARF`/`ARTIFICER`, `EffectPerformer::can_perform` (`pub(crate)`),
+  `testing::GLINT_SLEEVE_ARTISAN` in both crates. Exhaustive `EffectKind` matches have a catch-all;
+  only `perform.rs` gained an explicit `MayOrElse` arm so it logs instead of silently dropping.
+- `can_perform` defines "impossible" as "the performer produced no output"; choice-driven effects
+  (sacrifice picks, targets) can report nothing before a choice is made, which is why the dry run is
+  scoped to `MayOrElse`. A plain `may` on an impossible effect is still asked.
+- `MayOrElse` as a follow-up or hook effect is not unwrapped: the performer logs and does nothing.
+  No card reaches it today.

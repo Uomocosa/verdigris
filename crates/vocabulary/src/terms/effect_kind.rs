@@ -156,6 +156,13 @@ pub enum EffectKind {
         then: Box<Self>,
         otherwise: Box<Self>,
     },
+    /// 603.5, 608.2d: "[player] may [then]. If they don't, [otherwise]" - one choice, made
+    /// while the effect is applied, picks one whole instruction. Unlike `Conditional`, each
+    /// branch is an `Effect` with its own subject, target and follow-ups.
+    MayOrElse {
+        then: Box<logic::Effect>,
+        otherwise: Box<logic::Effect>,
+    },
     /// The empty branch of a conditional effect: resolving it performs nothing.
     Nothing,
 }

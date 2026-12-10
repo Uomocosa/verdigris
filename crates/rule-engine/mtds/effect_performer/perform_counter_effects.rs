@@ -19,6 +19,18 @@ pub fn perform_counter_effects<E: Event>(
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
     let is_put = matches!(kind, terms::EffectKind::PutCounters { .. });
+    let can_have_counters = |entity: Entity| {
+        context
+            .answers
+            .entities
+            .get(entity)
+            .is_ok_and(|found| found.get::<players::Player>().is_some())
+            || context
+                .answers
+                .in_zone
+                .get(entity)
+                .is_ok_and(|zone| context.answers.zones.contains(BATTLEFIELD, **zone))
+    };
     match kind {
         terms::EffectKind::PutCounters {
             kind,
@@ -28,7 +40,12 @@ pub fn perform_counter_effects<E: Event>(
             kind,
             amount: count,
         } => {
-            for target in affected.iter().map(|player| **player).chain(recipient) {
+            for target in affected
+                .iter()
+                .map(|player| **player)
+                .chain(recipient)
+                .filter(|target| can_have_counters(*target))
+            {
                 let resolved = amount(count.clone());
                 let event = if is_put {
                     rules::AnyEvent::PutCounters(events::PutCounters {
@@ -72,18 +89,6 @@ pub fn perform_counter_effects<E: Event>(
                 .ok()
                 .and_then(|found| found.get::<counters::Counters>())
                 .map_or(0, |held| held.get(*kind));
-            let can_have_counters = |entity: Entity| {
-                context
-                    .answers
-                    .entities
-                    .get(entity)
-                    .is_ok_and(|found| found.get::<players::Player>().is_some())
-                    || context
-                        .answers
-                        .in_zone
-                        .get(entity)
-                        .is_ok_and(|zone| context.answers.zones.contains(BATTLEFIELD, **zone))
-            };
             let moved = amount(count.clone());
             let can_move = source != recipient
                 && available >= moved

@@ -15,6 +15,7 @@ use crate::stack;
 use crate::zones;
 use vocabulary::logic;
 use vocabulary::logic::event::Event;
+use vocabulary::terms;
 
 /// 608.2. If the object that’s resolving is an instant spell, a sorcery spell, or an ability, its
 /// resolution may involve several steps. The steps described in rules 608.2a and 608.2b are
@@ -34,6 +35,12 @@ use vocabulary::logic::event::Event;
 /// state-based passes before it computes the next instruction's effect: the later instruction never
 /// runs before the earlier one's events happened. This is 608.2c's "in the order written", with
 /// 400.6's one move event and 603.2's detection inside the settle pass.
+///
+/// 608.2d: "The player can’t choose an option that’s illegal or impossible" is checked only for a
+/// `MayOrElse` effect: its yes branch is dry-run through `EffectPerformer::can_perform`, and an
+/// impossible yes takes the otherwise branch without a prompt. A plain `may` is still offered even
+/// when its effect cannot happen: a dry run of a choice-driven effect (sacrifice picks, targets)
+/// may report "nothing" before the choice is made.
 ///
 /// # See also
 ///
@@ -83,9 +90,42 @@ fn ask_for_may(
         let Ok(controller) = lookups.controllers.get(spell) else {
             continue;
         };
+        let yes = the_branch_for_yes(effect.clone());
         let Some(chooser) = may_chooser(&answers, spell, effect.may, **controller) else {
             continue;
         };
+        let chosen_target = lookups.chosen_targets.get(spell).ok().map(|chosen| **chosen);
+        let player_targets = player_targets_for(&lookups, chosen_target, &yes, **controller);
+        let context_event = events::AbilityContext {
+            spell_or_ability: spell,
+        };
+        let context = effect_context(
+            &lookups,
+            &answers,
+            &context_event,
+            spell,
+            &yes,
+            **controller,
+            chosen_target,
+            &player_targets,
+            Vec::new(),
+            true,
+        );
+        let can_perform_yes = rules::EffectPerformer.can_perform(&yes, &context);
+        bevy::log::debug!(
+            target: "verdigris::608.2d",
+            ?spell,
+            ?yes,
+            source = ?context.source,
+            chosen_target = ?context.chosen_target,
+            battlefield_target = ?context.battlefield_target,
+            can_perform_yes,
+            "may choice at resolution"
+        );
+        if !can_perform_yes {
+            may.decision = Some(false);
+            continue;
+        }
         asks.write(actions::Ask(actions::Choice::Pick(
             actions::PickChoice::from_may(chooser, spell, Some(spell)),
         )));
@@ -165,13 +205,25 @@ fn resolve_instruction(
         return None;
     }
     let is_first = next.is_none();
-    if is_first && (may.pending == Some(spell) || may.decision.take() == Some(false)) {
+    if is_first && may.pending == Some(spell) {
         state.apply(world);
         return None;
     }
+    let decision = if is_first { may.decision.take() } else { None };
     let Some(effect) = next.or_else(|| effect_of(&lookups, spell)) else {
         state.apply(world);
         return None;
+    };
+    let effect = match decision {
+        Some(true) => the_branch_for_yes(effect),
+        Some(false) => {
+            let Some(branch) = the_branch_for_no(effect) else {
+                state.apply(world);
+                return None;
+            };
+            branch
+        }
+        None => effect,
     };
     let Ok(controller) = lookups.controllers.get(spell) else {
         state.apply(world);
@@ -342,6 +394,20 @@ fn effect_of(lookups: &stack::ResolutionLookups<'_, '_>, spell: Entity) -> Optio
         .ok()
         .and_then(|definition| definition.spell_ability().cloned())
         .or_else(|| lookups.abilities.get(spell).ok().map(|ability| ability.effect.clone()))
+}
+
+fn the_branch_for_yes(effect: logic::Effect) -> logic::Effect {
+    match effect.kind {
+        terms::EffectKind::MayOrElse { then, .. } => *then,
+        kind => logic::Effect { kind, ..effect },
+    }
+}
+
+fn the_branch_for_no(effect: logic::Effect) -> Option<logic::Effect> {
+    match effect.kind {
+        terms::EffectKind::MayOrElse { otherwise, .. } => Some(*otherwise),
+        _ => None,
+    }
 }
 
 fn player_targets_for(

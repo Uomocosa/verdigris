@@ -48,6 +48,13 @@ pub fn perform<E: Event>(
                         .map(|entity| Some(entity.id()))
                         .collect(),
                 ),
+                terms::EffectKind::MayOrElse { .. } => {
+                    bevy::log::debug!(
+                        target: "verdigris::608.2d",
+                        "a may-or-else reached the performer; resolution must pick its branch first"
+                    );
+                    continue;
+                }
                 kind => (kind, vec![permanent_target]),
             };
         let cause = context.cause;
