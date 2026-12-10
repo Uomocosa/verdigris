@@ -1345,3 +1345,56 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   not landed here. Until then a `Pay` effect performs nothing.
 - Flow of Maggots' Wall restriction is a `Continuous` on the card (not a keyword): it is untested in
   B2 and has no waivable CR rule id like fear's `BLOCKERS`.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J4c lands plan-J4.md Commits 7–8: `ResolutionPayment` holds a cost chosen while an ability
+  resolves (118.12), and the two cumulative-upkeep MockGame tests. Orchestrator §7 answers decide
+  `terms::ScaledCost`/`Pay`, `cost * counters_of(AGE, THIS)`, `Effect::split_at_may` +
+  `pending_effect`, Flow of Maggots' printed Wall line, KEYWORDS.md untouched, and tests in
+  `r603_4_intervening_if.rs`. 117.2e priority suspension is J4d and is recorded in the system's
+  `# Notes`.
+- The plan's literal system order could not put the age counter before the question: `ask_for_may`
+  runs before `resolve_effects` in the same frame, and the counter's `Counters` component is written
+  by the settle pass on a later tick (trace at `verdigris::118.12`, saved in
+  `.local-run/orchestrator/2026-12-10-propose-next-keywords-2/j4c-trace-no-mana.log`). The landed
+  seam keeps the plan's order, re-announces the resolution so the held may is asked after its prefix,
+  processes one `Resolution` per frame, and runs `wait_for_payment` after `resolve_effects` so the
+  held cost is paid in the same tick. `MessageMutator` replaces `MessageReader` + `MessageWriter`
+  in one system (Bevy B0002).
+- `ResolutionPayment` is a single-field tuple newtype with `Deref`/`DerefMut` (LELECORE010), and the
+  system file carries no comments outside the system's CR doc comment (VRDG007). One structural
+  count in `mtds/rules_plugin/resolution_pipeline.rs:30` moves 76 → 77 for the added system; that
+  file is outside the plan's list but is required for `just test` to pass.
+- The pay test starts with a Forest and activates it for `{G}` before answering (the plan's extra
+  pass would end the step and empty pools before the deferred question); the cannot-pay test keeps
+  the plan's pass sequence plus one extra pass to give the deferred ask a tick. Both still assert
+  the same CR behaviour.
+
+### Changed
+- (this commit) `feat(rule-engine): pay a held cost while an ability resolves (118.12)` — new
+  `stack::ResolutionPayment` resource, `pending_effect` on `ResolutionMayState`, a `wait_for_payment`
+  system, chain splitting in `r608_2_r608_2c_resolve`, and debug logs at `verdigris::118.12` for the
+  ask, the paid cost and the 118.3 otherwise branch. The system-count test was updated to 77.
+- (this commit) `test(rule-engine): cumulative upkeep pays and sacrifices` — the rule-engine
+  Flow of Maggots fixture and its five export lists, plus the two MockGame tests. RED run before the
+  seam: `cumulative_upkeep_pays_when_accepted_and_keeps_the_permanent` failed at the age-counter
+  assert (`left: 0, right: 1`) and `cumulative_upkeep_sacrifices_without_a_question_when_it_cant_pay`
+  failed at "nothing can pay, so no question"; both logs are in the work dir. Gate green before each
+  commit, each run once in the foreground: `just fmt`, `just clippy`, `just lint`, `just test`
+  (1967 passed, 33 skipped). Filtered `cumulative|fabricate|graft`: 6 passed.
+
+### Touched outside the home area
+- Rule engine (owned by `verdigris-rule-engine`): `__rules__/{r608_2_r608_2c_resolve,
+  r603_4_intervening_if}.rs`, `src/stack/{mod.rs,__basic__/resources.rs}`,
+  `mtds/rules_plugin/{register_messages_and_resources,resolution_pipeline}.rs`, and the five
+  `src/testing/__fixtures__` / `src/testing/mod.rs` paths. That branch should review these on merge.
+  No vocabulary file, `lele.toml`, `clippy.toml`, justfile or hook change.
+
+### Heads-up for other branches
+- New public name: `stack::ResolutionPayment`; `stack::ResolutionMayState` gains `pending_effect`.
+- `r608_2_r608_2c_resolve` now reads one `Resolution` per frame and may re-announce it to ask a may
+  after its earlier instructions. `r608_2n_graveyard` keeps skipping while `may.pending` is set.
+- `Pay` is still a no-op in the performer: the cost is spent only by `wait_for_payment` through
+  `ManaPool::pay`. The 117.2e gap (other actions possible during payment) is J4d.

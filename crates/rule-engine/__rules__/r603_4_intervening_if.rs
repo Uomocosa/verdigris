@@ -74,6 +74,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
     use crate::HAND;
+    use crate::cards;
     use crate::counters;
     use crate::mana;
     use crate::testing::*;
@@ -158,6 +159,58 @@ mod tests {
         game.play([p1.pass_to(turns::Step::Upkeep)])?;
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert!(game.moved(blastoderm).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn cumulative_upkeep_pays_when_accepted_and_keeps_the_permanent() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .turn(1, turns::Step::Untap)
+            .players([P1.battlefield([FLOW_OF_MAGGOTS, FOREST]), P2]);
+        let [flow] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FLOW_OF_MAGGOTS)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let age_counters = |game: &MockGame| {
+            game.get::<counters::Counters>(flow).map_or(0, |held| held.get(vocabulary::AGE))
+        };
+
+        game.play([p1.pass_priority(), p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.activate_ability(forest.ability())])?;
+        assert_eq!(
+            age_counters(&game),
+            1,
+            "702.24a: the counter is put before the choice"
+        );
+        assert!(
+            game.pending_choice().is_some(),
+            "a mana source makes yes possible"
+        );
+        game.play([p1.accept()])?;
+
+        assert_eq!(
+            game.mana_pool(p1),
+            cards::ManaPool::EMPTY,
+            "the cost was paid"
+        );
+        assert!(game.is_tapped(forest));
+        assert!(game.card(flow).is_in(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn cumulative_upkeep_sacrifices_without_a_question_when_it_cant_pay() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .turn(1, turns::Step::Untap)
+            .players([P1.battlefield([FLOW_OF_MAGGOTS]), P2]);
+        let [flow] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FLOW_OF_MAGGOTS)?;
+
+        game.play([p1.pass_priority(), p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority()])?;
+
+        assert!(
+            game.pending_choice().is_none(),
+            "608.2d: nothing can pay, so no question"
+        );
+        assert!(game.moved(flow).to(GRAVEYARD).of(p1));
         Ok(())
     }
 }
