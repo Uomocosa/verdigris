@@ -63,5 +63,8 @@ impl This {
     #[must_use]
     pub fn counts_as(self, definition: impl Into<logic::Definition>) -> logic::CountsAsDefinition {}
     #[must_use]
+    pub fn has_colors(self, colors: impl IntoIterator<Item = terms::Color>) -> terms::Modification {
+    }
+    #[must_use]
     pub const fn may(self, verb: &logic::CantRestriction) -> logic::MayPermission {}
 }

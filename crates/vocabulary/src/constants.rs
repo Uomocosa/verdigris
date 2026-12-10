@@ -112,6 +112,7 @@ pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
 pub const CLERIC: terms::SubtypeId = terms::SubtypeId("205.3m/cleric");
 pub const CONSTRUCT: terms::SubtypeId = terms::SubtypeId("205.3m/construct");
 pub const DJINN: terms::SubtypeId = terms::SubtypeId("205.3m/djinn");
+pub const DRONE: terms::SubtypeId = terms::SubtypeId("205.3m/drone");
 pub const DWARF: terms::SubtypeId = terms::SubtypeId("205.3m/dwarf");
 pub const ELDRAZI: terms::SubtypeId = terms::SubtypeId("205.3m/eldrazi");
 pub const ELEMENTAL: terms::SubtypeId = terms::SubtypeId("205.3m/elemental");

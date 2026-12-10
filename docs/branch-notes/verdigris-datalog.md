@@ -1094,3 +1094,45 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
 - 702.11e's "lose hexproof loses every hexproof from [quality]" is still a stopgap (by-ID removal
   would wrongly strip protection from white); cast-time quality still cannot read a spell's colour
   because `source_of` facts exist only for stack objects. Both remain recorded in `report-J1b.md`.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J2a applies plan-J2 Commits 1–3 as one commit. The orchestrator changed the test card from
+  Culling Drone to Silent Skimmer: Culling Drone also has ingest, which does not exist yet, so its
+  fixture would not match its printed text (AGENTS rule 11). Oracle text from `cards.md:22-27`:
+  `{3}{B}`, Creature — Eldrazi Drone 0/4, Devoid, Flying, "Whenever this creature attacks,
+  defending player loses 2 life". Written as `devoid()`, `flying()` and
+  `whenever(THIS.provided(ATTACK), |_| DEFENDING_PLAYER.lose_life(2))`; spellings confirmed at
+  `crates/vocabulary/src/keywords/r702_130a_afflict.rs:18` and
+  `crates/vocabulary/src/testing/cards/borderland_marauder.rs:8`.
+- The approved name `THIS.has_colors([])` builds
+  `Modification::Characteristic(Layered::BecomeColor(vec![]))`; both variants already exist
+  (`crates/vocabulary/src/terms/modification.rs:6`, `terms/layered.rs:10`), so no enum change.
+  Rules checked before the edit: 702.114a (`:4779`), 604.3 (`:2652`), 105.2c (`:395`) and 613.3
+  (`:2965`) in `docs/MagicCompRules-20250919.txt`.
+- The `# Notes` in `r702_114a_devoid.rs` records the gap: the colour does not take effect until the
+  engine seam lands in J2b. No behaviour change, so no red test in this job (AGENTS rule 6).
+
+### Changed
+- `feat(keywords): devoid (702.114a) vocabulary and Silent Skimmer` (this commit; hash in
+  `report-J2a.md`): the `This::has_colors` shell and its `mtds/this/has_colors.rs` body with
+  `test_usage`, the `r702_114a_devoid` keyword and its exports in both crates, the `DRONE` subtype
+  constant and re-export, and the `SILENT_SKIMMER` fixture with its four registration lists.
+
+### Touched outside the home area
+- Shared vocabulary (additive only): `terms/this.rs`, `mtds/this/has_colors.rs`,
+  `mtds/this/mod.rs`, `keywords/r702_114a_devoid.rs`, `keywords/mod.rs`,
+  `card_text/keywords.rs`, `card_text/mod.rs`, `constants.rs`, `lib.rs`.
+- Rule engine (owned by `verdigris-rule-engine`): `src/keywords/mod.rs`, `src/prelude/mod.rs`, the
+  `silent_skimmer` fixture and its four registration lists. That branch should review on merge.
+- No `lele.toml`, justfile, hook or `__rules__/` file touched.
+
+### Heads-up for other branches
+- New public names: `keywords::devoid` (both crates), `This::has_colors`, and
+  `testing::SILENT_SKIMMER` in both crates. `ELDRAZI` already existed; `DRONE` is new.
+- `devoid()` currently carries its CDA as data only: `EffectiveColors` still comes from the mana
+  cost. J2b adds the `from_printed` seam and extends the all-zones and protection tests; until then
+  a devoid card is still a black card to the engine.
+- Only a devoid printed on the card is intended to apply; one granted by an effect would land in
+  layer 6 after the layer-5 CDA (613.3) and is not modelled.
