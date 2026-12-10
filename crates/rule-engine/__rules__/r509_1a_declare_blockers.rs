@@ -78,6 +78,7 @@ mod tests {
     use vocabulary::keywords::horsemanship;
     use vocabulary::keywords::intimidate;
     use vocabulary::keywords::landwalk;
+    use vocabulary::keywords::protection;
 
     #[test]
     fn a_tapped_creature_cannot_be_declared_as_a_blocker() -> TestResult {
@@ -938,6 +939,49 @@ mod tests {
         game.play([p2.declare_blockers([(darksteel_myr, rats), (typhoid_rats, rats)])])?;
         assert!(game.is_blocking(darksteel_myr));
         assert!(game.is_blocking(typhoid_rats));
+        Ok(())
+    }
+
+    #[test]
+    fn a_black_creature_cannot_block_a_creature_with_protection_from_black() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([WHITE_KNIGHT]),
+            P2.battlefield([WALKING_CORPSE, GRIZZLY_BEARS]),
+        ]);
+        let [knight] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WHITE_KNIGHT)?;
+        let [corpse] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([knight]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority()])?;
+        let assignments = vec![actions::BlockAssignment {
+            blocker: corpse.into(),
+            attacker: knight.into(),
+        }];
+
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotBlock {
+                assignments,
+                why: vec![actions::DeclarationWhy {
+                    creature: Some(corpse.into()),
+                    why: rules::Why::Restriction(protection::CANT_BE_BLOCKED),
+                }],
+            })
+        );
+        assert!(!game.is_blocking(corpse));
+
+        game.play([p2.declare_blockers([(bears, knight)])])?;
+        assert!(game.is_blocking(bears));
         Ok(())
     }
 

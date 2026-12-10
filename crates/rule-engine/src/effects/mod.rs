@@ -4,7 +4,7 @@ mod basic;
 pub use basic::card_text::creates;
 pub use basic::components::{ContinuousEffect, RegenerationShield, SourceTimestamp};
 pub use vocabulary::card_text::{
-    additional_phase, another_creature, any_target, attacking, become_color,
+    additional_phase, another_creature, any_target, attacking, become_color, black,
     blocking_or_blocked_by, card, controlled_by, counter, creature, creature_spell, destroy,
     destroy_all, discard, double_power, draw, enchantment, enchantment_spell, exile, gain,
     gain_life, get, instant_spell, lose_life, mill, nonblack_creature, noncreature_spell, owned_by,

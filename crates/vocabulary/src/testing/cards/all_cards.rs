@@ -104,6 +104,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::WATCHWOLF,
     testing::WAYLAY,
     testing::WEI_ELITE_COMPANIONS,
+    testing::WHITE_KNIGHT,
     testing::WINGS_OF_THE_GUARD,
     testing::YOUNG_WOLF,
     testing::ZHUR_TAA_GOBLIN,

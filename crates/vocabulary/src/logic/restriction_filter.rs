@@ -7,6 +7,8 @@ use crate::terms;
 pub enum RestrictionFilter {
     OpponentControls,
     Matching(logic::Filter),
+    /// Spells with the stated quality and abilities from a source with it (702.16b, 113.7).
+    Quality(logic::Filter),
 }
 
 impl From<logic::Filter> for RestrictionFilter {
@@ -26,6 +28,9 @@ impl RestrictionFilter {
                 .of(subject))
             }
             Self::Matching(filter) => filter.clone().of(other).substitute_this(subject),
+            Self::Quality(quality) => {
+                (**quality).clone().substitute_this(subject).of(terms::ArgRef::SourceOf(other))
+            }
         }
     }
 }
@@ -88,6 +93,16 @@ mod tests {
                 & (card_text::artifact()
                     | card_text::sharing_a_color_with(events::DeclareBlocker::ATTACKER)))
             .of(events::DeclareBlocker::BLOCKER)
+        );
+        let quality = RestrictionFilter::Quality(card_text::black());
+        assert_eq!(
+            quality.condition(
+                events::BecomeTarget::TARGET,
+                events::BecomeTarget::SPELL_OR_ABILITY
+            ),
+            card_text::black().of(terms::ArgRef::SourceOf(
+                events::BecomeTarget::SPELL_OR_ABILITY
+            ))
         );
     }
 }

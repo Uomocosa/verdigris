@@ -14,6 +14,8 @@ pub fn translate_holds(
     holds: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<Atom, legality::TranslationError> {
+    use crate::legality::DatalogLegality as L;
+
     fn recursion(
         condition: &rules::Condition,
         card: &rules::ArgRef,
@@ -25,7 +27,7 @@ pub fn translate_holds(
     ) -> Result<Atom, legality::TranslationError> {
         match condition {
             rules::Condition::All(children) => {
-                let head = legality::DatalogLegality::holds_head(*next_hold);
+                let head = L::holds_head(*next_hold);
                 *next_hold = next_hold.saturating_add(1);
                 let mut body = vec![Literal::Pos(candidate.clone())];
                 for child in children {
@@ -40,7 +42,7 @@ pub fn translate_holds(
                 Ok(head)
             }
             rules::Condition::Any(children) if *condition != rules::main_phase() => {
-                let head = legality::DatalogLegality::holds_head(*next_hold);
+                let head = L::holds_head(*next_hold);
                 *next_hold = next_hold.saturating_add(1);
                 for child in children {
                     let child_head =
@@ -53,7 +55,7 @@ pub fn translate_holds(
                 Ok(head)
             }
             rules::Condition::Not(inner) => {
-                let head = legality::DatalogLegality::holds_head(*next_hold);
+                let head = L::holds_head(*next_hold);
                 *next_hold = next_hold.saturating_add(1);
                 let child_head =
                     recursion(inner, card, holder, subject, candidate, holds, next_hold)?;
@@ -63,41 +65,34 @@ pub fn translate_holds(
                 });
                 Ok(head)
             }
-            rules::Condition::Of(entity, inner) if *entity == *card => recursion(
-                inner,
-                card,
-                holder,
-                legality::DatalogLegality::CARD_VAR,
-                candidate,
-                holds,
-                next_hold,
-            ),
-            rules::Condition::Of(entity, inner) if *entity == *holder => recursion(
-                inner,
-                card,
-                holder,
-                legality::DatalogLegality::PLAYER_VAR,
-                candidate,
-                holds,
-                next_hold,
-            ),
+            rules::Condition::Of(entity, inner) if *entity == *card || *entity == *holder => {
+                let subject = if *entity == *card {
+                    L::CARD_VAR
+                } else {
+                    L::PLAYER_VAR
+                };
+                recursion(inner, card, holder, subject, candidate, holds, next_hold)
+            }
+            rules::Condition::Of(rules::ArgRef::SourceOf(id), inner)
+                if rules::ArgRef::Arg(*id) == *holder =>
+            {
+                L::translate_source_holds(inner, card, holder, candidate, holds, next_hold)
+            }
             rules::Condition::CountOf(filter, rules::Comparison::OrMore(threshold))
                 if *threshold >= 1 =>
             {
-                legality::DatalogLegality::count_holds(
+                L::count_holds(
                     filter, *threshold, card, holder, candidate, holds, next_hold,
                 )
             }
             rules::Condition::Happened(..) => {
-                legality::DatalogLegality::happened_holds(condition, candidate, holds, next_hold)
+                L::happened_holds(condition, candidate, holds, next_hold)
             }
             _ => {
-                let head = legality::DatalogLegality::holds_head(*next_hold);
+                let head = L::holds_head(*next_hold);
                 *next_hold = next_hold.saturating_add(1);
                 let mut body = vec![Literal::Pos(candidate.clone())];
-                body.extend(legality::DatalogLegality::translate_condition(
-                    condition, card, holder, subject,
-                )?);
+                body.extend(L::translate_condition(condition, card, holder, subject)?);
                 holds.push(Rule {
                     head: head.clone(),
                     body,
@@ -223,6 +218,41 @@ mod tests {
         let derived = program.evaluate(&facts).unwrap();
         assert!(derived.contains(&sky_root.rel, &[Value::Sym("ground"), Value::Sym("sky")]));
         assert!(!derived.contains(&sky_root.rel, &[Value::Sym("sky"), Value::Sym("ground")]));
+    }
+
+    #[test]
+    fn a_source_of_quality_joins_through_the_stack_objects_source() {
+        let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
+        let holder = rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY);
+        let candidate = legality::DatalogLegality::candidate_for::<events::BecomeTarget>().head;
+        let quality = rules::color(cards::Color::Black).of(rules::ArgRef::SourceOf(
+            events::BecomeTarget::SPELL_OR_ABILITY,
+        ));
+        let mut holds = Vec::new();
+        let mut next_hold = 0;
+        let root = translate_holds(
+            &quality,
+            &card,
+            &holder,
+            legality::DatalogLegality::CARD_VAR,
+            &candidate,
+            &mut holds,
+            &mut next_hold,
+        )
+        .unwrap();
+        assert_eq!(next_hold, 2);
+        assert_eq!(holds.len(), 2);
+        assert!(
+            holds[1].body.contains(&Literal::Pos(Atom {
+                rel: legality::DatalogLegality::SOURCE_OF,
+                terms: vec![
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    Term::Var(legality::DatalogLegality::SOURCE_VAR),
+                ],
+            })),
+            "the quality is asked of the stack object's source"
+        );
+        assert_eq!(root, legality::DatalogLegality::holds_head(1));
     }
 
     #[test]

@@ -174,15 +174,18 @@ mod tests {
     use std::collections::BTreeSet;
 
     use bevy::ecs::system::RunSystemOnce;
-    use bevy::prelude::Entity;
+    use bevy::prelude::{Entity, Query};
 
     use crate::actions;
+    use crate::effects;
     use crate::events;
     use crate::legality;
     use crate::mana;
     use crate::rules;
+    use crate::stack;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND};
+    use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND, TARGET};
+    use vocabulary::keywords::protection;
 
     #[test]
     fn sacrifice_bypasses_a_cant_destroy_effect() -> TestResult {
@@ -291,6 +294,70 @@ mod tests {
         assert!(game.card(bears).is_in(BATTLEFIELD).of(p1));
         assert!(game.card(wolf).is_in(BATTLEFIELD).of(p2));
         assert_eq!(game.stack().count(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn a_black_sources_ability_cannot_target_a_creature_with_protection_from_black() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([SILUMGAR_BUTCHER]).mana_pool(mana![4, B]).battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([WHITE_KNIGHT, WATCHWOLF]),
+        ]);
+        let [butcher] = game.player(p1).cards_in(HAND).exactly::<1>(SILUMGAR_BUTCHER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [knight] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WHITE_KNIGHT)?;
+        let [wolf] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+
+        game.play([p1.cast(butcher).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        game.play([p1.sacrifice([bears])])?;
+        assert!(game.target_choice().is_some());
+
+        game.app
+            .world_mut()
+            .run_system_once(
+                move |answers: rules::Rules, abilities: Query<(Entity, &stack::AbilityOnStack)>| {
+                    let (instance, _) = abilities.single().unwrap();
+                    let choice = actions::PickChoice {
+                        id: TARGET,
+                        player: p1.id,
+                        source: Some(instance),
+                        among: actions::Candidates::Matching {
+                            filter: effects::creature(),
+                            context: events::AbilityContext {
+                                spell_or_ability: instance,
+                            },
+                            check: actions::CandidateCheck::BecomeTarget,
+                        },
+                        count: actions::Count::exactly(1),
+                        ordered: false,
+                    };
+                    let listed = legality::DatalogLegality::pick_candidates(
+                        &answers,
+                        &choice,
+                        choice.player,
+                    )
+                    .unwrap();
+                    assert!(
+                        listed.iter().any(|(entity, legality)| *entity == *knight
+                            && matches!(
+                                legality,
+                                rules::Legality::Illegal(reasons)
+                                if reasons.contains(&rules::Why::Restriction(
+                                    protection::CANT_BE_TARGETED
+                                ))
+                            )),
+                        "an ability from a black source cannot target the White Knight"
+                    );
+                    assert!(
+                        listed.iter().any(|(entity, legality)| *entity == *wolf
+                            && *legality == rules::Legality::Legal),
+                        "the same ability can still target an unprotected creature"
+                    );
+                },
+            )
+            .unwrap();
         Ok(())
     }
 

@@ -5,7 +5,7 @@ pub use crate::abilities::{
 pub use crate::cards;
 pub use crate::counters::POISON;
 pub use crate::effects::{
-    Filter, Modification, additional_phase, another_creature, any_target, attacking,
+    Filter, Modification, additional_phase, another_creature, any_target, attacking, black,
     blocking_or_blocked_by, card, controlled_by, counter, creates, creature, creature_spell,
     destroy, destroy_all, discard, double_power, draw, enchantment, enchantment_spell, exile, gain,
     gain_life, get, instant_spell, lose_life, nonblack_creature, noncreature_spell, owned_by,
@@ -18,8 +18,8 @@ pub use crate::events::{
 };
 pub use crate::keywords::{
     deathtouch, decayed, defender, double_strike, enchant, equip, first_strike, flash, flying,
-    forecast, haste, hexproof, indestructible, infect, lifelink, mobilize, persist, reach, shadow,
-    shroud, soulshift, trample, umbra_armor, undying, vigilance, wither,
+    forecast, haste, hexproof, indestructible, infect, lifelink, mobilize, persist, protection,
+    reach, shadow, shroud, soulshift, trample, umbra_armor, undying, vigilance, wither,
 };
 pub use crate::rules::{
     Amount, Change, Condition, Hooked, RestrictionId, RuleChange, Target, Then, Value, a,

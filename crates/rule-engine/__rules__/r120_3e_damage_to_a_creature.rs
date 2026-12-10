@@ -109,6 +109,45 @@ mod tests {
     }
 
     #[test]
+    fn protection_from_black_prevents_combat_damage_from_a_black_source() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([WANING_WURM]),
+            P2.battlefield([WHITE_KNIGHT]),
+        ]);
+        let [wurm] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WANING_WURM)?;
+        let [knight] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WHITE_KNIGHT)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([wurm]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority(), p2.declare_blockers([(knight, wurm)])])?;
+        game.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        assert!(game.card(knight).is_in(BATTLEFIELD).of(p2));
+        assert_eq!(
+            game.damage(knight),
+            0,
+            "702.16e: all black damage is prevented"
+        );
+        assert_eq!(
+            game.damage(wurm),
+            2,
+            "the White Knight still deals its first-strike damage"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn absorb_prevents_one_damage_from_each_source() -> TestResult {
         let (mut game, [p1, p2]) =
             MockGame::builder().turn(1, turns::Step::PrecombatMain).players([

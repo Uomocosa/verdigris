@@ -355,6 +355,22 @@ impl DatalogLegality {
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
+    pub(crate) fn source_of_holds(
+        child: frogmyr::Atom,
+        candidate: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+    ) -> frogmyr::Atom {
+    }
+    pub(crate) fn translate_source_holds(
+        condition: &rules::Condition,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        candidate: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+    ) -> Result<frogmyr::Atom, legality::TranslationError> {
+    }
     pub(crate) fn legality_with_facts<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
@@ -434,6 +450,7 @@ impl DatalogLegality {
     pub(crate) const CARD_VAR: &'static str = vocabulary::datalog::constants::CARD_VAR;
     pub(crate) const PLAYER_VAR: &'static str = vocabulary::datalog::constants::PLAYER_VAR;
     pub(crate) const CONTROLLER_VAR: &'static str = "H";
+    pub(crate) const SOURCE_VAR: &'static str = "SOURCE";
     pub(crate) const OBJECT: Rel = Rel("object");
     pub(crate) const ZONE_NAME: Rel = Rel("zone_name");
     pub(crate) const PLAYER_FACT: Rel = Rel("player");
@@ -455,6 +472,7 @@ impl DatalogLegality {
     pub(crate) const VIOLATES: Rel = Rel("violates");
     pub(crate) const ADDED: Rel = Rel("added");
     pub(crate) const SOURCE: Rel = Rel("source");
+    pub(crate) const SOURCE_OF: Rel = Rel("source_of");
     pub(crate) const CONTROLLER: Rel = vocabulary::datalog::constants::CONTROLLER;
     pub(crate) const YOU_CONTROL: Rel = vocabulary::datalog::constants::YOU_CONTROL;
     pub(crate) const OPPONENT: Rel = Rel("opponent");
@@ -580,6 +598,7 @@ mod tests {
         assert_eq!(*legality::DatalogLegality::VIOLATES, "violates");
         assert_eq!(*legality::DatalogLegality::ZONE_NAME, "zone_name");
         assert_eq!(*legality::DatalogLegality::SOURCE, "source");
+        assert_eq!(*legality::DatalogLegality::SOURCE_OF, "source_of");
         assert_eq!(*legality::DatalogLegality::CONTROLLER, "controller");
         assert_eq!(*legality::DatalogLegality::YOU_CONTROL, "you_control");
         assert_eq!(*legality::DatalogLegality::OPPONENT, "opponent");

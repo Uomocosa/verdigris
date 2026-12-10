@@ -915,3 +915,56 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   answered; a graveyard target fixture with 2+ cards needs those steps.
 - The keyword reads `CardDefinition.cost.mana_value()` through the J4a characteristic fact, which
   is projected for graveyard cards; no new Datalog atom or engine change was needed.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J5a completes plan-J5.md commit (a): protection (702.16b/e/f), White Knight, and the Datalog
+  source relation needed by targeting legality. 702.16c/d (attachments) and 704.5m/n stay for J5b.
+- The keyword file is named `r702_16b_r702_16e_r702_16f_protection.rs` after the sub-rules it
+  implements now; J5b should rename it when it adds c/d. 702.16a-p are quoted verbatim in its doc
+  comment, with a-p other than b/e/f under `# Restates` so VRDG003 keeps the file-name ids exact.
+- The brief's literal `quality.of(SourceOf(other)).substitute_this(subject)` is CR-wrong:
+  `SourceOf(spell_or_ability)` *is* `THIS` (`subject/from_this.rs:5`, event-derive emits
+  `ArgId("spell_or_ability")` for both `BecomeTarget` and `AbilityContext`), so `substitute_this`
+  rewrites the role to the protected target and the filter is checked on the wrong object. The
+  implementation applies `substitute_this` to the inner quality first and keeps `SourceOf(other)`:
+  `Of(SourceOf(other), quality.substitute_this(subject))`. With the literal expression the new
+  targeting test fails (`white_knight_has_protection_from_black`, one red run, error line 583);
+  with the corrected one it passes.
+- Datalog now projects `SOURCE_OF(stack_object, source)` for every stack object (ability uses
+  `AbilityOnStack.source`, spell falls back to itself) and joins `ArgRef::SourceOf` through it in
+  `translate_holds`. This mirrors `mtds/rules/resolve.rs:89-92`.
+- No `lele.toml`, lint config, justfile or hook change; no `#[allow(clippy::…)]`.
+
+### Changed
+- `feat: protection (702.16b/e/f) and White Knight` (this commit; hash in `report-J5a.md`).
+- Vocabulary: `terms::ProtectionQuality`, `RestrictionFilter::Quality`, `SpellsOrAbilities::with`,
+  the protection keyword, and the White Knight reference card, all exported through the existing
+  prelude/registry lists.
+- Rule engine (Datalog home area): `source_of` relation, `SOURCE_OF`/`SOURCE_VAR` constants,
+  `stack_facts` projection, and `source_of_holds`/`translate_source_holds` delegates used by
+  `translate_holds`.
+- Four new behaviour tests: black spell cannot target White Knight (pick lists
+  `CANT_BE_TARGETED`), cast rejection, Walking Corpse cannot block it, black combat damage is
+  prevented, plus a black source's exploit ability cannot target it.
+
+### Touched outside the home area
+- Shared vocabulary (additive only): `src/keywords/`, `src/card_text/`, `src/logic/`,
+  `src/terms/` and the four fixture-registration files.
+- Rule engine (owned by `verdigris-rule-engine`): `__rules__/r601_2c_targets.rs`,
+  `__rules__/r509_1a_declare_blockers.rs`, `__rules__/r120_3e_damage_to_a_creature.rs`,
+  `__rules__/r701_21a_sacrifice.rs` (tests only), `src/keywords/mod.rs`, `src/prelude/mod.rs`,
+  `src/effects/mod.rs` (`black` re-export) and the White Knight fixture plus its four registrations.
+  That branch should review these on merge. No parser/UI/p2p path changed.
+
+### Heads-up for other branches
+- New public names: `keywords::protection()`, `terms::ProtectionQuality`,
+  `RestrictionFilter::Quality`, `SpellsOrAbilities::with`, `logic::RestrictionId::rule` ids
+  `702.16b/targeted` and `702.16f/blocked`, `testing::WHITE_KNIGHT` in both crates, and the
+  Datalog relation `source_of(Entity, Entity)`.
+- `source_of` facts are projected only for stack objects. A restriction condition asking
+  `SourceOf` of a non-stack entity (e.g. a card in hand used as a manual pick context) has no fact
+  and will not produce a Datalog `VIOLATES`; real casts and triggers use stack entities.
+- J5b must add 702.16c/d: `attached()`, the 701.3a legality check in `r701_3_attach.rs`, the
+  Aura-only 704.5m check and the new 704.5n unattach rule, and rename the keyword file.

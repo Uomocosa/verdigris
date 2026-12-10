@@ -549,6 +549,79 @@ mod tests {
     }
 
     #[test]
+    fn white_knight_has_protection_from_black() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([MURDER]).mana_pool(mana![1, B, B]),
+            P2.battlefield([WHITE_KNIGHT, GRIZZLY_BEARS]),
+        ]);
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [knight] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WHITE_KNIGHT)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast(murder).targeting(bears)])?;
+        let [murder_on_stack] = game.stack().exactly::<1>(MURDER)?;
+        let choice = actions::PickChoice {
+            id: TARGET,
+            player: p1.id,
+            source: Some(*murder_on_stack),
+            among: actions::Candidates::Matching {
+                filter: effects::creature(),
+                context: events::AbilityContext {
+                    spell_or_ability: *murder_on_stack,
+                },
+                check: actions::CandidateCheck::BecomeTarget,
+            },
+            count: actions::Count::exactly(1),
+            ordered: false,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *knight
+                        && matches!(
+                            legality,
+                            rules::Legality::Illegal(reasons)
+                            if reasons.contains(&rules::Why::Restriction(
+                                keywords::protection::CANT_BE_TARGETED
+                            ))
+                        )),
+                    "a black spell cannot target the White Knight"
+                );
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *bears
+                        && *legality == rules::Legality::Legal),
+                    "the same spell can still target an unprotected creature"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn a_black_spell_cannot_target_a_creature_with_protection_from_black() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([MURDER]).mana_pool(mana![1, B, B]),
+            P2.battlefield([WHITE_KNIGHT]),
+        ]);
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [knight] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WHITE_KNIGHT)?;
+
+        let err = game.play([p1.cast(murder).targeting(knight)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::InvalidChoice {
+                player: p1.id,
+                why: actions::ChoiceWhy::NotAllowed(knight.into()),
+            })
+        );
+        Ok(())
+    }
+
+    #[test]
     fn a_controller_can_target_their_own_creature_with_hexproof() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([DOOM_BLADE, DOOM_BLADE, DOOM_BLADE])
