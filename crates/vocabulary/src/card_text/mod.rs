@@ -44,11 +44,12 @@ pub use keywords::{
     absorb, afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido, cycling,
     deathtouch, defender, dethrone, double_strike, enchant, equip, evolve, exalted, exhaust,
     exploit, fabricate, fading, fear, first_strike, flanking, flash, flying, for_mirrodin,
-    forecast, forestwalk, fortify, frenzy, graft, haste, hexproof, horsemanship, indestructible,
-    infect, intimidate, islandwalk, job_select, landwalk, level_up, lifelink, living_weapon, melee,
-    menace, mentor, modular, mountainwalk, outlast, persist, plainswalk, poisonous, protection,
-    prowess, rampage, reach, reinforce, renown, riot, scavenge, shadow, shroud, skulk, soulshift,
-    swampwalk, toxic, training, trample, undying, unleash, vanishing, vigilance, wither,
+    forecast, forestwalk, fortify, frenzy, graft, haste, hexproof, hexproof_from, horsemanship,
+    indestructible, infect, intimidate, islandwalk, job_select, landwalk, level_up, lifelink,
+    living_weapon, melee, menace, mentor, modular, mountainwalk, outlast, persist, plainswalk,
+    poisonous, protection, prowess, rampage, reach, reinforce, renown, riot, scavenge, shadow,
+    shroud, skulk, soulshift, swampwalk, toxic, training, trample, undying, unleash, vanishing,
+    vigilance, wither,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};

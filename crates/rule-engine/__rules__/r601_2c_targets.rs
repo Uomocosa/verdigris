@@ -545,6 +545,50 @@ mod tests {
                     )));
             })
             .unwrap();
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([DOOM_BLADE]).mana_pool(mana![1, B]),
+            P2.battlefield([KNIGHT_OF_GRACE, GRIZZLY_BEARS]),
+        ]);
+        let [blade] = game.player(p1).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;
+        let [knight] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(KNIGHT_OF_GRACE)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(blade).targeting(bears)])?;
+        let [blade_on_stack] = game.stack().exactly::<1>(DOOM_BLADE)?;
+        let choice = actions::PickChoice {
+            id: TARGET,
+            player: p1.id,
+            source: Some(*blade_on_stack),
+            among: actions::Candidates::Matching {
+                filter: effects::creature(),
+                context: events::AbilityContext {
+                    spell_or_ability: *blade_on_stack,
+                },
+                check: actions::CandidateCheck::BecomeTarget,
+            },
+            count: actions::Count::exactly(1),
+            ordered: false,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
+                assert!(listed.iter().any(|(entity, legality)| *entity == *knight
+                    && matches!(
+                        legality,
+                        rules::Legality::Illegal(reasons)
+                        if reasons.contains(&rules::Why::Restriction(
+                            keywords::hexproof::CANT_BE_TARGETED
+                        ))
+                    )));
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *bears
+                        && *legality == rules::Legality::Legal)
+                );
+            })
+            .unwrap();
         Ok(())
     }
 
@@ -626,12 +670,13 @@ mod tests {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([DOOM_BLADE, DOOM_BLADE, DOOM_BLADE])
                 .mana_pool(mana![3, B, B, B])
-                .battlefield([GLADECOVER_SCOUT]),
+                .battlefield([GLADECOVER_SCOUT, KNIGHT_OF_GRACE]),
             P2.battlefield([TEST_HEXPROOF_WAIVER, TEST_HEXPROOF_WAIVER, GLADECOVER_SCOUT]),
         ]);
         let [blade_first, blade_for_scout, blade_second] =
             game.player(p1).cards_in(HAND).exactly::<3>(DOOM_BLADE)?;
         let [scout] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
+        let [knight] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(KNIGHT_OF_GRACE)?;
         let [waiver_first, waiver_second] =
             game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(TEST_HEXPROOF_WAIVER)?;
         let [plain] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
@@ -657,6 +702,11 @@ mod tests {
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *waiver_first
                         && *legality == rules::Legality::Legal)
+                );
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *knight
+                        && *legality == rules::Legality::Legal),
+                    "a controller's own black spell can target hexproof from black"
                 );
                 assert!(listed.iter().any(|(entity, legality)| *entity == *plain
                     && matches!(

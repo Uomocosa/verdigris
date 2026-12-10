@@ -1,8 +1,9 @@
 pub use vocabulary::keywords::{
     deathtouch, decayed, defender, double_strike, enchant, equip, evolve, exploit, fear,
-    first_strike, flash, flying, forecast, haste, hexproof, horsemanship, indestructible, infect,
-    intimidate, lifelink, menace, mobilize, persist, protection, reach, riot, shadow, shroud,
-    skulk, soulshift, training, trample, umbra_armor, undying, unleash, vigilance, wither,
+    first_strike, flash, flying, forecast, haste, hexproof, hexproof_from, horsemanship,
+    indestructible, infect, intimidate, lifelink, menace, mobilize, persist, protection, reach,
+    riot, shadow, shroud, skulk, soulshift, training, trample, umbra_armor, undying, unleash,
+    vigilance, wither,
 };
 pub use vocabulary::terms::{ALL, EnchantFilter, KeywordId};
 

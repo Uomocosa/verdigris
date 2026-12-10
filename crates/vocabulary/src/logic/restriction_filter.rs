@@ -9,6 +9,9 @@ pub enum RestrictionFilter {
     Matching(logic::Filter),
     /// Spells with the stated quality and abilities from a source with it (702.16b, 113.7).
     Quality(logic::Filter),
+    /// 702.11d: both filters must hold ("[quality] spells your opponents control or abilities
+    /// your opponents control from [quality] sources").
+    Both(Box<Self>, Box<Self>),
 }
 
 impl From<logic::Filter> for RestrictionFilter {
@@ -31,8 +34,18 @@ impl RestrictionFilter {
             Self::Quality(quality) => {
                 (**quality).clone().substitute_this(subject).of(terms::ArgRef::SourceOf(other))
             }
+            Self::Both(first, second) => {
+                first.condition(subject, other) & second.condition(subject, other)
+            }
         }
     }
+}
+
+#[rustfmt::skip]
+impl RestrictionFilter {
+    /// 702.11d: require both this filter and the stated quality.
+    #[must_use]
+    pub fn with(self, quality: impl Into<logic::Filter>) -> Self { Self::Both(Box::new(self), Box::new(Self::Quality(quality.into()))) }
 }
 
 #[cfg(test)]
@@ -101,6 +114,19 @@ mod tests {
                 events::BecomeTarget::SPELL_OR_ABILITY
             ),
             card_text::black().of(terms::ArgRef::SourceOf(
+                events::BecomeTarget::SPELL_OR_ABILITY
+            ))
+        );
+        let compound = RestrictionFilter::OpponentControls.with(card_text::black());
+        assert_eq!(
+            compound.condition(
+                events::BecomeTarget::TARGET,
+                events::BecomeTarget::SPELL_OR_ABILITY
+            ),
+            RestrictionFilter::OpponentControls.condition(
+                events::BecomeTarget::TARGET,
+                events::BecomeTarget::SPELL_OR_ABILITY
+            ) & card_text::black().of(terms::ArgRef::SourceOf(
                 events::BecomeTarget::SPELL_OR_ABILITY
             ))
         );

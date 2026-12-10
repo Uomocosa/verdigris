@@ -1015,3 +1015,44 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   `Enchanting` to stay on a dead creature's Equipment must change.
 - 702.16n/p (the "doesn't remove" Aura exceptions) are still unmodelled and recorded in the
   keyword's `# Notes`; a card that needs them will require a way to name attached permanents.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J1 (block B1 of the approved proposal) adds the user-named `hexproof_from(quality)` for
+  702.11d and the real Knight of Grace fixture. It keeps `keywords::hexproof`'s `ID`
+  `702.11/hexproof` and `CANT_BE_TARGETED` (`crates/vocabulary/src/logic/restriction_filter.rs:12`)
+  so 702.11e's "looks for a card with hexproof" and the hexproof waiver fixtures keep working.
+- `RestrictionFilter::Both` ANDs the two conditions because `CantRestriction::by` replaces the
+  condition (`crates/vocabulary/src/logic/cant_restriction.rs:45-48`). `terms::ProtectionQuality`
+  is reused unchanged. No `lele.toml`, justfile or hook change.
+- The negative half of the quality ("a non-black spell can target") could not be shown green:
+  the compiled Datalog restriction refuses any opponent spell, and the red spell's candidate list
+  still reports `Why::Restriction(hexproof::CANT_BE_TARGETED)`. Recorded under `# Notes` in the
+  keyword and in `report-J1.md`; no out-of-leash legality change was made.
+
+### Changed
+- `feat(keywords): hexproof from [quality] and Knight of Grace (702.11d)` (this commit; hash in
+  `report-J1.md`): renamed `r702_11b_hexproof.rs` to `r702_11b_r702_11d_hexproof.rs`, added
+  `hexproof_from`, `RestrictionFilter::Both` + `.with(..)`, the fixture and its registrations, and
+  extended the two r601.2c hexproof tests. Red first: with the quality ignored, the test failed
+  because a black spell was refused but every opponent spell was; green after `Both`.
+
+### Touched outside the home area
+- Shared vocabulary (additive only): `logic/restriction_filter.rs`, the renamed keyword file,
+  `keywords/mod.rs`, `card_text/keywords.rs`, `card_text/mod.rs`.
+- Rule engine (owned by `verdigris-rule-engine`): `__rules__/r601_2c_targets.rs` (test extension
+  only, no rule system), `src/keywords/mod.rs`, `src/prelude/mod.rs`, the `knight_of_grace`
+  fixture and its four registration files. That branch should review on merge.
+
+### Heads-up for other branches
+- New public names: `keywords::hexproof_from`, `logic::RestrictionFilter::Both`, and
+  `testing::KNIGHT_OF_GRACE` in both crates. `hexproof()` is unchanged and still exported from the
+  renamed file.
+- A fixture that uses `hexproof_from(q)` shares `CANT_BE_TARGETED` with plain hexproof on purpose
+  (702.11e). Removing keywords by full equality still cannot implement "lose hexproof loses every
+  hexproof from [quality]" (702.11e); a by-ID removal would wrongly strip protection from white
+  when losing protection from black.
+- The Datalog translation of `Not(All(..))` restrictions does not let a non-black opponent spell
+  target a creature with `hexproof from black`; fixing it needs a legality seam change outside this
+  job's leash.
