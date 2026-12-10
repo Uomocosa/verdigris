@@ -33,35 +33,71 @@ mod tests {
     use crate::events;
     use crate::mana;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, HAND};
+    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
 
     #[test]
-    #[ignore = "needs umbra armor (J3b): no card removes damage yet"]
     fn umbra_armor_removes_all_damage_when_it_replaces_a_destroy() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([LIGHTNING_BOLT, MURDER]).mana_pool(mana![1, R, B, B]),
-            P2.battlefield([GIANT_SPIDER]),
+            P1.hand([MURDER]).mana_pool(mana![1, B, B]),
+            P2.active().hand([HYENA_UMBRA]).mana_pool(mana![W]).battlefield([GRIZZLY_BEARS]),
         ]);
-        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
         let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
-        let [spider] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GIANT_SPIDER)?;
+        let [umbra] = game.player(p2).cards_in(HAND).exactly::<1>(HYENA_UMBRA)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
 
         game.play([
-            p1.cast(bolt).targeting(spider).pass_priority(),
-            p2.pass_priority(),
+            p2.cast(umbra).targeting(bears).pass_priority(),
+            p1.pass_priority(),
         ])?;
-        assert_eq!(game.damage(spider), 3);
+        assert!(game.moved(umbra).to(BATTLEFIELD).of(p2));
+        let [aura] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(HYENA_UMBRA)?;
+
         game.play([
-            p1.cast(murder).targeting(spider).pass_priority(),
+            p2.pass_priority(),
+            p1.cast(murder).targeting(bears).pass_priority(),
             p2.pass_priority(),
         ])?;
 
-        assert!(game.card(spider).is_in(BATTLEFIELD).of(p2));
-        assert_eq!(game.damage(spider), 0);
+        assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
+        assert!(game.moved(aura).to(GRAVEYARD).of(p2));
+        assert!(
+            game.did_rows::<events::Destroy>()
+                .iter()
+                .all(|row| { row.value != frogmyr::Value::Entity((*bears).to_bits()) })
+        );
         assert!(
             game.did_rows::<events::RemoveDamage>()
                 .iter()
-                .any(|row| row.value == frogmyr::Value::Entity((*spider).to_bits()))
+                .any(|row| { row.value == frogmyr::Value::Entity((*bears).to_bits()) })
+        );
+        assert_eq!(game.damage(bears), 0);
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+            P2.active().hand([HYENA_UMBRA]).mana_pool(mana![W]).battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [umbra] = game.player(p2).cards_in(HAND).exactly::<1>(HYENA_UMBRA)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([
+            p2.cast(umbra).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        let [aura] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(HYENA_UMBRA)?;
+        game.play([
+            p2.pass_priority(),
+            p1.cast(bolt).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        assert!(game.card(bears).is_in(BATTLEFIELD).of(p2));
+        assert_eq!(game.damage(bears), 0);
+        assert!(game.moved(aura).to(GRAVEYARD).of(p2));
+        assert!(
+            game.did_rows::<events::RemoveDamage>()
+                .iter()
+                .any(|row| { row.value == frogmyr::Value::Entity((*bears).to_bits()) })
         );
         Ok(())
     }

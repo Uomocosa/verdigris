@@ -12,6 +12,7 @@ pub fn with_keyword_triggers(
             effects::Modification::Triggered(ability) => Some(*ability),
             effects::Modification::Characteristic(_)
             | effects::Modification::Rule(_)
+            | effects::Modification::Continuous(_)
             | effects::Modification::Activated(_) => None,
         })
         .collect();

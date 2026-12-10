@@ -728,3 +728,50 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   (`__rules__/r120_6_remove_damage.rs`) when Hyena Umbra exists; it currently has no aura to attach.
 - Moving regeneration (`r701_19a_regenerate.rs:84`) and cleanup (`r514_2_cleanup_step.rs:24`) onto
   this event is a follow-up refactor, deliberately not in this commit.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J3b is commit 2 of `plan-J3.md` §8: umbra armor (702.89) and Hyena Umbra, following J3a's
+  DESTROY/RemoveDamage plumbing. 702.89a/b, 701.8b, 614.6, 120.6, 704.5g and 702.12b were quoted
+  from `docs/MagicCompRules-20250919.txt` before any edit; the Hyena Umbra Oracle text came from
+  `cards.md`.
+- The brief's `.modification` keyword shape could not work: `Ability::from(Keyword)` yields
+  `StaticAbility::Keyword`, which `continuous_abilities()` does not return, so `static_changes`
+  never saw an Aura-sourced change; and `.modification` discarded the `Would` filter. The user chose
+  option (a): carry the filter in `Modification::Continuous` and surface printed keywords' continuous
+  abilities from their source. Option (b) (writing the fixture as a raw Continuous) was rejected
+  because it drops the keyword from the card, contrary to 702.89a / RATIONALE §5.
+- `remove_all_damage & destroy(THIS)` had to become two effects: `Effect::bitand` keeps only each
+  effect's `kind`, so the follow-up `destroy(THIS)` inherited the first effect's object (Bears)
+  instead of the Aura. Two effects keep their own subjects.
+
+### Changed
+- (this commit; hash in `report-J3b.md`) `feat: umbra armor (702.89) and Hyena Umbra`: the
+  `enchanted_permanent()` filter, the `r702_89a_umbra_armor` keyword, the Hyena Umbra fixture and
+  the `Modification::Continuous` seam. Gate green, each run once in the foreground: `just fmt`,
+  `just clippy` (once more after a test-only fix), `just lint`, `just test` (1935 passed, 32 skipped).
+  No `#[allow(clippy::…)]`, no `lele.toml`/justfile/hook change.
+
+### Touched outside the home area
+- Shared vocabulary (additive): `src/terms/{modification,continuous}.rs`,
+  `src/logic/card_definition.rs`, `mtds/card_definition/{mod,keyword_continuous_abilities}.rs`,
+  `src/card_text/{filters,mod}.rs`, `src/keywords/{mod,r702_89a_umbra_armor}.rs`.
+- Rule engine (owned by `verdigris-rule-engine`): `__rules__/r120_6_remove_damage.rs`,
+  `mtds/rules/{static_changes,replacements}.rs`,
+  `src/rules/rule_registry.rs`, `mtds/rule_registry/keyword_restriction_ids.rs`,
+  `mtds/characteristics/with_keyword_triggers.rs`, `src/{keywords,prelude}/mod.rs` and five
+  testing/fixture registration files. The rule-engine branch should review these when merging.
+
+### Heads-up for other branches
+- New public names: `terms::Modification::Continuous(Box<Continuous>)`, `From<Continuous>` for it,
+  `CardDefinition::keyword_continuous_abilities()`, `card_text::enchanted_permanent()`,
+  `keywords::umbra_armor()`, `testing::HYENA_UMBRA`. Exhaustive `Modification` matches now need a
+  `Continuous` arm (three consumers were updated; others use wildcards or `if let`).
+- `static_changes` and `replacements` now read printed keyword continuous abilities from each
+  battlefield source; `r611_3a_static_effects` still reads only `continuous_abilities()` (no
+  characteristic effect is needed for umbra armor). Keywords GAINED at runtime are not surfaced by
+  this seam.
+- `Continuous` now derives `Hash` so `Modification` can keep its `Hash` derive.
+- `r120_6_remove_damage.rs`'s two-scenario test covers Murder and lethal-damage SBA; the Scryfall
+  rulings (not regeneration, indestructible does nothing) are quoted in the keyword's `# Notes`.

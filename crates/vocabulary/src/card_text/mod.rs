@@ -35,9 +35,9 @@ pub use effects::{
 pub use filters::{
     another_creature, any_source, any_target, artifact, attacking, black, blocking_or_blocked_by,
     blue, card, card_type, color, controlled_by, creature, creature_blocking, creature_spell,
-    enchantment, enchantment_spell, green, instant_spell, land, nonblack_creature,
-    noncreature_spell, owned_by, permanent, player, red, sharing_a_color_with, spell, subtype,
-    supertype, token, white, with,
+    enchanted_permanent, enchantment, enchantment_spell, green, instant_spell, land,
+    nonblack_creature, noncreature_spell, owned_by, permanent, player, red, sharing_a_color_with,
+    spell, subtype, supertype, token, white, with,
 };
 pub use keywords::{
     absorb, afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido, cycling,

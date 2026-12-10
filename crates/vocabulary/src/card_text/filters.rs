@@ -18,6 +18,12 @@ pub fn permanent() -> logic::Filter {
     logic::Filter::permanent()
 }
 
+/// 702.89a: the "enchanted permanent" an Aura's static ability applies to.
+#[must_use]
+pub fn enchanted_permanent() -> logic::Filter {
+    permanent() & logic::Filter::enchanted()
+}
+
 /// A creature is a permanent of the creature card type on the battlefield.
 ///
 /// 109.2. If a spell or ability uses a description of an object that includes a card type

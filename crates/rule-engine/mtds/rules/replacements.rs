@@ -61,12 +61,16 @@ pub fn replacements<E: Event>(
                 .find(|(source, definition, in_zone)| {
                     !used.contains(source)
                         && answers.zones.contains(BATTLEFIELD, ***in_zone)
-                        && definition.continuous_abilities().any(|ability| {
-                            matches!(&ability.modification,
-                                effects::Modification::Rule(candidate)
-                                    if candidate.change == change && candidate.target == target)
-                                && ability.applies(answers, *source, affected)
-                        })
+                        && definition
+                            .continuous_abilities()
+                            .cloned()
+                            .chain(definition.keyword_continuous_abilities())
+                            .any(|ability| {
+                                matches!(&ability.modification,
+                                    effects::Modification::Rule(candidate)
+                                        if candidate.change == change && candidate.target == target)
+                                    && ability.applies(answers, *source, affected)
+                            })
                 })
                 .map(|(source, ..)| source)
                 .or_else(|| {

@@ -14,6 +14,7 @@ pub fn keyword_restriction_ids() -> HashSet<rules::RestrictionId> {
                 _ => None,
             },
             effects::Modification::Characteristic(_)
+            | effects::Modification::Continuous(_)
             | effects::Modification::Triggered(_)
             | effects::Modification::Activated(_) => None,
         })
