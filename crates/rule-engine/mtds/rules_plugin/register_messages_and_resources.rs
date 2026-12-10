@@ -79,6 +79,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.init_resource::<effects::Timestamp>();
     app.init_resource::<stack::TriggerQueue>();
     app.init_resource::<stack::ResolutionMayState>();
+    app.init_resource::<stack::ResolutionPayment>();
 }
 
 #[cfg(test)]
@@ -103,5 +104,6 @@ mod tests {
         assert_eq!(singletons.iter(app.world()).count(), 1);
         assert!(app.world().get_resource::<legality::LegalityFailure>().is_some());
         assert!(app.world().get_resource::<stack::ResolutionMayState>().is_some());
+        assert!(app.world().get_resource::<stack::ResolutionPayment>().is_some());
     }
 }

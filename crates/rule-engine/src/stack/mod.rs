@@ -5,7 +5,7 @@ pub use basic::components::{
     AbilityOnStack, CastingStage, ChosenTarget, DelayedTrigger, PendingTrigger, UnpaidCost,
 };
 pub use basic::messages::Resolution;
-pub use basic::resources::ResolutionMayState;
+pub use basic::resources::{ResolutionMayState, ResolutionPayment};
 pub use basic::structs::ResolutionLookups;
 
 mod trigger_event_args;

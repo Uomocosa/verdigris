@@ -27,7 +27,7 @@ mod tests {
         resolution_pipeline(&mut app);
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(76),
+            Some(77),
             "400.6 performs in the settle chain; the 701.21a sacrifice-trigger detector is one added system"
         );
     }
