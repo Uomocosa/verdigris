@@ -49,6 +49,11 @@ type PayingObject<'w, 's> = Query<
 /// the source card (702.97a scavenge) is announced as a `MoveToZone` move to the exile zone
 /// (701.13a), so the card leaves last known information for the resolving ability (608.2h, 113.7a).
 ///
+/// 701.20a If the cost to activate an ability includes revealing a card, the card remains revealed
+/// from the time the ability is announced until the time it leaves the stack. 701.20b Revealing a
+/// card doesn't cause it to leave the zone it's in. There is no hidden information to update yet,
+/// so this payment only logs; 702.57b's "plays with that card revealed" is not modelled.
+///
 /// A successful payment is when an activated ability has been activated (602.2), so `Did<Activate>`
 /// is written here, not when 602.2a announced it: a later counter does not undo the activation
 /// (602.5b), but an activation whose costs can't be paid never happened (601.2h, 602.2). Mana
@@ -96,6 +101,9 @@ pub fn r601_2h_pay(
                                 then: None,
                             }));
                         }
+                    }
+                    Some(abilities::SelfCost::Reveal) => {
+                        bevy::log::debug!(target: "verdigris::701.20a", source = ?ability.source, "revealed as a cost");
                     }
                     None => {}
                 }

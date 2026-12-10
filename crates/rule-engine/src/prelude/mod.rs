@@ -18,8 +18,8 @@ pub use crate::events::{
 };
 pub use crate::keywords::{
     deathtouch, decayed, defender, double_strike, enchant, equip, first_strike, flash, flying,
-    haste, hexproof, indestructible, infect, lifelink, mobilize, persist, reach, shadow, shroud,
-    trample, undying, vigilance, wither,
+    forecast, haste, hexproof, indestructible, infect, lifelink, mobilize, persist, reach, shadow,
+    shroud, trample, undying, vigilance, wither,
 };
 pub use crate::rules::{
     Amount, Change, Condition, Hooked, RestrictionId, RuleChange, Target, Then, Value, a,
@@ -34,6 +34,7 @@ pub use crate::{
     GRAVEYARD, MAIN_2, OPPONENT, PLAYER, PLUS_ONE_PLUS_ONE, THIS, UNTAP, UPKEEP, YOU, card, cost,
     pt,
 };
+pub use vocabulary::card_text::abilities::reveal_this;
 pub use vocabulary::card_text::restrictions::enter_the_battlefield;
 pub use vocabulary::card_text::with;
 pub use vocabulary::definitions::*;

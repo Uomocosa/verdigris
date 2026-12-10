@@ -22,4 +22,8 @@ pub enum SelfCost {
     Discard,
     /// The exile action paid as an activation cost (702.97a scavenge).
     Exile,
+    /// 701.20a If the cost to activate an ability includes revealing a card, the card remains
+    /// revealed from the time the ability is announced until the time it leaves the stack.
+    /// 701.20b Revealing a card doesn't cause it to leave the zone it's in.
+    Reveal,
 }

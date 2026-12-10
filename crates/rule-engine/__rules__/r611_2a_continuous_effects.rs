@@ -44,6 +44,13 @@ pub fn r611_2a_continuous_effects(
             until: modification.duration,
             timestamp: timestamp.advance(),
         });
+        bevy::log::trace!(
+            target: "verdigris::611.2a",
+            affected = ?modification.target,
+            duration = ?modification.duration,
+            cause = ?modification.cause,
+            "continuous effect"
+        );
         did_modifications.write(Did(**modification));
     }
     for grant in grants.read() {

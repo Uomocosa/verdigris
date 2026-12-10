@@ -16,7 +16,7 @@ pub mod turns;
 
 pub use abilities::{
     activated, at, begin_the_game_with_it_on_the_battlefield, discard_this, exile_this,
-    opening_hand_action, tap_add, tap_this, untap, when, whenever,
+    opening_hand_action, reveal_this, tap_add, tap_this, untap, when, whenever,
 };
 pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
@@ -41,12 +41,12 @@ pub use filters::{
 pub use keywords::{
     absorb, afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido, cycling,
     deathtouch, defender, dethrone, double_strike, enchant, equip, evolve, exalted, exhaust,
-    exploit, fading, fear, first_strike, flanking, flash, flying, for_mirrodin, forestwalk,
-    fortify, frenzy, graft, haste, hexproof, horsemanship, indestructible, infect, intimidate,
-    islandwalk, job_select, landwalk, level_up, lifelink, living_weapon, melee, menace, mentor,
-    modular, mountainwalk, outlast, persist, plainswalk, poisonous, prowess, rampage, reach,
-    reinforce, renown, riot, scavenge, shadow, shroud, skulk, swampwalk, toxic, training, trample,
-    undying, unleash, vanishing, vigilance, wither,
+    exploit, fading, fear, first_strike, flanking, flash, flying, for_mirrodin, forecast,
+    forestwalk, fortify, frenzy, graft, haste, hexproof, horsemanship, indestructible, infect,
+    intimidate, islandwalk, job_select, landwalk, level_up, lifelink, living_weapon, melee, menace,
+    mentor, modular, mountainwalk, outlast, persist, plainswalk, poisonous, prowess, rampage,
+    reach, reinforce, renown, riot, scavenge, shadow, shroud, skulk, swampwalk, toxic, training,
+    trample, undying, unleash, vanishing, vigilance, wither,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};

@@ -59,6 +59,7 @@ pub fn r613_1_r613_4c_layers(
             target: "verdigris::613.1",
             card = ?card,
             on_battlefield,
+            applicable = ?applicable,
             types = ?characteristics.types,
             power_toughness = ?characteristics.power_toughness,
             "layer pass"

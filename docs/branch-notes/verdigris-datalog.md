@@ -639,3 +639,46 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
 - Whole-workspace `just clippy` was previously blocked by the unrelated path dependency
   `freenet-libp2p-bevy-plugin/crates/vocabulary`; scoped clippy for `vocabulary` and
   `verdigris-rule-engine` passes.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J1 (approved proposal B5) adds the user-named `forecast(cost, effect)` keyword and the
+  `reveal_this()` self cost for Steeling Stance. 702.57a/b and 701.20a/b were quoted from
+  `docs/MagicCompRules-20250919.txt:4385,4387,3419,3421` before any edit.
+- The proposal's `active_player(OWNER)` was contradicted: `OWNER` is `OwnerOf(MoveToZone::OBJECT)`
+  (`crates/vocabulary/src/terms/arg_ref.rs:36`) and activation instructions are eval'd against
+  `AbilityContext { spell_or_ability }`, which has no `"object"` argument. The CR-correct
+  `events::AbilityContext::SPELL_OR_ABILITY.owner()` reads the card's real `Owner` component. No
+  Oracle-like owner role exists for an activated ability, so no new public role was added.
+- The +1/+1 failure was not an engine bug: 611.2a (`docs/...:2887`) makes the effect last as
+  stated, and the trace showed it was created but not spawned before the assert; the test now
+  settles two frames, as the existing Giant Growth rule test does
+  (`__rules__/r611_2a_continuous_effects.rs:92-97`). No 611.2c set-of-objects problem.
+
+### Changed
+- (this commit) `feat(keywords): forecast (702.57) and reveal as an activation cost (701.20)`
+  (hash in `report-J1.md`): new keyword and `SelfCost::Reveal`/`reveal_this()`, composite
+  `ActivationCost` parameter, 601.2h log-only payment, Steeling Stance fixture + registrations,
+  permanent trace logs at effect creation (`r611_2a`) and the layer pass (`r613_1`), and the
+  red→green `steeling_stance_forecasts_only_during_its_owners_upkeep_once` test.
+- Gate green, each run once in the foreground: `just fmt`, `just clippy`, `just lint`,
+  `just test` (1932 passed, 32 skipped). The filtered test passed on the third (last budgeted)
+  retry run. No `#[allow(clippy::…)]`, no `lele.toml`/justfile/hook change.
+
+### Touched outside the home area
+- Shared vocabulary (additive): `terms/self_cost.rs`, `card_text/{abilities,keywords,mod}.rs`,
+  `keywords/{r702_57a_r702_57b_forecast,mod}.rs`. No existing definition or role changed.
+- Rule engine (owned by `verdigris-rule-engine`): `__rules__/{r601_2h_pay,r602_2_activate_ability,
+  r611_2a_continuous_effects,r613_1_r613_4c_layers}.rs`, `src/{keywords,prelude}/mod.rs`, and
+  five testing/fixture registration files. The rule-engine branch should review these when merging.
+
+### Heads-up for other branches
+- New public names: `SelfCost::Reveal`, `card_text::reveal_this()`, `keywords::forecast(..)`.
+  Exhaustive `SelfCost` matches need a `Reveal` arm (only `r601_2h_pay.rs:78-106` has one today).
+- 702.57b's "plays with that card revealed in their hand" is not modelled: the engine has no
+  hidden information. Revealing changes no zone (701.20b) and is logged at `verdigris::701.20a`.
+- `r611_2a` now traces each created continuous effect and `r613_1` traces each layer pass's
+  applicable effects; both are off by default and stay in the code for the next diagnosis.
+- A card in hand can now source a targeted continuous effect; no engine change was needed for
+  its zone. The settle-frame need is a MockGame-script concern, not a CR difference.
