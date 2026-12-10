@@ -39,6 +39,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::FENCING_ACE,
     testing::FLAYER_HUSK,
     testing::FOREST,
+    testing::FORKED_BRANCH_GARAMI,
     testing::FRENZY_SLIVER,
     testing::GARRUKS_COMPANION,
     testing::GIANT_GROWTH,

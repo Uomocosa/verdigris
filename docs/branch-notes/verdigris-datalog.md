@@ -864,3 +864,54 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
 - 202.3e's on-stack X value is not modelled (X is always 0); 202.3f hybrid cannot arise because
   `Cost::plus` rejects it. Both are recorded in `logic/cost.rs`'s `# Notes`. Soulshift (702.46) and
   its fixtures/tests remain for J4b.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J4b completes plan-J4.md §7 commit 3: soulshift (702.46), Forked-Branch Garami in both
+  fixture registries, and MockGame tests in `r603_3d_trigger_targets.rs`. The target filter is
+  `subtype(SPIRIT) & in_zone(GRAVEYARD.of(YOU)) & mana_value().is(Value(*n).or_less())`.
+- `card()` is deliberately absent: 603.3d chooses a trigger's target as the ability goes on the
+  stack, after state-based actions (704.3), and 704.5d says "If a token is in a zone other than the
+  battlefield, it ceases to exist." Only a card can be in a graveyard then, and `card()` has no
+  Datalog translation in the pick path. 400.3 makes `GRAVEYARD.of(YOU)` the whole "from your
+  graveyard" condition. All three rules are quoted verbatim in the keyword's `# Notes`.
+- Spirit targets are the existing real fixtures `SPIRIT_OF_THE_LABYRINTH` (MV 2) and
+  `DISOWNED_ANCESTOR` (MV 1); Garami itself (MV 5) is the excluded side. Kami of Ancient Law cannot
+  be written yet because "Sacrifice this creature" is not a cost the syntax supports.
+- The plan's §4.13 re-export list was incomplete: the fixture calls `soulshift(4)` through the
+  testing prelude, which comes from `card_text/keywords.rs` and `card_text/mod.rs`. Both lists
+  gained `soulshift` in addition to the plan's `keywords/mod.rs` and rule-engine re-exports.
+  No `lele.toml`, lint config, justfile or hook change; no `#[allow(clippy::…)]`.
+
+### Changed
+- `feat: soulshift (702.46) and Forked-Branch Garami` (this commit; hash in `report-J4b.md`):
+  `keywords/r702_46a_soulshift.rs`, its exports in both crates, the reference card and mirrored
+  fixture registration (14 paths), and two rule tests: `forked_branch_garami_returns_a_spirit_card_twice`
+  (two Spirits returned; Garami's MV 5 excludes it) and
+  `both_soulshifts_targeting_one_spirit_return_it_only_once` (Scryfall ruling 2005-02-01, 608.2b:
+  the second ability's target is illegal after the first resolves).
+- Red first: with the mana-value condition temporarily absent, the target choice included Garami
+  itself among the legal targets. The condition was then added and the test went green.
+- Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (1942 passed, 32 skipped).
+  No new line in the lint banner.
+
+### Touched outside the home area
+- Shared vocabulary (additive only): `src/keywords/r702_46a_soulshift.rs`, `src/keywords/mod.rs`,
+  `src/card_text/keywords.rs`, `src/card_text/mod.rs`, `src/testing/cards/forked_branch_garami.rs`,
+  `src/testing/cards/mod.rs`, `src/testing/cards/all_cards.rs`, `src/testing/mod.rs`.
+- Rule engine (owned by `verdigris-rule-engine`): `__rules__/r603_3d_trigger_targets.rs` (two new
+  tests), `src/keywords/mod.rs`, `src/prelude/mod.rs`, and the Garami fixture plus its four
+  registrations. That branch should review these on merge. No parser/UI/datalog/legality path
+  changed.
+
+### Heads-up for other branches
+- New public names: `keywords::soulshift()` (vocabulary, `card_text` and rule-engine prelude) and
+  `testing::FORKED_BRANCH_GARAMI` in both crates. The keyword is `Keyword::from_params` with one
+  DIE trigger per instance, so a creature with two soulshifts queues two triggers.
+- Two setup details the tests answer through legal player actions: two cards put into one graveyard
+  at setup open a 404.3 arrange-graveyard choice (`p1.arrange_graveyard(..)`), and two triggers from
+  one controller open a 603.3b order choice (`p1.order_triggers(..)`). Both suspend priority until
+  answered; a graveyard target fixture with 2+ cards needs those steps.
+- The keyword reads `CardDefinition.cost.mana_value()` through the J4a characteristic fact, which
+  is projected for graveyard cards; no new Datalog atom or engine change was needed.

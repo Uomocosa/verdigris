@@ -19,7 +19,7 @@ pub use crate::events::{
 pub use crate::keywords::{
     deathtouch, decayed, defender, double_strike, enchant, equip, first_strike, flash, flying,
     forecast, haste, hexproof, indestructible, infect, lifelink, mobilize, persist, reach, shadow,
-    shroud, trample, umbra_armor, undying, vigilance, wither,
+    shroud, soulshift, trample, umbra_armor, undying, vigilance, wither,
 };
 pub use crate::rules::{
     Amount, Change, Condition, Hooked, RestrictionId, RuleChange, Target, Then, Value, a,
