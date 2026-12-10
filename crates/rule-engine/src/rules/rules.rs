@@ -156,6 +156,9 @@ impl Rules<'_, '_> {
         you: Option<players::PlayerId>,
     ) -> Vec<players::PlayerId> {
     }
+
+    #[must_use]
+    pub fn has_mana_source(&self, player: players::PlayerId) -> bool {}
 }
 
 #[rustfmt::skip]
