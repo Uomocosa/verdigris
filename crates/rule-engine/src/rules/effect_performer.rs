@@ -29,10 +29,18 @@ impl EffectPerformer {
     }
 }
 
-#[rustfmt::skip]
 impl EffectPerformer {
     #[must_use]
-    pub(crate) fn can_perform<E: Event>(&self, effect: &logic::Effect, context: &rules::EffectContext<'_, E>) -> bool { !self.perform(effect, context).is_empty() }
+    pub(crate) fn can_perform<E: Event>(
+        &self,
+        effect: &logic::Effect,
+        context: &rules::EffectContext<'_, E>,
+    ) -> bool {
+        match &effect.kind {
+            terms::EffectKind::Pay(scaled) => self.can_pay(scaled, context),
+            _ => !self.perform(effect, context).is_empty(),
+        }
+    }
 }
 
 #[atomic_delegates]
@@ -159,6 +167,14 @@ impl EffectPerformer {
         cause: rules::EventId,
         amount: impl Fn(terms::Amount) -> u32,
     ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn can_pay<E: Event>(
+        &self,
+        scaled: &terms::ScaledCost,
+        context: &rules::EffectContext<'_, E>,
+    ) -> bool {
     }
 }
 

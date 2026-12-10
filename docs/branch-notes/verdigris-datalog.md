@@ -1288,3 +1288,60 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
 - Flow of Maggots keeps its printed second line, needing a `WALL` subtype and a
   `THIS.cant_be(blocked()).except_by(creature() & subtype(WALL))` restriction; `docs/KEYWORDS.md` is
   left alone. Both belong to the keyword/doc jobs, not this one.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J4b lands plan-J4.md Commits 4–6: the 702.24 keyword and Flow of Maggots fixture,
+  `Rules::has_mana_source` (605.3a), and `EffectPerformer::can_pay` (118.3 / 118.12). Orchestrator §7
+  keeps the fixture's printed Wall line; `WALL = 205.3m/wall` sits next to `INSECT`
+  (`crates/vocabulary/src/constants.rs:128-129`). `docs/KEYWORDS.md` is untouched; 117.2e priority
+  suspension stays with J4d; the plan's MockGame tests are a later commit, not this job.
+- VRDG003 checks every rule id in the file stem, so 702.24a and 702.24b are both quoted verbatim in
+  the keyword's leading doc paragraph (`crates/verdigris-lint/mtds/rule_doc_text/doc_problems.rs:91-103`).
+  A blank doc line after `702.24a` satisfies clippy's `too_long_first_doc_paragraph` without changing
+  the quote. The `# Notes` records the 702.24b multiple-instance gap and the 702.24a gap for
+  multiplied cost choices (one `phyrexian: Option<Color>`, no per-counter Phyrexian/hybrid choice).
+- `card!` has no `From<CantRestriction> for Ability`, so the requested restriction expression is
+  wrapped in the fixture form `this().cant::<DeclareBlocker>(..)` (`crates/vocabulary/mtds/all/cant.rs:5`);
+  the expression itself is unchanged. A one-line re-export in `src/testing/mod.rs` was needed for the
+  fixture constant to be reachable under `-D warnings` (the plan's file list omitted that file).
+- `Rules::has_mana_source` is `pub`, not the plan's `pub(crate)`: with no caller until Commit 6,
+  `-D warnings` rejected the delegate's `dead_code`, and LELE032/LELE027 put `pub` shells in the
+  first `#[atomic_delegates]` block (`crates/rule-engine/src/rules/rules.rs:161`). No `#[allow]`.
+- `OnBattlefield` is derived by layers, not by `MockGame` setup, so the `has_mana_source` test plays
+  a priority step and reads through `game.read_rules` (`mtds/rules/has_mana_source.rs:37-43`). The
+  trace kept at `verdigris::605.3a` named that cause; log saved at
+  `.local-run/orchestrator/2026-12-10-propose-next-keywords-2/J4b-has_mana_source.log`.
+
+### Changed
+- `2315c344 feat(keywords): cumulative upkeep (702.24)` — new keyword file with both CR quotes and
+  the `# Notes` gaps, three export lists, `WALL`, and the Flow of Maggots reference card.
+- `c1ae2926 feat(rule-engine): ask whether a player has a mana source` — `Rules::has_mana_source`
+  shell and delegate: controlled by the player, on the battlefield, untapped, with a mana ability.
+- (this commit) `feat(rule-engine): can_pay for the Pay effect` — `can_perform` dispatches `Pay` to
+  `can_pay`; the count is read at resolution, the cost scaled with `Cost::times`, and payment is
+  possible from the pool or an untapped mana source; debug log at `verdigris::118.12`. Gate green
+  before each commit, each run once in the foreground: `just fmt`, `just clippy`, `just lint`,
+  `just test` (1963 → 1964 → 1965 passed, 33 skipped). Filtered runs: `cumulative` (0),
+  `all_cards` (1, definition builds), `has_mana_source` (1), `can_pay` (1).
+
+### Touched outside the home area
+- Shared vocabulary: `src/keywords/{r702_24a_r702_24b_cumulative_upkeep,mod}.rs`,
+  `src/card_text/{keywords,mod}.rs`, `src/constants.rs`, `src/lib.rs`,
+  `src/testing/cards/{flow_of_maggots,mod}.rs`, `src/testing/mod.rs`. All additive; the only existing
+  behaviour changed here is none (the J4a commit already changed `Effect::bitand`).
+- Rule engine (owned by `verdigris-rule-engine`): `src/rules/rules.rs`, `src/rules/effect_performer.rs`,
+  `mtds/rules/{has_mana_source,mod}.rs`, `mtds/effect_performer/{can_pay,mod}.rs`. That branch should
+  review these on merge. No `__rules__/` file, `lele.toml`, `clippy.toml`, justfile or hook change.
+
+### Heads-up for other branches
+- New public names: `keywords::cumulative_upkeep` (vocabulary), `vocabulary::AGE` (J4a),
+  `vocabulary::WALL`, `vocabulary::testing::FLOW_OF_MAGGOTS`, `Rules::has_mana_source`.
+- `EffectPerformer::can_perform` now special-cases `EffectKind::Pay`; every other kind still dry-runs
+  `perform`. The 608.2d dry run passes the yes branch (`r608_2_r608_2c_resolve.rs:93-114`), so a
+  split-off `Pay` is answered by pool-or-mana-source, not by `perform`.
+- `Pay` has no `perform` arm: the held-payment window and the 118.12 sacrifice path are plan Commits 7–8,
+  not landed here. Until then a `Pay` effect performs nothing.
+- Flow of Maggots' Wall restriction is a `Continuous` on the card (not a keyword): it is untested in
+  B2 and has no waivable CR rule id like fear's `BLOCKERS`.

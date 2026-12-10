@@ -1,3 +1,4 @@
+mod can_pay;
 mod perform;
 mod perform_and_write;
 mod perform_attach_effect;
@@ -12,6 +13,7 @@ mod perform_reference_effects;
 mod perform_special_effects;
 mod resolve_amount;
 mod resolve_effect_inputs;
+pub use can_pay::can_pay;
 pub use perform::perform;
 pub use perform_and_write::perform_and_write;
 pub use perform_attach_effect::perform_attach_effect;
