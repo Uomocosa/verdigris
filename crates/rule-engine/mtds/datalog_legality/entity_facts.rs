@@ -21,10 +21,8 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     add(L::OBJECT, vec![entity_value]);
     if let Ok(definition) = answers.definitions.get(entity) {
         for card_type in &definition.type_line.types {
-            add(
-                L::CARD_TYPE,
-                vec![entity_value, Value::Sym(L::card_type_name(*card_type))],
-            );
+            let terms = vec![entity_value, Value::Sym(L::card_type_name(*card_type))];
+            add(L::CARD_TYPE, terms);
         }
         for subtype in &definition.type_line.subtypes {
             let (relation, terms) = legality::relations::subtype(entity.to_bits(), **subtype);
@@ -35,6 +33,9 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 legality::relations::supertype(entity.to_bits(), L::supertype_name(*supertype));
             add(relation, terms);
         }
+        let value = Value::Int(i64::from(definition.cost.mana_value()));
+        let terms = vec![entity_value, Value::Sym("ManaValue"), value];
+        add(L::CHARACTERISTIC, terms);
     }
     if let Ok(found) = answers.entities.get(entity) {
         let colors = found.get::<zones::LastKnown>().map_or_else(
@@ -160,22 +161,16 @@ mod tests {
                     Value::Sym(*keywords::flying().id)
                 ]
             ));
-            assert!(drake_facts.contains(
-                &legality::DatalogLegality::CHARACTERISTIC,
-                &[
-                    Value::Entity(drake.to_bits()),
-                    Value::Sym("Power"),
-                    Value::Int(2)
-                ]
-            ));
-            assert!(drake_facts.contains(
-                &legality::DatalogLegality::CHARACTERISTIC,
-                &[
-                    Value::Entity(drake.to_bits()),
-                    Value::Sym("Toughness"),
-                    Value::Int(2)
-                ]
-            ));
+            for (name, value) in [("Power", 2), ("Toughness", 2), ("ManaValue", 3)] {
+                assert!(drake_facts.contains(
+                    &legality::DatalogLegality::CHARACTERISTIC,
+                    &[
+                        Value::Entity(drake.to_bits()),
+                        Value::Sym(name),
+                        Value::Int(value)
+                    ]
+                ));
+            }
             let controller = rules::ComponentRef::relation::<cards::Controller>();
             assert!(drake_facts.contains(
                 &legality::DatalogLegality::POINTS_TO,
@@ -204,6 +199,14 @@ mod tests {
             let (forest_supertype, terms) =
                 legality::relations::supertype(forest.to_bits(), "Basic");
             assert!(forest_facts.contains(&forest_supertype, &terms));
+            assert!(forest_facts.contains(
+                &legality::DatalogLegality::CHARACTERISTIC,
+                &[
+                    Value::Entity(forest.to_bits()),
+                    Value::Sym("ManaValue"),
+                    Value::Int(0)
+                ]
+            ));
             assert_eq!(
                 forest_facts.matching(
                     &legality::DatalogLegality::HAS_KEYWORD,

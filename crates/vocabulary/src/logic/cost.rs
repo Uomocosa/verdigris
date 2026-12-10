@@ -110,6 +110,17 @@ impl TryFrom<terms::Symbol> for Cost {
 impl Cost {
     #[must_use]
     pub fn printed_symbols(&self) -> Vec<terms::ManaSymbol> {}
+
+    /// 202.3. The mana value of an object is a number equal to the total amount of mana in its
+    /// mana cost, regardless of color.
+    ///
+    /// # Notes
+    ///
+    /// 202.3e: an {X} counts as 0 here, its value off the stack. 202.3g: a Phyrexian symbol is
+    /// counted once, through its color field (`with_phyrexian`). 202.3f (hybrid) cannot arise:
+    /// `Cost::plus` rejects hybrid symbols (`terms::UnsupportedManaSymbol`).
+    #[must_use]
+    pub fn mana_value(&self) -> u32 {}
 }
 
 #[atomic_delegates]

@@ -1,0 +1,36 @@
+use crate::logic;
+
+pub fn mana_value(cost: &logic::Cost) -> u32 {
+    u32::from(cost.white)
+        .saturating_add(u32::from(cost.blue))
+        .saturating_add(u32::from(cost.black))
+        .saturating_add(u32::from(cost.red))
+        .saturating_add(u32::from(cost.green))
+        .saturating_add(cost.generic)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cost;
+    use crate::logic;
+    use crate::terms;
+
+    use super::mana_value;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(mana_value(&cost![3, G, G]), 5);
+        assert_eq!(mana_value(&cost![1, W]), 2);
+        assert_eq!(mana_value(&logic::Cost::default()), 0);
+        assert_eq!(
+            mana_value(&logic::Cost::default().with_phyrexian(terms::Color::Red)),
+            1,
+            "202.3g: a Phyrexian symbol contributes 1"
+        );
+        assert_eq!(
+            mana_value(&logic::Cost::default().with_variable()),
+            0,
+            "202.3e: X counts as 0 off the stack"
+        );
+    }
+}

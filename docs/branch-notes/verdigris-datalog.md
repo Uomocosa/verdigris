@@ -821,3 +821,46 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
   scoped to `MayOrElse`. A plain `may` on an impossible effect is still asked.
 - `MayOrElse` as a follow-up or hook effect is not unwrapped: the performer logs and does nothing.
   No card reaches it today.
+
+## 2026-12-10
+
+### Agreed with the user
+- Job J4a lands plan-J4.md §7 commits 1 and 2 as one commit: the mana value characteristic and its
+  Datalog fact, but **no keyword** (soulshift is J4b). Names were pre-approved in the proposal
+  (`proposal.md` "New public names", B2 row).
+- Rules check from `docs/MagicCompRules-20250919.txt:1354,1368,1370,1374`: 202.3, 202.3e (X is 0
+  off the stack), 202.3f (hybrid uses its largest component) and 202.3g (each Phyrexian symbol
+  contributes 1) are quoted verbatim on the new items. `Cost::mana_value()` sums the color fields,
+  generic and (202.3g) the already-counted Phyrexian color, ignores `variable` (202.3e), and
+  records 202.3f as unreachable because `Cost::plus` rejects hybrid symbols (`logic/cost.rs:79-85`).
+- Mana value is read from `CardDefinition.cost` in every zone, not from `EffectivePT`/`LastKnown`,
+  and projected as a `CHARACTERISTIC(C, "ManaValue", N)` fact for every visible entity. The sum uses
+  `u32::from` + `saturating_add` (`clippy.toml` does not allow arithmetic on `u32`). No `lele.toml`,
+  lint config, justfile or hook change; no `#[allow(clippy::…)]`.
+
+### Changed
+- `feat: mana value of a cost and as a characteristic (202.3)` (this commit; hash in
+  `report-J4a.md`): `Characteristic::ManaValue`, `card_text::mana_value()`, `Cost::mana_value()` +
+  its delegate, the eval/`characteristic_amount` arms, the two Datalog translation arms, and the
+  mana-value fact in `entity_facts.rs`. New tests: `mana_value` `test_usage`, ManaValue asserts in
+  `eval_characteristic`/`characteristic_amount`, Wind Drake (3) and Forest (0) asserts in the
+  `entity_facts` `test_usage`.
+- Gate green: `just fmt`, `just clippy`, `just lint`, `just test`. No new line in the lint banner.
+
+### Touched outside the home area
+- Shared vocabulary (additive only): `terms/characteristic.rs`, `card_text/conditions.rs`,
+  `card_text/mod.rs`, `logic/cost.rs`, `mtds/cost/mana_value.rs`, `mtds/cost/mod.rs`. Rule-engine
+  `mtds/rules/eval_characteristic.rs` and `mtds/rules/characteristic_amount.rs` belong to
+  `verdigris-rule-engine`; the three `mtds/datalog_legality/` files are this branch's home area.
+  Both branches should review on merge. No parser/UI/datalog crate changed.
+
+### Heads-up for other branches
+- New public names: `terms::Characteristic::ManaValue`, `card_text::mana_value()`,
+  `logic::Cost::mana_value()`. All six exhaustive `Characteristic` matches gained an arm (§5);
+  `src/terms` and `src/card_text` are `no_tests` folders (`crates/vocabulary/lele.toml:148`), so the
+  enum variant and builder have no inline test by design.
+- `DatalogLegality` now emits `CHARACTERISTIC(C, "ManaValue", N)` for every visible card, including
+  graveyard cards; consumers that enumerate characteristics should expect the new symbol.
+- 202.3e's on-stack X value is not modelled (X is always 0); 202.3f hybrid cannot arise because
+  `Cost::plus` rejects it. Both are recorded in `logic/cost.rs`'s `# Notes`. Soulshift (702.46) and
+  its fixtures/tests remain for J4b.

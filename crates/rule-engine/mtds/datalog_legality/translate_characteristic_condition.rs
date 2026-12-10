@@ -16,6 +16,7 @@ pub fn translate_characteristic_condition(
     let name = match characteristic {
         rules::Characteristic::Power => "Power",
         rules::Characteristic::Toughness => "Toughness",
+        rules::Characteristic::ManaValue => "ManaValue",
     };
     let term = Term::Var(subject);
     let n = Term::Var("N");
@@ -32,6 +33,7 @@ pub fn translate_characteristic_condition(
             let other_name = match of.characteristic {
                 rules::Characteristic::Power => "Power",
                 rules::Characteristic::Toughness => "Toughness",
+                rules::Characteristic::ManaValue => "ManaValue",
             };
             let other = Term::Var("M");
             Ok(vec![

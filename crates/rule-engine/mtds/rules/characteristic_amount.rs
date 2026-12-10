@@ -31,16 +31,23 @@ pub fn characteristic_amount<E: Event>(
             ArgValue::Entities(entities) => entities.first().copied(),
             ArgValue::Amount(_) | ArgValue::Event(_) | ArgValue::Counter(_) => None,
         });
-    entity.and_then(|entity| answers.characteristics(entity, true).power_toughness).map_or(
-        0,
-        |power_toughness| {
-            let found = match characteristic {
-                terms::Characteristic::Power => power_toughness.power,
-                terms::Characteristic::Toughness => power_toughness.toughness,
-            };
-            u32::try_from(found).unwrap_or(0)
-        },
-    )
+    let Some(entity) = entity else {
+        return 0;
+    };
+    if characteristic == terms::Characteristic::ManaValue {
+        return answers
+            .definitions
+            .get(entity)
+            .map_or(0, |definition| definition.cost.mana_value());
+    }
+    answers.characteristics(entity, true).power_toughness.map_or(0, |power_toughness| {
+        let found = match characteristic {
+            terms::Characteristic::Power => power_toughness.power,
+            terms::Characteristic::Toughness => power_toughness.toughness,
+            terms::Characteristic::ManaValue => 0,
+        };
+        u32::try_from(found).unwrap_or(0)
+    })
 }
 
 #[cfg(test)]
@@ -68,6 +75,15 @@ mod tests {
                 };
                 assert_eq!(
                     characteristic_amount(&answers, card_text::power().of(THIS), &event, *bears),
+                    2
+                );
+                assert_eq!(
+                    characteristic_amount(
+                        &answers,
+                        card_text::mana_value().of(THIS),
+                        &event,
+                        *bears
+                    ),
                     2
                 );
             })

@@ -22,7 +22,7 @@ pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
     count, counters, counters_of, damage, each, enchanted, equipped, exactly, forbid, greater_than,
     happened, has, has_keyword, has_priority, in_zone, is, land_play_available, less_than, life,
-    main_phase, never, points_to, power, stack_empty, step_is, toughness, zone_is,
+    main_phase, mana_value, never, points_to, power, stack_empty, step_is, toughness, zone_is,
 };
 pub use effects::{
     CreatesEffect, RESULT_OBJECTS, additional_phase, attach, attack_with, become_color, becomes,

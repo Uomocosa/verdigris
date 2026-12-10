@@ -86,6 +86,11 @@ pub const fn toughness() -> terms::Characteristic {
 }
 
 #[must_use]
+pub const fn mana_value() -> terms::Characteristic {
+    terms::Characteristic::ManaValue
+}
+
+#[must_use]
 pub fn exactly(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comparison {
     match threshold.into() {
         logic::ComparisonThreshold::Fixed(value) => logic::Comparison::Exactly(value),
