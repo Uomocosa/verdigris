@@ -56,7 +56,7 @@ mod tests {
             card_text::points_to::<terms::Owner>(player).of(card)
         );
         assert_eq!(
-            card.is_controlled_by(player),
+            card.controlled_by(player),
             card_text::points_to::<terms::Controller>(player).of(card)
         );
         assert_eq!(

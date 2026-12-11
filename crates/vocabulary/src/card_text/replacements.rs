@@ -18,6 +18,11 @@ pub const fn recipient() -> terms::ArgId {
 }
 
 #[must_use]
+pub const fn spell_or_ability() -> terms::ArgId {
+    events::BecomeTarget::SPELL_OR_ABILITY
+}
+
+#[must_use]
 pub const fn its_controller() -> terms::ArgRef {
     events::DealDamage::SOURCE.controller()
 }
