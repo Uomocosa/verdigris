@@ -13,7 +13,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.115/ingest");
 
 fn abilities() -> Vec<terms::Modification> {
     modifications![whenever(
-        THIS.provided(DEAL_COMBAT_DAMAGE & player().of(recipient())),
+        THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
         |dealt| dealt.recipient().do_(exile(top_card_of(LIBRARY.of(dealt.recipient())))),
     )]
 }

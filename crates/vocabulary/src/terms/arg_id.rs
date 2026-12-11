@@ -29,8 +29,8 @@ impl ArgId {
     }
 
     #[must_use]
-    pub fn is_a(self, card_type: terms::CardType) -> logic::Condition {
-        card_text::card_type(card_type).of(self)
+    pub fn is_a(self, what: impl Into<logic::Filter>) -> logic::Condition {
+        what.into().of(self)
     }
 
     #[must_use]

@@ -2020,3 +2020,47 @@ changeling keyword and its consumers are C3/C4 of another job).
 - `just fmt` PASS (after `cargo fmt --all`), `just clippy` PASS, `just lint` PASS,
   `just test` PASS (1990 passed, 34 skipped). Pre-commit hooks (fmt/clippy/lint/no-Co-Authored-By/
   lele-config-guard) must pass on each commit. No background runs; no test over 60 s.
+
+## 2026-12-11
+
+### Agreed with the user
+- Job R1 (user decision): a condition on an event role reads subject first, like the Oracle words
+  ("deals combat damage to a player" -> the recipient is a player). Spelling:
+  `recipient().is_a(player())`, with `ArgId::is_a` widened from `terms::CardType` to
+  `impl Into<logic::Filter>`.
+- Behaviour-preserving refactor: `impl From<terms::CardType> for logic::Filter` produces the same
+  `logic::Condition` as the old `card_text::card_type(..).of(..)`. The six `.is_a(CardType)` call
+  sites and the `is_a` assertion in `arg_id_tests.rs` stay unchanged; no CR rule, keyword behaviour
+  or test scenario changed.
+
+### Changed
+- `refactor(vocabulary): read role conditions subject-first with is_a` (this commit; hash in
+  `report-R1.md`): `ArgId::is_a` now takes `impl Into<logic::Filter>` and builds `what.into().of(self)`
+  (`terms/arg_id.rs:31-34`); `impl From<terms::CardType> for logic::Filter` added beside the other
+  `From` impls (`logic/filter.rs:43-47`); five sites now write `recipient().is_a(player())`
+  (`keywords/r702_70a_poisonous.rs:26`, `r702_115a_r702_115b_ingest.rs:16`, `r702_112a_renown.rs:25`,
+  `r702_164a_toxic.rs:26`, `testing/cards/scroll_thief.rs:8`). One equality assert added to
+  `arg_id_tests.rs::test_usage`. Gate green: `just fmt`, `just clippy`, `just lint`, `just test`
+  (1990 passed, 34 skipped).
+
+### Touched outside the home area
+- `crates/vocabulary/src/terms/arg_id.rs`, `src/logic/filter.rs`, four `src/keywords/` files and
+  `src/testing/cards/scroll_thief.rs` are shared vocabulary (no branch owns it): one widened method
+  signature, one additive `From` impl and five one-line spellings, no behaviour change.
+- `crates/rule-engine/__legality_rules__/arg_id_tests.rs` (this branch's home): one assert added to
+  `test_usage`; the assertion at `:47` in `builders_name_the_condition_on_the_argument` is unchanged.
+- No `lele.toml`, `clippy.toml`, justfile, hook or `Cargo.toml` change. The orchestrator's
+  uncommitted `Cargo.toml` alias (`skip-worktree`) was never touched, staged or committed.
+
+### Heads-up for other branches
+- `ArgId::is_a` is generic now (`impl Into<logic::Filter>`): `X.is_a(CardType::Land)` still compiles
+  through the new `From` impl, and a role filter such as `player()` can be passed directly. No caller
+  update is needed.
+- The five keyword/card definitions spell the condition `recipient().is_a(player())`. The equality
+  assert added to `arg_id_tests.rs::test_usage` is the tripwire if that spelling ever diverges from
+  `player().of(recipient())`.
+
+### Gate evidence
+- `just fmt` PASS, `just clippy` PASS, `just lint` PASS, `just test` PASS (1990 passed, 34 skipped).
+  Filtered run `just tp verdigris-rule-engine arg_id_tests`: 2 passed. No background runs; no test
+  over 60 s. The `lele-rust-linter` fixture-Cargo.toml warnings in every command are pre-existing.

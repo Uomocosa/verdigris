@@ -40,6 +40,11 @@ impl From<terms::This> for Filter {
     fn from(_: terms::This) -> Self { Self::source() }
 }
 
+#[rustfmt::skip]
+impl From<terms::CardType> for Filter {
+    fn from(card_type: terms::CardType) -> Self { Self::card_type(card_type) }
+}
+
 impl Filter {
     /// Wrap a condition asked of each object as a filter.
     #[must_use]
