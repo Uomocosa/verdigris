@@ -8,12 +8,19 @@ pub fn eval_subtype(
     subtype: cards::SubtypeId,
     viewpoint: Option<Entity>,
 ) -> bool {
-    viewpoint.is_some_and(|subject| {
-        answers
-            .definitions
-            .get(subject)
-            .is_ok_and(|definition| definition.type_line.subtypes.contains(&subtype))
-    })
+    let found = viewpoint.and_then(|subject| answers.entities.get(subject).ok());
+    let marker = found.and_then(|found| found.get::<cards::EffectiveSubtypes>());
+    let result = marker.is_some_and(|effective| effective.contains(subtype));
+    bevy::log::trace!(
+        target: "verdigris::subtype",
+        ?subtype,
+        ?viewpoint,
+        has_entity = found.is_some(),
+        ?marker,
+        result,
+        "eval subtype"
+    );
+    result
 }
 
 #[cfg(test)]
@@ -32,6 +39,7 @@ mod tests {
         let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST, GRIZZLY_BEARS]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
         let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.pass_priority()?;
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {

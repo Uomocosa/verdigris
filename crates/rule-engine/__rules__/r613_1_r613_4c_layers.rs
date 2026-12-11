@@ -79,17 +79,28 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+    use vocabulary::prelude::SLIVER;
 
     #[test]
     fn battlefield_cards_get_derived_markers() -> TestResult {
         let (mut game, [p1, _]) = MockGame::new([
-            P1.battlefield([GRIZZLY_BEARS]).hand([GIANT_GROWTH, SILENT_SKIMMER]),
+            P1.battlefield([GRIZZLY_BEARS]).hand([
+                GIANT_GROWTH,
+                SILENT_SKIMMER,
+                WOODLAND_CHANGELING,
+            ]),
             P2,
         ]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [growth] = game.player(p1).cards_in(HAND).exactly::<1>(GIANT_GROWTH)?;
         let [skimmer] = game.player(p1).cards_in(HAND).exactly::<1>(SILENT_SKIMMER)?;
+        let [changeling] = game.player(p1).cards_in(HAND).exactly::<1>(WOODLAND_CHANGELING)?;
         game.pass_priority()?;
+        assert!(
+            game.get::<cards::EffectiveSubtypes>(changeling)
+                .is_some_and(|subtypes| subtypes.contains(SLIVER)),
+            "604.3: changeling works in every zone"
+        );
         assert!(game.has::<cards::OnBattlefield>(bears));
         assert_eq!(game.pt(bears), Some(crate::pt!(2, 2)));
         assert!(!game.has::<cards::OnBattlefield>(growth));

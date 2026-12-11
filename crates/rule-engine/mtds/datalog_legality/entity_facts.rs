@@ -24,10 +24,6 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             let terms = vec![entity_value, Value::Sym(L::card_type_name(*card_type))];
             add(L::CARD_TYPE, terms);
         }
-        for subtype in &definition.type_line.subtypes {
-            let (relation, terms) = legality::relations::subtype(entity.to_bits(), **subtype);
-            add(relation, terms);
-        }
         for supertype in &definition.type_line.supertypes {
             let (relation, terms) =
                 legality::relations::supertype(entity.to_bits(), L::supertype_name(*supertype));
@@ -51,6 +47,14 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 legality::relations::color(entity.to_bits(), L::color_name(*color));
             add(relation, terms);
         }
+        let effective_subtypes = found.get::<cards::EffectiveSubtypes>();
+        for subtype in found.get::<zones::LastKnown>().map_or_else(
+            || effective_subtypes.map_or_else(Vec::new, |e| e.iter_known().collect()),
+            |last_known| last_known.subtypes.iter_known().collect(),
+        ) {
+            let (relation, terms) = legality::relations::subtype(entity.to_bits(), *subtype);
+            add(relation, terms);
+        }
         if let Some((_, zone, owner)) = found
             .get::<zones::InZone>()
             .copied()
@@ -71,10 +75,8 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             }
         }
         if let Some(owner) = found.get::<cards::Owner>() {
-            add(
-                L::OWNER,
-                vec![entity_value, Value::Entity((***owner).to_bits())],
-            );
+            #[rustfmt::skip]
+            add(L::OWNER, vec![entity_value, Value::Entity((***owner).to_bits())]);
         }
         if found.contains::<cards::OnBattlefield>() || found.contains::<zones::LastKnown>() {
             for keyword in &answers.characteristics(entity, true).keywords {
@@ -90,10 +92,8 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 ("Power", effective.power),
                 ("Toughness", effective.toughness),
             ] {
-                add(
-                    L::CHARACTERISTIC,
-                    vec![entity_value, Value::Sym(name), Value::Int(i64::from(value))],
-                );
+                #[rustfmt::skip]
+                add(L::CHARACTERISTIC, vec![entity_value, Value::Sym(name), Value::Int(i64::from(value))]);
             }
         }
         let controller = rules::ComponentRef::relation::<cards::Controller>();

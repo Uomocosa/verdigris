@@ -175,6 +175,7 @@ mod waylay;
 mod white_knight;
 mod wind_drake;
 mod wings_of_the_guard;
+mod woodland_changeling;
 mod young_wolf;
 mod zhur_taa_goblin;
 
@@ -355,6 +356,7 @@ pub use waylay::{KNIGHT_TOKEN, WAYLAY};
 pub use white_knight::WHITE_KNIGHT;
 pub use wind_drake::WIND_DRAKE;
 pub use wings_of_the_guard::WINGS_OF_THE_GUARD;
+pub use woodland_changeling::WOODLAND_CHANGELING;
 pub use young_wolf::YOUNG_WOLF;
 pub use zhur_taa_goblin::ZHUR_TAA_GOBLIN;
 

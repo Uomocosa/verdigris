@@ -1504,3 +1504,48 @@ changeling keyword and its consumers are C3/C4 of another job).
 - C3 adds `THIS.is_every(CREATURE_TYPE)`, `changeling()` and the keyword `# Notes`; C4 switches
   `eval_subtype`/`entity_facts` to the marker and lands the Woodland Changeling red tests.
   Until then `EffectiveSubtypes` only carries printed subtypes: no behaviour change.
+
+## 2026-12-11
+
+### Agreed with the user
+- Job J1b completes approved plan-J1 C3/C4: `THIS.is_every(CREATURE_TYPE)`, the `changeling()` keyword
+  (702.73a), and the two consumer switches. The orchestrator decided the keyword `# Notes` records
+  both CR gaps: a granted changeling (layer 6) does not change subtypes (604.3a criterion 2), and
+  `CREATURE_TYPES` knows only the creature-type constants that exist, not the full 205.3m list.
+  `eval_subtype` reads `EffectiveSubtypes` strictly; `entity_facts` reads subtypes from `LastKnown`
+  first, exactly as colours are read at `entity_facts.rs:40-47`.
+- CR quoted before editing in `docs/MagicCompRules-20250919.txt`: 702.73a (`:4495`), 604.3 (`:2652`),
+  604.3a (`:2654`), 613.3 (`:2965`) and 205.3m (`:1434`). `SHAPESHIFTER` and `CREATURE_TYPES`
+  already landed in C1; only the `CREATURE_TYPE` marker const was added in C3.
+
+### Changed
+- `feat(keywords): changeling (702.73, 604.3)` — 6 files: the `is_every` shell, the keyword file and
+  its mounts, the `CREATURE_TYPE` const, and the rule-engine keyword/prelude exports. Focused tests:
+  `creature_types_lists_every_subtype_constant` (1), the r613 layer test (5).
+- `feat(rules): read effective subtypes in subtype questions and facts (604.3)` — consumers,
+  Woodland Changeling fixture and its mounts/`ALL_CARDS`, and the two extended red tests. The r613
+  test went red with the keyword body stubbed (`j1b-r613-red.log:...`, panic "604.3: changeling works
+  in every zone") and green once the CDA landed (`j1b-r613-green.log`). The r510 test went red with
+  no changeling poisonous trigger (`j1b-r510-red.log`) and green after the consumer switch and the
+  603.3b trigger-order answer (`j1b-r510-green.log`). Trace: `j1b-r510-trace.log`.
+- Plan deviations with evidence: LELECORE014 rejected the `mtds/this/is_every.rs` one-liner, so
+  `is_every` is a `pub const fn` under `#[rustfmt::skip]` in `terms/this.rs:40` (the plan §6 fallback);
+  `all_cards.rs:200-215` asserts every fixture export is in `ALL_CARDS`, so the fixture is listed there;
+  `SLIVER` is not re-exported at `vocabulary::` root, so the test uses `vocabulary::prelude::SLIVER`;
+  `LastKnown` derefs to `cards::Characteristics`, so `last_known.subtypes` needs no new field;
+  CR 603.3b needs `p1.order_triggers(..)` once both attackers are Slivers, plus a second priority
+  round for the second poison trigger. No `lele.toml`, clippy config, justfile or hook change.
+
+### Touched outside the home area
+- Shared vocabulary (additive): `src/constants.rs`, `src/keywords/{mod,r702_73a_changeling}.rs`,
+  `src/terms/this.rs`. Rule engine (owned by `verdigris-rule-engine`): `src/keywords/mod.rs`,
+  `src/prelude/mod.rs`, `src/testing/**`, and the two `__rules__/` test files. Those branches should
+  review the test changes on merge. No rule system body changed.
+
+### Heads-up for other branches
+- New public name: `keywords::changeling()`; `THIS.is_every(CREATURE_TYPE)` is a new card-text verb.
+  `eval_subtype` now requires an `EffectiveSubtypes` marker, so a rule evaluated outside the layer
+  pass returns false; tests need one `pass_priority` after setup. Datalog subtype facts now come from
+  `LastKnown`/`EffectiveSubtypes` instead of the printed type line.
+- Known CR gaps recorded in changeling's `# Notes`: granted changeling does not change subtypes;
+  the creature-type universe is the existing constants only. `eval_card_type` is unchanged.

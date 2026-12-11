@@ -180,6 +180,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::WHITE_KNIGHT,
     testing::WIND_DRAKE,
     testing::WINGS_OF_THE_GUARD,
+    testing::WOODLAND_CHANGELING,
     testing::YOUNG_WOLF,
     testing::ZHUR_TAA_GOBLIN,
 ];
