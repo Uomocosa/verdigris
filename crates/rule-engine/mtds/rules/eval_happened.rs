@@ -19,7 +19,9 @@ pub fn eval_happened<E: Event>(
     let Ok(history) = answers.history.single() else {
         return false;
     };
-    let window_start = history.window_start(window);
+    #[rustfmt::skip]
+    let now = history::Now { you: None, active: None, step: None, turn: current };
+    let window_start = history.window_start(window, now);
     let mut inner = pattern;
     while let rules::EventPattern::Count { of, .. } = inner {
         inner = of;
@@ -36,10 +38,8 @@ pub fn eval_happened<E: Event>(
                 None
             };
             let you = answers.resolve(rules::YOU, event).and_then(|value| value.player());
-            let wanted: Vec<players::PlayerId> = pinned.map_or_else(
-                || answers.players_in_game(*caster, you),
-                |player| vec![player],
-            );
+            #[rustfmt::skip]
+            let wanted: Vec<players::PlayerId> = pinned.map_or_else(|| answers.players_in_game(*caster, you), |player| vec![player]);
             let mut casts = 0i32;
             for row in &history.happened_rows {
                 if row.seq < window_start

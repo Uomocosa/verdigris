@@ -11,6 +11,7 @@ pub struct GameHistory {
     pub(crate) combat_start_seq: u32,
     pub(crate) happened_rows: Vec<history::HappenedRow>,
     pub(crate) was_rows: Vec<history::WasRow>,
+    pub(crate) step_starts: Vec<history::StepStart>,
 }
 
 #[atomic_delegates]
@@ -33,18 +34,17 @@ impl GameHistory {
     }
 }
 
+#[atomic_delegates]
 impl GameHistory {
-    pub(crate) const fn window_start(&self, window: rules::Window) -> u32 {
-        match window {
-            rules::Window::ThisTurn | rules::Window::SinceBeginningOfYourLast(_) => 0,
-            rules::Window::ThisCombat => self.combat_start_seq,
-        }
-    }
+    pub(crate) fn window_start(&self, window: rules::Window, now: history::Now) -> u32 {}
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::history;
+    use crate::players;
     use crate::rules;
+    use vocabulary::logic;
 
     use super::GameHistory;
 
@@ -70,5 +70,95 @@ mod tests {
         );
         assert_eq!(second, 1);
         assert_eq!(history.happened_rows.len(), 2);
+    }
+
+    #[test]
+    fn window_start_uses_the_previous_upkeep_while_in_your_upkeep() {
+        let you = players::PlayerId(bevy::prelude::Entity::from_raw_u32(1).unwrap());
+        let mut history = GameHistory::default();
+        history.step_starts.push(history::StepStart {
+            step: logic::Step::Upkeep,
+            active: you,
+            turn: 2,
+            seq: 7,
+        });
+        history.step_starts.push(history::StepStart {
+            step: logic::Step::Upkeep,
+            active: you,
+            turn: 5,
+            seq: 20,
+        });
+        let window = rules::Window::SinceBeginningOfYourLast(logic::Step::Upkeep);
+        let in_your_upkeep = history::Now {
+            you: Some(you),
+            active: Some(you),
+            step: Some(logic::Step::Upkeep),
+            turn: 5,
+        };
+        assert_eq!(history.window_start(window, in_your_upkeep), 7);
+        let outside_your_upkeep = history::Now {
+            you: Some(you),
+            active: Some(you),
+            step: Some(logic::Step::PrecombatMain),
+            turn: 5,
+        };
+        assert_eq!(history.window_start(window, outside_your_upkeep), 20);
+    }
+
+    #[test]
+    fn window_start_is_zero_without_a_previous_upkeep() {
+        let you = players::PlayerId(bevy::prelude::Entity::from_raw_u32(1).unwrap());
+        let mut history = GameHistory::default();
+        history.step_starts.push(history::StepStart {
+            step: logic::Step::Upkeep,
+            active: you,
+            turn: 5,
+            seq: 20,
+        });
+        let now = history::Now {
+            you: Some(you),
+            active: Some(you),
+            step: Some(logic::Step::Upkeep),
+            turn: 5,
+        };
+        assert_eq!(
+            history.window_start(
+                rules::Window::SinceBeginningOfYourLast(logic::Step::Upkeep),
+                now
+            ),
+            0
+        );
+    }
+
+    #[test]
+    fn window_start_ignores_another_players_upkeep() {
+        let you = players::PlayerId(bevy::prelude::Entity::from_raw_u32(1).unwrap());
+        let other = players::PlayerId(bevy::prelude::Entity::from_raw_u32(2).unwrap());
+        let mut history = GameHistory::default();
+        history.step_starts.push(history::StepStart {
+            step: logic::Step::Upkeep,
+            active: other,
+            turn: 4,
+            seq: 11,
+        });
+        history.step_starts.push(history::StepStart {
+            step: logic::Step::Upkeep,
+            active: you,
+            turn: 2,
+            seq: 7,
+        });
+        let now = history::Now {
+            you: Some(you),
+            active: Some(you),
+            step: Some(logic::Step::Upkeep),
+            turn: 5,
+        };
+        assert_eq!(
+            history.window_start(
+                rules::Window::SinceBeginningOfYourLast(logic::Step::Upkeep),
+                now
+            ),
+            7
+        );
     }
 }
