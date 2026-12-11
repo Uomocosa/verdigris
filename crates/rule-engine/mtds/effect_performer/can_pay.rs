@@ -2,16 +2,18 @@ use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 use crate::cards;
+use crate::players;
 use crate::rules;
 
 pub fn can_pay<E: Event>(
     performer: &rules::EffectPerformer,
     scaled: &terms::ScaledCost,
+    payer: players::PlayerId,
     context: &rules::EffectContext<'_, E>,
 ) -> bool {
     let count = performer.resolve_amount(&scaled.times, context);
     let total = scaled.cost.times(count);
-    let Ok(held) = context.answers.entities.get(*context.controller) else {
+    let Ok(held) = context.answers.entities.get(*payer) else {
         return false;
     };
     let Some(pool) = held.get::<cards::ManaPool>() else {
@@ -19,10 +21,11 @@ pub fn can_pay<E: Event>(
     };
     let mut trial = *pool;
     let paid_from_pool = trial.pay(total);
-    let has_mana_source = context.answers.has_mana_source(context.controller);
+    let has_mana_source = context.answers.has_mana_source(payer);
     bevy::log::debug!(
         target: "verdigris::118.12",
         ?scaled,
+        ?payer,
         count,
         ?total,
         paid_from_pool,
@@ -62,12 +65,12 @@ mod tests {
                     cost: cost![1, B],
                     times: terms::Amount::Fixed(1),
                 };
-                assert!(can_pay(&performer, &one_black, &context));
+                assert!(can_pay(&performer, &one_black, p1.id, &context));
                 let one_red = terms::ScaledCost {
                     cost: cost![1, R],
                     times: terms::Amount::Fixed(1),
                 };
-                assert!(!can_pay(&performer, &one_red, &context));
+                assert!(!can_pay(&performer, &one_red, p1.id, &context));
             })
             .unwrap();
     }

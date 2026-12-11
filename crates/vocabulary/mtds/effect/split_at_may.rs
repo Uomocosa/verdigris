@@ -5,6 +5,14 @@ pub fn split_at_may(effect: &logic::Effect) -> Option<(logic::Effect, logic::Eff
     if effect.then.is_some() {
         return None;
     }
+    if matches!(effect.kind, terms::EffectKind::MayOrElse { .. })
+        && effect.follow_ups.iter().all(Option::is_none)
+    {
+        return Some((
+            logic::Effect::from_kind(terms::EffectKind::Nothing),
+            effect.clone(),
+        ));
+    }
     let index = effect
         .follow_ups
         .iter()
@@ -45,5 +53,10 @@ mod tests {
         assert!(split_at_may(&card_text::draw(1)).is_none());
         let first = YOU.may(card_text::draw(1)) & card_text::gain_life(1);
         assert!(split_at_may(&first).is_none(), "nothing follows the may");
+        let bare = YOU.may(card_text::draw(1)).otherwise(card_text::gain_life(1));
+        let (before, may) = split_at_may(&bare).expect("a bare may-or-else splits");
+        assert!(matches!(before.kind, terms::EffectKind::Nothing));
+        assert!(matches!(may.kind, terms::EffectKind::MayOrElse { .. }));
+        assert_eq!(may.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
     }
 }

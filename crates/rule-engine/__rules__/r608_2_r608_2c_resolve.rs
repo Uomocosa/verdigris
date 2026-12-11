@@ -48,6 +48,9 @@ use vocabulary::terms;
 /// 118.12: a "may pay" is a cost paid as the ability resolves, so `ResolutionPayment` holds it
 /// across ticks while 605.3a lets the payer activate mana abilities. 117.2e keeps priority
 /// suspended for the whole wait: `answer_asks` resumes only once the ability has finished.
+/// 118.12a: "that player pays" names the `may` chooser, not the spell's controller, as the payer.
+/// A may-or-else with no instruction before it is asked in the same frame it is reached: there is
+/// no earlier instruction to resolve first, and the may-or-else is held for a possible pay cost.
 ///
 /// # See also
 ///
@@ -93,23 +96,44 @@ fn ask_for_may(
     let payment = payment.into_inner();
     let spells: Vec<Entity> = resolutions.read().map(|resolution| **resolution).collect();
     for spell in spells {
+        bevy::log::trace!(
+            target: "verdigris::118.12",
+            ?spell,
+            has_decision = may.decision.is_some(),
+            has_payment = (**payment).is_some(),
+            pending = ?may.pending,
+            has_pending_effect = may.pending_effect.is_some(),
+            "may check"
+        );
         if may.decision.is_some()
             || (**payment).is_some()
             || (may.pending == Some(spell) && may.pending_effect.is_none())
         {
+            bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: already resolving");
             continue;
         }
         if !lookups.in_zone.get(spell).is_ok_and(|zone| answers.zones.contains(STACK, **zone)) {
+            bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: not on stack");
             continue;
         }
         let Some(effect) = may.pending_effect.clone().or_else(|| effect_of(&lookups, spell)) else {
+            bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: no effect");
             continue;
         };
-        if may.pending_effect.is_none() && effect.split_at_may().is_some() {
+        let split = may.pending_effect.is_none().then(|| effect.split_at_may()).flatten();
+        let is_bare = split
+            .as_ref()
+            .is_some_and(|(before, _)| matches!(before.kind, terms::EffectKind::Nothing));
+        if split.is_some() && !is_bare {
+            bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: defer to before-instructions");
             resolutions.write(stack::Resolution(spell));
             continue;
         }
+        if let Some((_, may_effect)) = split {
+            may.pending_effect = Some(may_effect);
+        }
         let Ok(controller) = lookups.controllers.get(spell) else {
+            bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: no controller");
             continue;
         };
         let yes = the_branch_for_yes(effect.clone());
@@ -133,7 +157,7 @@ fn ask_for_may(
             Vec::new(),
             true,
         );
-        let can_perform_yes = rules::EffectPerformer.can_perform(&yes, &context);
+        let can_perform_yes = rules::EffectPerformer.can_perform(&yes, chooser, &context);
         bevy::log::debug!(
             target: "verdigris::118.12",
             ?spell,
@@ -145,9 +169,7 @@ fn ask_for_may(
         if !can_perform_yes {
             may.decision = Some(false);
             may.pending = Some(spell);
-            if may.pending_effect.is_none() {
-                resolutions.write(stack::Resolution(spell));
-            }
+            resolutions.write(stack::Resolution(spell));
             continue;
         }
         asks.write(actions::Ask(actions::Choice::Pick(
@@ -278,6 +300,7 @@ fn resolve_instruction(
         created.to_vec(),
         is_first,
     );
+    let payer = payer_for(&answers, spell, held.as_ref(), controller);
     if hold_payment(
         held,
         &effect,
@@ -285,7 +308,7 @@ fn resolve_instruction(
         &mut payment,
         &mut may,
         spell,
-        controller,
+        payer,
     ) {
         state.apply(world);
         return None;
@@ -311,11 +334,10 @@ fn resolve_instruction(
         created.len(),
         has_follow_up,
     );
+    state.apply(world);
     if holds_may {
-        state.apply(world);
         return None;
     }
-    state.apply(world);
     then.map(|follow_up| (follow_up, objects))
 }
 
@@ -498,6 +520,15 @@ fn effect_context<'a, E: Event>(
         applied: &[],
         cause: RESOLUTION_CAUSE,
     }
+}
+
+fn payer_for(
+    answers: &rules::Rules,
+    spell: Entity,
+    held: Option<&logic::Effect>,
+    controller: players::PlayerId,
+) -> players::PlayerId {
+    may_chooser(answers, spell, held.and_then(|held| held.may), controller).unwrap_or(controller)
 }
 
 fn may_chooser(

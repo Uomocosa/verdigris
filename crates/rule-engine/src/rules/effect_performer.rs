@@ -34,10 +34,11 @@ impl EffectPerformer {
     pub(crate) fn can_perform<E: Event>(
         &self,
         effect: &logic::Effect,
+        payer: players::PlayerId,
         context: &rules::EffectContext<'_, E>,
     ) -> bool {
         match &effect.kind {
-            terms::EffectKind::Pay(scaled) => self.can_pay(scaled, context),
+            terms::EffectKind::Pay(scaled) => self.can_pay(scaled, payer, context),
             _ => !self.perform(effect, context).is_empty(),
         }
     }
@@ -173,6 +174,7 @@ impl EffectPerformer {
     pub(crate) fn can_pay<E: Event>(
         &self,
         scaled: &terms::ScaledCost,
+        payer: players::PlayerId,
         context: &rules::EffectContext<'_, E>,
     ) -> bool {
     }
@@ -207,10 +209,11 @@ mod tests {
                 let outputs =
                     EffectPerformer.perform(&effects::draw(1).affected_by(HOOKED_PLAYER), &context);
                 assert_eq!(outputs.len(), 1);
-                assert!(
-                    EffectPerformer
-                        .can_perform(&effects::draw(1).affected_by(HOOKED_PLAYER), &context)
-                );
+                assert!(EffectPerformer.can_perform(
+                    &effects::draw(1).affected_by(HOOKED_PLAYER),
+                    p1.id,
+                    &context
+                ));
             })
             .unwrap();
     }
