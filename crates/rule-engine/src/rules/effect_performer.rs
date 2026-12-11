@@ -167,6 +167,7 @@ impl EffectPerformer {
         permanent_target: Option<Entity>,
         cause: rules::EventId,
         amount: impl Fn(terms::Amount) -> u32,
+        controller: terms::PlayerId,
     ) -> Vec<rules::EffectOutput> {
     }
 

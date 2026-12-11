@@ -1715,3 +1715,44 @@ changeling keyword and its consumers are C3/C4 of another job).
 - `r608_2_r608_2c_resolve()` system order changed: `wait_for_payment` now precedes
   `resolve_effects`. Branches that patch this chain must rebase their hunks.
 - Countering an `AbilityOnStack` now despawns it (608.2n); spells still go to their owner's graveyard.
+
+## 2026-12-11
+
+### Agreed with the user
+- J4b follows `answers-J4.md`: the untap builder is the subject-first `Target::untap(self)` (the free
+  `card_text::untap` name stays the `{Q}` symbol), the new controller is resolved to a
+  `terms::PlayerId` when the effect is created, and `r611_2a` deliberately writes no
+  `Did<GainControl>` — the J4d layer diff will own the announcement. No new user decision was needed.
+
+### Changed
+- `feat(effects): perform gain-control and untap effects and add their builders (613.1b, 701.26b)`
+  (this commit; hash in `report-J4b.md`): `gain_control_of(..)` returns a `Lasting` whose duration is
+  set by `.until_end_of_turn()`; `Target::untap(self)` returns an `Effect`; the performer resolves
+  both kinds through `AnyEvent` (`Attempt<GainControl>` / `Attempt<Untap>`), GainControl passes the
+  replacement pipeline, and `r611_2a` spawns a `ContinuousEffect` with
+  `Layered::GainControl(player)` and no layer write yet. The pipeline system-count assertion moved
+  77 → 78 for the added replacement system. Red first: the new performer test failed `0` vs `1`
+  before the arms; full `just test` green afterwards (1980 passed, 33 skipped).
+
+### Touched outside the home area
+- Shared vocabulary (additive): `crates/vocabulary/src/card_text/{effects,mod}.rs`,
+  `crates/vocabulary/src/logic/target.rs`; `gain_control_of` is also mounted in the rule engine's
+  `src/effects/mod.rs` and `src/prelude/mod.rs` so fixture cards can use the bare builder. Both
+  branches build on vocabulary; review on merge.
+- Rule engine (owned by `verdigris-rule-engine` except legality paths):
+  `__rules__/r611_2a_continuous_effects.rs`, `mtds/effect_performer/{perform,perform_continuous_effects}.rs`,
+  `mtds/rules_plugin/{resolution_setup_pipeline,resolution_pipeline}.rs`, `src/rules/{any_event,effect_performer}.rs`.
+  Those branches should review on merge. No legality path was touched.
+- No `lele.toml`, `clippy.toml`, justfile or hook change. The orchestrator-set uncommitted
+  `Cargo.toml` alias (`skip-worktree`) was never touched, staged or committed.
+
+### Heads-up for other branches
+- New public builders: `vocabulary::card_text::gain_control_of`, `vocabulary::logic::Target::untap`.
+  `AnyEvent` gained `GainControl` and `Untap`; both announce `Attempt` (the pipeline and `r701_26b`
+  perform them). The GainControl replacement system is one extra system in the resolution chain.
+- `r611_2a` now reads `Resolve<GainControl>` and spawns the `ContinuousEffect`, but writes no `Did`.
+  `with_layered`'s no-op `GainControl` arm stays until J4c adds the `cards::Controller` write; do
+  not treat the no-op as the CR model.
+- The doc comments in `__rules__/r611_2a_continuous_effects.rs` now quote 613.1b, 613.5 and 514.2.
+  CR doc comments in `card_text/effects.rs` and `logic/target.rs` were rejected by LELECORE015, so
+  those files carry no comments; the CR quotes stay in the event and rule files.

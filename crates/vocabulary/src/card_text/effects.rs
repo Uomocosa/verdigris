@@ -117,6 +117,10 @@ pub fn gain(keyword: logic::Keyword) -> logic::Lasting {
     )))
 }
 
+pub fn gain_control_of(target: impl Into<logic::Target>) -> logic::Lasting {
+    logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::GainControl).to(target))
+}
+
 pub fn become_color(color: terms::Color) -> logic::Lasting {
     logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::BecomeColor(
         vec![color],

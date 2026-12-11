@@ -23,9 +23,20 @@ use crate::events;
 ///
 /// 613.4c Layer 7c: Effects and counters that modify power and/or toughness (but don’t set power
 /// and/or toughness to a specific number or value) are applied.
+///
+/// 613.1b Layer 2: Control-changing effects are applied.
+///
+/// 613.5. The application of continuous effects as described by the layer system is continually
+/// and automatically performed by the game. All resulting changes to an object’s characteristics
+/// are instantaneous.
+///
+/// 514.2. Second, the following actions happen simultaneously: all damage marked on permanents
+/// (including phased-out permanents) is removed and all “until end of turn” and “this turn” effects
+/// end. This turn-based action doesn’t use the stack.
 pub fn r611_2a_continuous_effects(
     mut modifications: MessageReader<Resolve<events::ModifyPowerToughness>>,
     mut grants: MessageReader<Resolve<events::GainKeyword>>,
+    mut gains: MessageReader<Resolve<events::GainControl>>,
     mut recolors: MessageReader<Resolve<events::BecomeColor>>,
     mut did_modifications: MessageWriter<Did<events::ModifyPowerToughness>>,
     mut did_grants: MessageWriter<Did<events::GainKeyword>>,
@@ -76,6 +87,17 @@ pub fn r611_2a_continuous_effects(
             timestamp: timestamp.advance(),
         });
         did_recolors.write(Did(Clone::clone(&**recolor)));
+    }
+    for gain in gains.read() {
+        commands.spawn(effects::ContinuousEffect {
+            affected: gain.object,
+            source: None,
+            modification: effects::Modification::Characteristic(effects::Layered::GainControl(
+                gain.player,
+            )),
+            until: gain.duration,
+            timestamp: timestamp.advance(),
+        });
     }
 }
 

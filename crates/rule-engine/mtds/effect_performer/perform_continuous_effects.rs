@@ -12,6 +12,7 @@ pub fn perform_continuous_effects(
     permanent_target: Option<Entity>,
     cause: rules::EventId,
     amount: impl Fn(terms::Amount) -> u32,
+    controller: terms::PlayerId,
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
     match kind {
@@ -66,6 +67,27 @@ pub fn perform_continuous_effects(
                 )));
             }
         }
+        terms::EffectKind::GainControl => {
+            if let Some(target) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::GainControl(
+                    events::GainControl {
+                        object: target,
+                        player: controller,
+                        duration: effect.duration,
+                    },
+                )));
+            }
+        }
+        terms::EffectKind::Untap => {
+            if let Some(target) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Untap(
+                    events::Untap {
+                        permanent: target,
+                        cause,
+                    },
+                )));
+            }
+        }
         _ => {}
     }
     outputs
@@ -81,6 +103,76 @@ mod tests {
     use vocabulary::terms;
 
     use super::perform_continuous_effects;
+
+    #[test]
+    fn gain_control_and_untap_announce_their_events() {
+        let (mut game, [p1, _]) = MockGame::new([P1, P2]);
+        let player = p1.id;
+        let permanent = bevy::prelude::Entity::PLACEHOLDER;
+        let duration = terms::Duration::UntilEndOfTurn;
+        let cause = rules::EventId("608.2/resolve");
+        let gain = vocabulary::logic::Effect {
+            kind: terms::EffectKind::GainControl,
+            follow_ups: [None, None, None, None],
+            then: None,
+            duration,
+            target: None,
+            affected: None,
+            may: None,
+            object: None,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let event = events::Draw {
+                    player,
+                    amount: 1,
+                    cause: rules::EventId("121.1/draw"),
+                };
+                let _context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
+                let outputs = perform_continuous_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::GainControl,
+                    &gain,
+                    Some(permanent),
+                    cause,
+                    |amount| match amount {
+                        terms::Amount::Fixed(fixed) => fixed,
+                        _ => 0,
+                    },
+                    player,
+                );
+                assert_eq!(outputs.len(), 1);
+                let rules::EffectOutput::Event(rules::AnyEvent::GainControl(gained)) = &outputs[0]
+                else {
+                    panic!("expected a gain-control output");
+                };
+                assert_eq!(gained.object, permanent);
+                assert_eq!(gained.player, player);
+                assert_eq!(gained.duration, duration);
+
+                let outputs = perform_continuous_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::Untap,
+                    &gain,
+                    Some(permanent),
+                    cause,
+                    |amount| match amount {
+                        terms::Amount::Fixed(fixed) => fixed,
+                        _ => 0,
+                    },
+                    player,
+                );
+                assert_eq!(outputs.len(), 1);
+                let rules::EffectOutput::Event(rules::AnyEvent::Untap(untapped)) = &outputs[0]
+                else {
+                    panic!("expected an untap output");
+                };
+                assert_eq!(untapped.permanent, permanent);
+                assert_eq!(untapped.cause, cause);
+            })
+            .unwrap();
+    }
 
     #[test]
     fn test_usage() {
@@ -120,6 +212,7 @@ mod tests {
                         terms::Amount::Fixed(fixed) => fixed,
                         _ => 0,
                     },
+                    player,
                 );
                 assert!(outputs.is_empty());
             })

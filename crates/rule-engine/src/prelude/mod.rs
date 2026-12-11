@@ -8,8 +8,9 @@ pub use crate::effects::{
     Filter, Modification, additional_phase, another_creature, any_target, attacking, black,
     blocking_or_blocked_by, card, controlled_by, counter, creates, creature, creature_spell,
     destroy, destroy_all, discard, double_power, draw, enchantment, enchantment_spell, exile, gain,
-    gain_life, get, instant_spell, lose_life, nonblack_creature, noncreature_spell, owned_by,
-    permanent, player, regenerate, set_life_total, spell, target, token, win_the_game,
+    gain_control_of, gain_life, get, instant_spell, lose_life, nonblack_creature,
+    noncreature_spell, owned_by, permanent, player, regenerate, set_life_total, spell, target,
+    token, win_the_game,
 };
 pub use crate::events::{
     Attack, Counter, Create, DealDamage, DeclareAttackers, DeclareBlocker, DeclareBlockers,

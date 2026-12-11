@@ -86,8 +86,14 @@ pub fn perform<E: Event>(
                 cause,
                 effect.then.as_deref(),
             ));
-            outputs
-                .extend(performer.perform_continuous_effects(&kind, effect, target, cause, amount));
+            outputs.extend(performer.perform_continuous_effects(
+                &kind,
+                effect,
+                target,
+                cause,
+                amount,
+                context.controller,
+            ));
         }
     }
     outputs

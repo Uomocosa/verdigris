@@ -29,10 +29,10 @@ pub use conditions::{
 pub use effects::{
     CreatesEffect, RESULT_OBJECTS, additional_phase, attach, attack_with, become_color, becomes,
     begin_the_game_on_the_battlefield, counter, creates, delayed, destroy, destroy_all, discard,
-    double_power, draw, exile, gain, gain_life, get, lose_life, lose_the_game, mill, monstrosity,
-    pay, put, put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters,
-    sacrifice, sacrifice_object, sacrifice_objects, set_life_total, take_an_extra_turn, target,
-    win_the_game,
+    double_power, draw, exile, gain, gain_control_of, gain_life, get, lose_life, lose_the_game,
+    mill, monstrosity, pay, put, put_counters, regenerate, regeneration_applied, remove_all_damage,
+    remove_counters, sacrifice, sacrifice_object, sacrifice_objects, set_life_total,
+    take_an_extra_turn, target, win_the_game,
 };
 pub use filters::{
     another_creature, any_source, any_target, artifact, attacking, aura, black,

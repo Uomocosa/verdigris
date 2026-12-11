@@ -24,6 +24,8 @@ pub enum AnyEvent {
     RemoveCounters(events::RemoveCounters),
     ModifyPowerToughness(events::ModifyPowerToughness),
     GainKeyword(events::GainKeyword),
+    GainControl(events::GainControl),
+    Untap(events::Untap),
     BecomeDesignation(events::BecomeDesignation),
     BecomeColor(events::BecomeColor),
     SetLifeTotal(events::SetLifeTotal),
@@ -90,6 +92,12 @@ impl AnyEvent {
                 commands.write_message(Attempt(happened));
             }
             Self::GainKeyword(happened) => {
+                commands.write_message(Attempt(happened));
+            }
+            Self::GainControl(happened) => {
+                commands.write_message(Attempt(happened));
+            }
+            Self::Untap(happened) => {
                 commands.write_message(Attempt(happened));
             }
             Self::BecomeDesignation(happened) => {
