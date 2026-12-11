@@ -36,6 +36,7 @@ pub fn characteristics(
             cards::Characteristics {
                 on_battlefield: true,
                 types: Vec::new(),
+                subtypes: cards::Subtypes::EMPTY,
                 colors: Vec::new(),
                 power_toughness: None,
                 keywords: Vec::new(),

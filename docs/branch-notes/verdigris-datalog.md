@@ -1449,3 +1449,58 @@ Job J5b, plan-J5.md §D6 commits 4–5 (the this-combat window + melee 702.121a)
 - `r305_6_basic_land_mana_ability` and `r605_3a_mana_abilities` now grant 605.3a from
   `ResolutionPayment` for that player only; the opponent's mana abilities remain rejected during
   a resolution.
+
+## 2026-12-11
+
+Job J1a, plan-J1.md §5 commits C1 and C2 (subtypes as a characteristic, layer 4 only; the
+changeling keyword and its consumers are C3/C4 of another job).
+
+### Agreed with the user
+- Orchestrator answers to the plan's open questions: `Subtypes` lives in `logic/subtypes.rs`;
+  keep `{ listed, is_every_creature_type }`; `eval_subtype` reads the marker strictly (C4);
+  granted changeling and the const-only creature-type list are recorded in C3's `# Notes`;
+  `eval_card_type` is unchanged. `SHAPESHIFTER` (`"205.3m/shapeshifter"`) is added in C1 and
+  listed in `CREATURE_TYPES`.
+- CR rules quoted before editing: 702.73a (`:4495`), 604.3/604.3a (`:2652`, `:2654`), 613.1d
+  (`:2949`), 613.3 (`:2965`) and 205.3m (`:1434`) in `docs/MagicCompRules-20250919.txt`.
+  Changeling is a CDA that adds creature types, applied before ordinary layer-4 effects and
+  functioning in every zone.
+- The plan's `subtype.is_creature_type()` does not exist (`terms/subtype_id.rs:1-7` is a bare
+  newtype); `Subtypes::contains` checks `CREATURE_TYPES.contains(&subtype)`, the same universe
+  `iter_known` enumerates. One structural fix: LELECORE009 moved `contains` to an
+  `mtds/subtypes/contains.rs` delegate. `#[must_use]` was removed from `iter_known` (clippy
+  `double_must_use`). No `#[allow]`, no `lele.toml`/justfile/hook change.
+
+### Changed
+- (hash in `report-J1a.md`) `feat(vocabulary): subtypes as a characteristic (205.3m, 604.3)` —
+  `logic::Subtypes`/`EffectiveSubtypes`, the `CreatureType` marker, `CurrentMarkers::subtypes`,
+  `SHAPESHIFTER`, a 46-entry `CREATURE_TYPES` with its `include_str!` drift test, and the root
+  re-exports. Focused tests: `subtypes` (4), `creature_types_lists_every_subtype_constant` (1).
+- (this commit) `feat(rules): write effective subtypes in layer 4 (613.1d)` — `Layered::
+  BecomeEveryCreatureType`, `Characteristics::subtypes`, `from_printed` seeding it from the
+  printed type line, `with_layered` setting the CDA flag, and `write_markers` writing
+  `EffectiveSubtypes` (added to the identity test's snapshot/removal tuple). Focused tests:
+  `with_layered`, `write_markers`, `characteristics` (14). Gate green: `just fmt`, `just clippy`,
+  `just lint`, `just test` (1971 passed, 33 skipped). No existing test changed behaviour.
+
+### Touched outside the home area
+- Shared vocabulary (additive): `src/logic/{subtypes,effective_subtypes,mod}.rs`,
+  `mtds/subtypes/{mod,contains}.rs`, `mtds/mod.rs`, `src/terms/{creature_type,current_markers,
+  layered,mod}.rs`, `constants.rs`, `lib.rs`.
+- Rule engine (owned by `verdigris-rule-engine`): `src/cards/{characteristics,mod}.rs`,
+  `mtds/characteristics/{from_printed,with_layered,write_markers}.rs`,
+  `mtds/rules/characteristics.rs`. That branch should review these on merge. No `__rules__/`
+  file changed. No `lele.toml`, `clippy.toml`, justfile or hook change.
+- Root `Cargo.toml` carries an uncommitted, temporary alias for the renamed sibling crate
+  `freenet-libp2p-bevy-core` (the sibling repo is being renamed by another session). It is not
+  staged or committed and is left in the working tree for the orchestrator.
+
+### Heads-up for other branches
+- New public vocabulary names: `vocabulary::logic::{Subtypes,EffectiveSubtypes}`,
+  `vocabulary::terms::CreatureType`, `vocabulary::{CREATURE_TYPES,SHAPESHIFTER}`, and
+  `rule_engine::cards::{Subtypes,EffectiveSubtypes}`. `Characteristics` and `CurrentMarkers`
+  gained a `subtypes` field, so exhaustive literals need it.
+- `Layered` gained `BecomeEveryCreatureType`; `with_layered.rs:8` is the only exhaustive match.
+- C3 adds `THIS.is_every(CREATURE_TYPE)`, `changeling()` and the keyword `# Notes`; C4 switches
+  `eval_subtype`/`entity_facts` to the marker and lands the Woodland Changeling red tests.
+  Until then `EffectiveSubtypes` only carries printed subtypes: no behaviour change.

@@ -17,6 +17,7 @@ pub fn from_printed(
     let mut characteristics = cards::Characteristics {
         on_battlefield,
         types: definition.type_line.types.clone(),
+        subtypes: cards::Subtypes::from(definition.type_line.subtypes.clone()),
         colors: definition.colors(),
         power_toughness: definition.power_toughness,
         keywords,
@@ -42,6 +43,7 @@ mod tests {
         let characteristics = from_printed(&bears, true);
         assert!(characteristics.on_battlefield);
         assert_eq!(characteristics.types, vec![cards::CardType::Creature]);
+        assert_eq!(characteristics.subtypes, cards::Subtypes::EMPTY);
         assert_eq!(characteristics.colors, vec![cards::Color::Green]);
         assert_eq!(characteristics.power_toughness, Some(pt!(2, 2)));
     }

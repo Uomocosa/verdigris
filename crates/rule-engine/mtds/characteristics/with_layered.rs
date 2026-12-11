@@ -7,6 +7,9 @@ pub fn with_layered(
 ) -> cards::Characteristics {
     match modification {
         effects::Layered::BecomeColor(colors) => characteristics.colors.clone_from(colors),
+        effects::Layered::BecomeEveryCreatureType => {
+            characteristics.subtypes.is_every_creature_type = true;
+        }
         effects::Layered::GainKeyword(keyword) => {
             if !characteristics.keywords.contains(keyword) {
                 characteristics.keywords.push(keyword.clone());
@@ -40,10 +43,15 @@ mod tests {
         let bears = (testing::GRIZZLY_BEARS.definition)();
         let characteristics = cards::Characteristics::from_printed(&bears, true);
         let recoloured = with_layered(
-            characteristics,
+            characteristics.clone(),
             &effects::Layered::BecomeColor(vec![cards::Color::Blue]),
         );
         assert_eq!(recoloured.colors, vec![cards::Color::Blue]);
         assert_eq!(recoloured.power_toughness, Some(pt!(2, 2)));
+        assert!(
+            with_layered(characteristics, &effects::Layered::BecomeEveryCreatureType)
+                .subtypes
+                .is_every_creature_type
+        );
     }
 }
