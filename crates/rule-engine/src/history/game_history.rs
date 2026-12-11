@@ -36,7 +36,7 @@ impl GameHistory {
 impl GameHistory {
     pub(crate) const fn window_start(&self, window: rules::Window) -> u32 {
         match window {
-            rules::Window::ThisTurn => 0,
+            rules::Window::ThisTurn | rules::Window::SinceBeginningOfYourLast(_) => 0,
             rules::Window::ThisCombat => self.combat_start_seq,
         }
     }
