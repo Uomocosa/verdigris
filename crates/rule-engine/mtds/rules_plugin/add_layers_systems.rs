@@ -88,6 +88,8 @@ pub fn add_layers_systems(app: &mut App) {
                 .after(RuleSet::TurnEnd),
             comprehensive_rules::r613_1_r613_4c_layers::r613_1_r613_4c_layers
                 .after(RuleSet::TurnEnd),
+            comprehensive_rules::r613_1b_control_changing_effects::r613_1b_control_changing_effects
+                .after(RuleSet::TurnEnd),
         ),
     );
 }
@@ -105,7 +107,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(16)
+            Some(17)
         );
     }
 }
