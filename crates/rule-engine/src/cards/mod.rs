@@ -8,6 +8,8 @@ pub use vocabulary::card_text::cards::{artifact_creature, creature, instant, lan
 pub use vocabulary::logic::Blocking;
 pub use vocabulary::logic::Designations;
 pub use vocabulary::logic::EffectiveColors;
+pub use vocabulary::logic::EffectiveSubtypes;
+pub use vocabulary::logic::Subtypes;
 pub use vocabulary::terms::SubtypeId;
 pub use vocabulary::terms::{
     Attacking, Blocked, Controller, Creature, Enchanting, HadFirstStrikeAsDamageBegan,

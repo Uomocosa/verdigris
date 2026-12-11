@@ -142,6 +142,7 @@ pub const PLANT: terms::SubtypeId = terms::SubtypeId("205.3m/plant");
 pub const REBEL: terms::SubtypeId = terms::SubtypeId("205.3m/rebel");
 pub const ROGUE: terms::SubtypeId = terms::SubtypeId("205.3m/rogue");
 pub const SHAMAN: terms::SubtypeId = terms::SubtypeId("205.3m/shaman");
+pub const SHAPESHIFTER: terms::SubtypeId = terms::SubtypeId("205.3m/shapeshifter");
 pub const SLIVER: terms::SubtypeId = terms::SubtypeId("205.3m/sliver");
 pub const SAMURAI: terms::SubtypeId = terms::SubtypeId("205.3m/samurai");
 pub const SCOUT: terms::SubtypeId = terms::SubtypeId("205.3m/scout");
@@ -155,6 +156,56 @@ pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
 pub const WOLF: terms::SubtypeId = terms::SubtypeId("205.3m/wolf");
 pub const WURM: terms::SubtypeId = terms::SubtypeId("205.3m/wurm");
 pub const ZOMBIE: terms::SubtypeId = terms::SubtypeId("205.3m/zombie");
+
+/// Every creature type named by a 205.3m subtype constant, for "is every creature type" facts.
+pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
+    ANGEL,
+    ARTIFICER,
+    BEAR,
+    BEAST,
+    BIRD,
+    CAT,
+    CLERIC,
+    CONSTRUCT,
+    DJINN,
+    DRONE,
+    DWARF,
+    ELDRAZI,
+    ELEMENTAL,
+    ELF,
+    GERM,
+    GOBLIN,
+    HERO,
+    HUMAN,
+    INSECT,
+    JACKAL,
+    KITHKIN,
+    KNIGHT,
+    MINOTAUR,
+    MONK,
+    MUTANT,
+    MYR,
+    OX,
+    PHYREXIAN,
+    PLANT,
+    REBEL,
+    ROGUE,
+    SAMURAI,
+    SCOUT,
+    SERVO,
+    SHAMAN,
+    SHAPESHIFTER,
+    SLIVER,
+    SNAKE,
+    SOLDIER,
+    SPIRIT,
+    WALL,
+    WARRIOR,
+    WIZARD,
+    WOLF,
+    WURM,
+    ZOMBIE,
+];
 
 /// Every named definition (`src/definitions/`), for the rule registry.
 pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
@@ -185,3 +236,19 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             MOVE_TO_ZONE.into(),
         ]
     });
+
+#[cfg(test)]
+mod tests {
+    use super::CREATURE_TYPES;
+
+    #[test]
+    fn creature_types_lists_every_subtype_constant() {
+        let needle = ["205.3", "m/"].concat();
+        assert_eq!(
+            CREATURE_TYPES.len(),
+            include_str!("constants.rs").matches(&needle).count()
+        );
+        let mut seen = std::collections::HashSet::new();
+        assert!(CREATURE_TYPES.iter().all(|subtype| seen.insert(**subtype)));
+    }
+}
