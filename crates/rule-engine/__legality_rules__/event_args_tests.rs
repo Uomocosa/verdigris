@@ -21,6 +21,7 @@ mod tests {
     use crate::events::Discard;
     use crate::events::Draw;
     use crate::events::DrawFromEmptyLibrary;
+    use crate::events::GainControl;
     use crate::events::GainKeyword;
     use crate::events::GainLife;
     use crate::events::JoinCombatDamageStep;
@@ -908,6 +909,30 @@ mod tests {
         assert_eq!(
             GainKeyword::args(),
             &[GainKeyword::TARGET, GainKeyword::CAUSE]
+        );
+    }
+    #[test]
+    fn gain_control_args_are_bound() {
+        let object = Entity::PLACEHOLDER;
+        let player = terms::PlayerId(Entity::PLACEHOLDER);
+        let event = GainControl {
+            object,
+            player,
+            duration: terms::Duration::UntilEndOfTurn,
+        };
+        assert_eq!(
+            event.arg(GainControl::OBJECT),
+            Some(logic::ArgValue::Entity(object))
+        );
+        assert_eq!(
+            event.arg(GainControl::PLAYER),
+            Some(logic::ArgValue::Player(player))
+        );
+        assert_eq!(GainControl::ID, terms::EventId("613.1b/gain-control"));
+        assert_eq!(GainControl::HOLDER, terms::ArgRef::Arg(GainControl::OBJECT));
+        assert_eq!(
+            GainControl::args(),
+            &[GainControl::OBJECT, GainControl::PLAYER]
         );
     }
     #[test]

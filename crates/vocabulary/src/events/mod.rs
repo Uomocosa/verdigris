@@ -58,6 +58,9 @@ pub use draw::Draw;
 mod gain_keyword;
 pub use gain_keyword::GainKeyword;
 
+mod gain_control;
+pub use gain_control::GainControl;
+
 mod gain_life;
 pub use gain_life::GainLife;
 
