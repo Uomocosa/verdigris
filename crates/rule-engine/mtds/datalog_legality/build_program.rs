@@ -616,7 +616,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let event = events::BecomeTarget {
                 target: *forest,
-                spell_or_ability: *forest,
+                targeted_by: *forest,
             };
             let program = build_program(answers, &event).unwrap();
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));

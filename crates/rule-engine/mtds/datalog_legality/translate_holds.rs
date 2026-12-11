@@ -235,11 +235,10 @@ mod tests {
     #[test]
     fn a_source_of_quality_joins_through_the_stack_objects_source() {
         let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-        let holder = rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY);
+        let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
         let candidate = legality::DatalogLegality::candidate_for::<events::BecomeTarget>().head;
-        let quality = rules::color(cards::Color::Black).of(rules::ArgRef::SourceOf(
-            events::BecomeTarget::SPELL_OR_ABILITY,
-        ));
+        let quality = rules::color(cards::Color::Black)
+            .of(rules::ArgRef::SourceOf(events::BecomeTarget::TARGETED_BY));
         let mut holds = Vec::new();
         let mut next_hold = 0;
         let root = translate_holds(

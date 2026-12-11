@@ -126,7 +126,7 @@ mod tests {
         bind_event_arguments(*events::BecomeTarget::ID, &mut scope);
         assert_eq!(scope.arg(*events::BecomeTarget::TARGET), Term::Var("C"));
         assert_eq!(
-            scope.arg(*events::BecomeTarget::SPELL_OR_ABILITY),
+            scope.arg(*events::BecomeTarget::TARGETED_BY),
             Term::Var("P")
         );
 

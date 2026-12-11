@@ -55,7 +55,7 @@ pub fn pick_candidates(
                 *source,
                 &events::BecomeTarget {
                     target: Entity::from_bits(*candidate),
-                    spell_or_ability: Entity::from_bits(*source),
+                    targeted_by: Entity::from_bits(*source),
                 },
             ));
         } else if let Some(actions::CandidateCheck::Discard { cause }) = check {

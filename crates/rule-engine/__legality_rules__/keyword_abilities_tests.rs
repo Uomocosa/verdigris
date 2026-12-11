@@ -43,10 +43,8 @@ mod tests {
                     holder: events::BecomeTarget::TARGET.into(),
                     restriction: hexproof::CANT_BE_TARGETED.restriction(
                         !(!(card_text::points_to::<terms::Controller>(
-                            events::BecomeTarget::SPELL_OR_ABILITY.controller()
-                        ) | card_text::is(
-                            events::BecomeTarget::SPELL_OR_ABILITY.controller()
-                        ))
+                            events::BecomeTarget::TARGETED_BY.controller()
+                        ) | card_text::is(events::BecomeTarget::TARGETED_BY.controller()))
                         .of(events::BecomeTarget::TARGET))
                     ),
                 },

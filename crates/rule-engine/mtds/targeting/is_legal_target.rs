@@ -3,6 +3,7 @@ use bevy::prelude::Entity;
 use crate::effects;
 use crate::events;
 use crate::stack;
+use vocabulary::logic::EventWithSource;
 
 pub fn is_legal_target(
     targeting: &stack::Targeting,
@@ -13,9 +14,12 @@ pub fn is_legal_target(
     if target == spell {
         return false;
     }
-    let context = events::BecomeTarget {
-        target,
-        spell_or_ability: spell,
+    let context = EventWithSource {
+        event: events::BecomeTarget {
+            target,
+            targeted_by: spell,
+        },
+        source: spell,
     };
     targeting.eval(&requirement.filter, &context, Some(target)) && targeting.legal(&context)
 }

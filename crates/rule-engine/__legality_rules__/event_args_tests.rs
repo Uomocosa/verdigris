@@ -200,14 +200,14 @@ mod tests {
         let spell = Entity::from_raw_u32(1).unwrap();
         let event = BecomeTarget {
             target,
-            spell_or_ability: spell,
+            targeted_by: spell,
         };
         assert_eq!(
             event.arg(BecomeTarget::TARGET),
             Some(logic::ArgValue::Entity(target))
         );
         assert_eq!(
-            event.arg(BecomeTarget::SPELL_OR_ABILITY),
+            event.arg(BecomeTarget::TARGETED_BY),
             Some(logic::ArgValue::Entity(spell))
         );
         assert_eq!(BecomeTarget::ID, terms::EventId("601.2c/become-target"));
@@ -217,7 +217,7 @@ mod tests {
         );
         assert_eq!(
             BecomeTarget::args(),
-            &[BecomeTarget::TARGET, BecomeTarget::SPELL_OR_ABILITY,]
+            &[BecomeTarget::TARGET, BecomeTarget::TARGETED_BY,]
         );
     }
     #[test]

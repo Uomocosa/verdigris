@@ -43,12 +43,12 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
         return;
     }
     let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-    let holder = rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY);
+    let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
     let candidate = legality::DatalogLegality::candidate_for::<events::BecomeTarget>().head;
     for target in &listed {
         let event = events::BecomeTarget {
             target: *target,
-            spell_or_ability: context.spell_or_ability,
+            targeted_by: context.spell_or_ability,
         };
         for restriction in legality::DatalogLegality::restrictions_for::<events::BecomeTarget>() {
             if !restriction.unwaivable

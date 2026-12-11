@@ -39,7 +39,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-        let holder = rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY);
+        let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
         let candidate = legality::DatalogLegality::candidate_for::<events::BecomeTarget>().head;
         let quality = rules::color(cards::Color::Black);
         let mut holds = Vec::new();

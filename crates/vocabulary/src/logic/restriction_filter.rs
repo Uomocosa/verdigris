@@ -76,11 +76,11 @@ mod tests {
         assert_eq!(
             RestrictionFilter::OpponentControls.condition(
                 events::BecomeTarget::TARGET,
-                events::BecomeTarget::SPELL_OR_ABILITY
+                events::BecomeTarget::TARGETED_BY
             ),
             !(card_text::points_to::<terms::Controller>(
-                events::BecomeTarget::SPELL_OR_ABILITY.controller(),
-            ) | card_text::is(events::BecomeTarget::SPELL_OR_ABILITY.controller()))
+                events::BecomeTarget::TARGETED_BY.controller(),
+            ) | card_text::is(events::BecomeTarget::TARGETED_BY.controller()))
             .of(events::BecomeTarget::TARGET)
         );
         let matching = RestrictionFilter::from(
@@ -111,24 +111,20 @@ mod tests {
         assert_eq!(
             quality.condition(
                 events::BecomeTarget::TARGET,
-                events::BecomeTarget::SPELL_OR_ABILITY
+                events::BecomeTarget::TARGETED_BY
             ),
-            card_text::black().of(terms::ArgRef::SourceOf(
-                events::BecomeTarget::SPELL_OR_ABILITY
-            ))
+            card_text::black().of(terms::ArgRef::SourceOf(events::BecomeTarget::TARGETED_BY))
         );
         let compound = RestrictionFilter::OpponentControls.with(card_text::black());
         assert_eq!(
             compound.condition(
                 events::BecomeTarget::TARGET,
-                events::BecomeTarget::SPELL_OR_ABILITY
+                events::BecomeTarget::TARGETED_BY
             ),
             RestrictionFilter::OpponentControls.condition(
                 events::BecomeTarget::TARGET,
-                events::BecomeTarget::SPELL_OR_ABILITY
-            ) & card_text::black().of(terms::ArgRef::SourceOf(
-                events::BecomeTarget::SPELL_OR_ABILITY
-            ))
+                events::BecomeTarget::TARGETED_BY
+            ) & card_text::black().of(terms::ArgRef::SourceOf(events::BecomeTarget::TARGETED_BY))
         );
     }
 }

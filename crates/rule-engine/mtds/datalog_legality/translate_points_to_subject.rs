@@ -68,8 +68,8 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let holder = Some(rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY));
-        let controller = events::BecomeTarget::SPELL_OR_ABILITY.controller();
+        let holder = Some(rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY));
+        let controller = events::BecomeTarget::TARGETED_BY.controller();
         assert_eq!(
             translate_points_to_subject(
                 &rules::points_to::<cards::Controller>(controller),

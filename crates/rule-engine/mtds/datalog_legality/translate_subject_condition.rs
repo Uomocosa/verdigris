@@ -210,8 +210,8 @@ mod tests {
 
     #[test]
     fn points_to_against_the_holder_controller_joins_on_the_controller() {
-        let holder = Some(rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY));
-        let controller = events::BecomeTarget::SPELL_OR_ABILITY.controller();
+        let holder = Some(rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY));
+        let controller = events::BecomeTarget::TARGETED_BY.controller();
         assert_eq!(
             translate_subject_condition(
                 &rules::points_to::<cards::Controller>(controller),

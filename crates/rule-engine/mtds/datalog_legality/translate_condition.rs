@@ -421,8 +421,8 @@ mod tests {
     #[test]
     fn is_against_the_holder_controller_translates() {
         let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-        let holder = rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY);
-        let controller = events::BecomeTarget::SPELL_OR_ABILITY.controller();
+        let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
+        let controller = events::BecomeTarget::TARGETED_BY.controller();
         assert_eq!(
             translate_condition(
                 &rules::is(controller),

@@ -50,13 +50,13 @@ pub fn build_pick_program(
     if *check == actions::CandidateCheck::BecomeTarget {
         rules.extend(legality::Ruleset::base_rules::<events::BecomeTarget>());
         let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-        let holder = rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY);
+        let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
         legality::DatalogLegality::pick_check_rules(
             answers,
             pick,
             |target| events::BecomeTarget {
                 target,
-                spell_or_ability: context.spell_or_ability,
+                targeted_by: context.spell_or_ability,
             },
             &card,
             &holder,

@@ -19,7 +19,7 @@ pub const fn recipient() -> terms::ArgId {
 
 #[must_use]
 pub const fn spell_or_ability() -> terms::ArgId {
-    events::BecomeTarget::SPELL_OR_ABILITY
+    events::BecomeTarget::TARGETED_BY
 }
 
 #[must_use]

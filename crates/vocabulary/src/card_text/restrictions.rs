@@ -47,7 +47,7 @@ pub const fn destroyed() -> logic::CantRestriction {
 pub const fn targeted() -> logic::CantRestriction {
     logic::CantRestriction::from_roles::<events::BecomeTarget>(
         events::BecomeTarget::TARGET,
-        events::BecomeTarget::SPELL_OR_ABILITY,
+        events::BecomeTarget::TARGETED_BY,
     )
 }
 
