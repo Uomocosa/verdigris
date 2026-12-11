@@ -1611,3 +1611,61 @@ changeling keyword and its consumers are C3/C4 of another job).
 - J2b must emit `Did<BecomeTarget>` on target choice, implement `ControllerOfTriggerArg` in `resolve.rs`
   (snapshot-first), hold a bare `MayOrElse` payment from the chooser (not the controller), and let
   `r701_6a` counter an ability on the stack. Until then the fixture only builds a definition.
+
+## 2026-12-11
+
+### Agreed with the user
+- Job J4a = `plan-J4.md` J-B4-1..3 only (event, definition, layer-2 vocabulary); J4b..J4d are separate
+  jobs. Orchestrator answers `answers-J4.md` override the plan where they differ: `GainControl`'s
+  HOLDER is OBJECT (the permanent, the subject of "came under control"), `Layered::GainControl`
+  carries `terms::PlayerId` (resolved when the effect is created, 608.2h), and the definition id is
+  `110.2/come-under-control`. The untap *verb* is `Target::untap(self)` (J4b), not a free fn:
+  `card_text::untap` is the {Q} symbol.
+- CR quoted from `docs/MagicCompRules-20250919.txt`: 110.2 (`:615`), 613.1b (`:2945`), 613.5
+  (`:2980`), 603.10d (`:2630`), 506.4 (`:2209`), 302.6 (`:1625`), 514.2 (`:2425`), 701.26b
+  (`:3503`), 702.30a (`:4171`).
+- `GainControl` has no `cause` yet (accepted plan §6 Q3): 613.5 applies the change automatically
+  and `effects::ContinuousEffect` does not store the producing event. `duration` is not an `#[arg]`.
+- Staged on purpose: J4a adds vocabulary only. Nothing announces or applies a control change yet —
+  no event is emitted, no effect kind has a performer, and `with_layered`'s `GainControl` arm is a
+  no-op until `Characteristics` gains a controller field in J4c.
+
+### Changed
+- `feat(vocabulary): add GainControl event for control changes (613.1b)` (`57e9234d`): new
+  `events::GainControl` (object + player args, HOLDER = OBJECT, id `613.1b/gain-control`), mount,
+  registration, event-id/restriction lists and the `event_args_tests` binding test.
+- `feat(vocabulary): define COME_UNDER_CONTROL from enter and gain control (110.2, 613.1b)`
+  (`7d3ae5ec`): new `COME_UNDER_CONTROL` definition (`ENTER | GainControl::OBJECT`), its
+  `test_usage`, root re-export and `DEFINITIONS` entry. `Definition::<NoRoles>::event_by` is spelled
+  out because `|` gives no expected type; the already-erased definition needs no `.into()`.
+- `feat(vocabulary): add layer-2 control and untap vocabulary (613.1b, 701.26b)` (this commit; hash
+  in `report-J4a.md`): `EffectKind::{GainControl, Untap}`, `Layered::GainControl(PlayerId)` and an
+  exhaustive but behaviour-preserving no-op match arm in `with_layered`.
+- Gate green before each commit: `just fmt`, `just clippy`, `just lint`; full `just test` once before
+  this commit. No `#[allow]`, no `lele.toml` change.
+
+### Touched outside the home area
+- Shared vocabulary (additive): `crates/vocabulary/src/events/{mod,gain_control}.rs`,
+  `definitions/{mod,come_under_control}.rs`, `constants.rs`, `lib.rs`,
+  `terms/{effect_kind,layered}.rs`. Every branch builds on it; review on merge.
+- Rule engine (owned by `verdigris-rule-engine` except the legality paths):
+  `__legality_rules__/event_args_tests.rs` (home area), plus compile/registry fixes in
+  `mtds/rules_plugin/register_messages_and_resources.rs`,
+  `mtds/rule_registry/engine_ids_and_lists.rs` and the no-op arm in
+  `mtds/characteristics/with_layered.rs`. Those branches should review on merge.
+- No `lele.toml`, `clippy.toml`, justfile or hook change. The temporary uncommitted `Cargo.toml`
+  alias (orchestrator-set `skip-worktree`) was never touched, staged or committed.
+
+### Heads-up for other branches
+- New public names: `events::GainControl`, `vocabulary::COME_UNDER_CONTROL`,
+  `terms::EffectKind::{GainControl, Untap}`, `terms::Layered::GainControl(PlayerId)`.
+  `GainControl::ID = "613.1b/gain-control"` and `COME_UNDER_CONTROL`'s id is
+  `110.2/come-under-control` — both are registered.
+- `Layered` gained a variant: every exhaustive match needs an arm. `with_layered.rs` has a no-op
+  arm; J4c replaces it with the `cards::Controller` write. Do not treat that no-op as the CR model.
+- `EffectKind` gained two variants; all engine matches have `_ => {}` catch-alls, so nothing
+  performs them until J4b. `GainControl` is announced as `Did` by the layer diff in J4d, not by
+  `r611_2a`; `Untap` reaches the existing `r701_26b` through J4b's performer.
+- Known CR gaps, recorded in the new files' `# Notes`: no `cause` on `GainControl`; no controller
+  write in layer 2 until J4c; no `Did` until J4d; echo's gain half needs `GainControl::PLAYER` in
+  B3. No Datalog arm for the new definition (already unsupported).

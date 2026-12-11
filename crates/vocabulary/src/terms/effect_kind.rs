@@ -117,6 +117,12 @@ pub enum EffectKind {
     },
     DoublePower,
     GainKeyword(Keyword),
+    /// 613.1b Layer 2: Control-changing effects are applied. The new controller is resolved when
+    /// the effect is created (608.2h), not when the layer applies it.
+    GainControl,
+    /// 701.26b To untap a permanent, rotate it back to the upright position from a sideways
+    /// position. Only tapped permanents can be untapped.
+    Untap,
     /// 702.112b
     ///
     /// Renowned is a designation that has no rules meaning other than to act as a marker that the
