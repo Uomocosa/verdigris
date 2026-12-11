@@ -72,7 +72,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(23)
+            Some(24)
         );
     }
 }

@@ -1860,3 +1860,52 @@ changeling keyword and its consumers are C3/C4 of another job).
   for the untap step". Two trace lines (`untap resolved`, `untap did written`) stay in the rule.
 - Branches that add another `Attempt<Untap>` producer need no new resolver: announce the attempt in
   any set before `Cleanup`; the single reader in `add_step_started_systems` will perform it.
+
+## 2026-12-11
+
+### Agreed with the user
+- J4d is plan-J4's J-B4-7 only. Orchestrator answers override §6: `HOLDER = OBJECT`,
+  `Layered::GainControl(terms::PlayerId)`, `DefinitionId("110.2/come-under-control")` and
+  `victim.untap()` as `Target::untap(self)` (the last three landed in J4a–J4c). The accepted model is
+  one `Did<GainControl>` written by the layer diff (613.5), not by `r611_2a`; no `cause` on the
+  event. Two changes to one object in one tick collapse into the last one; the 514.2 revert is
+  recorded at the next Cleanup (accepted).
+- VRDG003 forbids a rule id in the leading doc paragraph unless the file name lists it, so 613.5
+  and every cross-reference sit under `# See also` in `r613_1b`. VRDG004 cannot order against
+  `r613_1_r613_4c_layers` by system type: eight instances in `Update` make a `SystemTypeSet`
+  ambiguous and Bevy panics at schedule init, so the announcer is registered
+  `.after(RuleSet::TurnEnd)` and reads the `Changed<Controller>` tick on the following frame. No
+  lint config change.
+
+### Changed
+- `feat(rules): announce real control changes from the layer pass (613.1b, 613.5)` (`4a019285`):
+  new `__rules__/r613_1b_control_changing_effects.rs` diffs `Changed<Controller>` after the layer
+  pass, writes one `Did<GainControl>` per real change with the latest matching effect's duration,
+  skips added controllers (110.2), logs at trace, and tests both directions with Act of Treason
+  (one row for P1, one for P2 after cleanup). Mounted in `__rules__/mod.rs`, registered in
+  `add_layers_systems.rs` (16 → 17 systems). `just fmt`, `just clippy`, `just lint` clean in hooks.
+- `fix(rules): re-sicken and remove from combat on control change (302.6, 506.4)` (this commit):
+  `r302_6` chains a reader of `Did<GainControl>` that inserts `SummoningSick`; `r506_4` chains
+  gained permanents into its removal-from-combat list. The 302.6 test went red first (no
+  `SummoningSick`) and is now green. The 506.4 test is
+  `#[ignore = "needs an instant-speed control effect: 506.4"]` because Act of Treason is a sorcery
+  (AGENTS rule 7). The registration-count test in `add_step_started_systems.rs` went 23 → 24 when
+  302.6 became two chained systems. Full `just test`: 1983 passed, 34 skipped.
+
+### Touched outside the home area
+- Rule engine (owned by `verdigris-rule-engine` except legality paths): `__rules__/mod.rs`,
+  `__rules__/{r613_1b_control_changing_effects,r302_6_summoning_sickness,r506_4_leaves_the_battlefield}.rs`,
+  `mtds/rules_plugin/{add_layers_systems,add_step_started_systems}.rs`. No legality or datalog path
+  touched; that branch should review on merge.
+- No shared vocabulary change in this job. No `lele.toml`, `clippy.toml`, justfile or hook change.
+  The orchestrator-set uncommitted `Cargo.toml` alias (`skip-worktree`) was never touched,
+  staged or committed.
+
+### Heads-up for other branches
+- `Did<GainControl>` is now written once by `r613_1b` after the layer pass, for both taking and
+  returning control; `r611_2a` still writes none. Triggers and definitions can read it.
+- `r302_6` and `r506_4` read that message in the `StepStarted` set, so another producer of
+  `Did<GainControl>` reaches both without edits.
+- The announcer is `.after(RuleSet::TurnEnd)`, unordered against the last layer pass (ordering by
+  system type panics with eight layer instances), so `record_did` sees its row one frame later.
+- 506.4's ignored test waits for an instant-speed control effect; the production arm is written.

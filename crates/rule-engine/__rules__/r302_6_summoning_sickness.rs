@@ -1,9 +1,11 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Commands, Entity, Query, With, on_message};
+use bevy::prelude::{Commands, Entity, MessageReader, Query, With, on_message};
 
+use crate::Did;
 use crate::Game;
 use crate::cards;
+use crate::events;
 use crate::turns;
 
 /// 302.6. A creature’s activated ability with the tap symbol or the untap symbol in its activation
@@ -12,7 +14,20 @@ use crate::turns;
 /// controller’s control continuously since their most recent turn began. This rule is informally
 /// called the “summoning sickness” rule.
 pub fn r302_6_summoning_sickness() -> ScheduleConfigs<ScheduleSystem> {
-    remove_summoning_sickness.run_if(on_message::<turns::TurnStarted>)
+    (
+        remove_summoning_sickness.run_if(on_message::<turns::TurnStarted>),
+        make_gained_permanents_summoning_sick,
+    )
+        .chain()
+}
+
+fn make_gained_permanents_summoning_sick(
+    mut commands: Commands,
+    mut gained: MessageReader<Did<events::GainControl>>,
+) {
+    for gain in gained.read() {
+        commands.entity(gain.object).insert(cards::SummoningSick);
+    }
 }
 
 fn remove_summoning_sickness(
@@ -66,6 +81,25 @@ mod tests {
         assert_eq!(game.turn().number, 3);
         assert!(game.moved(corpse).to(BATTLEFIELD).of(p1));
         assert!(!game.has::<cards::SummoningSick>(corpse_on_battlefield));
+        Ok(())
+    }
+
+    #[test]
+    fn a_creature_that_changes_controller_is_summoning_sick_again() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ACT_OF_TREASON]).mana_pool(mana![2, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [treason] = game.player(p1).cards_in(HAND).exactly::<1>(ACT_OF_TREASON)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(treason).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        game.tick();
+
+        assert!(game.has::<cards::SummoningSick>(bears));
         Ok(())
     }
 }

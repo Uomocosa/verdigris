@@ -1,6 +1,8 @@
-use bevy::prelude::{Commands, Entity, Query, Without};
+use bevy::prelude::{Commands, Entity, MessageReader, Query, Without};
 
+use crate::Did;
 use crate::cards;
+use crate::events;
 
 /// 506.4. A permanent is removed from combat if it leaves the battlefield, if its controller
 /// changes, if it phases out, if an effect specifically removes it from combat, if it’s a
@@ -12,8 +14,9 @@ use crate::cards;
 pub fn r506_4_leaves_the_battlefield(
     mut commands: Commands,
     left_the_battlefield: Query<Entity, (cards::InCombat, Without<cards::OnBattlefield>)>,
+    mut gained: MessageReader<Did<events::GainControl>>,
 ) {
-    for permanent in &left_the_battlefield {
+    for permanent in left_the_battlefield.iter().chain(gained.read().map(|gain| gain.object)) {
         commands.entity(permanent).remove::<(
             cards::Attacking,
             cards::Blocking,
@@ -54,4 +57,8 @@ mod tests {
         assert!(!game.is_attacking(bears));
         Ok(())
     }
+
+    #[test]
+    #[ignore = "needs an instant-speed control effect: 506.4"]
+    fn a_creature_that_changes_controller_is_removed_from_combat() {}
 }
