@@ -51,12 +51,14 @@ pub use keywords::{
     landwalk, level_up, lifelink, living_weapon, melee, menace, mentor, modular, mountainwalk,
     outlast, persist, plainswalk, poisonous, protection, prowess, rampage, reach, reinforce,
     renown, riot, scavenge, shadow, shroud, skulk, soulshift, swampwalk, toxic, training, trample,
-    undying, unleash, vanishing, vigilance, wither,
+    undying, unleash, vanishing, vigilance, ward, wither,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use remove::remove;
-pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};
+pub use replacements::{
+    damage_amount, deals_damage, its_controller, recipient, spell_or_ability, tap,
+};
 pub use restrictions::{
     SpellsOrAbilities, activating, attached, attack, block, blocked, destroyed,
     spells_or_abilities, targeted,

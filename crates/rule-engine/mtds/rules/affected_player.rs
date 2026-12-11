@@ -11,7 +11,8 @@ pub fn affected_player<E: Event>(answers: &rules::Rules, event: &E) -> Option<pl
             | rules::ArgRef::OwnerOf(id)
             | rules::ArgRef::SourceOf(id)
             | rules::ArgRef::DefendingPlayerOf(id)
-            | rules::ArgRef::TriggerArg(id) => id,
+            | rules::ArgRef::TriggerArg(id)
+            | rules::ArgRef::ControllerOfTriggerArg(id) => id,
             rules::ArgRef::NewObjectIn { .. }
             | rules::ArgRef::TopCardOfLibrary { .. }
             | rules::ArgRef::Created => return None,

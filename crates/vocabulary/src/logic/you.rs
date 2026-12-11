@@ -21,6 +21,8 @@ impl You {
     #[must_use]
     pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]
+    pub fn pay(self, cost: impl Into<terms::ScaledCost>) -> logic::Effect { self.do_(card_text::pay(cost)) }
+    #[must_use]
     pub fn sacrifice(self, count: impl Into<terms::Amount>, filter: impl Into<logic::Filter>) -> logic::Effect { self.do_(card_text::sacrifice(count, filter)) }
     /// "Whenever you [definition]": `YOU.provided(GAIN_LIFE)`.
     #[must_use]

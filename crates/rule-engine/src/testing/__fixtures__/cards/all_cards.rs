@@ -162,6 +162,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::TEST_ZERO_LIFE_GAIN,
     testing::THOUGHT_REFLECTION,
     testing::TIME_WARP,
+    testing::TOMAKUL_HONOR_GUARD,
     testing::TOPAN_FREEBLADE,
     testing::TOME_SCOUR,
     testing::TRAGIC_SLIP,

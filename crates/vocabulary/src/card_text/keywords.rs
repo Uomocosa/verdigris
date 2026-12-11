@@ -14,7 +14,7 @@ pub use crate::keywords::{
     horsemanship, indestructible, infect, ingest, intimidate, job_select, landwalk, level_up,
     lifelink, living_weapon, melee, menace, mentor, mobilize, modular, outlast, persist, poisonous,
     protection, prowess, rampage, reach, reinforce, renown, riot, scavenge, shadow, shroud, skulk,
-    soulshift, toxic, training, trample, undying, unleash, vanishing, vigilance, wither,
+    soulshift, toxic, training, trample, undying, unleash, vanishing, vigilance, ward, wither,
 };
 
 #[must_use]

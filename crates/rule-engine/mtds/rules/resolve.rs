@@ -1,5 +1,3 @@
-use bevy::prelude::Entity;
-
 use crate::cards;
 use crate::events;
 use crate::players;
@@ -12,12 +10,8 @@ pub fn resolve<E: EventArgs>(
     reference: rules::ArgRef,
     event: &E,
 ) -> Option<rules::ArgValue> {
-    let defending_player = || -> Option<Entity> {
-        answers
-            .entities
-            .iter()
-            .find(|entity| entity.get::<players::DefendingPlayer>().is_some())
-            .map(|entity| entity.id())
+    let defending_player = || {
+        answers.entities.iter().find_map(|e| e.get::<players::DefendingPlayer>().map(|_| e.id()))
     };
     if let rules::ArgRef::TriggerArg(id) = reference {
         if let Some(value) = event.arg(id) {
@@ -30,6 +24,10 @@ pub fn resolve<E: EventArgs>(
         };
         let ability = answers.entities.get(spell_or_ability).ok()?;
         return ability.get::<stack::AbilityOnStack>()?.event_args.arg(id);
+    }
+    if let rules::ArgRef::ControllerOfTriggerArg(id) = reference {
+        bevy::log::trace!(target: "verdigris::resolve", ?id, reason = "J2b", "unresolved in J2a");
+        return None;
     }
     if let rules::ArgRef::NewObjectIn { object, zone } = reference {
         return answers.resolve_new_object_in(object, zone, event);
@@ -44,6 +42,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::SourceOf(id)
         | rules::ArgRef::DefendingPlayerOf(id) => id,
         rules::ArgRef::TriggerArg(_)
+        | rules::ArgRef::ControllerOfTriggerArg(_)
         | rules::ArgRef::NewObjectIn { .. }
         | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::Created => return None,
@@ -62,15 +61,14 @@ pub fn resolve<E: EventArgs>(
                             .get::<cards::Controller>()
                             .map(|controller| ***controller)
                             .or_else(|| found.get::<cards::Owner>().map(|owner| ***owner)),
-                        rules::ArgRef::OwnerOf(_) => {
-                            found.get::<cards::Owner>().map(|owner| ***owner)
-                        }
+                        rules::ArgRef::OwnerOf(_) => found.get::<cards::Owner>().map(|o| ***o),
                         rules::ArgRef::DefendingPlayerOf(_) => defending_player(),
                         rules::ArgRef::Arg(_)
                         | rules::ArgRef::SourceOf(_)
                         | rules::ArgRef::NewObjectIn { .. }
                         | rules::ArgRef::TopCardOfLibrary { .. }
                         | rules::ArgRef::TriggerArg(_)
+                        | rules::ArgRef::ControllerOfTriggerArg(_)
                         | rules::ArgRef::Created => None,
                     }
                 }
@@ -92,9 +90,8 @@ pub fn resolve<E: EventArgs>(
         return defending_player().map(|player| rules::ArgValue::Player(players::PlayerId(player)));
     }
     if let rules::ArgRef::SourceOf(_) = reference {
-        return Some(rules::ArgValue::Entity(
-            found.get::<stack::AbilityOnStack>().map_or(entity, |ability| ability.source),
-        ));
+        let source = found.get::<stack::AbilityOnStack>().map_or(entity, |a| a.source);
+        return Some(rules::ArgValue::Entity(source));
     }
     match reference {
         rules::ArgRef::ControllerOf(_) => found
@@ -110,6 +107,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::NewObjectIn { .. }
         | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::TriggerArg(_)
+        | rules::ArgRef::ControllerOfTriggerArg(_)
         | rules::ArgRef::Created => None,
     }
 }

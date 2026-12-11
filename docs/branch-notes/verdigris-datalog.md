@@ -1549,3 +1549,65 @@ changeling keyword and its consumers are C3/C4 of another job).
   `LastKnown`/`EffectiveSubtypes` instead of the printed type line.
 - Known CR gaps recorded in changeling's `# Notes`: granted changeling does not change subtypes;
   the creature-type universe is the existing constants only. `eval_card_type` is unchanged.
+
+## 2026-12-11
+
+### Agreed with the user
+- Job J2a (approved `plan-J2.md`) is the **vocabulary side of ward only**; J2b (BecomeTarget emission,
+  trigger detector, bare-MayOrElse split, payer, `Did<BecomeTarget>`, `r701_6a` and the ward tests) is
+  another job. CR rules quoted from `docs/MagicCompRules-20250919.txt`: 702.21a (`:4057`), 702.21b
+  (`:4059`), 601.2c (`:2448`), 118.12a (`:1030`).
+- User-fixed ward body: `whenever(THIS.provided(BECOME_TARGET & spell_or_ability().controlled_by(OPPONENT)),
+  move |targeted| { let that_player = targeted.spell_or_ability().controller();
+  counter(targeted.spell_or_ability()).unless(that_player.pay(cost)) })`.
+- User-approved fold: `ArgId::controlled_by(impl Into<logic::Controllers>)` replaces
+  `is_controlled_by` (3 call sites). `Controllers::Players` builds `Condition::ControlledBy`;
+  `Controllers::Role` keeps `PointsTo(Controller, role)` — both old meanings preserved. Names:
+  `Controllers`, `ArgRef::ControllerOfTriggerArg`, `ArgRef::controller()`, `Effect::unless`,
+  `You::pay`, `ArgRef::pay`, `BECOME_TARGET`, `spell_or_ability()`.
+- User confirmed 2026-12-11: `ArgRef::controller()` has explicit arms for **every** variant —
+  `TriggerArg -> ControllerOfTriggerArg`, `Arg -> ControllerOf`, `self` for the other eight (no
+  wildcard); and keyword files under `src/keywords` need no `test_usage` (`crates/vocabulary/lele.toml:145-148`,
+  the linter wins).
+- In `mtds/rules/resolve.rs` the J2a version of `ControllerOfTriggerArg` returns `None` with a trace
+  log marked `reason = "J2b"`; J2b implements resolution. No `# Notes` CR gap: the vocabulary is
+  complete, the missing engine behaviour is J2b's scope.
+
+### Changed
+- `feat(vocabulary): add BECOME_TARGET and controlled_by fold (702.21)` (`f346a02e`): named definition
+  `BECOME_TARGET` + `DEFINITIONS` entry, `logic::Controllers`, `ArgId::controlled_by` rename at the
+  three confirmed call sites, `spell_or_ability()` role fn, mounts/re-exports, and `test_usage` on
+  both new vocabulary files.
+- `feat(vocabulary): add ward keyword and unless/pay syntax (702.21)` (this commit; hash in
+  `report-J2a.md`): `Effect::unless`, `You::pay`, new `ArgRef::ControllerOfTriggerArg` variant with
+  `controller()`/`pay()`, exhaustive-match fixes, the `ward` keyword with the decided `abilities()`,
+  and the Tomakul Honor Guard fixture registered in `ALL_CARDS`. Gate green: `just fmt`, `just clippy`,
+  `just lint`, `just test` (1973 passed, 33 skipped). No new lint exemption in the banner.
+
+### Touched outside the home area
+- Shared vocabulary (additive): `crates/vocabulary/src/definitions/{mod,become_target}.rs`,
+  `logic/{mod,controllers,effect,you}.rs`, `terms/{arg_id,arg_ref}.rs`,
+  `card_text/{mod,keywords,replacements,arg_refs}.rs`, `keywords/{mod,r702_21a_ward}.rs`,
+  `constants.rs`, `lib.rs`, `prelude.rs`.
+- Rule engine (owned by `verdigris-rule-engine` except the legality paths): `__legality_rules__/`
+  call-site rename (home area); compile fixes for the new `ArgRef` variant in `mtds/rules/resolve.rs`
+  and `affected_player.rs`; `src/keywords/mod.rs`, `src/prelude/mod.rs` and `src/testing/**` fixture
+  registration. `resolve.rs` also got behaviour-preserving line compaction to stay under
+  `clippy::too_many_lines` after the J2a trace arm. Those branches should review on merge.
+- No `lele.toml`, `clippy.toml`, justfile, hook or config change. The temporary uncommitted `Cargo.toml`
+  alias was left exactly as found (orchestrator-set `skip-worktree` bit untouched; never staged).
+
+### Heads-up for other branches
+- Breaking name change: `ArgId::is_controlled_by` is gone — use `controlled_by`. It still accepts an
+  `ArgId`/`ArgRef` role (same `PointsTo(Controller, role)` result) and now also a relative player set
+  (`YOU`/`OPPONENT`/`PLAYER`), which produces `Condition::ControlledBy`.
+- New `ArgRef::ControllerOfTriggerArg` variant breaks every exhaustive `ArgRef` match; known arms
+  updated in `card_text/arg_refs.rs`, `mtds/rules/resolve.rs`, `mtds/rules/affected_player.rs`.
+  `resolve.rs` returns `None` for it until J2b — ward cannot resolve "that player" yet.
+- New public names: `keywords::ward()`, `crate::BECOME_TARGET`, `logic::Controllers`,
+  `ArgRef::controller()`, `ArgRef::pay()`, `You::pay()`, `Effect::unless()`,
+  `card_text::spell_or_ability()`. New fixture `TOMAKUL_HONOR_GUARD` (real Oracle text, Human Soldier
+  3/1, ward {2}) is in `ALL_CARDS`.
+- J2b must emit `Did<BecomeTarget>` on target choice, implement `ControllerOfTriggerArg` in `resolve.rs`
+  (snapshot-first), hold a bare `MayOrElse` payment from the chooser (not the controller), and let
+  `r701_6a` counter an ability on the stack. Until then the fixture only builds a definition.

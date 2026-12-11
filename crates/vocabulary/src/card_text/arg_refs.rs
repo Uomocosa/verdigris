@@ -18,7 +18,8 @@ pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
         | terms::ArgRef::OwnerOf(id)
         | terms::ArgRef::SourceOf(id)
         | terms::ArgRef::DefendingPlayerOf(id)
-        | terms::ArgRef::TriggerArg(id) => id,
+        | terms::ArgRef::TriggerArg(id)
+        | terms::ArgRef::ControllerOfTriggerArg(id) => id,
         terms::ArgRef::NewObjectIn { .. }
         | terms::ArgRef::TopCardOfLibrary { .. }
         | terms::ArgRef::Created => return terms::ArgRef::Created,

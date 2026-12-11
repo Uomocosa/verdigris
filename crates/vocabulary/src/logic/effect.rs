@@ -135,6 +135,19 @@ impl Effect {
             ..self
         }
     }
+
+    /// 118.12a “[Do something] unless [a player does something else]” means “[A player may do
+    /// something else]. If [that player doesn’t], [do something].” The chooser is the player
+    /// `instead` affects.
+    #[must_use]
+    pub fn unless(self, instead: impl Into<Self>) -> Self {
+        let instead = instead.into();
+        Self {
+            may: instead.affected,
+            ..instead
+        }
+        .otherwise(self)
+    }
 }
 
 impl Effect {

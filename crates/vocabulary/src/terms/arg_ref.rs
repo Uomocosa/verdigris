@@ -14,6 +14,8 @@ pub enum ArgRef {
     DefendingPlayerOf(terms::ArgId),
     /// A role of the triggering event stored on the ability being resolved.
     TriggerArg(terms::ArgId),
+    /// The controller of an object named by the trigger event (“that player”, 702.21a).
+    ControllerOfTriggerArg(terms::ArgId),
     /// 400.7e. The new object an event's object became, in the zone it moved to.
     NewObjectIn {
         object: terms::ArgId,
@@ -114,6 +116,12 @@ impl ArgRef {
         card_text::lose_life(amount).affected_by(self)
     }
 
+    /// Pay a cost (118.12a).
+    #[must_use]
+    pub fn pay(self, cost: impl Into<terms::ScaledCost>) -> logic::Effect {
+        card_text::pay(cost).affected_by(self)
+    }
+
     /// Sacrifice the given number of permanents matching the filter (CR 701.21a).
     #[must_use]
     pub fn sacrifice(
@@ -126,6 +134,23 @@ impl ArgRef {
 }
 
 impl ArgRef {
+    /// “Its controller” / “that player” for an object role (108.4, 702.21a).
+    #[must_use]
+    pub const fn controller(self) -> Self {
+        match self {
+            Self::TriggerArg(id) => Self::ControllerOfTriggerArg(id),
+            Self::Arg(id) => Self::ControllerOf(id),
+            Self::ControllerOf(_)
+            | Self::OwnerOf(_)
+            | Self::SourceOf(_)
+            | Self::DefendingPlayerOf(_)
+            | Self::NewObjectIn { .. }
+            | Self::TopCardOfLibrary { .. }
+            | Self::ControllerOfTriggerArg(_)
+            | Self::Created => self,
+        }
+    }
+
     #[must_use]
     pub fn do_(self, effect: logic::Effect) -> logic::Effect {
         if effect.affected.is_some() {
