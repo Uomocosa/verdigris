@@ -6,6 +6,20 @@ use crate::counters;
 use crate::effects;
 use crate::zones;
 
+type LayerCard<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static cards::CardDefinition,
+        &'static zones::InZone,
+        cards::CurrentMarkers<'static>,
+        Option<&'static counters::Counters>,
+        Option<&'static cards::Controller>,
+        Option<&'static cards::EnteredUnder>,
+    ),
+>;
+
 /// 613.1. The values of an object’s characteristics are determined by starting with the actual
 /// object. For a card, that means the values of the characteristics printed on that card. For a
 /// token or a copy of a spell or card, that means the values of the characteristics defined by the
@@ -30,23 +44,50 @@ use crate::zones;
 /// done using a timestamp system. An effect with an earlier timestamp is applied before an effect
 /// with a later timestamp.
 ///
+/// 613.1b Layer 2: Control-changing effects are applied.
+///
+/// 110.2. A permanent’s owner is the same as the owner of the card that represents it (unless
+/// it’s a token; see rule 111.2). A permanent’s controller is, by default, the player under whose
+/// control it entered the battlefield. Every permanent has a controller.
+///
+/// 603.10d Abilities that trigger when a player loses control of an object or when a player’s
+/// opponent gains control of an object from that player look back in time.
+///
+/// 506.4. A permanent is removed from combat if it leaves the battlefield, if its controller
+/// changes, if it phases out, if an effect specifically removes it from combat, if it’s a
+/// planeswalker that’s being attacked and stops being a planeswalker, if it’s a battle that’s being
+/// attacked and stops being a battle, or if it’s an attacking or blocking creature that regenerates
+/// (see rule 701.19), stops being a creature, or becomes a battle. A creature that’s removed from
+/// combat stops being an attacking, blocking, blocked, and/or unblocked creature. A planeswalker or
+/// battle that’s removed from combat stops being attacked.
+///
+/// 302.6. A creature’s activated ability with the tap symbol or the untap symbol in its activation
+/// cost can’t be activated unless the creature has been under its controller’s control
+/// continuously since their most recent turn began. A creature can’t attack unless it has been
+/// under its controller’s control continuously since their most recent turn began. This rule is
+/// informally called the “summoning sickness” rule.
+///
+/// 702.10b If a creature has haste, it can attack even if it hasn’t been controlled by its
+/// controller continuously since their most recent turn began. (See rule 302.6.)
+///
+/// 514.2. Second, the following actions happen simultaneously: all damage marked on permanents
+/// (including phased-out permanents) is removed and all “until end of turn” and “this turn” effects
+/// end. This turn-based action doesn’t use the stack.
+///
+/// 701.26b To untap a permanent, rotate it back to the upright position from a sideways position.
+/// Only tapped permanents can be untapped.
+///
 /// # Notes
 ///
 /// 613.1f: a keyword's triggered abilities are abilities the permanent has, so this layer pass
 /// includes them (`with_keyword_triggers`), exactly as `rules::characteristics` does.
 pub fn r613_1_r613_4c_layers(
     mut commands: Commands,
-    cards: Query<(
-        Entity,
-        &cards::CardDefinition,
-        &zones::InZone,
-        cards::CurrentMarkers<'_>,
-        Option<&counters::Counters>,
-    )>,
+    cards: LayerCard<'_, '_>,
     locked: Query<&effects::ContinuousEffect>,
     zones: zones::ZoneLookup,
 ) {
-    for (card, definition, in_zone, current, held) in cards.iter() {
+    for (card, definition, in_zone, current, held, controller, entered_under) in cards.iter() {
         let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
         let mut applicable: Vec<effects::ContinuousEffect> =
             locked.iter().filter(|effect| effect.affected == card).cloned().collect();
@@ -54,7 +95,8 @@ pub fn r613_1_r613_4c_layers(
         let characteristics = cards::Characteristics::from_printed(definition, on_battlefield)
             .with_effects(&applicable)
             .with_counters(held)
-            .with_keyword_triggers();
+            .with_keyword_triggers()
+            .with_default_controller(entered_under.map(|under| **under));
         bevy::log::trace!(
             target: "verdigris::613.1",
             card = ?card,
@@ -62,9 +104,18 @@ pub fn r613_1_r613_4c_layers(
             applicable = ?applicable,
             types = ?characteristics.types,
             power_toughness = ?characteristics.power_toughness,
+            ?controller,
+            ?entered_under,
+            derived_controller = ?characteristics.controller,
             "layer pass"
         );
         characteristics.write_markers(&mut commands.entity(card), current);
+        if characteristics.on_battlefield
+            && characteristics.controller != controller.map(|held| **held)
+            && let Some(player) = characteristics.controller
+        {
+            commands.entity(card).insert(cards::Controller(player));
+        }
     }
 }
 
@@ -78,6 +129,7 @@ mod tests {
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
+    use crate::turns;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
     use vocabulary::prelude::SLIVER;
 
@@ -266,6 +318,48 @@ mod tests {
                 );
             })
             .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn act_of_treason_takes_control_until_cleanup() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ACT_OF_TREASON]).mana_pool(mana![2, R]),
+            P2.battlefield_tapped([GRIZZLY_BEARS]),
+        ]);
+        let [treason] = game.player(p1).cards_in(HAND).exactly::<1>(ACT_OF_TREASON)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(treason).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.priority_player(),
+            Some(p1.id),
+            "608.2c: the spell's instructions resolve before any step change"
+        );
+        assert_eq!(
+            game.get::<cards::Controller>(bears),
+            Some(cards::Controller(p1.id))
+        );
+        assert_eq!(
+            game.get::<cards::EnteredUnder>(bears),
+            Some(cards::EnteredUnder(p2.id))
+        );
+        assert!(!game.is_tapped(bears));
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+        ])?;
+        assert!(game.is_attacking(bears));
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        assert_eq!(
+            game.get::<cards::Controller>(bears),
+            Some(cards::Controller(p2.id))
+        );
         Ok(())
     }
 

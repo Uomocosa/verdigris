@@ -5,6 +5,7 @@ use crate::abilities;
 use crate::cards;
 use crate::counters;
 use crate::effects;
+use crate::players;
 use vocabulary::logic;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -16,6 +17,7 @@ pub struct Characteristics {
     pub power_toughness: Option<cards::PowerToughness>,
     pub keywords: Vec<logic::Keyword>,
     pub triggered_abilities: Vec<abilities::TriggeredAbility>,
+    pub controller: Option<players::PlayerId>,
 }
 
 #[atomic_delegates]
@@ -74,6 +76,16 @@ impl Characteristics {
             entity.remove::<M>();
         }
     }
+
+    pub(crate) const fn with_default_controller(
+        mut self,
+        entered_under: Option<players::PlayerId>,
+    ) -> Self {
+        if self.controller.is_none() {
+            self.controller = entered_under;
+        }
+        self
+    }
 }
 
 #[cfg(test)]
@@ -95,5 +107,6 @@ mod tests {
         assert_eq!(characteristics.power_toughness, Some(pt!(2, 2)));
         assert_eq!(characteristics.keywords, Vec::new());
         assert_eq!(characteristics.triggered_abilities, Vec::new());
+        assert_eq!(characteristics.controller, None);
     }
 }

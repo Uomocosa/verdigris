@@ -29,6 +29,12 @@ pub fn characteristics(
     applicable.sort_by_key(|effect| effect.timestamp);
     let held =
         answers.entities.get(entity).ok().and_then(|found| found.get::<counters::Counters>());
+    let entered_under = answers
+        .entities
+        .get(entity)
+        .ok()
+        .and_then(|found| found.get::<cards::EnteredUnder>())
+        .map(|under| **under);
     answers
         .definitions
         .get(entity)
@@ -41,12 +47,14 @@ pub fn characteristics(
                 power_toughness: None,
                 keywords: Vec::new(),
                 triggered_abilities: Vec::new(),
+                controller: None,
             },
             |definition| cards::Characteristics::from_printed(definition, true),
         )
         .with_effects(&applicable)
         .with_counters(held)
         .with_keyword_triggers()
+        .with_default_controller(entered_under)
 }
 
 #[cfg(test)]

@@ -18,7 +18,7 @@ pub fn with_layered(
         effects::Layered::LoseKeyword(keyword) => {
             characteristics.keywords.retain(|kept| kept != keyword);
         }
-        effects::Layered::GainControl(_) => {}
+        effects::Layered::GainControl(player) => characteristics.controller = Some(*player),
         effects::Layered::ModifyPT { power, toughness } => {
             characteristics.power_toughness =
                 characteristics.power_toughness.map(|base| cards::PowerToughness {
@@ -50,11 +50,9 @@ mod tests {
         );
         assert_eq!(recoloured.colors, vec![cards::Color::Blue]);
         assert_eq!(recoloured.power_toughness, Some(pt!(2, 2)));
-        let uncontrolled = with_layered(
-            recoloured.clone(),
-            &effects::Layered::GainControl(players::PlayerId(bevy::prelude::Entity::PLACEHOLDER)),
-        );
-        assert_eq!(uncontrolled, recoloured);
+        let controller = players::PlayerId(bevy::prelude::Entity::PLACEHOLDER);
+        let stolen = with_layered(recoloured, &effects::Layered::GainControl(controller));
+        assert_eq!(stolen.controller, Some(controller));
         assert!(
             with_layered(characteristics, &effects::Layered::BecomeEveryCreatureType)
                 .subtypes

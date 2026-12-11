@@ -1785,3 +1785,48 @@ changeling keyword and its consumers are C3/C4 of another job).
   Any permanent spawned directly with `Controller` but without `EnteredUnder` (spells on the stack,
   triggered objects) keeps its current behaviour; J4c's layer write only inserts `Controller` when
   it has a derived value, so those are unaffected.
+
+### Agreed with the user
+- J-B4-6 follows `answers-J4.md`: the layer pass starts from `EnteredUnder` (110.2), applies
+  `Layered::GainControl(PlayerId)` in layer 2 (613.1b), and writes `cards::Controller` only when the
+  derived value differs; `with_layered` replaces J4a's deliberate no-op. Per the orchestrator's
+  608.2c answer, `Attempt<Untap>` from a resolving spell is resolved in the resolution pipeline as
+  well as by the untap-step registration. No new user decision was needed.
+
+### Changed
+- `feat(rules): apply layer-2 control changes and add Act of Treason (613.1b, 701.26b)` (this
+  commit; hash in `report-J4c.md`): `Characteristics` carries a derived `controller`, filled from
+  `EnteredUnder` by `with_default_controller`; `r613_1_r613_4c_layers` inserts `Controller` when it
+  differs, so control returns at 514.2. The real-card fixture `ACT_OF_TREASON` reads as its Oracle
+  text and the new rule test asserts Controller P1 / EnteredUnder P2 / untapped while P1 still has
+  priority, haste attack, and Controller P2 after cleanup. `Attempt::<Untap>::resolved_by(r701_26b)`
+  is registered in `resolution_actions_pipeline`; the pipeline count assertion moved 78 → 82.
+  Red first: the test failed with `Controller(P2)` before the layer write; full `just test` green
+  afterwards (1981 passed, 33 skipped).
+
+### Touched outside the home area
+- Shared vocabulary (additive, already mounted by J4a): no vocabulary file changed in this job.
+- Rule engine (owned by `verdigris-rule-engine` except legality paths):
+  `src/cards/characteristics.rs`, `mtds/characteristics/{from_printed,with_layered}.rs`,
+  `mtds/rules/characteristics.rs`, `__rules__/r613_1_r613_4c_layers.rs`,
+  `mtds/rules_plugin/{resolution_actions_pipeline,resolution_pipeline}.rs`,
+  `src/testing/mod.rs`, `src/testing/__fixtures__/cards/{act_of_treason.rs,mod.rs,all_cards.rs}`.
+  Those branches should review on merge. No legality path was touched.
+- No `lele.toml`, `clippy.toml`, justfile or hook change. The orchestrator-set uncommitted
+  `Cargo.toml` alias (`skip-worktree`) was never touched, staged or committed.
+
+### Heads-up for other branches
+- `cards::Characteristics` has a new `controller: Option<PlayerId>` field: every struct literal
+  (`mtds/characteristics/from_printed.rs`, `mtds/rules/characteristics.rs`) sets it to `None` and the
+  layer pass fills it. `rules::characteristics` also fills it from `EnteredUnder`, so callers asking
+  for a permanent's controller get the current value. J4d must add the `Did<GainControl>` diff, 302.6
+  and 506.4; this job deliberately writes no event for the change.
+- `Layered::GainControl` now applies in `with_layered`; the J4a no-op and its "unchanged" assertion
+  were replaced. The doc comment planned for the new field was rejected by LELECORE015 (comments are
+  banned in `src/`), so the field name and the test carry its meaning.
+- A resolving spell's `Attempt<Untap>` now reaches `r701_26b` in the `Resolution` set (the existing
+  `StepStarted` registration remains). The untap is idempotent: only tapped permanents are untapped.
+  `r701_26b`'s doc still records that `{T}`/`{Q}` costs bypass this pipeline.
+- The Act of Treason test needs two `game.tick()` calls after the last pass: `r611_2a` spawns the
+  continuous effect one frame after the spell resolves, and the layer pass writes `Controller` on the
+  next frame. No player action or step change happens in those ticks.

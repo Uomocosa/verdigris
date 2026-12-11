@@ -1,6 +1,7 @@
 use crate::testing;
 
 pub const ALL_CARDS: &[testing::Card] = &[
+    testing::ACT_OF_TREASON,
     testing::AJANIS_PRIDEMATE,
     testing::ALWAYS_WATCHING,
     testing::AMBUSH_VIPER,

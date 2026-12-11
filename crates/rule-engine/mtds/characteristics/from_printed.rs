@@ -22,6 +22,7 @@ pub fn from_printed(
         power_toughness: definition.power_toughness,
         keywords,
         triggered_abilities: definition.triggered_abilities().cloned().collect(),
+        controller: None,
     };
     for layered in defining {
         characteristics = characteristics.with_layered(&layered);

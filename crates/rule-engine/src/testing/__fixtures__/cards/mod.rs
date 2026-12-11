@@ -1,3 +1,4 @@
+mod act_of_treason;
 mod ajanis_pridemate;
 mod always_watching;
 mod ambush_viper;
@@ -180,6 +181,7 @@ mod woodland_changeling;
 mod young_wolf;
 mod zhur_taa_goblin;
 
+pub use act_of_treason::ACT_OF_TREASON;
 pub use ajanis_pridemate::AJANIS_PRIDEMATE;
 pub use always_watching::ALWAYS_WATCHING;
 pub use ambush_viper::AMBUSH_VIPER;
