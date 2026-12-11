@@ -17,10 +17,10 @@ pub use crate::events::{
     OpeningHandAction, Untap, attack, declare_blocker,
 };
 pub use crate::keywords::{
-    deathtouch, decayed, defender, devoid, double_strike, enchant, equip, first_strike, flash,
-    flying, forecast, haste, hexproof, hexproof_from, indestructible, infect, ingest, lifelink,
-    mobilize, persist, protection, reach, shadow, shroud, soulshift, trample, umbra_armor, undying,
-    vigilance, wither,
+    changeling, deathtouch, decayed, defender, devoid, double_strike, enchant, equip, first_strike,
+    flash, flying, forecast, haste, hexproof, hexproof_from, indestructible, infect, ingest,
+    lifelink, mobilize, persist, protection, reach, shadow, shroud, soulshift, trample,
+    umbra_armor, undying, vigilance, wither,
 };
 pub use crate::rules::{
     Amount, Change, Condition, Hooked, RestrictionId, RuleChange, Target, Then, Value, a,

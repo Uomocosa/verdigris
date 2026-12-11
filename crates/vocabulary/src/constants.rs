@@ -59,6 +59,9 @@ pub const CLEANUP: logic::Step = logic::Step::Cleanup;
 /// The source of “it” in printed text such as “it gets +2/+0”: the ability's own source.
 pub const THIS: terms::This = terms::This;
 
+/// 205.3m: the subtype category creatures and kindreds share ("every creature type", 702.73a).
+pub const CREATURE_TYPE: terms::CreatureType = terms::CreatureType;
+
 pub const WHITE: terms::Color = terms::Color::White;
 pub const BLUE: terms::Color = terms::Color::Blue;
 pub const BLACK: terms::Color = terms::Color::Black;
