@@ -65,6 +65,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::NESSIAN_ASP,
     testing::NEGATE,
     testing::PERILOUS_MYR,
+    testing::POUNCING_JAGUAR,
     testing::RAISE_THE_ALARM,
     testing::RAZORTOOTH_RATS,
     testing::REGENERATE,

@@ -87,6 +87,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::PHYREXIAN_GERM_TOKEN,
     testing::PLAGUE_STINGER,
     testing::PLATINUM_ANGEL,
+    testing::POUNCING_JAGUAR,
     testing::RAGING_GOBLIN,
     testing::RAISE_THE_ALARM,
     testing::RIGHTEOUS_CAUSE,
