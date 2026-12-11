@@ -1963,3 +1963,60 @@ changeling keyword and its consumers are C3/C4 of another job).
 - Echo vocabulary/engine are not yet wired: B3-4 (keyword + fixture) and B3-5 (red tests) remain.
   Datalog legality does not model this window (explicit `Untranslatable`); intervening-if uses
   `eval`.
+
+## 2026-12-11
+
+### Agreed with the user
+- Job J3b finishes echo: B3-4 (keyword + Pouncing Jaguar fixture) and B3-5 (three `MockGame`
+  tests). The orchestrator settled the intervening-if body: `happened(THIS.provided(COME_UNDER_CONTROL)).since_the_beginning_of_your_last(UPKEEP)`,
+  with no `controlled_by(YOU)`/`Filter::source()` subject. Reason (603.4): at both checks echo's
+  `YOU` is `THIS`'s controller, so "controlled by you" is always true; 702.30a's "came under your
+  control" is satisfied by the current controller. Recorded in the keyword's `# Notes`.
+- The approved body's first spelling `(THIS & controlled_by(YOU))` cannot compile (`THIS` is a
+  unit struct; the prelude's `controlled_by` is a `Filter`); the replan removed both instead of
+  inventing another spelling. No new vocabulary block was added beyond B3a/B4.
+- The gain-half test's P1 tail was dropped: test 1 already covers "no trigger at the next upkeep",
+  and P1 never controls the Jaguar at P1's upkeep. 702.30a/603.4/118.12a/608.2d/514.2/613.1b/
+  110.2 quoted from `docs/MagicCompRules-20250919.txt`.
+
+### Changed
+- `feat(vocab): add echo and the Pouncing Jaguar fixture (702.30a)`: new
+  `keywords/r702_30a_echo.rs` (doc quotes 702.30a, `# See also` the two Karmic Guide rulings and
+  702.30b under `# Errata`, `# Notes` the controller reasoning), `echo` re-exported through
+  `keywords/mod.rs`, `card_text/keywords.rs` and `card_text/mod.rs`; the fixture lives in
+  `vocabulary::testing::cards` and is re-exported through its mod/ALL_CARDS, with a `Card::from_reference`
+  wrapper mounted in the rule-engine fixture tree (mod, re-exports, ALL_CARDS).
+- `test(rules): cover echo's upkeep window, no-pay sacrifice and control return (702.30a)`:
+  three new tests in `__rules__/r603_4_intervening_if.rs`. Test 1 casts Pouncing Jaguar, pays
+  `{G}` by tapping a Forest at P1's first upkeep and asserts no trigger at a later upkeep; test 2
+  checks 608.2d (no question, Jaguar sacrificed); test 3 uses Act of Treason, asserts the
+  `Did<GainControl>` row for P2, then P2's upkeep trigger and payment. Gate green: `just fmt`,
+  `just clippy`, `just lint`, `just test` (1990 passed, 34 skipped).
+- Lint/clippy shape fixes: the 702.30a title and its quote are separate paragraphs
+  (`too_long_first_doc_paragraph`), `GainControl` is backticked (`doc_markdown`), and 702.30b sits
+  under `# Errata` with its own heading so VRDG003 checks its CR text verbatim (it otherwise
+  swallowed the following Karmic Guide rulings). No `#[allow]`, no `lele.toml` change.
+
+### Touched outside the home area
+- `crates/vocabulary/src/keywords/`, `card_text/`, `testing/cards/` and their mod/ALL_CARDS files
+  are shared: additive only (one new keyword fn, one new reference card, re-export lists). No
+  existing item changed; every branch builds on vocabulary.
+- `crates/rule-engine/src/testing/` fixture mounts are additive (`POUNCING_JAGUAR` wrapper plus
+  mod/re-export/ALL_CARDS entries).
+- No `lele.toml`, `clippy.toml`, justfile, hook or `Cargo.toml` change. The orchestrator's
+  uncommitted `Cargo.toml` alias (`skip-worktree`) was never touched, staged or committed.
+
+### Heads-up for other branches
+- `keywords::echo(cost)` is a new keyword fn re-exported from `vocabulary::keywords` and
+  `vocabulary::card_text::keywords`; a card fixture can now write `echo(cost![G])`.
+- `POUNCING_JAGUAR` is a real test card in both fixture trees; `ALL_CARDS` counts its exports, so
+  both lists were updated together.
+- The gain-half test asserts a `Did<GainControl>` row for the returning controller before the
+  next upkeep; if B4 changes the announcement frame, that assertion is the tripwire.
+- Datalog legality still returns `Untranslatable` for the last-step window; 603.4 is checked by
+  `eval`. No engine logic changed in this job.
+
+### Gate evidence
+- `just fmt` PASS (after `cargo fmt --all`), `just clippy` PASS, `just lint` PASS,
+  `just test` PASS (1990 passed, 34 skipped). Pre-commit hooks (fmt/clippy/lint/no-Co-Authored-By/
+  lele-config-guard) must pass on each commit. No background runs; no test over 60 s.
