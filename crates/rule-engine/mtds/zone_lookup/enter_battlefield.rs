@@ -35,6 +35,7 @@ pub fn enter_battlefield(
     commands.entity(entered).insert((
         zones::InZone(battlefield),
         controller,
+        cards::EnteredUnder(*controller),
         cards::SummoningSick,
         world_since,
     ));
@@ -124,6 +125,10 @@ mod tests {
             .unwrap();
         let held = game.get::<counters::Counters>(entered).unwrap();
         assert_eq!(held.get(PLUS_ONE_PLUS_ONE), 2);
+        assert_eq!(
+            game.get::<cards::EnteredUnder>(entered),
+            Some(cards::EnteredUnder(p1.id))
+        );
         assert!(game.moved(feeder).to(BATTLEFIELD).of(p1));
         Ok(())
     }

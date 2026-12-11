@@ -1756,3 +1756,32 @@ changeling keyword and its consumers are C3/C4 of another job).
 - The doc comments in `__rules__/r611_2a_continuous_effects.rs` now quote 613.1b, 613.5 and 514.2.
   CR doc comments in `card_text/effects.rs` and `logic/target.rs` were rejected by LELECORE015, so
   those files carry no comments; the CR quotes stay in the event and rule files.
+
+### Agreed with the user
+- J-B4-5 follows `answers-J4.md`: `cards::EnteredUnder` is the immutable 110.2 default; the
+  layer pass (J-B4-6) starts from it so control returns when a control effect ends (514.2). No new
+  user decision was needed.
+
+### Changed
+- `feat(cards): record the controller a permanent entered under (110.2)` (this commit):
+  `vocabulary::terms::EnteredUnder(PlayerId)` is written alongside `Controller` on every permanent
+  that enters the battlefield (`mtds/zone_lookup/enter_battlefield.rs`, both mock battlefield spawn
+  sites). The `enter_battlefield` test asserts it. `just fmt`, `just clippy`, `just lint` clean;
+  `just tp verdigris-rule-engine enter_battlefield`: 2 passed.
+
+### Touched outside the home area
+- Shared vocabulary (additive): `crates/vocabulary/src/terms/entered_under.rs` and `terms/mod.rs`;
+  both branches build on vocabulary, review on merge.
+- Rule engine (owned by `verdigris-rule-engine` except legality paths):
+  `src/cards/mod.rs`, `mtds/zone_lookup/enter_battlefield.rs`,
+  `mtds/mock_game_builder/spawn_game.rs`, `src/testing/__app__/mock_game_builder.rs`.
+  Those branches should review on merge. No legality path was touched.
+- No `lele.toml`, `clippy.toml`, justfile or hook change. The orchestrator-set uncommitted
+  `Cargo.toml` alias (`skip-worktree`) was never touched, staged or committed.
+
+### Heads-up for other branches
+- New public type `vocabulary::terms::EnteredUnder`, re-exported as `cards::EnteredUnder`. It is the
+  110.2 default, not the current controller: read `Controller` for who controls a permanent now.
+  Any permanent spawned directly with `Controller` but without `EnteredUnder` (spells on the stack,
+  triggered objects) keeps its current behaviour; J4c's layer write only inserts `Controller` when
+  it has a derived value, so those are unaffected.
