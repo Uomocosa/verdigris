@@ -1,19 +1,28 @@
 use crate::STACK;
 use crate::events;
-use bevy::prelude::{MessageReader, MessageWriter, Query};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, With};
 
 use crate::Did;
 use crate::Resolve;
+use crate::stack;
 use crate::zones;
 use vocabulary::logic::event::Event;
 
 /// 701.6a To counter a spell or ability means to cancel it, removing it from the stack. It doesn’t
 /// resolve and none of its effects occur. A countered spell is put into its owner’s graveyard.
+///
+/// # See also
+///
+/// 608.2n As the final part of an instant or sorcery spell’s resolution, the spell is put into its
+/// owner’s graveyard. As the final part of an ability’s resolution, the ability is removed from the
+/// stack and ceases to exist.
 pub fn r701_6a_counter(
     mut countered: MessageReader<Resolve<events::Counter>>,
     mut moves_to_graveyard: zones::MoveAnnouncer,
     mut did_counters: MessageWriter<Did<events::Counter>>,
+    mut commands: Commands,
     spells: Query<&zones::InZone>,
+    abilities: Query<(), With<stack::AbilityOnStack>>,
     zones: zones::ZoneLookup,
 ) {
     for event in countered.read() {
@@ -24,7 +33,17 @@ pub fn r701_6a_counter(
         if !zones.contains(STACK, **in_zone) {
             continue;
         }
-        moves_to_graveyard.to_graveyard(spell, events::Counter::ID);
+        bevy::log::trace!(
+            target: "verdigris::701.6",
+            ?spell,
+            is_ability = abilities.get(spell).is_ok(),
+            "counter performed"
+        );
+        if abilities.get(spell).is_ok() {
+            commands.entity(spell).despawn();
+        } else {
+            moves_to_graveyard.to_graveyard(spell, events::Counter::ID);
+        }
         did_counters.write(Did(**event));
     }
 }

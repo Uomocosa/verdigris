@@ -1,7 +1,8 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, ResMut};
+use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, ResMut, With};
 
+use crate::Did;
 use crate::actions;
 use crate::cards;
 use crate::effects;
@@ -44,6 +45,11 @@ type AskedSpell<'w, 's> = Query<
 /// spell trigger at this point; they’ll wait to be put on the stack until the spell has finished
 /// being cast.)
 ///
+/// # Notes
+///
+/// Activated abilities choose no targets through a separate path yet; when one exists it must write
+/// the same `Did<events::BecomeTarget>` event as the spell and triggered-ability target choices.
+///
 /// # See also
 ///
 /// 702.11b “Hexproof” on a permanent means “This permanent can’t be the target of spells or
@@ -52,7 +58,12 @@ type AskedSpell<'w, 's> = Query<
 /// 702.18a Shroud is a static ability. “Shroud” means “This permanent or player can’t be the
 /// target of spells or abilities.”
 pub fn r601_2c_targets() -> ScheduleConfigs<ScheduleSystem> {
-    (ask_for_targets, take_the_chosen_targets).chain()
+    (
+        ask_for_targets,
+        take_the_chosen_targets,
+        become_target_triggers,
+    )
+        .chain()
 }
 
 fn ask_for_targets(
@@ -144,6 +155,7 @@ fn ask_for_targets(
 fn take_the_chosen_targets(
     mut answers: MessageReader<actions::Answered>,
     mut commands: Commands,
+    mut became_target: MessageWriter<Did<events::BecomeTarget>>,
     definitions: Query<&cards::CardDefinition>,
 ) {
     for answered in answers.read() {
@@ -165,6 +177,10 @@ fn take_the_chosen_targets(
         let Ok(definition) = definitions.get(spell) else {
             continue;
         };
+        became_target.write(Did(events::BecomeTarget {
+            target: *first,
+            targeted_by: spell,
+        }));
         commands.entity(spell).insert((
             stack::ChosenTarget(*first),
             stack::CastingStage::AwaitingPayment,
@@ -177,11 +193,23 @@ fn take_the_chosen_targets(
     }
 }
 
+fn become_target_triggers(
+    mut became_target: MessageReader<Did<events::BecomeTarget>>,
+    mut queue: ResMut<stack::TriggerQueue>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
+    answers: rules::Rules,
+) {
+    for event in became_target.read() {
+        queue.push_provided(&**event, sources.iter(), &answers);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::actions;
+    use crate::cards;
     use crate::effects;
     use crate::events;
     use crate::keywords;
@@ -949,6 +977,63 @@ mod tests {
                 why: actions::ChoiceWhy::NotAllowed(budoka.into())
             })
         );
+        Ok(())
+    }
+
+    #[test]
+    fn ward_counters_an_opponents_spell_unless_that_player_pays() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TOMAKUL_HONOR_GUARD, FOREST]),
+            P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+        ]);
+        let [tomakul] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TOMAKUL_HONOR_GUARD)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+
+        game.play([p1.pass_priority(), p2.cast(bolt).targeting(tomakul)])?;
+        assert!(game.stack().has_trigger(TOMAKUL_HONOR_GUARD.trigger()));
+        assert_eq!(game.stack().count(), 2);
+
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+
+        assert!(
+            game.pending_choice().is_none(),
+            "608.2d: only P2 can pay, and P2 has no mana source"
+        );
+        assert!(game.moved(bolt).to(GRAVEYARD).of(p2));
+        assert!(game.card(tomakul).is_in(BATTLEFIELD).of(p1));
+        assert_eq!(game.life(p1), 20);
+        assert!(!game.is_tapped(forest));
+        Ok(())
+    }
+
+    #[test]
+    fn ward_resolves_the_spell_when_that_player_pays() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TOMAKUL_HONOR_GUARD]),
+            P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]).battlefield([FOREST, FOREST]),
+        ]);
+        let [tomakul] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TOMAKUL_HONOR_GUARD)?;
+        let [forest_one, forest_two] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(FOREST)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+
+        game.play([p1.pass_priority(), p2.cast(bolt).targeting(tomakul)])?;
+        assert!(game.stack().has_trigger(TOMAKUL_HONOR_GUARD.trigger()));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        game.play([p2.accept()])?;
+        assert_eq!(game.mana_pool(p2), cards::ManaPool::EMPTY);
+        assert!(!game.is_tapped(forest_one));
+
+        game.play([p2.activate_ability(forest_one.ability())])?;
+        game.play([p2.activate_ability(forest_two.ability())])?;
+        assert!(game.is_tapped(forest_one));
+        assert!(game.is_tapped(forest_two));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(tomakul).to(GRAVEYARD).of(p1));
+        assert!(game.moved(bolt).to(GRAVEYARD).of(p2));
         Ok(())
     }
 }

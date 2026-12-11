@@ -52,6 +52,12 @@ use vocabulary::terms;
 /// A may-or-else with no instruction before it is asked in the same frame it is reached: there is
 /// no earlier instruction to resolve first, and the may-or-else is held for a possible pay cost.
 ///
+/// 608.2c/608.2n: `wait_for_payment` runs before `resolve_effects` in this chain. A successful
+/// payment writes the object's `Resolution` in `wait_for_payment`; reading it in the same frame
+/// lets 608.2c perform the held yes-branch first. 608.2n (`r608_2n_graveyard`, later in the frame)
+/// then removes the object from the stack. Reading that `Resolution` a frame later would let 608.2n
+/// finish the object before its last instruction ran.
+///
 /// # See also
 ///
 /// 608.2h If an effect requires information from the game (such as the number of creatures on the
@@ -78,8 +84,8 @@ pub fn r608_2_r608_2c_resolve() -> ScheduleConfigs<ScheduleSystem> {
     (
         take_the_may_answer,
         ask_for_may,
-        resolve_effects,
         wait_for_payment,
+        resolve_effects,
     )
         .chain()
 }

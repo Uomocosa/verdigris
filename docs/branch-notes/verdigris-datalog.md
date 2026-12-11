@@ -1669,3 +1669,49 @@ changeling keyword and its consumers are C3/C4 of another job).
 - Known CR gaps, recorded in the new files' `# Notes`: no `cause` on `GainControl`; no controller
   write in layer 2 until J4c; no `Did` until J4d; echo's gain half needs `GainControl::PLAYER` in
   B3. No Datalog arm for the new definition (already unsupported).
+
+## 2026-12-11
+
+### Agreed with the user
+- J2c: rename `BecomeTarget.spell_or_ability` → `targeted_by` (const `TARGETED_BY`) to end the
+  ArgId collision with `AbilityContext::SPELL_OR_ABILITY`; card text and the ward closure accessor
+  stay unchanged. The orchestrator approved the rename and, after the first diagnosis, approved a
+  608.2n guard — then replaced that plan: revert the guard and instead reorder the resolution chain
+  so the paid yes-branch runs (608.2c) before 608.2n removes the object from the stack.
+
+### Changed
+- `refactor(vocabulary): rename BecomeTarget role to targeted_by` (`66e67659`): 19 files across
+  vocabulary and the rule engine's legality paths; all 29 const references and 8 field initializers
+  renamed. `is_legal_target` now views the event through `EventWithSource` so `THIS`/`YOU` in target
+  filters still resolve. Gate green before commit: 1975 passed, 33 skipped.
+- `feat(rules): trigger ward on becoming a target and resolve its unless cost (702.21, 601.2c)`
+  (this commit; hash in `report-J2c.md`): emit `Did<BecomeTarget>` on both target-choice paths, detect
+  it inside `r601_2c_targets.rs`, despawn countered abilities, register the event, and add two
+  MockGame ward tests. `r608_2_r608_2c_resolve` chains `wait_for_payment` before `resolve_effects`
+  with a 608.2c/608.2n doc note; `r608_2n_graveyard` keeps the original condition plus a decision
+  trace. Gate green before commit: 1977 passed, 33 skipped.
+- Requested targeted runs green: `r603_4` (6), `fabricate` (3), `r608` (21), both ward tests.
+  A proposed 2-line extension of the cumulative-upkeep pays test was tried and reverted: P2's pool
+  is empty after the step change (`CannotPay`), so a faithful extension needs a mana source.
+
+### Touched outside the home area
+- Shared vocabulary (committed in the refactor): `events/become_target.rs`,
+  `card_text/{replacements,restrictions}.rs`, `logic/{event_rule,restriction_filter}.rs`. Every
+  branch builds on it; review on merge.
+- Rule engine (owned by `verdigris-rule-engine` except legality paths): `__rules__/r601_2c_targets.rs`,
+  `r603_3d_trigger_targets.rs`, `r701_6a_counter.rs`, `r608_2_r608_2c_resolve.rs`,
+  `r608_2n_graveyard.rs`, `mtds/rules_plugin/{add_priority_action_systems,register_messages_and_resources}.rs`.
+  Those branches should review on merge.
+- No `lele.toml`, `clippy.toml`, justfile or hook change. The orchestrator-set uncommitted
+  `Cargo.toml` alias (`skip-worktree`) was never touched, staged or committed.
+
+### Heads-up for other branches
+- `BecomeTarget`'s role arg is now `ArgId("targeted_by")` (`TARGETED_BY`) and the derived closure
+  accessor is `targeted_by()`; a hand-written `BecomeTargetRoles::spell_or_ability()` returns
+  `TriggerArg(TARGETED_BY)` so printed ward text is unchanged. Any branch keying on the old
+  `"spell_or_ability"` ArgId for this event must update.
+- `Did<BecomeTarget>` is now written by both target-choice paths and registered as a message.
+  A new private detector in `r601_2c_targets.rs` reads it; it is not a new `__rules__` file.
+- `r608_2_r608_2c_resolve()` system order changed: `wait_for_payment` now precedes
+  `resolve_effects`. Branches that patch this chain must rebase their hunks.
+- Countering an `AbilityOnStack` now despawns it (608.2n); spells still go to their owner's graveyard.

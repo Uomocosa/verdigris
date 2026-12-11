@@ -2,6 +2,7 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Added, Commands, Entity, MessageReader, MessageWriter, Query, ResMut};
 
+use crate::Did;
 use crate::TARGET;
 use crate::THIS;
 use crate::actions;
@@ -87,6 +88,7 @@ fn ask_for_trigger_targets(
 fn take_the_chosen_trigger_target(
     mut answers: MessageReader<actions::Answered>,
     mut commands: Commands,
+    mut became_target: MessageWriter<Did<events::BecomeTarget>>,
     instances: Query<&stack::AbilityOnStack>,
 ) {
     for answered in answers.read() {
@@ -108,6 +110,10 @@ fn take_the_chosen_trigger_target(
         let Some(first) = targets.first() else {
             continue;
         };
+        became_target.write(Did(events::BecomeTarget {
+            target: *first,
+            targeted_by: instance,
+        }));
         commands
             .entity(instance)
             .insert(stack::ChosenTarget(*first))

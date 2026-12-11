@@ -23,6 +23,13 @@ pub fn r608_2n_graveyard(
     let may = may.into_inner();
     for resolution in resolutions.read() {
         let spell = **resolution;
+        bevy::log::trace!(
+            target: "verdigris::608.2n",
+            ?spell,
+            pending = ?may.pending,
+            held_instruction = may.pending_effect.is_some(),
+            "608.2n: check whether the object finished resolving"
+        );
         if may.pending == Some(spell) {
             continue;
         }
