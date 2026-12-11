@@ -15,13 +15,16 @@ pub fn eval_happened<E: Event>(
     event: &E,
     viewpoint: Option<Entity>,
 ) -> bool {
-    let current = answers.state.single().map_or(0, |state| state.turn.number);
+    #[rustfmt::skip]
+    let (current, active, current_step) = answers.state.single().map_or((0, None, None), |state| (state.turn.number, Some(state.turn.active), Some(state.turn.step)));
+    let you = answers.resolve(rules::YOU, event).and_then(|value| value.player());
     let Ok(history) = answers.history.single() else {
         return false;
     };
     #[rustfmt::skip]
-    let now = history::Now { you: None, active: None, step: None, turn: current };
+    let now = history::Now { you, active, step: current_step, turn: current };
     let window_start = history.window_start(window, now);
+    let spans_turns = matches!(window, rules::Window::SinceBeginningOfYourLast(_));
     let mut inner = pattern;
     while let rules::EventPattern::Count { of, .. } = inner {
         inner = of;
@@ -43,7 +46,7 @@ pub fn eval_happened<E: Event>(
             let mut casts = 0i32;
             for row in &history.happened_rows {
                 if row.seq < window_start
-                    || row.turn != current
+                    || (!spans_turns && row.turn != current)
                     || row.event != *events::Cast::ID
                     || row.arg != *events::Cast::CASTER
                 {
@@ -65,7 +68,7 @@ pub fn eval_happened<E: Event>(
             let mut deaths = 0i32;
             for row in &history.happened_rows {
                 if row.seq < window_start
-                    || row.turn != current
+                    || (!spans_turns && row.turn != current)
                     || row.event != *events::MoveToZone::ID
                     || row.arg != *events::MoveToZone::OBJECT
                 {
@@ -74,12 +77,8 @@ pub fn eval_happened<E: Event>(
                 let Value::Entity(bits) = row.value else {
                     continue;
                 };
-                let from_battlefield = history.was_rows.iter().any(|was| {
-                    was.seq == row.seq
-                        && was.entity == bits
-                        && was.characteristic == "Zone"
-                        && was.value == Value::Sym("Battlefield")
-                });
+                #[rustfmt::skip]
+                let from_battlefield = history.was_rows.iter().any(|was| was.seq == row.seq && was.entity == bits && was.characteristic == "Zone" && was.value == Value::Sym("Battlefield"));
                 if !from_battlefield {
                     continue;
                 }
@@ -97,7 +96,8 @@ pub fn eval_happened<E: Event>(
                 vocabulary::logic::Definition::from(provided.definition.clone());
             let mut count = 0i32;
             for (event_id, holder) in definition.events() {
-                for seq in history::RecordedEvent::seqs_in_window(history, event_id, current) {
+                let windowed = (!spans_turns).then_some(current);
+                for seq in history::RecordedEvent::seqs_in_window(history, event_id, windowed) {
                     if seq < window_start {
                         continue;
                     }

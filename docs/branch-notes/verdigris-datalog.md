@@ -1909,3 +1909,57 @@ changeling keyword and its consumers are C3/C4 of another job).
 - The announcer is `.after(RuleSet::TurnEnd)`, unordered against the last layer pass (ordering by
   system type panics with eight layer instances), so `record_did` sees its row one frame later.
 - 506.4's ignored test waits for an instant-speed control effect; the production arm is written.
+
+## 2026-12-11
+
+### Agreed with the user
+- Job J3a is B3-1..B3-3 of plan-J3 only; B3-4/B3-5 (echo keyword, fixture, echo tests) are the next
+  job. plan-J3 §6 answers 1-6 accepted as written: `remember_step_start` lives in
+  `history/__bevy_systems__/` and is registered in `add_step_started_systems`; `StepStart`/`Now` are
+  `pub(crate)` at the crate boundary. "Your last upkeep" while your upkeep is going on is the
+  previous one, keyed by turn number, not by skipping the newest record (order-independent).
+- B1 (ward) and B4 (control change) landed before this job (HEAD `c7084d6a`); plan-J3's pointers
+  were confirmed against the current tree. The `add_step_started_systems` count was 24 (B4's 302.6
+  chain had already moved it from 23), so B3-3 takes it to 25.
+- CR quotes: 702.30a (`docs/MagicCompRules-20250919.txt:4171`) and 603.4 (`:2577`). No CR difference
+  recorded: this job adds vocabulary/history/wiring only; no card or keyword behaviour changed.
+
+### Changed
+- `feat(vocab): add the since-your-last-step window (702.30a)` (`8c4f662e`): new
+  `Window::SinceBeginningOfYourLast(logic::Step)` and `Happened::since_the_beginning_of_your_last`.
+  Includes a temporary compile-fix arm in `GameHistory::window_start` so the enum change compiles
+  before the history model lands.
+- `feat(history): remember step starts for last-step windows (702.30a)` (`762733ad`): `StepStart`
+  and `Now`, `GameHistory.step_starts`, a turn-keyed `window_start` in the new delegate
+  `mtds/game_history/window_start.rs`, and the `remember_step_start` `StepStarted` reader. Three new
+  `window_start` unit tests in `game_history.rs` (in-your-upkeep vs not; no previous upkeep; another
+  player's upkeep ignored). No existing test changed.
+- `feat(rules): span the last-step window across turns (702.30a, 603.4)` (this commit):
+  `eval_happened` resolves the controller as "you" and uses a `spans_turns` flag so Cast/Died/
+  Provided scan earlier turns; `seqs_in_window` takes an optional turn; Datalog returns an explicit
+  `Untranslatable`; `remember_step_start` is registered in `RuleSet::StepStarted` (count 24 → 25).
+  Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (1987 passed, 34 skipped). No new
+  lint exemption in the banner.
+
+### Touched outside the home area
+- `crates/vocabulary/src/terms/{window,happened}.rs` — shared vocabulary, additive only (the `Window`
+  enum gained one variant and `Happened` one builder). Every branch builds on vocabulary; no
+  existing item changed.
+- Rule-engine history/mtds/rules_plugin paths are as planned. Two lint-mandated shape fixes beyond
+  the plan's literal diff: `window_start` moved to an `mtds/game_history/window_start.rs` delegate
+  (LELECORE009), and the plan's `remember_step_start` test was omitted (LELEBEVYTEST001 forbids
+  `#[cfg(test)]` under `__bevy_systems__/`). `Now`/`StepStart` live in `history/__basic__/structs.rs`
+  (LELE020) as `pub` items in a private module, re-exported `pub(crate)`.
+- No `lele.toml`, `clippy.toml`, justfile or hook change. The orchestrator-set uncommitted
+  `Cargo.toml` alias (`skip-worktree`) was never touched, staged or committed.
+
+### Heads-up for other branches
+- `Window` gained a variant: any exhaustive match outside `game_history.rs::window_start` and
+  `happened_holds.rs` must add an arm (both already updated).
+- `RecordedEvent::seqs_in_window` now takes `Option<u32>` (`None` = all turns); callers passing a
+  `u32` must wrap it in `Some(..)`.
+- A `StepStart` is recorded for every step, including steps with no priority. The window is keyed
+  by turn number, so recording order within a turn does not change "your last upkeep".
+- Echo vocabulary/engine are not yet wired: B3-4 (keyword + fixture) and B3-5 (red tests) remain.
+  Datalog legality does not model this window (explicit `Untranslatable`); intervening-if uses
+  `eval`.

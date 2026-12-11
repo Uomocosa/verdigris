@@ -4,6 +4,7 @@ use bevy::prelude::{App, IntoScheduleConfigs, Update};
 use crate::Attempt;
 use crate::RuleSet;
 use crate::comprehensive_rules;
+use crate::history;
 
 pub fn add_step_started_systems(app: &mut App) {
     app.add_systems(
@@ -14,6 +15,7 @@ pub fn add_step_started_systems(app: &mut App) {
                 comprehensive_rules::r106_4_lose_unspent_mana::r106_4_lose_unspent_mana,
             ),
             comprehensive_rules::r504_1_draw_step::r504_1_draw_step(),
+            history::bevy_systems::remember_step_start::remember_step_start,
         )
             .chain()
             .in_set(RuleSet::StepStarted),
@@ -72,7 +74,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(24)
+            Some(25)
         );
     }
 }

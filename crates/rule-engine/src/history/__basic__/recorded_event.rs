@@ -116,11 +116,14 @@ impl RecordedEvent {
     pub fn seqs_in_window(
         history: &history::GameHistory,
         event_id: terms::EventId,
-        current: u32,
+        current_turn: Option<u32>,
     ) -> Vec<u32> {
         let mut seqs = Vec::new();
         for row in &history.happened_rows {
-            if row.turn == current && row.event == *event_id && !seqs.contains(&row.seq) {
+            if current_turn.is_none_or(|current| row.turn == current)
+                && row.event == *event_id
+                && !seqs.contains(&row.seq)
+            {
                 seqs.push(row.seq);
             }
         }

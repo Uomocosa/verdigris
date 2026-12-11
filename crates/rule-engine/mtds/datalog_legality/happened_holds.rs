@@ -17,18 +17,18 @@ pub fn happened_holds(
 ) -> Result<Atom, legality::TranslationError> {
     let pattern = match condition {
         rules::Condition::Happened(pattern, rules::Window::ThisTurn) => pattern,
+        rules::Condition::Happened(_, rules::Window::SinceBeginningOfYourLast(_)) => {
+            return Err(legality::TranslationError::Untranslatable(
+                condition.clone(),
+            ));
+        }
         other => return Err(legality::TranslationError::Untranslatable(other.clone())),
     };
     let head = legality::DatalogLegality::holds_head(*next_hold);
     *next_hold = next_hold.saturating_add(1);
     let vars = |n: &[&'static str]| n.iter().map(|name| Term::Var(name)).collect::<Vec<_>>();
-    let mut body = vec![
-        Literal::Pos(candidate.clone()),
-        Literal::Pos(Atom {
-            rel: legality::DatalogLegality::TURN_NUMBER,
-            terms: vars(&["T"]),
-        }),
-    ];
+    #[rustfmt::skip]
+    let mut body = vec![Literal::Pos(candidate.clone()), Literal::Pos(Atom { rel: legality::DatalogLegality::TURN_NUMBER, terms: vars(&["T"]) })];
     let mut inner = pattern;
     while let rules::EventPattern::Count { of, .. } = inner {
         inner = of;
