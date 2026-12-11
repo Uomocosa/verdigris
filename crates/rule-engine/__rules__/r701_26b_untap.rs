@@ -11,10 +11,12 @@ use crate::cards;
 /// # Notes
 ///
 /// The `{Q}` of an activation cost is paid directly by `r602_2_activate_ability` (and `{T}`
-/// directly by `r605_3a`) instead of going through this pipeline, which is registered only for the
-/// untap step. 701.26b says "To untap a permanent, rotate it back to the upright position from a
-/// sideways position. Only tapped permanents can be untapped." Paying an untap cost is still an
-/// untap, so a "whenever ... becomes untapped" trigger does not fire for those costs today.
+/// directly by `r605_3a`) instead of going through this pipeline. The resolver is registered once,
+/// after `RuleSet::StepStarted`, so the untap step's `Attempt` and a resolving spell's `Attempt`
+/// both reach the same reader and produce exactly one `Did<Untap>` each. 701.26b says "To untap a
+/// permanent, rotate it back to the upright position from a sideways position. Only tapped
+/// permanents can be untapped." Paying an untap cost is still an untap, so a "whenever ... becomes
+/// untapped" trigger does not fire for those costs today.
 pub fn r701_26b_untap(
     mut untaps: MessageReader<Resolve<events::Untap>>,
     mut did_untaps: MessageWriter<Did<events::Untap>>,
@@ -22,8 +24,19 @@ pub fn r701_26b_untap(
     tapped: Query<(), With<cards::Tapped>>,
 ) {
     for untap in untaps.read() {
+        bevy::log::trace!(
+            target: "verdigris::701.26b",
+            permanent = ?untap.permanent,
+            cause = ?untap.cause,
+            "untap resolved"
+        );
         if tapped.get(untap.permanent).is_ok() {
             commands.entity(untap.permanent).remove::<cards::Tapped>();
+            bevy::log::trace!(
+                target: "verdigris::701.26b",
+                permanent = ?untap.permanent,
+                "untap did written"
+            );
             did_untaps.write(Did(**untap));
         }
     }

@@ -17,9 +17,6 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
             Attempt::<events::Attach>::resolved_by(
                 comprehensive_rules::r701_3_attach::r701_3_attach,
             ),
-            Attempt::<events::Untap>::resolved_by(
-                comprehensive_rules::r701_26b_untap::r701_26b_untap,
-            ),
             comprehensive_rules::r121_1_r121_2_draw::r121_1_r121_2_draw,
             comprehensive_rules::r701_17a_mill::r701_17a_mill,
             comprehensive_rules::r119_3_life_loss::r119_3_life_loss,

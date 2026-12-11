@@ -125,6 +125,7 @@ mod tests {
 
     use crate::cards;
     use crate::effects;
+    use crate::events;
     use crate::keywords;
     use crate::mana;
     use crate::rules;
@@ -349,6 +350,15 @@ mod tests {
             Some(cards::EnteredUnder(p2.id))
         );
         assert!(!game.is_tapped(bears));
+        let untaps = game
+            .did_rows::<events::Untap>()
+            .iter()
+            .filter(|row| {
+                row.arg == *events::Untap::PERMANENT
+                    && row.value == frogmyr::Value::Entity((*bears).to_bits())
+            })
+            .count();
+        assert_eq!(untaps, 1, "one untap event for the stolen creature");
         game.play([
             p1.pass_to(turns::Step::DeclareAttackers),
             p2.pass_to(turns::Step::DeclareAttackers),

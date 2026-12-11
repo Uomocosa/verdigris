@@ -1830,3 +1830,33 @@ changeling keyword and its consumers are C3/C4 of another job).
 - The Act of Treason test needs two `game.tick()` calls after the last pass: `r611_2a` spawns the
   continuous effect one frame after the spell resolves, and the layer pass writes `Controller` on the
   next frame. No player action or step change happens in those ticks.
+
+### Agreed with the user
+- Orchestrator follow-up on open question 1: one untap is one game event. The two `resolved_by`
+  registrations were a defect; one resolver must serve both the 502.3 and 608.2c producers so one
+  `Attempt<Untap>` yields exactly one `Did<Untap>`. No new user decision was needed.
+
+### Changed
+- `fix(rules): one untap resolver for both producers (701.26b, 502.3, 608.2c)` (this commit; hash in
+  `report-J4c.md`): removed the `Attempt<Untap>` resolver from `resolution_actions_pipeline` and from
+  the 502.3 chain, and registered it once with `.after(RuleSet::StepStarted).before(RuleSet::Cleanup)`,
+  where both announcements reach the same reader. Pipeline count returned 82 → 78. Both the Act of
+  Treason and 502.3 tests now assert exactly one `Did<Untap>` history row for the permanent. Trace
+  evidence: before the fix one `Attempt` produced four `Resolve` reads; after it, one `Resolve` and
+  one `Did`. Full `just test`: 1981 passed, 33 skipped.
+
+### Touched outside the home area
+- No shared vocabulary change in this fix.
+- Rule engine (owned by `verdigris-rule-engine` except legality paths):
+  `__rules__/{r613_1_r613_4c_layers,r502_3_untap,r701_26b_untap}.rs`,
+  `mtds/rules_plugin/{add_step_started_systems,resolution_actions_pipeline,resolution_pipeline}.rs`.
+  Those branches should review on merge. No legality path was touched.
+- No `lele.toml`, `clippy.toml`, justfile or hook change. The orchestrator-set uncommitted
+  `Cargo.toml` alias (`skip-worktree`) was never touched, staged or committed.
+
+### Heads-up for other branches
+- `r701_26b_untap` now has one resolver registration, after `RuleSet::StepStarted`, serving both the
+  untap step and resolving spells. Its doc comment no longer says the pipeline is "registered only
+  for the untap step". Two trace lines (`untap resolved`, `untap did written`) stay in the rule.
+- Branches that add another `Attempt<Untap>` producer need no new resolver: announce the attempt in
+  any set before `Cleanup`; the single reader in `add_step_started_systems` will perform it.

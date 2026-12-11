@@ -27,8 +27,8 @@ mod tests {
         resolution_pipeline(&mut app);
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(82),
-            "400.6 performs in the settle chain; the 701.21a sacrifice-trigger detector, the GainControl replacement system and the four 701.26b untap resolution systems are added systems"
+            Some(78),
+            "400.6 performs in the settle chain; the 701.21a sacrifice-trigger detector and the GainControl replacement system are added systems"
         );
     }
 }
