@@ -17,6 +17,15 @@ pub fn happened_holds(
 ) -> Result<Atom, legality::TranslationError> {
     let pattern = match condition {
         rules::Condition::Happened(pattern, rules::Window::ThisTurn) => pattern,
+        rules::Condition::Happened(_, rules::Window::Ever) => {
+            bevy::log::debug!(
+                ?condition,
+                "happened_holds: Ever window untranslatable (D1-C1)"
+            );
+            return Err(legality::TranslationError::Untranslatable(
+                condition.clone(),
+            ));
+        }
         rules::Condition::Happened(_, rules::Window::SinceBeginningOfYourLast(_)) => {
             return Err(legality::TranslationError::Untranslatable(
                 condition.clone(),

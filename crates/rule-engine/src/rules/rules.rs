@@ -430,6 +430,17 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
+    pub(crate) fn eval_activation_condition(&self, condition: &rules::Condition) -> bool {}
+
+    pub(crate) fn eval_count_condition<E: vocabulary::logic::event::Event>(
+        &self,
+        condition: &rules::Condition,
+        event: &E,
+        viewpoint: Option<Entity>,
+        look_back: bool,
+    ) -> bool {
+    }
+
     pub(crate) fn mods(&self, entity: Entity) -> Vec<effects::Modification> {}
 
     pub(crate) fn static_changes(&self, entity: Entity) -> Vec<rules::RuleChange> {}

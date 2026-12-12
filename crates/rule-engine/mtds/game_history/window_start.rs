@@ -7,7 +7,7 @@ pub fn window_start(
     now: history::Now,
 ) -> u32 {
     match window {
-        rules::Window::ThisTurn => 0,
+        rules::Window::ThisTurn | rules::Window::Ever => 0,
         rules::Window::ThisCombat => history.combat_start_seq,
         rules::Window::SinceBeginningOfYourLast(step) => {
             let is_in_that_step_now = now.step == Some(step) && now.active == now.you;

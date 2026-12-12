@@ -70,6 +70,18 @@ pub enum Condition {
     /// Every object matching the filter is assigned an amount that satisfies the definition
     /// (CR 702.19b, “Once all those blocking creatures are assigned lethal damage”).
     EachAssigned(Box<logic::Filter>, logic::DefinitionRef),
+    /// The subject's controller is this player argument (rule-side; 108.4).
+    ControllerIs(terms::ArgRef),
+    /// The activated ability (by arg id) is a mana ability (605.3a).
+    ActivationIsManaAbility(terms::ArgId),
+    /// The activated ability's timing restriction (602.5d / 307.5).
+    ActivationTiming(terms::ArgId, terms::Timing),
+    /// The activated ability's cost uses this permanent-activation symbol (107.5 / 107.6).
+    ActivationPermanentKind(terms::ArgId, terms::PermanentActivation),
+    /// The activated ability has this use limit (602.5b).
+    ActivationLimitIs(terms::ArgId, terms::ActivationLimit),
+    /// The activated ability was already activated in this window (602.5b).
+    ActivationWasUsed(terms::ArgId, terms::Window),
 }
 
 #[rustfmt::skip]

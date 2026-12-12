@@ -2583,3 +2583,35 @@ changeling keyword and its consumers are C3/C4 of another job).
 
 ### Heads-up for other branches
 - `GameHistory::has_activated` no longer exists; activation-use-limit checks are Datalog-only (`__legality_rules__/r602_5b_activate_ability.rs`).
+
+## 2026-12-12 (D1-C0)
+
+### Agreed with the user
+- Job D1-C0 (approved plan-C9 §D1): additive vocabulary changes only for per-ability activation conditions; rule-engine compile-fix arms with `// D1-C1` where exhaustive matches broke. No behavior change intended.
+- Follow-up (this turn): refactor `eval_with_proposal` to delegate groups into `Rules` methods to reduce length (behavior-preserving), per user instruction.
+
+### Changed
+- `feat(vocabulary): per-ability activation conditions (D1-C0, additive)`: added `Window::Ever` to `vocabulary::terms::Window` (for "once" / any-time). Added `Condition` variants in `vocabulary::logic::Condition`: `ControllerIs(ArgRef)`, `ActivationIsManaAbility(ArgId)`, `ActivationTiming(ArgId, Timing)`, `ActivationPermanentKind(ArgId, PermanentActivation)`, `ActivationLimitIs(ArgId, ActivationLimit)`, `ActivationWasUsed(ArgId, Window)`. Updated vocabulary condition mtds: `unsupported.rs` lists/untranslates the new variants. Rule-engine compile fixes: `window_start.rs` maps `Ever => 0` (`// D1-C1`, merged arms), `eval_happened.rs` treats `Ever` as spanning turns, `happened_holds.rs` returns Untranslatable for `Ever` with debug log.
+- Refactor (behavior-preserving, delegated shells in `crates/rule-engine/src/rules/rules.rs` + mtds bodies): added `eval_turn_condition`, `eval_zone_condition`, `eval_count_condition`, `eval_event_condition` (and kept `eval_activation_condition`) to move grouped arms out of `mtds/rules/eval_with_proposal.rs`; `eval_with_proposal.rs` now delegates those groups. Added mtds files: `eval_turn_condition.rs`, `eval_zone_condition.rs`, `eval_count_condition.rs`, `eval_event_condition.rs`, `eval_activation_condition.rs` (body logs to `verdigris::602.2` “D1-C1: activation condition not evaluated yet”, returns false). `just tp vocabulary condition` passed (27 passed); `cargo fmt` clean.
+
+### Touched outside the home area
+- `crates/vocabulary/src/logic/condition.rs`, `crates/vocabulary/src/terms/window.rs`, `crates/vocabulary/mtds/condition/unsupported.rs` (shared/additive).
+- Rule-engine: `src/rules/rules.rs`, `mtds/rules/mod.rs`, `mtds/rules/eval_with_proposal.rs`, new `mtds/rules/eval_{activation,turn,zone,count,event}_condition.rs`, `mtds/game_history/window_start.rs`, `mtds/rules/eval_happened.rs`, `mtds/datalog_legality/happened_holds.rs`.
+
+### Heads-up for other branches
+- `vocabulary::Condition`/`Window` gained variants (additive). Activation/ControllerIs conditions return false/untranslated until D1-C1. `eval_with_proposal` was refactored into delegates; ordering in `rules.rs` was adjusted (may leave LELE027 ordering nits elsewhere in that impl). `cargo clippy -p verdigris-rule-engine` currently fails due to pre-existing `too_many_lines` in `mtds/rules/eval_happened.rs` (103/100); `just lint` reports LELE027/other issues in `rules.rs` related to method ordering from this refactor.
+
+## 2026-12-12 (D1-C0 retry)
+
+### Agreed with the user
+- Retry of the same uncommitted D1-C0 change set (no user decision changed): make `just fmt`/`just clippy`/`just lint` green, then `just test` once and commit. The vocabulary additions stay as they were.
+- Orchestrator hypotheses confirmed by the lint/clippy diagnostics: of the four grouped extractions, only `eval_event_condition` and `eval_zone_condition` are "a single simple match" (LELECORE014 says inline and delete); `eval_turn_condition` and `eval_count_condition` were legitimate delegates missing only `test_usage`. Clippy measured `eval_with_proposal` at 106/100 with zero groups extracted, so exactly one group is required.
+
+### Changed
+- `feat(vocabulary): per-ability activation conditions`: final gate-green shape of the same additive change set. Extractions kept: `eval_activation_condition` (needed for the new variants) plus `eval_count_condition` (the one group needed to keep `eval_with_proposal` under 100 lines). Folded back into `eval_with_proposal`: the `eval_turn_condition`, `eval_zone_condition` and `eval_event_condition` groups; their mtds files, delegate shells and mod mounts were deleted. Added `test_usage` to both remaining delegate files. `rules.rs` now keeps all `pub` shells before all `pub(crate)` shells and puts the new `pub(crate)` shells in the existing `#[atomic_delegates]` pub(crate) block (LELE027/LELE032 clean). `eval_happened.rs` imports `vocabulary::terms::Window` so the `Ever`-aware `spans_turns` check stays on one line (100/100, no `#[allow]`). No `lele.toml`, `clippy.toml` or other config was touched.
+
+### Touched outside the home area
+- Same paths as the D1-C0 entry: `crates/vocabulary/src/logic/condition.rs`, `crates/vocabulary/src/terms/window.rs`, `crates/vocabulary/mtds/condition/unsupported.rs`; `crates/rule-engine/src/rules/rules.rs`, `mtds/rules/mod.rs`, `mtds/rules/eval_with_proposal.rs`, `mtds/rules/eval_activation_condition.rs`, `mtds/rules/eval_count_condition.rs`, `mtds/game_history/window_start.rs`, `mtds/rules/eval_happened.rs`, `mtds/datalog_legality/happened_holds.rs`, and this branch note.
+
+### Heads-up for other branches
+- `eval_with_proposal` keeps two delegate groups only (`eval_activation_condition`, `eval_count_condition`); `eval_turn_condition`, `eval_zone_condition` and `eval_event_condition` are no longer separate methods. Activation/ControllerIs conditions still return false / untranslated until D1-C1. `just fmt`, `just clippy`, `just lint` and `just test` are all green (2102 passed, 34 skipped); the earlier clippy/lint failures in the previous entry are resolved.

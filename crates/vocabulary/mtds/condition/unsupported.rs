@@ -31,6 +31,14 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
         logic::Condition::EachAssigned(_, _) => error("Condition::EachAssigned"),
         logic::Condition::ZoneIs(_) => error("Condition::ZoneIs"),
         logic::Condition::InZoneOf(_, _) => error("Condition::InZoneOf"),
+        logic::Condition::ControllerIs(_) => error("Condition::ControllerIs"),
+        logic::Condition::ActivationIsManaAbility(_) => error("Condition::ActivationIsManaAbility"),
+        logic::Condition::ActivationTiming(_, _) => error("Condition::ActivationTiming"),
+        logic::Condition::ActivationPermanentKind(_, _) => {
+            error("Condition::ActivationPermanentKind")
+        }
+        logic::Condition::ActivationLimitIs(_, _) => error("Condition::ActivationLimitIs"),
+        logic::Condition::ActivationWasUsed(_, _) => error("Condition::ActivationWasUsed"),
         logic::Condition::True
         | logic::Condition::Has(_)
         | logic::Condition::HasKeyword(_)

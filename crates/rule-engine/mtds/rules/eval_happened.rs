@@ -2,6 +2,7 @@ use bevy::prelude::Entity;
 use frogmyr::Value;
 use vocabulary::logic::event::Event;
 use vocabulary::logic::event_args::EventArgs;
+use vocabulary::terms::Window;
 
 use crate::events;
 use crate::history;
@@ -24,7 +25,7 @@ pub fn eval_happened<E: Event>(
     #[rustfmt::skip]
     let now = history::Now { you, active, step: current_step, turn: current };
     let window_start = history.window_start(window, now);
-    let spans_turns = matches!(window, rules::Window::SinceBeginningOfYourLast(_));
+    let spans_turns = matches!(window, Window::SinceBeginningOfYourLast(_) | Window::Ever);
     let mut inner = pattern;
     while let rules::EventPattern::Count { of, .. } = inner {
         inner = of;
