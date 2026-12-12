@@ -5,6 +5,7 @@ use frogmyr::Term;
 use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
+use crate::events;
 use crate::legality;
 use crate::rules;
 
@@ -19,6 +20,29 @@ pub fn compile_card_waivers<E: Event>(
     next_hold: &mut usize,
     inputs: &mut Vec<(rules::Target, rules::Change)>,
 ) -> Result<(), legality::TranslationError> {
+    let is_activation = E::ID == events::Activate::ID;
+    let waiver_head = |id: rules::RestrictionId| Atom {
+        rel: if is_activation {
+            legality::DatalogLegality::WAIVED_ACTIVATE
+        } else {
+            legality::DatalogLegality::WAIVED
+        },
+        terms: if is_activation {
+            vec![
+                Term::Var(legality::DatalogLegality::CARD_VAR),
+                Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                Term::Var(legality::DatalogLegality::ABILITY_VAR),
+                Term::Val(Value::Sym(id.card)),
+            ]
+        } else {
+            vec![
+                Term::Val(Value::Sym(*E::ID)),
+                Term::Var(legality::DatalogLegality::CARD_VAR),
+                Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                Term::Val(Value::Sym(id.card)),
+            ]
+        },
+    };
     for id in legality::DatalogLegality::restrictions_for::<E>()
         .iter()
         .filter(|restriction| !restriction.unwaivable)
@@ -39,15 +63,7 @@ pub fn compile_card_waivers<E: Event>(
                     let body = vec![Literal::Pos(candidate.clone())];
                     compiled.push({
                         let mut rule = Rule {
-                            head: Atom {
-                                rel: legality::DatalogLegality::WAIVED,
-                                terms: vec![
-                                    Term::Val(Value::Sym(*E::ID)),
-                                    Term::Var(legality::DatalogLegality::CARD_VAR),
-                                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                                    Term::Val(Value::Sym(id.card)),
-                                ],
-                            },
+                            head: waiver_head(id),
                             body,
                         };
                         legality::DatalogLegality::scope_rule(&mut rule, scope, source);
@@ -83,15 +99,7 @@ pub fn compile_card_waivers<E: Event>(
                     let body = vec![Literal::Pos(candidate.clone()), Literal::Pos(root)];
                     compiled.push({
                         let mut rule = Rule {
-                            head: Atom {
-                                rel: legality::DatalogLegality::WAIVED,
-                                terms: vec![
-                                    Term::Val(Value::Sym(*E::ID)),
-                                    Term::Var(legality::DatalogLegality::CARD_VAR),
-                                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                                    Term::Val(Value::Sym(id.card)),
-                                ],
-                            },
+                            head: waiver_head(id),
                             body,
                         };
                         legality::DatalogLegality::scope_rule(&mut rule, scope, source);

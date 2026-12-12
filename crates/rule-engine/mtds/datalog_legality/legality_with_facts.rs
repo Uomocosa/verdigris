@@ -1,7 +1,13 @@
+use frogmyr::Atom;
+use frogmyr::Literal;
+use frogmyr::Rel;
+use frogmyr::Rule;
+use frogmyr::Term;
 use frogmyr::Value;
 use vocabulary::datalog::constants::EVENT_ARG;
 use vocabulary::logic::event::Event;
 
+use crate::events;
 use crate::legality;
 use crate::players;
 use crate::rules;
@@ -52,18 +58,40 @@ pub fn legality_with_facts<E: Event>(
         [only] => (*only, Value::Entity(viewer.to_bits())),
         [] => return Ok(None),
     };
-    let program = legality::DatalogLegality::build_program(answers, event)?;
+    let mut program = legality::DatalogLegality::build_program(answers, event)?;
+    if E::ID == events::Activate::ID {
+        let keyed = |rel: Rel| Atom {
+            rel,
+            terms: vec![
+                Term::Var(legality::DatalogLegality::CARD_VAR),
+                Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                Term::Var(legality::DatalogLegality::ABILITY_VAR),
+                Term::Var("I"),
+            ],
+        };
+        let mut head = keyed(legality::DatalogLegality::VIOLATES);
+        head.terms.insert(0, Term::Val(Value::Sym(*E::ID)));
+        program.rules.push(Rule {
+            head,
+            body: vec![
+                Literal::Pos(legality::DatalogLegality::candidate_for::<E>().head),
+                Literal::Pos(keyed(legality::DatalogLegality::ADDED_ACTIVATE)),
+                Literal::Neg(keyed(legality::DatalogLegality::WAIVED_ACTIVATE)),
+            ],
+        });
+    }
     let derived = program.evaluate(&extended)?;
     let violated = |id: rules::RestrictionId| {
-        derived.contains(
-            &legality::DatalogLegality::VIOLATES,
-            &[
-                Value::Sym(*E::ID),
-                card_value,
-                holder_value,
-                Value::Sym(id.card),
-            ],
-        )
+        let ability = match event.arg(events::Activate::ABILITY) {
+            Some(rules::ArgValue::Amount(index)) if E::ID == events::Activate::ID => {
+                Some(Value::Int(i64::from(index)))
+            }
+            _ => None,
+        };
+        let mut key = vec![Value::Sym(*E::ID), card_value, holder_value];
+        key.extend(ability);
+        key.push(Value::Sym(id.card));
+        derived.contains(&legality::DatalogLegality::VIOLATES, &key)
     };
     let mut reasons: Vec<rules::Why> = Vec::new();
     for restriction in legality::DatalogLegality::restrictions_for::<E>() {

@@ -2385,3 +2385,26 @@ changeling keyword and its consumers are C3/C4 of another job).
   it. Other events are unchanged.
 - `waived_activate`/`added_activate` are projected but no program reads them yet; the Activate
   base program still consumes `waived/4` and `added/3`.
+
+## 2026-12-12
+
+### Agreed with the user
+
+- The Activate legality program is keyed by ability: `violates(602.2/activate-ability, C, P, Ab, I)`, reading the Activate-specific `waived_activate(C, P, Ab, I)` and `added_activate(C, P, Ab, I)` projected by the previous job (plan P5, per-ability candidate). No verdict changes: this is still plumbing.
+- `LegalActions` keeps not listing `ActivateAbility` (orchestrator order decision: it is listed in the last P5 job, after the Rust checks move to Datalog).
+- The keyed card-side veto (an untranslatable card restriction evaluated in Rust) is appended in `legality_with_facts`, the one place that knows the 5-term verdict key, so it covers both the cached and the uncached Activate program without branching two program builders.
+
+### Changed
+
+- `refactor(rule-engine): Activate legality verdicts are per ability` (this commit): for `events::Activate` the `violates` head carries the ability index (`violates(E, C, P, Ab, I)`) and the waiver negation reads `waived_activate(C, P, Ab, I)` instead of `waived(E, C, P, I)`; `waiver_rules`, `compile_card_waivers` and `pair_facts_for`'s keyed rows are the only Activate waiver producers. `legality_with_facts` looks the verdict up by the event's ability argument and appends the keyed `added_activate`/`waived_activate` veto. Other events keep the 4-term `violates`/`waived` and 3-term `added`.
+- `registry_base`'s `test_usage` now asserts the 5-term head and the `waived_activate` negation, and a new `activation_verdicts_are_keyed_by_ability` proves the {T} ability violates 602.5a while the non-tap ability does not, and that waiving ability 0 does not waive ability 1.
+- Gate green: `just fmt`, `just clippy`, `just lint`, `just test`.
+
+### Touched outside the home area
+
+- Nothing outside the branch's home area; only `crates/rule-engine/mtds/datalog_legality/*` and this note changed.
+
+### Heads-up for other branches
+
+- Activate `violates` rows are now 5 terms; a reader matching the old 4-term pattern silently sees none (frogmyr `Facts::matching` requires equal arity). `legality_with_facts` is the only Activate verdict reader and reads the ability argument.
+- `waived/4` and `added/3` no longer receive Activate rows. The generic card-side veto rules in `mtds/ruleset/base_rules.rs` and `build_program.rs` stay (shared by every event) but derive nothing for Activate; removing them would mean branching two more files for no verdict change.
