@@ -19,6 +19,7 @@ pub mod r601_2a_cast;
 pub mod r601_2c_become_target;
 pub mod r602_2_activate_ability;
 pub mod r602_5a_activate_ability;
+pub mod r602_5b_activate_ability;
 pub mod r602_5d_activate_ability;
 pub mod r701_21a_sacrifice;
 pub mod r701_9a_discard;

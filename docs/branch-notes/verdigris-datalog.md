@@ -2456,3 +2456,52 @@ changeling keyword and its consumers are C3/C4 of another job).
 - `legality_with_facts` reports a `Why::Restriction` for any derived `violates` row of the queried
   event key that is not already a known restriction, so a new hand-written rule needs no registry
   entry to become a reason.
+
+## 2026-12-12
+
+### Agreed with the user
+- Job P5-C6 (plan-P5.md §5, Commits 6-7): the per-ability activation limits ("Activate only
+  once each turn", "Activate only once") move from `r602_2`'s Rust `has_activated` check into
+  Datalog, and an `only_if` the holds translator cannot express keeps the Rust `eval` with the
+  P1 fallback trace. Quoted first: 602.5b, 602.5c, 400.7, 702.142a, 702.177a, 701.37a.
+- 602.5b keys the restriction on the object: the `did_activate` view keeps the activating player
+  as data, but the limit rule never joins it to the candidate player, so a control change does
+  not reset the count. 400.7 falls out of the entity key: a zone move creates a new entity, so
+  the new object has no activation rows.
+- Monstrosity prints no use limit (701.37a: the second activation is legal and its effect does
+  nothing). The brief asked for a rejection-reason assert in
+  `monstrosity_adds_counters_and_marks_the_permanent_only_once`; adding a limit would knowingly
+  differ from the CR, so the test asserts the second activation is not rejected instead.
+
+### Changed
+- `refactor(rule-engine): activation use limits are a Datalog restriction` (this commit):
+  `activation_limit(C, Ab, once_each_turn|once)` is projected from `ActivationInstructions`,
+  `did_activate(Turn, Seq, Permanent, Player, Ab)` from the recorded `Activate` rows, and
+  `__legality_rules__/r602_5b_activate_ability` derives the two violations (`ONCE_EACH_TURN`,
+  `ONCE`). `r602_2` no longer reads `instructions.limit`.
+- The view emission was split out of `history_facts` into `history_views` (clippy's 100-line
+  limit), and the `steeling_stance` test's opponent-upkeep priority scenario became its own
+  test, `steeling_stance_forecast_out_of_turn_is_rejected_for_priority`, for the same reason.
+- `only_if` is now attempted through `translate_holds`; on success the holds and a
+  `violates(..., ONLY_IF)` rule join the Activate program, on failure `r602_2` keeps `eval` and
+  logs at `verdigris::datalog::fallback`. Both real only_ifs fall back: boast is
+  `happened(Provided)` (unsupported by `happened_holds`) and forecast is `step_is` (not
+  translated by `translate_condition`).
+- Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (2096 passed, 34 skipped).
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r602_2_activate_ability.rs` (owned by `verdigris-rule-engine`):
+  the limit check and the now-unused `TurnState` parameter are gone, `only_if` gained the
+  fallback branch and trace, the doc notes were rewritten, three tests gained one
+  Datalog-reason assert and one test was split.
+- `crates/vocabulary/src/events/activate.rs`: three `RestrictionId` constants only
+  (`ONCE_EACH_TURN`, `ONCE`, `ONLY_IF`).
+- `has_activated` (`mtds/game_history/has_activated.rs`) now has no production caller; it stays
+  (the leash does not include `mtds/game_history/`) and its `test_usage` still passes.
+
+### Heads-up for other branches
+- `extend_activation_program` now takes `&rules::Rules`; any other caller must pass it.
+- `did_activate/5` and `activation_limit/3` are new relations; `history_views` is a new
+  `DatalogLegality` delegate.
+- An untranslated activation `only_if` is still a Rust decision: a legality restriction written
+  for it would need `happened(Provided)`/`step_is` translation first.

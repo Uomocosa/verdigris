@@ -31,6 +31,9 @@ mod tests {
             crate::events::activate::TAP_SYMBOL_ON_TAPPED,
             crate::events::activate::UNTAP_SYMBOL_ON_UNTAPPED,
             crate::events::activate::PERMANENT_SYMBOL_OFF_BATTLEFIELD,
+            crate::events::activate::ONCE_EACH_TURN,
+            crate::events::activate::ONCE,
+            crate::events::activate::ONLY_IF,
         ] {
             let id = id.to_string();
             if id.starts_with("test/") || id.starts_with("statics/") || id.starts_with("glossary/")

@@ -152,9 +152,16 @@ impl DatalogLegality {
     ) -> Vec<rules::Why> {
     }
     pub(crate) fn extend_activation_program<E: vocabulary::logic::event::Event>(
+        answers: &rules::Rules,
         program: &mut frogmyr::Program,
         event: &E,
     ) -> Option<Value> {
+    }
+    pub(crate) fn activation_only_if_rules<E: vocabulary::logic::event::Event>(
+        condition: &rules::Condition,
+        event: &E,
+        next_hold: &mut usize,
+    ) -> Result<Vec<frogmyr::Rule>, legality::TranslationError> {
     }
     #[must_use]
     pub(crate) fn candidate_for<E: vocabulary::logic::event::Event>() -> frogmyr::Rule {}
@@ -206,6 +213,14 @@ impl DatalogLegality {
     pub(crate) fn history_facts(
         answers: &rules::Rules,
         viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+    }
+    pub(crate) fn history_views(
+        grouped: &std::collections::BTreeMap<
+            (u32, u32, &str),
+            std::collections::BTreeMap<&str, Value>,
+        >,
         facts: &mut Facts,
     ) {
     }
@@ -492,7 +507,9 @@ impl DatalogLegality {
     pub(crate) const DID_ATTACK: Rel = Rel("did_attack");
     pub(crate) const DID_DECLARE_BLOCKER: Rel = Rel("did_declare_blocker");
     pub(crate) const DID_PUT_INTO_GRAVEYARD: Rel = Rel("did_put_into_graveyard");
+    pub(crate) const DID_ACTIVATE: Rel = Rel("did_activate");
     pub(crate) const ACTIVATED_ABILITY: Rel = Rel("activated_ability");
+    pub(crate) const ACTIVATION_LIMIT: Rel = Rel("activation_limit");
     pub(crate) const ACTIVATION_IS_MANA_ABILITY: Rel = Rel("activation_is_mana_ability");
     pub(crate) const ACTIVATION_PERMANENT_SYMBOLS: Rel = Rel("activation_permanent_symbols");
     pub(crate) const ACTIVATION_PERMANENT_KIND: Rel = Rel("activation_permanent_kind");

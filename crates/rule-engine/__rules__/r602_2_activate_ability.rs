@@ -1,4 +1,4 @@
-use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, Res, ResMut};
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::abilities;
 use crate::actions;
@@ -8,7 +8,6 @@ use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::stack;
-use crate::turns;
 use crate::zones;
 
 use vocabulary::terms;
@@ -96,10 +95,10 @@ type ActivatedSource<'w, 's> =
 /// already matched by the ability's own `.from(zone)`, so the owner rule applies to every
 /// non-battlefield zone: cycling (702.29a) from a hand and scavenge (702.97a) from a graveyard.
 ///
-/// The use restriction is checked here by `eval`, not as a Datalog restriction on `Activate`: the
-/// restriction is per ability while a Datalog candidate is per permanent, and `happened(Provided)`
-/// is untranslatable. A base `Activate` restriction would therefore propagate as
-/// `Illegal(NotPerformable)` instead of falling back to eval. `only_if` is evaluated against
+/// The use limit (`ActivationLimit`) is a Datalog restriction (`r602_5b_activate_ability`) over
+/// `activation_limit` and the `did_activate` history view, keyed by the ability index. `only_if`
+/// is translated when `translate_holds` can express the bound condition; otherwise it falls back
+/// to `eval` here, logged at `verdigris::datalog::fallback`. It is evaluated against
 /// `AbilityContext { spell_or_ability: permanent }` because `THIS` resolves from that event's role.
 /// The ability index is the position in the object's ordered list; 602.5c means a gained ability
 /// can shift a later index while its restriction belongs to the old ability, which is a known
@@ -112,14 +111,12 @@ pub fn r602_2_activate_ability(
     mut commands: Commands,
     mut failure: ResMut<legality::LegalityFailure>,
     answers: rules::Rules,
-    state: Res<turns::TurnState>,
     sources: ActivatedSource<'_, '_>,
     zones: zones::ZoneLookup,
 ) {
     let Some(stack) = zones.find(zones::ZoneName::Stack, None) else {
         return;
     };
-    let state = state.into_inner();
     for action in actions.read() {
         let actions::Action::ActivateAbility {
             source,
@@ -167,7 +164,7 @@ pub fn r602_2_activate_ability(
         );
         bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?activate, ?permission, "activate");
         let instructions_hold =
-            instructions_allow(&answers, instructions, permanent, *index, state.turn.number);
+            instructions_allow(&answers, instructions, permanent, *index, &activate);
         if permission != Some(rules::Legality::Legal) || !instructions_hold {
             rejected.write(reject());
             continue;
@@ -189,27 +186,30 @@ fn instructions_allow(
     instructions: &terms::ActivationInstructions,
     permanent: Entity,
     ability: terms::AbilityIndex,
-    current_turn: u32,
+    activate: &events::Activate,
 ) -> bool {
-    let context = events::AbilityContext {
-        spell_or_ability: permanent,
-    };
-    let only_if_holds = instructions
-        .only_if
-        .as_ref()
-        .is_none_or(|condition| answers.eval(condition, &context, None));
-    let already_activated = answers.history.single().is_ok_and(|history| {
-        history.has_activated(permanent, ability, instructions.limit, current_turn)
-    });
-    bevy::log::trace!(
-        target: "verdigris::602.2",
-        ?permanent,
-        ?ability,
-        only_if_holds,
-        already_activated,
-        "activation instructions"
-    );
-    only_if_holds && !already_activated
+    instructions.only_if.as_ref().is_none_or(|condition| {
+        let mut next_hold = 0;
+        if legality::DatalogLegality::activation_only_if_rules(condition, activate, &mut next_hold)
+            .is_ok()
+        {
+            return true;
+        }
+        let context = events::AbilityContext {
+            spell_or_ability: permanent,
+        };
+        let holds = answers.eval(condition, &context, None);
+        bevy::log::trace!(
+            target: "verdigris::datalog::fallback",
+            restriction = %events::activate::ONLY_IF,
+            ?permanent,
+            ?ability,
+            condition = ?condition,
+            holds,
+            "activation only_if is not translatable to Datalog; evaluated in Rust"
+        );
+        holds
+    })
 }
 
 fn put_ability_on_stack(
@@ -540,6 +540,21 @@ mod tests {
                 permanent: usher.into()
             })
         );
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *usher,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::ONCE_EACH_TURN)))),
+            "the second boast is the Datalog 602.5b once-each-turn restriction"
+        );
         assert_eq!(
             game.player(p1).cards_in(BATTLEFIELD).matching(HUMAN_WARRIOR_TOKEN).len(),
             1
@@ -585,6 +600,21 @@ mod tests {
                 permanent: hazard.into()
             })
         );
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *hazard,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::ONCE)))),
+            "the second exhaust is the Datalog 602.5b once restriction"
+        );
         game.play([p1.pass_priority(), p2.pass_priority()])?;
 
         assert_eq!(game.get::<counters::Counters>(hazard), Some(expected));
@@ -618,6 +648,10 @@ mod tests {
         assert!(game.get::<cards::Designations>(asp).is_some_and(|held| held.contains(MONSTROUS)));
 
         game.play([p1.activate_ability(asp.activated_ability())])?;
+        assert!(
+            game.last_rejection().is_none(),
+            "701.37a: monstrosity has no use limit, so the second activation is legal and does nothing"
+        );
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.get::<counters::Counters>(asp), Some(monstrous));
         Ok(())
@@ -867,6 +901,21 @@ mod tests {
                 permanent: stance.into()
             })
         );
+        assert!(
+            upkeep.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *stance,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::ONCE_EACH_TURN)))),
+            "the second forecast is the Datalog 602.5b once-each-turn restriction"
+        );
         assert_eq!(upkeep.pt(bears), Some(crate::pt!(3, 3)));
         assert_eq!(
             upkeep
@@ -876,7 +925,11 @@ mod tests {
                 .count(),
             1
         );
+        Ok(())
+    }
 
+    #[test]
+    fn steeling_stance_forecast_out_of_turn_is_rejected_for_priority() -> TestResult {
         let (mut other_upkeep, [p1, p2]) = MockGame::builder()
             .turn(2, turns::Step::Upkeep)
             .players([P1.hand([STEELING_STANCE]).mana_pool(mana![W]), P2.active()]);

@@ -35,6 +35,18 @@ pub const UNTAP_SYMBOL_ON_UNTAPPED: logic::RestrictionId =
 pub const PERMANENT_SYMBOL_OFF_BATTLEFIELD: logic::RestrictionId =
     logic::RestrictionId::rule("107.5/permanent-symbol-off-battlefield");
 
+/// Restriction: an ability that may be activated only once each turn was already activated this
+/// turn (CR 602.5b; 702.142a boast, 702.57b forecast).
+pub const ONCE_EACH_TURN: logic::RestrictionId =
+    logic::RestrictionId::rule("602.5b/once-each-turn");
+
+/// Restriction: an ability that may be activated only once was already activated (CR 602.5b,
+/// 702.177a exhaust).
+pub const ONCE: logic::RestrictionId = logic::RestrictionId::rule("602.5b/once");
+
+/// Restriction: an "Activate only if ..." instruction's condition does not hold (CR 602.1b).
+pub const ONLY_IF: logic::RestrictionId = logic::RestrictionId::rule("602.1b/only-if");
+
 /// The CR 602.2 activate-ability game action: a player activates an activated ability of a
 /// permanent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]

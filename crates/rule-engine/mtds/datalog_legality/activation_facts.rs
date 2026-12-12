@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
 use frogmyr::Facts;
 use frogmyr::Value;
+use vocabulary::terms;
 
 use crate::abilities;
 use crate::cards;
@@ -21,13 +22,23 @@ pub fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entit
     for (index, ability) in
         legality::DatalogLegality::ordered_activated_abilities(definition).iter().enumerate()
     {
-        let (cost, zone, timing, is_mana_ability) = match ability {
+        let (cost, zone, timing, is_mana_ability, limit) = match ability {
             abilities::ActivatedAbility::Mana {
                 cost, zone, timing, ..
-            } => (cost, *zone, *timing, true),
+            } => (
+                cost,
+                *zone,
+                *timing,
+                true,
+                terms::ActivationLimit::Unlimited,
+            ),
             abilities::ActivatedAbility::Effect {
-                cost, zone, timing, ..
-            } => (cost, *zone, *timing, false),
+                cost,
+                zone,
+                timing,
+                instructions,
+                ..
+            } => (cost, *zone, *timing, false, instructions.limit),
         };
         if !answers.zones.contains(zone, **in_zone) {
             continue;
@@ -74,6 +85,17 @@ pub fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entit
             legality::DatalogLegality::ACTIVATION_TIMING,
             vec![card, ability_value, Value::Sym(timing_symbol)],
         );
+        let limit_symbol = match limit {
+            terms::ActivationLimit::Unlimited => None,
+            terms::ActivationLimit::OnceEachTurn => Some("once_each_turn"),
+            terms::ActivationLimit::Once => Some("once"),
+        };
+        if let Some(limit_symbol) = limit_symbol {
+            let _ = facts.add(
+                legality::DatalogLegality::ACTIVATION_LIMIT,
+                vec![card, ability_value, Value::Sym(limit_symbol)],
+            );
+        }
         let _ = facts.add(
             legality::DatalogLegality::ACTIVATION_ZONE,
             vec![
@@ -88,12 +110,14 @@ pub fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entit
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
+    use crate::HAND;
     use crate::legality;
     use crate::testing::DISOWNED_ANCESTOR;
     use crate::testing::LLANOWAR_ELVES;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::STEELING_STANCE;
     use crate::testing::TestResult;
     use frogmyr::Facts;
     use frogmyr::Value;
@@ -134,6 +158,19 @@ mod tests {
                 ),
                 "outlast is an effect ability, not a mana ability"
             );
+            assert!(
+                facts
+                    .matching(
+                        &legality::DatalogLegality::ACTIVATION_LIMIT,
+                        &[
+                            frogmyr::Term::Val(card),
+                            frogmyr::Term::Val(zero),
+                            frogmyr::Term::Var("L")
+                        ],
+                    )
+                    .is_empty(),
+                "outlast prints no use limit"
+            );
         })
         .unwrap();
         let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([LLANOWAR_ELVES]), P2]);
@@ -145,6 +182,22 @@ mod tests {
             assert!(facts.contains(
                 &legality::DatalogLegality::ACTIVATION_IS_MANA_ABILITY,
                 &[Value::Entity(elf.to_bits()), Value::Int(0)]
+            ));
+        })
+        .unwrap();
+        let (mut game, [p1, _p2]) = MockGame::new([P1.hand([STEELING_STANCE]), P2]);
+        let [stance] = game.player(p1).cards_in(HAND).exactly::<1>(STEELING_STANCE)?;
+        game.pass_priority()?;
+        game.read_rules(|answers, _legal| {
+            let mut facts = Facts::default();
+            activation_facts(answers, &mut facts, *stance);
+            assert!(facts.contains(
+                &legality::DatalogLegality::ACTIVATION_LIMIT,
+                &[
+                    Value::Entity(stance.to_bits()),
+                    Value::Int(0),
+                    Value::Sym("once_each_turn")
+                ]
             ));
         })
         .unwrap();

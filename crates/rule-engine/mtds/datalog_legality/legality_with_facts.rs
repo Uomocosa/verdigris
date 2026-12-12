@@ -53,7 +53,8 @@ pub fn legality_with_facts<E: Event>(
         [] => return Ok(None),
     };
     let mut program = legality::DatalogLegality::build_program(answers, event)?;
-    let ability = legality::DatalogLegality::extend_activation_program(&mut program, event);
+    let ability =
+        legality::DatalogLegality::extend_activation_program(answers, &mut program, event);
     let derived = program.evaluate(&extended)?;
     let violated = |id: rules::RestrictionId| {
         let mut key = vec![Value::Sym(*E::ID), card_value, holder_value];
