@@ -2555,3 +2555,17 @@ changeling keyword and its consumers are C3/C4 of another job).
 ### Heads-up for other branches
 - `mtds/datalog_legality/translatable_restriction.rs` test_usage negative case changed from `step_is(Upkeep)` to `has::<Blocked>()` because StepIs is now translatable.
 - Boast still falls back on happened(Provided) (D2b).
+
+## 2026-12-12 (D2b)
+
+### Agreed with the user
+- Job D2b (plan-C9.md §D2b, report-D2a.md): translate `happened(Provided(..))` generally (not hard-coded to "508.3a/attack") so boast's only_if is Datalog. Per orchestrator correction: model faithfully (no stopgap), resolve definition events and join generic history `happened` rows; unsupported shapes return `Untranslatable` so Rust fallback + C8 `added_activate` fact remain safety net.
+
+### Changed
+- `feat(rule-engine): translate happened(provided) to Datalog` (this commit): `happened_provided_holds` (new delegated DatalogLegality method) handles `EventPattern::Provided` (OrMore(1)) by reading `definition.events()` and joining generic `happened(T,S,event,arg,subject)` rows scoped to `turn_number(T)`; subject binds to the candidate card for the `Is(SourceOf/Activate::PERMANENT/AbilityContext::SPELL_OR_ABILITY)` shape, else via `translate_subject_condition` (otherwise `Untranslatable`). Boast (CR 702.142a, "Activate only if this creature attacked this turn and only once each turn") now translates; `activation_only_if_rules` test flipped to assert the `happened(508.1a/attack, attacker, C)` hold. `boast_only_after_attacking_and_once_each_turn` stays green and the `verdigris::datalog::fallback` "only_if is not translatable" trace is gone. Cast-count body extracted to `happened_cast_count` (delegated) to satisfy pedantic line limits.
+
+### Touched outside the home area
+- `crates/rule-engine/src/legality/datalog_legality.rs` (delegate shells for the two new methods; inside rule-engine, allowed by brief).
+
+### Heads-up for other branches
+- Provided translation is intentionally conservative: only `OrMore(1)` existence; non-card-equality subject shapes that `translate_subject_condition` cannot express fall back to `Untranslatable` (Rust fallback).

@@ -138,14 +138,30 @@ mod tests {
     }
 
     #[test]
-    fn boast_only_if_stays_untranslatable_but_forecast_step_translates() {
+    fn boast_and_forecast_only_if_translate() {
         let mut next_hold = 0;
         let boast_like =
             vocabulary::card_text::happened(vocabulary::THIS.provided(vocabulary::ATTACK))
                 .this_turn();
+        let boast_rules =
+            activation_only_if_rules(&boast_like, &ACTIVATION, &mut next_hold).unwrap();
+        let attack_happened = frogmyr::Atom {
+            rel: legality::DatalogLegality::HAPPENED,
+            terms: vec![
+                frogmyr::Term::Var("T"),
+                frogmyr::Term::Var("S"),
+                frogmyr::Term::Val(frogmyr::Value::Sym("508.1a/attack")),
+                frogmyr::Term::Val(frogmyr::Value::Sym("attacker")),
+                frogmyr::Term::Var(legality::DatalogLegality::CARD_VAR),
+            ],
+        };
         assert!(
-            activation_only_if_rules(&boast_like, &ACTIVATION, &mut next_hold).is_err(),
-            "happened(Provided) is not in happened_holds' subset (D2b)"
+            boast_rules.iter().any(|rule| {
+                rule.body
+                    .iter()
+                    .any(|literal| *literal == frogmyr::Literal::Pos(attack_happened.clone()))
+            }),
+            "CR 702.142a: boast only_if should translate to a happened(attack) history hold"
         );
         let forecast_only_if =
             legality::DatalogLegality::ordered_activated_abilities(&(STEELING_STANCE.definition)())

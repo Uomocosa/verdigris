@@ -447,11 +447,27 @@ impl DatalogLegality {
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
+    pub(crate) fn happened_cast_count(
+        condition: &rules::Condition,
+        comparison: &rules::Comparison,
+        candidate_is_cast: bool,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
     pub(crate) fn happened_holds(
         condition: &rules::Condition,
         candidate: &frogmyr::Atom,
         holds: &mut Vec<frogmyr::Rule>,
         next_hold: &mut usize,
+    ) -> Result<frogmyr::Atom, legality::TranslationError> {
+    }
+    pub(crate) fn happened_provided_holds(
+        condition: &rules::Condition,
+        provided: &vocabulary::terms::ProvidedEvent,
+        comparison: &rules::Comparison,
+        candidate: &frogmyr::Atom,
+        body: &[frogmyr::Literal],
+        head: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
     pub(crate) fn holds_head(index: usize) -> frogmyr::Atom {}
