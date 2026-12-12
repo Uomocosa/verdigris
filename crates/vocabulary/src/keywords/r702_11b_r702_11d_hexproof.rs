@@ -39,7 +39,7 @@ use crate::prelude::*;
 /// this keyword's `ID` and `CANT_BE_TARGETED`.
 #[must_use]
 pub fn hexproof_from(quality: impl Into<logic::Filter>) -> logic::Keyword {
-    logic::Keyword::from_params(ID, terms::ProtectionQuality(quality.into()), abilities_from)
+    logic::Keyword::from_params(ID, terms::ProtectionQuality::new(quality), abilities_from)
 }
 
 /// The plain hexproof ability, quoted above with its 702.11d variant.

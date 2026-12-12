@@ -2100,3 +2100,38 @@ changeling keyword and its consumers are C3/C4 of another job).
 - `just fmt` PASS, `just tp vocabulary provided` PASS (1 passed, 216 skipped), `just test` PASS
   (1990 passed, 34 skipped). No background runs; no test over 60 s. The `lele-rust-linter`
   fixture-Cargo.toml warnings in every command are pre-existing.
+
+## 2026-12-12
+
+### Agreed with the user
+- Job B (decided with the user, behaviour-preserving refactor): `terms::ProtectionQuality::new`
+  takes `impl Into<logic::Filter>` and converts once inside; the two keyword builders call it
+  instead of wrapping by hand. No new tests: the conversion site moved, the values are unchanged.
+
+### Changed
+- `refactor(vocabulary): ProtectionQuality::new takes impl Into<Filter>` (this commit; hash in
+  `B-report.md`): `new` at `crates/vocabulary/src/terms/protection_quality.rs:9-12` stores
+  `quality.into()`; the explicit `.into()` is dropped at
+  `crates/vocabulary/src/keywords/r702_11b_r702_11d_hexproof.rs:42` and
+  `crates/vocabulary/src/keywords/r702_16b_r702_16c_r702_16d_r702_16e_r702_16f_protection.rs:111`.
+  No `mtds/protection_quality/new.rs`: `new` stays inline (LELE032) and `src/terms` is a
+  `no_tests` folder (`crates/vocabulary/lele.toml:145-148`), so no `test_usage` was added.
+  `lele.toml` unchanged; the lint banner listed no new relaxations.
+
+### Touched outside the home area
+- All three edited Rust files are shared vocabulary (no branch owns it): one additive constructor
+  plus two call-site spellings, no API removal, no behaviour change.
+- `docs/branch-notes/verdigris-datalog.md` (this branch's record) gets this entry.
+- No `lele.toml`, `clippy.toml`, justfile, hook or `Cargo.toml` change.
+
+### Heads-up for other branches
+- `ProtectionQuality::new` accepts both `logic::Filter` and anything `Into<logic::Filter>`; the
+  tuple constructor still compiles, but passing `quality.into()` to `new` would now be redundant.
+- No change to keyword behaviour, card output or the CR text quoted in the keyword files
+  (702.11d at `docs/MagicCompRules-20250919.txt:3930`, 702.16a at `:3986`).
+
+### Gate evidence
+- `just fmt` PASS, `just tp vocabulary keyword_params` PASS (1 passed, 216 skipped),
+  `just clippy` PASS, `just lint` PASS (no LELE diagnostics), `just test` PASS (1990 passed,
+  34 skipped). No background runs; no test over 60 s (slowest 13.093 s). The pre-existing
+  `lele-rust-linter` fixture-Cargo.toml warnings appear in every command.
