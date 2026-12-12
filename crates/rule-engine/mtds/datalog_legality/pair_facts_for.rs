@@ -86,16 +86,25 @@ pub fn pair_facts_for<E: Event>(
                 holder_ref,
                 &candidate,
             )
-            && !answers.eval(&restriction.condition.bind(event), event, None)
         {
-            let _ = facts.add(
-                legality::DatalogLegality::ADDED,
-                vec![
-                    Value::Entity(card.to_bits()),
-                    Value::Entity(holder.to_bits()),
-                    Value::Sym(restriction.id.card),
-                ],
-            );
+            let bound = restriction.condition.bind(event);
+            if !answers.eval(&bound, event, None) {
+                bevy::log::trace!(
+                    target: "verdigris::datalog::fallback",
+                    restriction = %restriction.id,
+                    condition = ?bound,
+                    fact = "ADDED",
+                    "condition not translatable to Datalog; evaluated in Rust"
+                );
+                let _ = facts.add(
+                    legality::DatalogLegality::ADDED,
+                    vec![
+                        Value::Entity(card.to_bits()),
+                        Value::Entity(holder.to_bits()),
+                        Value::Sym(restriction.id.card),
+                    ],
+                );
+            }
         }
     }
 }

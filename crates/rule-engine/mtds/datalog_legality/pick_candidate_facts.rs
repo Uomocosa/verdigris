@@ -45,6 +45,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
     let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
     let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
     let candidate = legality::DatalogLegality::candidate_for::<events::BecomeTarget>().head;
+    let mut waived: Vec<&'static str> = Vec::new();
     for target in &listed {
         let event = events::BecomeTarget {
             target: *target,
@@ -61,8 +62,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
                     &candidate,
                     None,
                 )
-            {
-                let _ = facts.add(
+                && facts.add(
                     legality::DatalogLegality::WAIVED,
                     vec![
                         Value::Sym(*events::BecomeTarget::ID),
@@ -70,7 +70,9 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
                         Value::Entity(context.spell_or_ability.to_bits()),
                         Value::Sym(restriction.id.card),
                     ],
-                );
+                )
+            {
+                waived.push(restriction.id.card);
             }
         }
         for change in legality::DatalogLegality::holder_changes(
@@ -89,8 +91,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
                     &candidate,
                     None,
                 )
-            {
-                let _ = facts.add(
+                && facts.add(
                     legality::DatalogLegality::WAIVED,
                     vec![
                         Value::Sym(*events::BecomeTarget::ID),
@@ -98,9 +99,14 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
                         Value::Entity(context.spell_or_ability.to_bits()),
                         Value::Sym(restriction.id.card),
                     ],
-                );
+                )
+            {
+                waived.push(restriction.id.card);
             }
         }
+    }
+    if !waived.is_empty() {
+        bevy::log::debug!(target: "verdigris::datalog::fallback", waived = waived.len(), ?waived, "Datalog legality fell back to the Rust evaluator for a pick");
     }
 }
 

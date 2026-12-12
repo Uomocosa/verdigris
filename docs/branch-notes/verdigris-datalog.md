@@ -2216,3 +2216,35 @@ changeling keyword and its consumers are C3/C4 of another job).
   builder goes through `terms::Continuous::new` now.
 - `exalted_pumps_a_creature_that_attacks_alone_once_per_instance` is the coverage for
   `All::counts_as`; a future change to it should keep that test green.
+
+## 2026-12-12
+
+### Agreed with the user
+- Job P1 makes the Datalog legality layer's Rust-evaluator fallback visible: one
+  `bevy::log::trace!` per fallback (target `verdigris::datalog::fallback`, fields: restriction id,
+  bound condition, produced fact `ADDED` or `WAIVED`) and one `debug!` summary per fact projection
+  (counts and restriction ids, only when the count is > 0). Logging only, no behaviour change.
+
+### Changed
+- `chore(rule-engine): log Datalog legality fallbacks to the Rust evaluator` (this commit; hash in
+  `report-P1.md`): `WAIVED` trace in `mtds/datalog_legality/untranslated_waiver.rs:38-46` (the
+  untranslatable `Allow` condition answered by Rust), `ADDED` trace in
+  `mtds/datalog_legality/pair_facts_for.rs:89-107` (the untranslatable restriction answered by
+  Rust), and a summary at the end of `project_facts` (`project_facts.rs:94-108`) and of
+  `pick_candidate_facts` (`pick_candidate_facts.rs:48,75,104,108-110`).
+- Gate green, each run once in the foreground: `just fmt`, `just clippy`, `just lint`, `just test`
+  (1989 passed, 34 skipped). No `#[allow(clippy::…)]`, no `lele.toml` change.
+
+### Touched outside the home area
+- None: only `crates/rule-engine/mtds/datalog_legality/` files and this note. No `lele.toml` /
+  `clippy.toml` / justfile / hook / `Cargo.toml` change.
+
+### Heads-up for other branches
+- `RUST_LOG=verdigris::datalog::fallback=trace` (MockGame adds `LogPlugin` only when `RUST_LOG`
+  is set) prints every fallback; `=debug` prints the per-projection summary. Both are off by
+  default.
+- No existing test produces a `WAIVED`/`ADDED` fallback fact through a projection, so the summary
+  is not exercised by the suite; `untranslated_waiver::tests::test_usage` covers the trace. The
+  summary reads the restriction id from the last tuple column of `WAIVED`/`ADDED` in the projected
+  `Facts` (the only two fact producers are `pair_facts_for` and `pick_candidate_facts`).
+
