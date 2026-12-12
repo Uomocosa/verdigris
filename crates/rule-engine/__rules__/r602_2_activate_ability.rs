@@ -1040,8 +1040,27 @@ mod tests {
                     if reasons.contains(&rules::Why::Restriction(events::activate::SORCERY_TIMING)))),
             "the timing rejection is the Datalog 602.5d restriction"
         );
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *mangler,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                answers
+                    .illegal_reasons(&event, None)
+                    .contains(&rules::Why::Restriction(events::activate::SORCERY_TIMING))
+            })
+            .unwrap_or(false),
+            "the timing rejection is also the Rust-path 602.5d restriction"
+        );
         Ok(())
     }
+
+    #[test]
+    #[ignore = "needs a card that waives an activation restriction: 602.5d/sorcery-timing"]
+    fn a_card_can_waive_the_sorcery_timing_restriction() {}
 
     const DREGSCAPE_ZOMBIE: Card = Card {
         name: TestCardName("Dregscape Zombie"),

@@ -2632,3 +2632,19 @@ changeling keyword and its consumers are C3/C4 of another job).
 
 ### Heads-up for other branches
 - The six conditions now have a Rust answer and a Datalog translation, but the five hand-written activation rule files still own their verdicts; C2 flips them to ordinary `Restriction`s and wires `restrictions_for::<Activate>()`. `ActivationLimitIs(...Unlimited)` and `ActivationWasUsed` with `SinceBeginningOfYourLast`/`ThisCombat` are explicitly `Untranslatable` (no projected fact / no window mapping). `just fmt`, `just clippy`, `just lint` and `just test` are all green (2108 passed, 34 skipped); `lele.toml` banner unchanged.
+
+## 2026-12-12 (D1-C2 + C3)
+
+### Agreed with the user
+- Orchestrator decisions (plan-C9): Q3 one `Restriction` per id (fold forbidden cases with `|`, so `illegal_reasons` emits the id once); Q8 keep ONLY_IF as-is (per-card condition via `extend_activation_program` + fallback fact). Convert the five hand-written activation rule files, wire `restrictions_for::<Activate>()`, and delete the hand-written frogmyr extensions while keeping the ADDED_ACTIVATE bridge. C3 proof red-first: extend one existing r602_2 scenario for the Rust `illegal_reasons` path; the waiver path is an ignored test because no fixture card waives these ids.
+
+### Changed
+- `d07f5cf0` — `refactor(rule-engine): activation checks are ordinary Restrictions`: the five `__legality_rules__` activation files now return `Vec<rules::Restriction>` with `forbid(..).citing(..)` in the `r602_5a` style: 117.1b NO_PRIORITY (1), 602.2 NOT_CONTROLLER (1, both 108.4/108.4a cases folded), 602.5d SORCERY_TIMING (1, three timing cases folded), 107.5/107.6/110.1 (3), 602.5b (2). 348 lines of hand-written frogmyr rule functions removed; CR quote doc comments kept. Shape/translation tests rewritten in the same style; facts-based behaviour tests preserved by translating the restrictions locally.
+- `restrictions_for.rs` aggregates all nine Activate restrictions; `extend_activation_program.rs` drops the five hand-written `program.rules.extend` lines and keeps ONLY_IF and the ADDED_ACTIVATE bridge. `registry_rules.rs` now translates activation restrictions from the raw condition (matching `registry_base.rs`), fixing a log-proved `holds_N` name collision that gave false violate facts once more than one restriction was wired; `legality_with_facts.rs` keeps a structured verdict trace; `registry_base.rs` test count 1 → 9.
+- C3: extended `scavenge_cannot_be_activated_at_instant_speed` with a Rust-path `illegal_reasons` assertion (RED before the rewrite); added an `#[ignore = "needs a card that waives an activation restriction: 602.5d/sorcery-timing"]` test because no fixture card waives any of the eight ids. Targeted tests 68/68, `just test` 2112 passed / 35 skipped; fmt, clippy, lint green; no config or hook edit.
+
+### Touched outside the home area
+- `__rules__/r602_2_activate_ability.rs`: one existing scenario test extended, one ignored waiver test added. `docs/branch-notes/verdigris-datalog.md`: this entry. No vocabulary or other crate changes.
+
+### Heads-up for other branches
+- Activation verdict ids are unchanged, but all eight are now visible to `Rules::legal`/`illegal_reasons` and to card waivers, not only to the Datalog path. `registry_rules` and `registry_base` still translate restrictions twice into one program; activation shapes now agree, but a future non-activation condition whose `bind` differs from `bind_legality_shape` could reintroduce colliding `holds_N` names. The waiver-path proof remains ignored until a card that waives an activation restriction exists.
