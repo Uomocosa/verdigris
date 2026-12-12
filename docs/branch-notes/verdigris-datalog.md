@@ -2248,3 +2248,31 @@ changeling keyword and its consumers are C3/C4 of another job).
   summary reads the restriction id from the last tuple column of `WAIVED`/`ADDED` in the projected
   `Facts` (the only two fact producers are `pair_facts_for` and `pick_candidate_facts`).
 
+## 2026-12-12
+
+### Agreed with the user
+- Job P1 follow-up, after the user accepted the first commit: guard the fallback summaries so the
+  fact scan runs only when `verdigris::datalog::fallback` is enabled at DEBUG (a hot path
+  otherwise). Open questions 1-3 of the first report stay as they are.
+
+### Changed
+- `perf(rule-engine): build the fallback summary only when debug is enabled` (this commit; hash in
+  `report-P1.md`): `project_facts` wraps the `WAIVED`/`ADDED` scan and summary in
+  `bevy::log::tracing::enabled!(target: "verdigris::datalog::fallback", bevy::log::Level::DEBUG)`
+  (`project_facts.rs:94-111`); `pick_candidate_facts` computes the same check once
+  (`pick_candidate_facts.rs:48`) and uses it in the summary condition (`:109`).
+- Gate green: `just fmt`, `just test` (1989 passed, 34 skipped); `just check-crate
+  verdigris-rule-engine` (clippy + lint) passed before the commit. No `#[allow(clippy::…)]`, no
+  `lele.toml` change.
+
+### Touched outside the home area
+- None: only `crates/rule-engine/mtds/datalog_legality/{project_facts,pick_candidate_facts}.rs` and
+  this note.
+
+### Heads-up for other branches
+- The `enabled!` path in this bevy version is `bevy::log::tracing::enabled!` with
+  `bevy::log::Level::DEBUG`: `bevy_log-0.20.1/src/lib.rs:47-50` re-exports `tracing::{self, …, Level}`.
+- In `pick_candidate_facts` the guard skips only the summary emission; its id pushes happen on an
+  actual fallback, not per fact, so there is no hot-path iteration to skip there.
+
+

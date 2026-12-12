@@ -45,6 +45,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
     let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
     let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
     let candidate = legality::DatalogLegality::candidate_for::<events::BecomeTarget>().head;
+    let is_debug_enabled = bevy::log::tracing::enabled!(target: "verdigris::datalog::fallback", bevy::log::Level::DEBUG);
     let mut waived: Vec<&'static str> = Vec::new();
     for target in &listed {
         let event = events::BecomeTarget {
@@ -105,7 +106,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
             }
         }
     }
-    if !waived.is_empty() {
+    if is_debug_enabled && !waived.is_empty() {
         bevy::log::debug!(target: "verdigris::datalog::fallback", waived = waived.len(), ?waived, "Datalog legality fell back to the Rust evaluator for a pick");
     }
 }

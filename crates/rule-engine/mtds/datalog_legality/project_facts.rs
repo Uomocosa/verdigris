@@ -91,20 +91,22 @@ pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts
             );
         }
     }
-    let mut waived: Vec<&'static str> = Vec::new();
-    let mut added: Vec<&'static str> = Vec::new();
-    for (relation, tuple) in facts.iter() {
-        let Some(Value::Sym(id)) = tuple.last() else {
-            continue;
-        };
-        if relation == legality::DatalogLegality::WAIVED {
-            waived.push(*id);
-        } else if relation == legality::DatalogLegality::ADDED {
-            added.push(*id);
+    if bevy::log::tracing::enabled!(target: "verdigris::datalog::fallback", bevy::log::Level::DEBUG)
+    {
+        let (mut waived, mut added) = (Vec::new(), Vec::new());
+        for (relation, tuple) in facts.iter() {
+            let Some(Value::Sym(id)) = tuple.last() else {
+                continue;
+            };
+            if relation == legality::DatalogLegality::WAIVED {
+                waived.push(*id);
+            } else if relation == legality::DatalogLegality::ADDED {
+                added.push(*id);
+            }
         }
-    }
-    if !waived.is_empty() || !added.is_empty() {
-        bevy::log::debug!(target: "verdigris::datalog::fallback", waived = waived.len(), added = added.len(), ?waived, ?added, "Datalog legality fell back to the Rust evaluator");
+        if !waived.is_empty() || !added.is_empty() {
+            bevy::log::debug!(target: "verdigris::datalog::fallback", waived = waived.len(), added = added.len(), ?waived, ?added, "Datalog legality fell back to the Rust evaluator");
+        }
     }
     facts
 }
