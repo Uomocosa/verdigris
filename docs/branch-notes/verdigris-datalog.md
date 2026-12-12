@@ -2340,3 +2340,48 @@ changeling keyword and its consumers are C3/C4 of another job).
   by <translator>.rs"]`, and that debt is paid by fixing the translator and deleting the arm.
 - Only the 8 compiled events are guarded. A keyword that changes legality on another event is not
   seen by this suite until that event is added to the helper.
+
+## 2026-12-12
+
+### Agreed with the user
+- Job P5-C1a (plan-P5.md Commit 1, first half): the Activate Datalog candidate becomes
+  4-ary, `candidate(602.2/activate-ability, Permanent, Player, Ability)`; every other event keeps
+  the 3-ary candidate. Plan §9 answer 2: Activate-only, not a general selector term.
+- Per-ability waived/added facts go into Activate-specific relations
+  `waived_activate(C, P, Ab, I)` and `added_activate(C, P, Ab, I)` (plan §4's recommended
+  least-invasive option): the 3-term consumers (`waived/4`, `added/3`) and the Activate program
+  that reads them stay unchanged, so this commit changes no verdict. Switching the program to the
+  keyed relations is the next job (it touches `mtds/ruleset/base_rules.rs`).
+- CR basis for keying by ability: 602.2 ("Only an object's controller (or its owner, if it doesn't
+  have a controller) can activate its activated ability unless the object specifically says
+  otherwise."), 602.5b ("If an activated ability has a restriction on its use (for example,
+  "Activate only once each turn"), the restriction continues to apply to that object even if its
+  controller changes.") and 602.5c ("If an object acquires an activated ability with a
+  restriction on its use from another object, that restriction applies only to that ability as
+  acquired from that object. It doesn't apply to other, identically worded abilities.").
+
+### Changed
+- `refactor(rule-engine): Datalog Activate candidates carry the ability index` (this commit):
+  `candidate_for::<Activate>` emits the 4-ary head over `activated_ability(C, Ab)`;
+  `DatalogLegality::activation_facts` projects `activated_ability`,
+  `activation_permanent_symbols`, `activation_timing` and `activation_zone` for every visible
+  object's zone-matching activated abilities (same ordered list and zone filter r602_2 uses);
+  `pair_facts` projects Activate waivers per ability; `pair_facts_for` keys Activate waived/added
+  rows by ability; `DatalogLegality::ordered_activated_abilities` is the one ability lookup now
+  shared by r602_2 and the projection. Refactor, so no existing test changed and no behaviour test
+  was added; the new `activation_facts` file has its required `test_usage`.
+- Gate green: `just fmt`, `just clippy`, `just lint`, `just test` (2073 passed, 34 skipped).
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r602_2_activate_ability.rs` (owned by `verdigris-rule-engine`):
+  only the private `ordered_activated_abilities` helper is deleted and its single call site now
+  calls `legality::DatalogLegality::ordered_activated_abilities`. No logic change.
+- No vocabulary, `lele.toml`, `clippy.toml`, justfile, hook or `Cargo.toml` change.
+
+### Heads-up for other branches
+- The Activate candidate is now 4 terms. Code that matches `candidate` rows with a fixed 3-term
+  pattern silently sees no Activate rows (frogmyr `Facts::matching` requires equal arity):
+  `legal_actions` is the only such reader today and has no Activate branch yet; the next job adds
+  it. Other events are unchanged.
+- `waived_activate`/`added_activate` are projected but no program reads them yet; the Activate
+  base program still consumes `waived/4` and `added/3`.

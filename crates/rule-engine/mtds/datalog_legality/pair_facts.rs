@@ -1,8 +1,11 @@
 use bevy::prelude::Entity;
 
+use crate::abilities;
+use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
+use crate::zones;
 use frogmyr::Facts;
 use frogmyr::Value;
 use vocabulary::logic::event::Event;
@@ -62,6 +65,45 @@ pub fn pair_facts(
         let _ = facts.add(
             legality::DatalogLegality::LAND_PLAY_AVAILABLE,
             vec![Value::Entity(player.to_bits())],
+        );
+    }
+    let Ok(found) = answers.entities.get(card) else {
+        return;
+    };
+    let Some(definition) = found.get::<cards::CardDefinition>() else {
+        return;
+    };
+    let Some(in_zone) = found.get::<zones::InZone>() else {
+        return;
+    };
+    for (index, ability) in
+        legality::DatalogLegality::ordered_activated_abilities(definition).iter().enumerate()
+    {
+        let (activation_cost, ability_zone) = match ability {
+            abilities::ActivatedAbility::Mana { cost, zone, .. }
+            | abilities::ActivatedAbility::Effect { cost, zone, .. } => (cost, *zone),
+        };
+        if !answers.zones.contains(ability_zone, **in_zone) {
+            continue;
+        }
+        let Ok(ability_index) = u32::try_from(index) else {
+            continue;
+        };
+        let activate = events::Activate {
+            permanent: card,
+            player,
+            permanent_symbols: u32::from(activation_cost.permanent.is_some()),
+            ability: ability_index,
+        };
+        legality::DatalogLegality::pair_facts_for(
+            answers,
+            facts,
+            &activate,
+            card,
+            *player,
+            *events::Activate::ID,
+            &rules::ArgRef::Arg(events::Activate::PERMANENT),
+            &rules::ArgRef::Arg(events::Activate::PLAYER),
         );
     }
 }

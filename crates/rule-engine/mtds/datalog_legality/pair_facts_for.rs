@@ -1,5 +1,6 @@
 use bevy::prelude::Entity;
 
+use crate::events;
 use crate::rules;
 use frogmyr::Atom;
 use frogmyr::Facts;
@@ -19,13 +20,26 @@ pub fn pair_facts_for<E: Event>(
     card_ref: &rules::ArgRef,
     holder_ref: &rules::ArgRef,
 ) {
-    let candidate = Atom {
-        rel: legality::DatalogLegality::PLAY_CANDIDATE,
-        terms: vec![
-            Term::Var(legality::DatalogLegality::CARD_VAR),
-            Term::Var(legality::DatalogLegality::PLAYER_VAR),
-        ],
+    let is_activation = E::ID == events::Activate::ID;
+    let candidate = if is_activation {
+        legality::DatalogLegality::candidate_for::<E>().head
+    } else {
+        Atom {
+            rel: legality::DatalogLegality::PLAY_CANDIDATE,
+            terms: vec![
+                Term::Var(legality::DatalogLegality::CARD_VAR),
+                Term::Var(legality::DatalogLegality::PLAYER_VAR),
+            ],
+        }
     };
+    let ability = match (is_activation, event.arg(events::Activate::ABILITY)) {
+        (true, Some(rules::ArgValue::Amount(index))) => Some(Value::Int(i64::from(index))),
+        _ => None,
+    };
+    #[rustfmt::skip]
+    let (waived_rel, waived_prefix) = ability.map_or_else(|| (legality::DatalogLegality::WAIVED, vec![Value::Sym(event_name), Value::Entity(card.to_bits()), Value::Entity(holder.to_bits())]), |index| (legality::DatalogLegality::WAIVED_ACTIVATE, vec![Value::Entity(card.to_bits()), Value::Entity(holder.to_bits()), index]));
+    #[rustfmt::skip]
+    let (added_rel, added_prefix) = ability.map_or_else(|| (legality::DatalogLegality::ADDED, vec![Value::Entity(card.to_bits()), Value::Entity(holder.to_bits())]), |index| (legality::DatalogLegality::ADDED_ACTIVATE, vec![Value::Entity(card.to_bits()), Value::Entity(holder.to_bits()), index]));
     for restriction in legality::DatalogLegality::restrictions_for::<E>() {
         if !restriction.unwaivable
             && legality::DatalogLegality::untranslated_waiver(
@@ -38,15 +52,9 @@ pub fn pair_facts_for<E: Event>(
                 None,
             )
         {
-            let _ = facts.add(
-                legality::DatalogLegality::WAIVED,
-                vec![
-                    Value::Sym(event_name),
-                    Value::Entity(card.to_bits()),
-                    Value::Entity(holder.to_bits()),
-                    Value::Sym(restriction.id.card),
-                ],
-            );
+            let mut terms = waived_prefix.clone();
+            terms.push(Value::Sym(restriction.id.card));
+            let _ = facts.add(waived_rel, terms);
         }
     }
     for change in
@@ -64,15 +72,9 @@ pub fn pair_facts_for<E: Event>(
                 None,
             )
         {
-            let _ = facts.add(
-                legality::DatalogLegality::WAIVED,
-                vec![
-                    Value::Sym(event_name),
-                    Value::Entity(card.to_bits()),
-                    Value::Entity(holder.to_bits()),
-                    Value::Sym(restriction.id.card),
-                ],
-            );
+            let mut terms = waived_prefix.clone();
+            terms.push(Value::Sym(restriction.id.card));
+            let _ = facts.add(waived_rel, terms);
         }
     }
     for change in
@@ -96,14 +98,9 @@ pub fn pair_facts_for<E: Event>(
                     fact = "ADDED",
                     "condition not translatable to Datalog; evaluated in Rust"
                 );
-                let _ = facts.add(
-                    legality::DatalogLegality::ADDED,
-                    vec![
-                        Value::Entity(card.to_bits()),
-                        Value::Entity(holder.to_bits()),
-                        Value::Sym(restriction.id.card),
-                    ],
-                );
+                let mut terms = added_prefix.clone();
+                terms.push(Value::Sym(restriction.id.card));
+                let _ = facts.add(added_rel, terms);
             }
         }
     }

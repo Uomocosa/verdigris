@@ -146,7 +146,7 @@ pub fn r602_2_activate_ability(
             continue;
         };
         let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
-        let printed = ordered_activated_abilities(definition);
+        let printed = legality::DatalogLegality::ordered_activated_abilities(definition);
         let Some(ability) = printed.get(usize::try_from(**index).unwrap_or(usize::MAX)) else {
             rejected.write(reject());
             continue;
@@ -285,22 +285,6 @@ fn put_ability_on_stack(
     if cost.permanent == Some(abilities::PermanentActivation::Tap) {
         commands.entity(source).insert(cards::Tapped);
     }
-}
-
-fn ordered_activated_abilities(
-    definition: &cards::CardDefinition,
-) -> Vec<abilities::ActivatedAbility> {
-    let mut abilities: Vec<abilities::ActivatedAbility> =
-        definition.activated_abilities().cloned().collect();
-    abilities.extend(
-        definition.keywords().flat_map(|keyword| keyword.abilities()).filter_map(|modification| {
-            match modification {
-                abilities::Modification::Activated(ability) => Some(*ability),
-                _ => None,
-            }
-        }),
-    );
-    abilities
 }
 
 #[cfg(test)]

@@ -9,6 +9,7 @@ use frogmyr::Program;
 use frogmyr::Rel;
 use frogmyr::Value;
 
+use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::effects;
@@ -138,6 +139,7 @@ impl DatalogLegality {
     ) {
     }
     pub(crate) fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
+    pub(crate) fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     pub(crate) fn counter_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     pub(crate) fn blocking_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     #[must_use]
@@ -449,6 +451,7 @@ impl DatalogLegality {
 impl DatalogLegality {
     pub(crate) const CARD_VAR: &'static str = vocabulary::datalog::constants::CARD_VAR;
     pub(crate) const PLAYER_VAR: &'static str = vocabulary::datalog::constants::PLAYER_VAR;
+    pub(crate) const ABILITY_VAR: &'static str = "Ab";
     pub(crate) const CONTROLLER_VAR: &'static str = "H";
     pub(crate) const SOURCE_VAR: &'static str = "SOURCE";
     pub(crate) const OBJECT: Rel = Rel("object");
@@ -484,6 +487,12 @@ impl DatalogLegality {
     pub(crate) const DID_ATTACK: Rel = Rel("did_attack");
     pub(crate) const DID_DECLARE_BLOCKER: Rel = Rel("did_declare_blocker");
     pub(crate) const DID_PUT_INTO_GRAVEYARD: Rel = Rel("did_put_into_graveyard");
+    pub(crate) const ACTIVATED_ABILITY: Rel = Rel("activated_ability");
+    pub(crate) const ACTIVATION_PERMANENT_SYMBOLS: Rel = Rel("activation_permanent_symbols");
+    pub(crate) const ACTIVATION_TIMING: Rel = Rel("activation_timing");
+    pub(crate) const ACTIVATION_ZONE: Rel = Rel("activation_zone");
+    pub(crate) const WAIVED_ACTIVATE: Rel = Rel("waived_activate");
+    pub(crate) const ADDED_ACTIVATE: Rel = Rel("added_activate");
     pub(crate) const HAS_KEYWORD: Rel = vocabulary::datalog::constants::HAS_KEYWORD;
     pub(crate) const CHARACTERISTIC: Rel = Rel("characteristic");
     pub(crate) const COUNTERS: Rel = Rel("counters");
@@ -548,6 +557,25 @@ impl DatalogLegality {
 impl DatalogLegality {
     #[must_use]
     pub(crate) const fn zone_name(zone: zones::ZoneName) -> &'static str { vocabulary::datalog::Symbols::zone(zone) }
+}
+
+impl DatalogLegality {
+    #[must_use]
+    pub(crate) fn ordered_activated_abilities(
+        definition: &cards::CardDefinition,
+    ) -> Vec<abilities::ActivatedAbility> {
+        let mut abilities: Vec<abilities::ActivatedAbility> =
+            definition.activated_abilities().cloned().collect();
+        abilities.extend(
+            definition.keywords().flat_map(|keyword| keyword.abilities()).filter_map(
+                |modification| match modification {
+                    abilities::Modification::Activated(ability) => Some(*ability),
+                    _ => None,
+                },
+            ),
+        );
+        abilities
+    }
 }
 
 impl DatalogLegality {

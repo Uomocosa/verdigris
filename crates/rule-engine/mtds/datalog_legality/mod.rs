@@ -1,3 +1,4 @@
+mod activation_facts;
 mod bind_legality_shape;
 mod blocking_facts;
 mod build_all_program;
@@ -64,6 +65,7 @@ mod turn_facts;
 mod untranslated_waiver;
 mod visible_entities;
 mod waiver_rules;
+pub use activation_facts::activation_facts;
 pub use bind_legality_shape::bind_legality_shape;
 pub use blocking_facts::blocking_facts;
 pub use build_all_program::build_all_program;
