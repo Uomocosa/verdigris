@@ -2306,3 +2306,37 @@ changeling keyword and its consumers are C3/C4 of another job).
   counts ids, not entries.
 
 
+
+## 2026-12-12
+
+### Agreed with the user
+- Job P3 of the Datalog draft line (plan-P3.md): one generated test per keyword, from P2's
+  single keyword list, asserting that every legality change a keyword makes translates to
+  Datalog through the real compile path. No second keyword list, no new production delegate:
+  the test helper calls `DatalogLegality::compile_card::<E>` directly.
+
+### Changed
+- `test(rule-engine): every keyword's legality changes translate to Datalog` (this commit; hash in
+  `report-P3.md`): new `crates/rule-engine/__legality_rules__/keyword_translation_compile_tests.rs`,
+  mounted in `__legality_rules__/mod.rs`. `vocabulary::for_each_keyword_sample!` drives a
+  tt-muncher that emits one `#[test]` per sample (80); each builds a probe creature bearing the
+  keyword and compiles it for 8 events (`Activate`, `Play`, `Cast`, `Attack`, `DeclareBlocker`,
+  `MoveToZone`, `BecomeTarget`, `Destroy`), failing on `TranslationError::Untranslatable` instead
+  of falling back to Rust. All 80 pass with no `#[ignore]`; the suite runs in 0.749 s (slowest
+  single test 0.165 s). A temporary synthetic-keyword probe (an untranslatable
+  `step_is(Upkeep)` restriction) confirmed the helper really fails on an untranslatable
+  condition; it was removed before the commit. Gate green: `just fmt`, `just clippy`, `just lint`,
+  `just test` (2072 passed, 34 skipped).
+
+### Touched outside the home area
+- None: only `__legality_rules__/keyword_translation_compile_tests.rs`,
+  `__legality_rules__/mod.rs` (one mount line) and this note. No `lele.toml`, `clippy.toml`,
+  justfile, hook or `Cargo.toml` change.
+
+### Heads-up for other branches
+- Adding a keyword to vocabulary auto-adds its test through P2's registry; a keyword whose
+  legality cannot translate yet must get a debt arm above the default arm in
+  `keyword_translation_tests!` with `#[ignore = "needs datalog: <untranslatable condition> rejected
+  by <translator>.rs"]`, and that debt is paid by fixing the translator and deleting the arm.
+- Only the 8 compiled events are guarded. A keyword that changes legality on another event is not
+  seen by this suite until that event is added to the helper.
