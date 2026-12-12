@@ -67,6 +67,12 @@ pub fn to_datalog(
         terms::Change::Decrease(_) => Err(EngineError::Untranslatable {
             what: "Change::Decrease",
         }),
+        terms::Change::CostIncrease { .. } => Err(EngineError::Untranslatable {
+            what: "Change::CostIncrease",
+        }),
+        terms::Change::CostReduction { .. } => Err(EngineError::Untranslatable {
+            what: "Change::CostReduction",
+        }),
         terms::Change::NoMaximum => Err(EngineError::Untranslatable {
             what: "Change::NoMaximum",
         }),

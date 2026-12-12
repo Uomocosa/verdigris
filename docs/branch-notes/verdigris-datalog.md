@@ -2707,3 +2707,20 @@ changeling keyword and its consumers are C3/C4 of another job).
 - `replacements()` now finds static sources on STACK too (narrow 113.6b enabler). It still does not consult a general "which zones this ability functions in" model; a future 113.6 zone-function filter would be the general solution.
 - The flashback replacement is a top-level `Modification::Rule` in keyword abilities (not wrapped in `Modification::Continuous`). This matches how `changes()` exposes rules; wrapping as Continuous would require `changes()` to unwrap, which would also affect existing Continuous-wrapped keyword replacements (e.g. umbra armor) and caused a regression when attempted.
 - Umbra-armor regression guard: a failed `just test` run during development showed `umbra_armor_removes_all_damage_when_it_replaces_a_destroy` failing when `changes()` was experimentally changed to unwrap Continuous (reverted). After reverting, full `just test` passed (2119 passed, 35 skipped). The extended "pays flashback cost" test hit the 3-run cap during diagnosis (2 pre-fix red runs + 1 post-fix code change) so it was not re-run by name after the final fix; the countered-flashback test (same mechanism) passed post-fix and full `just test` passed.
+
+## 2026-12-12 (P7-1)
+
+### Agreed with the user
+- P7-1 (plan-P7.md Commit 1, plan.md "P7p done" decisions): represent mana-cost increases/reductions as COST-SHAPED `logic::Cost` deltas (colored components kept, not generic-only) on `Change`; "for each [X]" is a `terms::Count` (Datalog `Count`/filter count) carried on the reduction; Rust will fold them per 601.2f/118.7 in P7-2. Vocabulary/builders only in this job, no engine behaviour.
+
+### Changed
+- `crates/vocabulary/src/terms/change.rs`: new `Change::CostIncrease { mana: logic::Cost }` and `Change::CostReduction { mana: logic::Cost, per: Option<terms::Count> }` (keeps `Increase/Decrease` for scalar limits). Doc comments quote CR 601.2f and 702.41a.
+- `crates/vocabulary/src/terms/all.rs` + `crates/vocabulary/mtds/all/{costs_more_to_cast,costs_less_to_cast,costs_less_to_cast_for_each}.rs` + `crates/vocabulary/mtds/all/mod.rs`: builders on `All` that emit a `Continuous` rule change targeting `events::Cast` (`costs_more_to_cast`, `costs_less_to_cast`, `costs_less_to_cast_for_each`). Reads like "Noncreature spells cost {1} more to cast." / "... costs {1} less to cast for each ...".
+- `crates/vocabulary/src/keywords/r702_41a_affinity.rs` + `crates/vocabulary/src/keywords/mod.rs` + `crates/vocabulary/src/card_text/keywords.rs` + `crates/vocabulary/src/keyword_samples.rs`: keyword `affinity_for(filter)` (CR 702.41a) returning a `Modification::Rule` cost reduction on `Cast` with `per = Count::Matching(filter)`.
+- `crates/vocabulary/mtds/keyword_rule_change/to_datalog.rs`: `CostIncrease/CostReduction` are explicitly `Untranslatable` (like other non-Datalog Change variants).
+
+### Touched outside the home area
+- None in rule-engine source. (No engine match arms required: existing Change matches use `_` catch-alls; the only exhaustive match was the vocabulary to_datalog translator.)
+
+### Heads-up for other branches
+- `Change::CostIncrease/CostReduction` target `Target::event::<Cast>()` (and the shape supports `Activate` for 602.2b) and carry no `holder`; engine-side cost collection in P7-2 should query `answers.changes(entity, Target::event::<Cast>())` (not `holder_changes`, which ignores holder-less variants). 118.7a-d/118.7e choice and 601.2f "apply in any order"/clamp remain Rust-side (P7-2). Datalog translation is intentionally `Untranslatable` for now.

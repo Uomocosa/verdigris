@@ -7,7 +7,7 @@ use crate::card_text;
 use crate::logic;
 
 pub use crate::keywords::{
-    absorb, afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido,
+    absorb, affinity_for, afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido,
     cumulative_upkeep, cycling, deathtouch, defender, dethrone, devoid, double_strike, echo,
     enchant, equip, evolve, exalted, exhaust, exploit, fabricate, fading, fear, first_strike,
     flanking, flash, flying, for_mirrodin, forecast, fortify, frenzy, graft, haste, hexproof,
