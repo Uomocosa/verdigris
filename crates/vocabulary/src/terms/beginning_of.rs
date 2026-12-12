@@ -11,6 +11,6 @@ pub struct BeginningOf(pub logic::Step);
 impl BeginningOf {
     #[must_use]
     pub fn of(self, players: impl Into<logic::Players>) -> TypedTrigger<logic::NoRoles> {
-        TypedTrigger::new(terms::TriggerEvent::BeginningOfStep(*self, players.into()).into())
+        TypedTrigger::new(terms::TriggerEvent::BeginningOfStep(*self, players.into()))
     }
 }

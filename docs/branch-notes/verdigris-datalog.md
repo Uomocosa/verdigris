@@ -2064,3 +2064,39 @@ changeling keyword and its consumers are C3/C4 of another job).
 - `just fmt` PASS, `just clippy` PASS, `just lint` PASS, `just test` PASS (1990 passed, 34 skipped).
   Filtered run `just tp verdigris-rule-engine arg_id_tests`: 2 passed. No background runs; no test
   over 60 s. The `lele-rust-linter` fixture-Cargo.toml warnings in every command are pre-existing.
+
+## 2026-12-12
+
+### Agreed with the user
+- Job A (decided with the user, behaviour-preserving refactor): `TypedTrigger::new` takes
+  `impl Into<terms::Trigger>` and converts once inside; callers drop the redundant `.into()`.
+  No new tests: the conversion site moved, the values produced are unchanged.
+
+### Changed
+- `refactor(vocabulary): TypedTrigger::new takes impl Into<Trigger>` (this commit; hash in
+  `A-report.md`): `new` takes `impl Into<terms::Trigger>` and stores `trigger.into()`
+  (`crates/vocabulary/src/terms/typed_trigger.rs:18`); the redundant outer `.into()` is removed
+  at `typed_trigger.rs:49`, `:55` and `:61`, at `crates/vocabulary/src/terms/beginning_of.rs:14`
+  (inner `players.into()` kept — that is the `impl Into<Players>` parameter's conversion), at
+  `crates/vocabulary/mtds/filter/provided.rs:9`, and `crates/vocabulary/src/card_text/statics.rs:66`
+  passes `filter` straight to `all`. `impl From<terms::TriggerEvent> for terms::Trigger` at
+  `crates/vocabulary/src/terms/trigger.rs:11` makes every conversion unambiguous; no turbofish
+  was added. Gate green: `just fmt`, `just test` (1990 passed, 34 skipped); commit hooks ran
+  clippy/lint.
+
+### Touched outside the home area
+- All four edited Rust files are shared vocabulary (no branch owns it): one widened constructor
+  signature plus four call-site spellings, no API removal and no behaviour change.
+- `docs/branch-notes/verdigris-datalog.md` (this branch's record) gets this entry.
+- No `lele.toml`, `clippy.toml`, justfile, hook or `Cargo.toml` change.
+
+### Heads-up for other branches
+- `TypedTrigger::new` accepts both `terms::Trigger` and `terms::TriggerEvent` directly; existing
+  calls keep compiling. A caller that still passes `event.into()` compiles, but the explicit
+  conversion is now redundant and can be dropped when that file is next touched.
+- `statics::if_` still takes `impl Into<logic::Filter>`; only its body changed. No caller update.
+
+### Gate evidence
+- `just fmt` PASS, `just tp vocabulary provided` PASS (1 passed, 216 skipped), `just test` PASS
+  (1990 passed, 34 skipped). No background runs; no test over 60 s. The `lele-rust-linter`
+  fixture-Cargo.toml warnings in every command are pre-existing.

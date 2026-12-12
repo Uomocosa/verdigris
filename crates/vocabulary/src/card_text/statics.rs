@@ -63,7 +63,7 @@ pub fn enters_with(amount: terms::CounterAmount) -> terms::Replacement {
 
 #[must_use]
 pub fn if_(filter: impl Into<logic::Filter>) -> terms::If {
-    terms::If(all(filter.into()))
+    terms::If(all(filter))
 }
 
 #[must_use]

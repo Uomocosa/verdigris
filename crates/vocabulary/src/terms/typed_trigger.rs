@@ -15,9 +15,9 @@ pub struct TypedTrigger<E: logic::RoleSet = logic::NoRoles> {
 impl<E: logic::RoleSet> TypedTrigger<E> {
     /// Wrap a plain trigger, attaching the role set of the definition that backs it.
     #[must_use]
-    pub fn new(trigger: terms::Trigger) -> Self {
+    pub fn new(trigger: impl Into<terms::Trigger>) -> Self {
         Self {
-            trigger,
+            trigger: trigger.into(),
             roles: PhantomData,
         }
     }
@@ -46,19 +46,19 @@ impl TypedTrigger<logic::NoRoles> {
     /// The beginning of the next cleanup step, a moment that has no event roles.
     #[must_use]
     pub fn beginning_of_next_cleanup() -> Self {
-        Self::new(terms::TriggerEvent::beginning_of_next_cleanup().into())
+        Self::new(terms::TriggerEvent::beginning_of_next_cleanup())
     }
 
     /// 603.7b: "the next time its trigger event occurs" for a step-beginning event.
     #[must_use]
     pub fn the_next(step: logic::Step) -> Self {
-        Self::new(terms::TriggerEvent::BeginningOfNext(step).into())
+        Self::new(terms::TriggerEvent::BeginningOfNext(step))
     }
 }
 
 #[rustfmt::skip]
 impl From<terms::TriggerEvent> for TypedTrigger<logic::NoRoles> {
-    fn from(event: terms::TriggerEvent) -> Self { Self::new(event.into()) }
+    fn from(event: terms::TriggerEvent) -> Self { Self::new(event) }
 }
 
 #[rustfmt::skip]
