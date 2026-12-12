@@ -1,13 +1,7 @@
-use frogmyr::Atom;
-use frogmyr::Literal;
-use frogmyr::Rel;
-use frogmyr::Rule;
-use frogmyr::Term;
 use frogmyr::Value;
 use vocabulary::datalog::constants::EVENT_ARG;
 use vocabulary::logic::event::Event;
 
-use crate::events;
 use crate::legality;
 use crate::players;
 use crate::rules;
@@ -59,55 +53,46 @@ pub fn legality_with_facts<E: Event>(
         [] => return Ok(None),
     };
     let mut program = legality::DatalogLegality::build_program(answers, event)?;
-    if E::ID == events::Activate::ID {
-        let keyed = |rel: Rel| Atom {
-            rel,
-            terms: vec![
-                Term::Var(legality::DatalogLegality::CARD_VAR),
-                Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                Term::Var(legality::DatalogLegality::ABILITY_VAR),
-                Term::Var("I"),
-            ],
-        };
-        let mut head = keyed(legality::DatalogLegality::VIOLATES);
-        head.terms.insert(0, Term::Val(Value::Sym(*E::ID)));
-        program.rules.push(Rule {
-            head,
-            body: vec![
-                Literal::Pos(legality::DatalogLegality::candidate_for::<E>().head),
-                Literal::Pos(keyed(legality::DatalogLegality::ADDED_ACTIVATE)),
-                Literal::Neg(keyed(legality::DatalogLegality::WAIVED_ACTIVATE)),
-            ],
-        });
-    }
+    let ability = legality::DatalogLegality::extend_activation_program(&mut program, event);
     let derived = program.evaluate(&extended)?;
     let violated = |id: rules::RestrictionId| {
-        let ability = match event.arg(events::Activate::ABILITY) {
-            Some(rules::ArgValue::Amount(index)) if E::ID == events::Activate::ID => {
-                Some(Value::Int(i64::from(index)))
-            }
-            _ => None,
-        };
         let mut key = vec![Value::Sym(*E::ID), card_value, holder_value];
         key.extend(ability);
         key.push(Value::Sym(id.card));
         derived.contains(&legality::DatalogLegality::VIOLATES, &key)
     };
     let mut reasons: Vec<rules::Why> = Vec::new();
-    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+    let added =
+        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
+            .into_iter()
+            .filter_map(|change| match change {
+                rules::Change::Restrict { restriction, .. } => Some(restriction),
+                _ => None,
+            });
+    for restriction in legality::DatalogLegality::restrictions_for::<E>().into_iter().chain(added) {
         if violated(restriction.id) {
             reasons.push(rules::Why::Restriction(restriction.id));
         }
     }
-    for change in
-        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
-    {
-        let rules::Change::Restrict { restriction, .. } = change else {
+    for (relation, tuple) in derived.iter() {
+        if *relation != *legality::DatalogLegality::VIOLATES
+            || tuple.first() != Some(&Value::Sym(*E::ID))
+            || tuple.get(1) != Some(&card_value)
+            || tuple.get(2) != Some(&holder_value)
+            || (ability.is_some() && tuple.get(3) != ability.as_ref())
+        {
+            continue;
+        }
+        let Some(Value::Sym(id)) = tuple.last() else {
             continue;
         };
-        if violated(restriction.id) {
-            reasons.push(rules::Why::Restriction(restriction.id));
+        if reasons
+            .iter()
+            .any(|reason| matches!(reason, rules::Why::Restriction(known) if known.card == *id))
+        {
+            continue;
         }
+        reasons.push(rules::Why::Restriction(rules::RestrictionId::rule(id)));
     }
     if !answers.performs(event) {
         reasons.push(rules::Why::NotPerformable);

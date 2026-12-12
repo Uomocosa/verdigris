@@ -3478,6 +3478,7 @@ mod tests {
                 cards::Creature,
                 cards::SummoningSick,
                 cards::Controller(player),
+                cards::OnBattlefield,
                 zones::InZone(battlefield),
             ))
             .id();
@@ -3488,6 +3489,7 @@ mod tests {
                 cards::Creature,
                 cards::SummoningSick,
                 cards::Controller(player),
+                cards::OnBattlefield,
                 zones::InZone(battlefield),
             ))
             .id();

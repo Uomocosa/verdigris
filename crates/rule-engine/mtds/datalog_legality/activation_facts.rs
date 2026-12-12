@@ -21,13 +21,13 @@ pub fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entit
     for (index, ability) in
         legality::DatalogLegality::ordered_activated_abilities(definition).iter().enumerate()
     {
-        let (cost, zone, timing) = match ability {
+        let (cost, zone, timing, is_mana_ability) = match ability {
             abilities::ActivatedAbility::Mana {
                 cost, zone, timing, ..
-            }
-            | abilities::ActivatedAbility::Effect {
+            } => (cost, *zone, *timing, true),
+            abilities::ActivatedAbility::Effect {
                 cost, zone, timing, ..
-            } => (cost, *zone, *timing),
+            } => (cost, *zone, *timing, false),
         };
         if !answers.zones.contains(zone, **in_zone) {
             continue;
@@ -41,6 +41,12 @@ pub fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entit
             legality::DatalogLegality::ACTIVATED_ABILITY,
             vec![card, ability_value],
         );
+        if is_mana_ability {
+            let _ = facts.add(
+                legality::DatalogLegality::ACTIVATION_IS_MANA_ABILITY,
+                vec![card, ability_value],
+            );
+        }
         let permanent_symbols = u32::from(cost.permanent.is_some());
         let _ = facts.add(
             legality::DatalogLegality::ACTIVATION_PERMANENT_SYMBOLS,
@@ -74,6 +80,7 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::legality;
     use crate::testing::DISOWNED_ANCESTOR;
+    use crate::testing::LLANOWAR_ELVES;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
@@ -105,6 +112,25 @@ mod tests {
             assert!(facts.contains(
                 &legality::DatalogLegality::ACTIVATION_ZONE,
                 &[card, zero, Value::Sym("Battlefield")]
+            ));
+            assert!(
+                !facts.contains(
+                    &legality::DatalogLegality::ACTIVATION_IS_MANA_ABILITY,
+                    &[card, zero]
+                ),
+                "outlast is an effect ability, not a mana ability"
+            );
+        })
+        .unwrap();
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([LLANOWAR_ELVES]), P2]);
+        let [elf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+        game.pass_priority()?;
+        game.read_rules(|answers, _legal| {
+            let mut facts = Facts::default();
+            activation_facts(answers, &mut facts, *elf);
+            assert!(facts.contains(
+                &legality::DatalogLegality::ACTIVATION_IS_MANA_ABILITY,
+                &[Value::Entity(elf.to_bits()), Value::Int(0)]
             ));
         })
         .unwrap();

@@ -19,8 +19,6 @@ type ActivatedSource<'w, 's> = Query<
     's,
     (
         &'static cards::CardDefinition,
-        Option<&'static cards::Controller>,
-        Option<&'static cards::Owner>,
         Option<&'static cards::Tapped>,
         &'static zones::InZone,
     ),
@@ -101,10 +99,10 @@ type ActivatedSource<'w, 's> = Query<
 /// step. 701.26b says "To untap a permanent, rotate it back to the upright position from a sideways
 /// position. Only tapped permanents can be untapped." Both cost symbols therefore skip the event
 /// pipeline, so a "whenever ... becomes untapped" trigger does not fire for either today.
-/// A card outside the battlefield has no controller, only an owner (400.3), so an ability that
-/// functions in another zone is activated by that card's owner. The zone is already matched by the
-/// ability's own `.from(zone)`, so the owner rule applies to every non-battlefield zone: cycling
-/// (702.29a) from a hand and scavenge (702.97a) from a graveyard.
+/// A card outside the battlefield has no controller, only an owner (108.4), so an ability that
+/// functions in another zone is activated by that card's owner (108.4a, 602.2). The zone is
+/// already matched by the ability's own `.from(zone)`, so the owner rule applies to every
+/// non-battlefield zone: cycling (702.29a) from a hand and scavenge (702.97a) from a graveyard.
 ///
 /// The use restriction is checked here by `eval`, not as a Datalog restriction on `Activate`: the
 /// restriction is per ability while a Datalog candidate is per permanent, and `happened(Provided)`
@@ -141,7 +139,7 @@ pub fn r602_2_activate_ability(
         };
         let permanent = *source;
         let reject = || actions::Rejected::CannotActivateAbility { permanent };
-        let Ok((definition, controller, owner, tapped, in_zone)) = sources.get(permanent) else {
+        let Ok((definition, tapped, in_zone)) = sources.get(permanent) else {
             rejected.write(reject());
             continue;
         };
@@ -164,11 +162,6 @@ pub fn r602_2_activate_ability(
                 continue;
             }
         };
-        let may_activate = if on_battlefield {
-            controller.is_some_and(|controller| **controller == action.player)
-        } else {
-            owner.is_some_and(|owner| **owner == action.player)
-        };
         let uses_tap_symbol = cost.permanent.is_some();
         let activate = events::Activate {
             permanent,
@@ -183,16 +176,6 @@ pub fn r602_2_activate_ability(
             &mut failure,
         );
         bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?activate, ?permission, "activate");
-        let no_priority = state.priority.holder != Some(action.player);
-        if no_priority {
-            bevy::log::debug!(
-                target: "verdigris::117.2e",
-                ?permanent,
-                player = ?action.player,
-                holder = ?state.priority.holder,
-                "activation rejected: no player has priority while a spell or ability resolves"
-            );
-        }
         let is_sorcery_timing = state.turn.active == action.player
             && matches!(
                 state.turn.step.phase(),
@@ -201,9 +184,7 @@ pub fn r602_2_activate_ability(
             && stack_contents.get(stack).ok().is_none_or(|contents| contents.is_empty());
         let instructions_hold =
             instructions_allow(&answers, instructions, permanent, *index, state.turn.number);
-        if no_priority
-            || !may_activate
-            || (timing == abilities::Timing::Sorcery && !is_sorcery_timing)
+        if (timing == abilities::Timing::Sorcery && !is_sorcery_timing)
             || (uses_tap_symbol && !on_battlefield)
             || (cost.permanent == Some(abilities::PermanentActivation::Untap) && tapped.is_none())
             || (cost.permanent == Some(abilities::PermanentActivation::Tap) && tapped.is_some())
@@ -311,6 +292,7 @@ mod tests {
     use crate::cards;
     use crate::counters;
     use crate::events;
+    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::stack;
@@ -921,6 +903,22 @@ mod tests {
             Some(&actions::Rejected::CannotActivateAbility {
                 permanent: stance.into()
             })
+        );
+        let verdict = other_upkeep.read_rules(|answers, _legal| {
+            let event = events::Activate {
+                permanent: *stance,
+                player: p1.id,
+                permanent_symbols: 0,
+                ability: 0,
+            };
+            legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+        });
+        assert_eq!(
+            verdict,
+            Some(Some(rules::Legality::Illegal(vec![
+                rules::Why::Restriction(events::activate::NO_PRIORITY)
+            ]))),
+            "the priority rejection is the Datalog 117.1b restriction"
         );
         Ok(())
     }

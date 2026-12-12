@@ -151,6 +151,11 @@ impl DatalogLegality {
         event: &E,
     ) -> Vec<rules::Why> {
     }
+    pub(crate) fn extend_activation_program<E: vocabulary::logic::event::Event>(
+        program: &mut frogmyr::Program,
+        event: &E,
+    ) -> Option<Value> {
+    }
     #[must_use]
     pub(crate) fn candidate_for<E: vocabulary::logic::event::Event>() -> frogmyr::Rule {}
     #[must_use]
@@ -488,6 +493,7 @@ impl DatalogLegality {
     pub(crate) const DID_DECLARE_BLOCKER: Rel = Rel("did_declare_blocker");
     pub(crate) const DID_PUT_INTO_GRAVEYARD: Rel = Rel("did_put_into_graveyard");
     pub(crate) const ACTIVATED_ABILITY: Rel = Rel("activated_ability");
+    pub(crate) const ACTIVATION_IS_MANA_ABILITY: Rel = Rel("activation_is_mana_ability");
     pub(crate) const ACTIVATION_PERMANENT_SYMBOLS: Rel = Rel("activation_permanent_symbols");
     pub(crate) const ACTIVATION_TIMING: Rel = Rel("activation_timing");
     pub(crate) const ACTIVATION_ZONE: Rel = Rel("activation_zone");
