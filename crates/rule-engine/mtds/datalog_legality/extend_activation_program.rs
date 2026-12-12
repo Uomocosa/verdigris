@@ -10,7 +10,6 @@ use crate::abilities;
 use crate::cards;
 use crate::events;
 use crate::legality;
-use crate::legality_rules;
 use crate::rules;
 use crate::zones;
 
@@ -45,13 +44,6 @@ pub fn extend_activation_program<E: Event>(
             Literal::Neg(keyed(legality::DatalogLegality::WAIVED_ACTIVATE)),
         ],
     });
-    program.rules.extend(legality_rules::r117_1b_activate_ability::r117_1b_activate_ability());
-    program.rules.extend(legality_rules::r602_2_activate_ability::r602_2_activate_ability());
-    program.rules.extend(legality_rules::r602_5b_activate_ability::r602_5b_activate_ability());
-    program.rules.extend(legality_rules::r602_5d_activate_ability::r602_5d_activate_ability());
-    program
-        .rules
-        .extend(legality_rules::r107_5_r107_6_permanent_symbols::r107_5_r107_6_permanent_symbols());
     let only_if = event
         .arg(events::Activate::PERMANENT)
         .and_then(|value| value.entity())
@@ -91,8 +83,11 @@ mod tests {
     use frogmyr::Program;
     use frogmyr::Value;
 
+    use frogmyr::Literal;
+
     use crate::BATTLEFIELD;
     use crate::events;
+    use crate::legality;
     use crate::testing::DISOWNED_ANCESTOR;
     use crate::testing::MockGame;
     use crate::testing::P1;
@@ -119,10 +114,13 @@ mod tests {
                 Some(Value::Int(0))
             );
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "violates"));
-            assert!(program.rules.iter().any(|rule| rule.head.terms.last()
-                == Some(&frogmyr::Term::Val(Value::from(
-                    events::activate::ONCE_EACH_TURN
-                )))));
+            assert!(
+                program.rules.iter().any(|rule| rule.body.iter().any(|literal| match literal {
+                    Literal::Pos(atom) => atom.rel == legality::DatalogLegality::ADDED_ACTIVATE,
+                    Literal::Neg(_) | Literal::Cmp(..) | Literal::Count { .. } => false,
+                })),
+                "the ADDED_ACTIVATE bridge stays after the restriction rewrite"
+            );
             assert!(
                 program
                     .rules

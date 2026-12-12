@@ -1,14 +1,6 @@
-use frogmyr::Atom;
-use frogmyr::Literal;
-use frogmyr::Rel;
-use frogmyr::Rule;
-use frogmyr::Term;
-use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use vocabulary::terms;
 
-use crate::events;
-use crate::legality::DatalogLegality;
-use crate::rules;
+use crate::legality::prelude::*;
 
 /// 602.5b If an activated ability has a restriction on its use (for example, “Activate only once
 /// each turn”), the restriction continues to apply to that object even if its controller changes.
@@ -31,109 +23,102 @@ use crate::rules;
 ///
 /// # Notes
 ///
-/// The per-ability limit is projected as `activation_limit(C, Ab, once_each_turn|once)`, and the
-/// activation history as `did_activate(Turn, Seq, Permanent, Player, Ab)` from the recorded
-/// `Activate` rows. The permanent is the history key, so 602.5b keeps the restriction across a
-/// control change and 400.7 forgets it when the object leaves and returns (a new entity). The
-/// activator is deliberately not joined to the candidate's player: the restriction belongs to the
-/// object, not to the player who activated it. 602.5c's gained-ability provenance is the known
-/// index-shift limitation documented on `events::Activate::ABILITY`.
-pub fn r602_5b_activate_ability() -> Vec<Rule> {
-    let violates = |id: rules::RestrictionId, extra: Vec<Literal>| {
-        let mut body = vec![Literal::Pos(Atom {
-            rel: Rel("candidate"),
-            terms: vec![
-                Term::Val(Value::Sym(*events::Activate::ID)),
-                Term::Var(DatalogLegality::CARD_VAR),
-                Term::Var(DatalogLegality::PLAYER_VAR),
-                Term::Var(DatalogLegality::ABILITY_VAR),
-            ],
-        })];
-        body.extend(extra);
-        body.push(Literal::Neg(Atom {
-            rel: DatalogLegality::WAIVED_ACTIVATE,
-            terms: vec![
-                Term::Var(DatalogLegality::CARD_VAR),
-                Term::Var(DatalogLegality::PLAYER_VAR),
-                Term::Var(DatalogLegality::ABILITY_VAR),
-                Term::Val(Value::from(id)),
-            ],
-        }));
-        Rule {
-            head: Atom {
-                rel: DatalogLegality::VIOLATES,
-                terms: vec![
-                    Term::Val(Value::Sym(*events::Activate::ID)),
-                    Term::Var(DatalogLegality::CARD_VAR),
-                    Term::Var(DatalogLegality::PLAYER_VAR),
-                    Term::Var(DatalogLegality::ABILITY_VAR),
-                    Term::Val(Value::from(id)),
-                ],
-            },
-            body,
-        }
-    };
-    let activated = |limit: &'static str, same_turn: bool| {
-        let mut extra = vec![
-            Literal::Pos(Atom {
-                rel: DatalogLegality::ACTIVATION_LIMIT,
-                terms: vec![
-                    Term::Var(DatalogLegality::CARD_VAR),
-                    Term::Var(DatalogLegality::ABILITY_VAR),
-                    Term::Val(Value::Sym(limit)),
-                ],
-            }),
-            Literal::Pos(Atom {
-                rel: DatalogLegality::DID_ACTIVATE,
-                terms: vec![
-                    Term::Var("T"),
-                    Term::Var("S"),
-                    Term::Var(DatalogLegality::CARD_VAR),
-                    Term::Var("AP"),
-                    Term::Var(DatalogLegality::ABILITY_VAR),
-                ],
-            }),
-        ];
-        if same_turn {
-            extra.push(Literal::Pos(Atom {
-                rel: DatalogLegality::TURN_NUMBER,
-                terms: vec![Term::Var("T")],
-            }));
-        }
-        extra
-    };
+/// The per-ability limit is a condition (`ActivationLimitIs`) and the activation history is
+/// `ActivationWasUsed`: `did_activate(Turn, Seq, Permanent, Player, Ab)` from the recorded
+/// `Activate` rows, with `Window::ThisTurn` joining `turn_number(T)` and `Window::Ever` not. The
+/// permanent is the history key, so 602.5b keeps the restriction across a control change and 400.7
+/// forgets it when the object leaves and returns (a new entity). The activator is deliberately not
+/// joined to the candidate's player: the restriction belongs to the object. 602.5c's
+/// gained-ability provenance is the known index-shift limitation documented on
+/// `events::Activate::ABILITY`.
+pub fn r602_5b_activate_ability() -> Vec<rules::Restriction> {
     vec![
-        violates(
-            events::activate::ONCE_EACH_TURN,
-            activated("once_each_turn", true),
-        ),
-        violates(events::activate::ONCE, activated("once", false)),
+        forbid(
+            rules::Condition::ActivationLimitIs(
+                Activate::ABILITY,
+                terms::ActivationLimit::OnceEachTurn,
+            ) & rules::Condition::ActivationWasUsed(Activate::ABILITY, terms::Window::ThisTurn),
+        )
+        .citing(activate::ONCE_EACH_TURN),
+        forbid(
+            rules::Condition::ActivationLimitIs(Activate::ABILITY, terms::ActivationLimit::Once)
+                & rules::Condition::ActivationWasUsed(Activate::ABILITY, terms::Window::Ever),
+        )
+        .citing(activate::ONCE),
     ]
 }
 
 #[cfg(test)]
 mod tests {
+    use frogmyr::Atom;
     use frogmyr::Facts;
+    use frogmyr::Literal;
     use frogmyr::Program;
+    use frogmyr::Rule;
+    use frogmyr::Term;
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
-    use crate::events;
     use crate::legality::DatalogLegality;
-    use crate::rules;
 
-    use super::r602_5b_activate_ability;
+    use super::*;
 
     const CARD: Value = Value::Entity(1);
     const PLAYER: Value = Value::Entity(2);
     const OTHER_PLAYER: Value = Value::Entity(3);
     const ABILITY: Value = Value::Int(0);
 
+    fn translated_rules() -> Vec<Rule> {
+        let candidate = DatalogLegality::candidate_for::<events::Activate>().head;
+        let mut rules = Vec::new();
+        let mut next = 0;
+        for restriction in r602_5b_activate_ability() {
+            let root = DatalogLegality::translate_holds(
+                &restriction.condition,
+                &rules::ArgRef::Arg(Activate::PERMANENT),
+                &rules::ArgRef::Arg(Activate::PLAYER),
+                DatalogLegality::CARD_VAR,
+                &candidate,
+                &mut rules,
+                &mut next,
+            )
+            .unwrap();
+            rules.push(Rule {
+                head: Atom {
+                    rel: DatalogLegality::VIOLATES,
+                    terms: vec![
+                        Term::Val(Value::Sym(*events::Activate::ID)),
+                        Term::Var(DatalogLegality::CARD_VAR),
+                        Term::Var(DatalogLegality::PLAYER_VAR),
+                        Term::Var(DatalogLegality::ABILITY_VAR),
+                        Term::Val(Value::from(restriction.id)),
+                    ],
+                },
+                body: vec![
+                    Literal::Pos(candidate.clone()),
+                    Literal::Neg(root),
+                    Literal::Neg(Atom {
+                        rel: DatalogLegality::WAIVED_ACTIVATE,
+                        terms: vec![
+                            Term::Var(DatalogLegality::CARD_VAR),
+                            Term::Var(DatalogLegality::PLAYER_VAR),
+                            Term::Var(DatalogLegality::ABILITY_VAR),
+                            Term::Val(Value::from(restriction.id)),
+                        ],
+                    }),
+                ],
+            });
+        }
+        rules
+    }
+
     fn violates(id: rules::RestrictionId, facts: &Facts) -> bool {
-        let program = Program {
-            rules: r602_5b_activate_ability(),
-        };
-        program.evaluate(facts).unwrap().contains(
+        Program {
+            rules: translated_rules(),
+        }
+        .evaluate(facts)
+        .unwrap()
+        .contains(
             &DatalogLegality::VIOLATES,
             &[
                 Value::Sym(*events::Activate::ID),
@@ -169,18 +154,35 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let rules = r602_5b_activate_ability();
-        assert_eq!(rules.len(), 2);
+        let restrictions = r602_5b_activate_ability();
+        assert_eq!(restrictions.len(), 2);
+        assert_eq!(restrictions[0].id, activate::ONCE_EACH_TURN);
+        assert_eq!(restrictions[1].id, activate::ONCE);
         assert_eq!(
-            rules[0].head.terms.last(),
-            Some(&frogmyr::Term::Val(Value::from(
-                events::activate::ONCE_EACH_TURN
-            )))
+            restrictions[0].condition,
+            !(rules::Condition::ActivationLimitIs(
+                Activate::ABILITY,
+                terms::ActivationLimit::OnceEachTurn,
+            ) & rules::Condition::ActivationWasUsed(Activate::ABILITY, terms::Window::ThisTurn,))
         );
-        assert!(!violates(
-            events::activate::ONCE_EACH_TURN,
-            &facts(Some("once_each_turn"), None)
-        ));
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let translated = translated_rules();
+        for relation in [
+            DatalogLegality::ACTIVATION_LIMIT,
+            DatalogLegality::DID_ACTIVATE,
+            DatalogLegality::TURN_NUMBER,
+        ] {
+            assert!(
+                translated.iter().any(|rule| rule.body.iter().any(|literal| match literal {
+                    Literal::Pos(atom) | Literal::Neg(atom) => atom.rel == relation,
+                    Literal::Cmp(..) | Literal::Count { .. } => false,
+                })),
+                "{relation:?} must be in the translated body"
+            );
+        }
     }
 
     #[test]

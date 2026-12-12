@@ -28,8 +28,10 @@ pub fn registry_rules<E: Event>(
         for restriction in legality::DatalogLegality::restrictions_for::<E>() {
             let mut scratch = Vec::new();
             let mut scratch_next = *next_hold;
+            #[rustfmt::skip]
+            let shape = if is_activation { restriction.condition.clone() } else { restriction.condition.bind(event) };
             let root = legality::DatalogLegality::translate_holds(
-                &restriction.condition.bind(event),
+                &shape,
                 card,
                 holder,
                 legality::DatalogLegality::CARD_VAR,

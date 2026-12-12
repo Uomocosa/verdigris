@@ -95,6 +95,15 @@ pub fn legality_with_facts<E: Event>(
         }
         reasons.push(rules::Why::Restriction(rules::RestrictionId::rule(id)));
     }
+    bevy::log::trace!(
+        target: "verdigris::legality",
+        event_id = ?*E::ID,
+        ?ability,
+        card = ?card_value,
+        holder = ?holder_value,
+        ?reasons,
+        "datalog legality verdict"
+    );
     if !answers.performs(event) {
         reasons.push(rules::Why::NotPerformable);
     }

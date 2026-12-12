@@ -1,13 +1,4 @@
-use frogmyr::Atom;
-use frogmyr::Literal;
-use frogmyr::Rel;
-use frogmyr::Rule;
-use frogmyr::Term;
-use frogmyr::Value;
-use vocabulary::logic::event::Event;
-
-use crate::events;
-use crate::legality::DatalogLegality;
+use crate::legality::prelude::*;
 
 /// 602.2. To activate an ability is to put it onto the stack and pay its costs, so that it will
 /// eventually resolve and have its effect. Only an object’s controller (or its owner, if it
@@ -31,103 +22,97 @@ use crate::legality::DatalogLegality;
 ///
 /// On the battlefield (`has(C, on_battlefield)`) the object has a controller, so the activating
 /// player must be it (`controller(C, P)`); a card in any other zone has no controller (108.4), so
-/// its owner activates it (108.4a, `owner(C, P)`). Both joins read the candidate's player into the
-/// fact, so they are written by hand instead of through a `Condition`.
-pub fn r602_2_activate_ability() -> Vec<Rule> {
-    let violation = |extra: Vec<Literal>| Rule {
-        head: Atom {
-            rel: DatalogLegality::VIOLATES,
-            terms: vec![
-                Term::Val(Value::Sym(*events::Activate::ID)),
-                Term::Var(DatalogLegality::CARD_VAR),
-                Term::Var(DatalogLegality::PLAYER_VAR),
-                Term::Var(DatalogLegality::ABILITY_VAR),
-                Term::Val(Value::from(events::activate::NOT_CONTROLLER)),
-            ],
-        },
-        body: {
-            let mut body = vec![Literal::Pos(Atom {
-                rel: Rel("candidate"),
-                terms: vec![
-                    Term::Val(Value::Sym(*events::Activate::ID)),
-                    Term::Var(DatalogLegality::CARD_VAR),
-                    Term::Var(DatalogLegality::PLAYER_VAR),
-                    Term::Var(DatalogLegality::ABILITY_VAR),
-                ],
-            })];
-            body.extend(extra);
-            body.push(Literal::Neg(Atom {
-                rel: DatalogLegality::WAIVED_ACTIVATE,
-                terms: vec![
-                    Term::Var(DatalogLegality::CARD_VAR),
-                    Term::Var(DatalogLegality::PLAYER_VAR),
-                    Term::Var(DatalogLegality::ABILITY_VAR),
-                    Term::Val(Value::from(events::activate::NOT_CONTROLLER)),
-                ],
-            }));
-            body
-        },
-    };
-    let on_battlefield = Atom {
-        rel: DatalogLegality::HAS,
-        terms: vec![
-            Term::Var(DatalogLegality::CARD_VAR),
-            Term::Val(Value::Sym(DatalogLegality::ON_BATTLEFIELD)),
-        ],
-    };
+/// its owner activates it (108.4a, `owner(C, P)`). Both cases fold into one restriction so the id
+/// is emitted once; `ControllerIs` and `is_owned_by` are ordinary translatable conditions now.
+pub fn r602_2_activate_ability() -> Vec<rules::Restriction> {
     vec![
-        violation(vec![
-            Literal::Pos(on_battlefield.clone()),
-            Literal::Neg(Atom {
-                rel: DatalogLegality::CONTROLLER,
-                terms: vec![
-                    Term::Var(DatalogLegality::CARD_VAR),
-                    Term::Var(DatalogLegality::PLAYER_VAR),
-                ],
-            }),
-        ]),
-        violation(vec![
-            Literal::Neg(on_battlefield),
-            Literal::Neg(Atom {
-                rel: DatalogLegality::OWNER,
-                terms: vec![
-                    Term::Var(DatalogLegality::CARD_VAR),
-                    Term::Var(DatalogLegality::PLAYER_VAR),
-                ],
-            }),
-        ]),
+        forbid(
+            (Activate::PERMANENT.is::<cards::OnBattlefield>()
+                & !rules::Condition::ControllerIs(rules::ArgRef::Arg(Activate::PLAYER)))
+                | (!Activate::PERMANENT.is::<cards::OnBattlefield>()
+                    & !Activate::PERMANENT.is_owned_by(Activate::PLAYER)),
+        )
+        .citing(activate::NOT_CONTROLLER),
     ]
 }
 
 #[cfg(test)]
 mod tests {
+    use frogmyr::Atom;
     use frogmyr::Facts;
+    use frogmyr::Literal;
     use frogmyr::Program;
+    use frogmyr::Rule;
+    use frogmyr::Term;
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
     use crate::actions;
-    use crate::events;
     use crate::legality::DatalogLegality;
-    use crate::rules;
     use crate::testing::DISOWNED_ANCESTOR;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
     use crate::testing::TestResult;
 
-    use super::r602_2_activate_ability;
+    use super::*;
 
     const CARD: Value = Value::Entity(1);
     const PLAYER: Value = Value::Entity(2);
     const OTHER: Value = Value::Entity(3);
 
+    fn translated_rules() -> Vec<Rule> {
+        let candidate = DatalogLegality::candidate_for::<events::Activate>().head;
+        let mut rules = Vec::new();
+        let mut next = 0;
+        for restriction in r602_2_activate_ability() {
+            let root = DatalogLegality::translate_holds(
+                &restriction.condition,
+                &rules::ArgRef::Arg(Activate::PERMANENT),
+                &rules::ArgRef::Arg(Activate::PLAYER),
+                DatalogLegality::CARD_VAR,
+                &candidate,
+                &mut rules,
+                &mut next,
+            )
+            .unwrap();
+            rules.push(Rule {
+                head: Atom {
+                    rel: DatalogLegality::VIOLATES,
+                    terms: vec![
+                        Term::Val(Value::Sym(*events::Activate::ID)),
+                        Term::Var(DatalogLegality::CARD_VAR),
+                        Term::Var(DatalogLegality::PLAYER_VAR),
+                        Term::Var(DatalogLegality::ABILITY_VAR),
+                        Term::Val(Value::from(restriction.id)),
+                    ],
+                },
+                body: vec![
+                    Literal::Pos(candidate.clone()),
+                    Literal::Neg(root),
+                    Literal::Neg(Atom {
+                        rel: DatalogLegality::WAIVED_ACTIVATE,
+                        terms: vec![
+                            Term::Var(DatalogLegality::CARD_VAR),
+                            Term::Var(DatalogLegality::PLAYER_VAR),
+                            Term::Var(DatalogLegality::ABILITY_VAR),
+                            Term::Val(Value::from(restriction.id)),
+                        ],
+                    }),
+                ],
+            });
+        }
+        rules
+    }
+
     fn violates(facts: &Facts) -> bool {
-        let program = Program {
-            rules: r602_2_activate_ability(),
-        };
-        program.evaluate(facts).unwrap().contains(
+        Program {
+            rules: translated_rules(),
+        }
+        .evaluate(facts)
+        .unwrap()
+        .contains(
             &DatalogLegality::VIOLATES,
             &[
                 Value::Sym(*events::Activate::ID),
@@ -163,14 +148,34 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let rules = r602_2_activate_ability();
-        assert_eq!(rules.len(), 2);
-        assert!(rules.iter().all(|rule| {
-            rule.head.terms.last()
-                == Some(&frogmyr::Term::Val(Value::from(
-                    events::activate::NOT_CONTROLLER,
-                )))
-        }));
+        let restrictions = r602_2_activate_ability();
+        assert_eq!(restrictions.len(), 1);
+        assert_eq!(restrictions[0].id, activate::NOT_CONTROLLER);
+        assert_eq!(
+            restrictions[0].condition,
+            !((Activate::PERMANENT.is::<cards::OnBattlefield>()
+                & !rules::Condition::ControllerIs(rules::ArgRef::Arg(Activate::PLAYER)))
+                | (!Activate::PERMANENT.is::<cards::OnBattlefield>()
+                    & !Activate::PERMANENT.is_owned_by(Activate::PLAYER)))
+        );
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let translated = translated_rules();
+        for relation in [
+            DatalogLegality::HAS,
+            DatalogLegality::CONTROLLER,
+            DatalogLegality::OWNER,
+        ] {
+            assert!(
+                translated.iter().any(|rule| rule.body.iter().any(|literal| match literal {
+                    Literal::Pos(atom) | Literal::Neg(atom) => atom.rel == relation,
+                    Literal::Cmp(..) | Literal::Count { .. } => false,
+                })),
+                "{relation:?} must be in the translated body"
+            );
+        }
     }
 
     #[test]

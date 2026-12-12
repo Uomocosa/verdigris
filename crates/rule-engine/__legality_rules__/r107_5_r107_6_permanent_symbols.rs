@@ -1,15 +1,6 @@
-use frogmyr::Atom;
-use frogmyr::CmpOp;
-use frogmyr::Literal;
-use frogmyr::Rel;
-use frogmyr::Rule;
-use frogmyr::Term;
-use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use vocabulary::terms;
 
-use crate::events;
-use crate::legality::DatalogLegality;
-use crate::rules;
+use crate::legality::prelude::*;
 
 /// 107.5. The tap symbol is {T}. The tap symbol in an activation cost means “Tap this permanent.”
 /// A permanent that’s already tapped can’t be tapped again to pay the cost. A creature’s activated
@@ -38,124 +29,105 @@ use crate::rules;
 /// # Notes
 ///
 /// “This permanent” (107.5, 107.6) is only a permanent on the battlefield (110.1), so a {T}/{Q}
-/// ability cannot be paid off the battlefield either. Whether the cost has {T} or {Q} is a
-/// per-ability fact (`activation_permanent_kind`), not an event argument, so no `Condition` can
-/// read it; the restrictions are written by hand with the per-ability verdict key
-/// `violates(602.2/activate-ability, C, P, Ab, I)`. Paying the symbol itself (tapping or untapping)
-/// stays in the activation system.
-pub fn r107_5_r107_6_permanent_symbols() -> Vec<Rule> {
-    let violates = |id: rules::RestrictionId, extra: Vec<Literal>| {
-        let mut body = vec![Literal::Pos(Atom {
-            rel: Rel("candidate"),
-            terms: vec![
-                Term::Val(Value::Sym(*events::Activate::ID)),
-                Term::Var(DatalogLegality::CARD_VAR),
-                Term::Var(DatalogLegality::PLAYER_VAR),
-                Term::Var(DatalogLegality::ABILITY_VAR),
-            ],
-        })];
-        body.extend(extra);
-        body.push(Literal::Neg(Atom {
-            rel: DatalogLegality::WAIVED_ACTIVATE,
-            terms: vec![
-                Term::Var(DatalogLegality::CARD_VAR),
-                Term::Var(DatalogLegality::PLAYER_VAR),
-                Term::Var(DatalogLegality::ABILITY_VAR),
-                Term::Val(Value::from(id)),
-            ],
-        }));
-        Rule {
-            head: Atom {
-                rel: DatalogLegality::VIOLATES,
-                terms: vec![
-                    Term::Val(Value::Sym(*events::Activate::ID)),
-                    Term::Var(DatalogLegality::CARD_VAR),
-                    Term::Var(DatalogLegality::PLAYER_VAR),
-                    Term::Var(DatalogLegality::ABILITY_VAR),
-                    Term::Val(Value::from(id)),
-                ],
-            },
-            body,
-        }
-    };
-    let symbol_kind = |kind: &'static str| {
-        Literal::Pos(Atom {
-            rel: DatalogLegality::ACTIVATION_PERMANENT_KIND,
-            terms: vec![
-                Term::Var(DatalogLegality::CARD_VAR),
-                Term::Var(DatalogLegality::ABILITY_VAR),
-                Term::Val(Value::Sym(kind)),
-            ],
-        })
-    };
-    let tapped = |is_tapped: bool| {
-        let atom = Atom {
-            rel: DatalogLegality::HAS,
-            terms: vec![
-                Term::Var(DatalogLegality::CARD_VAR),
-                Term::Val(Value::Sym(DatalogLegality::TAPPED)),
-            ],
-        };
-        if is_tapped {
-            Literal::Pos(atom)
-        } else {
-            Literal::Neg(atom)
-        }
-    };
+/// ability cannot be paid off the battlefield either. The cost symbol is a per-ability condition
+/// (`ActivationPermanentKind`); the tapped/untapped and battlefield questions are ordinary
+/// `Has` conditions. Paying the symbol itself (tapping or untapping) stays in the activation
+/// system.
+pub fn r107_5_r107_6_permanent_symbols() -> Vec<rules::Restriction> {
     vec![
-        violates(
-            events::activate::TAP_SYMBOL_ON_TAPPED,
-            vec![symbol_kind("tap"), tapped(true)],
-        ),
-        violates(
-            events::activate::UNTAP_SYMBOL_ON_UNTAPPED,
-            vec![symbol_kind("untap"), tapped(false)],
-        ),
-        violates(
-            events::activate::PERMANENT_SYMBOL_OFF_BATTLEFIELD,
-            vec![
-                Literal::Pos(Atom {
-                    rel: DatalogLegality::ACTIVATION_PERMANENT_SYMBOLS,
-                    terms: vec![
-                        Term::Var(DatalogLegality::CARD_VAR),
-                        Term::Var(DatalogLegality::ABILITY_VAR),
-                        Term::Var("N"),
-                    ],
-                }),
-                Literal::Cmp(Term::Var("N"), CmpOp::Gt, Term::Val(Value::Int(0))),
-                Literal::Neg(Atom {
-                    rel: DatalogLegality::HAS,
-                    terms: vec![
-                        Term::Var(DatalogLegality::CARD_VAR),
-                        Term::Val(Value::Sym(DatalogLegality::ON_BATTLEFIELD)),
-                    ],
-                }),
-            ],
-        ),
+        forbid(
+            Activate::PERMANENT.is::<cards::Tapped>()
+                & rules::Condition::ActivationPermanentKind(
+                    Activate::ABILITY,
+                    terms::PermanentActivation::Tap,
+                ),
+        )
+        .citing(activate::TAP_SYMBOL_ON_TAPPED),
+        forbid(
+            !Activate::PERMANENT.is::<cards::Tapped>()
+                & rules::Condition::ActivationPermanentKind(
+                    Activate::ABILITY,
+                    terms::PermanentActivation::Untap,
+                ),
+        )
+        .citing(activate::UNTAP_SYMBOL_ON_UNTAPPED),
+        forbid(
+            !Activate::PERMANENT.is::<cards::OnBattlefield>()
+                & Activate::PERMANENT_SYMBOLS.is_amount(rules::greater_than(0)),
+        )
+        .citing(activate::PERMANENT_SYMBOL_OFF_BATTLEFIELD),
     ]
 }
 
 #[cfg(test)]
 mod tests {
+    use frogmyr::Atom;
     use frogmyr::Facts;
+    use frogmyr::Literal;
     use frogmyr::Program;
+    use frogmyr::Rule;
+    use frogmyr::Term;
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
-    use crate::events;
     use crate::legality::DatalogLegality;
-    use crate::rules;
 
-    use super::r107_5_r107_6_permanent_symbols;
+    use super::*;
 
     const CARD: Value = Value::Entity(1);
     const PLAYER: Value = Value::Entity(2);
 
+    fn translated_rules() -> Vec<Rule> {
+        let candidate = DatalogLegality::candidate_for::<events::Activate>().head;
+        let mut rules = Vec::new();
+        let mut next = 0;
+        for restriction in r107_5_r107_6_permanent_symbols() {
+            let root = DatalogLegality::translate_holds(
+                &restriction.condition,
+                &rules::ArgRef::Arg(Activate::PERMANENT),
+                &rules::ArgRef::Arg(Activate::PLAYER),
+                DatalogLegality::CARD_VAR,
+                &candidate,
+                &mut rules,
+                &mut next,
+            )
+            .unwrap();
+            rules.push(Rule {
+                head: Atom {
+                    rel: DatalogLegality::VIOLATES,
+                    terms: vec![
+                        Term::Val(Value::Sym(*events::Activate::ID)),
+                        Term::Var(DatalogLegality::CARD_VAR),
+                        Term::Var(DatalogLegality::PLAYER_VAR),
+                        Term::Var(DatalogLegality::ABILITY_VAR),
+                        Term::Val(Value::from(restriction.id)),
+                    ],
+                },
+                body: vec![
+                    Literal::Pos(candidate.clone()),
+                    Literal::Neg(root),
+                    Literal::Neg(Atom {
+                        rel: DatalogLegality::WAIVED_ACTIVATE,
+                        terms: vec![
+                            Term::Var(DatalogLegality::CARD_VAR),
+                            Term::Var(DatalogLegality::PLAYER_VAR),
+                            Term::Var(DatalogLegality::ABILITY_VAR),
+                            Term::Val(Value::from(restriction.id)),
+                        ],
+                    }),
+                ],
+            });
+        }
+        rules
+    }
+
     fn violates(id: rules::RestrictionId, facts: &Facts) -> bool {
-        let program = Program {
-            rules: r107_5_r107_6_permanent_symbols(),
-        };
-        program.evaluate(facts).unwrap().contains(
+        Program {
+            rules: translated_rules(),
+        }
+        .evaluate(facts)
+        .unwrap()
+        .contains(
             &DatalogLegality::VIOLATES,
             &[
                 Value::Sym(*events::Activate::ID),
@@ -187,6 +159,10 @@ mod tests {
                 DatalogLegality::ACTIVATION_PERMANENT_SYMBOLS,
                 vec![CARD, Value::Int(0), Value::Int(1)],
             );
+            let _ = facts.add(
+                frogmyr::Rel("event_arg"),
+                vec![Value::Sym("permanent_symbols"), Value::Int(1)],
+            );
         }
         if is_tapped {
             let _ = facts.add(
@@ -205,15 +181,40 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let rules = r107_5_r107_6_permanent_symbols();
-        assert_eq!(rules.len(), 3);
-        assert!(
-            !violates(
-                events::activate::TAP_SYMBOL_ON_TAPPED,
-                &facts(Some("tap"), false, true)
-            ),
-            "an untapped permanent can pay a tap symbol"
+        let restrictions = r107_5_r107_6_permanent_symbols();
+        assert_eq!(restrictions.len(), 3);
+        assert_eq!(restrictions[0].id, activate::TAP_SYMBOL_ON_TAPPED);
+        assert_eq!(restrictions[1].id, activate::UNTAP_SYMBOL_ON_UNTAPPED);
+        assert_eq!(
+            restrictions[2].id,
+            activate::PERMANENT_SYMBOL_OFF_BATTLEFIELD
         );
+        assert_eq!(
+            restrictions[0].condition,
+            !(Activate::PERMANENT.is::<cards::Tapped>()
+                & rules::Condition::ActivationPermanentKind(
+                    Activate::ABILITY,
+                    terms::PermanentActivation::Tap,
+                ))
+        );
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let translated = translated_rules();
+        for relation in [
+            DatalogLegality::ACTIVATION_PERMANENT_KIND,
+            DatalogLegality::HAS,
+            frogmyr::Rel("event_arg"),
+        ] {
+            assert!(
+                translated.iter().any(|rule| rule.body.iter().any(|literal| match literal {
+                    Literal::Pos(atom) | Literal::Neg(atom) => atom.rel == relation,
+                    Literal::Cmp(..) | Literal::Count { .. } => false,
+                })),
+                "{relation:?} must be in the translated body"
+            );
+        }
     }
 
     #[test]
@@ -226,6 +227,13 @@ mod tests {
             events::activate::UNTAP_SYMBOL_ON_UNTAPPED,
             &facts(Some("tap"), true, true)
         ));
+        assert!(
+            !violates(
+                events::activate::TAP_SYMBOL_ON_TAPPED,
+                &facts(Some("tap"), false, true)
+            ),
+            "an untapped permanent can pay a tap symbol"
+        );
     }
 
     #[test]

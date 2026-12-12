@@ -111,7 +111,7 @@ mod tests {
         let activation = registry_base::<events::Activate>();
         assert_eq!(
             activation.iter().filter(|rule| *rule.head.rel == "violates").count(),
-            1,
+            9,
             "one translated violates rule per Activate restriction"
         );
         assert!(

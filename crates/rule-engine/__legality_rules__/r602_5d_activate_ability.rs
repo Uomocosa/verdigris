@@ -1,13 +1,6 @@
-use frogmyr::Atom;
-use frogmyr::Literal;
-use frogmyr::Rel;
-use frogmyr::Rule;
-use frogmyr::Term;
-use frogmyr::Value;
-use vocabulary::logic::event::Event;
+use vocabulary::terms;
 
-use crate::events;
-use crate::legality::DatalogLegality;
+use crate::legality::prelude::*;
 
 /// 602.5d Activated abilities that read “Activate only as a sorcery” mean the player must follow
 /// the timing rules for casting a sorcery spell, though the ability isn’t actually a sorcery. The
@@ -30,105 +23,89 @@ use crate::legality::DatalogLegality;
 /// # Notes
 ///
 /// Priority is 117.1b’s own restriction (`r117_1b_activate_ability`), so this file checks only
-/// the three timing conditions 307.5 names: main phase, empty stack, active player. Whether the
-/// ability is sorcery-speed is a per-ability fact (`activation_timing`), not an event argument, so
-/// no `Condition` can read it; the restriction is written by hand with the per-ability verdict key
-/// `violates(602.2/activate-ability, C, P, Ab, I)`.
-pub fn r602_5d_activate_ability() -> Vec<Rule> {
-    let id = events::activate::SORCERY_TIMING;
-    let violates = |extra: Vec<Literal>| {
-        let mut body = vec![
-            Literal::Pos(Atom {
-                rel: Rel("candidate"),
-                terms: vec![
-                    Term::Val(Value::Sym(*events::Activate::ID)),
-                    Term::Var(DatalogLegality::CARD_VAR),
-                    Term::Var(DatalogLegality::PLAYER_VAR),
-                    Term::Var(DatalogLegality::ABILITY_VAR),
-                ],
-            }),
-            Literal::Pos(Atom {
-                rel: DatalogLegality::ACTIVATION_TIMING,
-                terms: vec![
-                    Term::Var(DatalogLegality::CARD_VAR),
-                    Term::Var(DatalogLegality::ABILITY_VAR),
-                    Term::Val(Value::Sym("Sorcery")),
-                ],
-            }),
-            Literal::Neg(Atom {
-                rel: DatalogLegality::ACTIVATION_IS_MANA_ABILITY,
-                terms: vec![
-                    Term::Var(DatalogLegality::CARD_VAR),
-                    Term::Var(DatalogLegality::ABILITY_VAR),
-                ],
-            }),
-        ];
-        body.extend(extra);
-        body.push(Literal::Neg(Atom {
-            rel: DatalogLegality::WAIVED_ACTIVATE,
-            terms: vec![
-                Term::Var(DatalogLegality::CARD_VAR),
-                Term::Var(DatalogLegality::PLAYER_VAR),
-                Term::Var(DatalogLegality::ABILITY_VAR),
-                Term::Val(Value::from(id)),
-            ],
-        }));
-        Rule {
-            head: Atom {
-                rel: DatalogLegality::VIOLATES,
-                terms: vec![
-                    Term::Val(Value::Sym(*events::Activate::ID)),
-                    Term::Var(DatalogLegality::CARD_VAR),
-                    Term::Var(DatalogLegality::PLAYER_VAR),
-                    Term::Var(DatalogLegality::ABILITY_VAR),
-                    Term::Val(Value::from(id)),
-                ],
-            },
-            body,
-        }
-    };
-    let not_step = |step: &'static str| {
-        Literal::Neg(Atom {
-            rel: Rel("step"),
-            terms: vec![Term::Val(Value::Sym(step))],
-        })
-    };
-    let not_player_fact = |relation: Rel| {
-        Literal::Neg(Atom {
-            rel: relation,
-            terms: vec![Term::Var(DatalogLegality::PLAYER_VAR)],
-        })
-    };
+/// the three timing conditions 307.5 names: main phase, empty stack, active player. The three
+/// cases fold into one restriction id so the Datalog and Rust paths emit `SORCERY_TIMING` once;
+/// “sorcery speed” and the 605.3a mana exception are per-ability conditions.
+pub fn r602_5d_activate_ability() -> Vec<rules::Restriction> {
     vec![
-        violates(vec![
-            not_step(vocabulary::datalog::constants::PRECOMBAT_MAIN),
-            not_step(vocabulary::datalog::constants::POSTCOMBAT_MAIN),
-        ]),
-        violates(vec![not_player_fact(Rel("stack_empty"))]),
-        violates(vec![not_player_fact(DatalogLegality::ACTIVE)]),
+        forbid(
+            rules::Condition::ActivationTiming(Activate::ABILITY, terms::Timing::Sorcery)
+                & !rules::Condition::ActivationIsManaAbility(Activate::ABILITY)
+                & (!main_phase() | !stack_empty() | !rules::active_player(Activate::PLAYER)),
+        )
+        .citing(activate::SORCERY_TIMING),
     ]
 }
 
 #[cfg(test)]
 mod tests {
+    use frogmyr::Atom;
     use frogmyr::Facts;
+    use frogmyr::Literal;
     use frogmyr::Program;
+    use frogmyr::Rule;
+    use frogmyr::Term;
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
-    use crate::events;
     use crate::legality::DatalogLegality;
 
-    use super::r602_5d_activate_ability;
+    use super::*;
 
     const CARD: Value = Value::Entity(1);
     const PLAYER: Value = Value::Entity(2);
 
+    fn translated_rules() -> Vec<Rule> {
+        let candidate = DatalogLegality::candidate_for::<events::Activate>().head;
+        let mut rules = Vec::new();
+        let mut next = 0;
+        for restriction in r602_5d_activate_ability() {
+            let root = DatalogLegality::translate_holds(
+                &restriction.condition,
+                &rules::ArgRef::Arg(Activate::PERMANENT),
+                &rules::ArgRef::Arg(Activate::PLAYER),
+                DatalogLegality::CARD_VAR,
+                &candidate,
+                &mut rules,
+                &mut next,
+            )
+            .unwrap();
+            rules.push(Rule {
+                head: Atom {
+                    rel: DatalogLegality::VIOLATES,
+                    terms: vec![
+                        Term::Val(Value::Sym(*events::Activate::ID)),
+                        Term::Var(DatalogLegality::CARD_VAR),
+                        Term::Var(DatalogLegality::PLAYER_VAR),
+                        Term::Var(DatalogLegality::ABILITY_VAR),
+                        Term::Val(Value::from(restriction.id)),
+                    ],
+                },
+                body: vec![
+                    Literal::Pos(candidate.clone()),
+                    Literal::Neg(root),
+                    Literal::Neg(Atom {
+                        rel: DatalogLegality::WAIVED_ACTIVATE,
+                        terms: vec![
+                            Term::Var(DatalogLegality::CARD_VAR),
+                            Term::Var(DatalogLegality::PLAYER_VAR),
+                            Term::Var(DatalogLegality::ABILITY_VAR),
+                            Term::Val(Value::from(restriction.id)),
+                        ],
+                    }),
+                ],
+            });
+        }
+        rules
+    }
+
     fn violates(facts: &Facts) -> bool {
-        let program = Program {
-            rules: r602_5d_activate_ability(),
-        };
-        program.evaluate(facts).unwrap().contains(
+        Program {
+            rules: translated_rules(),
+        }
+        .evaluate(facts)
+        .unwrap()
+        .contains(
             &DatalogLegality::VIOLATES,
             &[
                 Value::Sym(*events::Activate::ID),
@@ -162,6 +139,9 @@ mod tests {
             vec![CARD, Value::Int(0), Value::Sym(timing)],
         );
         let _ = facts.add(frogmyr::Rel("step"), vec![Value::Sym(step)]);
+        if step == PRECOMBAT_MAIN || step == POSTCOMBAT_MAIN {
+            let _ = facts.add(DatalogLegality::MAIN_STEP, vec![Value::Sym(step)]);
+        }
         if is_stack_empty {
             let _ = facts.add(frogmyr::Rel("stack_empty"), vec![PLAYER]);
         }
@@ -179,26 +159,40 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let rules = r602_5d_activate_ability();
-        assert_eq!(rules.len(), 3);
-        assert!(rules.iter().all(|rule| {
-            rule.head.terms.last()
-                == Some(&frogmyr::Term::Val(Value::from(
-                    events::activate::SORCERY_TIMING,
-                )))
-        }));
-        assert!(!violates(&facts(
-            "Sorcery",
-            vocabulary::datalog::constants::PRECOMBAT_MAIN,
-            true,
-            true,
-            false
-        )));
+        let restrictions = r602_5d_activate_ability();
+        assert_eq!(restrictions.len(), 1);
+        assert_eq!(restrictions[0].id, activate::SORCERY_TIMING);
+        assert_eq!(
+            restrictions[0].condition,
+            !(rules::Condition::ActivationTiming(Activate::ABILITY, terms::Timing::Sorcery)
+                & !rules::Condition::ActivationIsManaAbility(Activate::ABILITY)
+                & (!main_phase() | !stack_empty() | !rules::active_player(Activate::PLAYER)))
+        );
+    }
+
+    #[test]
+    fn translation_matches_the_rule() {
+        let translated = translated_rules();
+        for relation in [
+            DatalogLegality::MAIN_STEP,
+            DatalogLegality::STACK_EMPTY,
+            DatalogLegality::ACTIVE,
+            DatalogLegality::ACTIVATION_TIMING,
+        ] {
+            assert!(
+                translated.iter().any(|rule| rule.body.iter().any(|literal| match literal {
+                    Literal::Pos(atom) | Literal::Neg(atom) => atom.rel == relation,
+                    Literal::Cmp(..) | Literal::Count { .. } => false,
+                })),
+                "{relation:?} must be in the translated body"
+            );
+        }
     }
 
     #[test]
     fn a_sorcery_speed_ability_needs_main_phase_empty_stack_and_own_turn() {
-        let main = vocabulary::datalog::constants::PRECOMBAT_MAIN;
+        let main = PRECOMBAT_MAIN;
+        assert!(!violates(&facts("Sorcery", main, true, true, false)));
         assert!(violates(&facts(
             "Sorcery",
             "DeclareAttackers",
