@@ -1,0 +1,150 @@
+use crate::logic;
+
+#[macro_export]
+macro_rules! for_each_keyword_sample {
+    ($callback:ident) => {
+        $callback! {
+            evolve => $crate::keywords::evolve(),
+            dethrone => $crate::keywords::dethrone(),
+            outlast => $crate::keywords::outlast($crate::cost![1]),
+            prowess => $crate::keywords::prowess(),
+            haste => $crate::keywords::haste(),
+            exploit => $crate::keywords::exploit(),
+            menace => $crate::keywords::menace(),
+            renown => $crate::keywords::renown(1),
+            devoid => $crate::keywords::devoid(),
+            ingest => $crate::keywords::ingest(),
+            skulk => $crate::keywords::skulk(),
+            hexproof => $crate::keywords::hexproof(),
+            hexproof_from => $crate::keywords::hexproof_from($crate::card_text::black()),
+            melee => $crate::keywords::melee(),
+            fabricate => $crate::keywords::fabricate(1),
+            indestructible => $crate::keywords::indestructible(),
+            afflict => $crate::keywords::afflict(1),
+            mentor => $crate::keywords::mentor(),
+            afterlife => $crate::keywords::afterlife(1),
+            riot => $crate::keywords::riot(),
+            intimidate => $crate::keywords::intimidate(),
+            boast => $crate::keywords::boast($crate::cost![1], $crate::card_text::draw(1)),
+            decayed => $crate::keywords::decayed(),
+            training => $crate::keywords::training(),
+            landwalk => $crate::keywords::landwalk(
+                $crate::card_text::land() & $crate::card_text::subtype($crate::SWAMP)
+            ),
+            lifelink => $crate::keywords::lifelink(),
+            for_mirrodin => $crate::keywords::for_mirrodin(),
+            toxic => $crate::keywords::toxic(1),
+            protection => $crate::keywords::protection($crate::card_text::black()),
+            exhaust => $crate::keywords::exhaust(
+                $crate::cost![1],
+                (3 * $crate::PLUS_ONE_PLUS_ONE).on($crate::THIS)
+            ),
+            reach => $crate::keywords::reach(),
+            mobilize => $crate::keywords::mobilize(1),
+            job_select => $crate::keywords::job_select(),
+            shroud => $crate::keywords::shroud(),
+            trample => $crate::keywords::trample(),
+            vigilance => $crate::keywords::vigilance(),
+            ward => $crate::keywords::ward($crate::cost![1]),
+            rampage => $crate::keywords::rampage(1),
+            cumulative_upkeep => $crate::keywords::cumulative_upkeep($crate::cost![1]),
+            flanking => $crate::keywords::flanking(),
+            shadow => $crate::keywords::shadow(),
+            cycling => $crate::keywords::cycling($crate::cost![1]),
+            deathtouch => $crate::keywords::deathtouch(),
+            echo => $crate::keywords::echo($crate::cost![1]),
+            horsemanship => $crate::keywords::horsemanship(),
+            fading => $crate::keywords::fading(1),
+            fear => $crate::keywords::fear(),
+            defender => $crate::keywords::defender(),
+            modular => $crate::keywords::modular(1),
+            bushido => $crate::keywords::bushido(1),
+            soulshift => $crate::keywords::soulshift(1),
+            double_strike => $crate::keywords::double_strike(),
+            bloodthirst => $crate::keywords::bloodthirst(1),
+            forecast => $crate::keywords::forecast(
+                $crate::cost![W],
+                $crate::card_text::target(1, $crate::card_text::creature())
+                    .get($crate::pt!(+1, +1))
+                    .until_end_of_turn()
+            ),
+            graft => $crate::keywords::graft(1),
+            enchant => $crate::keywords::enchant($crate::card_text::creature()),
+            vanishing => $crate::keywords::vanishing(1),
+            absorb => $crate::keywords::absorb(1),
+            fortify => $crate::keywords::fortify($crate::cost![1]),
+            frenzy => $crate::keywords::frenzy(1),
+            equip => $crate::keywords::equip($crate::cost![1]),
+            poisonous => $crate::keywords::poisonous(1),
+            changeling => $crate::keywords::changeling(),
+            reinforce => $crate::keywords::reinforce(1, $crate::cost![1]),
+            persist => $crate::keywords::persist(),
+            first_strike => $crate::keywords::first_strike(),
+            wither => $crate::keywords::wither(),
+            exalted => $crate::keywords::exalted(),
+            unearth => $crate::keywords::unearth($crate::cost![1]),
+            annihilator => $crate::keywords::annihilator(1),
+            level_up => $crate::keywords::level_up($crate::cost![1]),
+            umbra_armor => $crate::keywords::umbra_armor(),
+            flash => $crate::keywords::flash(),
+            infect => $crate::keywords::infect(),
+            battle_cry => $crate::keywords::battle_cry(),
+            living_weapon => $crate::keywords::living_weapon(),
+            undying => $crate::keywords::undying(),
+            scavenge => $crate::keywords::scavenge($crate::cost![1]),
+            unleash => $crate::keywords::unleash(),
+            flying => $crate::keywords::flying(),
+        }
+    };
+}
+
+macro_rules! collect_samples {
+    ($($name:ident => $constructor:expr),* $(,)?) => {
+        vec![$((stringify!($name), $constructor)),*]
+    };
+}
+
+#[must_use]
+pub fn all_samples() -> Vec<(&'static str, logic::Keyword)> {
+    for_each_keyword_sample!(collect_samples)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::collections::HashSet;
+
+    use crate::terms;
+
+    use super::all_samples;
+
+    #[test]
+    fn test_usage() {
+        let samples = all_samples();
+        let flying = samples.iter().find(|(name, _)| *name == "flying");
+        assert!(
+            matches!(flying, Some((_, keyword)) if keyword.id == terms::KeywordId("702.9/flying"))
+        );
+    }
+
+    #[test]
+    fn every_keyword_module_has_a_sample() {
+        let declared_modules = include_str!("keywords/mod.rs")
+            .lines()
+            .filter(|line| line.starts_with("pub mod r702_"))
+            .count();
+        let distinct_ids: HashSet<_> =
+            all_samples().iter().map(|(_, keyword)| keyword.id).collect();
+        assert!(
+            distinct_ids.len() >= declared_modules,
+            "{declared_modules} keyword modules but only {} distinct keyword ids: add a sample for the missing keyword",
+            distinct_ids.len()
+        );
+    }
+
+    #[test]
+    fn every_sample_name_is_unique() {
+        let samples = all_samples();
+        let names: HashSet<_> = samples.iter().map(|(name, _)| *name).collect();
+        assert_eq!(names.len(), samples.len());
+    }
+}

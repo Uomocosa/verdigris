@@ -2275,4 +2275,34 @@ changeling keyword and its consumers are C3/C4 of another job).
 - In `pick_candidate_facts` the guard skips only the summary emission; its id pushes happen on an
   actual fallback, not per fact, so there is no hot-path iteration to skip there.
 
+## 2026-12-12
+
+### Agreed with the user
+- Job P2 of the Datalog draft line (plan.md P2): one registry of every keyword constructor with a
+  sample instance, plus a drift test. The list is a callback macro so P3 can generate one test per
+  keyword from it.
+
+### Changed
+- `test(vocabulary): list every keyword with a sample instance` (this commit; hash in
+  `report-P2.md`): new `crates/vocabulary/src/keyword_samples.rs` with the exported
+  `for_each_keyword_sample!` callback macro (80 entries over the 79 `r702_*` modules; hexproof
+  and hexproof_from are two entries), `all_samples()`, and the drift test comparing distinct
+  `KeywordId`s in `all_samples()` against the `pub mod r702_` lines of `keywords/mod.rs`.
+  Mounted as `pub mod keyword_samples;` in `lib.rs`. Gate green: `just fmt`, `just clippy`,
+  `just lint`, `just test` (1992 passed, 34 skipped).
+
+### Touched outside the home area
+- `crates/vocabulary/src/lib.rs` (one mount line) and the new `keyword_samples.rs`; vocabulary is
+  shared and owned by no branch. No keyword file body, `lele.toml`, justfile, hook or other crate
+  touched.
+
+### Heads-up for other branches
+- P3 can write `for_each_keyword_sample!(callback);` in a test module of another crate: each entry
+  expands to `name => logic::Keyword` with paths through `$crate`, verified from an external
+  scratch crate (80 generated tests + registry test passed).
+- A new keyword constructor must add one entry or `every_keyword_module_has_a_sample` fails:
+  each `r702_*` file has exactly one `KeywordId`, so the count of distinct ids must stay at least
+  the module count. `hexproof` and `hexproof_from` share `702.11/hexproof` (702.11d), so the check
+  counts ids, not entries.
+
 
