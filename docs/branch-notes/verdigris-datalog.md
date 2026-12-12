@@ -2505,3 +2505,9 @@ changeling keyword and its consumers are C3/C4 of another job).
   `DatalogLegality` delegate.
 - An untranslated activation `only_if` is still a Rust decision: a legality restriction written
   for it would need `happened(Provided)`/`step_is` translation first.
+
+## P5-C8: `LegalActions` lists activatable abilities
+- `mtds/datalog_legality/pair_facts.rs`: when an activated ability's `only_if` does not translate (Datalog can't express it) and the Rust `eval` is false, projection now adds `added_activate(C, P, Ab, ONLY_IF)` with `verdigris::datalog::fallback` trace. This makes untranslatable-only_if visible to Datalog verdicts (same pattern as P1/C1a untranslatable restrictions).
+- `mtds/datalog_legality/legal_actions.rs`: lists non-mana `Action::ActivateAbility { source, ability }` candidates for the viewer with Datalog verdict (Legal / Illegal(reasons)), using `DatalogLegality::legality` per candidate. Mana abilities not listed (separate `ActivateManaAbility` action).
+- `__rules__/r602_2_activate_ability.rs`: removed the Rust `instructions_allow` only_if fallback; the Datalog verdict is now authoritative (projection supplies ADDED_ACTIVATE for untranslatable false cases). Added listing assertions to `boast_only_after_attacking_and_once_each_turn`.
+- Gate: `just tp verdigris-rule-engine boast_only_after_attacking` GREEN (3rd run after 2 debug compiles); `r602` has 1 pre-existing-expectation failure (see report); `legal_actions` + `datalog_legality` green.

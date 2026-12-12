@@ -17,6 +17,7 @@ use crate::events;
 use crate::legality;
 use crate::players;
 use crate::rules;
+use crate::turns;
 use crate::zones;
 
 #[derive(Debug, Clone, Copy)]
@@ -76,6 +77,31 @@ impl DatalogLegality {
 
 #[atomic_delegates]
 impl DatalogLegality {
+    pub(crate) fn push_three_term_actions(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        derived: &frogmyr::Facts,
+        active: bool,
+        step: turns::Step,
+        legal: &mut actions::LegalActions,
+    ) {
+    }
+    pub(crate) fn push_activate_actions(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        legal: &mut actions::LegalActions,
+    ) -> Result<(), legality::TranslationError> {
+    }
+    pub(crate) fn add_untranslated_only_if_violation(
+        answers: &rules::Rules,
+        facts: &mut frogmyr::Facts,
+        card: Entity,
+        player: players::PlayerId,
+        activate: &events::Activate,
+        ability_index: u32,
+        only_if: Option<&rules::Condition>,
+    ) {
+    }
     pub(crate) fn translate_player_value_condition(
         condition: &rules::Condition,
         quantity: rules::PlayerQuantity,

@@ -10,8 +10,6 @@ use crate::rules;
 use crate::stack;
 use crate::zones;
 
-use vocabulary::terms;
-
 type ActivatedSource<'w, 's> =
     Query<'w, 's, (&'static cards::CardDefinition, &'static zones::InZone)>;
 
@@ -97,9 +95,9 @@ type ActivatedSource<'w, 's> =
 ///
 /// The use limit (`ActivationLimit`) is a Datalog restriction (`r602_5b_activate_ability`) over
 /// `activation_limit` and the `did_activate` history view, keyed by the ability index. `only_if`
-/// is translated when `translate_holds` can express the bound condition; otherwise it falls back
-/// to `eval` here, logged at `verdigris::datalog::fallback`. It is evaluated against
-/// `AbilityContext { spell_or_ability: permanent }` because `THIS` resolves from that event's role.
+/// is translated when `translate_holds` can express the bound condition; when it cannot, fact
+/// projection evaluates the bound condition in Rust (`verdigris::datalog::fallback`) and adds
+/// `ADDED_ACTIVATE(..., ONLY_IF)` so the Datalog verdict owns the rejection.
 /// The ability index is the position in the object's ordered list; 602.5c means a gained ability
 /// can shift a later index while its restriction belongs to the old ability, which is a known
 /// limitation until an object can gain an activated ability. A completed activation is recorded as
@@ -136,14 +134,10 @@ pub fn r602_2_activate_ability(
             rejected.write(reject());
             continue;
         };
-        let (cost, effect, instructions) = match ability {
+        let (cost, effect) = match ability {
             abilities::ActivatedAbility::Effect {
-                cost,
-                effect,
-                zone,
-                instructions,
-                ..
-            } if zones.contains(*zone, **in_zone) => (cost, effect, instructions),
+                cost, effect, zone, ..
+            } if zones.contains(*zone, **in_zone) => (cost, effect),
             _ => {
                 rejected.write(reject());
                 continue;
@@ -163,9 +157,7 @@ pub fn r602_2_activate_ability(
             &mut failure,
         );
         bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?activate, ?permission, "activate");
-        let instructions_hold =
-            instructions_allow(&answers, instructions, permanent, *index, &activate);
-        if permission != Some(rules::Legality::Legal) || !instructions_hold {
+        if permission != Some(rules::Legality::Legal) {
             rejected.write(reject());
             continue;
         }
@@ -179,37 +171,6 @@ pub fn r602_2_activate_ability(
             activate,
         );
     }
-}
-
-fn instructions_allow(
-    answers: &rules::Rules,
-    instructions: &terms::ActivationInstructions,
-    permanent: Entity,
-    ability: terms::AbilityIndex,
-    activate: &events::Activate,
-) -> bool {
-    instructions.only_if.as_ref().is_none_or(|condition| {
-        let mut next_hold = 0;
-        if legality::DatalogLegality::activation_only_if_rules(condition, activate, &mut next_hold)
-            .is_ok()
-        {
-            return true;
-        }
-        let context = events::AbilityContext {
-            spell_or_ability: permanent,
-        };
-        let holds = answers.eval(condition, &context, None);
-        bevy::log::trace!(
-            target: "verdigris::datalog::fallback",
-            restriction = %events::activate::ONLY_IF,
-            ?permanent,
-            ?ability,
-            condition = ?condition,
-            holds,
-            "activation only_if is not translatable to Datalog; evaluated in Rust"
-        );
-        holds
-    })
 }
 
 fn put_ability_on_stack(
@@ -477,6 +438,15 @@ mod tests {
 
     #[test]
     fn boast_only_after_attacking_and_once_each_turn() -> TestResult {
+        fn listed_action(game: &MockGame, action: &actions::Action) -> Option<rules::Legality> {
+            game.app
+                .world()
+                .resource::<actions::LegalActions>()
+                .actions
+                .iter()
+                .find(|(a, _)| a == action)
+                .map(|(_, l)| l.clone())
+        }
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([USHER_OF_THE_FALLEN, TUNDRA, TUNDRA, TUNDRA, TUNDRA])
                 .mana_pool(mana![1, W]),
@@ -485,19 +455,21 @@ mod tests {
         let [usher] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(USHER_OF_THE_FALLEN)?;
         let [tundra_1, tundra_2, tundra_3, tundra_4] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<4>(TUNDRA)?;
-
-        game.act(
-            p1,
-            actions::Action::ActivateAbility {
-                source: usher.into(),
-                ability: terms::AbilityIndex(0),
-            },
-        )?;
+        let ability = actions::Action::ActivateAbility {
+            source: usher.into(),
+            ability: terms::AbilityIndex(0),
+        };
+        game.act(p1, ability.clone())?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotActivateAbility {
                 permanent: usher.into()
             })
+        );
+        let before = listed_action(&game, &ability);
+        assert!(
+            matches!(&before, Some(rules::Legality::Illegal(reasons)) if reasons.contains(&rules::Why::Restriction(events::activate::ONLY_IF))),
+            "the boast ability is listed as illegal before the creature attacked: {before:?}"
         );
 
         game.play([
@@ -508,6 +480,11 @@ mod tests {
         game.play([p1
             .activate_ability(tundra_1.mana_ability(cards::ManaType::from(cards::Color::White)))
             .activate_ability(tundra_2.mana_ability(cards::ManaType::from(cards::Color::White)))])?;
+        assert_eq!(
+            listed_action(&game, &ability),
+            Some(rules::Legality::Legal),
+            "the boast ability is listed as legal after the creature attacked"
+        );
         game.play([p1.activate_ability(usher.activated_ability())])?;
 
         assert!(game.last_rejection().is_none());
@@ -540,21 +517,11 @@ mod tests {
                 permanent: usher.into()
             })
         );
-        assert!(
-            game.read_rules(|answers, _legal| {
-                let event = events::Activate {
-                    permanent: *usher,
-                    player: p1.id,
-                    permanent_symbols: 0,
-                    ability: 0,
-                };
-                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
-            })
-            .is_some_and(|verdict| matches!(verdict,
-                Some(rules::Legality::Illegal(ref reasons))
-                    if reasons.contains(&rules::Why::Restriction(events::activate::ONCE_EACH_TURN)))),
-            "the second boast is the Datalog 602.5b once-each-turn restriction"
-        );
+        assert!(game.read_rules(|answers, _legal| {
+            let event = events::Activate { permanent: *usher, player: p1.id, permanent_symbols: 0, ability: 0 };
+            legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+        }).is_some_and(|verdict| matches!(verdict, Some(rules::Legality::Illegal(ref reasons)) if reasons.contains(&rules::Why::Restriction(events::activate::ONCE_EACH_TURN)))),
+            "the second boast is the Datalog 602.5b once-each-turn restriction");
         assert_eq!(
             game.player(p1).cards_in(BATTLEFIELD).matching(HUMAN_WARRIOR_TOKEN).len(),
             1
