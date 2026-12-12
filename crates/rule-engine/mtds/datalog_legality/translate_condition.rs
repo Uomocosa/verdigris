@@ -1,4 +1,5 @@
 use crate::cards;
+use crate::events;
 use crate::rules;
 use frogmyr::Atom;
 use frogmyr::Literal;
@@ -55,6 +56,12 @@ pub fn translate_condition(
         {
             legality::DatalogLegality::translate_active_player_of_controller(condition, subject)
         }
+        rules::Condition::ActivePlayer(rules::ArgRef::OwnerOf(id))
+            if rules::ArgRef::Arg(*id) == *card
+                || *id == events::AbilityContext::SPELL_OR_ABILITY =>
+        {
+            legality::DatalogLegality::translate_active_player_of_owner(condition, subject)
+        }
         rules::Condition::LandPlayAvailable(reference) if is_holder(reference) => {
             Ok(player_fact(legality::DatalogLegality::LAND_PLAY_AVAILABLE))
         }
@@ -88,25 +95,18 @@ pub fn translate_condition(
             if *component == rules::ComponentRef::relation::<cards::Owner>()
                 && is_holder(owner) =>
         {
-            Ok(positive(
-                legality::DatalogLegality::OWNER,
-                vec![
-                    Term::Var(subject),
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                ],
+            Ok(legality::DatalogLegality::translate_owner_points_to(
+                subject,
             ))
         }
         rules::Condition::Is(rules::ArgRef::ControllerOf(id))
             if rules::ArgRef::Arg(*id) == *holder =>
         {
-            Ok(positive(
-                legality::DatalogLegality::CONTROLLER,
-                vec![
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                    Term::Var(subject),
-                ],
+            Ok(legality::DatalogLegality::translate_controller_of_holder(
+                subject,
             ))
         }
+        rules::Condition::StepIs(step) => Ok(legality::DatalogLegality::step_literal(*step)),
         _ => Err(legality::TranslationError::Untranslatable(
             condition.clone(),
         )),
@@ -339,9 +339,11 @@ mod tests {
                 &holder,
                 legality::DatalogLegality::CARD_VAR
             ),
-            Err(legality::TranslationError::Untranslatable(rules::step_is(
-                turns::Step::Upkeep
-            )))
+            Ok(vec![Literal::Pos(Atom {
+                rel: legality::DatalogLegality::STEP,
+                terms: vec![Term::Val(Value::Sym("Upkeep"))],
+            })]),
+            "CR 702.57b: forecast checks the current step"
         );
         let blocked = rules::has::<cards::Blocked>().of(events::Play::CARD);
         assert_eq!(

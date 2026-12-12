@@ -340,6 +340,15 @@ impl DatalogLegality {
         subject: &'static str,
     ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
     }
+    pub(crate) fn translate_active_player_of_owner(
+        condition: &rules::Condition,
+        subject: &'static str,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
+    #[must_use]
+    pub(crate) fn translate_controller_of_holder(subject: &'static str) -> Vec<frogmyr::Literal> {}
+    #[must_use]
+    pub(crate) fn step_literal(step: turns::Step) -> Vec<frogmyr::Literal> {}
     #[must_use]
     pub(crate) fn translate_zone_is(zone: vocabulary::terms::ZoneName) -> Vec<frogmyr::Literal> {}
     pub(crate) fn translate_subject_condition(
@@ -362,6 +371,8 @@ impl DatalogLegality {
         subject: &'static str,
     ) -> Option<Vec<frogmyr::Literal>> {
     }
+    #[must_use]
+    pub(crate) fn translate_owner_points_to(subject: &'static str) -> Vec<frogmyr::Literal> {}
     pub(crate) fn translate_controller_subject(
         condition: &rules::Condition,
         card: &rules::ArgRef,
@@ -495,6 +506,24 @@ impl DatalogLegality {
 }
 
 impl DatalogLegality {
+    pub(crate) const fn step_symbol(step: turns::Step) -> &'static str {
+        match step {
+            turns::Step::Untap => "Untap",
+            turns::Step::Upkeep => "Upkeep",
+            turns::Step::Draw => "Draw",
+            turns::Step::PrecombatMain => "PrecombatMain",
+            turns::Step::BeginningOfCombat => "BeginningOfCombat",
+            turns::Step::DeclareAttackers => "DeclareAttackers",
+            turns::Step::DeclareBlockers => "DeclareBlockers",
+            turns::Step::CombatDamage => "CombatDamage",
+            turns::Step::SecondCombatDamage => "SecondCombatDamage",
+            turns::Step::EndOfCombat => "EndOfCombat",
+            turns::Step::PostcombatMain => "PostcombatMain",
+            turns::Step::End => "End",
+            turns::Step::Cleanup => "Cleanup",
+        }
+    }
+
     pub(crate) const CARD_VAR: &'static str = vocabulary::datalog::constants::CARD_VAR;
     pub(crate) const PLAYER_VAR: &'static str = vocabulary::datalog::constants::PLAYER_VAR;
     pub(crate) const ABILITY_VAR: &'static str = "Ab";

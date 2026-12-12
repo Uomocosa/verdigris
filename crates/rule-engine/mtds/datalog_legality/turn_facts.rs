@@ -1,26 +1,10 @@
 use crate::rules;
-use crate::turns;
 use frogmyr::Facts;
 use frogmyr::Value;
 
 use crate::legality;
 
 pub fn turn_facts(answers: &rules::Rules, facts: &mut Facts) {
-    let step_name = |step: turns::Step| match step {
-        turns::Step::Untap => "Untap",
-        turns::Step::Upkeep => "Upkeep",
-        turns::Step::Draw => "Draw",
-        turns::Step::PrecombatMain => "PrecombatMain",
-        turns::Step::BeginningOfCombat => "BeginningOfCombat",
-        turns::Step::DeclareAttackers => "DeclareAttackers",
-        turns::Step::DeclareBlockers => "DeclareBlockers",
-        turns::Step::CombatDamage => "CombatDamage",
-        turns::Step::SecondCombatDamage => "SecondCombatDamage",
-        turns::Step::EndOfCombat => "EndOfCombat",
-        turns::Step::PostcombatMain => "PostcombatMain",
-        turns::Step::End => "End",
-        turns::Step::Cleanup => "Cleanup",
-    };
     if let Ok(state) = answers.state.single() {
         if let Some(holder) = state.priority.holder {
             let _ = facts.add(
@@ -38,7 +22,9 @@ pub fn turn_facts(answers: &rules::Rules, facts: &mut Facts) {
         );
         let _ = facts.add(
             legality::DatalogLegality::STEP,
-            vec![Value::Sym(step_name(state.turn.step))],
+            vec![Value::Sym(legality::DatalogLegality::step_symbol(
+                state.turn.step,
+            ))],
         );
     }
     let _ = facts.add(

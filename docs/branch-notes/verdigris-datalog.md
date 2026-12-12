@@ -2540,3 +2540,18 @@ changeling keyword and its consumers are C3/C4 of another job).
 
 ### Heads-up for other branches
 - The P6-1 "other illegal-cast rollbacks still hardcode HAND" heads-up is resolved for the two named files; any future illegal-cast rollback must also use `CastFromZone`.
+
+## 2026-12-12 (D2a)
+
+### Agreed with the user
+- Job D2a (plan-C9.md D2a, open question 6 decided): translate `StepIs` and `ActivePlayer(OwnerOf(card_arg))` so forecast's only_if is Datalog; add `ActivePlayer(ArgRef::OwnerOf(card_arg))` mirroring ControllerOf, joining `owner(C, Po), active(Po)`.
+
+### Changed
+- `feat(rule-engine): translate step_is and active owner to Datalog`: added shared `DatalogLegality::step_symbol(turns::Step)` inline helper (no duplicated match; `turn_facts.rs` now uses it) and translated `Condition::StepIs` -> `step(<sym>)` plus `Condition::ActivePlayer(OwnerOf(card_arg))` -> `owner(subject,H), active(H)` in `translate_condition.rs`. The OwnerOf guard accepts `AbilityContext::SPELL_OR_ABILITY` (forecast authoring arg) as well as the activation card arg. Forecast (702.57b, CR 702.57b) only_if now translates (activation_only_if_rules test flipped); boast (happened(Provided)) stays untranslatable (D2b). Steeling Stance forecast scenario tests green and the `verdigris::datalog::fallback` "only_if is not translatable" trace no longer appears for forecast.
+
+### Touched outside the home area
+- `crates/rule-engine/src/legality/datalog_legality.rs` (delegate shell for `step_symbol`; inside rule-engine but listed explicitly as allowed by brief).
+
+### Heads-up for other branches
+- `mtds/datalog_legality/translatable_restriction.rs` test_usage negative case changed from `step_is(Upkeep)` to `has::<Blocked>()` because StepIs is now translatable.
+- Boast still falls back on happened(Provided) (D2b).

@@ -138,14 +138,14 @@ mod tests {
     }
 
     #[test]
-    fn boast_and_forecast_only_if_are_untranslatable() {
+    fn boast_only_if_stays_untranslatable_but_forecast_step_translates() {
         let mut next_hold = 0;
         let boast_like =
             vocabulary::card_text::happened(vocabulary::THIS.provided(vocabulary::ATTACK))
                 .this_turn();
         assert!(
             activation_only_if_rules(&boast_like, &ACTIVATION, &mut next_hold).is_err(),
-            "happened(Provided) is not in happened_holds' subset"
+            "happened(Provided) is not in happened_holds' subset (D2b)"
         );
         let forecast_only_if =
             legality::DatalogLegality::ordered_activated_abilities(&(STEELING_STANCE.definition)())
@@ -157,9 +157,17 @@ mod tests {
                     abilities::ActivatedAbility::Mana { .. } => None,
                 })
                 .unwrap();
+        let forecast_rules =
+            activation_only_if_rules(&forecast_only_if, &ACTIVATION, &mut next_hold).unwrap();
+        let step_atom = frogmyr::Atom {
+            rel: legality::DatalogLegality::STEP,
+            terms: vec![frogmyr::Term::Val(frogmyr::Value::Sym("Upkeep"))],
+        };
         assert!(
-            activation_only_if_rules(&forecast_only_if, &ACTIVATION, &mut next_hold).is_err(),
-            "step_is is not translated"
+            forecast_rules.iter().any(|rule| {
+                rule.body.iter().any(|literal| *literal == frogmyr::Literal::Pos(step_atom.clone()))
+            }),
+            "CR 702.57b: forecast only_if should translate to a step(Upkeep) atom"
         );
     }
 }
