@@ -55,6 +55,7 @@ macro_rules! for_each_keyword_sample {
             echo => $crate::keywords::echo($crate::cost![1]),
             horsemanship => $crate::keywords::horsemanship(),
             fading => $crate::keywords::fading(1),
+            flashback => $crate::keywords::flashback($crate::cost![2, U]),
             fear => $crate::keywords::fear(),
             defender => $crate::keywords::defender(),
             modular => $crate::keywords::modular(1),

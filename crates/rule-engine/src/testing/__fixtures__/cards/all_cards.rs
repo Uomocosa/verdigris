@@ -32,6 +32,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::DISPEL,
     testing::DISOWNED_ANCESTOR,
     testing::DIVINATION,
+    testing::THINK_TWICE,
     testing::DREG_MANGLER,
     testing::DOOM_BLADE,
     testing::ENCHANTRESS_PRESENCE,

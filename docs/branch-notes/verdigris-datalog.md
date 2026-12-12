@@ -2648,3 +2648,22 @@ changeling keyword and its consumers are C3/C4 of another job).
 
 ### Heads-up for other branches
 - Activation verdict ids are unchanged, but all eight are now visible to `Rules::legal`/`illegal_reasons` and to card waivers, not only to the Datalog path. `registry_rules` and `registry_base` still translate restrictions twice into one program; activation shapes now agree, but a future non-activation condition whose `bind` differs from `bind_legality_shape` could reintroduce colliding `holds_N` names. The waiver-path proof remains ignored until a card that waives an activation restriction exists.
+
+## 2026-12-12 (P6-2)
+
+### Agreed with the user
+- P6-2 (plan-P6.md Commit 2 / §3; decisions in plan.md): add 702.34a flashback as a Datalog `Allow` waiver on `events::cast::NOT_IN_HAND` (condition: spell is in its caster's graveyard and is an instant or sorcery). Keep `NOT_IN_HAND` id stable, re-cite 601.2 "usually the hand" / 601.3. Cost is carried as keyword data only (no cost selection / no exile replacement). v1 infers flashback when cast from graveyard; explicit alternative-cost field on `Action::Cast` (601.2b announce) is a planned follow-up (UI-branch touch). No Action::Cast shape change.
+
+### Changed
+- `crates/vocabulary/src/keywords/r702_34a_flashback.rs`: new `flashback(cost: logic::Cost)` keyword (from_params) quoting 702.34a in full. First static ability only: `Allow` waiver on `events::cast::NOT_IN_HAND` for `Cast::SPELL` when in caster's graveyard and the spell is an instant or sorcery. Notes record the v1 inference / 601.2b follow-up / two-alternative-costs-from-one-zone limit.
+- `crates/vocabulary/src/keywords/mod.rs`, `crates/vocabulary/src/keyword_samples.rs`: module + re-exports + sample (`flashback(cost![2, U])`) so the generated keyword translation compile test covers it (passes).
+- `crates/vocabulary/src/events/cast.rs`: re-cited `NOT_IN_HAND` to CR 601.2 "usually the hand" / CR 601.3 (id unchanged).
+- `crates/rule-engine/__legality_rules__/r601_2a_cast.rs`: note that `NOT_IN_HAND` is the 601.2 default and waivable by 601.3 / 702.34a; extended NOT_IN_HAND translation test with graveyard cases (Think Twice in owner's graveyard is not a violation, non-flashback graveyard card still is, opponent's graveyard flashback is not waivable for the caster).
+- `crates/vocabulary/src/testing/cards/think_twice.rs` + vocab cards mod/all_cards/testing re-exports, and `crates/rule-engine/src/testing/__fixtures__/cards/think_twice.rs` + fixture mounts/all_cards/testing re-exports: Think Twice ({1}{U} Instant, draw a card, flashback {2}{U}).
+
+### Touched outside the home area
+- `crates/vocabulary/` (keyword, event citation, keyword sample, test card). `crates/rule-engine/__legality_rules__/` and `crates/rule-engine/src/testing/__fixtures__/` (test + fixture wiring). No `__rules__` / Datalog engine code changed.
+
+### Heads-up for other branches
+- KEY CHECK (113.6 / 113.6b): flashback's graveyard permission "functions while the card is in a player's graveyard" (702.34a) and 113.6b states abilities that state which zones they function in function only from those zones. Engine today does not zone-filter `Rules::mods()`/`characteristics()` reads (definitions/keywords are read regardless of zone) and `compile_rules` compiles waivers for every entity with a CardDefinition; runtime `waiver_rules` resolves the spell arg. So the graveyard card's waiver is already read/compiled with no code change. The condition itself constrains to graveyard (`is_in(GRAVEYARD.of(Cast::CASTER))`), which is correct for this case; a general 113.6 zone-function filter was NOT added (would be broader than this job and not needed for correctness of this waiver).
+- Flashback cost is not paid/selected and there is no "if flashback cost was paid, exile instead" replacement yet (P6-3/P6-4). v1 has no Action::Cast alternative-cost field; explicit 601.2b announce choice is a follow-up. `just test` 2114 passed / 35 skipped. `just lint` was blocked in this environment by cargo parse errors in the cached lele-lint git checkout test-crate manifests (not caused by this change); clippy/fmt/test green.
