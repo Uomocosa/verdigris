@@ -1,14 +1,13 @@
 use crate::terms;
 
 pub fn no_maximum_hand_size(all: &terms::All) -> terms::Continuous {
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Rule(terms::RuleChange {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::value::<terms::MaximumHandSize>(),
             change: terms::Change::NoMaximum,
         }),
-    }
+    )
 }
 
 #[cfg(test)]

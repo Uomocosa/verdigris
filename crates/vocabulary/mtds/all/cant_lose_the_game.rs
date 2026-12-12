@@ -4,10 +4,9 @@ use crate::logic::event::Event;
 use crate::terms;
 
 pub fn cant_lose_the_game(all: &terms::All) -> terms::Continuous {
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Rule(terms::RuleChange {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::event::<events::LoseGame>(),
             change: terms::Change::Restrict {
                 holder: events::LoseGame::PLAYER.into(),
@@ -19,7 +18,7 @@ pub fn cant_lose_the_game(all: &terms::All) -> terms::Continuous {
                 .restriction(!logic::Condition::True),
             },
         }),
-    }
+    )
 }
 
 #[cfg(test)]

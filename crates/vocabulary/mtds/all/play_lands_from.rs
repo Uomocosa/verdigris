@@ -10,17 +10,16 @@ pub fn play_lands_from(all: &terms::All, zone: terms::Zone) -> terms::Continuous
         }
         _ => !logic::Condition::True,
     };
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Rule(terms::RuleChange {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::Restriction(events::play::NOT_IN_HAND),
             change: terms::Change::Allow {
                 holder: events::Play::PLAYER.into(),
                 when,
             },
         }),
-    }
+    )
 }
 
 #[cfg(test)]

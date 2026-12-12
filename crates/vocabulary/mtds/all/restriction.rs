@@ -7,10 +7,9 @@ pub fn restriction<E: Event>(
     holder: impl Into<terms::ArgRef>,
     requirement: logic::Condition,
 ) -> terms::Continuous {
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Rule(terms::RuleChange {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::event::<E>(),
             change: terms::Change::Restrict {
                 holder: holder.into(),
@@ -22,7 +21,7 @@ pub fn restriction<E: Event>(
                 .restriction(requirement),
             },
         }),
-    }
+    )
 }
 
 #[cfg(test)]

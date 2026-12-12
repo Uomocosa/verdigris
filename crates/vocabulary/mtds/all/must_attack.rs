@@ -2,14 +2,13 @@ use crate::events;
 use crate::terms;
 
 pub fn must_attack(all: &terms::All) -> terms::Continuous {
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Rule(terms::RuleChange {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::event::<events::Attack>(),
             change: terms::Change::Must,
         }),
-    }
+    )
 }
 
 #[cfg(test)]

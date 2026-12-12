@@ -1,14 +1,13 @@
 use crate::terms;
 
 pub fn play_additional_lands(all: &terms::All, count: u32) -> terms::Continuous {
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Rule(terms::RuleChange {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::value::<terms::LandPlays>(),
             change: terms::Change::Increase(count),
         }),
-    }
+    )
 }
 
 #[cfg(test)]

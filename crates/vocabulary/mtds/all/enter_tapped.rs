@@ -4,10 +4,9 @@ use crate::events;
 use crate::terms;
 
 pub fn enter_tapped(all: &terms::All) -> terms::Continuous {
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Rule(terms::RuleChange {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::event::<events::MoveToZone>(),
             change: terms::Change::Modify {
                 holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
@@ -15,7 +14,7 @@ pub fn enter_tapped(all: &terms::All) -> terms::Continuous {
                 modification: terms::EnteringModification::EntersTapped,
             },
         }),
-    }
+    )
 }
 
 #[cfg(test)]

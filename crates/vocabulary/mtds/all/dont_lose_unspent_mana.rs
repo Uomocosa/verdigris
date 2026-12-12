@@ -3,16 +3,15 @@ use crate::logic;
 use crate::terms;
 
 pub fn dont_lose_unspent_mana(all: &terms::All) -> terms::Continuous {
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Rule(terms::RuleChange {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::event::<events::LoseUnspentMana>(),
             change: terms::Change::Skip {
                 when: logic::Condition::True,
             },
         }),
-    }
+    )
 }
 
 #[cfg(test)]

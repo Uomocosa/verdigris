@@ -10,6 +10,18 @@ pub struct Continuous {
     pub as_long_as: Option<logic::Condition>,
 }
 
+impl Continuous {
+    /// A continuous effect on every object `all` matches, with no duration condition.
+    #[must_use]
+    pub fn new(all: &terms::All, modification: terms::Modification) -> Self {
+        Self {
+            filter: all.into(),
+            modification,
+            as_long_as: None,
+        }
+    }
+}
+
 #[atomic_delegates]
 impl Continuous {
     #[must_use]

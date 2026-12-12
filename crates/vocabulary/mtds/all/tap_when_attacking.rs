@@ -4,16 +4,15 @@ use crate::logic::event::Event;
 use crate::terms;
 
 pub fn tap_when_attacking(all: &terms::All) -> terms::Continuous {
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Rule(terms::RuleChange {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::event::<events::Tap>(),
             change: terms::Change::Perform {
                 when: logic::Condition::CausedBy(events::Attack::ID),
             },
         }),
-    }
+    )
 }
 
 #[cfg(test)]

@@ -2135,3 +2135,45 @@ changeling keyword and its consumers are C3/C4 of another job).
   `just clippy` PASS, `just lint` PASS (no LELE diagnostics), `just test` PASS (1990 passed,
   34 skipped). No background runs; no test over 60 s (slowest 13.093 s). The pre-existing
   `lele-rust-linter` fixture-Cargo.toml warnings appear in every command.
+
+## 2026-12-12
+
+### Agreed with the user
+- Job C (decided with the user, behaviour-preserving refactor): add an inline
+  `terms::Continuous::new(all, modification)` and have the `mtds/all/*` builders call it instead of
+  repeating the struct literal; the struct values are unchanged and no test is added.
+- One builder was kept as an exception inside the leash: `counts_as` still builds the literal,
+  because converting it makes its delegate body a rustfmt one-liner and LELECORE014 then requires
+  inlining the method into `src/terms/all.rs` — outside this job's leash.
+
+### Changed
+- `refactor(vocabulary): Continuous::new for the all.* builders` (this commit; hash in
+  `C-report.md`): `crates/vocabulary/src/terms/continuous.rs:13-24` gains `new`, using the existing
+  `From<&terms::All> for logic::Filter` at `crates/vocabulary/src/logic/filter.rs:29-31`; 25 of the
+  26 `mtds/all/*.rs` builders now call it. `mtds/all/counts_as.rs` is unchanged.
+- No `test_usage` added: `crates/vocabulary/lele.toml:50-57` scopes that rule to `src/logic`, and
+  `src/terms` is a `no_tests` folder (job B, `B-report.md:42-46`). No config file changed; the
+  vocabulary "lele.toml relaxes rules (4)" lint banner is unchanged.
+
+### Touched outside the home area
+- All edited Rust files are shared vocabulary (no branch owns it): one additive constructor and
+  25 call-site spellings; no API removed, no behaviour change.
+- `docs/branch-notes/verdigris-datalog.md` (this branch's record) gets this entry.
+- `DATALOG.md` and `docs/KEYWORDS.md` were already modified in the shared tree by other work (a
+  Datalog reference-section rewrite and a keyword-checklist migration to the generated
+  `.opencode/skills/propose-next-keywords/KEYWORDS.md`), not by this job or by `just test`; they
+  were restored to HEAD with `git checkout --` and not committed.
+
+### Heads-up for other branches
+- `Continuous::new` is additive: any builder that wants an `all` filter with `as_long_as: None` may
+  use it. The struct literal and `Continuous::as_long_as` are unchanged.
+- Follow-up: inline `All::counts_as` in `src/terms/all.rs` under `#[rustfmt::skip]`, delete
+  `mtds/all/counts_as.rs`, then switch the last builder to `new` — that job needs a leash including
+  `src/terms/all.rs`.
+- No change to card output, keyword behaviour or CR-quoted text.
+
+### Gate evidence
+- `just tp vocabulary all` PASS (29 passed, 188 skipped; run before the edits and on the final
+  state), `just fmt` PASS, `just clippy` PASS, `just lint` PASS, `just test` PASS (1990 passed,
+  34 skipped; 42.618 s total). No background runs; no test over 60 s. The pre-existing
+  `lele-rust-linter` fixture-Cargo.toml warnings appear in every command.

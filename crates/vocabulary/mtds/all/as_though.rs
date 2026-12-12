@@ -6,16 +6,15 @@ pub fn as_though(
     restriction: logic::RestrictionId,
     holder: impl Into<terms::ArgRef>,
 ) -> terms::Continuous {
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Rule(terms::RuleChange {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::Restriction(restriction),
             change: terms::Change::AsThough {
                 holder: holder.into(),
             },
         }),
-    }
+    )
 }
 
 #[cfg(test)]
