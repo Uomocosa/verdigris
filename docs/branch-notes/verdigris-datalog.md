@@ -2569,3 +2569,17 @@ changeling keyword and its consumers are C3/C4 of another job).
 
 ### Heads-up for other branches
 - Provided translation is intentionally conservative: only `OrMore(1)` existence; non-card-equality subject shapes that `translate_subject_condition` cannot express fall back to `Untranslatable` (Rust fallback).
+
+## 2026-12-12 (D3)
+
+### Agreed with the user
+- Job D3 (plan-C9.md §D3): delete the dead `GameHistory::has_activated` (no production caller after P5-C6 moved activation use limits to Datalog).
+
+### Changed
+- `refactor(rule-engine): drop the unused has_activated` (this commit): removed `GameHistory::has_activated` shell (`crates/rule-engine/src/history/game_history.rs:27-33`), deleted `mtds/game_history/has_activated.rs`, and removed its mod/pub-use mount (`mtds/game_history/mod.rs`). No non-test callers existed (`grep -rn "has_activated" crates/` empty before deletion).
+
+### Touched outside the home area
+- None.
+
+### Heads-up for other branches
+- `GameHistory::has_activated` no longer exists; activation-use-limit checks are Datalog-only (`__legality_rules__/r602_5b_activate_ability.rs`).
