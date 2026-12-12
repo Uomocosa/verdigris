@@ -6,6 +6,7 @@ use crate::cards;
 use crate::events;
 use crate::legality;
 use crate::rules;
+use crate::stack;
 use crate::zones;
 
 /// 601.2a To propose the casting of a spell, a player first moves that card (or that copy of a
@@ -39,7 +40,12 @@ pub fn r601_2a_cast(
     mut commands: Commands,
     mut failure: ResMut<legality::LegalityFailure>,
     answers: rules::Rules,
-    spells: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
+    spells: Query<(
+        &cards::CardDefinition,
+        &cards::Owner,
+        &zones::InZone,
+        Has<cards::Token>,
+    )>,
 ) {
     for action in actions.read() {
         let actions::Action::Cast(spell) = &action.action else {
@@ -79,7 +85,7 @@ pub fn r601_2a_cast(
             rejected.write(actions::Rejected::CannotCast { spell });
             continue;
         };
-        let Ok((definition, owner, has_token)) = spells.get(spell) else {
+        let Ok((definition, owner, in_zone, has_token)) = spells.get(spell) else {
             rejected.write(actions::Rejected::CannotCast { spell });
             continue;
         };
@@ -91,7 +97,10 @@ pub fn r601_2a_cast(
             has_token.then_some(cards::Token),
             stack,
         );
-        commands.entity(moved).insert(cards::Controller(action.player));
+        commands.entity(moved).insert((
+            cards::Controller(action.player),
+            stack::CastFromZone(**in_zone),
+        ));
     }
 }
 #[cfg(test)]

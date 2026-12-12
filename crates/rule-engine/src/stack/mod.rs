@@ -2,7 +2,8 @@
 mod basic;
 
 pub use basic::components::{
-    AbilityOnStack, CastingStage, ChosenTarget, DelayedTrigger, PendingTrigger, UnpaidCost,
+    AbilityOnStack, CastFromZone, CastingStage, ChosenTarget, DelayedTrigger, PendingTrigger,
+    UnpaidCost,
 };
 pub use basic::messages::Resolution;
 pub use basic::resources::{ResolutionMayState, ResolutionPayment};

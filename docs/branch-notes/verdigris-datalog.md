@@ -2511,3 +2511,18 @@ changeling keyword and its consumers are C3/C4 of another job).
 - `mtds/datalog_legality/legal_actions.rs`: lists non-mana `Action::ActivateAbility { source, ability }` candidates for the viewer with Datalog verdict (Legal / Illegal(reasons)), using `DatalogLegality::legality` per candidate. Mana abilities not listed (separate `ActivateManaAbility` action).
 - `__rules__/r602_2_activate_ability.rs`: removed the Rust `instructions_allow` only_if fallback; the Datalog verdict is now authoritative (projection supplies ADDED_ACTIVATE for untranslatable false cases). Added listing assertions to `boast_only_after_attacking_and_once_each_turn`.
 - Gate: `just tp verdigris-rule-engine boast_only_after_attacking` GREEN (3rd run after 2 debug compiles); `r602` has 1 pre-existing-expectation failure (see report); `legal_actions` + `datalog_legality` green.
+
+## 2026-12-12 (P6-1)
+
+### Agreed with the user
+- Job P6-1 (plan-P6.md Commit 1): an illegal cast must return the spell to the zone it came from, not always the hand (CR 601.2, 601.2a "from where it is (usually the hand)", 732.1 "If the action was casting a spell, the spell returns to the zone it came from"). Record the origin zone on the stack object at cast time; rollbacks move the spell back there. No silent hand fallback: missing `CastFromZone` is a bug, logged at `verdigris::732.1` warn, with today's hand rollback kept only as that safety net.
+
+### Changed
+- `fix(rule-engine): an illegal cast returns the spell to the zone it came from` (this commit): added `stack::CastFromZone(Entity)` (`crates/rule-engine/src/stack/__basic__/components.rs`, re-exported from `crates/rule-engine/src/stack/mod.rs`). `r601_2a_cast` captures `zones::InZone` before `zones::move_object` and inserts `CastFromZone(origin_zone)` on the moved stack object (`crates/rule-engine/__rules__/r601_2a_cast.rs:103-116`). `r601_2c_targets` (no-legal-targets rollback) and `r601_2h_pay` (cannot-pay rollback) read `CastFromZone` and move the spell back to that zone, with a `verdigris::732.1` warn + hand safety net only when the component is missing (`crates/rule-engine/__rules__/r601_2c_targets.rs:137-163`, `crates/rule-engine/__rules__/r601_2h_pay.rs:141-166`).
+
+### Touched outside the home area
+- `crates/rule-engine/src/stack/mod.rs`: re-exported `CastFromZone` (mount/export only).
+
+### Heads-up for other branches
+- Other illegal-cast rollbacks still hardcode HAND and are outside this job's leash: `crates/rule-engine/__rules__/r601_2g_mana_abilities.rs:67-83` (abandon cast / cannot pay after mana-ability window) and `crates/rule-engine/__rules__/r119_4_r119_8_pay_life.rs:80-95` (Phyrexian-life payment cannot be paid). Once a spell can be cast from a non-hand zone, these must also read `CastFromZone` to satisfy CR 732.1.
+- The job asked for a comment on the missing-component fallback; `VRDG007` forbids comments in `__rules__` files, so the fallback is documented by the `verdigris::732.1` warn log and this note instead.

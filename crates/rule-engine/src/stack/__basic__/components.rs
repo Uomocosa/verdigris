@@ -51,3 +51,6 @@ pub struct UnpaidCost {
     pub permanent: Option<abilities::PermanentActivation>,
     pub self_cost: Option<abilities::SelfCost>,
 }
+
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
+pub struct CastFromZone(pub Entity);

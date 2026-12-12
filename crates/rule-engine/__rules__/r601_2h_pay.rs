@@ -34,6 +34,7 @@ type PayingObject<'w, 's> = Query<
         Option<&'static cards::Owner>,
         Option<&'static cards::CardDefinition>,
         Option<&'static stack::AbilityOnStack>,
+        Option<&'static stack::CastFromZone>,
         Has<cards::Token>,
     ),
 >;
@@ -73,7 +74,9 @@ pub fn r601_2h_pay(
     in_zones: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
 ) {
-    for (object, unpaid, controller, owner, definition, ability, has_token) in cards.iter() {
+    for (object, unpaid, controller, owner, definition, ability, cast_from, has_token) in
+        cards.iter()
+    {
         let Ok(mut pool) = pools.get_mut(***controller) else {
             continue;
         };
@@ -132,14 +135,22 @@ pub fn r601_2h_pay(
                 permanent: ability.source,
             });
         } else if let (Some(owner), Some(definition)) = (owner, definition) {
-            if let Some(hand) = zones.find(HAND, Some(**owner)) {
+            let destination = cast_from.map(|cast_from_zone| **cast_from_zone).or_else(|| {
+                bevy::log::warn!(
+                    target: "verdigris::732.1",
+                    ?object,
+                    "missing CastFromZone on illegally cast spell; falling back to hand"
+                );
+                zones.find(HAND, Some(**owner))
+            });
+            if let Some(destination) = destination {
                 let moved = zones::move_object(
                     &mut commands,
                     object,
                     definition.clone(),
                     *owner,
                     has_token.then_some(cards::Token),
-                    hand,
+                    destination,
                 );
                 rejected.write(actions::Rejected::CannotPay { spell: moved });
             } else {

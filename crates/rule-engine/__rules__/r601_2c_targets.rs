@@ -74,6 +74,7 @@ fn ask_for_targets(
     mut failure: ResMut<legality::LegalityFailure>,
     cards: AskedSpell<'_, '_>,
     moved: Query<&zones::LeftZone>,
+    cast_from: Query<&stack::CastFromZone>,
     zones: zones::ZoneLookup,
     targeting: stack::Targeting,
 ) {
@@ -132,14 +133,23 @@ fn ask_for_targets(
                 }
             };
         if !has_legal {
-            if let Some(hand) = zones.find(HAND, Some(**owner)) {
+            let destination =
+                cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone).or_else(|| {
+                    bevy::log::warn!(
+                        target: "verdigris::732.1",
+                        ?spell,
+                        "missing CastFromZone on illegally cast spell; falling back to hand"
+                    );
+                    zones.find(HAND, Some(**owner))
+                });
+            if let Some(destination) = destination {
                 let moved = zones::move_object(
                     &mut commands,
                     spell,
                     definition.clone(),
                     *owner,
                     has_token.then_some(cards::Token),
-                    hand,
+                    destination,
                 );
                 rejected.write(actions::Rejected::NoLegalTargets { spell: moved });
             } else {
