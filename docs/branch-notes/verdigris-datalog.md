@@ -2526,3 +2526,17 @@ changeling keyword and its consumers are C3/C4 of another job).
 ### Heads-up for other branches
 - Other illegal-cast rollbacks still hardcode HAND and are outside this job's leash: `crates/rule-engine/__rules__/r601_2g_mana_abilities.rs:67-83` (abandon cast / cannot pay after mana-ability window) and `crates/rule-engine/__rules__/r119_4_r119_8_pay_life.rs:80-95` (Phyrexian-life payment cannot be paid). Once a spell can be cast from a non-hand zone, these must also read `CastFromZone` to satisfy CR 732.1.
 - The job asked for a comment on the missing-component fallback; `VRDG007` forbids comments in `__rules__` files, so the fallback is documented by the `verdigris::732.1` warn log and this note instead.
+
+## 2026-12-12 (P6-1 follow-up)
+
+### Agreed with the user
+- User explicitly authorized extending P6-1 scope to the two rollbacks reported as outside leash: `r601_2g_mana_abilities.rs` and `r119_4_r119_8_pay_life.rs`.
+
+### Changed
+- `fix(rule-engine): every illegal-cast rollback returns the spell to its origin zone` (this commit): `r601_2g_mana_abilities.rs` and `r119_4_r119_8_pay_life.rs` now read `stack::CastFromZone` and roll illegal casts back to the origin zone (same `verdigris::732.1` warn + hand safety net as `r601_2c_targets`/`r601_2h_pay`), satisfying CR 732.1 for those rollback paths too.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r601_2g_mana_abilities.rs` and `crates/rule-engine/__rules__/r119_4_r119_8_pay_life.rs` (rule files; edited per explicit user instruction).
+
+### Heads-up for other branches
+- The P6-1 "other illegal-cast rollbacks still hardcode HAND" heads-up is resolved for the two named files; any future illegal-cast rollback must also use `CastFromZone`.
