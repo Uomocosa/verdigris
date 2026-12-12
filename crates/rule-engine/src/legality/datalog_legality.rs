@@ -328,6 +328,11 @@ impl DatalogLegality {
         condition: &rules::Condition,
     ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
     }
+    pub(crate) fn translate_activation_condition(
+        condition: &rules::Condition,
+        holder: &rules::ArgRef,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
     pub(crate) fn translate_condition(
         condition: &rules::Condition,
         card: &rules::ArgRef,

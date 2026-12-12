@@ -102,12 +102,13 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::EachAssigned(filter, definition) => {
             answers.eval_each_assigned(filter, *definition, event, proposal)
         }
+        #[rustfmt::skip]
         c @ (rules::Condition::ActivationIsManaAbility(_)
         | rules::Condition::ActivationTiming(_, _)
         | rules::Condition::ActivationPermanentKind(_, _)
         | rules::Condition::ActivationLimitIs(_, _)
         | rules::Condition::ActivationWasUsed(_, _)
-        | rules::Condition::ControllerIs(_)) => answers.eval_activation_condition(c),
+        | rules::Condition::ControllerIs(_)) => answers.eval_activation_condition(c, event, viewpoint),
     }
 }
 

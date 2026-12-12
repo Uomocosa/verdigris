@@ -2615,3 +2615,20 @@ changeling keyword and its consumers are C3/C4 of another job).
 
 ### Heads-up for other branches
 - `eval_with_proposal` keeps two delegate groups only (`eval_activation_condition`, `eval_count_condition`); `eval_turn_condition`, `eval_zone_condition` and `eval_event_condition` are no longer separate methods. Activation/ControllerIs conditions still return false / untranslated until D1-C1. `just fmt`, `just clippy`, `just lint` and `just test` are all green (2102 passed, 34 skipped); the earlier clippy/lint failures in the previous entry are resolved.
+
+## 2026-12-12 (D1-C1)
+
+### Agreed with the user
+- Job D1-C1 (plan-C9 §D1 "Datalog translation (per new variant)" / "Rust eval (per new variant)"; report-D1-C0): evaluate and translate the six per-ability activation `Condition`s. No rule rewrites (C2) and no vocabulary changes. Rule-side only — card text unchanged.
+
+### Changed
+- `feat(rule-engine): evaluate and translate per-ability activation conditions` (this commit): `mtds/rules/eval_activation_condition.rs` now reads the ability through `DatalogLegality::ordered_activated_abilities` at the event's ability index and answers IsManaAbility / Timing / PermanentKind / LimitIs from its printed cost, timing and instructions; `ActivationWasUsed` scans recorded `Activate` history rows grouped by `(turn, seq)` and keyed by permanent + ability index (`ThisTurn` compares the current turn, `Ever` accepts any turn; 400.7: a new object is a new entity, so its history does not carry over); `ControllerIs` compares the subject's `cards::Controller` with the resolved player arg. The shell in `src/rules/rules.rs` and the delegate call in `eval_with_proposal.rs` now pass the event and viewpoint. Kept a permanent `verdigris::602.2` trace on the history lookup.
+- New delegated translator `mtds/datalog_legality/translate_activation_condition.rs` (shell in `src/legality/datalog_legality.rs`, mounted in `mtds/datalog_legality/mod.rs`) emits the already-projected facts with `Ab` bound to the Activate candidate's 4th term: `activation_is_mana_ability(C, Ab)`, `activation_timing(C, Ab, Sym)`, `activation_permanent_kind(C, Ab, Sym)`, `activation_limit(C, Ab, Sym)`, `did_activate(T, S, C, AP, Ab)` (+ `turn_number(T)` for `ThisTurn`, none for `Ever`), and `controller(C, P)` (card first — matches `entity_facts.rs` and r602.2). `translate_condition.rs` delegates all six variants to it.
+- `mtds/datalog_legality/happened_holds.rs`: `Window::Ever` is now translated with no `turn_number(T)` join (no turn constraint) instead of returning `Untranslatable`; `SinceBeginningOfYourLast` and `ThisCombat` stay untranslatable.
+- Tests: `eval_activation_condition.rs` `test_usage` + three behaviour tests (per-ability facts, ControllerIs, recorded activations) using Llanowar Elves, Disowned Ancestor, Hateflayer, Usher of the Fallen and Hazard of the Dunes; `translate_condition.rs::activation_conditions_translate_to_projected_facts` asserts the literal shape of all six variants; `happened_holds.rs::happened_ever_has_no_turn_constraint`. No scenario tests changed. `just tp verdigris-rule-engine 'eval_activation_condition|translate_condition|happened_holds'`: 16/16 green.
+
+### Touched outside the home area
+- None outside `crates/rule-engine` (`mtds/rules/`, `mtds/datalog_legality/`, `src/legality/`, `src/rules/rules.rs` shells) and this branch note.
+
+### Heads-up for other branches
+- The six conditions now have a Rust answer and a Datalog translation, but the five hand-written activation rule files still own their verdicts; C2 flips them to ordinary `Restriction`s and wires `restrictions_for::<Activate>()`. `ActivationLimitIs(...Unlimited)` and `ActivationWasUsed` with `SinceBeginningOfYourLast`/`ThisCombat` are explicitly `Untranslatable` (no projected fact / no window mapping). `just fmt`, `just clippy`, `just lint` and `just test` are all green (2108 passed, 34 skipped); `lele.toml` banner unchanged.

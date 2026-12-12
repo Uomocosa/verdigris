@@ -15,18 +15,11 @@ pub fn happened_holds(
     holds: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<Atom, legality::TranslationError> {
-    let pattern = match condition {
-        rules::Condition::Happened(pattern, rules::Window::ThisTurn) => pattern,
-        rules::Condition::Happened(_, rules::Window::Ever) => {
-            bevy::log::debug!(
-                ?condition,
-                "happened_holds: Ever window untranslatable (D1-C1)"
-            );
-            return Err(legality::TranslationError::Untranslatable(
-                condition.clone(),
-            ));
-        }
-        rules::Condition::Happened(_, rules::Window::SinceBeginningOfYourLast(_)) => {
+    let (pattern, in_current_turn) = match condition {
+        rules::Condition::Happened(pattern, rules::Window::ThisTurn) => (pattern, true),
+        rules::Condition::Happened(pattern, rules::Window::Ever) => (pattern, false),
+        #[rustfmt::skip]
+        rules::Condition::Happened(_, rules::Window::SinceBeginningOfYourLast(_) | rules::Window::ThisCombat) => {
             return Err(legality::TranslationError::Untranslatable(
                 condition.clone(),
             ));
@@ -36,8 +29,13 @@ pub fn happened_holds(
     let head = legality::DatalogLegality::holds_head(*next_hold);
     *next_hold = next_hold.saturating_add(1);
     let vars = |n: &[&'static str]| n.iter().map(|name| Term::Var(name)).collect::<Vec<_>>();
-    #[rustfmt::skip]
-    let mut body = vec![Literal::Pos(candidate.clone()), Literal::Pos(Atom { rel: legality::DatalogLegality::TURN_NUMBER, terms: vars(&["T"]) })];
+    let mut body = vec![Literal::Pos(candidate.clone())];
+    if in_current_turn {
+        body.push(Literal::Pos(Atom {
+            rel: legality::DatalogLegality::TURN_NUMBER,
+            terms: vars(&["T"]),
+        }));
+    }
     let mut inner = pattern;
     while let rules::EventPattern::Count { of, .. } = inner {
         inner = of;
@@ -244,5 +242,36 @@ mod tests {
                 Term::Var(legality::DatalogLegality::CARD_VAR),
             ],
         })));
+    }
+
+    #[test]
+    fn happened_ever_has_no_turn_constraint() {
+        let candidate = testing::play_candidate();
+        let mut holds = Vec::new();
+        let mut next_hold = 0;
+        let condition = rules::Condition::Happened(
+            rules::EventPattern::Cast {
+                caster: rules::Players::You,
+            },
+            vocabulary::terms::Window::Ever,
+        );
+        let root = happened_holds(&condition, &candidate, &mut holds, &mut next_hold).unwrap();
+        assert_eq!(root, legality::DatalogLegality::holds_head(0));
+        assert!(holds[0].body.contains(&Literal::Count {
+            output: "N",
+            body: vec![Atom {
+                rel: legality::DatalogLegality::DID_CAST,
+                terms: vec![
+                    Term::Var("T"),
+                    Term::Var("S"),
+                    Term::Var("DC"),
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                ],
+            }],
+        }));
+        assert!(
+            !holds[0].body.iter().any(|literal| matches!(literal, Literal::Pos(atom) if atom.rel == legality::DatalogLegality::TURN_NUMBER)),
+            "Ever leaves the history turn unconstrained"
+        );
     }
 }

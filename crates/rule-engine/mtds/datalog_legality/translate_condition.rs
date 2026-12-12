@@ -107,6 +107,8 @@ pub fn translate_condition(
             ))
         }
         rules::Condition::StepIs(step) => Ok(legality::DatalogLegality::step_literal(*step)),
+        #[rustfmt::skip]
+        rules::Condition::ActivationIsManaAbility(_) | rules::Condition::ActivationTiming(_, _) | rules::Condition::ActivationPermanentKind(_, _) | rules::Condition::ActivationLimitIs(_, _) | rules::Condition::ActivationWasUsed(_, _) | rules::Condition::ControllerIs(_) => legality::DatalogLegality::translate_activation_condition(condition, holder),
         _ => Err(legality::TranslationError::Untranslatable(
             condition.clone(),
         )),
@@ -126,6 +128,7 @@ mod tests {
     use frogmyr::Literal;
     use frogmyr::Term;
     use frogmyr::Value;
+    use vocabulary::terms::{ActivationLimit, PermanentActivation, Timing, Window};
 
     use super::translate_condition;
 
@@ -519,5 +522,90 @@ mod tests {
                 Literal::Cmp(Term::Var("A"), frogmyr::CmpOp::Gt, Term::Val(Value::Int(0))),
             ])
         );
+    }
+
+    #[test]
+    fn activation_conditions_translate_to_projected_facts() {
+        let card = rules::ArgRef::Arg(events::Activate::PERMANENT);
+        let holder = rules::ArgRef::Arg(events::Activate::PLAYER);
+        let subject = legality::DatalogLegality::CARD_VAR;
+        let entity = Term::Var(subject);
+        let ability = Term::Var(legality::DatalogLegality::ABILITY_VAR);
+        let activation = |rel: frogmyr::Rel, extra: Vec<Term>| {
+            let mut terms = vec![entity, ability];
+            terms.extend(extra);
+            vec![Literal::Pos(Atom { rel, terms })]
+        };
+        let did_activate = vec![Literal::Pos(Atom {
+            rel: legality::DatalogLegality::DID_ACTIVATE,
+            terms: vec![
+                Term::Var("T"),
+                Term::Var("S"),
+                entity,
+                Term::Var("AP"),
+                ability,
+            ],
+        })];
+        let this_turn = Literal::Pos(Atom {
+            rel: legality::DatalogLegality::TURN_NUMBER,
+            terms: vec![Term::Var("T")],
+        });
+        let cases = [
+            (
+                rules::Condition::ActivationIsManaAbility(events::Activate::ABILITY),
+                activation(
+                    legality::DatalogLegality::ACTIVATION_IS_MANA_ABILITY,
+                    vec![],
+                ),
+            ),
+            (
+                rules::Condition::ActivationTiming(events::Activate::ABILITY, Timing::Sorcery),
+                activation(
+                    legality::DatalogLegality::ACTIVATION_TIMING,
+                    vec![Term::Val(Value::Sym("Sorcery"))],
+                ),
+            ),
+            (
+                rules::Condition::ActivationPermanentKind(
+                    events::Activate::ABILITY,
+                    PermanentActivation::Untap,
+                ),
+                activation(
+                    legality::DatalogLegality::ACTIVATION_PERMANENT_KIND,
+                    vec![Term::Val(Value::Sym("untap"))],
+                ),
+            ),
+            (
+                rules::Condition::ActivationLimitIs(
+                    events::Activate::ABILITY,
+                    ActivationLimit::Once,
+                ),
+                activation(
+                    legality::DatalogLegality::ACTIVATION_LIMIT,
+                    vec![Term::Val(Value::Sym("once"))],
+                ),
+            ),
+            (
+                rules::Condition::ActivationWasUsed(events::Activate::ABILITY, Window::ThisTurn),
+                [did_activate.clone(), vec![this_turn]].concat(),
+            ),
+            (
+                rules::Condition::ActivationWasUsed(events::Activate::ABILITY, Window::Ever),
+                did_activate,
+            ),
+            (
+                rules::Condition::ControllerIs(holder),
+                vec![Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::CONTROLLER,
+                    terms: vec![entity, Term::Var(legality::DatalogLegality::PLAYER_VAR)],
+                })],
+            ),
+        ];
+        for (condition, expected) in cases {
+            assert_eq!(
+                translate_condition(&condition, &card, &holder, subject),
+                Ok(expected)
+            );
+        }
     }
 }
