@@ -23,7 +23,15 @@ mod tests {
     #[test]
     fn activate_restriction_rule_numbers_occur_in_comprehensive_rules() {
         const RULES_TEXT: &str = include_str!("../../../docs/MagicCompRules-20250919.txt");
-        for id in [crate::events::activate::SUMMONING_SICK] {
+        for id in [
+            crate::events::activate::SUMMONING_SICK,
+            crate::events::activate::NO_PRIORITY,
+            crate::events::activate::NOT_CONTROLLER,
+            crate::events::activate::SORCERY_TIMING,
+            crate::events::activate::TAP_SYMBOL_ON_TAPPED,
+            crate::events::activate::UNTAP_SYMBOL_ON_UNTAPPED,
+            crate::events::activate::PERMANENT_SYMBOL_OFF_BATTLEFIELD,
+        ] {
             let id = id.to_string();
             if id.starts_with("test/") || id.starts_with("statics/") || id.starts_with("glossary/")
             {

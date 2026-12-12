@@ -11,18 +11,10 @@ use crate::stack;
 use crate::turns;
 use crate::zones;
 
-use crate::BATTLEFIELD;
 use vocabulary::terms;
 
-type ActivatedSource<'w, 's> = Query<
-    'w,
-    's,
-    (
-        &'static cards::CardDefinition,
-        Option<&'static cards::Tapped>,
-        &'static zones::InZone,
-    ),
->;
+type ActivatedSource<'w, 's> =
+    Query<'w, 's, (&'static cards::CardDefinition, &'static zones::InZone)>;
 
 /// 602.2. To activate an ability is to put it onto the stack and pay its costs, so that it will
 /// eventually resolve and have its effect. Only an object’s controller (or its owner, if it doesn’t
@@ -122,7 +114,6 @@ pub fn r602_2_activate_ability(
     answers: rules::Rules,
     state: Res<turns::TurnState>,
     sources: ActivatedSource<'_, '_>,
-    stack_contents: Query<&zones::ZoneContents>,
     zones: zones::ZoneLookup,
 ) {
     let Some(stack) = zones.find(zones::ZoneName::Stack, None) else {
@@ -139,24 +130,23 @@ pub fn r602_2_activate_ability(
         };
         let permanent = *source;
         let reject = || actions::Rejected::CannotActivateAbility { permanent };
-        let Ok((definition, tapped, in_zone)) = sources.get(permanent) else {
+        let Ok((definition, in_zone)) = sources.get(permanent) else {
             rejected.write(reject());
             continue;
         };
-        let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
         let printed = legality::DatalogLegality::ordered_activated_abilities(definition);
         let Some(ability) = printed.get(usize::try_from(**index).unwrap_or(usize::MAX)) else {
             rejected.write(reject());
             continue;
         };
-        let (cost, effect, timing, instructions) = match ability {
+        let (cost, effect, instructions) = match ability {
             abilities::ActivatedAbility::Effect {
                 cost,
                 effect,
                 zone,
-                timing,
                 instructions,
-            } if zones.contains(*zone, **in_zone) => (cost, effect, *timing, instructions),
+                ..
+            } if zones.contains(*zone, **in_zone) => (cost, effect, instructions),
             _ => {
                 rejected.write(reject());
                 continue;
@@ -176,21 +166,9 @@ pub fn r602_2_activate_ability(
             &mut failure,
         );
         bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?activate, ?permission, "activate");
-        let is_sorcery_timing = state.turn.active == action.player
-            && matches!(
-                state.turn.step.phase(),
-                turns::Phase::PrecombatMain | turns::Phase::PostcombatMain
-            )
-            && stack_contents.get(stack).ok().is_none_or(|contents| contents.is_empty());
         let instructions_hold =
             instructions_allow(&answers, instructions, permanent, *index, state.turn.number);
-        if (timing == abilities::Timing::Sorcery && !is_sorcery_timing)
-            || (uses_tap_symbol && !on_battlefield)
-            || (cost.permanent == Some(abilities::PermanentActivation::Untap) && tapped.is_none())
-            || (cost.permanent == Some(abilities::PermanentActivation::Tap) && tapped.is_some())
-            || permission != Some(rules::Legality::Legal)
-            || !instructions_hold
-        {
+        if permission != Some(rules::Legality::Legal) || !instructions_hold {
             rejected.write(reject());
             continue;
         }
@@ -322,6 +300,21 @@ mod tests {
         );
         assert!(game.stack().is_empty());
         assert!(!game.is_tapped(hateflayer));
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *hateflayer,
+                    player: p1.id,
+                    permanent_symbols: 1,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::UNTAP_SYMBOL_ON_UNTAPPED)))),
+            "the untap rejection is the Datalog 107.6 restriction"
+        );
         Ok(())
     }
 
@@ -1011,6 +1004,21 @@ mod tests {
             })
         );
         assert!(game.stack().is_empty());
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *mangler,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::SORCERY_TIMING)))),
+            "the timing rejection is the Datalog 602.5d restriction"
+        );
         Ok(())
     }
 
@@ -1179,6 +1187,21 @@ mod tests {
             })
         );
         assert!(game.stack().is_empty());
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *bonesplitter,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::SORCERY_TIMING)))),
+            "the timing rejection is the Datalog 602.5d restriction"
+        );
         Ok(())
     }
 
@@ -1207,6 +1230,21 @@ mod tests {
             Some(&actions::Rejected::CannotActivateAbility {
                 permanent: bonesplitter.into()
             })
+        );
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *bonesplitter,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::SORCERY_TIMING)))),
+            "the nonempty-stack rejection is the Datalog 307.5 restriction"
         );
         Ok(())
     }
@@ -1310,6 +1348,21 @@ mod tests {
         );
         assert!(game.stack().is_empty());
         assert!(game.is_tapped(ancestor));
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *ancestor,
+                    player: p1.id,
+                    permanent_symbols: 1,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::TAP_SYMBOL_ON_TAPPED)))),
+            "the tapped rejection is the Datalog 107.5 restriction"
+        );
         Ok(())
     }
 

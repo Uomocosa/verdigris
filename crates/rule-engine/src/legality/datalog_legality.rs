@@ -495,6 +495,7 @@ impl DatalogLegality {
     pub(crate) const ACTIVATED_ABILITY: Rel = Rel("activated_ability");
     pub(crate) const ACTIVATION_IS_MANA_ABILITY: Rel = Rel("activation_is_mana_ability");
     pub(crate) const ACTIVATION_PERMANENT_SYMBOLS: Rel = Rel("activation_permanent_symbols");
+    pub(crate) const ACTIVATION_PERMANENT_KIND: Rel = Rel("activation_permanent_kind");
     pub(crate) const ACTIVATION_TIMING: Rel = Rel("activation_timing");
     pub(crate) const ACTIVATION_ZONE: Rel = Rel("activation_zone");
     pub(crate) const WAIVED_ACTIVATE: Rel = Rel("waived_activate");

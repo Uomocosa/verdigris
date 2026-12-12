@@ -2408,3 +2408,51 @@ changeling keyword and its consumers are C3/C4 of another job).
 
 - Activate `violates` rows are now 5 terms; a reader matching the old 4-term pattern silently sees none (frogmyr `Facts::matching` requires equal arity). `legality_with_facts` is the only Activate verdict reader and reads the ability argument.
 - `waived/4` and `added/3` no longer receive Activate rows. The generic card-side veto rules in `mtds/ruleset/base_rules.rs` and `build_program.rs` stay (shared by every event) but derive nothing for Activate; removing them would mean branching two more files for no verdict change.
+
+## 2026-12-12
+
+### Agreed with the user
+- Job P5-C2 (plan-P5.md §3 and §6, plus the user decision that tap/untap state also moves):
+  r602_2's yes/no activation checks become Datalog restrictions on `Activate`, each with its own
+  `RestrictionId` in `events::activate`; the ability lookup, `permission` and `instructions_hold`
+  (use limits, `only_if`) stay Rust. Mana payment stays Rust.
+- Whether an ability is sorcery-speed, has {T} or {Q}, or is a mana ability is per-ability data
+  (`activation_timing`, `activation_permanent_kind`, `activation_is_mana_ability`), not an event
+  argument, so no `Condition` can read it. The four restrictions are written as hand-written
+  `frogmyr::Rule`s with the per-ability verdict key `violates(602.2/activate-ability, C, P, Ab, I)`
+  (the r601_2c precedent), not as `Restriction` conditions; card text is untouched.
+
+### Changed
+- `refactor(rule-engine): activation priority and controller checks are Datalog restrictions`
+  (`644e7edd`): `r117_1b_activate_ability` (117.1b/117.2e, exempting mana abilities per 605.3a)
+  and `r602_2_activate_ability` (602.2/108.4/108.4a: controller on the battlefield, owner
+  elsewhere); `activation_is_mana_ability` is projected, `extend_activation_program` appends the
+  hand-written rules to the Activate program and returns the ability index, and
+  `legality_with_facts` turns derived verdicts into `Why::Restriction` reasons. The wrong 400.3
+  citation in r602_2 is replaced by 108.4/108.4a.
+- (this commit) `refactor(rule-engine): activation timing and tap/untap state are Datalog
+  restrictions`: `r602_5d_activate_ability` (602.5d/307.5: main phase, empty stack, active player,
+  sorcery-speed abilities only) and `r107_5_r107_6_permanent_symbols` (107.5/107.6/110.1: {T} on a
+  tapped permanent, {Q} on an untapped one, either symbol off the battlefield);
+  `activation_permanent_kind(C, Ab, tap|untap)` is projected. r602_2 now keeps only the ability
+  lookup, `permission` and `instructions_hold`.
+- Gate green for both commits: `just fmt`, `just clippy`, `just lint`, `just test`.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r602_2_activate_ability.rs` (owned by `verdigris-rule-engine`):
+  the moved checks, their now-unused query fields and parameters, the 400.3 note, and one
+  Datalog-reason assert added to each existing test that covered a moved rejection.
+- `crates/vocabulary/src/events/activate.rs`: six new `RestrictionId` constants only
+  (`NO_PRIORITY`, `NOT_CONTROLLER`, `SORCERY_TIMING`, `TAP_SYMBOL_ON_TAPPED`,
+  `UNTAP_SYMBOL_ON_UNTAPPED`, `PERMANENT_SYMBOL_OFF_BATTLEFIELD`).
+
+### Heads-up for other branches
+- A `Condition` that can read per-ability facts does not exist yet. Adding one (a vocabulary
+  variant) would let these four files become ordinary `Restriction`s and let card waivers
+  ("activate as though ...") target their ids; until then, `compile_card_waivers` does not know
+  the hand-written ids.
+- `activation_facts` now projects `activation_is_mana_ability` (605.3a) and
+  `activation_permanent_kind`; mana abilities are exempt from the sorcery-timing restriction.
+- `legality_with_facts` reports a `Why::Restriction` for any derived `violates` row of the queried
+  event key that is not already a known restriction, so a new hand-written rule needs no registry
+  entry to become a reason.

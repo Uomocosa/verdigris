@@ -56,6 +56,16 @@ pub fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entit
                 Value::Int(i64::from(permanent_symbols)),
             ],
         );
+        if let Some(permanent) = cost.permanent {
+            let kind = match permanent {
+                abilities::PermanentActivation::Tap => "tap",
+                abilities::PermanentActivation::Untap => "untap",
+            };
+            let _ = facts.add(
+                legality::DatalogLegality::ACTIVATION_PERMANENT_KIND,
+                vec![card, ability_value, Value::Sym(kind)],
+            );
+        }
         let timing_symbol = match timing {
             abilities::Timing::Instant => "Instant",
             abilities::Timing::Sorcery => "Sorcery",
@@ -108,6 +118,10 @@ mod tests {
             assert!(facts.contains(
                 &legality::DatalogLegality::ACTIVATION_TIMING,
                 &[card, zero, Value::Sym("Sorcery")]
+            ));
+            assert!(facts.contains(
+                &legality::DatalogLegality::ACTIVATION_PERMANENT_KIND,
+                &[card, zero, Value::Sym("tap")]
             ));
             assert!(facts.contains(
                 &legality::DatalogLegality::ACTIVATION_ZONE,

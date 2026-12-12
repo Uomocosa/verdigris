@@ -39,6 +39,10 @@ pub fn extend_activation_program<E: Event>(
     });
     program.rules.extend(legality_rules::r117_1b_activate_ability::r117_1b_activate_ability());
     program.rules.extend(legality_rules::r602_2_activate_ability::r602_2_activate_ability());
+    program.rules.extend(legality_rules::r602_5d_activate_ability::r602_5d_activate_ability());
+    program
+        .rules
+        .extend(legality_rules::r107_5_r107_6_permanent_symbols::r107_5_r107_6_permanent_symbols());
     match event.arg(events::Activate::ABILITY) {
         Some(rules::ArgValue::Amount(index)) => Some(Value::Int(i64::from(index))),
         _ => None,
