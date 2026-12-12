@@ -11,7 +11,8 @@ use crate::legality;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use crate::{HAND, STACK, TARGET};
+use crate::{GRAVEYARD, HAND, STACK, TARGET};
+use vocabulary::terms;
 
 type AskedSpell<'w, 's> = Query<
     'w,
@@ -97,11 +98,21 @@ fn ask_for_targets(
             .spell_ability()
             .and_then(|effect| effect.target.clone())
             .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
+        let origin = cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
+        let graveyard = zones.find(GRAVEYARD, Some(**owner));
+        let alternative = origin
+            .zip(graveyard)
+            .filter(|(origin, graveyard)| origin == graveyard)
+            .and_then(|_| definition.alternative_cast_cost_from(terms::ZoneName::Graveyard));
+        let mana = alternative.map_or(definition.cost, |alternative| alternative.cost);
+        if let Some(alternative) = alternative {
+            commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
+        }
         let Some(target) = target else {
             commands.entity(spell).insert((
                 stack::CastingStage::AwaitingPayment,
                 stack::UnpaidCost {
-                    mana: definition.cost,
+                    mana,
                     permanent: None,
                     self_cost: None,
                 },
@@ -167,6 +178,7 @@ fn take_the_chosen_targets(
     mut commands: Commands,
     mut became_target: MessageWriter<Did<events::BecomeTarget>>,
     definitions: Query<&cards::CardDefinition>,
+    alternatives: Query<&stack::CastWithAlternativeCost>,
 ) {
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
@@ -191,11 +203,12 @@ fn take_the_chosen_targets(
             target: *first,
             targeted_by: spell,
         }));
+        let mana = alternatives.get(spell).map_or(definition.cost, |alternative| alternative.cost);
         commands.entity(spell).insert((
             stack::ChosenTarget(*first),
             stack::CastingStage::AwaitingPayment,
             stack::UnpaidCost {
-                mana: definition.cost,
+                mana,
                 permanent: None,
                 self_cost: None,
             },
@@ -226,8 +239,10 @@ mod tests {
     use crate::legality;
     use crate::mana;
     use crate::rules;
+    use crate::stack;
     use crate::testing::*;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND, TARGET};
+    use vocabulary::terms;
 
     #[test]
     fn bolt_lists_every_legal_target() -> TestResult {
@@ -1044,6 +1059,45 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert!(game.moved(tomakul).to(GRAVEYARD).of(p1));
         assert!(game.moved(bolt).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_a_flashback_spell_from_graveyard_pays_flashback_cost() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.graveyard([THINK_TWICE]).mana_pool(mana![2, U]), P2]);
+        let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        game.play([p1.cast(think_twice)])?;
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
+        let alternative = game
+            .app
+            .world()
+            .get::<stack::CastWithAlternativeCost>(*on_stack)
+            .copied()
+            .expect("flashback cast should be marked with its alternative cost");
+        assert_eq!(alternative.id, terms::KeywordId("702.34a/flashback"));
+        assert_eq!(alternative.from, terms::ZoneName::Graveyard);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        Ok(())
+    }
+
+    #[test]
+    fn casting_a_flashback_spell_from_graveyard_without_enough_mana_returns_it_to_graveyard()
+    -> TestResult {
+        let (mut game, [p1, ..]) =
+            MockGame::new([P1.graveyard([THINK_TWICE]).mana_pool(mana![1, U]), P2]);
+        let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        let err = game.play([p1.cast(think_twice)]).unwrap_err();
+        let [think_twice_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay {
+                spell: think_twice_back.into()
+            })
+        );
+        assert!(game.moved(think_twice).to(GRAVEYARD).of(p1));
         Ok(())
     }
 }

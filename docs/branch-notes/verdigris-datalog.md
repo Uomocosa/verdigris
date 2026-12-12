@@ -2667,3 +2667,22 @@ changeling keyword and its consumers are C3/C4 of another job).
 ### Heads-up for other branches
 - KEY CHECK (113.6 / 113.6b): flashback's graveyard permission "functions while the card is in a player's graveyard" (702.34a) and 113.6b states abilities that state which zones they function in function only from those zones. Engine today does not zone-filter `Rules::mods()`/`characteristics()` reads (definitions/keywords are read regardless of zone) and `compile_rules` compiles waivers for every entity with a CardDefinition; runtime `waiver_rules` resolves the spell arg. So the graveyard card's waiver is already read/compiled with no code change. The condition itself constrains to graveyard (`is_in(GRAVEYARD.of(Cast::CASTER))`), which is correct for this case; a general 113.6 zone-function filter was NOT added (would be broader than this job and not needed for correctness of this waiver).
 - Flashback cost is not paid/selected and there is no "if flashback cost was paid, exile instead" replacement yet (P6-3/P6-4). v1 has no Action::Cast alternative-cost field; explicit 601.2b announce choice is a follow-up. `just test` 2114 passed / 35 skipped. `just lint` was blocked in this environment by cargo parse errors in the cached lele-lint git checkout test-crate manifests (not caused by this change); clippy/fmt/test green.
+
+## 2026-12-12 (P6-3)
+
+### Agreed with the user
+- P6-3 (plan-P6.md Commit 3 / §4, USER DECISION overrides plan): do NOT change `Action::Cast` (no `alternative` field; UI branch shares it). v1 infers: a spell cast from a graveyard whose flashback permission applied uses the flashback cost. Alternative cost is data readable by Rust (`terms::AlternativeCost { id, cost, from }`) carried by the flashback keyword and read through `CardDefinition::alternative_cast_cost_from` (never by matching the keyword's closure). At cost lock-in (`r601_2c_targets.rs`, both UnpaidCost insertion sites) Rust picks the flashback cost when `CastFromZone` is a graveyard and the card has that alternative for that zone; it inserts `stack::CastWithAlternativeCost(alternative)` on the spell. 118.9c: spell's mana cost (mana value) unchanged (only `UnpaidCost` mana differs). Where Think Twice goes after resolving is P6-4 (not asserted).
+
+### Changed
+- `crates/vocabulary/src/terms/alternative_cost.rs`: new `AlternativeCost { id: terms::KeywordId, cost: logic::Cost, from: terms::ZoneName }` (CR 118.9 alternative cost data).
+- `crates/vocabulary/src/terms/mod.rs`: exports `AlternativeCost`.
+- `crates/vocabulary/src/keywords/r702_34a_flashback.rs`: stores `AlternativeCost` (id/cost/from=Graveyard) as keyword params (was bare cost); Notes updated to record P6-3 cost selection.
+- `crates/vocabulary/src/logic/card_definition.rs` + `crates/vocabulary/mtds/card_definition/alternative_cast_cost_from.rs` + `crates/vocabulary/mtds/card_definition/mod.rs`: `CardDefinition::alternative_cast_cost_from(zone)` reads the alternative cost from keyword data.
+- `crates/rule-engine/src/stack/__basic__/components.rs` + `crates/rule-engine/src/stack/mod.rs`: `CastWithAlternativeCost(terms::AlternativeCost)` marker component.
+- `crates/rule-engine/__rules__/r601_2c_targets.rs`: at cost lock-in picks graveyard alternative cost and inserts marker; targeted-spell path reads marker for mana. Two red-first tests (new scenario; checked r601_2c_targets / r601_2a_cast / r601_2h_pay for existing graveyard-cast coverage — none): flashback cast from graveyard pays {2}{U} (not {1}{U}), pool empty, marker has flashback id/from, draw on resolution; insufficient mana ({1}{U} for {2}{U} flashback) is rejected and Think Twice returns to graveyard (732.1 / P6-1 rollback).
+
+### Touched outside the home area
+- `crates/vocabulary/` (term, keyword data, CardDefinition accessor) and `crates/rule-engine/src/stack/` (marker). No `Action::Cast` shape change.
+
+### Heads-up for other branches
+- `Action::Cast` still has no alternative-cost choice (v1 inference only). A card with two alternative costs usable from the same zone is ambiguous until Action::Cast carries an explicit choice (601.2b/118.9a). "Flashback cost was paid" is recorded as `CastWithAlternativeCost` on the stack spell (id = 702.34a/flashback keyword id); P6-4 should use this marker for the exile-instead replacement (702.34a second static ability). 601.2f/118.9c respected: only `UnpaidCost` mana is the alternative cost; the spell's mana cost/mana value is unchanged.
