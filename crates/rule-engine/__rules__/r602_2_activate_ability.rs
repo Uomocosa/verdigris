@@ -932,7 +932,7 @@ mod tests {
                 rules::Why::Restriction(events::activate::NO_PRIORITY),
                 rules::Why::Restriction(events::activate::ONLY_IF),
             ]))),
-            "out of turn the forecast lacks priority (117.1b) and fails its only_if (702.57a/602.1b): activate only during your upkeep"
+            "out of turn the forecast lacks priority (117.1b) and fails its only_if (702.57b/602.1b): activate only during your upkeep"
         );
         Ok(())
     }
