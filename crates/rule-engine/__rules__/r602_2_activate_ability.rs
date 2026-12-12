@@ -929,9 +929,10 @@ mod tests {
         assert_eq!(
             verdict,
             Some(Some(rules::Legality::Illegal(vec![
-                rules::Why::Restriction(events::activate::NO_PRIORITY)
+                rules::Why::Restriction(events::activate::NO_PRIORITY),
+                rules::Why::Restriction(events::activate::ONLY_IF),
             ]))),
-            "the priority rejection is the Datalog 117.1b restriction"
+            "out of turn the forecast lacks priority (117.1b) and fails its only_if (702.57a/602.1b): activate only during your upkeep"
         );
         Ok(())
     }
