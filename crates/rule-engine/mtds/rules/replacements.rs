@@ -1,12 +1,13 @@
 use bevy::prelude::Entity;
 use vocabulary::logic::EventWithSource;
 
-use crate::BATTLEFIELD;
 use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
 use crate::effects;
 use crate::rules;
+use crate::{BATTLEFIELD, STACK};
 use vocabulary::logic::event::Event;
 
+#[rustfmt::skip]
 pub fn replacements<E: Event>(
     answers: &rules::Rules,
     event: &E,
@@ -60,7 +61,7 @@ pub fn replacements<E: Event>(
                 .iter()
                 .find(|(source, definition, in_zone)| {
                     !used.contains(source)
-                        && answers.zones.contains(BATTLEFIELD, ***in_zone)
+                        && (answers.zones.contains(BATTLEFIELD, ***in_zone) || answers.zones.contains(STACK, ***in_zone))
                         && definition
                             .continuous_abilities()
                             .cloned()

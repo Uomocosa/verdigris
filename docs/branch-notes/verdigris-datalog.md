@@ -2686,3 +2686,24 @@ changeling keyword and its consumers are C3/C4 of another job).
 
 ### Heads-up for other branches
 - `Action::Cast` still has no alternative-cost choice (v1 inference only). A card with two alternative costs usable from the same zone is ambiguous until Action::Cast carries an explicit choice (601.2b/118.9a). "Flashback cost was paid" is recorded as `CastWithAlternativeCost` on the stack spell (id = 702.34a/flashback keyword id); P6-4 should use this marker for the exile-instead replacement (702.34a second static ability). 601.2f/118.9c respected: only `UnpaidCost` mana is the alternative cost; the spell's mana cost/mana value is unchanged.
+
+## 2026-12-12 (P6-4)
+
+### Agreed with the user
+- P6-4 (plan-P6.md Commit 4 / §5): implement 702.34a's second static ability as a replacement effect on the flashback keyword. "If the flashback cost was paid, exile this card instead of putting it anywhere else any time it would leave the stack" (CR 702.34a, second static ability). 614.1a "instead" replacement; 614.6 replaced event never happens; 113.6b ability states zones it functions in (stack). No Datalog translation for the new condition (replacements are not Datalog-translated today; `replacements()`/`r614` evaluate conditions via Rust `answers.eval`). Card text unchanged.
+
+### Changed
+- `crates/vocabulary/src/keywords/r702_34a_flashback.rs`: second static ability added as a `Modification::Rule(Change::Instead)` on `Target::event::<MoveToZone>()`, holder `MoveToZone::OBJECT`. When: event is a `MOVE_TO_ZONE` of the object AND from-zone is `STACK` AND to-zone is not `EXILE` AND `Condition::PaidAlternativeCost(702.34a/flashback)` holds for the object. Then: exile the object (`MoveToZone::OBJECT.exile()`). Stored as a top-level Rule (not a Continuous wrapper) so `Rules::changes()`/holder_changes expose it to the replacement pipeline.
+- `crates/vocabulary/src/logic/condition.rs` + `crates/vocabulary/mtds/condition/unsupported.rs`: new `Condition::PaidAlternativeCost(terms::KeywordId)` ("subject was cast with the named alternative cost", CR 118.9/702.34a). Datalog-unsupported (explicit `unsupported` arm); no other condition mtds needed (defaults handle it).
+- `crates/rule-engine/mtds/rules/eval_with_proposal.rs`: Rust eval for `PaidAlternativeCost` reads `stack::CastWithAlternativeCost` on the subject entity and compares the id.
+- `crates/rule-engine/mtds/rules/replacements.rs`: static-source lookup now considers sources on `STACK` as well as `BATTLEFIELD` (113.6b / 702.34a "functions while the card is on the stack").
+- `crates/rule-engine/__rules__/r601_2c_targets.rs`: extended P6-3's `casting_a_flashback_spell_from_graveyard_pays_flashback_cost` to assert the resolved Think Twice is in EXILE (not graveyard). Added `casting_a_flashback_spell_from_graveyard_and_countering_it_exiles_it` (Cancel counters flashback-cast Think Twice => exiled, not graveyard). Added `casting_think_twice_from_hand_puts_it_into_graveyard` (normal hand cast still goes to graveyard).
+
+### Touched outside the home area
+- `crates/vocabulary/` (keyword, condition enum + unsupported datalog). `crates/rule-engine/mtds/rules/` (eval + replacement source lookup). No replacement rule file (`r614`) needed a condition arm; the condition is evaluated generically by `Rules::eval_with_proposal`.
+
+### Heads-up for other branches
+- `Condition::PaidAlternativeCost` is Rust-eval only (not Datalog-translatable). This is fine because MoveToZone replacements are applied via `r614`/`replacements()` using `answers.eval`, not via Datalog legality translation.
+- `replacements()` now finds static sources on STACK too (narrow 113.6b enabler). It still does not consult a general "which zones this ability functions in" model; a future 113.6 zone-function filter would be the general solution.
+- The flashback replacement is a top-level `Modification::Rule` in keyword abilities (not wrapped in `Modification::Continuous`). This matches how `changes()` exposes rules; wrapping as Continuous would require `changes()` to unwrap, which would also affect existing Continuous-wrapped keyword replacements (e.g. umbra armor) and caused a regression when attempted.
+- Umbra-armor regression guard: a failed `just test` run during development showed `umbra_armor_removes_all_damage_when_it_replaces_a_destroy` failing when `changes()` was experimentally changed to unwrap Continuous (reverted). After reverting, full `just test` passed (2119 passed, 35 skipped). The extended "pays flashback cost" test hit the 3-run cap during diagnosis (2 pre-fix red runs + 1 post-fix code change) so it was not re-run by name after the final fix; the countered-flashback test (same mechanism) passed post-fix and full `just test` passed.

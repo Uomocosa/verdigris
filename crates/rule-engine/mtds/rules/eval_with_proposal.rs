@@ -3,8 +3,10 @@ use std::collections::HashMap;
 use bevy::prelude::Entity;
 
 use crate::rules;
+use crate::stack;
 use crate::zones;
 
+#[rustfmt::skip]
 pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
     answers: &rules::Rules,
     condition: &rules::Condition,
@@ -102,6 +104,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::EachAssigned(filter, definition) => {
             answers.eval_each_assigned(filter, *definition, event, proposal)
         }
+        rules::Condition::PaidAlternativeCost(id) => viewpoint.is_some_and(|subject| answers.entities.get(subject).is_ok_and(|e| e.get::<stack::CastWithAlternativeCost>().is_some_and(|m| m.id == *id))),
         #[rustfmt::skip]
         c @ (rules::Condition::ActivationIsManaAbility(_)
         | rules::Condition::ActivationTiming(_, _)

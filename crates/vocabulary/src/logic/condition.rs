@@ -82,6 +82,8 @@ pub enum Condition {
     ActivationLimitIs(terms::ArgId, terms::ActivationLimit),
     /// The activated ability was already activated in this window (602.5b).
     ActivationWasUsed(terms::ArgId, terms::Window),
+    /// The subject was cast with the named alternative cost (CR 118.9, 702.34a).
+    PaidAlternativeCost(terms::KeywordId),
 }
 
 #[rustfmt::skip]

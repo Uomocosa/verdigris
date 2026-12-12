@@ -241,7 +241,7 @@ mod tests {
     use crate::rules;
     use crate::stack;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND, TARGET};
+    use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND, TARGET};
     use vocabulary::terms;
 
     #[test]
@@ -1080,6 +1080,8 @@ mod tests {
         assert_eq!(alternative.from, terms::ZoneName::Graveyard);
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        assert!(game.moved(think_twice).to(EXILE).of(p1));
+        assert!(!game.card(think_twice).is_in(GRAVEYARD).of(p1));
         Ok(())
     }
 
@@ -1098,6 +1100,40 @@ mod tests {
             })
         );
         assert!(game.moved(think_twice).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_a_flashback_spell_from_graveyard_and_countering_it_exiles_it() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.graveyard([THINK_TWICE]).mana_pool(mana![2, U]),
+            P2.hand([CANCEL]).mana_pool(mana![1, U, U]),
+        ]);
+        let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        let [cancel] = game.player(p2).cards_in(HAND).exactly::<1>(CANCEL)?;
+
+        game.play([p1.cast(think_twice).pass_priority()])?;
+        let [think_twice_on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
+        game.play([
+            p2.cast(cancel).targeting(think_twice_on_stack).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+
+        assert!(game.moved(think_twice).to(EXILE).of(p1));
+        assert!(!game.card(think_twice).is_in(GRAVEYARD).of(p1));
+        assert!(game.moved(cancel).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_think_twice_from_hand_puts_it_into_graveyard() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([THINK_TWICE]).mana_pool(mana![1, U]), P2]);
+        let [think_twice] = game.player(p1).cards_in(HAND).exactly::<1>(THINK_TWICE)?;
+        game.play([p1.cast(think_twice), p1.pass_priority(), p2.pass_priority()])?;
+        let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        assert!(game.moved(think_twice).to(GRAVEYARD).of(p1));
+        assert!(!game.card(think_twice).is_in(EXILE).of(p1));
         Ok(())
     }
 }
