@@ -8,6 +8,7 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
+use vocabulary::terms;
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct ChosenTarget(pub Entity);
@@ -54,3 +55,6 @@ pub struct UnpaidCost {
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct CastFromZone(pub Entity);
+
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
+pub struct CastWithAlternativeCost(pub terms::AlternativeCost);

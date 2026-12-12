@@ -13,11 +13,11 @@ use crate::prelude::*;
 ///
 /// # Notes
 ///
-/// v1 models only the first static ability (the graveyard-cast permission) as a waiver on
+/// v1 models the first static ability (the graveyard-cast permission) as a waiver on
 /// `events::cast::NOT_IN_HAND` when the spell is in its caster's graveyard and is an instant or
-/// sorcery. The flashback cost is carried as keyword data (`from_params`) but is not used to pay
-/// yet (P6-3: cost selection; P6-4: exile-instead replacement for "If the flashback cost was
-/// paid").
+/// sorcery. The alternative cost is carried as keyword data (`terms::AlternativeCost`) and read by
+/// Rust at cost lock-in when the spell is cast from its `from` zone (P6-3); the exile-instead
+/// replacement for "If the flashback cost was paid" is P6-4.
 ///
 /// v1 infers the flashback cost whenever the card is cast from a graveyard; 601.2b
 /// “announces their intentions to pay ... alternative cost” needs an explicit alternative-cost
@@ -25,7 +25,15 @@ use crate::prelude::*;
 /// alternative costs usable from one zone (flashback + escape) would be mis-modelled until then.
 #[must_use]
 pub fn flashback(cost: logic::Cost) -> logic::Keyword {
-    logic::Keyword::from_params(ID, cost, |_cost| abilities())
+    logic::Keyword::from_params(
+        ID,
+        terms::AlternativeCost {
+            id: ID,
+            cost,
+            from: terms::ZoneName::Graveyard,
+        },
+        |_alternative_cost| abilities(),
+    )
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.34a/flashback");

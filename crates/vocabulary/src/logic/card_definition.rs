@@ -77,6 +77,13 @@ impl CardDefinition {
     pub fn keywords(&self) -> impl Iterator<Item = logic::Keyword> + '_ {}
 
     #[must_use]
+    pub fn alternative_cast_cost_from(
+        &self,
+        zone: terms::ZoneName,
+    ) -> Option<terms::AlternativeCost> {
+    }
+
+    #[must_use]
     pub fn has_mana_ability(&self) -> bool {}
 
     #[must_use]

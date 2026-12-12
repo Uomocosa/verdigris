@@ -1,5 +1,6 @@
 mod abilities;
 mod activated_abilities;
+mod alternative_cast_cost_from;
 mod colors;
 mod continuous_abilities;
 mod enchant;
@@ -13,6 +14,7 @@ mod triggered_abilities;
 mod with_card;
 pub use abilities::abilities;
 pub use activated_abilities::activated_abilities;
+pub use alternative_cast_cost_from::alternative_cast_cost_from;
 pub use colors::colors;
 pub use continuous_abilities::continuous_abilities;
 pub use enchant::enchant;
