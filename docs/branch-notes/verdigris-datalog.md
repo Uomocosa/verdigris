@@ -2177,3 +2177,42 @@ changeling keyword and its consumers are C3/C4 of another job).
   state), `just fmt` PASS, `just clippy` PASS, `just lint` PASS, `just test` PASS (1990 passed,
   34 skipped; 42.618 s total). No background runs; no test over 60 s. The pre-existing
   `lele-rust-linter` fixture-Cargo.toml warnings appear in every command.
+
+## 2026-12-12
+
+### Agreed with the user
+- Job E is the follow-up recorded in job C's entry: inline `All::counts_as` in
+  `crates/vocabulary/src/terms/all.rs` under `#[rustfmt::skip]` as a one-liner on
+  `terms::Continuous::new`, delete `mtds/all/counts_as.rs`, and keep behaviour unchanged.
+  `src/terms` is a `no_tests` folder, so the old `test_usage` cannot move with the method.
+
+### Changed
+- `refactor(vocabulary): inline All::counts_as on Continuous::new` (this commit; hash in
+  `E-report.md`): `crates/vocabulary/src/terms/all.rs:108-114` drops the delegate shell from the
+  `#[atomic_delegates] impl All` block and adds a `#[rustfmt::skip] impl All` block whose
+  `counts_as` body is
+  `terms::Continuous::new(self, definition.into().widened(logic::Condition::True))`;
+  `crates/vocabulary/mtds/all/counts_as.rs` and its two lines in `mtds/all/mod.rs` are deleted.
+  The old `test_usage` goes because the existing rule test
+  `exalted_pumps_a_creature_that_attacks_alone_once_per_instance`
+  (`crates/rule-engine/__rules__/r506_5_r508_1m_r508_2a_r508_3a_attack_triggers.rs:268`) already
+  asserts the resulting ability: TEST_ATTACK_ALONE
+  (`all(creature() & controlled_by(YOU) & attacking()).counts_as(ATTACK_ALONE)`) gives each Bear
+  attacking alone four exalted triggers. No new test (refactor).
+- Gate green: `just fmt`, `just check-crate vocabulary` (clippy + lint), `just lint`, `just test`
+  (1989 passed, 34 skipped; 42.790 s). The suite is one test fewer than job C's 1990 because the
+  deleted `mtds/all/counts_as.rs` test_usage is gone. No `#[allow(clippy::…)]`, no `lele.toml`
+  change.
+
+### Touched outside the home area
+- All edited Rust files are shared vocabulary (no branch owns it): one method inlined, one delegate
+  file and its index lines removed. No API removed (`All::counts_as` keeps its path and signature),
+  no behaviour change.
+- `docs/branch-notes/verdigris-datalog.md` (this branch's record) gets this entry.
+- No `lele.toml` / `clippy.toml` / justfile / hook / `Cargo.toml` change.
+
+### Heads-up for other branches
+- `mtds/all/` has no builder left with a `Continuous` struct literal: every `All` continuous
+  builder goes through `terms::Continuous::new` now.
+- `exalted_pumps_a_creature_that_attacks_alone_once_per_instance` is the coverage for
+  `All::counts_as`; a future change to it should keep that test green.

@@ -103,9 +103,12 @@ impl All {
 
     #[must_use]
     pub fn limit_draws_per_turn(&self, count: u32) -> terms::Continuous {}
+}
 
+#[rustfmt::skip]
+impl All {
     /// "... are considered to [definition]": the definition also holds for every object the
     /// filter matches, on the definition's own events (`ATTACK_ALONE` -> `Attack`).
     #[must_use]
-    pub fn counts_as(&self, definition: impl Into<logic::Definition>) -> terms::Continuous {}
+    pub fn counts_as(&self, definition: impl Into<logic::Definition>) -> terms::Continuous { terms::Continuous::new(self, definition.into().widened(logic::Condition::True)) }
 }
