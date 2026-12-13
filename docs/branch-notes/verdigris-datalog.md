@@ -3,6 +3,54 @@
 ## 2026-12-13
 
 ### Agreed with the user
+- Job P8-0: Datalog translates every fixed count comparison, not only
+  "N or more", so exalted's "attacks alone" (`CountOf(attacking() &
+  creature(), Exactly(1))`; 506.5: "A creature attacks alone if it's the
+  only creature declared as an attacker during the declare attackers
+  step") can go through `translate_holds` in P8. `Characteristic` and
+  `PlayerQuantity` comparisons stay untranslated.
+
+### Changed
+- `feat(rule-engine): datalog translates exactly and at-most counts`
+  (this commit; hash in `report-P8-0.md`): `translate_holds`'s `CountOf`
+  arm accepts any comparison with a fixed threshold;
+  `DatalogLegality::count_holds` now takes `&Comparison` (OrMore->Ge,
+  GreaterThan->Gt, Exactly->Eq, OrLess->Le, LessThan->Lt) instead of a
+  bare threshold, keeps the `OrMore(1)`/`GreaterThan(0)` existence
+  shortcut, and adds a zero rule when the comparison holds at 0: a
+  separate existence-helper `holds` rule over the matching atoms, negated
+  by a second rule with the same holds head (frogmyr `Count` yields no
+  row at zero). Always-true counts (`OrMore(0)`, `GreaterThan(<0)`)
+  normalise to `head <- candidate`; never-true counts (`OrLess(<0)`,
+  `Exactly(<0)`, `LessThan(<=0)`) allocate their holds index and push no
+  rule (empty relation). Gate green: `just fmt`, `just clippy`,
+  `just lint`, `just test` (2146 passed, 35 skipped; +7 tests).
+
+### Touched outside the home area
+- One forced extraction beyond the brief's literal leash: clippy's
+  pedantic `too_many_lines` (129/100, then 115/100 after inlining) would
+  need an `#[allow]` no agent may add, so the defending-player counted
+  atoms moved verbatim to a new delegate `count_part_literals`
+  (`mtds/datalog_legality/count_part_literals.rs`, shell beside
+  `count_holds` in `src/legality/datalog_legality.rs`, two lines in
+  `mtds/datalog_legality/mod.rs`). The shell signature change itself is
+  the `count_holds` caller the brief named. No frogmyr, vocabulary or
+  `__rules__` change: negation of the derived existence helper
+  stratifies as-is.
+
+### Heads-up for other branches
+- P8 trigger matching: `ATTACK_ALONE`'s `Exactly(1)` now translates and
+  evaluates (0/1/2 attackers pinned in `translate_holds` tests); the
+  trigger path itself is unchanged.
+- A never-true count still consumes one holds index
+  (`next_hold`/`holds_used` count it) but has no defining rule; readers
+  must treat an absent `holds_N` row as false, as they already do.
+- The MockGame attacks-alone test was not extended: it compares no
+  Datalog path today, so the unit evaluation tests carry this job.
+
+## 2026-12-13
+
+### Agreed with the user
 - Job P7-6: `automatic_pay_mana` is a pool-only helper that never guesses a
   player choice: `variable > 0` ({X}) or `phyrexian.is_some()` answers
   `Ambiguous` with the pool unchanged; otherwise `pay` answers `Paid` /

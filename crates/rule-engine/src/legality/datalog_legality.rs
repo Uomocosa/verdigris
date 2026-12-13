@@ -480,13 +480,20 @@ impl DatalogLegality {
     }
     pub(crate) fn count_holds(
         filter: &rules::Condition,
-        threshold: i32,
+        comparison: &rules::Comparison,
         card: &rules::ArgRef,
         holder: &rules::ArgRef,
         candidate: &frogmyr::Atom,
         holds: &mut Vec<frogmyr::Rule>,
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
+    }
+    pub(crate) fn count_part_literals(
+        part: &rules::Condition,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        counted_object: &'static str,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
     }
     pub(crate) fn happened_cast_count(
         condition: &rules::Condition,
