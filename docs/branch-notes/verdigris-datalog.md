@@ -439,3 +439,58 @@
   `Untranslatable`, as do `THIS` atoms there. This CR printing has no
   702.83c; multiple exalted instances match because each source compiles its
   own ability ordinal (702.83a per instance, cf. 603.2c once per event).
+
+## 2026-12-13
+
+### Agreed with the user
+- Job P8-3 (plan-P8 §4/§5 Commit 6): measure the P8-1/P8-2 Datalog trigger
+  matching against the Rust collector and report the numbers; performance is
+  a report, not a pass bar, and no optimisation is done in this job. One
+  `#[ignore = "perf: manual P8 measurement"]` test, MockGame scenarios for
+  prowess (Monastery Swiftspear + Lightning Bolt) and exalted (lone attack),
+  warm once then N=1000 per series (Rust collector, Datalog matcher total,
+  and `project_facts` timed separately; compile+evaluate is the residual).
+
+### Changed
+- `test(rule-engine): measure datalog vs rust trigger matching (manual)`
+  (this commit; hash in `report-P8-3.md`): one ignored measure test in
+  `crates/rule-engine/__legality_rules__/measure_trigger_matching.rs`
+  (+ `pub mod` line in `__legality_rules__/mod.rs`). Inside one read-only
+  `MockGame::read_rules` per scenario it warms once, asserts both paths find
+  the one match, then times 1000 iterations of `push_provided` into a
+  throwaway queue (Rust), `match_cast_triggers`/`match_attack_triggers`
+  (Datalog total) and `project_facts`, printing median/mean µs.
+  Debug medians: prowess Rust 20.8µs vs Datalog 17395.4µs (836x;
+  projection 17252.7µs, compile+evaluate residual 142.8µs); exalted Rust
+  48.5µs vs Datalog 10934.6µs (225x; projection 10762.7µs, residual 171.9µs).
+  Release medians: prowess 1.9µs vs 1470.8µs (774x; projection 1425.1µs);
+  exalted 3.4µs vs 956.2µs (281x; projection 886.5µs). `just test` summary
+  before `Summary [45.821s] 2161 passed, 35 skipped`, after
+  `Summary [45.591s] 2161 passed, 36 skipped` (the measure test is ignored).
+  Gate green: `just fmt`, `just check-crate verdigris-rule-engine`,
+  `just test` (both runs).
+
+### Touched outside the home area
+- Placement deviation from the brief's literal "next to the matchers"
+  (lint-forced, verified): a first draft in `mtds/datalog_legality/` failed
+  LELECORE014 (orphan method file) and LELE023/LELETEST004 (`#[cfg(test)]`
+  mod in mod.rs), and any `src/`/`mtds/` placement fails LELE033 —
+  `std::time::Instant` is banned by the "rule-engine is headless" boundary
+  (`folders = ["src"]`, `cannot_use = ["std::time", ...]`) even inside
+  `#[cfg(test)]` (probe in `src/legality/datalog_legality.rs` confirmed,
+  then reverted). `__legality_rules__/` already hosts test-only files
+  (`arg_id_tests.rs` et al.) outside that boundary, so the test lives there
+  with the same `#[cfg(test)] mod tests` shape. Net diff touches only that
+  folder plus this note; no production code changed.
+
+### Heads-up for other branches
+- The cost is projection, not evaluation: 93-99% of every Datalog match call
+  is `project_facts` (full legality projection: per-visible-entity facts,
+  visible x players `pair_facts`, visible^2 `pair_facts_for`, history), while
+  compile+evaluate+extraction is 46-172µs median. Anyone wiring the Datalog
+  matcher live should project only the relations trigger rules read
+  (candidate, controller, card_type/has/on_stack) and/or cache the compiled
+  trigger program like `Ruleset::program_for`; sharing one projection per
+  detector tick is the P8-1/P8-2 open question, now quantified.
+- Timing a manual perf test inside `src/` needs a boundary decision first:
+  `Instant` in a `#[cfg(test)]` mod under `src/` trips LELE033 today.
