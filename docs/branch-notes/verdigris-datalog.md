@@ -128,3 +128,51 @@
   concatenation does), so a second, different Phyrexian symbol keeps its
   color count but loses its life-payment flag (pre-existing limit,
   `printed_symbols`).
+
+## 2026-12-13
+
+### Agreed with the user
+- Job P7-4: 601.2f locks in the total cost between announcing targets (601.2c)
+  and paying (601.2g/601.2h). The base is what 601.2c inserted (printed cost, or
+  the alternative cost for flashback, so 118.9d applies increases/reductions to
+  the alternative cost); Datalog says which changes apply and how many times,
+  each change is read back by ordinal, and `total_mana_cost` applies increases
+  before reductions. Reduction order is the answered order: P7-3 proved order
+  cannot change the total under 118.7a-d.
+
+### Changed
+- `feat(rule-engine): 601.2f locks in the total cost` (this commit; hash in
+  `report-P7-4.md`): new `__rules__/r601_2f_total_cost.rs` (asks
+  `cost_changes`, reads each change back through `ordered_cost_changes`,
+  multiplies by `times`, calls `total_mana_cost`, rewrites `UnpaidCost.mana`
+  and inserts the new `stack::TotalCostLockedIn` marker, which is what stops
+  any recomputation), registered in `__rules__/mod.rs` and scheduled after
+  601.2c and before 119.4/601.2h in `add_priority_action_systems` (the first
+  five priority-action systems now run as one chained group: Bevy tuples cap
+  at 20 systems and the flat list reached 21; the system count test goes
+  39 -> 40). A `TranslationError` is pushed to `LegalityFailure`, traced at
+  `verdigris::datalog::fallback`, and the base cost locks in unchanged.
+  Tests: `noncreature_spells_cost_one_more_with_thalia` (Lightning Bolt needs
+  {1}{R} under Thalia and is rejected `CannotPay` with only {R}; Grizzly Bears
+  is unaffected) and `frogmite_costs_two_less_for_two_artifacts` ({2} casts
+  Frogmite with two Ornithopters, {1} cannot).
+  Gate green: `just fmt`, `just clippy`, `just lint`, `just test`.
+
+### Touched outside the home area
+- `crates/rule-engine/src/stack/` (`TotalCostLockedIn` marker component in
+  `__basic__/components.rs`, re-exported from `stack/mod.rs`): the marker is
+  chosen over a field on `UnpaidCost` so the insert sites in 601.2c and 602.2
+  stay untouched; a stack entity is spawned fresh per zone change
+  (`zones::move_object`), so the marker can never outlive its cast. No
+  vocabulary change; `r601_2c_targets.rs` unchanged.
+
+### Heads-up for other branches
+- Activated abilities are NOT locked in yet: 602.2b’s analog of 601.2f waits
+  until the Datalog cost-change compiler answers for ability objects (today it
+  compiles only Cast-target changes, `compile_card_cost_changes.rs:39`), and
+  no card changes an activation cost yet. The new rule also leaves
+  `AbilityOnStack` objects alone, so their printed activation cost is paid as
+  before.
+- Announced X is still not substituted before payment (pre-existing, flagged
+  by P7-3): reductions leave `Cost.variable` untouched and `ManaPool::pay`
+  ignores it.
