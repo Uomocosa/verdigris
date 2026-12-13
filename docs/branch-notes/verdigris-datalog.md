@@ -3,6 +3,58 @@
 ## 2026-12-13
 
 ### Agreed with the user
+- Job P7-6: `automatic_pay_mana` is a pool-only helper that never guesses a
+  player choice: `variable > 0` ({X}) or `phyrexian.is_some()` answers
+  `Ambiguous` with the pool unchanged; otherwise `pay` answers `Paid` /
+  `Impossible` (pool unchanged on `Impossible`). It never activates a mana
+  ability (601.2g: the player activates them before costs are paid), never
+  picks X (107.3a), never picks Phyrexian life vs mana (107.4f, 601.2b), and
+  is not wired into any `__rules__` system or MockGame in this job — a helper
+  for tests/UI. Generic spending order is not asked: 107.4b generic mana
+  "can be paid with any type of mana", which mana pays the generic part is
+  the player's choice (601.2h), but the existing deterministic
+  `GENERIC_COST_COLOR_ORDER` spend in `pay` is unchanged (its rationale is
+  already at `crates/rule-engine/src/constants.rs:6`).
+
+### Changed
+- `feat(rule-engine): automatic_pay_mana pays from the pool when no choice is needed`
+  (this commit; hash in `report-P7-6.md`): `ManaPool::automatic_pay_mana`
+  shell (`crates/rule-engine/src/cards/mana_pool.rs:81`) with body in
+  `crates/rule-engine/mtds/mana_pool/automatic_pay_mana.rs`; `cards::AutoPay`
+  (`Paid` / `Impossible` / `Ambiguous`) in
+  `crates/rule-engine/src/cards/__basic__/enums.rs`, re-exported flat from
+  `cards`. `test_usage` covers Paid {1}{R} from {R}{G} (pool empty after),
+  Impossible {R}{R} from {R} (pool unchanged), Ambiguous {X}{R} and a
+  Phyrexian {R/P} cost (pool unchanged; both would have been payable by
+  `pay`, which ignores `variable` and the life option, so the guard runs
+  first), and Paid {C} from colorless. Gate green: `just fmt`,
+  `just check-crate verdigris-rule-engine` (clippy + lint), `just test`
+  (2139 passed, 35 skipped).
+
+### Touched outside the home area
+- Placement deviation from the brief's literal leash, decided by the linter
+  (the brief said "AutoPay if it belongs there per lele"): a first draft with
+  `AutoPay` in `mana_pool.rs` failed `LELECORE001` (one public item per
+  file; 2 errors), so the enum sits in `cards/__basic__/enums.rs` (new file)
+  with its flat re-export in `cards/mod.rs` and the `pub mod enums;` line in
+  `cards/__basic__/mod.rs` — the container-placement home for a plain enum
+  (`LELE020`). The brief's doc-comment `# Notes` likewise cannot live on the
+  shell: the same draft failed `LELECORE015` (31 errors; `///` is banned in
+  rule-engine `src/`/`mtds/` outside `constants.rs`), so the Notes text is in
+  this entry and `report-P7-6.md` instead. No `lele.toml` change; no
+  vocabulary change; no other crate's code changed.
+
+### Heads-up for other branches
+- Tests/UI may call `pool.automatic_pay_mana(cost) -> cards::AutoPay`; treat
+  `Ambiguous` as "ask the player" (announce X, or life vs mana), never as a
+  failure, and `Impossible` as unpayable from this pool alone (601.2h:
+  "Unpayable costs can't be paid") — a player may still activate mana
+  abilities first (601.2g). Rule systems must not call it yet; wiring it into
+  payment is a later job, replacing the direct `pay` call sites deliberately.
+
+## 2026-12-13
+
+### Agreed with the user
 - Job P7-3a: `{C}` is its own cost component, payable only with colorless mana
   (107.4c), instead of folding into generic (107.4b). Generic still pays with any
   mana; a colorless reduction spilling into generic (118.7d) is P7-3, not this job.
