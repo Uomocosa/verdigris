@@ -31,3 +31,43 @@
   colored pips); the icon code already handled `Colorless`.
 - `Cost` exhaustive literals must add `colorless` or use `..`; mana value counts
   `{C}` as 1 (202.3).
+
+## 2026-12-13
+
+### Agreed with the user
+- Job P7-2: Datalog says WHICH cost changes apply to a spell and how many times
+  (`cost_change(Spell, Source, Ordinal, Times)`), no arithmetic, no order; the
+  `Cost` itself stays in Rust, read by ordinal through one shared helper.
+  Helper lives in the rule engine (`DatalogLegality::ordered_cost_changes`,
+  `pub(crate)`), beside `ordered_activated_abilities`, not in vocabulary:
+  the only present and planned readers are rule-engine code in this crate.
+
+### Changed
+- `feat(rule-engine): datalog says which cost changes apply to a spell` (this
+  commit; hash in `report-P7-2.md`): `cost_change` relation;
+  `DatalogLegality::cost_changes(answers, spell) -> Vec<(source, ordinal, times)>`
+  (atomic shell + `mtds/datalog_legality/cost_changes.rs`), compiler
+  `compile_card_cost_changes` (continuous statics need `in_zone(src,
+  "Battlefield", _)` per 113.6, the spell's own keyword needs `on_stack(spell)`
+  per 702.41a), and `cost_change_count_branches` (per-count DNF atoms with
+  `Eq`-to-ground substitution and counted-var renaming). Test cards Thalia,
+  Guardian of Thraben, Frogmite and Ornithopter. Affinity with zero artifacts
+  yields no row (frogmyr `Count` has no zero-match row), pinned by test.
+  Gate green: `just fmt`, `just clippy`, `just lint`, `just test`.
+
+### Touched outside the home area
+- `crates/rule-engine/src/testing/` fixtures (+ the `mod.rs` export lists and
+  `ALL_CARDS`): three real test cards. No vocabulary change: the ordinal
+  helper is rule-engine `pub(crate)`, so no shared type changed and no other
+  crate reads a new item.
+
+### Heads-up for other branches
+- P7-4 (payment wiring, another branch's job next): read each answer's
+  `Change` back through `ordered_cost_changes(definition)[ordinal]`;
+  a `TranslationError` from `cost_changes` is the fallback signal, nothing
+  is silently dropped. A zero `per` count is absent, not a zero row.
+- Frogmite's fixture filter spells `permanent()` out
+  (`permanent() & artifact() & controlled_by(YOU)`) because today's
+  `card_text::artifact()` is a bare card-type filter (109.2) and the spell
+  itself would otherwise count as an artifact its caster controls.
+  P7-5's `affinity_for(artifact())` should fold permanent + control in.

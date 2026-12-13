@@ -65,6 +65,11 @@ impl DatalogLegality {
         viewer: players::PlayerId,
     ) -> Result<Vec<(Entity, rules::Legality)>, legality::TranslationError> {
     }
+    pub fn cost_changes(
+        answers: &rules::Rules,
+        spell: Entity,
+    ) -> Result<Vec<(Entity, usize, u32)>, legality::TranslationError> {
+    }
     pub fn compare_rule_sets<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
@@ -221,6 +226,22 @@ impl DatalogLegality {
         next_hold: &mut usize,
         inputs: &mut Vec<(rules::Target, rules::Change)>,
     ) -> Result<(), legality::TranslationError> {
+    }
+    pub(crate) fn compile_card_cost_changes(
+        answers: &rules::Rules,
+        source: bevy::prelude::Entity,
+    ) -> Result<Vec<frogmyr::Rule>, legality::TranslationError> {
+    }
+    pub(crate) fn cost_change_count_branches(
+        answers: &rules::Rules,
+        change: &rules::Change,
+        source: bevy::prelude::Entity,
+    ) -> Result<Option<Vec<Vec<frogmyr::Atom>>>, legality::TranslationError> {
+    }
+    #[must_use]
+    pub(crate) fn ordered_cost_changes(
+        definition: &cards::CardDefinition,
+    ) -> Vec<effects::Modification> {
     }
     #[must_use]
     pub(crate) fn source_scope(
@@ -560,6 +581,7 @@ impl DatalogLegality {
     pub(crate) const IN_ZONE: Rel = vocabulary::datalog::constants::IN_ZONE;
     pub(crate) const OWNER: Rel = vocabulary::datalog::constants::OWNER;
     pub(crate) const BLOCKING: Rel = vocabulary::datalog::constants::BLOCKING;
+    pub(crate) const COST_CHANGE: Rel = Rel("cost_change");
     pub(crate) const PRIORITY: Rel = vocabulary::datalog::constants::PRIORITY;
     pub(crate) const ACTIVE: Rel = vocabulary::datalog::constants::ACTIVE;
     pub(crate) const STEP: Rel = vocabulary::datalog::constants::STEP;
