@@ -194,6 +194,8 @@ impl MockGame {
     pub fn assert_legal_actions_agree(&mut self) -> testing::TestResult {}
 
     pub fn assert_cast_trigger_parity(&mut self, event: events::Cast) {}
+
+    pub fn assert_attack_trigger_parity(&mut self, event: events::Attack) {}
 }
 
 #[atomic_delegates]

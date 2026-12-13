@@ -11,17 +11,20 @@ pub fn trigger_event_is_matches(
     use crate::legality::DatalogLegality as L;
 
     let expected = if subject == L::SPELL_VAR {
-        Some(events::Cast::SPELL)
+        Some((events::Cast::ID, events::Cast::SPELL))
     } else if subject == L::CASTER_VAR {
-        Some(events::Cast::CASTER)
+        Some((events::Cast::ID, events::Cast::CASTER))
+    } else if subject == L::ATTACKER_VAR {
+        Some((events::Attack::ID, events::Attack::ATTACKER))
+    } else if subject == L::ATTACKED_PLAYER_VAR {
+        Some((events::Attack::ID, events::Attack::PLAYER))
     } else {
         None
     };
-    *id == events::Cast::ID
-        && match holder {
-            rules::ArgRef::Arg(arg) => Some(*arg) == expected,
-            _ => false,
-        }
+    match (expected, holder) {
+        (Some((event_id, arg)), rules::ArgRef::Arg(found)) => *id == event_id && *found == arg,
+        _ => false,
+    }
 }
 
 #[cfg(test)]
@@ -56,6 +59,21 @@ mod tests {
             &events::Play::ID,
             &rules::ArgRef::Arg(events::Cast::SPELL),
             L::SPELL_VAR,
+        ));
+        assert!(trigger_event_is_matches(
+            &events::Attack::ID,
+            &rules::ArgRef::Arg(events::Attack::ATTACKER),
+            L::ATTACKER_VAR,
+        ));
+        assert!(trigger_event_is_matches(
+            &events::Attack::ID,
+            &rules::ArgRef::Arg(events::Attack::PLAYER),
+            L::ATTACKED_PLAYER_VAR,
+        ));
+        assert!(!trigger_event_is_matches(
+            &events::Attack::ID,
+            &rules::ArgRef::Arg(events::Attack::ATTACKER),
+            L::ATTACKED_PLAYER_VAR,
         ));
     }
 }

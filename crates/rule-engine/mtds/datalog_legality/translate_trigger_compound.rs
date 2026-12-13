@@ -20,7 +20,7 @@ pub fn translate_trigger_compound(
     let head_for = |next: &mut usize| {
         let atom = Atom {
             rel: L::holds_name(*next),
-            terms: vec![Term::Var(L::SPELL_VAR), Term::Var(L::CASTER_VAR)],
+            terms: candidate.terms.clone(),
         };
         *next = next.saturating_add(1);
         atom

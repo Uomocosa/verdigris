@@ -75,6 +75,11 @@ impl DatalogLegality {
         event: &events::Cast,
     ) -> Result<Vec<legality::TriggerMatch>, legality::TranslationError> {
     }
+    pub fn match_attack_triggers(
+        answers: &rules::Rules,
+        event: &events::Attack,
+    ) -> Result<Vec<legality::TriggerMatch>, legality::TranslationError> {
+    }
     #[must_use]
     pub fn total_mana_cost(
         base: cards::Cost,
@@ -508,6 +513,22 @@ impl DatalogLegality {
         viewpoint_is_none: bool,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
+    pub(crate) fn translate_trigger_count(
+        filter: &rules::Condition,
+        comparison: &rules::Comparison,
+        candidate: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+    ) -> Result<frogmyr::Atom, legality::TranslationError> {
+    }
+    pub(crate) fn compile_attack_trigger(
+        answers: &rules::Rules,
+        event: &events::Attack,
+        source: Entity,
+        ability: &abilities::TriggeredAbility,
+        ability_ordinal: usize,
+    ) -> Result<Option<Vec<frogmyr::Rule>>, legality::TranslationError> {
+    }
     pub(crate) fn compile_cast_trigger(
         answers: &rules::Rules,
         event: &events::Cast,
@@ -656,6 +677,8 @@ impl DatalogLegality {
     pub(crate) const SOURCE_VAR: &'static str = "SOURCE";
     pub(crate) const SPELL_VAR: &'static str = "Spell";
     pub(crate) const CASTER_VAR: &'static str = "Caster";
+    pub(crate) const ATTACKER_VAR: &'static str = "Attacker";
+    pub(crate) const ATTACKED_PLAYER_VAR: &'static str = "AttackedPlayer";
     pub(crate) const SOURCE_CONTROLLER_VAR: &'static str = "SourceController";
     pub(crate) const OBJECT: Rel = Rel("object");
     pub(crate) const ZONE_NAME: Rel = Rel("zone_name");
@@ -663,6 +686,8 @@ impl DatalogLegality {
     pub(crate) const PLAY_CANDIDATE: Rel = Rel("play_candidate");
     pub(crate) const CAST_TRIGGER_CANDIDATE: Rel = Rel("cast_trigger_candidate");
     pub(crate) const CAST_TRIGGER_MATCH: Rel = Rel("cast_trigger_match");
+    pub(crate) const ATTACK_TRIGGER_CANDIDATE: Rel = Rel("attack_trigger_candidate");
+    pub(crate) const ATTACK_TRIGGER_MATCH: Rel = Rel("attack_trigger_match");
     pub(crate) const ATTACK_CANDIDATE: Rel = Rel("attack_candidate");
     pub(crate) const BLOCK_CANDIDATE: Rel = Rel("block_candidate");
     pub(crate) const CARD_TYPE: Rel = vocabulary::datalog::constants::CARD_TYPE;

@@ -1,5 +1,6 @@
 mod act;
 mod act_checked;
+mod assert_attack_trigger_parity;
 mod assert_cast_trigger_parity;
 mod assert_legal_actions_agree;
 mod cards_in_zone;
@@ -19,6 +20,7 @@ mod with_queries;
 mod with_query;
 pub use act::act;
 pub use act_checked::act_checked;
+pub use assert_attack_trigger_parity::assert_attack_trigger_parity;
 pub use assert_cast_trigger_parity::assert_cast_trigger_parity;
 pub use assert_legal_actions_agree::assert_legal_actions_agree;
 pub use cards_in_zone::cards_in_zone;

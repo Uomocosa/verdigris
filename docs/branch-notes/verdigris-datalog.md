@@ -379,3 +379,63 @@
   the viewer-relative `YOU_CONTROL`. Attack/exalted matching (the `Exactly`
   count) is still P8-2; `Spell` translates as `on_stack` (the
   `AbilityOnStack` exclusion of `eval_spell` is not modelled).
+
+## 2026-12-13
+
+### Agreed with the user
+- P8-2 is the exalted mirror of P8-1: same `TriggerMatch` type, same
+  YOU = source-controller binding, same read-only parity helper shape, Rust
+  detector stays live. The attacks-alone count is evaluated on the
+  post-declaration snapshot Rust uses (plan-P8 open question 5).
+
+### Changed
+- This commit `feat(rule-engine): datalog matches the exalted attack trigger
+  (trial, parity with rust)`: `DatalogLegality::match_attack_triggers(answers,
+  &events::Attack) -> Result<Vec<TriggerMatch>, TranslationError>` mirrors
+  `match_cast_triggers` over an `attack_trigger_candidate(attacker, player)`
+  fact (viewer = attacker's controller). Exalted (CR 702.83a) subject
+  `creature() & controlled_by(YOU)` over the attacker joins
+  `controller(Attacker, SourceController)` with the ground
+  `controller(Source, SourceController)` fact, so YOU is the exalted
+  permanent's controller; Rogue Kavu's `THIS` subject compiles to
+  `Attacker == Source`. The `ATTACK_ALONE` definition (CR 506.5/702.83b)
+  expands to `EventIs(Attack)` plus `CountOf(attacking() & creature(),
+  Exactly(1))`, translated by reusing P8-0's `count_holds` (head terms
+  remapped onto the trigger candidate). Trigger holds heads
+  (`trigger_leaf`, `translate_trigger_compound`) now take their terms from
+  the candidate atom instead of hard-coding Spell/Caster, and a nested
+  `Defines` inside a definition default expands to its default (this is how
+  `ATTACK` sits inside `ATTACK_ALONE`). Red-first: parity asserts added to
+  the existing attacks-alone tests in
+  `r506_5_r508_1m_r508_2a_r508_3a_attack_triggers.rs` (lone attacker, two
+  attackers on both events, two exalted sources) plus one new test for the
+  opponent's exalted permanent, which no existing test reached (clippy's
+  100-line limit also kept it out of the already-long multi-segment exalted
+  test). Gate: `just tp verdigris-rule-engine attacks_alone`, `just tp
+  verdigris-rule-engine trigger` (83/83), `just check-crate
+  verdigris-rule-engine`, `just test`.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r506_5_r508_1m_r508_2a_r508_3a_attack_triggers.rs`
+  (tests only: parity asserts in three existing tests + the new
+  opponent-exalted test).
+- `crates/rule-engine/src/testing/__app__/mock_game.rs` +
+  `crates/rule-engine/mtds/mock_game/assert_attack_trigger_parity.rs` (+ its
+  `mod.rs`): the read-only parity helper, same delegate-body shape as P8-1.
+- `translate_trigger_condition.rs`, `translate_trigger_leaf`/`trigger_leaf.rs`,
+  `translate_trigger_compound.rs`, `trigger_event_is_matches.rs`,
+  `trigger_of_subject.rs` are inside the legality home area but are shared
+  with the cast matcher; their changes are additive (candidate-term heads,
+  attack event arms, `CountOf` and `THIS` arms, nested-`Defines` expansion).
+  No vocabulary or frogmyr change.
+
+### Heads-up for other branches
+- Nested `Defines` now expand to their default in trigger matching (P8-1
+  listed them as untranslatable); a nested definition's waived/widened
+  (`counts_as`) meaning is still not modelled — the top-level definition's
+  waived check in `compile_*_trigger` is the existing cast behaviour. The
+  `TEST_ATTACK_ALONE` widening segment of the exalted test therefore has no
+  parity assert. `CountOf` in an intervening-if (viewpoint `None`) stays
+  `Untranslatable`, as do `THIS` atoms there. This CR printing has no
+  702.83c; multiple exalted instances match because each source compiles its
+  own ability ordinal (702.83a per instance, cf. 603.2c once per event).

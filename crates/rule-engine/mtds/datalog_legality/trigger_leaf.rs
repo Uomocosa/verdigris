@@ -1,7 +1,6 @@
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Rule;
-use frogmyr::Term;
 
 pub fn trigger_leaf(
     candidate: &Atom,
@@ -13,7 +12,7 @@ pub fn trigger_leaf(
 
     let head = Atom {
         rel: L::holds_name(*next_hold),
-        terms: vec![Term::Var(L::SPELL_VAR), Term::Var(L::CASTER_VAR)],
+        terms: candidate.terms.clone(),
     };
     *next_hold = next_hold.saturating_add(1);
     let mut body = vec![Literal::Pos(candidate.clone())];
