@@ -6,6 +6,7 @@ use frogmyr::Term;
 use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
+use crate::events;
 use crate::legality;
 use crate::rules;
 
@@ -20,6 +21,7 @@ pub fn compile_card_restrictions<E: Event>(
     inputs: &mut Vec<(rules::Target, rules::Change)>,
     restriction_ids: &mut Vec<rules::RestrictionId>,
 ) -> Result<(), legality::TranslationError> {
+    let is_activation = E::ID == events::Activate::ID;
     for change in answers.changes(source, rules::Target::event::<E>()) {
         let rules::Change::Restrict {
             holder: change_holder,
@@ -55,25 +57,42 @@ pub fn compile_card_restrictions<E: Event>(
         let mut body = vec![Literal::Pos(candidate.clone()), Literal::Neg(root)];
         if !restriction.unwaivable {
             body.push(Literal::Neg(Atom {
-                rel: legality::DatalogLegality::WAIVED,
-                terms: vec![
-                    Term::Val(Value::Sym(*E::ID)),
-                    Term::Var(legality::DatalogLegality::CARD_VAR),
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                    Term::Val(Value::Sym(restriction.id.card)),
-                ],
-            }));
-        }
-        compiled.push({
-            let mut rule = Rule {
-                head: Atom {
-                    rel: legality::DatalogLegality::VIOLATES,
-                    terms: vec![
+                rel: if is_activation {
+                    legality::DatalogLegality::WAIVED_ACTIVATE
+                } else {
+                    legality::DatalogLegality::WAIVED
+                },
+                terms: if is_activation {
+                    vec![
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Var(legality::DatalogLegality::ABILITY_VAR),
+                        Term::Val(Value::Sym(restriction.id.card)),
+                    ]
+                } else {
+                    vec![
                         Term::Val(Value::Sym(*E::ID)),
                         Term::Var(legality::DatalogLegality::CARD_VAR),
                         Term::Var(legality::DatalogLegality::PLAYER_VAR),
                         Term::Val(Value::Sym(restriction.id.card)),
-                    ],
+                    ]
+                },
+            }));
+        }
+        let mut head_terms = vec![
+            Term::Val(Value::Sym(*E::ID)),
+            Term::Var(legality::DatalogLegality::CARD_VAR),
+            Term::Var(legality::DatalogLegality::PLAYER_VAR),
+        ];
+        if is_activation {
+            head_terms.push(Term::Var(legality::DatalogLegality::ABILITY_VAR));
+        }
+        head_terms.push(Term::Val(Value::Sym(restriction.id.card)));
+        compiled.push({
+            let mut rule = Rule {
+                head: Atom {
+                    rel: legality::DatalogLegality::VIOLATES,
+                    terms: head_terms,
                 },
                 body,
             };

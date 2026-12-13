@@ -9,6 +9,7 @@ use crate::players;
 pub enum Action {
     ActivateAbility {
         source: Entity,
+        ability: vocabulary::terms::AbilityIndex,
     },
     ActivateManaAbility {
         source: Entity,

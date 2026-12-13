@@ -3,15 +3,19 @@ use crate::ATTACK_ALONE;
 use crate::ATTACK_AND_ISNT_BLOCKED;
 use crate::BECOME_BLOCKED;
 use crate::BECOME_BLOCKED_BY;
+use crate::BECOME_TARGET;
 use crate::BLOCK;
 use crate::BLOCK_A_CREATURE;
 use crate::CAST;
+use crate::COME_UNDER_CONTROL;
 use crate::DEAL_COMBAT_DAMAGE;
 use crate::DEAL_DAMAGE;
+use crate::DESTROY;
 use crate::DIE;
 use crate::DRAW;
 use crate::DRAW_FROM_EMPTY_LIBRARY;
 use crate::ENTER;
+use crate::EXPLOIT;
 use crate::FIRST_STRIKE_DAMAGE_STEP;
 use crate::GAIN_LIFE;
 use crate::LEAVE_THE_BATTLEFIELD;
@@ -57,6 +61,9 @@ pub const CLEANUP: logic::Step = logic::Step::Cleanup;
 /// The source of “it” in printed text such as “it gets +2/+0”: the ability's own source.
 pub const THIS: terms::This = terms::This;
 
+/// 205.3m: the subtype category creatures and kindreds share ("every creature type", 702.73a).
+pub const CREATURE_TYPE: terms::CreatureType = terms::CreatureType;
+
 pub const WHITE: terms::Color = terms::Color::White;
 pub const BLUE: terms::Color = terms::Color::Blue;
 pub const BLACK: terms::Color = terms::Color::Black;
@@ -67,10 +74,13 @@ pub const LOSES_LIFE: terms::ResultId = terms::ResultId("120.3a/loses-life");
 pub const DAMAGE_MARKED: terms::ResultId = terms::ResultId("120.3e/damage-marked");
 
 pub const PLUS_ONE_PLUS_ONE: terms::CounterId = terms::CounterId("122.1a/plus-one-plus-one");
+pub const MINOTAUR: terms::SubtypeId = terms::SubtypeId("205.3m/minotaur");
 pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus-one-minus-one");
 pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
 pub const TIME: terms::CounterId = terms::CounterId("122.1/time");
 pub const FADE: terms::CounterId = terms::CounterId("122.1/fade");
+pub const AGE: terms::CounterId = terms::CounterId("122.1/age");
+pub const LEVEL: terms::CounterId = terms::CounterId("122.1/level");
 
 /// 702.112b
 ///
@@ -99,6 +109,7 @@ pub const PLANESWALKER: terms::CardType = terms::CardType::Planeswalker;
 pub const SORCERY: terms::CardType = terms::CardType::Sorcery;
 
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
+pub const ARTIFICER: terms::SubtypeId = terms::SubtypeId("205.3m/artificer");
 pub const BEAR: terms::SubtypeId = terms::SubtypeId("205.3m/bear");
 pub const BEAST: terms::SubtypeId = terms::SubtypeId("205.3m/beast");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
@@ -106,15 +117,21 @@ pub const BIRD: terms::SubtypeId = terms::SubtypeId("205.3m/bird");
 pub const CAT: terms::SubtypeId = terms::SubtypeId("205.3m/cat");
 pub const CLERIC: terms::SubtypeId = terms::SubtypeId("205.3m/cleric");
 pub const CONSTRUCT: terms::SubtypeId = terms::SubtypeId("205.3m/construct");
+pub const DJINN: terms::SubtypeId = terms::SubtypeId("205.3m/djinn");
+pub const DRONE: terms::SubtypeId = terms::SubtypeId("205.3m/drone");
+pub const DWARF: terms::SubtypeId = terms::SubtypeId("205.3m/dwarf");
 pub const ELDRAZI: terms::SubtypeId = terms::SubtypeId("205.3m/eldrazi");
 pub const ELEMENTAL: terms::SubtypeId = terms::SubtypeId("205.3m/elemental");
 pub const EQUIPMENT: terms::SubtypeId = terms::SubtypeId("205.3g/equipment");
+pub const FORTIFICATION: terms::SubtypeId = terms::SubtypeId("205.3g/fortification");
 pub const ELF: terms::SubtypeId = terms::SubtypeId("205.3m/elf");
 pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
 pub const GERM: terms::SubtypeId = terms::SubtypeId("205.3m/germ");
 pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");
+pub const HERO: terms::SubtypeId = terms::SubtypeId("205.3m/hero");
 pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
 pub const INSECT: terms::SubtypeId = terms::SubtypeId("205.3m/insect");
+pub const WALL: terms::SubtypeId = terms::SubtypeId("205.3m/wall");
 pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
 pub const JACKAL: terms::SubtypeId = terms::SubtypeId("205.3m/jackal");
 pub const KITHKIN: terms::SubtypeId = terms::SubtypeId("205.3m/kithkin");
@@ -128,10 +145,13 @@ pub const PHYREXIAN: terms::SubtypeId = terms::SubtypeId("205.3m/phyrexian");
 pub const PLAINS: terms::SubtypeId = terms::SubtypeId("205.3i/plains");
 pub const PLANT: terms::SubtypeId = terms::SubtypeId("205.3m/plant");
 pub const REBEL: terms::SubtypeId = terms::SubtypeId("205.3m/rebel");
+pub const ROGUE: terms::SubtypeId = terms::SubtypeId("205.3m/rogue");
 pub const SHAMAN: terms::SubtypeId = terms::SubtypeId("205.3m/shaman");
+pub const SHAPESHIFTER: terms::SubtypeId = terms::SubtypeId("205.3m/shapeshifter");
 pub const SLIVER: terms::SubtypeId = terms::SubtypeId("205.3m/sliver");
 pub const SAMURAI: terms::SubtypeId = terms::SubtypeId("205.3m/samurai");
 pub const SCOUT: terms::SubtypeId = terms::SubtypeId("205.3m/scout");
+pub const SERVO: terms::SubtypeId = terms::SubtypeId("205.3m/servo");
 pub const SNAKE: terms::SubtypeId = terms::SubtypeId("205.3m/snake");
 pub const SOLDIER: terms::SubtypeId = terms::SubtypeId("205.3m/soldier");
 pub const SPIRIT: terms::SubtypeId = terms::SubtypeId("205.3m/spirit");
@@ -141,6 +161,56 @@ pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
 pub const WOLF: terms::SubtypeId = terms::SubtypeId("205.3m/wolf");
 pub const WURM: terms::SubtypeId = terms::SubtypeId("205.3m/wurm");
 pub const ZOMBIE: terms::SubtypeId = terms::SubtypeId("205.3m/zombie");
+
+/// Every creature type named by a 205.3m subtype constant, for "is every creature type" facts.
+pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
+    ANGEL,
+    ARTIFICER,
+    BEAR,
+    BEAST,
+    BIRD,
+    CAT,
+    CLERIC,
+    CONSTRUCT,
+    DJINN,
+    DRONE,
+    DWARF,
+    ELDRAZI,
+    ELEMENTAL,
+    ELF,
+    GERM,
+    GOBLIN,
+    HERO,
+    HUMAN,
+    INSECT,
+    JACKAL,
+    KITHKIN,
+    KNIGHT,
+    MINOTAUR,
+    MONK,
+    MUTANT,
+    MYR,
+    OX,
+    PHYREXIAN,
+    PLANT,
+    REBEL,
+    ROGUE,
+    SAMURAI,
+    SCOUT,
+    SERVO,
+    SHAMAN,
+    SHAPESHIFTER,
+    SLIVER,
+    SNAKE,
+    SOLDIER,
+    SPIRIT,
+    WALL,
+    WARRIOR,
+    WIZARD,
+    WOLF,
+    WURM,
+    ZOMBIE,
+];
 
 /// Every named definition (`src/definitions/`), for the rule registry.
 pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
@@ -152,15 +222,19 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             ATTACK_AND_ISNT_BLOCKED.into(),
             BECOME_BLOCKED.into(),
             BECOME_BLOCKED_BY.into(),
+            BECOME_TARGET.into(),
             BLOCK.into(),
             BLOCK_A_CREATURE.into(),
             CAST.into(),
+            COME_UNDER_CONTROL,
             DEAL_COMBAT_DAMAGE.into(),
             DEAL_DAMAGE.into(),
+            DESTROY.into(),
             DIE.into(),
             DRAW.into(),
             DRAW_FROM_EMPTY_LIBRARY.into(),
             ENTER.into(),
+            EXPLOIT.into(),
             FIRST_STRIKE_DAMAGE_STEP.into(),
             GAIN_LIFE.into(),
             LEAVE_THE_BATTLEFIELD.into(),
@@ -169,3 +243,19 @@ pub static DEFINITIONS: std::sync::LazyLock<Vec<logic::Definition>> =
             MOVE_TO_ZONE.into(),
         ]
     });
+
+#[cfg(test)]
+mod tests {
+    use super::CREATURE_TYPES;
+
+    #[test]
+    fn creature_types_lists_every_subtype_constant() {
+        let needle = ["205.3", "m/"].concat();
+        assert_eq!(
+            CREATURE_TYPES.len(),
+            include_str!("constants.rs").matches(&needle).count()
+        );
+        let mut seen = std::collections::HashSet::new();
+        assert!(CREATURE_TYPES.iter().all(|subtype| seen.insert(**subtype)));
+    }
+}

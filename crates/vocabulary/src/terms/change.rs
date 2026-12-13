@@ -1,5 +1,5 @@
 use crate::logic;
-use crate::terms::{ArgRef, EnteringModification, Restriction, Then};
+use crate::terms::{Amount, ArgRef, Count, EnteringModification, Restriction, Then};
 
 /// How a rule changes the event it applies to.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -26,6 +26,24 @@ pub enum Change {
     Increase(u32),
     Decrease(u32),
     NoMaximum,
+    /// 601.2f. A cost increase: add mana to the total cost of casting or activating.
+    ///
+    /// 601.2f “... The total cost is the mana cost or alternative cost ..., plus all additional
+    /// costs and cost increases, and minus all cost reductions. ...”
+    CostIncrease {
+        mana: logic::Cost,
+    },
+    /// 601.2f, 118.7, 702.41a. A cost reduction: subtract mana from the total cost, once, or once
+    /// per matching object.
+    ///
+    /// 601.2f “... minus all cost reductions. If multiple cost reductions apply, the player may
+    /// apply them in any order. ... It can’t be reduced to less than {0}. ...”
+    /// 702.41a “Affinity for [text]” means “This spell costs {1} less to cast for each [text] you
+    /// control.”
+    CostReduction {
+        mana: logic::Cost,
+        per: Option<Count>,
+    },
     Instead {
         holder: ArgRef,
         when: logic::Condition,
@@ -36,6 +54,13 @@ pub enum Change {
         holder: ArgRef,
         when: logic::Condition,
         modification: EnteringModification,
+    },
+    /// 615.1a/615.6/702.64a. A prevention effect: reduce the damage the event would deal.
+    /// It is applied in the 616.1 loop alongside replacements, and 616.1f repeats it.
+    Prevent {
+        holder: ArgRef,
+        when: logic::Condition,
+        amount: Amount,
     },
     Hook {
         holder: ArgRef,

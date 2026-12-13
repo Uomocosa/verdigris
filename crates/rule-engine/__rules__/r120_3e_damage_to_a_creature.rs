@@ -39,6 +39,12 @@ pub fn r120_3e_damage_to_a_creature(
     targets: Query<Option<&damage::Damage>>,
 ) {
     for event in damage_dealt.read() {
+        bevy::log::trace!(
+            target: "verdigris::120.3e",
+            recipient = ?event.recipient,
+            amount = event.amount,
+            "damage to a creature resolved"
+        );
         if players.as_player(event.recipient).is_some() {
             continue;
         }
@@ -99,6 +105,72 @@ mod tests {
         ])?;
         assert!(game.moved(corpse).to(GRAVEYARD).of(p1));
         assert_eq!(game.life(p1), 20);
+        Ok(())
+    }
+
+    #[test]
+    fn protection_from_black_prevents_combat_damage_from_a_black_source() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([WANING_WURM]),
+            P2.battlefield([WHITE_KNIGHT]),
+        ]);
+        let [wurm] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WANING_WURM)?;
+        let [knight] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WHITE_KNIGHT)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([wurm]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority(), p2.declare_blockers([(knight, wurm)])])?;
+        game.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        assert!(game.card(knight).is_in(BATTLEFIELD).of(p2));
+        assert_eq!(
+            game.damage(knight),
+            0,
+            "702.16e: all black damage is prevented"
+        );
+        assert_eq!(
+            game.damage(wurm),
+            2,
+            "the White Knight still deals its first-strike damage"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn absorb_prevents_one_damage_from_each_source() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(1, turns::Step::PrecombatMain).players([
+                P1.battlefield([LYMPH_SLIVER]),
+                P2.active().hand([LIGHTNING_BOLT, GUT_SHOT]).mana_pool(mana![R, R]),
+            ]);
+        let [sliver] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LYMPH_SLIVER)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [gut_shot] = game.player(p2).cards_in(HAND).exactly::<1>(GUT_SHOT)?;
+
+        game.play([
+            p2.cast(bolt).targeting(sliver).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.tick();
+        assert_eq!(game.damage(sliver), 2);
+
+        game.play([
+            p2.cast(gut_shot).targeting(sliver).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.tick();
+        assert_eq!(game.damage(sliver), 2);
         Ok(())
     }
 

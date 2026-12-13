@@ -4,6 +4,7 @@ use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::events;
+use crate::rules;
 
 /// 701.3. Attach
 ///
@@ -34,16 +35,22 @@ use crate::events;
 /// object or player]”; this includes if that Aura, Equipment, or Fortification leaves the
 /// battlefield, the object leaves the zone it was in, or that player leaves the game.
 ///
-/// The illegal-target case is checked by the target filter at activation time; the new timestamp is
-/// not modelled because timestamps are not tracked for attachments today.
+/// 701.3a forbids an attachment the object couldn't enchant, equip or fortify; the engine asks
+/// `Rules::legal` on the `Attach` event, which reads the protection restrictions on the target. The
+/// new timestamp is not modelled because timestamps are not tracked for attachments today.
 pub fn r701_3_attach(
     mut attaches: MessageReader<Resolve<events::Attach>>,
     mut did_attaches: MessageWriter<Did<events::Attach>>,
     mut commands: Commands,
     enchanting: Query<&cards::Enchanting>,
+    answers: rules::Rules,
 ) {
     for attach in attaches.read() {
         if enchanting.get(attach.object).is_ok_and(|held| **held == attach.target) {
+            continue;
+        }
+        if !answers.legal(&**attach) {
+            bevy::log::debug!(target: "verdigris::701.3a", ?attach, "attachment refused");
             continue;
         }
         commands.entity(attach.object).insert(cards::Enchanting(attach.target));

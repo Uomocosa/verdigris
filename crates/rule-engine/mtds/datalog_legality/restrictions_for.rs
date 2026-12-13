@@ -14,7 +14,15 @@ pub fn restrictions_for<E: Event>() -> Vec<rules::Restriction> {
         return legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers();
     }
     if E::ID == events::Activate::ID {
-        return legality_rules::r602_5a_activate_ability::r602_5a_activate_ability();
+        let mut restrictions = legality_rules::r602_5a_activate_ability::r602_5a_activate_ability();
+        restrictions.extend(legality_rules::r117_1b_activate_ability::r117_1b_activate_ability());
+        restrictions.extend(legality_rules::r602_2_activate_ability::r602_2_activate_ability());
+        restrictions.extend(legality_rules::r602_5d_activate_ability::r602_5d_activate_ability());
+        restrictions.extend(
+            legality_rules::r107_5_r107_6_permanent_symbols::r107_5_r107_6_permanent_symbols(),
+        );
+        restrictions.extend(legality_rules::r602_5b_activate_ability::r602_5b_activate_ability());
+        return restrictions;
     }
     if E::ID == events::Cast::ID {
         return legality_rules::r601_2a_cast::r601_2a_cast();
@@ -70,6 +78,20 @@ mod tests {
 
     #[test]
     fn test_usage() {
+        let activate = restrictions_for::<events::Activate>();
+        assert_eq!(activate.len(), 9);
+        assert_eq!(activate[0].id, events::activate::SUMMONING_SICK);
+        assert_eq!(activate[1].id, events::activate::NO_PRIORITY);
+        assert_eq!(activate[2].id, events::activate::NOT_CONTROLLER);
+        assert_eq!(activate[3].id, events::activate::SORCERY_TIMING);
+        assert_eq!(activate[4].id, events::activate::TAP_SYMBOL_ON_TAPPED);
+        assert_eq!(activate[5].id, events::activate::UNTAP_SYMBOL_ON_UNTAPPED);
+        assert_eq!(
+            activate[6].id,
+            events::activate::PERMANENT_SYMBOL_OFF_BATTLEFIELD
+        );
+        assert_eq!(activate[7].id, events::activate::ONCE_EACH_TURN);
+        assert_eq!(activate[8].id, events::activate::ONCE);
         let attack = restrictions_for::<events::Attack>();
         assert_eq!(attack.len(), 4);
         assert_eq!(attack[0].id, events::attack::NOT_A_CREATURE);

@@ -25,9 +25,14 @@ Try "rules as data" (Datalog) for the verdigris rule engine and decide what to k
 
 ## Reference
 
-`../verdigris` (branch `refactor/keywords-as-abilities`) is the reference implementation. Its test suite is
-the oracle: a Datalog answer must agree with `rules::Rules::legality` / `LegalActions` on every existing test
-state (see the oracle helper `MockGame::assert_legal_actions_agree`).
+`../verdigris` (branch `refactor/keywords-as-abilities`) was the reference implementation. Most
+Datalog tests now pin literal CR-cited answers; `MockGame::assert_legal_actions_agree` remains as a
+consistency check (a handful of tests) that `LegalActions` play/cast verdicts match the cached
+Datalog program. Card-text conditions the translator cannot express still fall back to the
+Rust evaluator (`pair_facts_for`, `untranslated_waiver`), and activation timing, priority and tap state
+are still checked in Rust (`__rules__/r602_2_activate_ability.rs`).
+
+Keyword checklist: `.opencode/skills/propose-next-keywords/KEYWORDS.md` (generated, see that skill).
 
 ## Branch policy
 

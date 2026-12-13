@@ -23,6 +23,9 @@ use crate::legality::prelude::*;
 /// only that “a player first moves that card (or that copy of a card) from where it is to the
 /// stack”: a card in a player’s hand is not necessarily owned by that player. The restriction
 /// is kept for parity with the vocabulary copy and recorded here for a later decision.
+///
+/// `NOT_IN_HAND` encodes the 601.2 default ("usually the hand"). CR 601.3 allows an effect to
+/// permit casting from another zone, so the restriction is waivable (e.g. 702.34a flashback).
 pub fn r601_2a_cast() -> Vec<rules::Restriction> {
     vec![
         forbid(!Cast::CASTER.has_priority()).citing(cast::NO_PRIORITY),
@@ -43,6 +46,7 @@ mod tests {
     use vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
     use crate::events;
     use crate::legality;
     use crate::legality_rules;
@@ -57,6 +61,7 @@ mod tests {
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
+    use crate::testing::THINK_TWICE;
     use crate::testing::TestResult;
     use crate::turns;
 
@@ -499,6 +504,56 @@ mod tests {
         })
         .unwrap();
         let _ = p2;
+        Ok(())
+    }
+
+    #[test]
+    fn translated_cast_not_in_hand_flashback_graveyard_matches_the_hand_written_rules() -> TestResult
+    {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.graveyard([THINK_TWICE, GRIZZLY_BEARS]),
+            P2.graveyard([THINK_TWICE]),
+        ]);
+        let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        let [bears] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [opponents_think_twice] =
+            game.player(p2).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p1);
+            for (spell, should_violate, label) in [
+                (*think_twice, false, "flashback spell in owner's graveyard"),
+                (*bears, true, "non-flashback card in graveyard"),
+                (
+                    *opponents_think_twice,
+                    true,
+                    "flashback spell in opponent's graveyard",
+                ),
+            ] {
+                let event = events::Cast {
+                    spell,
+                    caster: viewer,
+                };
+                let verdicts =
+                    legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                        answers, &event, viewer, 7,
+                    );
+                let has_not_in_hand = verdicts.contains(&(
+                    legality::DatalogLegality::VIOLATES,
+                    vec![
+                        Value::Sym(*events::Cast::ID),
+                        Value::Entity(spell.to_bits()),
+                        Value::Entity(p1.to_bits()),
+                        Value::Sym(events::cast::NOT_IN_HAND.card),
+                    ],
+                ));
+                assert_eq!(
+                    has_not_in_hand, should_violate,
+                    "{label}: NOT_IN_HAND violation mismatch"
+                );
+            }
+        })
+        .unwrap();
         Ok(())
     }
 }

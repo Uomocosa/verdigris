@@ -4,10 +4,9 @@ use crate::terms;
 
 pub fn cant<E: Event>(all: &terms::All, subject: impl logic::CantSubject<E>) -> terms::Continuous {
     let (holder, condition) = logic::CantSubject::into_cant(subject);
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Rule(terms::RuleChange {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::event::<E>(),
             change: terms::Change::Restrict {
                 holder,
@@ -19,7 +18,7 @@ pub fn cant<E: Event>(all: &terms::All, subject: impl logic::CantSubject<E>) -> 
                 .restriction(condition),
             },
         }),
-    }
+    )
 }
 
 #[cfg(test)]

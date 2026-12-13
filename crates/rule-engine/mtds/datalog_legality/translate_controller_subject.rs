@@ -57,7 +57,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-        let holder = rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY);
+        let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
         let inner = rules::has_keyword(keywords::flying().id);
         let condition = inner.clone().of(events::BecomeTarget::TARGET.controller());
         assert_eq!(

@@ -16,7 +16,7 @@ the design mirror them. One CR event is one engine event; CR phrases ("is put in
 rule's `# Notes` (repo rule 12), never present it as an equal option.
 
 **Fixing a failing test is modelling, not plumbing.** Before any fix, write which CR rule decides the
-behaviour (quote `docs/MagicCompRules-20250919.txt`, or cite Scryfall/Gatherer rulings). If the fix changes WHEN
+behaviour (quote `docs/MagicCompRules-20250919.txt`, or cite Scryfall/Gatherer rulings; fetch Scryfall only as the `scryfall` skill says). If the fix changes WHEN
 something happens (schedule, set, chain order, frame), quote the rule that says when (e.g. 603.2 triggers are
 noticed at every event; 117.5/704.3 the order before priority; 613.1 characteristics are always current; 603.10a
 look-back). A fix that only makes a test pass while the engine still differs from that rule is a named CR difference

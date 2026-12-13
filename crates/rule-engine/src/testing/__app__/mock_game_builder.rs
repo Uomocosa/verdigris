@@ -77,6 +77,7 @@ impl MockGameBuilder {
                 zones::InZone(battlefield),
                 cards::Owner(player),
                 cards::Controller(player),
+                cards::EnteredUnder(player),
                 damage::Damage(0),
                 cards::Tapped,
             ));

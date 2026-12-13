@@ -6,13 +6,10 @@ pub fn provided<E: logic::RoleSet>(
     subject: logic::Filter,
     definition: logic::Definition<E>,
 ) -> card_text::abilities::typed_trigger::TypedTrigger<E> {
-    card_text::abilities::typed_trigger::TypedTrigger::new(
-        terms::TriggerEvent::Provided {
-            subject,
-            definition: definition.erase(),
-        }
-        .into(),
-    )
+    card_text::abilities::typed_trigger::TypedTrigger::new(terms::TriggerEvent::Provided {
+        subject,
+        definition: definition.erase(),
+    })
 }
 
 #[cfg(test)]

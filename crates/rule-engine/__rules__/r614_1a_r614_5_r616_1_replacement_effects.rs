@@ -17,6 +17,14 @@ fn change_refers_to_amount(change: &rules::Change, amount: rules::ArgId) -> bool
             condition_refers_to_amount(when, amount) || then_refers_to_amount(then, amount)
         }
         rules::Change::Modify { when, .. } => condition_refers_to_amount(when, amount),
+        rules::Change::Prevent {
+            when,
+            amount: change_amount,
+            ..
+        } => {
+            condition_refers_to_amount(when, amount)
+                || matches!(change_amount, rules::Amount::FromArg(id) if *id == amount)
+        }
         _ => false,
     }
 }
@@ -87,9 +95,9 @@ impl ReplacementStep {
 
     const fn of(outcome: &rules::ReplacementOutcome) -> Self {
         match outcome {
-            rules::ReplacementOutcome::Replaced(_) | rules::ReplacementOutcome::Modified(_) => {
-                Self::Any
-            }
+            rules::ReplacementOutcome::Replaced(_)
+            | rules::ReplacementOutcome::Modified(_)
+            | rules::ReplacementOutcome::Prevented(_) => Self::Any,
         }
     }
 }
@@ -109,6 +117,26 @@ fn choose<E: Event>(
         .filter(|(instance, _)| {
             !instruction_only
                 || change_refers_to_amount(&instance.change.change, events::Draw::AMOUNT)
+        })
+        .flat_map(|(instance, outcome)| match outcome {
+            rules::ReplacementOutcome::Modified(
+                vocabulary::terms::EnteringModification::Optional {
+                    modification,
+                    otherwise,
+                },
+            ) => vec![
+                (
+                    instance.clone(),
+                    rules::ReplacementOutcome::Modified(*modification),
+                ),
+                (
+                    instance,
+                    rules::ReplacementOutcome::Modified(
+                        vocabulary::terms::EnteringModification::Declined(otherwise),
+                    ),
+                ),
+            ],
+            other => vec![(instance, other)],
         })
         .collect();
     let step = ReplacementStep::IN_ORDER
@@ -172,6 +200,48 @@ fn apply_outcome<E: Event>(
             applied.push(instance);
             commands.write_message(rules::ReplacedAttempt {
                 event: modified.unwrap_or_else(|| event.clone()),
+                applied,
+            });
+        }
+        rules::ReplacementOutcome::Prevented(prevented) => {
+            let before = E::args().iter().find_map(|id| match event.arg(*id) {
+                Some(vocabulary::logic::ArgValue::Amount(amount)) => Some(amount),
+                _ => None,
+            });
+            let Some(modified) = event.prevented(prevented) else {
+                bevy::log::trace!(
+                    target: "verdigris::615.6",
+                    ?instance,
+                    ?before,
+                    "prevention does not apply; the event is re-announced unchanged"
+                );
+                applied.push(instance);
+                commands.write_message(rules::ReplacedAttempt {
+                    event: event.clone(),
+                    applied,
+                });
+                return;
+            };
+            let after = E::args().iter().find_map(|id| match modified.arg(*id) {
+                Some(vocabulary::logic::ArgValue::Amount(amount)) => Some(amount),
+                _ => None,
+            });
+            let fully_prevented = after == Some(0);
+            bevy::log::trace!(
+                target: "verdigris::615.6",
+                ?instance,
+                prevented,
+                ?before,
+                ?after,
+                fully_prevented,
+                "prevention applied"
+            );
+            applied.push(instance);
+            if fully_prevented {
+                return;
+            }
+            commands.write_message(rules::ReplacedAttempt {
+                event: modified,
                 applied,
             });
         }
@@ -243,7 +313,21 @@ fn apply_answers<E: Event>(
 /// continuous effects from the permanent’s own static abilities that would apply to it once it’s on
 /// the battlefield, and continuous effects that already exist and would apply to the permanent.
 ///
+/// 615.1. Some continuous effects are prevention effects. Like replacement effects (see rule 614),
+/// prevention effects apply continuously as events happen—they aren’t locked in ahead of time.
+/// Such effects watch for a damage event that would happen and completely or partially prevent the
+/// damage that would be dealt. They act like “shields” around whatever they’re affecting.
+///
+/// 615.6. If damage that would be dealt is prevented, it never happens. A modified event may occur
+/// instead, which may in turn trigger abilities. Note that the modified event may contain
+/// instructions that can’t be carried out, in which case the impossible instruction is simply
+/// ignored.
+///
 /// # Notes
+///
+/// 614.12a: an optional entering modification (riot 702.136a, unleash 702.98a) is asked as the
+/// ordinary replacement choice; the pipeline materializes its two branches so `ChooseReplacement`
+/// answers it, and 616.1e/616.1f order the rest.
 ///
 /// With several applicable `Instead` effects, the affected object’s controller or affected player
 /// chooses one; the chosen `Then` reaches the performer through the same pipeline as a single
@@ -257,6 +341,21 @@ fn apply_answers<E: Event>(
 /// it has no modified form the unchanged event does, with the instance in the applied set. 616.1f:
 /// "this process is repeated (taking into account only replacement or prevention effects that would
 /// now be applicable)".
+///
+/// 615.1/615.6: prevention is a `Prevented` outcome in the same 616.1 `Any` bucket as `Instead` and
+/// `Modify`; it reduces `DealDamage.amount` (120.4b) before `Resolve`, so 120.3a/e/f and lifelink
+/// observe the post-prevention amount. A fully prevented event is consumed with no `Resolve`/`Did`.
+/// The prevention amount is resolved with the same `608.2h` resolver effects use (absorb's fixed
+/// `KeywordAmount` needs no game lookup). No system in this crate requires every
+/// `Attempt<DealDamage>` to reach `Resolve`: only `r510_1`/`r510_2` write those attempts, and
+/// `count_announced_events` counts them without pairing them to resolves.
+///
+/// 702.64c "If an object has multiple instances of absorb, each applies separately" is only partly
+/// modelled: two *identical* instances on one creature have the same source and change, so the
+/// collector's per-source `used` set and 614.5's applied set both drop the second one. Different
+/// instances (different amounts) still apply in turn under 616.1f. 615.2/609.7's "any source"
+/// filter is `Condition::True` (`any_source()`), so a prevention can name a spell or player source
+/// too; the holder is the damage recipient, the affected object of 616.1.
 ///
 /// 616.1's steps: only 616.1e is modelled, so any applicable effect may be chosen. 616.1a "If any
 /// of the replacement and/or prevention effects are self-replacement effects (see rule 614.15),
@@ -335,6 +434,12 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
             }
             None if asked => {}
             None => {
+                bevy::log::trace!(
+                    target: "verdigris::616.1",
+                    event = ?E::ID,
+                    applied = applied.len(),
+                    "no replacement applies; the event resolves"
+                );
                 if !instruction {
                     proceeds.write(Resolve(event));
                     continue;
@@ -392,7 +497,9 @@ mod tests {
     use crate::HAND;
     use crate::LIBRARY;
     use crate::actions;
+    use crate::events;
     use crate::mana;
+    use crate::rules;
     use crate::testing::*;
     use crate::turns;
 
@@ -469,6 +576,81 @@ mod tests {
             game.is_tapped(entered),
             "616.1f: after one is applied, the other is re-evaluated and applied"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn riot_declined_enters_without_a_counter_and_can_attack() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::counters;
+
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([ZHUR_TAA_GOBLIN]).mana_pool(mana![R, G]), P2]);
+        let [goblin] = game.player(p1).cards_in(HAND).exactly::<1>(ZHUR_TAA_GOBLIN)?;
+        game.play([p1.cast(goblin).pass_priority(), p2.pass_priority()])?;
+
+        let Some(actions::Choice::Replacement(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose whether Zhur-Taa Goblin enters with a counter");
+        };
+        assert_eq!(choice.player, p1.id);
+        assert_eq!(choice.options.len(), 2);
+        game.play([p1.choose_replacement(1)])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ZHUR_TAA_GOBLIN)?;
+        assert_eq!(game.get::<counters::Counters>(entered), None);
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([entered]),
+        ])?;
+        assert_eq!(game.last_rejection(), None);
+        assert!(game.is_attacking(entered));
+        Ok(())
+    }
+
+    #[test]
+    fn riot_counter_branch_enters_with_one_counter_and_no_haste() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::PLUS_ONE_PLUS_ONE;
+        use crate::counters;
+
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([ZHUR_TAA_GOBLIN]).mana_pool(mana![R, G]), P2]);
+        let [goblin] = game.player(p1).cards_in(HAND).exactly::<1>(ZHUR_TAA_GOBLIN)?;
+        game.play([p1.cast(goblin).pass_priority(), p2.pass_priority()])?;
+
+        let Some(actions::Choice::Replacement(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose a counter for Zhur-Taa Goblin");
+        };
+        assert_eq!(choice.player, p1.id);
+        assert_eq!(choice.options.len(), 2);
+        game.play([p1.choose_replacement(0)])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ZHUR_TAA_GOBLIN)?;
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 1);
+        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
+        assert_eq!(game.pt(entered), Some(crate::pt!(3, 3)));
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+        ])?;
+        game.act(p1, actions::Action::DeclareAttackers(vec![entered.into()]))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotAttack {
+                attackers: vec![entered.into()],
+                why: vec![actions::DeclarationWhy {
+                    creature: Some(entered.into()),
+                    why: rules::Why::Restriction(events::attack::SUMMONING_SICK),
+                }],
+            })
+        );
+        assert!(!game.is_attacking(entered));
         Ok(())
     }
 

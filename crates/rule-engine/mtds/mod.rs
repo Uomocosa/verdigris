@@ -41,6 +41,8 @@ pub mod rules_plugin;
 pub mod ruleset;
 pub mod targeting;
 #[cfg(feature = "testing")]
+pub mod test_ability;
+#[cfg(feature = "testing")]
 pub mod test_card;
 #[cfg(feature = "testing")]
 pub mod test_player_actions;

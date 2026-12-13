@@ -54,9 +54,8 @@ pub fn spawn_game(
         })
         .collect();
     let stack = app.world_mut().spawn((zones::ZoneName::Stack,)).id();
-    bevy::log::trace!(target: "verdigris::400.1", zone = ?zones::ZoneName::Stack, owner = "none", entity = ?stack, "spawn zone");
     let exile = app.world_mut().spawn((zones::ZoneName::Exile,)).id();
-    bevy::log::trace!(target: "verdigris::400.1", zone = ?zones::ZoneName::Exile, owner = "none", entity = ?exile, "spawn zone");
+    bevy::log::trace!(target: "verdigris::400.1", ?stack, ?exile, "spawn shared zones");
 
     for (index, (player, setup)) in entities.iter().zip(players).enumerate() {
         let Some(player_zones) = zone_maps.get(index) else {
@@ -74,6 +73,7 @@ pub fn spawn_game(
                 zones::InZone(battlefield),
                 cards::Owner(*player),
                 cards::Controller(*player),
+                cards::EnteredUnder(*player),
                 damage::Damage(0),
             ));
         }
@@ -84,6 +84,7 @@ pub fn spawn_game(
                 zones::InZone(battlefield),
                 cards::Owner(owner),
                 cards::Controller(*player),
+                cards::EnteredUnder(*player),
                 damage::Damage(0),
             ));
         }

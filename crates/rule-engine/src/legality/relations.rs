@@ -29,6 +29,7 @@ relations! {
     added(Value, Value, Sym);
     violates(Sym, Value, Value, Sym);
     source(Entity);
+    source_of(Entity, Entity);
     controller(Entity, Entity);
     opponent(Entity, Entity);
     happened(Int, Int, Sym, Sym, Value);
@@ -120,6 +121,11 @@ mod tests {
         assert_eq!(object(7), (Rel("object"), vec![Value::Entity(7)]));
         super::__frogmyr_relation_source!(1);
         assert_eq!(source(7), (Rel("source"), vec![Value::Entity(7)]));
+        super::__frogmyr_relation_source_of!(2);
+        assert_eq!(
+            source_of(7, 8),
+            (Rel("source_of"), vec![Value::Entity(7), Value::Entity(8)])
+        );
         super::__frogmyr_relation_controller!(2);
         assert_eq!(
             controller(7, 8),

@@ -26,6 +26,7 @@ pub fn perform_reference_effects<E: Event>(
                     permanent,
                     cause,
                     player: context.controller,
+                    source: context.source,
                 }))
             }));
         }

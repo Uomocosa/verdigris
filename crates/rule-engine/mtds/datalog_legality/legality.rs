@@ -1423,9 +1423,13 @@ mod tests {
 
     #[test]
     fn test_usage_attack() -> TestResult {
-        let (mut game, [p1, p2]) =
-            MockGame::new([P1.hand([FOREST]).battlefield([GRIZZLY_BEARS]), P2]);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([FOREST]).battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let [foe_bears] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
         game.pass_priority()?;
         let viewer = players::PlayerId(*p1);
@@ -1438,7 +1442,7 @@ mod tests {
                     answers,
                     &events::Attack {
                         attacker: *bears,
-                        player: viewer,
+                        player: other,
                     },
                     viewer
                 )
@@ -1449,10 +1453,10 @@ mod tests {
                 legality(
                     answers,
                     &events::Attack {
-                        attacker: *bears,
+                        attacker: *foe_bears,
                         player: other,
                     },
-                    other
+                    viewer
                 )
                 .unwrap(),
                 Some(rules::Legality::Illegal(vec![controls]))
@@ -1462,7 +1466,7 @@ mod tests {
                     answers,
                     &events::Attack {
                         attacker: *forest,
-                        player: viewer,
+                        player: other,
                     },
                     viewer
                 )
@@ -3399,11 +3403,13 @@ mod tests {
                 permanent: *elf,
                 player: viewer,
                 permanent_symbols: 1,
+                ability: 0,
             };
             let sick_without_tap = events::Activate {
                 permanent: *elf,
                 player: viewer,
                 permanent_symbols: 0,
+                ability: 0,
             };
             assert_eq!(
                 legality::DatalogLegality::build_program(answers, &sick_with_tap).unwrap(),
@@ -3446,6 +3452,7 @@ mod tests {
                 permanent: *elf,
                 player: viewer,
                 permanent_symbols: 1,
+                ability: 0,
             };
             assert_eq!(
                 legality(answers, &event, viewer).unwrap(),
@@ -3471,6 +3478,7 @@ mod tests {
                 cards::Creature,
                 cards::SummoningSick,
                 cards::Controller(player),
+                cards::OnBattlefield,
                 zones::InZone(battlefield),
             ))
             .id();
@@ -3481,6 +3489,7 @@ mod tests {
                 cards::Creature,
                 cards::SummoningSick,
                 cards::Controller(player),
+                cards::OnBattlefield,
                 zones::InZone(battlefield),
             ))
             .id();
@@ -3498,11 +3507,13 @@ mod tests {
                     permanent: elf,
                     player,
                     permanent_symbols: 1,
+                    ability: 0,
                 };
                 let without_tap = events::Activate {
                     permanent: elf,
                     player,
                     permanent_symbols: 0,
+                    ability: 0,
                 };
                 assert_eq!(
                     legality(&answers, &with_tap, player).unwrap(),
@@ -3518,6 +3529,7 @@ mod tests {
                     permanent: goblin,
                     player,
                     permanent_symbols: 1,
+                    ability: 0,
                 };
                 assert_eq!(
                     legality(&answers, &hasty, player).unwrap(),

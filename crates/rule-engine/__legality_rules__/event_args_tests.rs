@@ -21,6 +21,7 @@ mod tests {
     use crate::events::Discard;
     use crate::events::Draw;
     use crate::events::DrawFromEmptyLibrary;
+    use crate::events::GainControl;
     use crate::events::GainKeyword;
     use crate::events::GainLife;
     use crate::events::JoinCombatDamageStep;
@@ -75,6 +76,7 @@ mod tests {
             permanent,
             player,
             permanent_symbols: 1,
+            ability: 2,
         };
         assert_eq!(
             event.arg(Activate::PERMANENT),
@@ -88,6 +90,10 @@ mod tests {
             event.arg(Activate::PERMANENT_SYMBOLS),
             Some(logic::ArgValue::Amount(1))
         );
+        assert_eq!(
+            event.arg(Activate::ABILITY),
+            Some(logic::ArgValue::Amount(2))
+        );
         assert_eq!(Activate::ID, terms::EventId("602.2/activate-ability"));
         assert_eq!(Activate::HOLDER, terms::ArgRef::Arg(Activate::PERMANENT));
         assert_eq!(
@@ -95,7 +101,8 @@ mod tests {
             &[
                 Activate::PERMANENT,
                 Activate::PLAYER,
-                Activate::PERMANENT_SYMBOLS
+                Activate::PERMANENT_SYMBOLS,
+                Activate::ABILITY
             ]
         );
     }
@@ -193,14 +200,14 @@ mod tests {
         let spell = Entity::from_raw_u32(1).unwrap();
         let event = BecomeTarget {
             target,
-            spell_or_ability: spell,
+            targeted_by: spell,
         };
         assert_eq!(
             event.arg(BecomeTarget::TARGET),
             Some(logic::ArgValue::Entity(target))
         );
         assert_eq!(
-            event.arg(BecomeTarget::SPELL_OR_ABILITY),
+            event.arg(BecomeTarget::TARGETED_BY),
             Some(logic::ArgValue::Entity(spell))
         );
         assert_eq!(BecomeTarget::ID, terms::EventId("601.2c/become-target"));
@@ -210,7 +217,7 @@ mod tests {
         );
         assert_eq!(
             BecomeTarget::args(),
-            &[BecomeTarget::TARGET, BecomeTarget::SPELL_OR_ABILITY,]
+            &[BecomeTarget::TARGET, BecomeTarget::TARGETED_BY,]
         );
     }
     #[test]
@@ -762,10 +769,12 @@ mod tests {
     #[test]
     fn sacrifice_args_are_bound() {
         let permanent = Entity::PLACEHOLDER;
+        let source = Entity::from_raw_u32(1).unwrap();
         let event = Sacrifice {
             permanent,
             cause: terms::EventId("608.2/resolve"),
             player: terms::PlayerId(Entity::PLACEHOLDER),
+            source,
         };
         assert_eq!(
             event.arg(Sacrifice::PERMANENT),
@@ -775,11 +784,20 @@ mod tests {
             event.arg(Sacrifice::CAUSE),
             Some(logic::ArgValue::Event(terms::EventId("608.2/resolve")))
         );
+        assert_eq!(
+            event.arg(Sacrifice::SOURCE),
+            Some(logic::ArgValue::Entity(source))
+        );
         assert_eq!(Sacrifice::ID, terms::EventId("701.21a/sacrifice"));
         assert_eq!(Sacrifice::HOLDER, terms::ArgRef::Arg(Sacrifice::PERMANENT));
         assert_eq!(
             Sacrifice::args(),
-            &[Sacrifice::PERMANENT, Sacrifice::CAUSE, Sacrifice::PLAYER,]
+            &[
+                Sacrifice::PERMANENT,
+                Sacrifice::CAUSE,
+                Sacrifice::PLAYER,
+                Sacrifice::SOURCE,
+            ]
         );
     }
     #[test]
@@ -891,6 +909,30 @@ mod tests {
         assert_eq!(
             GainKeyword::args(),
             &[GainKeyword::TARGET, GainKeyword::CAUSE]
+        );
+    }
+    #[test]
+    fn gain_control_args_are_bound() {
+        let object = Entity::PLACEHOLDER;
+        let player = terms::PlayerId(Entity::PLACEHOLDER);
+        let event = GainControl {
+            object,
+            player,
+            duration: terms::Duration::UntilEndOfTurn,
+        };
+        assert_eq!(
+            event.arg(GainControl::OBJECT),
+            Some(logic::ArgValue::Entity(object))
+        );
+        assert_eq!(
+            event.arg(GainControl::PLAYER),
+            Some(logic::ArgValue::Player(player))
+        );
+        assert_eq!(GainControl::ID, terms::EventId("613.1b/gain-control"));
+        assert_eq!(GainControl::HOLDER, terms::ArgRef::Arg(GainControl::OBJECT));
+        assert_eq!(
+            GainControl::args(),
+            &[GainControl::OBJECT, GainControl::PLAYER]
         );
     }
     #[test]
