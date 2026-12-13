@@ -12,6 +12,7 @@ pub fn perform_destruction_effects<E: Event>(
     kind: &terms::EffectKind,
     context: &rules::EffectContext<'_, E>,
     permanent_target: Option<Entity>,
+    names_unresolved_top_card: bool,
     cause: rules::EventId,
 ) -> Vec<rules::EffectOutput> {
     let answers = context.answers;
@@ -32,9 +33,11 @@ pub fn perform_destruction_effects<E: Event>(
             }
         }
         terms::EffectKind::Exile => {
-            if let Some(target) =
-                context.chosen_target.or(permanent_target).or(Some(context.source))
-            {
+            let target = context
+                .chosen_target
+                .or(permanent_target)
+                .or_else(|| (!names_unresolved_top_card).then_some(context.source));
+            if let Some(target) = target {
                 let Some(owner) = context
                     .answers
                     .entities
@@ -141,6 +144,7 @@ mod tests {
                     &terms::EffectKind::Exile,
                     &context,
                     Some(source),
+                    false,
                     rules::EventId("608.2/resolve"),
                 );
                 assert_eq!(outputs.len(), 1);

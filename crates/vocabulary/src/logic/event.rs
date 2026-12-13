@@ -8,6 +8,11 @@ use bevy::prelude::Entity;
 pub trait Event: EventArgs + Clone + Send + Sync + 'static {
     const ID: terms::EventId;
     const HOLDER: terms::ArgRef;
+    /// The id of this event, including a view over a recorded event.
+    #[must_use]
+    fn event_id(&self) -> terms::EventId {
+        Self::ID
+    }
     #[must_use]
     fn affected(&self) -> Vec<Entity> {
         Self::args()
@@ -29,6 +34,12 @@ pub trait Event: EventArgs + Clone + Send + Sync + 'static {
     /// 614.1c/d. This event with one entering modification applied, if it applies.
     #[must_use]
     fn modified(&self, _modification: &terms::EnteringModification) -> Option<Self> {
+        None
+    }
+
+    /// 615.6/120.4b. This event with `prevented` damage prevented, if prevention applies to it.
+    #[must_use]
+    fn prevented(&self, _prevented: u32) -> Option<Self> {
         None
     }
 }
@@ -58,6 +69,7 @@ mod tests {
             event.modified(&terms::EnteringModification::EntersTapped),
             None
         );
+        assert_eq!(event.prevented(1), None);
     }
 
     #[test]

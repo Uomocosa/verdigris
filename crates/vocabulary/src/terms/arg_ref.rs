@@ -14,10 +14,16 @@ pub enum ArgRef {
     DefendingPlayerOf(terms::ArgId),
     /// A role of the triggering event stored on the ability being resolved.
     TriggerArg(terms::ArgId),
+    /// The controller of an object named by the trigger event (“that player”, 702.21a).
+    ControllerOfTriggerArg(terms::ArgId),
     /// 400.7e. The new object an event's object became, in the zone it moved to.
     NewObjectIn {
         object: terms::ArgId,
         zone: terms::ArgId,
+    },
+    /// 401.2/608.2h: the top card of a player's library, read when the effect resolves.
+    TopCardOfLibrary {
+        player: terms::ArgId,
     },
     /// The objects created by the effect whose result is being applied.
     Created,
@@ -38,6 +44,20 @@ pub const OWNER: terms::ArgRef = terms::ArgRef::OwnerOf(events::MoveToZone::OBJE
 /// The player taking a hook action (`Hooked::<E>::PLAYER`). Resolves against any event's arguments
 /// because a hook's player argument is named `player` (103.6, 603.5).
 pub const HOOKED_PLAYER: terms::ArgRef = terms::ArgRef::Arg(terms::ArgId("player"));
+
+/// The player a creature attacks, in an “attacks a player” trigger (508.1b, 508.3a).
+///
+/// # See also
+///
+/// 508.1b If the defending player controls any planeswalkers, is the protector of any battles, or
+/// the game allows the active player to attack multiple other players, the active player announces
+/// which player, planeswalker, or battle each of the chosen creatures is attacking.
+///
+/// # Notes
+///
+/// The `Attack` event carries the attacked player in `player` at every stage, so this is that
+/// argument, not the attacker's `DefendingPlayerOf` marker; see `events::Attack`.
+pub const ATTACKED_PLAYER: terms::ArgRef = terms::ArgRef::Arg(events::Attack::PLAYER);
 
 /// The attacking creature a blocker blocks, in a “blocks a creature” trigger (509.3b).
 pub const BLOCKED_CREATURE: terms::ArgRef = terms::ArgRef::Arg(events::DeclareBlocker::ATTACKER);
@@ -96,6 +116,12 @@ impl ArgRef {
         card_text::lose_life(amount).affected_by(self)
     }
 
+    /// Pay a cost (118.12a).
+    #[must_use]
+    pub fn pay(self, cost: impl Into<terms::ScaledCost>) -> logic::Effect {
+        card_text::pay(cost).affected_by(self)
+    }
+
     /// Sacrifice the given number of permanents matching the filter (CR 701.21a).
     #[must_use]
     pub fn sacrifice(
@@ -104,5 +130,36 @@ impl ArgRef {
         filter: impl Into<logic::Filter>,
     ) -> logic::Effect {
         card_text::sacrifice(count, filter).affected_by(self)
+    }
+}
+
+impl ArgRef {
+    /// “Its controller” / “that player” for an object role (108.4, 702.21a).
+    #[must_use]
+    pub const fn controller(self) -> Self {
+        match self {
+            Self::TriggerArg(id) => Self::ControllerOfTriggerArg(id),
+            Self::Arg(id) => Self::ControllerOf(id),
+            Self::ControllerOf(_)
+            | Self::OwnerOf(_)
+            | Self::SourceOf(_)
+            | Self::DefendingPlayerOf(_)
+            | Self::NewObjectIn { .. }
+            | Self::TopCardOfLibrary { .. }
+            | Self::ControllerOfTriggerArg(_)
+            | Self::Created => self,
+        }
+    }
+
+    #[must_use]
+    pub fn do_(self, effect: logic::Effect) -> logic::Effect {
+        if effect.affected.is_some() {
+            effect
+        } else {
+            logic::Effect {
+                affected: Some(terms::Subject::One(self)),
+                ..effect
+            }
+        }
     }
 }

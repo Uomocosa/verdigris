@@ -19,6 +19,7 @@ type PayingSpell<'w, 's> = Query<
         &'static cards::Controller,
         &'static cards::Owner,
         &'static stack::CastingStage,
+        Option<&'static stack::CastFromZone>,
         Has<cards::Token>,
     ),
 >;
@@ -55,7 +56,7 @@ pub fn r119_4_r119_8_pay_life(
     zones: zones::ZoneLookup,
     answers: rules::Rules,
 ) {
-    for (spell, definition, controller, owner, stage, has_token) in cards.iter() {
+    for (spell, definition, controller, owner, stage, cast_from, has_token) in cards.iter() {
         if *stage != stack::CastingStage::AwaitingPayment {
             continue;
         }
@@ -77,14 +78,22 @@ pub fn r119_4_r119_8_pay_life(
             amount: 2,
         };
         if **life < 2 || !answers.legal(&payment) {
-            if let Some(hand) = zones.find(HAND, Some(**owner)) {
+            let destination = cast_from.map(|cast_from_zone| **cast_from_zone).or_else(|| {
+                bevy::log::warn!(
+                    target: "verdigris::732.1",
+                    ?spell,
+                    "missing CastFromZone on illegally cast spell; falling back to hand"
+                );
+                zones.find(HAND, Some(**owner))
+            });
+            if let Some(destination) = destination {
                 let moved = zones::move_object(
                     &mut commands,
                     spell,
                     definition.clone(),
                     *owner,
                     has_token.then_some(cards::Token),
-                    hand,
+                    destination,
                 );
                 rejected.write(actions::Rejected::CannotPay { spell: moved });
             } else {

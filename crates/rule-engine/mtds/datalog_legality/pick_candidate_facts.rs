@@ -43,12 +43,14 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
         return;
     }
     let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-    let holder = rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY);
+    let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
     let candidate = legality::DatalogLegality::candidate_for::<events::BecomeTarget>().head;
+    let is_debug_enabled = bevy::log::tracing::enabled!(target: "verdigris::datalog::fallback", bevy::log::Level::DEBUG);
+    let mut waived: Vec<&'static str> = Vec::new();
     for target in &listed {
         let event = events::BecomeTarget {
             target: *target,
-            spell_or_ability: context.spell_or_ability,
+            targeted_by: context.spell_or_ability,
         };
         for restriction in legality::DatalogLegality::restrictions_for::<events::BecomeTarget>() {
             if !restriction.unwaivable
@@ -61,8 +63,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
                     &candidate,
                     None,
                 )
-            {
-                let _ = facts.add(
+                && facts.add(
                     legality::DatalogLegality::WAIVED,
                     vec![
                         Value::Sym(*events::BecomeTarget::ID),
@@ -70,7 +71,9 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
                         Value::Entity(context.spell_or_ability.to_bits()),
                         Value::Sym(restriction.id.card),
                     ],
-                );
+                )
+            {
+                waived.push(restriction.id.card);
             }
         }
         for change in legality::DatalogLegality::holder_changes(
@@ -89,8 +92,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
                     &candidate,
                     None,
                 )
-            {
-                let _ = facts.add(
+                && facts.add(
                     legality::DatalogLegality::WAIVED,
                     vec![
                         Value::Sym(*events::BecomeTarget::ID),
@@ -98,9 +100,14 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
                         Value::Entity(context.spell_or_ability.to_bits()),
                         Value::Sym(restriction.id.card),
                     ],
-                );
+                )
+            {
+                waived.push(restriction.id.card);
             }
         }
+    }
+    if is_debug_enabled && !waived.is_empty() {
+        bevy::log::debug!(target: "verdigris::datalog::fallback", waived = waived.len(), ?waived, "Datalog legality fell back to the Rust evaluator for a pick");
     }
 }
 

@@ -5,16 +5,19 @@ use crate::abilities;
 use crate::cards;
 use crate::counters;
 use crate::effects;
+use crate::players;
 use vocabulary::logic;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Characteristics {
     pub on_battlefield: bool,
     pub types: Vec<cards::CardType>,
+    pub subtypes: cards::Subtypes,
     pub colors: Vec<cards::Color>,
     pub power_toughness: Option<cards::PowerToughness>,
     pub keywords: Vec<logic::Keyword>,
     pub triggered_abilities: Vec<abilities::TriggeredAbility>,
+    pub controller: Option<players::PlayerId>,
 }
 
 #[atomic_delegates]
@@ -44,6 +47,9 @@ impl Characteristics {
 
 #[atomic_delegates]
 impl Characteristics {
+    #[must_use]
+    pub(crate) fn with_layered(self, modification: &effects::Layered) -> Self {}
+
     pub(crate) fn write_triggered_markers(
         &self,
         entity: &mut EntityCommands,
@@ -70,6 +76,16 @@ impl Characteristics {
             entity.remove::<M>();
         }
     }
+
+    pub(crate) const fn with_default_controller(
+        mut self,
+        entered_under: Option<players::PlayerId>,
+    ) -> Self {
+        if self.controller.is_none() {
+            self.controller = entered_under;
+        }
+        self
+    }
 }
 
 #[cfg(test)]
@@ -86,9 +102,11 @@ mod tests {
         let characteristics = Characteristics::from_printed(&bears, true);
         assert!(characteristics.on_battlefield);
         assert_eq!(characteristics.types, vec![cards::CardType::Creature]);
+        assert_eq!(characteristics.subtypes, cards::Subtypes::EMPTY);
         assert_eq!(characteristics.colors, vec![cards::Color::Green]);
         assert_eq!(characteristics.power_toughness, Some(pt!(2, 2)));
         assert_eq!(characteristics.keywords, Vec::new());
         assert_eq!(characteristics.triggered_abilities, Vec::new());
+        assert_eq!(characteristics.controller, None);
     }
 }

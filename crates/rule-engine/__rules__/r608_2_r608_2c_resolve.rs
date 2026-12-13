@@ -1,13 +1,16 @@
 use crate::events;
 use crate::{BATTLEFIELD, STACK};
-use bevy::ecs::message::Messages;
+use bevy::ecs::message::{MessageMutator, Messages};
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::{ScheduleSystem, SystemState};
-use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, ResMut, World};
+use bevy::prelude::{
+    Commands, Entity, MessageReader, MessageWriter, ParamSet, Query, Res, ResMut, World,
+};
 
 use crate::MAY;
 use crate::RESOLUTION_CAUSE;
 use crate::actions;
+use crate::cards;
 use crate::effects;
 use crate::players;
 use crate::rules;
@@ -15,6 +18,7 @@ use crate::stack;
 use crate::zones;
 use vocabulary::logic;
 use vocabulary::logic::event::Event;
+use vocabulary::terms;
 
 /// 608.2. If the object that’s resolving is an instant spell, a sorcery spell, or an ability, its
 /// resolution may involve several steps. The steps described in rules 608.2a and 608.2b are
@@ -34,6 +38,25 @@ use vocabulary::logic::event::Event;
 /// state-based passes before it computes the next instruction's effect: the later instruction never
 /// runs before the earlier one's events happened. This is 608.2c's "in the order written", with
 /// 400.6's one move event and 603.2's detection inside the settle pass.
+///
+/// 608.2d: "The player can’t choose an option that’s illegal or impossible" is checked only for a
+/// `MayOrElse` effect: its yes branch is dry-run through `EffectPerformer::can_perform`, and an
+/// impossible yes takes the otherwise branch without a prompt. A plain `may` is still offered even
+/// when its effect cannot happen: a dry run of a choice-driven effect (sacrifice picks, targets)
+/// may report "nothing" before the choice is made.
+///
+/// 118.12: a "may pay" is a cost paid as the ability resolves, so `ResolutionPayment` holds it
+/// across ticks while 605.3a lets the payer activate mana abilities. 117.2e keeps priority
+/// suspended for the whole wait: `answer_asks` resumes only once the ability has finished.
+/// 118.12a: "that player pays" names the `may` chooser, not the spell's controller, as the payer.
+/// A may-or-else with no instruction before it is asked in the same frame it is reached: there is
+/// no earlier instruction to resolve first, and the may-or-else is held for a possible pay cost.
+///
+/// 608.2c/608.2n: `wait_for_payment` runs before `resolve_effects` in this chain. A successful
+/// payment writes the object's `Resolution` in `wait_for_payment`; reading it in the same frame
+/// lets 608.2c perform the held yes-branch first. 608.2n (`r608_2n_graveyard`, later in the frame)
+/// then removes the object from the stack. Reading that `Resolution` a frame later would let 608.2n
+/// finish the object before its last instruction ran.
 ///
 /// # See also
 ///
@@ -58,34 +81,103 @@ use vocabulary::logic::event::Event;
 /// some number of target objects and/or players, the amount and division were determined as the
 /// spell or ability was put onto the stack rather than at this time; see rule 601.2d.)
 pub fn r608_2_r608_2c_resolve() -> ScheduleConfigs<ScheduleSystem> {
-    (take_the_may_answer, ask_for_may, resolve_effects).chain()
+    (
+        take_the_may_answer,
+        ask_for_may,
+        wait_for_payment,
+        resolve_effects,
+    )
+        .chain()
 }
 
 fn ask_for_may(
-    mut resolutions: MessageReader<stack::Resolution>,
+    mut resolutions: MessageMutator<stack::Resolution>,
     mut asks: MessageWriter<actions::Ask>,
     may: ResMut<stack::ResolutionMayState>,
+    payment: Res<stack::ResolutionPayment>,
     lookups: stack::ResolutionLookups<'_, '_>,
     answers: rules::Rules,
 ) {
     let may = may.into_inner();
-    for resolution in resolutions.read() {
-        let spell = **resolution;
-        if may.pending == Some(spell) || may.decision.is_some() {
+    let payment = payment.into_inner();
+    let spells: Vec<Entity> = resolutions.read().map(|resolution| **resolution).collect();
+    for spell in spells {
+        bevy::log::trace!(
+            target: "verdigris::118.12",
+            ?spell,
+            has_decision = may.decision.is_some(),
+            has_payment = (**payment).is_some(),
+            pending = ?may.pending,
+            has_pending_effect = may.pending_effect.is_some(),
+            "may check"
+        );
+        if may.decision.is_some()
+            || (**payment).is_some()
+            || (may.pending == Some(spell) && may.pending_effect.is_none())
+        {
+            bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: already resolving");
             continue;
         }
         if !lookups.in_zone.get(spell).is_ok_and(|zone| answers.zones.contains(STACK, **zone)) {
+            bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: not on stack");
             continue;
         }
-        let Some(effect) = effect_of(&lookups, spell) else {
+        let Some(effect) = may.pending_effect.clone().or_else(|| effect_of(&lookups, spell)) else {
+            bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: no effect");
             continue;
         };
+        let split = may.pending_effect.is_none().then(|| effect.split_at_may()).flatten();
+        let is_bare = split
+            .as_ref()
+            .is_some_and(|(before, _)| matches!(before.kind, terms::EffectKind::Nothing));
+        if split.is_some() && !is_bare {
+            bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: defer to before-instructions");
+            resolutions.write(stack::Resolution(spell));
+            continue;
+        }
+        if let Some((_, may_effect)) = split {
+            may.pending_effect = Some(may_effect);
+        }
         let Ok(controller) = lookups.controllers.get(spell) else {
+            bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: no controller");
             continue;
         };
+        let yes = the_branch_for_yes(effect.clone());
         let Some(chooser) = may_chooser(&answers, spell, effect.may, **controller) else {
             continue;
         };
+        let chosen_target = lookups.chosen_targets.get(spell).ok().map(|chosen| **chosen);
+        let player_targets = player_targets_for(&lookups, chosen_target, &yes, **controller);
+        let context_event = events::AbilityContext {
+            spell_or_ability: spell,
+        };
+        let context = effect_context(
+            &lookups,
+            &answers,
+            &context_event,
+            spell,
+            &yes,
+            **controller,
+            chosen_target,
+            &player_targets,
+            Vec::new(),
+            true,
+        );
+        let can_perform_yes = rules::EffectPerformer.can_perform(&yes, chooser, &context);
+        bevy::log::debug!(
+            target: "verdigris::118.12",
+            ?spell,
+            ?yes,
+            ?chooser,
+            can_perform_yes,
+            "whether the may can be accepted"
+        );
+        if !can_perform_yes {
+            may.decision = Some(false);
+            may.pending = Some(spell);
+            resolutions.write(stack::Resolution(spell));
+            continue;
+        }
         asks.write(actions::Ask(actions::Choice::Pick(
             actions::PickChoice::from_may(chooser, spell, Some(spell)),
         )));
@@ -123,7 +215,8 @@ fn resolve_effects(world: &mut World) {
         let messages = world.resource::<Messages<stack::Resolution>>();
         let may = world.resource::<stack::ResolutionMayState>();
         let mut cursor = may.resolutions_read.clone();
-        let spells: Vec<Entity> = cursor.read(messages).map(|resolution| **resolution).collect();
+        let spells: Vec<Entity> =
+            cursor.read(messages).next().map(|resolution| **resolution).into_iter().collect();
         (spells, cursor)
     };
     world.resource_mut::<stack::ResolutionMayState>().resolutions_read = cursor;
@@ -141,6 +234,9 @@ fn resolve_effects(world: &mut World) {
             bevy::log::trace!(target: "verdigris::608.2c", ?spell, "settle between instructions");
             rules::bevy_systems::settle_events::settle_events(world);
         }
+        if world.resource::<stack::ResolutionMayState>().pending_effect.is_some() {
+            break;
+        }
     }
 }
 
@@ -152,11 +248,12 @@ fn resolve_instruction(
 ) -> Option<(logic::Effect, Vec<Entity>)> {
     let mut state = SystemState::<(
         ResMut<stack::ResolutionMayState>,
+        ResMut<stack::ResolutionPayment>,
         stack::ResolutionLookups,
         rules::Rules,
         Commands,
     )>::new(world);
-    let Ok((mut may, lookups, answers, mut commands)) = state.get_mut(world) else {
+    let Ok((mut may, mut payment, lookups, answers, mut commands)) = state.get_mut(world) else {
         state.apply(world);
         return None;
     };
@@ -165,11 +262,25 @@ fn resolve_instruction(
         return None;
     }
     let is_first = next.is_none();
-    if is_first && (may.pending == Some(spell) || may.decision.take() == Some(false)) {
+    if is_first && may.pending == Some(spell) && may.decision.is_none() {
         state.apply(world);
         return None;
     }
-    let Some(effect) = next.or_else(|| effect_of(&lookups, spell)) else {
+    let decision = if is_first { may.decision.take() } else { None };
+    let held = may.pending_effect.take();
+    let Some(effect) = held.clone().or(next).or_else(|| effect_of(&lookups, spell)) else {
+        state.apply(world);
+        return None;
+    };
+    let (effect, holds_may) = match split_held_may(&effect, decision.is_some(), held.is_some()) {
+        Some((before, may_effect)) => {
+            may.pending_effect = Some(may_effect);
+            may.pending = Some(spell);
+            (before, true)
+        }
+        None => (effect, false),
+    };
+    let Some(effect) = apply_decision(&mut may, effect, decision) else {
         state.apply(world);
         return None;
     };
@@ -178,12 +289,7 @@ fn resolve_instruction(
         return None;
     };
     let controller = **controller;
-    let chosen_target = lookups
-        .chosen_targets
-        .get(spell)
-        .ok()
-        .map(|chosen| **chosen)
-        .or_else(|| (!is_first).then(|| created.first().copied()).flatten());
+    let chosen_target = chosen_target_for(&lookups, spell, is_first, created);
     let player_targets = player_targets_for(&lookups, chosen_target, &effect, controller);
     let context_event = events::AbilityContext {
         spell_or_ability: spell,
@@ -200,6 +306,19 @@ fn resolve_instruction(
         created.to_vec(),
         is_first,
     );
+    let payer = payer_for(&answers, spell, held.as_ref(), controller);
+    if hold_payment(
+        held,
+        &effect,
+        &context,
+        &mut payment,
+        &mut may,
+        spell,
+        payer,
+    ) {
+        state.apply(world);
+        return None;
+    }
     let mut then = None;
     let mut objects = Vec::new();
     let mut output_count = 0usize;
@@ -211,6 +330,46 @@ fn resolve_instruction(
             objects = produced;
         }
     }
+    let has_follow_up = then.is_some();
+    trace_instruction(
+        spell,
+        is_first,
+        &effect,
+        &context,
+        output_count,
+        created.len(),
+        has_follow_up,
+    );
+    state.apply(world);
+    if holds_may {
+        return None;
+    }
+    then.map(|follow_up| (follow_up, objects))
+}
+
+fn chosen_target_for(
+    lookups: &stack::ResolutionLookups<'_, '_>,
+    spell: Entity,
+    is_first: bool,
+    created: &[Entity],
+) -> Option<Entity> {
+    lookups
+        .chosen_targets
+        .get(spell)
+        .ok()
+        .map(|chosen| **chosen)
+        .or_else(|| (!is_first).then(|| created.first().copied()).flatten())
+}
+
+fn trace_instruction<E: Event>(
+    spell: Entity,
+    is_first: bool,
+    effect: &logic::Effect,
+    context: &rules::EffectContext<'_, E>,
+    output_count: usize,
+    created: usize,
+    has_follow_up: bool,
+) {
     bevy::log::trace!(
         target: "verdigris::608.2c",
         ?spell,
@@ -220,12 +379,105 @@ fn resolve_instruction(
         battlefield_target = ?context.battlefield_target,
         source = ?context.source,
         output_count,
-        created = created.len(),
-        has_follow_up = then.is_some(),
+        created,
+        has_follow_up,
         "instruction performed"
     );
-    state.apply(world);
-    then.map(|follow_up| (follow_up, objects))
+}
+
+fn split_held_may(
+    effect: &logic::Effect,
+    has_decision: bool,
+    has_held: bool,
+) -> Option<(logic::Effect, logic::Effect)> {
+    if has_decision || has_held || effect.may.is_none() {
+        return None;
+    }
+    effect.split_at_may()
+}
+
+fn apply_decision(
+    may: &mut stack::ResolutionMayState,
+    effect: logic::Effect,
+    decision: Option<bool>,
+) -> Option<logic::Effect> {
+    if decision.is_some() {
+        may.pending = None;
+    }
+    match decision {
+        Some(true) => Some(the_branch_for_yes(effect)),
+        Some(false) => the_branch_for_no(effect),
+        None => Some(effect),
+    }
+}
+
+fn hold_payment<E: Event>(
+    held: Option<logic::Effect>,
+    effect: &logic::Effect,
+    context: &rules::EffectContext<'_, E>,
+    payment: &mut stack::ResolutionPayment,
+    may: &mut stack::ResolutionMayState,
+    spell: Entity,
+    payer: players::PlayerId,
+) -> bool {
+    let Some(held_effect) = held else {
+        return false;
+    };
+    let terms::EffectKind::Pay(scaled) = &effect.kind else {
+        return false;
+    };
+    if !matches!(&held_effect.kind, terms::EffectKind::MayOrElse { .. }) {
+        return false;
+    }
+    let count = rules::EffectPerformer.resolve_amount(&scaled.times, context);
+    let cost = scaled.cost.times(count);
+    bevy::log::debug!(
+        target: "verdigris::118.12",
+        ?spell,
+        ?payer,
+        ?count,
+        ?cost,
+        "held: the player chose to pay this cost"
+    );
+    **payment = Some((spell, payer, cost));
+    may.pending_effect = Some(held_effect);
+    may.pending = Some(spell);
+    true
+}
+
+fn wait_for_payment(
+    mut payment: ResMut<stack::ResolutionPayment>,
+    mut may: ResMut<stack::ResolutionMayState>,
+    mut resolutions: MessageWriter<stack::Resolution>,
+    mut sets: ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>,
+) {
+    let Some((spell, payer, cost)) = **payment else {
+        return;
+    };
+    let paid = sets.p1().get_mut(*payer).is_ok_and(|mut pool| pool.pay(cost));
+    if paid {
+        bevy::log::debug!(target: "verdigris::118.12", ?spell, ?payer, ?cost, "cost paid");
+        may.pending_effect = may.pending_effect.take().map(the_branch_for_yes);
+        may.pending = None;
+        may.decision = Some(true);
+        resolutions.write(stack::Resolution(spell));
+        **payment = None;
+        return;
+    }
+    if sets.p0().has_mana_source(payer) {
+        return;
+    }
+    bevy::log::debug!(
+        target: "verdigris::118.12",
+        ?spell,
+        ?payer,
+        ?cost,
+        "cannot pay (118.3): taking the otherwise branch"
+    );
+    may.pending = None;
+    may.decision = Some(false);
+    resolutions.write(stack::Resolution(spell));
+    **payment = None;
 }
 
 fn effect_context<'a, E: Event>(
@@ -274,6 +526,15 @@ fn effect_context<'a, E: Event>(
         applied: &[],
         cause: RESOLUTION_CAUSE,
     }
+}
+
+fn payer_for(
+    answers: &rules::Rules,
+    spell: Entity,
+    held: Option<&logic::Effect>,
+    controller: players::PlayerId,
+) -> players::PlayerId {
+    may_chooser(answers, spell, held.and_then(|held| held.may), controller).unwrap_or(controller)
 }
 
 fn may_chooser(
@@ -342,6 +603,20 @@ fn effect_of(lookups: &stack::ResolutionLookups<'_, '_>, spell: Entity) -> Optio
         .ok()
         .and_then(|definition| definition.spell_ability().cloned())
         .or_else(|| lookups.abilities.get(spell).ok().map(|ability| ability.effect.clone()))
+}
+
+fn the_branch_for_yes(effect: logic::Effect) -> logic::Effect {
+    match effect.kind {
+        terms::EffectKind::MayOrElse { then, .. } => *then,
+        kind => logic::Effect { kind, ..effect },
+    }
+}
+
+fn the_branch_for_no(effect: logic::Effect) -> Option<logic::Effect> {
+    match effect.kind {
+        terms::EffectKind::MayOrElse { otherwise, .. } => Some(*otherwise),
+        _ => None,
+    }
 }
 
 fn player_targets_for(

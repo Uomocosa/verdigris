@@ -5,11 +5,12 @@ pub use crate::abilities::{
 pub use crate::cards;
 pub use crate::counters::POISON;
 pub use crate::effects::{
-    Filter, Modification, additional_phase, another_creature, any_target, attacking,
+    Filter, Modification, additional_phase, another_creature, any_target, attacking, black,
     blocking_or_blocked_by, card, controlled_by, counter, creates, creature, creature_spell,
     destroy, destroy_all, discard, double_power, draw, enchantment, enchantment_spell, exile, gain,
-    gain_life, get, instant_spell, lose_life, nonblack_creature, noncreature_spell, owned_by,
-    permanent, player, regenerate, set_life_total, spell, target, token, win_the_game,
+    gain_control_of, gain_life, get, instant_spell, lose_life, nonblack_creature,
+    noncreature_spell, owned_by, permanent, player, regenerate, set_life_total, spell, target,
+    token, win_the_game,
 };
 pub use crate::events::{
     Attack, Counter, Create, DealDamage, DeclareAttackers, DeclareBlocker, DeclareBlockers,
@@ -17,9 +18,10 @@ pub use crate::events::{
     OpeningHandAction, Untap, attack, declare_blocker,
 };
 pub use crate::keywords::{
-    deathtouch, decayed, defender, double_strike, enchant, equip, first_strike, flash, flying,
-    haste, hexproof, indestructible, infect, lifelink, mobilize, persist, reach, shadow, shroud,
-    trample, undying, vigilance, wither,
+    changeling, deathtouch, decayed, defender, devoid, double_strike, enchant, equip, first_strike,
+    flash, flying, forecast, haste, hexproof, hexproof_from, indestructible, infect, ingest,
+    lifelink, mobilize, persist, protection, reach, shadow, shroud, soulshift, trample,
+    umbra_armor, undying, vigilance, ward, wither,
 };
 pub use crate::rules::{
     Amount, Change, Condition, Hooked, RestrictionId, RuleChange, Target, Then, Value, a,
@@ -34,6 +36,7 @@ pub use crate::{
     GRAVEYARD, MAIN_2, OPPONENT, PLAYER, PLUS_ONE_PLUS_ONE, THIS, UNTAP, UPKEEP, YOU, card, cost,
     pt,
 };
+pub use vocabulary::card_text::abilities::reveal_this;
 pub use vocabulary::card_text::restrictions::enter_the_battlefield;
 pub use vocabulary::card_text::with;
 pub use vocabulary::definitions::*;

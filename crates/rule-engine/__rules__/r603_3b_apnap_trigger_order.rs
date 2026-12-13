@@ -68,6 +68,7 @@ pub fn r603_3b_apnap_trigger_order(
                 effect: trigger.ability.effect,
                 event_args: trigger.event_args,
                 looks_back: trigger.looks_back,
+                activation: None,
             },
         ));
     }

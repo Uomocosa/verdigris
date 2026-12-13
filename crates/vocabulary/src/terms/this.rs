@@ -37,6 +37,8 @@ impl This {
     pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(logic::Effect::from_kind(got.kind()).to(self)) }
     pub fn gain(self, kw: logic::Keyword) -> logic::Lasting { logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::GainKeyword(kw)).to(self)) }
     #[must_use]
+    pub const fn is_every(self, _: terms::CreatureType) -> terms::Modification { terms::Modification::Characteristic(terms::Layered::BecomeEveryCreatureType) }
+    #[must_use]
     pub const fn cant_be(self, restriction: logic::CantRestriction) -> logic::CantRestriction { self.cant(restriction) }
     #[must_use]
     pub const fn ignores(self, restriction: logic::RestrictionId) -> logic::IgnoresRestriction { logic::IgnoresRestriction { restriction } }
@@ -62,6 +64,9 @@ impl This {
 impl This {
     #[must_use]
     pub fn counts_as(self, definition: impl Into<logic::Definition>) -> logic::CountsAsDefinition {}
+    #[must_use]
+    pub fn has_colors(self, colors: impl IntoIterator<Item = terms::Color>) -> terms::Modification {
+    }
     #[must_use]
     pub const fn may(self, verb: &logic::CantRestriction) -> logic::MayPermission {}
 }

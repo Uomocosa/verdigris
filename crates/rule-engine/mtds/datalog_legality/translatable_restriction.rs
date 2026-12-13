@@ -60,10 +60,10 @@ mod tests {
         assert!(translatable_restriction(
             &event, &always, &card, &holder, &candidate
         ));
-        let step = rules::RestrictionId::rule("test/unusable")
-            .restriction(rules::step_is(turns::Step::Upkeep));
+        let blocked = rules::RestrictionId::rule("test/unusable")
+            .restriction(rules::has::<cards::Blocked>().of(events::DeclareBlocker::BLOCKER));
         assert!(!translatable_restriction(
-            &event, &step, &card, &holder, &candidate
+            &event, &blocked, &card, &holder, &candidate
         ));
         let play = events::Play {
             card: Entity::PLACEHOLDER,
@@ -304,6 +304,7 @@ mod tests {
             permanent: Entity::PLACEHOLDER,
             cause: rules::EventId("608.2/resolve"),
             player: players::PlayerId(Entity::PLACEHOLDER),
+            source: Entity::PLACEHOLDER,
         };
         let sacrifice_card = rules::ArgRef::Arg(events::Sacrifice::PERMANENT);
         let sacrifice_candidate =

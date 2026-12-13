@@ -1,28 +1,17 @@
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, Res, ResMut};
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::events;
 use crate::legality;
+use crate::players;
 use crate::rules;
 use crate::stack;
-use crate::turns;
 use crate::zones;
 
-use crate::BATTLEFIELD;
-
-type ActivatedSource<'w, 's> = Query<
-    'w,
-    's,
-    (
-        &'static cards::CardDefinition,
-        Option<&'static cards::Controller>,
-        Option<&'static cards::Owner>,
-        Option<&'static cards::Tapped>,
-        &'static zones::InZone,
-    ),
->;
+type ActivatedSource<'w, 's> =
+    Query<'w, 's, (&'static cards::CardDefinition, &'static zones::InZone)>;
 
 /// 602.2. To activate an ability is to put it onto the stack and pay its costs, so that it will
 /// eventually resolve and have its effect. Only an object’s controller (or its owner, if it doesn’t
@@ -34,6 +23,12 @@ type ActivatedSource<'w, 's> = Query<
 /// altered after they’ve been made.
 ///
 /// # See also
+///
+/// 602.1b Some text after the colon of an activated ability states instructions that must be
+/// followed while activating that ability. Such text may state which players can activate that
+/// ability, may restrict when a player can activate the ability, or may define some aspect of the
+/// activation cost. This text is not part of the ability’s effect. It functions at all times. If an
+/// activated ability has any activation instructions, they appear last, after the ability’s effect.
 ///
 /// 602.2a The player announces that they are activating the ability. If an activated ability is
 /// being activated from a hidden zone, the card that has that ability is revealed (see rule
@@ -57,6 +52,13 @@ type ActivatedSource<'w, 's> = Query<
 /// need to have a sorcery card they could cast. Effects that would preclude that player from
 /// casting a sorcery spell don’t affect the player’s capability to perform that action (unless the
 /// action is actually casting a sorcery spell).
+///
+/// 602.5b If an activated ability has a restriction on its use (for example, “Activate only once
+/// each turn”), the restriction continues to apply to that object even if its controller changes.
+///
+/// 602.5c If an object acquires an activated ability with a restriction on its use from another
+/// object, that restriction applies only to that ability as acquired from that object. It doesn’t
+/// apply to other, identically worded abilities.
 ///
 /// 602.5a A creature’s activated ability with the tap symbol ({T}) or the untap symbol ({Q}) in its
 /// activation cost can’t be activated unless the creature has been under its controller’s control
@@ -86,115 +88,122 @@ type ActivatedSource<'w, 's> = Query<
 /// step. 701.26b says "To untap a permanent, rotate it back to the upright position from a sideways
 /// position. Only tapped permanents can be untapped." Both cost symbols therefore skip the event
 /// pipeline, so a "whenever ... becomes untapped" trigger does not fire for either today.
-/// A card outside the battlefield has no controller, only an owner (400.3), so an ability that
-/// functions in another zone is activated by that card's owner. The zone is already matched by the
-/// ability's own `.from(zone)`, so the owner rule applies to every non-battlefield zone: cycling
-/// (702.29a) from a hand and scavenge (702.97a) from a graveyard.
+/// A card outside the battlefield has no controller, only an owner (108.4), so an ability that
+/// functions in another zone is activated by that card's owner (108.4a, 602.2). The zone is
+/// already matched by the ability's own `.from(zone)`, so the owner rule applies to every
+/// non-battlefield zone: cycling (702.29a) from a hand and scavenge (702.97a) from a graveyard.
+///
+/// The use limit (`ActivationLimit`) is a Datalog restriction (`r602_5b_activate_ability`) over
+/// `activation_limit` and the `did_activate` history view, keyed by the ability index. `only_if`
+/// is translated when `translate_holds` can express the bound condition; when it cannot, fact
+/// projection evaluates the bound condition in Rust (`verdigris::datalog::fallback`) and adds
+/// `ADDED_ACTIVATE(..., ONLY_IF)` so the Datalog verdict owns the rejection.
+/// The ability index is the position in the object's ordered list; 602.5c means a gained ability
+/// can shift a later index while its restriction belongs to the old ability, which is a known
+/// limitation until an object can gain an activated ability. A completed activation is recorded as
+/// `Did<Activate>` only after 601.2h pays, so 702.177b's "begun to activate" is not modelled: an
+/// unpaid activation and a mana ability never leave a history row.
 pub fn r602_2_activate_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     mut failure: ResMut<legality::LegalityFailure>,
     answers: rules::Rules,
-    state: Res<turns::TurnState>,
     sources: ActivatedSource<'_, '_>,
-    stack_contents: Query<&zones::ZoneContents>,
     zones: zones::ZoneLookup,
 ) {
     let Some(stack) = zones.find(zones::ZoneName::Stack, None) else {
         return;
     };
-    let state = state.into_inner();
     for action in actions.read() {
-        let actions::Action::ActivateAbility { source } = &action.action else {
+        let actions::Action::ActivateAbility {
+            source,
+            ability: index,
+        } = &action.action
+        else {
             continue;
         };
         let permanent = *source;
         let reject = || actions::Rejected::CannotActivateAbility { permanent };
-        let Ok((definition, controller, owner, tapped, in_zone)) = sources.get(permanent) else {
+        let Ok((definition, in_zone)) = sources.get(permanent) else {
             rejected.write(reject());
             continue;
         };
-        let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
-        let mut printed: Vec<abilities::ActivatedAbility> =
-            definition.activated_abilities().cloned().collect();
-        printed.extend(
-            definition.keywords().flat_map(|keyword| keyword.abilities()).filter_map(
-                |modification| match modification {
-                    abilities::Modification::Activated(ability) => Some(*ability),
-                    _ => None,
-                },
-            ),
-        );
-        let Some((cost, effect, timing)) = printed.iter().find_map(|ability| match ability {
+        let printed = legality::DatalogLegality::ordered_activated_abilities(definition);
+        let Some(ability) = printed.get(usize::try_from(**index).unwrap_or(usize::MAX)) else {
+            rejected.write(reject());
+            continue;
+        };
+        let (cost, effect) = match ability {
             abilities::ActivatedAbility::Effect {
-                cost,
-                effect,
-                zone,
-                timing,
-                ..
-            } if zones.contains(*zone, **in_zone) => Some((cost, effect, *timing)),
-            _ => None,
-        }) else {
-            rejected.write(reject());
-            continue;
-        };
-        let may_activate = if on_battlefield {
-            controller.is_some_and(|controller| **controller == action.player)
-        } else {
-            owner.is_some_and(|owner| **owner == action.player)
+                cost, effect, zone, ..
+            } if zones.contains(*zone, **in_zone) => (cost, effect),
+            _ => {
+                rejected.write(reject());
+                continue;
+            }
         };
         let uses_tap_symbol = cost.permanent.is_some();
+        let activate = events::Activate {
+            permanent,
+            player: action.player,
+            permanent_symbols: u32::from(uses_tap_symbol),
+            ability: **index,
+        };
         let permission = legality::DatalogLegality::legality_or_illegal(
             &answers,
-            &events::Activate {
-                permanent,
-                player: action.player,
-                permanent_symbols: u32::from(uses_tap_symbol),
-            },
+            &activate,
             action.player,
             &mut failure,
         );
-        bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?permission, "activate");
-        let is_sorcery_timing = state.turn.active == action.player
-            && matches!(
-                state.turn.step.phase(),
-                turns::Phase::PrecombatMain | turns::Phase::PostcombatMain
-            )
-            && stack_contents.get(stack).ok().is_none_or(|contents| contents.is_empty());
-        if state.priority.holder != Some(action.player)
-            || !may_activate
-            || (timing == abilities::Timing::Sorcery && !is_sorcery_timing)
-            || (uses_tap_symbol && !on_battlefield)
-            || (cost.permanent == Some(abilities::PermanentActivation::Untap) && tapped.is_none())
-            || (cost.permanent == Some(abilities::PermanentActivation::Tap) && tapped.is_some())
-            || permission != Some(rules::Legality::Legal)
-        {
+        bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?activate, ?permission, "activate");
+        if permission != Some(rules::Legality::Legal) {
             rejected.write(reject());
             continue;
         }
-        commands.spawn((
-            zones::InZone(stack),
-            cards::Controller(action.player),
-            stack::AbilityOnStack {
-                source: permanent,
-                intervening_if: None,
-                effect: (**effect).clone(),
-                event_args: stack::TriggerEventArgs::EMPTY,
-                looks_back: false,
-            },
-            stack::UnpaidCost {
-                mana: cost.mana,
-                permanent: cost.permanent,
-                self_cost: cost.self_cost,
-            },
-        ));
-        if cost.permanent == Some(abilities::PermanentActivation::Untap) {
-            commands.entity(permanent).remove::<cards::Tapped>();
-        }
-        if cost.permanent == Some(abilities::PermanentActivation::Tap) {
-            commands.entity(permanent).insert(cards::Tapped);
-        }
+        put_ability_on_stack(
+            &mut commands,
+            stack,
+            permanent,
+            action.player,
+            cost,
+            effect,
+            activate,
+        );
+    }
+}
+
+fn put_ability_on_stack(
+    commands: &mut Commands,
+    stack: Entity,
+    source: Entity,
+    player: players::PlayerId,
+    cost: &abilities::ActivationCost,
+    effect: &vocabulary::logic::Effect,
+    activation: events::Activate,
+) {
+    commands.spawn((
+        zones::InZone(stack),
+        cards::Controller(player),
+        stack::AbilityOnStack {
+            source,
+            intervening_if: None,
+            effect: effect.clone(),
+            event_args: stack::TriggerEventArgs::EMPTY,
+            looks_back: false,
+            activation: Some(activation),
+        },
+        stack::UnpaidCost {
+            mana: cost.mana,
+            permanent: cost.permanent,
+            self_cost: cost.self_cost,
+        },
+    ));
+    if cost.permanent == Some(abilities::PermanentActivation::Untap) {
+        commands.entity(source).remove::<cards::Tapped>();
+    }
+    if cost.permanent == Some(abilities::PermanentActivation::Tap) {
+        commands.entity(source).insert(cards::Tapped);
     }
 }
 
@@ -204,7 +213,9 @@ mod tests {
 
     use crate::prelude::*;
     use vocabulary::ZOMBIE;
+    use vocabulary::card_text::activated;
     use vocabulary::keywords::unearth;
+    use vocabulary::terms;
 
     use crate::BATTLEFIELD;
     use crate::EXILE;
@@ -220,6 +231,7 @@ mod tests {
     use crate::cards;
     use crate::counters;
     use crate::events;
+    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::stack;
@@ -237,6 +249,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: hateflayer.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -248,6 +261,21 @@ mod tests {
         );
         assert!(game.stack().is_empty());
         assert!(!game.is_tapped(hateflayer));
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *hateflayer,
+                    player: p1.id,
+                    permanent_symbols: 1,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::UNTAP_SYMBOL_ON_UNTAPPED)))),
+            "the untap rejection is the Datalog 107.6 restriction"
+        );
         Ok(())
     }
 
@@ -361,6 +389,212 @@ mod tests {
         Ok(())
     }
 
+    const TEST_TWO_ACTIVATED_ABILITIES: Card = Card {
+        name: TestCardName("Test Two Activated Abilities"),
+        definition: || {
+            card! {
+                cards::creature("Test Two Activated Abilities", cost![2], pt!(1, 1));
+                activated(cost![R], gain_life(1)),
+                activated(cost![G], draw(1)),
+            }
+        },
+    };
+
+    #[test]
+    fn the_action_names_which_activated_ability() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TEST_TWO_ACTIVATED_ABILITIES])
+                .library([GRIZZLY_BEARS])
+                .mana_pool(mana![R, G]),
+            P2,
+        ]);
+        let [card] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_TWO_ACTIVATED_ABILITIES)?;
+        let [bears] = game.player(p1).cards_in(LIBRARY).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.activate_ability(card.activated_ability_at(terms::AbilityIndex(1)))])?;
+
+        assert!(game.last_rejection().is_none());
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(bears).to(HAND).of(p1));
+        assert_eq!(game.life(p1), 20);
+        let activations = game.did_rows::<events::Activate>();
+        assert_eq!(
+            activations.iter().filter(|row| row.arg == *events::Activate::PERMANENT).count(),
+            1
+        );
+        assert!(activations.iter().any(|row| {
+            row.arg == *events::Activate::ABILITY && row.value == frogmyr::Value::Int(1)
+        }));
+        Ok(())
+    }
+
+    const USHER_OF_THE_FALLEN: Card =
+        Card::from_reference(vocabulary::testing::USHER_OF_THE_FALLEN);
+    const HUMAN_WARRIOR_TOKEN: Card =
+        Card::from_reference(vocabulary::testing::tokens::HUMAN_WARRIOR_TOKEN);
+    const HAZARD_OF_THE_DUNES: Card =
+        Card::from_reference(vocabulary::testing::HAZARD_OF_THE_DUNES);
+
+    #[test]
+    fn boast_only_after_attacking_and_once_each_turn() -> TestResult {
+        fn listed_action(game: &MockGame, action: &actions::Action) -> Option<rules::Legality> {
+            game.app
+                .world()
+                .resource::<actions::LegalActions>()
+                .actions
+                .iter()
+                .find(|(a, _)| a == action)
+                .map(|(_, l)| l.clone())
+        }
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([USHER_OF_THE_FALLEN, TUNDRA, TUNDRA, TUNDRA, TUNDRA])
+                .mana_pool(mana![1, W]),
+            P2,
+        ]);
+        let [usher] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(USHER_OF_THE_FALLEN)?;
+        let [tundra_1, tundra_2, tundra_3, tundra_4] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<4>(TUNDRA)?;
+        let ability = actions::Action::ActivateAbility {
+            source: usher.into(),
+            ability: terms::AbilityIndex(0),
+        };
+        game.act(p1, ability.clone())?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: usher.into()
+            })
+        );
+        let before = listed_action(&game, &ability);
+        assert!(
+            matches!(&before, Some(rules::Legality::Illegal(reasons)) if reasons.contains(&rules::Why::Restriction(events::activate::ONLY_IF))),
+            "the boast ability is listed as illegal before the creature attacked: {before:?}"
+        );
+
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([usher]),
+        ])?;
+        game.play([p1
+            .activate_ability(tundra_1.mana_ability(cards::ManaType::from(cards::Color::White)))
+            .activate_ability(tundra_2.mana_ability(cards::ManaType::from(cards::Color::White)))])?;
+        assert_eq!(
+            listed_action(&game, &ability),
+            Some(rules::Legality::Legal),
+            "the boast ability is listed as legal after the creature attacked"
+        );
+        game.play([p1.activate_ability(usher.activated_ability())])?;
+
+        assert!(game.last_rejection().is_none());
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [human_warrior] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HUMAN_WARRIOR_TOKEN)?;
+        assert!(game.has::<cards::Token>(human_warrior));
+        assert_eq!(game.pt(human_warrior), Some(crate::pt!(1, 1)));
+        assert_eq!(
+            game.did_rows::<events::Activate>()
+                .iter()
+                .filter(|row| row.arg == *events::Activate::PERMANENT)
+                .count(),
+            1
+        );
+
+        game.play([p1
+            .activate_ability(tundra_3.mana_ability(cards::ManaType::from(cards::Color::White)))
+            .activate_ability(tundra_4.mana_ability(cards::ManaType::from(cards::Color::White)))])?;
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: usher.into(),
+                ability: terms::AbilityIndex(0),
+            },
+        )?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: usher.into()
+            })
+        );
+        assert!(game.read_rules(|answers, _legal| {
+            let event = events::Activate { permanent: *usher, player: p1.id, permanent_symbols: 0, ability: 0 };
+            legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+        }).is_some_and(|verdict| matches!(verdict, Some(rules::Legality::Illegal(ref reasons)) if reasons.contains(&rules::Why::Restriction(events::activate::ONCE_EACH_TURN)))),
+            "the second boast is the Datalog 602.5b once-each-turn restriction");
+        assert_eq!(
+            game.player(p1).cards_in(BATTLEFIELD).matching(HUMAN_WARRIOR_TOKEN).len(),
+            1
+        );
+        assert_eq!(
+            game.did_rows::<events::Activate>()
+                .iter()
+                .filter(|row| row.arg == *events::Activate::PERMANENT)
+                .count(),
+            1
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn exhaust_activates_only_once() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([HAZARD_OF_THE_DUNES]).mana_pool(mana![12, G, G]),
+            P2,
+        ]);
+        let [hazard] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HAZARD_OF_THE_DUNES)?;
+
+        game.play([p1.activate_ability(hazard.activated_ability())])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 3);
+        assert_eq!(
+            game.get::<counters::Counters>(hazard),
+            Some(expected.clone())
+        );
+        assert_eq!(game.pt(hazard), Some(crate::pt!(7, 7)));
+
+        game.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: hazard.into(),
+                ability: terms::AbilityIndex(0),
+            },
+        )?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: hazard.into()
+            })
+        );
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *hazard,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::ONCE)))),
+            "the second exhaust is the Datalog 602.5b once restriction"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        assert_eq!(game.get::<counters::Counters>(hazard), Some(expected));
+        assert_eq!(
+            game.did_rows::<events::Activate>()
+                .iter()
+                .filter(|row| row.arg == *events::Activate::PERMANENT)
+                .count(),
+            1
+        );
+        Ok(())
+    }
+
     #[test]
     fn monstrosity_adds_counters_and_marks_the_permanent_only_once() -> TestResult {
         let (mut game, [p1, p2]) =
@@ -381,6 +615,10 @@ mod tests {
         assert!(game.get::<cards::Designations>(asp).is_some_and(|held| held.contains(MONSTROUS)));
 
         game.play([p1.activate_ability(asp.activated_ability())])?;
+        assert!(
+            game.last_rejection().is_none(),
+            "701.37a: monstrosity has no use limit, so the second activation is legal and does nothing"
+        );
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.get::<counters::Counters>(asp), Some(monstrous));
         Ok(())
@@ -560,6 +798,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: steppe.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -570,6 +809,131 @@ mod tests {
             })
         );
         assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn steeling_stance_forecasts_only_during_its_owners_upkeep_once() -> TestResult {
+        let (mut main_phase, [p1, _p2]) = MockGame::new([
+            P1.hand([STEELING_STANCE]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![W]),
+            P2,
+        ]);
+        let [stance] = main_phase.player(p1).cards_in(HAND).exactly::<1>(STEELING_STANCE)?;
+        let [bears] = main_phase.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        main_phase.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: stance.into(),
+                ability: terms::AbilityIndex(0),
+            },
+        )?;
+
+        assert_eq!(
+            main_phase.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: stance.into()
+            })
+        );
+        assert_eq!(main_phase.pt(bears), Some(crate::pt!(2, 2)));
+
+        let (mut upkeep, [p1, p2]) = MockGame::builder().turn(1, turns::Step::Upkeep).players([
+            P1.hand([STEELING_STANCE]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![W]),
+            P2,
+        ]);
+        let [stance] = upkeep.player(p1).cards_in(HAND).exactly::<1>(STEELING_STANCE)?;
+        let [bears] = upkeep.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        upkeep.play([p1.activate_ability(stance.activated_ability()).targeting(bears)])?;
+        upkeep.play([p1.pass_priority(), p2.pass_priority()])?;
+        upkeep.tick();
+        upkeep.tick();
+
+        assert!(upkeep.last_rejection().is_none());
+        assert_eq!(upkeep.pt(bears), Some(crate::pt!(3, 3)));
+        assert!(upkeep.card(stance).is_in(HAND).of(p1));
+        assert_eq!(upkeep.mana_pool(p1), cards::ManaPool::EMPTY);
+
+        upkeep.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: stance.into(),
+                ability: terms::AbilityIndex(0),
+            },
+        )?;
+
+        assert_eq!(
+            upkeep.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: stance.into()
+            })
+        );
+        assert!(
+            upkeep.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *stance,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::ONCE_EACH_TURN)))),
+            "the second forecast is the Datalog 602.5b once-each-turn restriction"
+        );
+        assert_eq!(upkeep.pt(bears), Some(crate::pt!(3, 3)));
+        assert_eq!(
+            upkeep
+                .did_rows::<events::Activate>()
+                .iter()
+                .filter(|row| row.arg == *events::Activate::PERMANENT)
+                .count(),
+            1
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn steeling_stance_forecast_out_of_turn_is_rejected_for_priority() -> TestResult {
+        let (mut other_upkeep, [p1, p2]) = MockGame::builder()
+            .turn(2, turns::Step::Upkeep)
+            .players([P1.hand([STEELING_STANCE]).mana_pool(mana![W]), P2.active()]);
+        let [stance] = other_upkeep.player(p1).cards_in(HAND).exactly::<1>(STEELING_STANCE)?;
+
+        assert_eq!(other_upkeep.turn().active, p2.id);
+        other_upkeep.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: stance.into(),
+                ability: terms::AbilityIndex(0),
+            },
+        )?;
+
+        assert_eq!(
+            other_upkeep.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: stance.into()
+            })
+        );
+        let verdict = other_upkeep.read_rules(|answers, _legal| {
+            let event = events::Activate {
+                permanent: *stance,
+                player: p1.id,
+                permanent_symbols: 0,
+                ability: 0,
+            };
+            legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+        });
+        assert_eq!(
+            verdict,
+            Some(Some(rules::Legality::Illegal(vec![
+                rules::Why::Restriction(events::activate::NO_PRIORITY),
+                rules::Why::Restriction(events::activate::ONLY_IF),
+            ]))),
+            "out of turn the forecast lacks priority (117.1b) and fails its only_if (702.57b/602.1b): activate only during your upkeep"
+        );
         Ok(())
     }
 
@@ -623,6 +987,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: mangler.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -649,6 +1014,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: mangler.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -659,8 +1025,42 @@ mod tests {
             })
         );
         assert!(game.stack().is_empty());
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *mangler,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::SORCERY_TIMING)))),
+            "the timing rejection is the Datalog 602.5d restriction"
+        );
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *mangler,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                answers
+                    .illegal_reasons(&event, None)
+                    .contains(&rules::Why::Restriction(events::activate::SORCERY_TIMING))
+            })
+            .unwrap_or(false),
+            "the timing rejection is also the Rust-path 602.5d restriction"
+        );
         Ok(())
     }
+
+    #[test]
+    #[ignore = "needs a card that waives an activation restriction: 602.5d/sorcery-timing"]
+    fn a_card_can_waive_the_sorcery_timing_restriction() {}
 
     const DREGSCAPE_ZOMBIE: Card = Card {
         name: TestCardName("Dregscape Zombie"),
@@ -764,6 +1164,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: zombie.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -788,6 +1189,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: zombie.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -814,6 +1216,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: bonesplitter.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -824,6 +1227,21 @@ mod tests {
             })
         );
         assert!(game.stack().is_empty());
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *bonesplitter,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::SORCERY_TIMING)))),
+            "the timing rejection is the Datalog 602.5d restriction"
+        );
         Ok(())
     }
 
@@ -843,6 +1261,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: bonesplitter.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -851,6 +1270,21 @@ mod tests {
             Some(&actions::Rejected::CannotActivateAbility {
                 permanent: bonesplitter.into()
             })
+        );
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *bonesplitter,
+                    player: p1.id,
+                    permanent_symbols: 0,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::SORCERY_TIMING)))),
+            "the nonempty-stack rejection is the Datalog 307.5 restriction"
         );
         Ok(())
     }
@@ -916,6 +1350,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: ancestor.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -941,6 +1376,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: ancestor.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 
@@ -952,6 +1388,21 @@ mod tests {
         );
         assert!(game.stack().is_empty());
         assert!(game.is_tapped(ancestor));
+        assert!(
+            game.read_rules(|answers, _legal| {
+                let event = events::Activate {
+                    permanent: *ancestor,
+                    player: p1.id,
+                    permanent_symbols: 1,
+                    ability: 0,
+                };
+                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            })
+            .is_some_and(|verdict| matches!(verdict,
+                Some(rules::Legality::Illegal(ref reasons))
+                    if reasons.contains(&rules::Why::Restriction(events::activate::TAP_SYMBOL_ON_TAPPED)))),
+            "the tapped rejection is the Datalog 107.5 restriction"
+        );
         Ok(())
     }
 
@@ -998,6 +1449,7 @@ mod tests {
             p1,
             actions::Action::ActivateAbility {
                 source: bombardier.into(),
+                ability: terms::AbilityIndex(0),
             },
         )?;
 

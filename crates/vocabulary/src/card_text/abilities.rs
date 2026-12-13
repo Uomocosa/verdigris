@@ -71,6 +71,11 @@ pub const fn exile_this() -> terms::SelfCost {
 }
 
 #[must_use]
+pub const fn reveal_this() -> terms::SelfCost {
+    terms::SelfCost::Reveal
+}
+
+#[must_use]
 pub fn activated(
     cost: impl Into<terms::ActivationCost>,
     effect: logic::Effect,
@@ -80,6 +85,7 @@ pub fn activated(
         effect: Box::new(effect),
         zone: terms::ZoneName::Battlefield,
         timing: terms::Timing::Instant,
+        instructions: terms::ActivationInstructions::default(),
     }
 }
 

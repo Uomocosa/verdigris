@@ -74,7 +74,10 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
     use crate::HAND;
+    use crate::actions;
+    use crate::cards;
     use crate::counters;
+    use crate::events;
     use crate::mana;
     use crate::testing::*;
     use crate::turns;
@@ -158,6 +161,187 @@ mod tests {
         game.play([p1.pass_to(turns::Step::Upkeep)])?;
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert!(game.moved(blastoderm).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn cumulative_upkeep_pays_when_accepted_and_keeps_the_permanent() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder().turn(1, turns::Step::Untap).players([
+            P1.battlefield([FLOW_OF_MAGGOTS, FOREST]),
+            P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+        ]);
+        let [flow] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FLOW_OF_MAGGOTS)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let age_counters = |game: &MockGame| {
+            game.get::<counters::Counters>(flow).map_or(0, |held| held.get(vocabulary::AGE))
+        };
+
+        game.play([p1.pass_priority(), p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            age_counters(&game),
+            1,
+            "702.24a: the counter is put before the choice"
+        );
+        game.play([p1.accept()])?;
+        assert_eq!(
+            game.mana_pool(p1),
+            cards::ManaPool::EMPTY,
+            "118.12: the cost is held until the payer taps a mana source"
+        );
+        assert!(!game.is_tapped(forest));
+
+        game.act(p1, actions::Action::PassPriority)?;
+        game.act(p2, actions::Action::Cast(bolt.into()))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotCast { spell: bolt.into() }),
+            "117.2e: no player has priority while the ability is resolving"
+        );
+
+        game.play([p1.activate_ability(forest.ability())])?;
+        assert_eq!(
+            game.mana_pool(p1),
+            cards::ManaPool::EMPTY,
+            "the cost was paid"
+        );
+        assert!(game.is_tapped(forest));
+        assert!(game.card(flow).is_in(BATTLEFIELD).of(p1));
+
+        game.play([p1.pass_priority()])?;
+        assert_eq!(
+            game.priority_player(),
+            Some(p2.id),
+            "117.3b: the active player receives priority after the ability resolves"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn cumulative_upkeep_sacrifices_without_a_question_when_it_cant_pay() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder()
+            .turn(1, turns::Step::Untap)
+            .players([P1.battlefield([FLOW_OF_MAGGOTS]), P2]);
+        let [flow] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FLOW_OF_MAGGOTS)?;
+
+        game.play([p1.pass_priority(), p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority()])?;
+
+        assert!(
+            game.pending_choice().is_none(),
+            "608.2d: nothing can pay, so no question"
+        );
+        assert!(game.moved(flow).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn echo_triggers_only_in_the_first_upkeep_after_it_came_under_control() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([POUNCING_JAGUAR]).mana_pool(mana![G]).battlefield([FOREST]),
+            P2,
+        ]);
+        let [jaguar] = game.player(p1).cards_in(HAND).exactly::<1>(POUNCING_JAGUAR)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+
+        game.play([p1.cast(jaguar).pass_priority(), p2.pass_priority()])?;
+        let [jaguar] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(POUNCING_JAGUAR)?;
+
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        game.play([p2.end_turn(), p1.end_turn()])?;
+        game.play([p1.pass_to(turns::Step::Upkeep)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "702.30a: echo triggers at P1's first upkeep after the Jaguar came under P1's control"
+        );
+        game.play([p1.accept()])?;
+        game.play([p1.activate_ability(forest.ability())])?;
+        assert!(
+            game.card(jaguar).is_in(BATTLEFIELD).of(p1),
+            "118.12a: the echo cost was paid, so the Jaguar is not sacrificed"
+        );
+
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        game.play([p2.end_turn(), p1.end_turn()])?;
+        game.play([p1.pass_to(turns::Step::Upkeep)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.pending_choice().is_none(),
+            "702.30a: no echo at a later upkeep; it came under control before the last one"
+        );
+        assert_eq!(game.trigger_sources().len(), 0);
+        assert!(game.card(jaguar).is_in(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn echo_sacrifices_when_its_controller_cannot_pay() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([POUNCING_JAGUAR]).mana_pool(mana![G]), P2]);
+        let [jaguar] = game.player(p1).cards_in(HAND).exactly::<1>(POUNCING_JAGUAR)?;
+        game.play([p1.cast(jaguar).pass_priority(), p2.pass_priority()])?;
+        let [jaguar] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(POUNCING_JAGUAR)?;
+
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        game.play([p2.end_turn(), p1.end_turn()])?;
+        game.play([p1.pass_to(turns::Step::Upkeep)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.pending_choice().is_none(),
+            "608.2d: nothing can pay the echo cost, so no question is asked"
+        );
+        assert!(game.moved(jaguar).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn echo_triggers_again_after_control_returns() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ACT_OF_TREASON]).mana_pool(mana![2, R]),
+            P2.battlefield([POUNCING_JAGUAR, FOREST]),
+        ]);
+        let [act] = game.player(p1).cards_in(HAND).exactly::<1>(ACT_OF_TREASON)?;
+        let [jaguar] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(POUNCING_JAGUAR)?;
+        let [forest] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+
+        game.play([
+            p1.cast(act).targeting(jaguar).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.get::<cards::Controller>(jaguar),
+            Some(cards::Controller(p1.id)),
+            "613.1b: Act of Treason gives P1 control until end of turn"
+        );
+
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        assert!(
+            game.did_rows::<events::GainControl>().iter().any(|row| {
+                row.arg == *events::GainControl::PLAYER
+                    && row.value == frogmyr::Value::Entity((*p2.id).to_bits())
+            }),
+            "514.2/613.1b: control returned to P2 at cleanup"
+        );
+
+        game.play([p2.pass_to(turns::Step::Upkeep)])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.trigger_sources(),
+            vec![*jaguar],
+            "702.30a: echo is on the stack at P2's upkeep"
+        );
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "608.2d/118.12a: P2 may pay the echo cost when it resolves"
+        );
+        game.play([p2.accept()])?;
+        game.play([p2.activate_ability(forest.ability())])?;
+        assert!(game.card(jaguar).is_in(BATTLEFIELD).of(p2));
         Ok(())
     }
 }

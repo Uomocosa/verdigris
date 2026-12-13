@@ -3,8 +3,10 @@ use std::collections::HashMap;
 use bevy::prelude::Entity;
 
 use crate::rules;
+use crate::stack;
 use crate::zones;
 
+#[rustfmt::skip]
 pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
     answers: &rules::Rules,
     condition: &rules::Condition,
@@ -21,11 +23,6 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
     let state = answers.state.single().ok();
     let eval = |inner: &rules::Condition| {
         answers.eval_with_proposal(inner, event, viewpoint, proposal, look_back)
-    };
-    let amount = |id: &rules::ArgId| match event.arg(*id) {
-        Some(rules::ArgValue::Amount(found)) => Some(found),
-        Some(rules::ArgValue::Entities(found)) => found.len().try_into().ok(),
-        Some(_) | None => None,
     };
     let characteristic = |c: rules::Characteristic, comparison: &rules::Comparison| {
         answers.eval_characteristic(c, comparison.clone(), event, viewpoint, look_back)
@@ -53,7 +50,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::Enchanted => answers.eval_enchanted(event, viewpoint),
         rules::Condition::Characteristic(c, comparison) => characteristic(*c, comparison),
         rules::Condition::PlayerValue(quantity, comparison) => {
-            answers.eval_player_value(*quantity, comparison, viewpoint, look_back)
+            answers.eval_player_value(*quantity, comparison, event, viewpoint, look_back)
         }
         rules::Condition::Of(reference, inner) => match answers.resolve(*reference, event) {
             Some(rules::ArgValue::Entities(elements)) => elements.iter().all(|candidate| {
@@ -87,24 +84,19 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::HasPriority(reference) => entity(reference).is_some_and(|holder| {
             state.is_some_and(|s| s.priority.holder.is_some_and(|id| *id == holder))
         }),
-        rules::Condition::CountOf(filter, comparison) => {
-            answers.eval_count_of(filter, comparison, event)
+        rules::Condition::LandPlayAvailable(who) => answers.eval_land_play_available(*who, event),
+        rules::Condition::CountOf(_, _)
+        | rules::Condition::ArgAmount(_, _)
+        | rules::Condition::Count(_, _)
+        | rules::Condition::ArgCounter(_, _)
+        | rules::Condition::ArgAtLeastRemainingToughness(_) => {
+            answers.eval_count_condition(condition, event, viewpoint, look_back)
         }
-        rules::Condition::ArgAmount(id, comparison) | rules::Condition::Count(id, comparison) => {
-            amount(id).is_some_and(|value| {
-                i32::try_from(value).is_ok_and(|narrow| comparison.holds(narrow))
-            })
-        }
-        #[rustfmt::skip]
-        rules::Condition::ArgCounter(id, kind) => event.arg(*id) == Some(rules::ArgValue::Counter(*kind)),
-        #[rustfmt::skip]
-        rules::Condition::ArgAtLeastRemainingToughness(id) => viewpoint.is_some_and(|subject| amount(id).is_some_and(|found| found >= answers.remaining_toughness(subject, look_back))),
         #[rustfmt::skip]
         rules::Condition::CausedBy(cause) => E::args().iter().any(|id| event.arg(*id) == Some(rules::ArgValue::Event(*cause))),
         rules::Condition::Happened(pattern, window) => {
-            answers.eval_happened(pattern, *window, event)
+            answers.eval_happened(pattern, *window, event, viewpoint)
         }
-        rules::Condition::LandPlayAvailable(who) => answers.eval_land_play_available(*who, event),
         rules::Condition::EventIs(id, holder) => {
             answers.eval_event_is(*id, *holder, event, viewpoint)
         }
@@ -112,6 +104,14 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::EachAssigned(filter, definition) => {
             answers.eval_each_assigned(filter, *definition, event, proposal)
         }
+        rules::Condition::PaidAlternativeCost(id) => viewpoint.is_some_and(|subject| answers.entities.get(subject).is_ok_and(|e| e.get::<stack::CastWithAlternativeCost>().is_some_and(|m| m.id == *id))),
+        #[rustfmt::skip]
+        c @ (rules::Condition::ActivationIsManaAbility(_)
+        | rules::Condition::ActivationTiming(_, _)
+        | rules::Condition::ActivationPermanentKind(_, _)
+        | rules::Condition::ActivationLimitIs(_, _)
+        | rules::Condition::ActivationWasUsed(_, _)
+        | rules::Condition::ControllerIs(_)) => answers.eval_activation_condition(c, event, viewpoint),
     }
 }
 

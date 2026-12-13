@@ -142,12 +142,23 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
+    pub fn resolve_top_card_of_library<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        player: terms::ArgId,
+        event: &E,
+    ) -> Option<rules::ArgValue> {
+    }
+
+    #[must_use]
     pub fn players_in_game(
         &self,
         set: rules::Players,
         you: Option<players::PlayerId>,
     ) -> Vec<players::PlayerId> {
     }
+
+    #[must_use]
+    pub fn has_mana_source(&self, player: players::PlayerId) -> bool {}
 }
 
 #[rustfmt::skip]
@@ -325,10 +336,11 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_player_value(
+    pub(crate) fn eval_player_value<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         quantity: rules::PlayerQuantity,
         comparison: &rules::Comparison,
+        event: &E,
         viewpoint: Option<Entity>,
         look_back: bool,
     ) -> bool {
@@ -414,6 +426,24 @@ impl Rules<'_, '_> {
         pattern: &rules::EventPattern,
         window: rules::Window,
         event: &E,
+        viewpoint: Option<bevy::prelude::Entity>,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_activation_condition<E: vocabulary::logic::event::Event>(
+        &self,
+        condition: &rules::Condition,
+        event: &E,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_count_condition<E: vocabulary::logic::event::Event>(
+        &self,
+        condition: &rules::Condition,
+        event: &E,
+        viewpoint: Option<Entity>,
+        look_back: bool,
     ) -> bool {
     }
 
