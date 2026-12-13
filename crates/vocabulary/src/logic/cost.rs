@@ -16,6 +16,7 @@ pub struct Cost {
     pub black: u8,
     pub red: u8,
     pub green: u8,
+    pub colorless: u8,
     pub generic: u32,
     pub variable: u32,
     pub phyrexian: Option<terms::Color>,
@@ -67,7 +68,7 @@ impl Cost {
                 ..self
             }),
             terms::ManaSymbol::Colorless => Ok(Self {
-                generic: self.generic.saturating_add(1),
+                colorless: self.colorless.saturating_add(1),
                 ..self
             }),
             terms::ManaSymbol::Generic(amount) => Ok(Self {
@@ -216,6 +217,13 @@ mod tests {
         assert_eq!(cost.red, 0);
         assert_eq!(
             logic::Cost::default().plus(terms::ManaSymbol::Red).expect("red mana").red,
+            1
+        );
+        assert_eq!(
+            logic::Cost::default()
+                .plus(terms::ManaSymbol::Colorless)
+                .expect("colorless mana")
+                .colorless,
             1
         );
         let hybrid = terms::ManaSymbol::Hybrid(terms::Color::White, terms::Color::Blue);
