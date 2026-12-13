@@ -15,23 +15,27 @@ pub fn happened_holds(
     holds: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<Atom, legality::TranslationError> {
-    let rules::Condition::Happened(pattern, window) = condition else {
-        return Err(legality::TranslationError::Untranslatable(
-            condition.clone(),
-        ));
+    let (pattern, in_current_turn) = match condition {
+        rules::Condition::Happened(pattern, rules::Window::ThisTurn) => (pattern, true),
+        rules::Condition::Happened(pattern, rules::Window::Ever) => (pattern, false),
+        #[rustfmt::skip]
+        rules::Condition::Happened(_, rules::Window::SinceBeginningOfYourLast(_) | rules::Window::ThisCombat) => {
+            return Err(legality::TranslationError::Untranslatable(
+                condition.clone(),
+            ));
+        }
+        other => return Err(legality::TranslationError::Untranslatable(other.clone())),
     };
     let head = legality::DatalogLegality::holds_head(*next_hold);
     *next_hold = next_hold.saturating_add(1);
-    let vars =
-        |names: &[&'static str]| names.iter().map(|name| Term::Var(name)).collect::<Vec<Term>>();
-    let mut body = vec![
-        Literal::Pos(candidate.clone()),
-        Literal::Pos(Atom {
+    let vars = |n: &[&'static str]| n.iter().map(|name| Term::Var(name)).collect::<Vec<_>>();
+    let mut body = vec![Literal::Pos(candidate.clone())];
+    if in_current_turn {
+        body.push(Literal::Pos(Atom {
             rel: legality::DatalogLegality::TURN_NUMBER,
             terms: vars(&["T"]),
-        }),
-    ];
-    let rules::Window::ThisTurn = window;
+        }));
+    }
     let mut inner = pattern;
     while let rules::EventPattern::Count { of, .. } = inner {
         inner = of;
@@ -44,35 +48,11 @@ pub fn happened_holds(
         candidate.terms.first() == Some(&Term::Val(Value::Sym(*events::Cast::ID)));
     match inner {
         rules::EventPattern::Cast { .. } => {
-            let (operator, threshold) = match comparison {
-                rules::Comparison::OrMore(threshold) => (frogmyr::CmpOp::Ge, threshold),
-                rules::Comparison::OrLess(threshold) => (frogmyr::CmpOp::Le, threshold),
-                rules::Comparison::Exactly(threshold) => (frogmyr::CmpOp::Eq, threshold),
-                rules::Comparison::GreaterThan(threshold) => (frogmyr::CmpOp::Gt, threshold),
-                rules::Comparison::LessThan(threshold) => (frogmyr::CmpOp::Lt, threshold),
-                rules::Comparison::Characteristic(..) => {
-                    return Err(legality::TranslationError::Untranslatable(
-                        condition.clone(),
-                    ));
-                }
-            };
-            let threshold = if candidate_is_cast {
-                threshold.saturating_sub(1)
-            } else {
-                threshold
-            };
-            body.push(Literal::Count {
-                output: "N",
-                body: vec![Atom {
-                    rel: legality::DatalogLegality::DID_CAST,
-                    terms: vars(&["T", "S", "DC", legality::DatalogLegality::PLAYER_VAR]),
-                }],
-            });
-            body.push(Literal::Cmp(
-                Term::Var("N"),
-                operator,
-                Term::Val(Value::Int(i64::from(threshold))),
-            ));
+            body.extend(legality::DatalogLegality::happened_cast_count(
+                condition,
+                &comparison,
+                candidate_is_cast,
+            )?);
         }
         rules::EventPattern::Died { subject } => {
             body.push(Literal::Pos(Atom {
@@ -103,7 +83,18 @@ pub fn happened_holds(
                 body.extend(literals);
             }
         }
-        rules::EventPattern::Count { .. } => {
+        rules::EventPattern::Provided(provided) => {
+            return legality::DatalogLegality::happened_provided_holds(
+                condition,
+                provided,
+                &comparison,
+                candidate,
+                &body,
+                &head,
+                holds,
+            );
+        }
+        rules::EventPattern::Count { .. } | rules::EventPattern::Never => {
             return Err(legality::TranslationError::Untranslatable(
                 condition.clone(),
             ));
@@ -224,5 +215,63 @@ mod tests {
                 ))),
             ],
         })));
+    }
+
+    #[test]
+    fn happened_provided_attack_joins_history_row_for_card() {
+        let candidate = testing::play_candidate();
+        let mut holds = Vec::new();
+        let mut next_hold = 0;
+        let condition =
+            vocabulary::card_text::happened(vocabulary::THIS.provided(vocabulary::ATTACK))
+                .this_turn();
+        let root = happened_holds(&condition, &candidate, &mut holds, &mut next_hold).unwrap();
+        assert_eq!(root, legality::DatalogLegality::holds_head(0));
+        assert_eq!(holds.len(), 1);
+        assert!(holds[0].body.contains(&Literal::Pos(Atom {
+            rel: legality::DatalogLegality::TURN_NUMBER,
+            terms: vec![Term::Var("T")],
+        })));
+        assert!(holds[0].body.contains(&Literal::Pos(Atom {
+            rel: legality::DatalogLegality::HAPPENED,
+            terms: vec![
+                Term::Var("T"),
+                Term::Var("S"),
+                Term::Val(Value::Sym("508.1a/attack")),
+                Term::Val(Value::Sym("attacker")),
+                Term::Var(legality::DatalogLegality::CARD_VAR),
+            ],
+        })));
+    }
+
+    #[test]
+    fn happened_ever_has_no_turn_constraint() {
+        let candidate = testing::play_candidate();
+        let mut holds = Vec::new();
+        let mut next_hold = 0;
+        let condition = rules::Condition::Happened(
+            rules::EventPattern::Cast {
+                caster: rules::Players::You,
+            },
+            vocabulary::terms::Window::Ever,
+        );
+        let root = happened_holds(&condition, &candidate, &mut holds, &mut next_hold).unwrap();
+        assert_eq!(root, legality::DatalogLegality::holds_head(0));
+        assert!(holds[0].body.contains(&Literal::Count {
+            output: "N",
+            body: vec![Atom {
+                rel: legality::DatalogLegality::DID_CAST,
+                terms: vec![
+                    Term::Var("T"),
+                    Term::Var("S"),
+                    Term::Var("DC"),
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                ],
+            }],
+        }));
+        assert!(
+            !holds[0].body.iter().any(|literal| matches!(literal, Literal::Pos(atom) if atom.rel == legality::DatalogLegality::TURN_NUMBER)),
+            "Ever leaves the history turn unconstrained"
+        );
     }
 }

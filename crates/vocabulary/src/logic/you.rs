@@ -20,6 +20,10 @@ impl You {
     pub fn lose_life(self, life: u32) -> logic::Effect { self.do_(card_text::lose_life(life)) }
     #[must_use]
     pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
+    #[must_use]
+    pub fn pay(self, cost: impl Into<terms::ScaledCost>) -> logic::Effect { self.do_(card_text::pay(cost)) }
+    #[must_use]
+    pub fn sacrifice(self, count: impl Into<terms::Amount>, filter: impl Into<logic::Filter>) -> logic::Effect { self.do_(card_text::sacrifice(count, filter)) }
     /// "Whenever you [definition]": `YOU.provided(GAIN_LIFE)`.
     #[must_use]
     pub fn provided<E: logic::RoleSet>(
@@ -46,6 +50,10 @@ impl You {
     /// resolves.
     #[must_use]
     pub fn may(self, effect: logic::Effect) -> logic::Effect {}
+    /// 614.12a If a replacement effect that modifies how a permanent enters the battlefield
+    /// requires a choice, that choice is made before the permanent enters the battlefield.
+    #[must_use]
+    pub const fn may_have(self, replacement: terms::Replacement) -> terms::OptionalEntering {}
 }
 
 impl You {
@@ -141,5 +149,11 @@ mod tests {
         let optional = YOU.may(YOU.draw(1));
         assert_eq!(optional.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
         assert_eq!(optional.object, None);
+        let optional_entering = YOU.may_have(card_text::enters_with(1 * POISON));
+        assert_eq!(optional_entering.otherwise, None);
+        assert_eq!(
+            optional_entering.replacement,
+            card_text::enters_with(1 * POISON)
+        );
     }
 }

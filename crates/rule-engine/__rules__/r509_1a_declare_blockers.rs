@@ -70,6 +70,7 @@ mod tests {
     use crate::events;
     use crate::keywords;
     use crate::legality_rules;
+    use crate::mana;
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
@@ -77,6 +78,7 @@ mod tests {
     use vocabulary::keywords::horsemanship;
     use vocabulary::keywords::intimidate;
     use vocabulary::keywords::landwalk;
+    use vocabulary::keywords::protection;
 
     #[test]
     fn a_tapped_creature_cannot_be_declared_as_a_blocker() -> TestResult {
@@ -568,6 +570,71 @@ mod tests {
     }
 
     #[test]
+    fn unleash_creature_cant_block_while_it_has_a_plus_one_counter() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([BATTLEGROWTH]).mana_pool(mana![G]),
+            P2.battlefield([GORE_HOUSE_CHAINWALKER]),
+        ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [chainwalker] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GORE_HOUSE_CHAINWALKER)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([
+            p1.pass_priority(),
+            p2.declare_blockers([(chainwalker, bears)]),
+        ])?;
+        assert!(game.is_blocking(chainwalker));
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([BATTLEGROWTH]).mana_pool(mana![G]),
+            P2.battlefield([GORE_HOUSE_CHAINWALKER]),
+        ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [chainwalker] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GORE_HOUSE_CHAINWALKER)?;
+        let [growth] = game.player(p1).cards_in(HAND).exactly::<1>(BATTLEGROWTH)?;
+        game.play([
+            p1.cast(growth).targeting(chainwalker).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority()])?;
+        let assignments = vec![actions::BlockAssignment {
+            blocker: chainwalker.into(),
+            attacker: bears.into(),
+        }];
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotBlock {
+                assignments,
+                why: vec![actions::DeclarationWhy {
+                    creature: Some(chainwalker.into()),
+                    why: rules::Why::Restriction(keywords::unleash::CANT_BLOCK),
+                }],
+            })
+        );
+        assert!(!game.is_blocking(chainwalker));
+        Ok(())
+    }
+
+    #[test]
     fn flying_blockers_cannot_block_ground_attackers_under_sky_court() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([TYPHOID_RATS]),
@@ -872,6 +939,51 @@ mod tests {
         game.play([p2.declare_blockers([(darksteel_myr, rats), (typhoid_rats, rats)])])?;
         assert!(game.is_blocking(darksteel_myr));
         assert!(game.is_blocking(typhoid_rats));
+        Ok(())
+    }
+
+    #[test]
+    fn a_black_creature_cannot_block_a_creature_with_protection_from_black() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([WHITE_KNIGHT]),
+            P2.battlefield([WALKING_CORPSE, GRIZZLY_BEARS, SILENT_SKIMMER]),
+        ]);
+        let [knight] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WHITE_KNIGHT)?;
+        let [corpse] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [skimmer] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(SILENT_SKIMMER)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([knight]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.play([p1.pass_priority()])?;
+        let assignments = vec![actions::BlockAssignment {
+            blocker: corpse.into(),
+            attacker: knight.into(),
+        }];
+
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
+
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotBlock {
+                assignments,
+                why: vec![actions::DeclarationWhy {
+                    creature: Some(corpse.into()),
+                    why: rules::Why::Restriction(protection::CANT_BE_BLOCKED),
+                }],
+            })
+        );
+        assert!(!game.is_blocking(corpse));
+
+        game.play([p2.declare_blockers([(bears, knight), (skimmer, knight)])])?;
+        assert!(game.is_blocking(bears));
+        assert!(game.is_blocking(skimmer));
         Ok(())
     }
 

@@ -10,6 +10,43 @@ use verdigris_event_derive::EventArgs;
 pub const SUMMONING_SICK: logic::RestrictionId =
     logic::RestrictionId::rule("602.5a/controlled-since-turn-began");
 
+/// Restriction: the activating player does not have priority (CR 117.1b).
+pub const NO_PRIORITY: logic::RestrictionId = logic::RestrictionId::rule("117.1b/no-priority");
+
+/// Restriction: the activating player is neither the permanent's controller nor, for a card
+/// outside the battlefield, its owner (CR 602.2, 108.4, 108.4a).
+pub const NOT_CONTROLLER: logic::RestrictionId = logic::RestrictionId::rule("602.2/not-controller");
+
+/// Restriction: an ability that can be activated only as a sorcery is activated outside its
+/// controller's main phase, with a nonempty stack, or on another player's turn (CR 602.5d, 307.5).
+pub const SORCERY_TIMING: logic::RestrictionId =
+    logic::RestrictionId::rule("602.5d/sorcery-timing");
+
+/// Restriction: a {T} ability is activated while its permanent is tapped (CR 107.5).
+pub const TAP_SYMBOL_ON_TAPPED: logic::RestrictionId =
+    logic::RestrictionId::rule("107.5/tap-symbol-on-tapped");
+
+/// Restriction: a {Q} ability is activated while its permanent is untapped (CR 107.6).
+pub const UNTAP_SYMBOL_ON_UNTAPPED: logic::RestrictionId =
+    logic::RestrictionId::rule("107.6/untap-symbol-on-untapped");
+
+/// Restriction: a {T}/{Q} ability is activated while its permanent is not on the battlefield
+/// (CR 107.5, 107.6, 110.1).
+pub const PERMANENT_SYMBOL_OFF_BATTLEFIELD: logic::RestrictionId =
+    logic::RestrictionId::rule("107.5/permanent-symbol-off-battlefield");
+
+/// Restriction: an ability that may be activated only once each turn was already activated this
+/// turn (CR 602.5b; 702.142a boast, 702.57b forecast).
+pub const ONCE_EACH_TURN: logic::RestrictionId =
+    logic::RestrictionId::rule("602.5b/once-each-turn");
+
+/// Restriction: an ability that may be activated only once was already activated (CR 602.5b,
+/// 702.177a exhaust).
+pub const ONCE: logic::RestrictionId = logic::RestrictionId::rule("602.5b/once");
+
+/// Restriction: an "Activate only if ..." instruction's condition does not hold (CR 602.1b).
+pub const ONLY_IF: logic::RestrictionId = logic::RestrictionId::rule("602.1b/only-if");
+
 /// The CR 602.2 activate-ability game action: a player activates an activated ability of a
 /// permanent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
@@ -22,6 +59,10 @@ pub struct Activate {
     /// (CR 107.5, 107.6); 0 or 1 in practice.
     #[arg]
     pub permanent_symbols: u32,
+    /// The activated ability's position in the permanent's ordered list of activated abilities
+    /// (602.5b: a use restriction follows that ability and object, even after a control change).
+    #[arg]
+    pub ability: u32,
 }
 
 impl Event for Activate {

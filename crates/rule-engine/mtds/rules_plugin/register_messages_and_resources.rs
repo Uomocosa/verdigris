@@ -18,9 +18,11 @@ pub fn register_messages_and_resources(app: &mut App) {
         .add_message::<actions::Ask>()
         .add_message::<actions::Answered>()
         .add_message::<stack::Resolution>();
+    events::Activate::register(app);
     events::AddPhase::register(app);
     events::AddTurn::register(app);
     events::Attach::register(app);
+    events::BecomeTarget::register(app);
     events::LoseGame::register(app);
     events::LoseUnspentMana::register(app);
     events::WinGame::register(app);
@@ -31,12 +33,14 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.add_message::<actions::DiscardRequest>();
     events::Regenerate::register(app);
     events::RegenerationApplied::register(app);
+    events::RemoveDamage::register(app);
     events::Sacrifice::register(app);
     app.add_message::<events::sacrifice::SacrificeRequest>();
     events::GainLife::register(app);
     events::PutCounters::register(app);
     events::ModifyPowerToughness::register(app);
     events::GainKeyword::register(app);
+    events::GainControl::register(app);
     events::BecomeColor::register(app);
     events::BecomeDesignation::register(app);
     events::SetLifeTotal::register(app);
@@ -77,6 +81,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.init_resource::<effects::Timestamp>();
     app.init_resource::<stack::TriggerQueue>();
     app.init_resource::<stack::ResolutionMayState>();
+    app.init_resource::<stack::ResolutionPayment>();
 }
 
 #[cfg(test)]
@@ -101,5 +106,6 @@ mod tests {
         assert_eq!(singletons.iter(app.world()).count(), 1);
         assert!(app.world().get_resource::<legality::LegalityFailure>().is_some());
         assert!(app.world().get_resource::<stack::ResolutionMayState>().is_some());
+        assert!(app.world().get_resource::<stack::ResolutionPayment>().is_some());
     }
 }

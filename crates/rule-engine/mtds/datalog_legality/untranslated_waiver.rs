@@ -24,7 +24,7 @@ pub fn untranslated_waiver<E: Event>(
                 let bound = when.bind(event);
                 let mut scratch = Vec::new();
                 let mut scratch_next = 0;
-                legality::DatalogLegality::translate_holds(
+                let does_rust_hold = legality::DatalogLegality::translate_holds(
                     &bound,
                     card,
                     holder,
@@ -34,7 +34,17 @@ pub fn untranslated_waiver<E: Event>(
                     &mut scratch_next,
                 )
                 .is_err()
-                    && answers.eval_with_proposal(&bound, event, None, proposal, false)
+                    && answers.eval_with_proposal(&bound, event, None, proposal, false);
+                if does_rust_hold {
+                    bevy::log::trace!(
+                        target: "verdigris::datalog::fallback",
+                        restriction = %id,
+                        condition = ?bound,
+                        fact = "WAIVED",
+                        "condition not translatable to Datalog; evaluated in Rust"
+                    );
+                }
+                does_rust_hold
             }
             _ => false,
         })

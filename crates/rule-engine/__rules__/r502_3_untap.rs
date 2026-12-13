@@ -41,6 +41,7 @@ fn untap(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
+    use crate::events;
     use crate::testing::*;
     use crate::turns;
 
@@ -72,6 +73,15 @@ mod tests {
 
         assert!(!game.is_tapped(p2_bears));
         assert!(game.is_tapped(p1_bears));
+        let untaps = game
+            .did_rows::<events::Untap>()
+            .iter()
+            .filter(|row| {
+                row.arg == *events::Untap::PERMANENT
+                    && row.value == frogmyr::Value::Entity((*p2_bears).to_bits())
+            })
+            .count();
+        assert_eq!(untaps, 1, "one untap event for the active player's bear");
         Ok(())
     }
 }

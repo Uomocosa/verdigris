@@ -52,35 +52,58 @@ pub fn legality_with_facts<E: Event>(
         [only] => (*only, Value::Entity(viewer.to_bits())),
         [] => return Ok(None),
     };
-    let program = legality::DatalogLegality::build_program(answers, event)?;
+    let mut program = legality::DatalogLegality::build_program(answers, event)?;
+    let ability =
+        legality::DatalogLegality::extend_activation_program(answers, &mut program, event);
     let derived = program.evaluate(&extended)?;
     let violated = |id: rules::RestrictionId| {
-        derived.contains(
-            &legality::DatalogLegality::VIOLATES,
-            &[
-                Value::Sym(*E::ID),
-                card_value,
-                holder_value,
-                Value::Sym(id.card),
-            ],
-        )
+        let mut key = vec![Value::Sym(*E::ID), card_value, holder_value];
+        key.extend(ability);
+        key.push(Value::Sym(id.card));
+        derived.contains(&legality::DatalogLegality::VIOLATES, &key)
     };
     let mut reasons: Vec<rules::Why> = Vec::new();
-    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+    let added =
+        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
+            .into_iter()
+            .filter_map(|change| match change {
+                rules::Change::Restrict { restriction, .. } => Some(restriction),
+                _ => None,
+            });
+    for restriction in legality::DatalogLegality::restrictions_for::<E>().into_iter().chain(added) {
         if violated(restriction.id) {
             reasons.push(rules::Why::Restriction(restriction.id));
         }
     }
-    for change in
-        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
-    {
-        let rules::Change::Restrict { restriction, .. } = change else {
+    for (relation, tuple) in derived.iter() {
+        if *relation != *legality::DatalogLegality::VIOLATES
+            || tuple.first() != Some(&Value::Sym(*E::ID))
+            || tuple.get(1) != Some(&card_value)
+            || tuple.get(2) != Some(&holder_value)
+            || (ability.is_some() && tuple.get(3) != ability.as_ref())
+        {
+            continue;
+        }
+        let Some(Value::Sym(id)) = tuple.last() else {
             continue;
         };
-        if violated(restriction.id) {
-            reasons.push(rules::Why::Restriction(restriction.id));
+        if reasons
+            .iter()
+            .any(|reason| matches!(reason, rules::Why::Restriction(known) if known.card == *id))
+        {
+            continue;
         }
+        reasons.push(rules::Why::Restriction(rules::RestrictionId::rule(id)));
     }
+    bevy::log::trace!(
+        target: "verdigris::legality",
+        event_id = ?*E::ID,
+        ?ability,
+        card = ?card_value,
+        holder = ?holder_value,
+        ?reasons,
+        "datalog legality verdict"
+    );
     if !answers.performs(event) {
         reasons.push(rules::Why::NotPerformable);
     }

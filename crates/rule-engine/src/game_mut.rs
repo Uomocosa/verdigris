@@ -57,6 +57,17 @@ impl GameMut<'_, '_> {
     pub fn begin_next_turn(&mut self) -> Option<players::PlayerView<'_, '_>> {}
 }
 
+impl GameMut<'_, '_> {
+    pub(crate) fn resume_priority(&mut self) {
+        bevy::log::debug!(
+            target: "verdigris::117.2e",
+            holder = ?self.turn_state.priority.holder,
+            "priority resumes after resolution (117.3b)"
+        );
+        self.turn_state.resume_priority();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use bevy::ecs::system::RunSystemOnce;

@@ -1,14 +1,13 @@
 use crate::terms;
 
 pub fn can_block_an_additional_creature(all: &terms::All) -> terms::Continuous {
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Rule(terms::RuleChange {
+    terms::Continuous::new(
+        all,
+        terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::value::<terms::BlocksPerCreature>(),
             change: terms::Change::Increase(1),
         }),
-    }
+    )
 }
 
 #[cfg(test)]

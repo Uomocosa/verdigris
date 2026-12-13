@@ -1,14 +1,10 @@
 use crate::terms;
 
 pub fn get_pt(all: &terms::All, power: i32, toughness: i32) -> terms::Continuous {
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Characteristic(terms::Layered::ModifyPT {
-            power,
-            toughness,
-        }),
-    }
+    terms::Continuous::new(
+        all,
+        terms::Modification::Characteristic(terms::Layered::ModifyPT { power, toughness }),
+    )
 }
 
 #[cfg(test)]

@@ -5,6 +5,9 @@ use crate::terms;
 pub enum Modification {
     Characteristic(terms::Layered),
     Rule(terms::RuleChange),
+    /// A keyword's static ability that applies to the objects its filter names (e.g. 702.89a's
+    /// “enchanted permanent”), not to the keyword's holder.
+    Continuous(Box<terms::Continuous>),
     Triggered(Box<terms::TriggeredAbility>),
     Activated(Box<terms::ActivatedAbility>),
 }
@@ -17,6 +20,11 @@ impl From<terms::TriggeredAbility> for Modification {
 #[rustfmt::skip]
 impl From<terms::ActivatedAbility> for Modification {
     fn from(ability: terms::ActivatedAbility) -> Self { Self::Activated(Box::new(ability)) }
+}
+
+#[rustfmt::skip]
+impl From<terms::Continuous> for Modification {
+    fn from(continuous: terms::Continuous) -> Self { Self::Continuous(Box::new(continuous)) }
 }
 
 impl From<terms::Replacement> for Modification {

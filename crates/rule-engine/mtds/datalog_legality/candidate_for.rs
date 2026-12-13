@@ -36,6 +36,36 @@ pub fn candidate_for<E: Event>() -> Rule {
             ],
         };
     }
+    if E::ID == events::Activate::ID {
+        return Rule {
+            head: Atom {
+                rel: Rel("candidate"),
+                terms: vec![
+                    Term::Val(Value::Sym(*E::ID)),
+                    Term::Var(legality::DatalogLegality::CARD_VAR),
+                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    Term::Var(legality::DatalogLegality::ABILITY_VAR),
+                ],
+            },
+            body: vec![
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::OBJECT,
+                    terms: vec![Term::Var(legality::DatalogLegality::CARD_VAR)],
+                }),
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::PLAYER_FACT,
+                    terms: vec![Term::Var(legality::DatalogLegality::PLAYER_VAR)],
+                }),
+                Literal::Pos(Atom {
+                    rel: legality::DatalogLegality::ACTIVATED_ABILITY,
+                    terms: vec![
+                        Term::Var(legality::DatalogLegality::CARD_VAR),
+                        Term::Var(legality::DatalogLegality::ABILITY_VAR),
+                    ],
+                }),
+            ],
+        };
+    }
     let holder_rel = match E::kinds() {
         [_, rules::ArgKind::Player] | [_, rules::ArgKind::Player, ..] | [_] => {
             legality::DatalogLegality::PLAYER_FACT

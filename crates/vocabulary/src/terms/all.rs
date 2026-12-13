@@ -104,8 +104,28 @@ impl All {
     #[must_use]
     pub fn limit_draws_per_turn(&self, count: u32) -> terms::Continuous {}
 
+    /// 601.2f. "Noncreature spells cost {1} more to cast."
+    #[must_use]
+    pub fn costs_more_to_cast(&self, mana: logic::Cost) -> terms::Continuous {}
+
+    /// 601.2f, 118.7. "... costs {1} less to cast."
+    #[must_use]
+    pub fn costs_less_to_cast(&self, mana: logic::Cost) -> terms::Continuous {}
+
+    /// 601.2f, 702.41a. "... costs {1} less to cast for each [text] you control."
+    #[must_use]
+    pub fn costs_less_to_cast_for_each(
+        &self,
+        mana: logic::Cost,
+        each: impl Into<terms::Count>,
+    ) -> terms::Continuous {
+    }
+}
+
+#[rustfmt::skip]
+impl All {
     /// "... are considered to [definition]": the definition also holds for every object the
     /// filter matches, on the definition's own events (`ATTACK_ALONE` -> `Attack`).
     #[must_use]
-    pub fn counts_as(&self, definition: impl Into<logic::Definition>) -> terms::Continuous {}
+    pub fn counts_as(&self, definition: impl Into<logic::Definition>) -> terms::Continuous { terms::Continuous::new(self, definition.into().widened(logic::Condition::True)) }
 }

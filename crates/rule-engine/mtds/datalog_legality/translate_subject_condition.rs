@@ -33,6 +33,11 @@ pub fn translate_subject_condition(
                 subject,
             )?,
         )),
+        rules::Condition::PlayerValue(quantity, comparison) => Ok(Some(
+            legality::DatalogLegality::translate_player_value_condition(
+                condition, *quantity, comparison, subject,
+            )?,
+        )),
         rules::Condition::CardType(card_type) => Ok(Some(positive(
             legality::DatalogLegality::CARD_TYPE,
             legality::DatalogLegality::card_type_name(*card_type),
@@ -205,8 +210,8 @@ mod tests {
 
     #[test]
     fn points_to_against_the_holder_controller_joins_on_the_controller() {
-        let holder = Some(rules::ArgRef::Arg(events::BecomeTarget::SPELL_OR_ABILITY));
-        let controller = events::BecomeTarget::SPELL_OR_ABILITY.controller();
+        let holder = Some(rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY));
+        let controller = events::BecomeTarget::TARGETED_BY.controller();
         assert_eq!(
             translate_subject_condition(
                 &rules::points_to::<cards::Controller>(controller),

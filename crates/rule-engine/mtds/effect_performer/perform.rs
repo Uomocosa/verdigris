@@ -10,6 +10,10 @@ pub fn perform<E: Event>(
     context: &rules::EffectContext<'_, E>,
 ) -> Vec<rules::EffectOutput> {
     let (affected, permanent_target, _) = performer.resolve_effect_inputs(effect, context);
+    let names_unresolved_top_card = effect
+        .object
+        .is_some_and(|object| matches!(object, terms::ArgRef::TopCardOfLibrary { .. }))
+        && permanent_target.is_none();
     let amount = |amount: terms::Amount| performer.resolve_amount(&amount, context);
     let mut outputs = Vec::new();
     let mut kinds: Vec<terms::EffectKind> = std::iter::once(effect.kind.clone())
@@ -48,6 +52,13 @@ pub fn perform<E: Event>(
                         .map(|entity| Some(entity.id()))
                         .collect(),
                 ),
+                terms::EffectKind::MayOrElse { .. } => {
+                    bevy::log::debug!(
+                        target: "verdigris::608.2d",
+                        "a may-or-else reached the performer; resolution must pick its branch first"
+                    );
+                    continue;
+                }
                 kind => (kind, vec![permanent_target]),
             };
         let cause = context.cause;
@@ -60,7 +71,13 @@ pub fn perform<E: Event>(
                 performer.perform_card_effects(&kind, context, &affected, target, cause, amount),
             );
             outputs.extend(performer.perform_game_effects(&kind, context, &affected, cause));
-            outputs.extend(performer.perform_destruction_effects(&kind, context, target, cause));
+            outputs.extend(performer.perform_destruction_effects(
+                &kind,
+                context,
+                target,
+                names_unresolved_top_card,
+                cause,
+            ));
             outputs.extend(performer.perform_damage_effect(&kind, context, object, cause, amount));
             outputs.extend(performer.perform_special_effects(
                 &kind,
@@ -69,8 +86,14 @@ pub fn perform<E: Event>(
                 cause,
                 effect.then.as_deref(),
             ));
-            outputs
-                .extend(performer.perform_continuous_effects(&kind, effect, target, cause, amount));
+            outputs.extend(performer.perform_continuous_effects(
+                &kind,
+                effect,
+                target,
+                cause,
+                amount,
+                context.controller,
+            ));
         }
     }
     outputs

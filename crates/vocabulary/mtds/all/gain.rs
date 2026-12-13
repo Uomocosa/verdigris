@@ -2,11 +2,10 @@ use crate::logic;
 use crate::terms;
 
 pub fn gain(all: &terms::All, keyword: logic::Keyword) -> terms::Continuous {
-    terms::Continuous {
-        filter: all.into(),
-        as_long_as: None,
-        modification: terms::Modification::Characteristic(terms::Layered::GainKeyword(keyword)),
-    }
+    terms::Continuous::new(
+        all,
+        terms::Modification::Characteristic(terms::Layered::GainKeyword(keyword)),
+    )
 }
 
 #[cfg(test)]

@@ -82,6 +82,13 @@ pub fn perform_special_effects<E: Event>(
                 ));
             }
         }
+        terms::EffectKind::RemoveAllDamage => {
+            if let Some(permanent) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::RemoveDamage(
+                    events::RemoveDamage { permanent, cause },
+                )));
+            }
+        }
         terms::EffectKind::BeginTheGameOnTheBattlefield => {
             if let Some(card) = permanent_target.or(Some(context.source)) {
                 outputs.push(rules::EffectOutput::Event(
