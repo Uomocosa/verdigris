@@ -70,6 +70,13 @@ impl DatalogLegality {
         spell: Entity,
     ) -> Result<Vec<(Entity, usize, u32)>, legality::TranslationError> {
     }
+    #[must_use]
+    pub fn total_mana_cost(
+        base: cards::Cost,
+        increases: &[cards::Cost],
+        reductions: &[cards::Cost],
+    ) -> cards::Cost {
+    }
     pub fn compare_rule_sets<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,

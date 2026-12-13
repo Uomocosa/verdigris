@@ -71,3 +71,60 @@
   `card_text::artifact()` is a bare card-type filter (109.2) and the spell
   itself would otherwise count as an artifact its caster controls.
   P7-5's `affinity_for(artifact())` should fold permanent + control in.
+
+## 2026-12-13
+
+### Agreed with the user
+- Job P7-3: pure cost arithmetic per 601.2f / 118.7a-d (brief's decided design):
+  `Cost::increased_by` / `Cost::reduced_by` in vocabulary; rule-engine
+  `total_mana_cost` applies increases first, then reductions in the given
+  order; not wired anywhere yet (P7-4).
+- Order question, answered before coding the fold: under 118.7a-d alone the
+  order of reductions cannot change the total (proof and brute force in
+  `report-P7-3.md`), so a P7-3b player-order choice is NOT needed. Increases
+  before reductions DO matter and are pinned by a test.
+
+### Changed
+- `feat(vocabulary): cost increases and reductions per 601.2f and 118.7` (this
+  commit; hash in `report-P7-3.md`): `Cost::increased_by` (component-wise
+  saturating add) and `Cost::reduced_by` (118.7a-d spill into generic,
+  saturating at {0}) as shells in `crates/vocabulary/src/logic/cost.rs` with
+  bodies in `crates/vocabulary/mtds/cost/increased_by.rs` /
+  `reduced_by.rs`; `DatalogLegality::total_mana_cost(base, increases,
+  reductions)` shell in `crates/rule-engine/src/legality/datalog_legality.rs`
+  with body in `crates/rule-engine/mtds/datalog_legality/total_mana_cost.rs`.
+  Gate green: `just fmt`, per-crate clippy+lint (`check-crate` for vocabulary
+  and verdigris-rule-engine), `just test` (2133 passed, 35 skipped).
+
+### Touched outside the home area
+- `crates/vocabulary/` (shared, no branch owns it): two additive methods on
+  `vocabulary::logic::Cost` that every crate reads; no field or shape change,
+  and no other crate's code changed.
+- Placement deviation from the brief's example (`mtds/mana_pool/`): an orphan
+  free function there produced `dead_code` + `unused_import` warnings
+  (`total_mana_cost.rs:3`, "function `total_mana_cost` is never used"), which
+  fail the `-D warnings` clippy gate; every `mtds/` body in this crate is a
+  delegate of a `src/` shell (LELECORE016). It therefore sits on
+  `DatalogLegality` beside `cost_changes` (P7-2 pattern, cf.
+  `ordered_cost_changes`), in this branch's home area. The shell line in
+  `datalog_legality.rs` is beyond the brief's literal "one new file + its
+  mod.rs" leash; flagged in `report-P7-3.md`.
+
+### Heads-up for other branches
+- P7-4: at `UnpaidCost` lock-in call
+  `DatalogLegality::total_mana_cost(base, increases, reductions)` with the
+  reductions in any order (118.7a-d make order irrelevant); increases-first
+  is load-bearing (`{1}` + `{R}` - `{R}` = `{1}`; reductions-first would
+  give `{R}`, pinned in `total_mana_cost.rs` tests).
+- `{X}` is untouched by reductions (no announced value is an input; 107.3a,
+  601.2b) and `ManaPool::pay` still ignores `variable`
+  (`crates/rule-engine/mtds/mana_pool/pay.rs:5`): substituting the announced
+  X before payment is P7-4's, pre-existing.
+- 118.7e (hybrid half choice) and 118.7g (snow) remain not modelled —
+  `Cost::plus` rejects both (`crates/vocabulary/src/logic/cost.rs` in the new
+  `# Notes`); 118.7f needs no case (the Phyrexian symbol already counts in
+  its color field). `Cost::phyrexian` still names one color only:
+  `increased_by` keeps the increase's flag (`other.or(self)`, as `plus`
+  concatenation does), so a second, different Phyrexian symbol keeps its
+  color count but loses its life-payment flag (pre-existing limit,
+  `printed_symbols`).
