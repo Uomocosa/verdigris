@@ -1,0 +1,108 @@
+use bevy::prelude::{Commands, Entity, Query, With};
+
+use crate::BATTLEFIELD;
+use crate::cards;
+use crate::events;
+use crate::players;
+use crate::rules;
+use crate::zones;
+
+const CAUSE: rules::EventId = rules::EventId("704.5n/equipment-illegal");
+
+/// 704.5n If an Equipment or Fortification is attached to an illegal permanent or to a player, it
+/// becomes unattached from that permanent or player. It remains on the battlefield.
+///
+/// # See also
+///
+/// 301.5c An Equipment that’s also a creature can’t equip a creature unless that Equipment has
+/// reconfigure (see rule 702.151, “Reconfigure”). An Equipment that loses the subtype “Equipment”
+/// can’t equip a creature. An Equipment can’t equip itself. An Equipment that equips an illegal or
+/// nonexistent permanent becomes unattached from that permanent but remains on the battlefield.
+/// (This is a state-based action. See rule 704.) An Equipment can’t equip more than one creature.
+/// If a spell or ability would cause an Equipment to equip more than one creature, the Equipment’s
+/// controller chooses which creature it equips.
+pub fn r704_5n_equipment_illegal(
+    mut commands: Commands,
+    attached: Query<
+        (Entity, &cards::CardDefinition, &cards::Enchanting),
+        With<cards::OnBattlefield>,
+    >,
+    enchanted_zones: Query<&zones::InZone>,
+    moved: Query<(), With<zones::LeftZone>>,
+    players: players::Players,
+    zones: zones::ZoneLookup,
+    answers: rules::Rules,
+) {
+    for (equipment, definition, enchanted) in attached.iter() {
+        let is_equipment_or_fortification = definition.type_line.subtypes.iter().any(|subtype| {
+            *subtype == vocabulary::EQUIPMENT || *subtype == vocabulary::FORTIFICATION
+        });
+        if !is_equipment_or_fortification {
+            continue;
+        }
+        let attachment = events::Attach {
+            object: equipment,
+            target: **enchanted,
+            cause: CAUSE,
+        };
+        let mut is_illegal =
+            players.as_player(**enchanted).is_some() || !answers.legal(&attachment);
+        match enchanted_zones.get(**enchanted) {
+            Ok(enchanted_zone) if !zones.contains(BATTLEFIELD, **enchanted_zone) => {
+                is_illegal = true;
+            }
+            Err(_) if moved.contains(**enchanted) => is_illegal = true,
+            _ => {}
+        }
+        if is_illegal {
+            bevy::log::debug!(
+                target: "verdigris::704.5n",
+                ?equipment,
+                ?enchanted,
+                "equipment or fortification became unattached",
+            );
+            commands.entity(equipment).remove::<cards::Enchanting>();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cards;
+    use crate::mana;
+    use crate::testing::*;
+    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+
+    #[test]
+    fn an_equipped_creature_dying_leaves_the_equipment_unattached_on_the_battlefield() -> TestResult
+    {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([BONESPLITTER, GRIZZLY_BEARS]).mana_pool(mana![1]),
+            P2.hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [bonesplitter] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BONESPLITTER)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+
+        game.play([
+            p1.activate_ability(bonesplitter.activated_ability()).targeting(bears),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.get::<cards::Enchanting>(bonesplitter),
+            Some(cards::Enchanting(*bears))
+        );
+
+        game.play([
+            p1.pass_priority(),
+            p2.cast(murder).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        assert!(game.card(bonesplitter).is_in(BATTLEFIELD).of(p1));
+        assert!(game.get::<cards::Enchanting>(bonesplitter).is_none());
+        Ok(())
+    }
+}

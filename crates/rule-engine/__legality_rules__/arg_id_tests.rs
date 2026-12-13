@@ -34,6 +34,10 @@ mod tests {
             card_text::has::<terms::Creature>().of(id)
         );
         assert_eq!(
+            card_text::recipient().is_a(card_text::player()),
+            card_text::player().of(card_text::recipient())
+        );
+        assert_eq!(
             id.is_amount(terms::Value(2).or_more()),
             logic::Condition::ArgAmount(id, logic::Comparison::OrMore(2)),
         );
@@ -56,7 +60,7 @@ mod tests {
             card_text::points_to::<terms::Owner>(player).of(card)
         );
         assert_eq!(
-            card.is_controlled_by(player),
+            card.controlled_by(player),
             card_text::points_to::<terms::Controller>(player).of(card)
         );
         assert_eq!(

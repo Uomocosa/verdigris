@@ -24,7 +24,7 @@ pub fn r509_1a_declare_blockers() -> Vec<rules::Restriction> {
             .citing(declare_blocker::NOT_A_CREATURE),
         forbid(
             !DeclareBlocker::BLOCKER.is::<cards::OnBattlefield>()
-                | !DeclareBlocker::BLOCKER.is_controlled_by(DeclareBlocker::PLAYER),
+                | !DeclareBlocker::BLOCKER.controlled_by(DeclareBlocker::PLAYER),
         )
         .citing(declare_blocker::NOT_CONTROLLED),
         forbid(DeclareBlocker::BLOCKER.is::<cards::Tapped>()).citing(declare_blocker::TAPPED),
@@ -68,7 +68,7 @@ mod tests {
         assert_eq!(
             restrictions[1].condition,
             !(!DeclareBlocker::BLOCKER.is::<cards::OnBattlefield>()
-                | !DeclareBlocker::BLOCKER.is_controlled_by(DeclareBlocker::PLAYER))
+                | !DeclareBlocker::BLOCKER.controlled_by(DeclareBlocker::PLAYER))
         );
         assert_eq!(restrictions[2].id, declare_blocker::TAPPED);
     }

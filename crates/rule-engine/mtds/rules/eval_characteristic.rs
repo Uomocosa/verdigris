@@ -15,34 +15,41 @@ pub fn eval_characteristic<E: EventArgs>(
     viewpoint: Option<Entity>,
     look_back: bool,
 ) -> bool {
-    let characteristic_value = |characteristic, entity| {
-        answers
-            .entities
-            .get(entity)
-            .ok()
-            .and_then(|found| {
-                let last_known = look_back
-                    .then(|| {
-                        found.get::<zones::LastKnown>().and_then(|known| known.power_toughness)
-                    })
-                    .flatten();
-                let live = found.get::<cards::EffectivePT>().map(|effective| **effective);
-                bevy::log::trace!(
-                    target: "verdigris::613.1",
-                    ?entity,
-                    ?characteristic,
-                    look_back,
-                    ?last_known,
-                    ?live,
-                    "characteristic answer read"
-                );
-                last_known.or(live)
-            })
-            .map(|effective| match characteristic {
-                rules::Characteristic::Power => effective.power,
-                rules::Characteristic::Toughness => effective.toughness,
-            })
-    };
+    let characteristic_value =
+        |characteristic, entity| {
+            if characteristic == rules::Characteristic::ManaValue {
+                return answers.definitions.get(entity).ok().map(|definition| {
+                    i32::try_from(definition.cost.mana_value()).unwrap_or(i32::MAX)
+                });
+            }
+            answers
+                .entities
+                .get(entity)
+                .ok()
+                .and_then(|found| {
+                    let last_known = look_back
+                        .then(|| {
+                            found.get::<zones::LastKnown>().and_then(|known| known.power_toughness)
+                        })
+                        .flatten();
+                    let live = found.get::<cards::EffectivePT>().map(|effective| **effective);
+                    bevy::log::trace!(
+                        target: "verdigris::613.1",
+                        ?entity,
+                        ?characteristic,
+                        look_back,
+                        ?last_known,
+                        ?live,
+                        "characteristic answer read"
+                    );
+                    last_known.or(live)
+                })
+                .and_then(|effective| match characteristic {
+                    rules::Characteristic::Power => Some(effective.power),
+                    rules::Characteristic::Toughness => Some(effective.toughness),
+                    rules::Characteristic::ManaValue => None,
+                })
+        };
     let Some(value) = viewpoint.and_then(|subject| characteristic_value(characteristic, subject))
     else {
         return false;
@@ -101,6 +108,22 @@ mod tests {
                 assert!(!eval_characteristic(
                     &answers,
                     rules::Characteristic::Power,
+                    rules::Comparison::OrMore(3),
+                    &event,
+                    Some(*bears),
+                    false,
+                ));
+                assert!(eval_characteristic(
+                    &answers,
+                    rules::Characteristic::ManaValue,
+                    rules::Comparison::OrMore(2),
+                    &event,
+                    Some(*bears),
+                    false,
+                ));
+                assert!(!eval_characteristic(
+                    &answers,
+                    rules::Characteristic::ManaValue,
                     rules::Comparison::OrMore(3),
                     &event,
                     Some(*bears),

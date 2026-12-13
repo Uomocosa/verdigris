@@ -1,5 +1,3 @@
-use bevy::prelude::Entity;
-
 use crate::cards;
 use crate::events;
 use crate::players;
@@ -12,27 +10,35 @@ pub fn resolve<E: EventArgs>(
     reference: rules::ArgRef,
     event: &E,
 ) -> Option<rules::ArgValue> {
-    let defending_player = || -> Option<Entity> {
-        answers
-            .entities
-            .iter()
-            .find(|entity| entity.get::<players::DefendingPlayer>().is_some())
-            .map(|entity| entity.id())
+    let defending_player = || {
+        answers.entities.iter().find_map(|e| e.get::<players::DefendingPlayer>().map(|_| e.id()))
     };
     if let rules::ArgRef::TriggerArg(id) = reference {
-        if let Some(value) = event.arg(id) {
-            return Some(value);
-        }
-        let Some(rules::ArgValue::Entity(spell_or_ability)) =
-            event.arg(events::AbilityContext::SPELL_OR_ABILITY)
-        else {
-            return None;
+        let from_snapshot = || {
+            event
+                .arg(events::AbilityContext::SPELL_OR_ABILITY)
+                .and_then(|value| value.entity())
+                .and_then(|ability| answers.entities.get(ability).ok())
+                .and_then(|ability| ability.get::<stack::AbilityOnStack>()?.event_args.arg(id))
         };
-        let ability = answers.entities.get(spell_or_ability).ok()?;
-        return ability.get::<stack::AbilityOnStack>()?.event_args.arg(id);
+        return (E::args() == events::AbilityContext::args()).then(from_snapshot).map_or_else(
+            || event.arg(id).or_else(from_snapshot),
+            |value| value.or_else(|| event.arg(id)),
+        );
+    }
+    if let rules::ArgRef::ControllerOfTriggerArg(id) = reference {
+        let object = resolve(answers, rules::ArgRef::TriggerArg(id), event)?.entity()?;
+        let found = answers.entities.get(object).ok()?;
+        return found
+            .get::<cards::Controller>()
+            .map(|controller| (**controller).into())
+            .or_else(|| found.get::<cards::Owner>().map(|owner| (**owner).into()));
     }
     if let rules::ArgRef::NewObjectIn { object, zone } = reference {
         return answers.resolve_new_object_in(object, zone, event);
+    }
+    if let rules::ArgRef::TopCardOfLibrary { player } = reference {
+        return answers.resolve_top_card_of_library(player, event);
     }
     let id = match reference {
         rules::ArgRef::Arg(id) => return event.arg(id),
@@ -41,7 +47,9 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::SourceOf(id)
         | rules::ArgRef::DefendingPlayerOf(id) => id,
         rules::ArgRef::TriggerArg(_)
+        | rules::ArgRef::ControllerOfTriggerArg(_)
         | rules::ArgRef::NewObjectIn { .. }
+        | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::Created => return None,
     };
     let entity = match event.arg(id)? {
@@ -51,29 +59,28 @@ pub fn resolve<E: EventArgs>(
             let mut holders = elements.iter().filter_map(|element| {
                 let found = answers.entities.get(*element).ok()?;
                 if found.get::<players::Player>().is_some() {
-                    Some(*element)
-                } else {
-                    match reference {
-                        rules::ArgRef::ControllerOf(_) => found
-                            .get::<cards::Controller>()
-                            .map(|controller| ***controller)
-                            .or_else(|| found.get::<cards::Owner>().map(|owner| ***owner)),
-                        rules::ArgRef::OwnerOf(_) => {
-                            found.get::<cards::Owner>().map(|owner| ***owner)
-                        }
-                        rules::ArgRef::DefendingPlayerOf(_) => defending_player(),
-                        rules::ArgRef::Arg(_)
-                        | rules::ArgRef::SourceOf(_)
-                        | rules::ArgRef::NewObjectIn { .. }
-                        | rules::ArgRef::TriggerArg(_)
-                        | rules::ArgRef::Created => None,
-                    }
+                    return Some(*element);
+                }
+                match reference {
+                    rules::ArgRef::ControllerOf(_) => found
+                        .get::<cards::Controller>()
+                        .map(|controller| ***controller)
+                        .or_else(|| found.get::<cards::Owner>().map(|owner| ***owner)),
+                    rules::ArgRef::OwnerOf(_) => found.get::<cards::Owner>().map(|o| ***o),
+                    rules::ArgRef::DefendingPlayerOf(_) => defending_player(),
+                    rules::ArgRef::Arg(_)
+                    | rules::ArgRef::SourceOf(_)
+                    | rules::ArgRef::NewObjectIn { .. }
+                    | rules::ArgRef::TopCardOfLibrary { .. }
+                    | rules::ArgRef::TriggerArg(_)
+                    | rules::ArgRef::ControllerOfTriggerArg(_)
+                    | rules::ArgRef::Created => None,
                 }
             });
             let first = holders.next()?;
             return holders
                 .all(|holder| holder == first)
-                .then_some(rules::ArgValue::Player(players::PlayerId(first)));
+                .then_some(players::PlayerId(first).into());
         }
         rules::ArgValue::Amount(_) | rules::ArgValue::Event(_) | rules::ArgValue::Counter(_) => {
             return None;
@@ -83,27 +90,24 @@ pub fn resolve<E: EventArgs>(
     if found.get::<players::Player>().is_some() {
         return Some(rules::ArgValue::Player(players::PlayerId(entity)));
     }
-    if let rules::ArgRef::DefendingPlayerOf(_) = reference {
-        return defending_player().map(|player| rules::ArgValue::Player(players::PlayerId(player)));
-    }
-    if let rules::ArgRef::SourceOf(_) = reference {
-        return Some(rules::ArgValue::Entity(
-            found.get::<stack::AbilityOnStack>().map_or(entity, |ability| ability.source),
-        ));
-    }
     match reference {
         rules::ArgRef::ControllerOf(_) => found
             .get::<cards::Controller>()
-            .map(|controller| rules::ArgValue::Player(**controller))
-            .or_else(|| found.get::<cards::Owner>().map(|owner| rules::ArgValue::Player(**owner))),
-        rules::ArgRef::OwnerOf(_) => {
-            found.get::<cards::Owner>().map(|owner| rules::ArgValue::Player(**owner))
+            .map(|controller| (**controller).into())
+            .or_else(|| found.get::<cards::Owner>().map(|owner| (**owner).into())),
+        rules::ArgRef::OwnerOf(_) => found.get::<cards::Owner>().map(|owner| (**owner).into()),
+        rules::ArgRef::DefendingPlayerOf(_) => {
+            defending_player().map(|player| players::PlayerId(player).into())
+        }
+        rules::ArgRef::SourceOf(_) => {
+            let source = found.get::<stack::AbilityOnStack>().map_or(entity, |a| a.source);
+            Some(source.into())
         }
         rules::ArgRef::Arg(_)
-        | rules::ArgRef::SourceOf(_)
-        | rules::ArgRef::DefendingPlayerOf(_)
         | rules::ArgRef::NewObjectIn { .. }
+        | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::TriggerArg(_)
+        | rules::ArgRef::ControllerOfTriggerArg(_)
         | rules::ArgRef::Created => None,
     }
 }
@@ -118,7 +122,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
-    use vocabulary::terms::arg_ref::DEFENDING_PLAYER;
+    use vocabulary::terms::arg_ref::{ATTACKED_PLAYER, DEFENDING_PLAYER};
 
     use super::resolve;
 
@@ -188,6 +192,22 @@ mod tests {
                 assert_eq!(
                     resolve(&answers, DEFENDING_PLAYER, &context),
                     Some(rules::ArgValue::Player(p2.id))
+                );
+                let attack = events::Attack {
+                    attacker: *bears,
+                    player: p2.id,
+                };
+                let attacked = resolve(&answers, ATTACKED_PLAYER, &attack);
+                assert_eq!(attacked, Some(rules::ArgValue::Player(p2.id)));
+                assert_eq!(
+                    attacked,
+                    resolve(
+                        &answers,
+                        DEFENDING_PLAYER,
+                        &events::AbilityContext {
+                            spell_or_ability: *bears,
+                        }
+                    )
                 );
             })
             .unwrap();

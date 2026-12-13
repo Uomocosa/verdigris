@@ -1,0 +1,2 @@
+mod with_follow_up_after_move;
+pub use with_follow_up_after_move::with_follow_up_after_move;

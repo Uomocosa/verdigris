@@ -35,11 +35,23 @@ pub fn r122_6_put_counters(
 
 #[cfg(test)]
 mod tests {
+    use crate::cards;
     use crate::counters;
     use crate::events;
     use crate::mana;
+    use crate::pt;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, HAND, PLUS_ONE_PLUS_ONE};
+    use crate::{BATTLEFIELD, GRAVEYARD, HAND, PLUS_ONE_PLUS_ONE};
+
+    const SERVO_TOKEN: Card = Card {
+        name: TestCardName("Servo Token"),
+        definition: || {
+            vocabulary::card_text::cards::token([])
+                .artifact()
+                .creature(pt!(1, 1))
+                .subtype(vocabulary::SERVO)
+        },
+    };
 
     #[test]
     fn caress_of_phyrexia_gives_three_poison_counters() -> TestResult {
@@ -78,6 +90,153 @@ mod tests {
             game.did_rows::<events::PutCounters>().is_empty(),
             "614.1c/122.6: the counters arrive with the move, not as a later PutCounters event"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn graft_moves_a_counter_onto_an_entering_creature() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([SIMIC_INITIATE, GRIZZLY_BEARS]).mana_pool(mana![1, G, G]),
+            P2,
+        ]);
+        let [initiate_card] = game.player(p1).cards_in(HAND).exactly::<1>(SIMIC_INITIATE)?;
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(initiate_card).pass_priority(), p2.pass_priority()])?;
+        let [initiate] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SIMIC_INITIATE)?;
+        let mut one_counter = counters::Counters::default();
+        one_counter.add(PLUS_ONE_PLUS_ONE, 1);
+        assert_eq!(
+            game.get::<counters::Counters>(initiate),
+            Some(one_counter.clone())
+        );
+
+        game.play([p1.cast(bears).pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.stack().count(), 1);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        game.pass_priority()?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        assert_eq!(game.get::<counters::Counters>(entered), Some(one_counter));
+        assert!(
+            game.get::<counters::Counters>(initiate)
+                .is_none_or(|held| held.get(PLUS_ONE_PLUS_ONE) == 0)
+        );
+        assert!(game.player(p1).cards_in(GRAVEYARD).has(SIMIC_INITIATE));
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([SIMIC_INITIATE, GRIZZLY_BEARS]).mana_pool(mana![1, G, G]),
+            P2,
+        ]);
+        let [initiate_card] = game.player(p1).cards_in(HAND).exactly::<1>(SIMIC_INITIATE)?;
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(initiate_card).pass_priority(), p2.pass_priority()])?;
+        let [initiate] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SIMIC_INITIATE)?;
+        game.play([p1.cast(bears).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.decline()])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        assert!(
+            game.get::<counters::Counters>(entered)
+                .is_none_or(|held| held.get(PLUS_ONE_PLUS_ONE) == 0)
+        );
+        assert_eq!(
+            game.get::<counters::Counters>(initiate).map(|held| held.get(PLUS_ONE_PLUS_ONE)),
+            Some(1)
+        );
+        assert!(game.card(initiate).is_in(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn fabricate_puts_a_counter_instead_of_a_servo_when_accepted() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([GLINT_SLEEVE_ARTISAN]).mana_pool(mana![2, W]), P2]);
+        let [artisan] = game.player(p1).cards_in(HAND).exactly::<1>(GLINT_SLEEVE_ARTISAN)?;
+        game.play([p1.cast(artisan).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GLINT_SLEEVE_ARTISAN)?;
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 1);
+        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
+        assert_eq!(game.player(p1).cards_in(BATTLEFIELD).count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn fabricate_creates_a_servo_instead_of_a_counter_when_declined() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([GLINT_SLEEVE_ARTISAN]).mana_pool(mana![2, W]), P2]);
+        let [artisan] = game.player(p1).cards_in(HAND).exactly::<1>(GLINT_SLEEVE_ARTISAN)?;
+        game.play([p1.cast(artisan).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.decline()])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GLINT_SLEEVE_ARTISAN)?;
+        assert_eq!(game.get::<counters::Counters>(entered), None);
+        let [servo] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SERVO_TOKEN)?;
+        assert!(game.has::<cards::Token>(servo));
+        assert_eq!(game.pt(servo), Some(crate::pt!(1, 1)));
+        Ok(())
+    }
+
+    #[test]
+    fn fabricate_creates_a_servo_when_the_permanent_left_the_battlefield() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GLINT_SLEEVE_ARTISAN]).mana_pool(mana![2, W]),
+            P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+        ]);
+        let [artisan] = game.player(p1).cards_in(HAND).exactly::<1>(GLINT_SLEEVE_ARTISAN)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([p1.cast(artisan).pass_priority(), p2.pass_priority()])?;
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GLINT_SLEEVE_ARTISAN)?;
+        game.play([p1.pass_priority()])?;
+        game.play([
+            p2.cast(bolt).targeting(entered).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(entered).to(GRAVEYARD).of(p1));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        assert!(game.pending_choice().is_none());
+        assert_eq!(game.get::<counters::Counters>(entered), None);
+        let [servo] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SERVO_TOKEN)?;
+        assert_eq!(game.pt(servo), Some(crate::pt!(1, 1)));
+        Ok(())
+    }
+
+    #[test]
+    fn bloodthirst_enters_with_counters_only_after_damage_to_an_opponent() -> TestResult {
+        for damage_first in [true, false] {
+            let (mut game, [p1, p2]) = MockGame::new([
+                P1.hand([GOREHORN_MINOTAURS, LIGHTNING_BOLT]).mana_pool(mana![2, R, R, R]),
+                P2,
+            ]);
+            let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+            let [minotaurs] = game.player(p1).cards_in(HAND).exactly::<1>(GOREHORN_MINOTAURS)?;
+            if damage_first {
+                game.play([
+                    p1.cast(bolt).targeting(p2).pass_priority(),
+                    p2.pass_priority(),
+                    p1.cast(minotaurs).pass_priority(),
+                    p2.pass_priority(),
+                ])?;
+            } else {
+                game.play([p1.cast(minotaurs).pass_priority(), p2.pass_priority()])?;
+            }
+            let [entered] =
+                game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOREHORN_MINOTAURS)?;
+            let mut expected = counters::Counters::default();
+            if damage_first {
+                expected.add(PLUS_ONE_PLUS_ONE, 2);
+                assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
+            } else {
+                assert_eq!(game.get::<counters::Counters>(entered), None);
+            }
+        }
         Ok(())
     }
 

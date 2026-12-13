@@ -47,7 +47,15 @@ pub const fn destroyed() -> logic::CantRestriction {
 pub const fn targeted() -> logic::CantRestriction {
     logic::CantRestriction::from_roles::<events::BecomeTarget>(
         events::BecomeTarget::TARGET,
-        events::BecomeTarget::SPELL_OR_ABILITY,
+        events::BecomeTarget::TARGETED_BY,
+    )
+}
+
+#[must_use]
+pub const fn attached() -> logic::CantRestriction {
+    logic::CantRestriction::from_roles::<events::Attach>(
+        events::Attach::TARGET,
+        events::Attach::OBJECT,
     )
 }
 
@@ -71,5 +79,10 @@ impl SpellsOrAbilities {
     #[must_use]
     pub const fn your_opponents_control(self) -> logic::RestrictionFilter {
         logic::RestrictionFilter::OpponentControls
+    }
+
+    #[must_use]
+    pub fn with(self, quality: impl Into<logic::Filter>) -> logic::RestrictionFilter {
+        logic::RestrictionFilter::Quality(quality.into())
     }
 }

@@ -52,6 +52,8 @@ impl Target {
     #[must_use]
     pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(self.do_(logic::Effect::from_kind(got.kind()))) }
     pub fn gain(self, kw: logic::Keyword) -> logic::Lasting { logic::Lasting::from(self.do_(logic::Effect::from_kind(terms::EffectKind::GainKeyword(kw)))) }
+    #[must_use]
+    pub fn untap(self) -> logic::Effect { self.do_(logic::Effect::from_kind(terms::EffectKind::Untap)) }
     pub fn become_color(self, color: terms::Color) -> logic::Lasting { card_text::become_color(color).to(self) }
 }
 
@@ -184,5 +186,21 @@ mod tests {
             created.filter,
             logic::Filter::from(logic::Condition::Is(terms::ArgRef::Created))
         );
+    }
+
+    #[test]
+    fn untap_targets_the_subject() {
+        let untapped = card_text::target(1, creature()).untap();
+        assert_eq!(untapped.kind, terms::EffectKind::Untap);
+        assert_eq!(untapped.target, Some(card_text::target(1, creature())));
+    }
+
+    #[test]
+    fn gain_control_of_targets_the_subject_with_a_duration() {
+        let gained =
+            card_text::gain_control_of(card_text::target(1, creature())).until_end_of_turn();
+        assert_eq!(gained.kind, terms::EffectKind::GainControl);
+        assert_eq!(gained.target, Some(card_text::target(1, creature())));
+        assert_eq!(gained.duration, terms::Duration::UntilEndOfTurn);
     }
 }

@@ -27,6 +27,13 @@ pub fn write_markers(
     if !colors_match {
         entity.insert(cards::EffectiveColors::from(characteristics.colors.clone()));
     }
+    let subtypes_match =
+        current.subtypes.is_some_and(|marker| **marker == characteristics.subtypes);
+    if !subtypes_match {
+        entity.insert(cards::EffectiveSubtypes::from(
+            characteristics.subtypes.clone(),
+        ));
+    }
     cards::Characteristics::sync_marker(
         entity,
         characteristics.on_battlefield
@@ -144,6 +151,7 @@ mod tests {
                 world.get::<cards::OnBattlefield>(bears).is_some(),
                 world.get::<cards::EffectivePT>(bears).copied().map(|effective| *effective),
                 world.get::<cards::EffectiveColors>(bears).map(|marker| marker.to_vec()),
+                world.get::<cards::EffectiveSubtypes>(bears).cloned(),
                 world.get::<cards::Creature>(bears).is_some(),
                 world.get::<cards::TriggeredAtStep>(bears).is_some(),
             )
@@ -161,6 +169,7 @@ mod tests {
             cards::OnBattlefield,
             cards::EffectivePT,
             cards::EffectiveColors,
+            cards::EffectiveSubtypes,
             cards::Creature,
             cards::TriggeredAtStep,
         )>();

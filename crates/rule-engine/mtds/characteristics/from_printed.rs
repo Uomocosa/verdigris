@@ -1,17 +1,33 @@
 use crate::cards;
+use crate::effects;
 
 pub fn from_printed(
     definition: &cards::CardDefinition,
     on_battlefield: bool,
 ) -> cards::Characteristics {
-    cards::Characteristics {
+    let keywords: Vec<_> = definition.keywords().collect();
+    let defining: Vec<effects::Layered> = keywords
+        .iter()
+        .flat_map(vocabulary::logic::Keyword::abilities)
+        .filter_map(|modification| match modification {
+            effects::Modification::Characteristic(layered) => Some(layered),
+            _ => None,
+        })
+        .collect();
+    let mut characteristics = cards::Characteristics {
         on_battlefield,
         types: definition.type_line.types.clone(),
+        subtypes: cards::Subtypes::from(definition.type_line.subtypes.clone()),
         colors: definition.colors(),
         power_toughness: definition.power_toughness,
-        keywords: definition.keywords().collect(),
+        keywords,
         triggered_abilities: definition.triggered_abilities().cloned().collect(),
+        controller: None,
+    };
+    for layered in defining {
+        characteristics = characteristics.with_layered(&layered);
     }
+    characteristics
 }
 
 #[cfg(test)]
@@ -28,6 +44,7 @@ mod tests {
         let characteristics = from_printed(&bears, true);
         assert!(characteristics.on_battlefield);
         assert_eq!(characteristics.types, vec![cards::CardType::Creature]);
+        assert_eq!(characteristics.subtypes, cards::Subtypes::EMPTY);
         assert_eq!(characteristics.colors, vec![cards::Color::Green]);
         assert_eq!(characteristics.power_toughness, Some(pt!(2, 2)));
     }

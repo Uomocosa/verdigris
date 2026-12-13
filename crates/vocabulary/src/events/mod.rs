@@ -58,6 +58,9 @@ pub use draw::Draw;
 mod gain_keyword;
 pub use gain_keyword::GainKeyword;
 
+mod gain_control;
+pub use gain_control::GainControl;
+
 mod gain_life;
 pub use gain_life::GainLife;
 
@@ -66,6 +69,9 @@ pub use put_counters::PutCounters;
 
 mod remove_counters;
 pub use remove_counters::RemoveCounters;
+
+mod remove_damage;
+pub use remove_damage::RemoveDamage;
 
 mod join_combat_damage_step;
 pub use join_combat_damage_step::JoinCombatDamageStep;
@@ -129,4 +135,4 @@ pub use become_blocking::BecomeBlocking;
 mod become_unblocked;
 pub use become_unblocked::BecomeUnblocked;
 mod move_to_zone;
-pub use move_to_zone::MoveToZone;
+pub use move_to_zone::{MoveToZone, MoveToZoneRoles};

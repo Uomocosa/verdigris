@@ -1,7 +1,8 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, ResMut};
+use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, ResMut, With};
 
+use crate::Did;
 use crate::actions;
 use crate::cards;
 use crate::effects;
@@ -10,7 +11,8 @@ use crate::legality;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use crate::{HAND, STACK, TARGET};
+use crate::{GRAVEYARD, HAND, STACK, TARGET};
+use vocabulary::terms;
 
 type AskedSpell<'w, 's> = Query<
     'w,
@@ -44,6 +46,11 @@ type AskedSpell<'w, 's> = Query<
 /// spell trigger at this point; they’ll wait to be put on the stack until the spell has finished
 /// being cast.)
 ///
+/// # Notes
+///
+/// Activated abilities choose no targets through a separate path yet; when one exists it must write
+/// the same `Did<events::BecomeTarget>` event as the spell and triggered-ability target choices.
+///
 /// # See also
 ///
 /// 702.11b “Hexproof” on a permanent means “This permanent can’t be the target of spells or
@@ -52,7 +59,12 @@ type AskedSpell<'w, 's> = Query<
 /// 702.18a Shroud is a static ability. “Shroud” means “This permanent or player can’t be the
 /// target of spells or abilities.”
 pub fn r601_2c_targets() -> ScheduleConfigs<ScheduleSystem> {
-    (ask_for_targets, take_the_chosen_targets).chain()
+    (
+        ask_for_targets,
+        take_the_chosen_targets,
+        become_target_triggers,
+    )
+        .chain()
 }
 
 fn ask_for_targets(
@@ -63,6 +75,7 @@ fn ask_for_targets(
     mut failure: ResMut<legality::LegalityFailure>,
     cards: AskedSpell<'_, '_>,
     moved: Query<&zones::LeftZone>,
+    cast_from: Query<&stack::CastFromZone>,
     zones: zones::ZoneLookup,
     targeting: stack::Targeting,
 ) {
@@ -85,11 +98,21 @@ fn ask_for_targets(
             .spell_ability()
             .and_then(|effect| effect.target.clone())
             .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
+        let origin = cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
+        let graveyard = zones.find(GRAVEYARD, Some(**owner));
+        let alternative = origin
+            .zip(graveyard)
+            .filter(|(origin, graveyard)| origin == graveyard)
+            .and_then(|_| definition.alternative_cast_cost_from(terms::ZoneName::Graveyard));
+        let mana = alternative.map_or(definition.cost, |alternative| alternative.cost);
+        if let Some(alternative) = alternative {
+            commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
+        }
         let Some(target) = target else {
             commands.entity(spell).insert((
                 stack::CastingStage::AwaitingPayment,
                 stack::UnpaidCost {
-                    mana: definition.cost,
+                    mana,
                     permanent: None,
                     self_cost: None,
                 },
@@ -121,14 +144,23 @@ fn ask_for_targets(
                 }
             };
         if !has_legal {
-            if let Some(hand) = zones.find(HAND, Some(**owner)) {
+            let destination =
+                cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone).or_else(|| {
+                    bevy::log::warn!(
+                        target: "verdigris::732.1",
+                        ?spell,
+                        "missing CastFromZone on illegally cast spell; falling back to hand"
+                    );
+                    zones.find(HAND, Some(**owner))
+                });
+            if let Some(destination) = destination {
                 let moved = zones::move_object(
                     &mut commands,
                     spell,
                     definition.clone(),
                     *owner,
                     has_token.then_some(cards::Token),
-                    hand,
+                    destination,
                 );
                 rejected.write(actions::Rejected::NoLegalTargets { spell: moved });
             } else {
@@ -144,7 +176,9 @@ fn ask_for_targets(
 fn take_the_chosen_targets(
     mut answers: MessageReader<actions::Answered>,
     mut commands: Commands,
+    mut became_target: MessageWriter<Did<events::BecomeTarget>>,
     definitions: Query<&cards::CardDefinition>,
+    alternatives: Query<&stack::CastWithAlternativeCost>,
 ) {
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
@@ -165,15 +199,31 @@ fn take_the_chosen_targets(
         let Ok(definition) = definitions.get(spell) else {
             continue;
         };
+        became_target.write(Did(events::BecomeTarget {
+            target: *first,
+            targeted_by: spell,
+        }));
+        let mana = alternatives.get(spell).map_or(definition.cost, |alternative| alternative.cost);
         commands.entity(spell).insert((
             stack::ChosenTarget(*first),
             stack::CastingStage::AwaitingPayment,
             stack::UnpaidCost {
-                mana: definition.cost,
+                mana,
                 permanent: None,
                 self_cost: None,
             },
         ));
+    }
+}
+
+fn become_target_triggers(
+    mut became_target: MessageReader<Did<events::BecomeTarget>>,
+    mut queue: ResMut<stack::TriggerQueue>,
+    sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
+    answers: rules::Rules,
+) {
+    for event in became_target.read() {
+        queue.push_provided(&**event, sources.iter(), &answers);
     }
 }
 
@@ -182,14 +232,17 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::actions;
+    use crate::cards;
     use crate::effects;
     use crate::events;
     use crate::keywords;
     use crate::legality;
     use crate::mana;
     use crate::rules;
+    use crate::stack;
     use crate::testing::*;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND, TARGET};
+    use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND, TARGET};
+    use vocabulary::terms;
 
     #[test]
     fn bolt_lists_every_legal_target() -> TestResult {
@@ -549,16 +602,171 @@ mod tests {
     }
 
     #[test]
+    fn an_opponent_cannot_target_a_creature_with_hexproof_from_black() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([DOOM_BLADE, LIGHTNING_BOLT]).mana_pool(mana![1, B, R]),
+            P2.battlefield([KNIGHT_OF_GRACE, GRIZZLY_BEARS]),
+        ]);
+        let [blade] = game.player(p1).cards_in(HAND).exactly::<1>(DOOM_BLADE)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [knight] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(KNIGHT_OF_GRACE)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(blade).targeting(bears)])?;
+        let [blade_on_stack] = game.stack().exactly::<1>(DOOM_BLADE)?;
+        let choice = actions::PickChoice {
+            id: TARGET,
+            player: p1.id,
+            source: Some(*blade_on_stack),
+            among: actions::Candidates::Matching {
+                filter: effects::creature(),
+                context: events::AbilityContext {
+                    spell_or_ability: *blade_on_stack,
+                },
+                check: actions::CandidateCheck::BecomeTarget,
+            },
+            count: actions::Count::exactly(1),
+            ordered: false,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
+                assert!(listed.iter().any(|(entity, legality)| *entity == *knight
+                    && matches!(
+                        legality,
+                        rules::Legality::Illegal(reasons)
+                        if reasons.contains(&rules::Why::Restriction(
+                            keywords::hexproof::CANT_BE_TARGETED
+                        ))
+                    )));
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *bears
+                        && *legality == rules::Legality::Legal)
+                );
+            })
+            .unwrap();
+        game.play([p1.cast(bolt).targeting(bears)])?;
+        let [bolt_on_stack] = game.stack().exactly::<1>(LIGHTNING_BOLT)?;
+        let red_choice = actions::PickChoice {
+            id: TARGET,
+            player: p1.id,
+            source: Some(*bolt_on_stack),
+            among: actions::Candidates::Matching {
+                filter: effects::creature(),
+                context: events::AbilityContext {
+                    spell_or_ability: *bolt_on_stack,
+                },
+                check: actions::CandidateCheck::BecomeTarget,
+            },
+            count: actions::Count::exactly(1),
+            ordered: false,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed = legality::DatalogLegality::pick_candidates(
+                    &answers,
+                    &red_choice,
+                    red_choice.player,
+                )
+                .unwrap();
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *knight
+                        && *legality == rules::Legality::Legal),
+                    "a non-black spell can target hexproof from black"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn white_knight_has_protection_from_black() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([MURDER]).mana_pool(mana![1, B, B]),
+            P2.battlefield([WHITE_KNIGHT, GRIZZLY_BEARS]),
+        ]);
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [knight] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WHITE_KNIGHT)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast(murder).targeting(bears)])?;
+        let [murder_on_stack] = game.stack().exactly::<1>(MURDER)?;
+        let choice = actions::PickChoice {
+            id: TARGET,
+            player: p1.id,
+            source: Some(*murder_on_stack),
+            among: actions::Candidates::Matching {
+                filter: effects::creature(),
+                context: events::AbilityContext {
+                    spell_or_ability: *murder_on_stack,
+                },
+                check: actions::CandidateCheck::BecomeTarget,
+            },
+            count: actions::Count::exactly(1),
+            ordered: false,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let listed =
+                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                        .unwrap();
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *knight
+                        && matches!(
+                            legality,
+                            rules::Legality::Illegal(reasons)
+                            if reasons.contains(&rules::Why::Restriction(
+                                keywords::protection::CANT_BE_TARGETED
+                            ))
+                        )),
+                    "a black spell cannot target the White Knight"
+                );
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *bears
+                        && *legality == rules::Legality::Legal),
+                    "the same spell can still target an unprotected creature"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn a_black_spell_cannot_target_a_creature_with_protection_from_black() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([MURDER]).mana_pool(mana![1, B, B]),
+            P2.battlefield([WHITE_KNIGHT]),
+        ]);
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [knight] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WHITE_KNIGHT)?;
+
+        let err = game.play([p1.cast(murder).targeting(knight)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::InvalidChoice {
+                player: p1.id,
+                why: actions::ChoiceWhy::NotAllowed(knight.into()),
+            })
+        );
+        Ok(())
+    }
+
+    #[test]
     fn a_controller_can_target_their_own_creature_with_hexproof() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([DOOM_BLADE, DOOM_BLADE, DOOM_BLADE])
                 .mana_pool(mana![3, B, B, B])
-                .battlefield([GLADECOVER_SCOUT]),
+                .battlefield([GLADECOVER_SCOUT, KNIGHT_OF_GRACE]),
             P2.battlefield([TEST_HEXPROOF_WAIVER, TEST_HEXPROOF_WAIVER, GLADECOVER_SCOUT]),
         ]);
         let [blade_first, blade_for_scout, blade_second] =
             game.player(p1).cards_in(HAND).exactly::<3>(DOOM_BLADE)?;
         let [scout] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
+        let [knight] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(KNIGHT_OF_GRACE)?;
         let [waiver_first, waiver_second] =
             game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(TEST_HEXPROOF_WAIVER)?;
         let [plain] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GLADECOVER_SCOUT)?;
@@ -584,6 +792,11 @@ mod tests {
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *waiver_first
                         && *legality == rules::Legality::Legal)
+                );
+                assert!(
+                    listed.iter().any(|(entity, legality)| *entity == *knight
+                        && *legality == rules::Legality::Legal),
+                    "a controller's own black spell can target hexproof from black"
                 );
                 assert!(listed.iter().any(|(entity, legality)| *entity == *plain
                     && matches!(
@@ -789,6 +1002,138 @@ mod tests {
                 why: actions::ChoiceWhy::NotAllowed(budoka.into())
             })
         );
+        Ok(())
+    }
+
+    #[test]
+    fn ward_counters_an_opponents_spell_unless_that_player_pays() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TOMAKUL_HONOR_GUARD, FOREST]),
+            P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+        ]);
+        let [tomakul] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TOMAKUL_HONOR_GUARD)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+
+        game.play([p1.pass_priority(), p2.cast(bolt).targeting(tomakul)])?;
+        assert!(game.stack().has_trigger(TOMAKUL_HONOR_GUARD.trigger()));
+        assert_eq!(game.stack().count(), 2);
+
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+
+        assert!(
+            game.pending_choice().is_none(),
+            "608.2d: only P2 can pay, and P2 has no mana source"
+        );
+        assert!(game.moved(bolt).to(GRAVEYARD).of(p2));
+        assert!(game.card(tomakul).is_in(BATTLEFIELD).of(p1));
+        assert_eq!(game.life(p1), 20);
+        assert!(!game.is_tapped(forest));
+        Ok(())
+    }
+
+    #[test]
+    fn ward_resolves_the_spell_when_that_player_pays() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([TOMAKUL_HONOR_GUARD]),
+            P2.hand([LIGHTNING_BOLT]).mana_pool(mana![R]).battlefield([FOREST, FOREST]),
+        ]);
+        let [tomakul] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TOMAKUL_HONOR_GUARD)?;
+        let [forest_one, forest_two] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(FOREST)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+
+        game.play([p1.pass_priority(), p2.cast(bolt).targeting(tomakul)])?;
+        assert!(game.stack().has_trigger(TOMAKUL_HONOR_GUARD.trigger()));
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        game.play([p2.accept()])?;
+        assert_eq!(game.mana_pool(p2), cards::ManaPool::EMPTY);
+        assert!(!game.is_tapped(forest_one));
+
+        game.play([p2.activate_ability(forest_one.ability())])?;
+        game.play([p2.activate_ability(forest_two.ability())])?;
+        assert!(game.is_tapped(forest_one));
+        assert!(game.is_tapped(forest_two));
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(tomakul).to(GRAVEYARD).of(p1));
+        assert!(game.moved(bolt).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_a_flashback_spell_from_graveyard_pays_flashback_cost() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.graveyard([THINK_TWICE]).mana_pool(mana![2, U]), P2]);
+        let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        game.play([p1.cast(think_twice)])?;
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
+        let alternative = game
+            .app
+            .world()
+            .get::<stack::CastWithAlternativeCost>(*on_stack)
+            .copied()
+            .expect("flashback cast should be marked with its alternative cost");
+        assert_eq!(alternative.id, terms::KeywordId("702.34a/flashback"));
+        assert_eq!(alternative.from, terms::ZoneName::Graveyard);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        assert!(game.moved(think_twice).to(EXILE).of(p1));
+        assert!(!game.card(think_twice).is_in(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_a_flashback_spell_from_graveyard_without_enough_mana_returns_it_to_graveyard()
+    -> TestResult {
+        let (mut game, [p1, ..]) =
+            MockGame::new([P1.graveyard([THINK_TWICE]).mana_pool(mana![1, U]), P2]);
+        let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        let err = game.play([p1.cast(think_twice)]).unwrap_err();
+        let [think_twice_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay {
+                spell: think_twice_back.into()
+            })
+        );
+        assert!(game.moved(think_twice).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_a_flashback_spell_from_graveyard_and_countering_it_exiles_it() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.graveyard([THINK_TWICE]).mana_pool(mana![2, U]),
+            P2.hand([CANCEL]).mana_pool(mana![1, U, U]),
+        ]);
+        let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        let [cancel] = game.player(p2).cards_in(HAND).exactly::<1>(CANCEL)?;
+
+        game.play([p1.cast(think_twice).pass_priority()])?;
+        let [think_twice_on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
+        game.play([
+            p2.cast(cancel).targeting(think_twice_on_stack).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+
+        assert!(game.moved(think_twice).to(EXILE).of(p1));
+        assert!(!game.card(think_twice).is_in(GRAVEYARD).of(p1));
+        assert!(game.moved(cancel).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_think_twice_from_hand_puts_it_into_graveyard() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([THINK_TWICE]).mana_pool(mana![1, U]), P2]);
+        let [think_twice] = game.player(p1).cards_in(HAND).exactly::<1>(THINK_TWICE)?;
+        game.play([p1.cast(think_twice), p1.pass_priority(), p2.pass_priority()])?;
+        let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        assert!(game.moved(think_twice).to(GRAVEYARD).of(p1));
+        assert!(!game.card(think_twice).is_in(EXILE).of(p1));
         Ok(())
     }
 }
