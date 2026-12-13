@@ -4,6 +4,7 @@ use bevy::prelude::{App, IntoScheduleConfigs, Update};
 use crate::Attempt;
 use crate::RuleSet;
 use crate::comprehensive_rules;
+use crate::history;
 
 pub fn add_step_started_systems(app: &mut App) {
     app.add_systems(
@@ -14,6 +15,7 @@ pub fn add_step_started_systems(app: &mut App) {
                 comprehensive_rules::r106_4_lose_unspent_mana::r106_4_lose_unspent_mana,
             ),
             comprehensive_rules::r504_1_draw_step::r504_1_draw_step(),
+            history::bevy_systems::remember_step_start::remember_step_start,
         )
             .chain()
             .in_set(RuleSet::StepStarted),
@@ -21,21 +23,22 @@ pub fn add_step_started_systems(app: &mut App) {
     app.add_systems(
         Update,
         (
-            (
-                comprehensive_rules::r502_3_untap::r502_3_untap(),
-                Attempt::<events::Untap>::resolved_by(
-                    comprehensive_rules::r701_26b_untap::r701_26b_untap,
-                ),
-            )
-                .chain(),
+            comprehensive_rules::r502_3_untap::r502_3_untap(),
             comprehensive_rules::r302_6_summoning_sickness::r302_6_summoning_sickness(),
         )
             .in_set(RuleSet::StepStarted),
     );
     app.add_systems(
         Update,
+        Attempt::<events::Untap>::resolved_by(comprehensive_rules::r701_26b_untap::r701_26b_untap)
+            .after(RuleSet::StepStarted)
+            .before(RuleSet::Cleanup),
+    );
+    app.add_systems(
+        Update,
         (
             (
+                comprehensive_rules::r506_1_combat_phase::r506_1_combat_phase(),
                 comprehensive_rules::r506_2_defending_player::r506_2_defending_player(),
                 comprehensive_rules::r507_1_choose_defending_player::r507_1_choose_defending_player(
                 ),
@@ -71,7 +74,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(22)
+            Some(25)
         );
     }
 }

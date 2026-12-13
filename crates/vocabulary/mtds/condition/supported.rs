@@ -27,6 +27,9 @@ pub fn supported(
         logic::Condition::HasPriority(role) => {
             Some(atom(datalog::constants::PRIORITY, vec![term(role)]))
         }
+        logic::Condition::ActivePlayer(terms::ArgRef::ControllerOf(_)) => {
+            condition.supported_active_player_of_controller(scope, subject)
+        }
         logic::Condition::ActivePlayer(role) => {
             Some(atom(datalog::constants::ACTIVE, vec![term(role)]))
         }
@@ -92,20 +95,10 @@ pub fn supported(
         {
             Some(atom(datalog::constants::YOU_CONTROL, vec![subject]))
         }
-        logic::Condition::PointsTo(component, terms::ArgRef::ControllerOf(id))
+        logic::Condition::PointsTo(component, terms::ArgRef::ControllerOf(_))
             if *component == logic::ComponentRef::relation::<terms::Controller>() =>
         {
-            let controller = Term::Var("W");
-            Some(vec![
-                Literal::Pos(Atom {
-                    rel: datalog::constants::CONTROLLER,
-                    terms: vec![subject, controller],
-                }),
-                Literal::Pos(Atom {
-                    rel: datalog::constants::CONTROLLER,
-                    terms: vec![scope.arg(**id), controller],
-                }),
-            ])
+            condition.supported_points_to_controller_of(scope, subject)
         }
         logic::Condition::Is(terms::ArgRef::ControllerOf(id)) => Some(atom(
             datalog::constants::CONTROLLER,

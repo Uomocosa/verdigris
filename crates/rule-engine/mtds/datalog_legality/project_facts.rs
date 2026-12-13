@@ -32,23 +32,22 @@ pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts
     }
     if let Some(ruleset) = answers.rulesets.iter().next() {
         for source in ruleset.cards.keys() {
-            let _ = facts.add(
-                legality::DatalogLegality::SOURCE,
-                vec![Value::Entity(*source)],
-            );
+            #[rustfmt::skip]
+            let _ = facts.add(legality::DatalogLegality::SOURCE, vec![Value::Entity(*source)]);
         }
     }
     let visible = legality::DatalogLegality::visible_entities(answers, viewer);
     for entity in &visible {
         legality::DatalogLegality::entity_facts(answers, &mut facts, *entity);
         legality::DatalogLegality::has_facts(answers, &mut facts, *entity);
-        if answers
+        legality::DatalogLegality::activation_facts(answers, &mut facts, *entity);
+        let is_controlled_by_viewer = answers
             .entities
             .get(*entity)
             .ok()
             .and_then(|found| found.get::<cards::Controller>())
-            .is_some_and(|controller| **controller == viewer)
-        {
+            .is_some_and(|controller| **controller == viewer);
+        if is_controlled_by_viewer {
             let _ = facts.add(
                 legality::DatalogLegality::YOU_CONTROL,
                 vec![Value::Entity(entity.to_bits())],
@@ -89,6 +88,23 @@ pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts
                 &rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER),
                 &rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER),
             );
+        }
+    }
+    if bevy::log::tracing::enabled!(target: "verdigris::datalog::fallback", bevy::log::Level::DEBUG)
+    {
+        let (mut waived, mut added) = (Vec::new(), Vec::new());
+        for (relation, tuple) in facts.iter() {
+            let Some(Value::Sym(id)) = tuple.last() else {
+                continue;
+            };
+            if relation == legality::DatalogLegality::WAIVED {
+                waived.push(*id);
+            } else if relation == legality::DatalogLegality::ADDED {
+                added.push(*id);
+            }
+        }
+        if !waived.is_empty() || !added.is_empty() {
+            bevy::log::debug!(target: "verdigris::datalog::fallback", waived = waived.len(), added = added.len(), ?waived, ?added, "Datalog legality fell back to the Rust evaluator");
         }
     }
     facts

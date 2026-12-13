@@ -23,7 +23,7 @@ const ID: terms::KeywordId = terms::KeywordId("702.70/poisonous");
 
 fn abilities(n: terms::KeywordAmount) -> Vec<terms::Modification> {
     modifications![whenever(
-        THIS.provided(DEAL_COMBAT_DAMAGE & player().of(recipient())),
+        THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
         move |dealt| (n * POISON).on(dealt.recipient()),
     )]
 }

@@ -9,15 +9,15 @@ pub use crate::events::*;
 pub use crate::logic;
 pub use crate::logic::{
     Ability, ArgValue, BlockedBy, Blocking, CardDefinition, Comparison, ComponentRef, Condition,
-    Cost, CostFromSymbolError, Counters, Damage, Dealt, Definition, DefinitionRef, Designations,
-    Each, Effect, EffectiveColors, EntityComponent, Event, EventArgs, EventPattern, EventRule,
-    Filter, Forbidden, ForbiddenEventRule, Gets, HookEvent, Hooked, Keyword, KeywordParams,
-    KeywordRuleChange, LandType, LandsPlayedThisTurn, Limit, ManaType, Phase, Players,
-    RestrictionId, Step, TokenDefinition, TurnOrder, TypeLine, ValueRule, Would, You,
+    Controllers, Cost, CostFromSymbolError, Counters, Damage, Dealt, Definition, DefinitionRef,
+    Designations, Each, Effect, EffectiveColors, EntityComponent, Event, EventArgs, EventPattern,
+    EventRule, Filter, Forbidden, ForbiddenEventRule, Gets, HookEvent, Hooked, Keyword,
+    KeywordParams, KeywordRuleChange, LandType, LandsPlayedThisTurn, Limit, ManaType, Phase,
+    Players, RestrictionId, Step, TokenDefinition, TurnOrder, TypeLine, ValueRule, Would, You,
 };
 pub use crate::terms;
 pub use crate::terms::arg_ref::{
-    BLOCKED_CREATURE, BLOCKING_CREATURE, DEFENDING_PLAYER, HOOKED_PLAYER, OWNER,
+    ATTACKED_PLAYER, BLOCKED_CREATURE, BLOCKING_CREATURE, DEFENDING_PLAYER, HOOKED_PLAYER, OWNER,
 };
 pub use crate::terms::{
     ALL, ActivatedAbility, ActivationCost, All, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,
@@ -31,7 +31,7 @@ pub use crate::terms::{
     LostOrGameIsADraw, LoyaltyCost, ManaSymbol, MaximumHandSize, Modification, NotManaSymbol,
     OnBattlefield, OwnedZoneName, Owner, PermanentActivation, Player, PlayerId, PlayerQuantity,
     PlayerQuantityOf, PowerToughness, ReplacedAttempt, Replacement, ReplacementInstance,
-    ReplacementOutcome, Restriction, ResultId, RuleChange, RuleId, SelfCost, Statement,
+    ReplacementOutcome, Restriction, ResultId, RuleChange, RuleId, ScaledCost, SelfCost, Statement,
     StaticAbility, Status, StatusItem, StillInTheGame, Subject, SubtypeId, SummoningSick,
     Supertype, Symbol, Tapped, Then, This, Timing, Token, Trigger, TriggerEvent, TriggeredAbility,
     TriggeredAtStep, Turn, UnsupportedManaSymbol, Value, VariableName, VariablePowerToughness, Why,

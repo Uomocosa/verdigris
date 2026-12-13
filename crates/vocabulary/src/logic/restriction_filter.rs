@@ -7,6 +7,11 @@ use crate::terms;
 pub enum RestrictionFilter {
     OpponentControls,
     Matching(logic::Filter),
+    /// Spells with the stated quality and abilities from a source with it (702.16b, 113.7).
+    Quality(logic::Filter),
+    /// 702.11d: both filters must hold ("[quality] spells your opponents control or abilities
+    /// your opponents control from [quality] sources").
+    Both(Box<Self>, Box<Self>),
 }
 
 impl From<logic::Filter> for RestrictionFilter {
@@ -26,8 +31,21 @@ impl RestrictionFilter {
                 .of(subject))
             }
             Self::Matching(filter) => filter.clone().of(other).substitute_this(subject),
+            Self::Quality(quality) => {
+                (**quality).clone().substitute_this(subject).of(terms::ArgRef::SourceOf(other))
+            }
+            Self::Both(first, second) => {
+                first.condition(subject, other) & second.condition(subject, other)
+            }
         }
     }
+}
+
+#[rustfmt::skip]
+impl RestrictionFilter {
+    /// 702.11d: require both this filter and the stated quality.
+    #[must_use]
+    pub fn with(self, quality: impl Into<logic::Filter>) -> Self { Self::Both(Box::new(self), Box::new(Self::Quality(quality.into()))) }
 }
 
 #[cfg(test)]
@@ -58,11 +76,11 @@ mod tests {
         assert_eq!(
             RestrictionFilter::OpponentControls.condition(
                 events::BecomeTarget::TARGET,
-                events::BecomeTarget::SPELL_OR_ABILITY
+                events::BecomeTarget::TARGETED_BY
             ),
             !(card_text::points_to::<terms::Controller>(
-                events::BecomeTarget::SPELL_OR_ABILITY.controller(),
-            ) | card_text::is(events::BecomeTarget::SPELL_OR_ABILITY.controller()))
+                events::BecomeTarget::TARGETED_BY.controller(),
+            ) | card_text::is(events::BecomeTarget::TARGETED_BY.controller()))
             .of(events::BecomeTarget::TARGET)
         );
         let matching = RestrictionFilter::from(
@@ -88,6 +106,25 @@ mod tests {
                 & (card_text::artifact()
                     | card_text::sharing_a_color_with(events::DeclareBlocker::ATTACKER)))
             .of(events::DeclareBlocker::BLOCKER)
+        );
+        let quality = RestrictionFilter::Quality(card_text::black());
+        assert_eq!(
+            quality.condition(
+                events::BecomeTarget::TARGET,
+                events::BecomeTarget::TARGETED_BY
+            ),
+            card_text::black().of(terms::ArgRef::SourceOf(events::BecomeTarget::TARGETED_BY))
+        );
+        let compound = RestrictionFilter::OpponentControls.with(card_text::black());
+        assert_eq!(
+            compound.condition(
+                events::BecomeTarget::TARGET,
+                events::BecomeTarget::TARGETED_BY
+            ),
+            RestrictionFilter::OpponentControls.condition(
+                events::BecomeTarget::TARGET,
+                events::BecomeTarget::TARGETED_BY
+            ) & card_text::black().of(terms::ArgRef::SourceOf(events::BecomeTarget::TARGETED_BY))
         );
     }
 }

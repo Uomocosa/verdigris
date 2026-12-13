@@ -1,14 +1,18 @@
 use bevy::prelude::Entity;
 
+use crate::abilities;
+use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
+use crate::zones;
 use frogmyr::Facts;
 use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
 use crate::legality;
 
+#[rustfmt::skip]
 pub fn pair_facts(
     answers: &rules::Rules,
     facts: &mut Facts,
@@ -16,53 +20,27 @@ pub fn pair_facts(
     player: players::PlayerId,
 ) {
     let play = events::Play { card, player };
-    legality::DatalogLegality::pair_facts_for(
-        answers,
-        facts,
-        &play,
-        card,
-        *player,
-        *events::Play::ID,
-        &rules::ArgRef::Arg(events::Play::CARD),
-        &rules::ArgRef::Arg(events::Play::PLAYER),
-    );
-    let cast = events::Cast {
-        spell: card,
-        caster: player,
-    };
-    legality::DatalogLegality::pair_facts_for(
-        answers,
-        facts,
-        &cast,
-        card,
-        *player,
-        *events::Cast::ID,
-        &rules::ArgRef::Arg(events::Cast::SPELL),
-        &rules::ArgRef::Arg(events::Cast::CASTER),
-    );
-    let attack = events::Attack {
-        attacker: card,
-        player,
-    };
-    legality::DatalogLegality::pair_facts_for(
-        answers,
-        facts,
-        &attack,
-        card,
-        *player,
-        *events::Attack::ID,
-        &rules::ArgRef::Arg(events::Attack::ATTACKER),
-        &rules::ArgRef::Arg(events::Attack::ATTACKER),
-    );
-    if answers.eval(
-        &rules::land_play_available(rules::ArgRef::Arg(events::Play::PLAYER)),
-        &play,
-        None,
-    ) {
-        let _ = facts.add(
-            legality::DatalogLegality::LAND_PLAY_AVAILABLE,
-            vec![Value::Entity(player.to_bits())],
-        );
+    legality::DatalogLegality::pair_facts_for(answers, facts, &play, card, *player, *events::Play::ID, &rules::ArgRef::Arg(events::Play::CARD), &rules::ArgRef::Arg(events::Play::PLAYER));
+    let cast = events::Cast { spell: card, caster: player };
+    legality::DatalogLegality::pair_facts_for(answers, facts, &cast, card, *player, *events::Cast::ID, &rules::ArgRef::Arg(events::Cast::SPELL), &rules::ArgRef::Arg(events::Cast::CASTER));
+    let attack = events::Attack { attacker: card, player };
+    legality::DatalogLegality::pair_facts_for(answers, facts, &attack, card, *player, *events::Attack::ID, &rules::ArgRef::Arg(events::Attack::ATTACKER), &rules::ArgRef::Arg(events::Attack::ATTACKER));
+    if answers.eval(&rules::land_play_available(rules::ArgRef::Arg(events::Play::PLAYER)), &play, None) {
+        let _ = facts.add(legality::DatalogLegality::LAND_PLAY_AVAILABLE, vec![Value::Entity(player.to_bits())]);
+    }
+    let Ok(found) = answers.entities.get(card) else { return; };
+    let Some(definition) = found.get::<cards::CardDefinition>() else { return; };
+    let Some(in_zone) = found.get::<zones::InZone>() else { return; };
+    for (index, ability) in legality::DatalogLegality::ordered_activated_abilities(definition).iter().enumerate() {
+        let (activation_cost, ability_zone, only_if) = match ability {
+            abilities::ActivatedAbility::Mana { cost, zone, .. } => (cost, *zone, None),
+            abilities::ActivatedAbility::Effect { cost, zone, instructions, .. } => (cost, *zone, instructions.only_if.as_ref()),
+        };
+        if !answers.zones.contains(ability_zone, **in_zone) { continue; }
+        let Ok(ability_index) = u32::try_from(index) else { continue; };
+        let activate = events::Activate { permanent: card, player, permanent_symbols: u32::from(activation_cost.permanent.is_some()), ability: ability_index };
+        legality::DatalogLegality::pair_facts_for(answers, facts, &activate, card, *player, *events::Activate::ID, &rules::ArgRef::Arg(events::Activate::PERMANENT), &rules::ArgRef::Arg(events::Activate::PLAYER));
+        legality::DatalogLegality::add_untranslated_only_if_violation(answers, facts, card, player, &activate, ability_index, only_if);
     }
 }
 

@@ -1,6 +1,6 @@
 # Keyword abilities (CR 702) — implementation checklist
 
-Generated from `docs/MagicCompRules-20250919.txt` and `crates/vocabulary/src/keywords/` (verdigris-datalog). Done: 40 / 187.
+Generated from `docs/MagicCompRules-20250919.txt` and `crates/vocabulary/src/keywords/` (verdigris-datalog). Done: 79 / 187.
 
 Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` from the repo root, redirect into this file.
 
@@ -59,7 +59,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
   > 702.15a Lifelink is a static ability.
   > 702.15b Damage dealt by a source with lifelink causes that source’s controller, or its owner if it has no controller, to gain that much life (in addition to any other results that damage causes). See rule 120.3.
 
-- [ ] **702.16 Protection**
+- [x] **702.16 Protection**
   > 702.16a Protection is a static ability, written “Protection from [quality].” This quality is usually a color (as in “protection from black”) but can be any characteristic value or information. If the quality happens to be a card name, it is treated as such only if the protection ability specifies that the quality is a name. If the quality is a card type, subtype, or supertype, the ability applies to sources that are permanents with that card type, subtype, or supertype and to any sources not on the battlefield that are of that card type, subtype, or supertype. This is an exception to rule 109.2.
   > 702.16n Some Auras both give the enchanted creature protection from a quality and say “this effect doesn’t remove” either that specific Aura or all Auras. This means that the specified Auras aren’t put into their owners’ graveyards as a state-based action. If the creature has other instances of protection from the same quality, those instances affect Auras as normal.
   > 702.16p One Aura (Benevolent Blessing) gives the enchanted creature protection from a quality and says the effect doesn’t remove certain permanents that are “already attached to” that creature. This means that, when the protection effect starts to apply, any objects with the stated quality that are already attached to that creature (including the Aura giving that creature protection) will not be put into their owners’ graveyards as a state-based action. Other permanents with the stated quality can’t become attached to the creature. If the creature has other instances of protection from the same quality, those instances affect attached permanents as normal.
@@ -79,7 +79,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
   > 702.20a Vigilance is a static ability that modifies the rules for the declare attackers step.
   > 702.20b Attacking doesn’t cause creatures with vigilance to tap. (See rule 508, “Declare Attackers Step.”)
 
-- [ ] **702.21 Ward**
+- [x] **702.21 Ward**
   > 702.21a Ward is a triggered ability. Ward [cost] means “Whenever this permanent becomes the target of a spell or ability an opponent controls, counter that spell or ability unless that player pays [cost].”
 
 - [ ] **702.22 Banding**
@@ -89,7 +89,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [x] **702.23 Rampage**
   > 702.23a Rampage is a triggered ability. “Rampage N” means “Whenever this creature becomes blocked, it gets +N/+N until end of turn for each creature blocking it beyond the first.” (See rule 509, “Declare Blockers Step.”)
 
-- [ ] **702.24 Cumulative Upkeep**
+- [x] **702.24 Cumulative Upkeep**
   > 702.24a Cumulative upkeep is a triggered ability that imposes an increasing cost on a permanent. “Cumulative upkeep [cost]” means “At the beginning of your upkeep, if this permanent is on the battlefield, put an age counter on this permanent. Then you may pay [cost] for each age counter on it. If you don’t, sacrifice it.” If [cost] has choices associated with it, each choice is made separately for each age counter, then either the entire set of costs is paid, or none of them is paid. Partial payments aren’t allowed.
 
 - [x] **702.25 Flanking**
@@ -110,14 +110,14 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
   > 702.29a Cycling is an activated ability that functions only while the card with cycling is in a player’s hand. “Cycling [cost]” means “[Cost], Discard this card: Draw a card.”
   > 702.29c Some cards with cycling have abilities that trigger when they’re cycled. “When you cycle this card” means “When you discard this card to pay an activation cost of a cycling ability.” These abilities trigger from whatever zone the card winds up in after it’s cycled.
 
-- [ ] **702.30 Echo**
+- [x] **702.30 Echo**
   > 702.30a Echo is a triggered ability. “Echo [cost]” means “At the beginning of your upkeep, if this permanent came under your control since the beginning of your last upkeep, sacrifice it unless you pay [cost].”
 
 - [x] **702.31 Horsemanship**
   > 702.31a Horsemanship is an evasion ability.
   > 702.31b A creature with horsemanship can’t be blocked by creatures without horsemanship. A creature with horsemanship can block a creature with or without horsemanship. (See rule 509, “Declare Blockers Step.”)
 
-- [ ] **702.32 Fading**
+- [x] **702.32 Fading**
   > 702.32a Fading is a keyword that represents two abilities. “Fading N” means “This permanent enters with N fade counters on it” and “At the beginning of your upkeep, remove a fade counter from this permanent. If you can’t, sacrifice the permanent.”
 
 - [ ] **702.33 Kicker**
@@ -153,7 +153,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.42 Entwine**
   > 702.42a Entwine is a static ability of modal spells (see rule 700.2) that functions while the spell is on the stack. “Entwine [cost]” means “You may choose all modes of this spell instead of just the number specified. If you do, you pay an additional [cost].” Using the entwine ability follows the rules for choosing modes and paying additional costs in rules 601.2b and 601.2f–h.
 
-- [ ] **702.43 Modular**
+- [x] **702.43 Modular**
   > 702.43a Modular represents both a static ability and a triggered ability. “Modular N” means “This permanent enters with N +1/+1 counters on it” and “When this permanent is put into a graveyard from the battlefield, you may put a +1/+1 counter on target artifact creature for each +1/+1 counter on this permanent.”
 
 - [ ] **702.44 Sunburst**
@@ -162,7 +162,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [x] **702.45 Bushido**
   > 702.45a Bushido is a triggered ability. “Bushido N” means “Whenever this creature blocks or becomes blocked, it gets +N/+N until end of turn.” (See rule 509, “Declare Blockers Step.”)
 
-- [ ] **702.46 Soulshift**
+- [x] **702.46 Soulshift**
   > 702.46a Soulshift is a triggered ability. “Soulshift N” means “When this permanent is put into a graveyard from the battlefield, you may return target Spirit card with mana value N or less from your graveyard to your hand.”
 
 - [ ] **702.47 Splice**
@@ -187,7 +187,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.53 Transmute**
   > 702.53a Transmute is an activated ability that functions only while the card with transmute is in a player’s hand. “Transmute [cost]” means “[Cost], Discard this card: Search your library for a card with the same mana value as the discarded card, reveal that card, and put it into your hand. Then shuffle your library. Activate only as a sorcery.”
 
-- [ ] **702.54 Bloodthirst**
+- [x] **702.54 Bloodthirst**
   > 702.54a Bloodthirst is a static ability. “Bloodthirst N” means “If an opponent was dealt damage this turn, this permanent enters with N +1/+1 counters on it.”
   > 702.54b “Bloodthirst X” is a special form of bloodthirst. “Bloodthirst X” means “This permanent enters with X +1/+1 counters on it, where X is the total damage your opponents have been dealt this turn.”
 
@@ -197,11 +197,11 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.56 Replicate**
   > 702.56a Replicate is a keyword that represents two abilities. The first is a static ability that functions while the spell with replicate is on the stack. The second is a triggered ability that functions while the spell with replicate is on the stack. “Replicate [cost]” means “As an additional cost to cast this spell, you may pay [cost] any number of times” and “When you cast this spell, if a replicate cost was paid for it, copy it for each time its replicate cost was paid. If the spell has any targets, you may choose new targets for any of the copies.” Paying a spell’s replicate cost follows the rules for paying additional costs in rules 601.2b and 601.2f–h.
 
-- [ ] **702.57 Forecast**
+- [x] **702.57 Forecast**
   > 702.57a A forecast ability is a special kind of activated ability that can be activated only from a player’s hand. It’s written “Forecast — [Activated ability].”
   > 702.57b A forecast ability may be activated only during the upkeep step of the card’s owner and only once each turn. The controller of the forecast ability reveals the card with that ability from their hand as the ability is activated. That player plays with that card revealed in their hand until it leaves the player’s hand or until a step or phase that isn’t an upkeep step begins, whichever comes first.
 
-- [ ] **702.58 Graft**
+- [x] **702.58 Graft**
   > 702.58a Graft represents both a static ability and a triggered ability. “Graft N” means “This permanent enters with N +1/+1 counters on it” and “Whenever another creature enters, if this permanent has a +1/+1 counter on it, you may move a +1/+1 counter from this permanent onto that creature.”
 
 - [ ] **702.59 Recover**
@@ -216,11 +216,11 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.62 Suspend**
   > 702.62a Suspend is a keyword that represents three abilities. The first is a static ability that functions while the card with suspend is in a player’s hand. The second and third are triggered abilities that function in the exile zone. “Suspend N—[cost]” means “If you could begin to cast this card by putting it onto the stack from your hand, you may pay [cost] and exile it with N time counters on it. This action doesn’t use the stack,” and “At the beginning of your upkeep, if this card is suspended, remove a time counter from it,” and “When the last time counter is removed from this card, if it’s exiled, you may play it without paying its mana cost if able. If you don’t, it remains exiled. If you cast a creature spell this way, it gains haste until you lose control of the spell or the permanent it becomes.”
 
-- [ ] **702.63 Vanishing**
+- [x] **702.63 Vanishing**
   > 702.63a Vanishing is a keyword that represents three abilities. “Vanishing N” means “This permanent enters with N time counters on it,” “At the beginning of your upkeep, if this permanent has a time counter on it, remove a time counter from it,” and “When the last time counter is removed from this permanent, sacrifice it.”
   > 702.63b Vanishing without a number means “At the beginning of your upkeep, if this permanent has a time counter on it, remove a time counter from it” and “When the last time counter is removed from this permanent, sacrifice it.”
 
-- [ ] **702.64 Absorb**
+- [x] **702.64 Absorb**
   > 702.64a Absorb is a static ability. “Absorb N” means “If a source would deal damage to this creature, prevent N of that damage.”
 
 - [ ] **702.65 Aura Swap**
@@ -229,16 +229,16 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.66 Delve**
   > 702.66a Delve is a static ability that functions while the spell with delve is on the stack. “Delve” means “For each generic mana in this spell’s total cost, you may exile a card from your graveyard rather than pay that mana.”
 
-- [ ] **702.67 Fortify**
+- [x] **702.67 Fortify**
   > 702.67a Fortify is an activated ability of Fortification cards. “Fortify [cost]” means “[Cost]: Attach this Fortification to target land you control. Activate only as a sorcery.”
 
-- [ ] **702.68 Frenzy**
+- [x] **702.68 Frenzy**
   > 702.68a Frenzy is a triggered ability. “Frenzy N” means “Whenever this creature attacks and isn’t blocked, it gets +N/+0 until end of turn.”
 
 - [ ] **702.69 Gravestorm**
   > 702.69a Gravestorm is a triggered ability that functions on the stack. “Gravestorm” means “When you cast this spell, copy it for each permanent that was put into a graveyard from the battlefield this turn. If the spell has any targets, you may choose new targets for any of the copies.”
 
-- [ ] **702.70 Poisonous**
+- [x] **702.70 Poisonous**
   > 702.70a Poisonous is a triggered ability. “Poisonous N” means “Whenever this creature deals combat damage to a player, that player gets N poison counters.” (For information about poison counters, see rule 104.3d.)
 
 - [ ] **702.71 Transfigure**
@@ -247,7 +247,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.72 Champion**
   > 702.72a Champion represents two triggered abilities. “Champion an [object]” means “When this permanent enters, sacrifice it unless you exile another [object] you control” and “When this permanent leaves the battlefield, return the exiled card to the battlefield under its owner’s control.”
 
-- [ ] **702.73 Changeling**
+- [x] **702.73 Changeling**
   > 702.73a Changeling is a characteristic-defining ability. “Changeling” means “This object is every creature type.” This ability works everywhere, even outside the game. See rule 604.3.
 
 - [ ] **702.74 Evoke**
@@ -259,7 +259,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.76 Prowl**
   > 702.76a Prowl is a static ability that functions on the stack. “Prowl [cost]” means “You may pay [cost] rather than pay this spell’s mana cost if a player was dealt combat damage this turn by a source that, at the time it dealt that damage, was under your control and had any of this spell’s creature types.” Casting a spell for its prowl cost follows the rules for paying alternative costs in rules 601.2b and 601.2f–h.
 
-- [ ] **702.77 Reinforce**
+- [x] **702.77 Reinforce**
   > 702.77a Reinforce is an activated ability that functions only while the card with reinforce is in a player’s hand. “Reinforce N—[cost]” means “[Cost], Discard this card: Put N +1/+1 counters on target creature.”
 
 - [ ] **702.78 Conspire**
@@ -282,7 +282,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [x] **702.83 Exalted**
   > 702.83a Exalted is a triggered ability. “Exalted” means “Whenever a creature you control attacks alone, that creature gets +1/+1 until end of turn.”
 
-- [ ] **702.84 Unearth**
+- [x] **702.84 Unearth**
   > 702.84a Unearth is an activated ability that functions while the card with unearth is in a graveyard. “Unearth [cost]” means “[Cost]: Return this card from your graveyard to the battlefield. It gains haste. Exile it at the beginning of the next end step. If it would leave the battlefield, exile it instead of putting it anywhere else. Activate only as a sorcery.”
 
 - [ ] **702.85 Cascade**
@@ -291,13 +291,13 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [x] **702.86 Annihilator**
   > 702.86a Annihilator is a triggered ability. “Annihilator N” means “Whenever this creature attacks, defending player sacrifices N permanents.”
 
-- [ ] **702.87 Level Up**
+- [x] **702.87 Level Up**
   > 702.87a Level up is an activated ability. “Level up [cost]” means “[Cost]: Put a level counter on this permanent. Activate only as a sorcery.”
 
 - [ ] **702.88 Rebound**
   > 702.88a Rebound appears on some instants and sorceries. It represents a static ability that functions while the spell is on the stack and may create a delayed triggered ability. “Rebound” means “If this spell was cast from your hand, instead of putting it into your graveyard as it resolves, exile it and, at the beginning of your next upkeep, you may cast this card from exile without paying its mana cost.”
 
-- [ ] **702.89 Umbra Armor**
+- [x] **702.89 Umbra Armor**
   > 702.89a Umbra armor is a static ability that appears on some Auras. “Umbra armor” means “If enchanted permanent would be destroyed, instead remove all damage marked on it and destroy this Aura.”
 
 - [x] **702.90 Infect**
@@ -307,7 +307,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [x] **702.91 Battle Cry**
   > 702.91a Battle cry is a triggered ability. “Battle cry” means “Whenever this creature attacks, each other attacking creature gets +1/+0 until end of turn.”
 
-- [ ] **702.92 Living Weapon**
+- [x] **702.92 Living Weapon**
   > 702.92a Living weapon is a triggered ability. “Living weapon” means “When this Equipment enters, create a 0/0 black Phyrexian Germ creature token, then attach this Equipment to it.”
 
 - [x] **702.93 Undying**
@@ -322,10 +322,10 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.96 Overload**
   > 702.96a Overload is a keyword that represents two static abilities that function while the spell with overload is on the stack. Overload [cost] means “You may choose to pay [cost] rather than pay this spell’s mana cost” and “If you chose to pay this spell’s overload cost, change its text by replacing all instances of the word ‘target’ with the word ‘each.’” Casting a spell using its overload ability follows the rules for paying alternative costs in rules 601.2b and 601.2f–h.
 
-- [ ] **702.97 Scavenge**
+- [x] **702.97 Scavenge**
   > 702.97a Scavenge is an activated ability that functions only while the card with scavenge is in a graveyard. “Scavenge [cost]” means “[Cost], Exile this card from your graveyard: Put a number of +1/+1 counters equal to the power of the card you exiled on target creature. Activate only as a sorcery.”
 
-- [ ] **702.98 Unleash**
+- [x] **702.98 Unleash**
   > 702.98a Unleash is a keyword that represents two static abilities. “Unleash” means “You may have this permanent enter with an additional +1/+1 counter on it” and “This permanent can’t block as long as it has a +1/+1 counter on it.”
 
 - [ ] **702.99 Cipher**
@@ -347,13 +347,13 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.104 Tribute**
   > 702.104a Tribute is a static ability that functions as the creature with tribute is entering the battlefield. “Tribute N” means “As this creature enters, choose an opponent. That player may put an additional N +1/+1 counters on it as it enters.”
 
-- [ ] **702.105 Dethrone**
+- [x] **702.105 Dethrone**
   > 702.105a Dethrone is a triggered ability. “Dethrone” means “Whenever this creature attacks the player with the most life or tied for most life, put a +1/+1 counter on this creature.”
 
 - [ ] **702.106 Hidden Agenda**
   > 702.106a Hidden agenda is a static ability that functions as a conspiracy card with hidden agenda is put into the command zone. “Hidden agenda” means “As you put this conspiracy card into the command zone, turn it face down and secretly choose a card name.”
 
-- [ ] **702.107 Outlast**
+- [x] **702.107 Outlast**
   > 702.107a Outlast is an activated ability. “Outlast [cost]” means “[Cost], {T}: Put a +1/+1 counter on this creature. Activate only as a sorcery.”
 
 - [x] **702.108 Prowess**
@@ -362,7 +362,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.109 Dash**
   > 702.109a Dash represents three abilities: two static abilities that function while the card with dash is on the stack, one of which may create a delayed triggered ability, and a static ability that functions while the object with dash is on the battlefield. “Dash [cost]” means “You may cast this card by paying [cost] rather than its mana cost,” “If this spell’s dash cost was paid, return the permanent this spell becomes to its owner’s hand at the beginning of the next end step,” and “As long as this permanent’s dash cost was paid, it has haste.” Casting a spell for its dash cost follows the rules for paying alternative costs in rules 601.2b and 601.2f–h.
 
-- [ ] **702.110 Exploit**
+- [x] **702.110 Exploit**
   > 702.110a Exploit is a triggered ability. “Exploit” means “When this creature enters, you may sacrifice a creature.”
 
 - [x] **702.111 Menace**
@@ -375,10 +375,10 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.113 Awaken**
   > 702.113a Awaken appears on some instants and sorceries. It represents two abilities: a static ability that functions while the spell with awaken is on the stack and a spell ability. “Awaken N—[cost]” means “You may pay [cost] rather than pay this spell’s mana cost as you cast this spell” and “If this spell’s awaken cost was paid, put N +1/+1 counters on target land you control. That land becomes a 0/0 Elemental creature with haste. It’s still a land.” Casting a spell using its awaken ability follows the rules for paying alternative costs in rules 601.2b and 601.2f–h.
 
-- [ ] **702.114 Devoid**
+- [x] **702.114 Devoid**
   > 702.114a Devoid is a characteristic-defining ability. “Devoid” means “This object is colorless.” This ability functions everywhere, even outside the game. See rule 604.3.
 
-- [ ] **702.115 Ingest**
+- [x] **702.115 Ingest**
   > 702.115a Ingest is a triggered ability. “Ingest” means “Whenever this creature deals combat damage to a player, that player exiles the top card of their library.”
 
 - [ ] **702.116 Myriad**
@@ -398,14 +398,14 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.120 Escalate**
   > 702.120a Escalate is a static ability of modal spells (see rule 700.2) that functions while the spell with escalate is on the stack. “Escalate [cost]” means “For each mode you choose beyond the first as you cast this spell, you pay an additional [cost].” Paying a spell’s escalate cost follows the rules for paying additional costs in rules 601.2f–h.
 
-- [ ] **702.121 Melee**
+- [x] **702.121 Melee**
   > 702.121a Melee is a triggered ability. “Melee” means “Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you attacked with a creature this combat.”
 
 - [ ] **702.122 Crew**
   > 702.122a Crew is an activated ability of Vehicle cards. “Crew N” means “Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes an artifact creature until end of turn.”
   > 702.122d Some Vehicles have abilities that trigger when they become crewed. “Whenever [this Vehicle] becomes crewed” means “Whenever a crew ability of [this Vehicle] resolves.” If that ability has an intervening “if” clause that refers to information about the creatures that crewed it, it means only creatures that were tapped to pay the cost of the crew ability that caused it to trigger.
 
-- [ ] **702.123 Fabricate**
+- [x] **702.123 Fabricate**
   > 702.123a Fabricate is a triggered ability. “Fabricate N” means “When this permanent enters, you may put N +1/+1 counters on it. If you don’t, create N 1/1 colorless Servo artifact creature tokens.”
 
 - [ ] **702.124 Partner**
@@ -441,13 +441,13 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.133 Jump-Start**
   > 702.133a Jump-start appears on some instants and sorceries. It represents two static abilities: one that functions while the card is in a player’s graveyard and another that functions while the card is on the stack. “Jump-start” means “You may cast this card from your graveyard if the resulting spell is an instant or sorcery spell by discarding a card as an additional cost to cast it” and “If this spell was cast using its jump-start ability, exile this card instead of putting it anywhere else any time it would leave the stack.” Casting a spell using its jump-start ability follows the rules for paying additional costs in rules 601.2b and 601.2f–h.
 
-- [ ] **702.134 Mentor**
+- [x] **702.134 Mentor**
   > 702.134a Mentor is a triggered ability. “Mentor” means “Whenever this creature attacks, put a +1/+1 counter on target attacking creature with power less than this creature’s power.”
 
-- [ ] **702.135 Afterlife**
+- [x] **702.135 Afterlife**
   > 702.135a Afterlife is a triggered ability. “Afterlife N” means “When this permanent is put into a graveyard from the battlefield, create N 1/1 white and black Spirit creature tokens with flying.”
 
-- [ ] **702.136 Riot**
+- [x] **702.136 Riot**
   > 702.136a Riot is a static ability. “Riot” means “You may have this permanent enter with an additional +1/+1 counter on it. If you don’t, it gains haste.”
 
 - [ ] **702.137 Spectacle**
@@ -467,7 +467,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.141 Encore**
   > 702.141a Encore is an activated ability that functions while the card with encore is in a graveyard. “Encore [cost]” means “[Cost], Exile this card from your graveyard: For each opponent, create a token that’s a copy of this card that attacks that opponent this turn if able. The tokens gain haste. Sacrifice them at the beginning of the next end step. Activate only as a sorcery.”
 
-- [ ] **702.142 Boast**
+- [x] **702.142 Boast**
   > 702.142a A boast ability is a special kind of activated ability. “Boast — [Cost]: [Effect]” means “[Cost]: [Effect]. Activate only if this creature attacked this turn and only once each turn.”
   > 702.142b Effects may refer to boast abilities. If an effect refers to a creature boasting, it means its boast ability being activated.
 
@@ -486,7 +486,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.146 Disturb**
   > 702.146a Disturb is an ability found on the front face of some double-faced cards (see rule 712, “Double-Faced Cards”). “Disturb [cost]” means “You may cast this card transformed from your graveyard by paying [cost] rather than its mana cost.” See rule 712.8c.
 
-- [ ] **702.147 Decayed**
+- [x] **702.147 Decayed**
   > 702.147a Decayed represents a static ability and a triggered ability. “Decayed” means “This creature can’t block” and “When this creature attacks, sacrifice it at end of combat.”
 
 - [ ] **702.148 Cleave**
@@ -536,7 +536,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.162 More Than Meets the Eye**
   > 702.162a More Than Meets the Eye represents a static ability that functions in any zone from which the spell may be cast. “More Than Meets the Eye [cost]” means “You may cast this card converted by paying [cost] rather than its mana cost.” Casting a spell using its More Than Meets the Eye ability follows the rules for paying alternative costs (see 601.2b and 601.2f–h). See rule 701.28, “Convert.”
 
-- [ ] **702.163 For Mirrodin!**
+- [x] **702.163 For Mirrodin!**
   > 702.163a For Mirrodin! is a triggered ability. “For Mirrodin!” means “When this Equipment enters, create a 2/2 red Rebel creature token, then attach this Equipment to it.”
 
 - [x] **702.164 Toxic**
@@ -584,7 +584,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.176 Impending**
   > 702.176a Impending is a keyword that represents four abilities. The first is a static ability that functions while the spell with impending is on the stack. The second is static ability that creates a replacement effect that may apply to the permanent with impending as it enters the battlefield from the stack. The third is a static ability that functions on the battlefield. The fourth is a triggered ability that functions on the battlefield. “Impending N—[cost]” means “You may choose to pay [cost] rather than pay this spell’s mana cost,” “If you chose to pay this permanent’s impending cost, it enters with N time counters on it,” “As long as this permanent’s impending cost was paid and it has a time counter on it, it’s not a creature,” and “At the beginning of your end step, if this permanent’s impending cost was paid and it has a time counter on it, remove a time counter from it.” Casting a spell for its impending cost follows the rules for paying alternative costs in rules 601.2b and 601.2f–h.
 
-- [ ] **702.177 Exhaust**
+- [x] **702.177 Exhaust**
   > 702.177a An exhaust ability is a special kind of activated ability. “Exhaust — [Cost]: [Effect]” means “[Cost]: [Effect]. Activate only once.”
 
 - [ ] **702.178 Max Speed**
@@ -597,10 +597,10 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.180 Harmonize**
   > 702.180a Harmonize represents three static abilities: one that functions while the card is in a player’s graveyard and two that function while the spell with harmonize is on the stack. “Harmonize [cost]” means “You may cast this card from your graveyard by paying [cost] and tapping up to one untapped creature you control rather than paying this spell’s mana cost,” “If you cast this spell using its harmonize ability, its total cost is reduced by an amount of generic mana equal to the tapped creature’s power,” and “If the harmonize cost was paid, exile this card instead of putting it anywhere else any time it would leave the stack.” Casting a spell using its harmonize ability follows the rules for paying alternative costs in rules 601.2b and 601.2f–h.
 
-- [ ] **702.181 Mobilize**
+- [x] **702.181 Mobilize**
   > 702.181a Mobilize is a triggered ability. “Mobilize N” means “Whenever this creature attacks, create N 1/1 red Warrior creature tokens. Those tokens enter tapped and attacking. Sacrifice them at the beginning of the next end step.”
 
-- [ ] **702.182 Job Select**
+- [x] **702.182 Job Select**
   > 702.182a Job select is a triggered ability. “Job select” means “When this Equipment enters, create a 1/1 colorless Hero creature token, then attach this Equipment to it.”
 
 - [ ] **702.183 Tiered**

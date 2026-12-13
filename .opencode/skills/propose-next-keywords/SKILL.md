@@ -86,7 +86,7 @@ CR rule next to the preview and say why `&` would be wrong. See verdigris-style 
 **Rules questions: answer them, don't leave `// ?`.** For last known information, timing,
 characteristics in other zones and similar questions, look in
 `docs/MagicCompRules-20250919.txt` first (e.g. 608.2h, 113.7a for LKI), then search online
-(Gatherer rulings, Scryfall rulings, judge resources). Write the answer and its source into the
+(Gatherer rulings, Scryfall rulings via the `scryfall` skill, judge resources). Write the answer and its source into the
 proposal. `// ?` is only for syntax guesses, never for rules questions you could have looked up.
 Ask the user a rules question only if the CR and online sources disagree or say nothing.
 
@@ -96,7 +96,7 @@ Use exactly these headings:
 ### B<n>. <block name> → <keywords now>
 
 **Unlocks now** — each keyword: CR number, CR text quoted (with sub-rules), one real test card
-(real name + Oracle text; say the source).
+(real name + Oracle text copied from Scryfall via the `scryfall` skill; say the source).
 **Unlocks later** — keywords/cards that become one-file jobs once this block exists.
 
 **Keyword previews** — each keyword's `abilities()` body as it would read (rust fence). Card

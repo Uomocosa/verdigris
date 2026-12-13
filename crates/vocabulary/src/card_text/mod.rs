@@ -1,10 +1,12 @@
 pub mod abilities;
+pub mod arg_refs;
 pub mod cards;
 pub mod conditions;
 pub mod effects;
 pub mod filters;
 pub mod keywords;
 pub mod macros;
+pub mod move_counter;
 pub mod permissions;
 pub mod remove;
 pub mod replacements;
@@ -15,41 +17,51 @@ pub mod turns;
 
 pub use abilities::{
     activated, at, begin_the_game_with_it_on_the_battlefield, discard_this, exile_this,
-    opening_hand_action, tap_add, tap_this, untap, when, whenever,
+    opening_hand_action, reveal_this, tap_add, tap_this, untap, when, whenever,
 };
+pub use arg_refs::top_card_of;
 pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
     count, counters, counters_of, damage, each, enchanted, equipped, exactly, forbid, greater_than,
     happened, has, has_keyword, has_priority, in_zone, is, land_play_available, less_than, life,
-    main_phase, never, points_to, power, stack_empty, step_is, toughness, zone_is,
+    main_phase, mana_value, never, points_to, power, stack_empty, step_is, toughness, zone_is,
 };
 pub use effects::{
     CreatesEffect, RESULT_OBJECTS, additional_phase, attach, attack_with, become_color, becomes,
     begin_the_game_on_the_battlefield, counter, creates, delayed, destroy, destroy_all, discard,
-    double_power, draw, exile, gain, gain_life, get, lose_life, lose_the_game, mill, monstrosity,
-    put, put_counters, regenerate, regeneration_applied, remove_counters, sacrifice,
-    sacrifice_object, sacrifice_objects, set_life_total, take_an_extra_turn, target, win_the_game,
+    double_power, draw, exile, gain, gain_control_of, gain_life, get, lose_life, lose_the_game,
+    mill, monstrosity, pay, put, put_counters, regenerate, regeneration_applied, remove_all_damage,
+    remove_counters, sacrifice, sacrifice_object, sacrifice_objects, set_life_total,
+    take_an_extra_turn, target, win_the_game,
 };
 pub use filters::{
-    another_creature, any_target, artifact, attacking, black, blocking_or_blocked_by, blue, card,
-    card_type, color, controlled_by, creature, creature_blocking, creature_spell, enchantment,
-    enchantment_spell, green, instant_spell, land, nonblack_creature, noncreature_spell, owned_by,
-    permanent, player, red, sharing_a_color_with, spell, subtype, supertype, token, white, with,
+    another_creature, any_source, any_target, artifact, attacking, aura, black,
+    blocking_or_blocked_by, blue, card, card_type, color, controlled_by, creature,
+    creature_blocking, creature_spell, enchanted_permanent, enchantment, enchantment_spell,
+    equipment, fortification, green, instant_spell, land, nonblack_creature, noncreature_spell,
+    owned_by, permanent, player, red, sharing_a_color_with, spell, subtype, supertype, token,
+    white, with,
 };
 pub use keywords::{
-    afflict, afterlife, annihilator, battle_cry, bushido, cycling, deathtouch, defender,
-    double_strike, enchant, equip, evolve, exalted, fading, fear, first_strike, flanking, flash,
-    flying, for_mirrodin, forestwalk, frenzy, haste, hexproof, horsemanship, indestructible,
-    infect, intimidate, islandwalk, landwalk, lifelink, living_weapon, menace, mentor, modular,
-    mountainwalk, outlast, persist, plainswalk, poisonous, prowess, rampage, reach, reinforce,
-    renown, scavenge, shadow, shroud, skulk, swampwalk, toxic, training, trample, undying,
-    vanishing, vigilance, wither,
+    absorb, afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido,
+    cumulative_upkeep, cycling, deathtouch, defender, dethrone, devoid, double_strike, echo,
+    enchant, equip, evolve, exalted, exhaust, exploit, fabricate, fading, fear, first_strike,
+    flanking, flash, flying, for_mirrodin, forecast, forestwalk, fortify, frenzy, graft, haste,
+    hexproof, hexproof_from, horsemanship, indestructible, infect, intimidate, islandwalk,
+    job_select, landwalk, level_up, lifelink, living_weapon, melee, menace, mentor, modular,
+    mountainwalk, outlast, persist, plainswalk, poisonous, protection, prowess, rampage, reach,
+    reinforce, renown, riot, scavenge, shadow, shroud, skulk, soulshift, swampwalk, toxic,
+    training, trample, undying, unleash, vanishing, vigilance, ward, wither,
 };
+pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use remove::remove;
-pub use replacements::{damage_amount, deals_damage, its_controller, recipient, tap};
+pub use replacements::{
+    damage_amount, deals_damage, its_controller, recipient, spell_or_ability, tap,
+};
 pub use restrictions::{
-    SpellsOrAbilities, activating, attack, block, blocked, destroyed, spells_or_abilities, targeted,
+    SpellsOrAbilities, activating, attached, attack, block, blocked, destroyed,
+    spells_or_abilities, targeted,
 };
 pub use rules::may;
 pub use statics::{

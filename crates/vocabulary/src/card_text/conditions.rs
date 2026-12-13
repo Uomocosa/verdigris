@@ -86,11 +86,19 @@ pub const fn toughness() -> terms::Characteristic {
 }
 
 #[must_use]
+pub const fn mana_value() -> terms::Characteristic {
+    terms::Characteristic::ManaValue
+}
+
+#[must_use]
 pub fn exactly(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comparison {
     match threshold.into() {
         logic::ComparisonThreshold::Fixed(value) => logic::Comparison::Exactly(value),
         logic::ComparisonThreshold::Characteristic(of) => {
             logic::Comparison::Characteristic(frogmyr::CmpOp::Eq, of)
+        }
+        logic::ComparisonThreshold::PlayerQuantity(of) => {
+            logic::Comparison::PlayerQuantity(frogmyr::CmpOp::Eq, of)
         }
     }
 }
@@ -102,6 +110,9 @@ pub fn at_least(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Comp
         logic::ComparisonThreshold::Characteristic(of) => {
             logic::Comparison::Characteristic(frogmyr::CmpOp::Ge, of)
         }
+        logic::ComparisonThreshold::PlayerQuantity(of) => {
+            logic::Comparison::PlayerQuantity(frogmyr::CmpOp::Ge, of)
+        }
     }
 }
 
@@ -112,6 +123,9 @@ pub fn greater_than(threshold: impl Into<logic::ComparisonThreshold>) -> logic::
         logic::ComparisonThreshold::Characteristic(of) => {
             logic::Comparison::Characteristic(frogmyr::CmpOp::Gt, of)
         }
+        logic::ComparisonThreshold::PlayerQuantity(of) => {
+            logic::Comparison::PlayerQuantity(frogmyr::CmpOp::Gt, of)
+        }
     }
 }
 
@@ -121,6 +135,9 @@ pub fn less_than(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Com
         logic::ComparisonThreshold::Fixed(value) => logic::Comparison::LessThan(value),
         logic::ComparisonThreshold::Characteristic(of) => {
             logic::Comparison::Characteristic(frogmyr::CmpOp::Lt, of)
+        }
+        logic::ComparisonThreshold::PlayerQuantity(of) => {
+            logic::Comparison::PlayerQuantity(frogmyr::CmpOp::Lt, of)
         }
     }
 }
@@ -231,8 +248,8 @@ pub fn count(what: impl Into<terms::Count>) -> terms::Count {
 }
 
 #[must_use]
-pub const fn happened(pattern: logic::EventPattern) -> terms::Happened {
-    terms::Happened(pattern)
+pub fn happened(pattern: impl Into<logic::EventPattern>) -> terms::Happened {
+    terms::Happened(pattern.into())
 }
 
 #[must_use]

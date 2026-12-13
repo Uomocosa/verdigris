@@ -2,11 +2,8 @@ use std::collections::BTreeMap;
 
 use bevy::prelude::Entity;
 use frogmyr::Facts;
-use frogmyr::Rel;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
 
-use crate::events;
 use crate::legality;
 use crate::players;
 use crate::rules;
@@ -62,48 +59,7 @@ pub fn history_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &
             ],
         );
     }
-    let views: [(&str, Rel, &[&str]); 4] = [
-        (
-            *events::Cast::ID,
-            legality::DatalogLegality::DID_CAST,
-            &[*events::Cast::SPELL, *events::Cast::CASTER],
-        ),
-        (
-            *events::Play::ID,
-            legality::DatalogLegality::DID_PLAY,
-            &[*events::Play::CARD, *events::Play::PLAYER],
-        ),
-        (
-            *events::Attack::ID,
-            legality::DatalogLegality::DID_ATTACK,
-            &[*events::Attack::ATTACKER],
-        ),
-        (
-            *events::DeclareBlocker::ID,
-            legality::DatalogLegality::DID_DECLARE_BLOCKER,
-            &[
-                *events::DeclareBlocker::BLOCKER,
-                *events::DeclareBlocker::ATTACKER,
-            ],
-        ),
-    ];
-    for ((turn, seq, event), argued) in &grouped {
-        for (id, rel, arg_names) in views {
-            if *event != id {
-                continue;
-            }
-            let mut values = vec![Value::Int(i64::from(*turn)), Value::Int(i64::from(*seq))];
-            for arg in arg_names {
-                let Some(value) = argued.get(arg) else {
-                    break;
-                };
-                values.push(*value);
-            }
-            if values.len() == arg_names.len().saturating_add(2) {
-                let _ = facts.add(rel, values);
-            }
-        }
-    }
+    legality::DatalogLegality::history_views(&grouped, facts);
     legality::DatalogLegality::burial_facts(answers, viewer, facts);
 }
 
@@ -162,6 +118,34 @@ mod tests {
                 ],
             );
             assert_eq!(attacks.len(), 1);
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn activation_history_is_a_did_activate_view() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([DISOWNED_ANCESTOR]).mana_pool(mana![1, B]),
+            P2,
+        ]);
+        let [ancestor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DISOWNED_ANCESTOR)?;
+        game.play([p1.activate_ability(ancestor.activated_ability())])?;
+        game.tick();
+        game.read_rules(|answers, _legal| {
+            let mut facts = Facts::default();
+            history_facts(answers, p1.id, &mut facts);
+            let activations = facts.matching(
+                &legality::DatalogLegality::DID_ACTIVATE,
+                &[
+                    Term::Val(Value::Int(1)),
+                    Term::Var("S"),
+                    Term::Val(Value::Entity(ancestor.to_bits())),
+                    Term::Val(Value::Entity(p1.id.to_bits())),
+                    Term::Val(Value::Int(0)),
+                ],
+            );
+            assert_eq!(activations.len(), 1);
         })
         .unwrap();
         Ok(())

@@ -1,11 +1,13 @@
 use bevy::prelude::Entity;
+use vocabulary::logic::EventWithSource;
 
-use crate::BATTLEFIELD;
 use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
 use crate::effects;
 use crate::rules;
+use crate::{BATTLEFIELD, STACK};
 use vocabulary::logic::event::Event;
 
+#[rustfmt::skip]
 pub fn replacements<E: Event>(
     answers: &rules::Rules,
     event: &E,
@@ -31,11 +33,21 @@ pub fn replacements<E: Event>(
                     when,
                     rules::ReplacementOutcome::Modified(modification.clone()),
                 ),
+                rules::Change::Prevent {
+                    holder,
+                    when,
+                    amount,
+                } => {
+                    let context = rules::EffectContext::for_event(event, answers, &[], &[]);
+                    let prevented = rules::EffectPerformer.resolve_amount(amount, &context);
+                    (
+                        *holder,
+                        when,
+                        rules::ReplacementOutcome::Prevented(prevented),
+                    )
+                }
                 _ => return None,
             };
-            if !answers.eval(&when.bind(event), event, None) {
-                return None;
-            }
             let affected = answers.resolve(holder, event).and_then(|value| match value {
                 rules::ArgValue::Entity(entity) => Some(entity),
                 rules::ArgValue::Player(player) => Some(*player),
@@ -49,13 +61,17 @@ pub fn replacements<E: Event>(
                 .iter()
                 .find(|(source, definition, in_zone)| {
                     !used.contains(source)
-                        && answers.zones.contains(BATTLEFIELD, ***in_zone)
-                        && definition.continuous_abilities().any(|ability| {
-                            matches!(&ability.modification,
-                                effects::Modification::Rule(candidate)
-                                    if candidate.change == change && candidate.target == target)
-                                && ability.applies(answers, *source, affected)
-                        })
+                        && (answers.zones.contains(BATTLEFIELD, ***in_zone) || answers.zones.contains(STACK, ***in_zone))
+                        && definition
+                            .continuous_abilities()
+                            .cloned()
+                            .chain(definition.keyword_continuous_abilities())
+                            .any(|ability| {
+                                matches!(&ability.modification,
+                                    effects::Modification::Rule(candidate)
+                                        if candidate.change == change && candidate.target == target)
+                                    && ability.applies(answers, *source, affected)
+                            })
                 })
                 .map(|(source, ..)| source)
                 .or_else(|| {
@@ -73,6 +89,16 @@ pub fn replacements<E: Event>(
                         .map(|effect| effect.source.unwrap_or(affected))
                 })
                 .unwrap_or(affected);
+            if used.contains(&source) {
+                return None;
+            }
+            let viewed = EventWithSource {
+                event: event.clone(),
+                source,
+            };
+            if !answers.eval(&when.bind(&viewed), &viewed, None) {
+                return None;
+            }
             used.push(source);
             Some((
                 rules::ReplacementInstance {

@@ -24,6 +24,8 @@ pub enum AnyEvent {
     RemoveCounters(events::RemoveCounters),
     ModifyPowerToughness(events::ModifyPowerToughness),
     GainKeyword(events::GainKeyword),
+    GainControl(events::GainControl),
+    Untap(events::Untap),
     BecomeDesignation(events::BecomeDesignation),
     BecomeColor(events::BecomeColor),
     SetLifeTotal(events::SetLifeTotal),
@@ -32,6 +34,7 @@ pub enum AnyEvent {
     Destroy(events::Destroy),
     Regenerate(events::Regenerate),
     RegenerationApplied(events::RegenerationApplied),
+    RemoveDamage(events::RemoveDamage),
     Sacrifice(events::Sacrifice),
     RequestSacrifice(events::sacrifice::SacrificeRequest),
     Counter(events::Counter),
@@ -91,6 +94,12 @@ impl AnyEvent {
             Self::GainKeyword(happened) => {
                 commands.write_message(Attempt(happened));
             }
+            Self::GainControl(happened) => {
+                commands.write_message(Attempt(happened));
+            }
+            Self::Untap(happened) => {
+                commands.write_message(Attempt(happened));
+            }
             Self::BecomeDesignation(happened) => {
                 commands.write_message(Attempt(happened));
             }
@@ -110,6 +119,9 @@ impl AnyEvent {
                 commands.write_message(Attempt(happened));
             }
             Self::RegenerationApplied(happened) => {
+                commands.write_message(Attempt(happened));
+            }
+            Self::RemoveDamage(happened) => {
                 commands.write_message(Attempt(happened));
             }
             Self::Sacrifice(happened) => {
@@ -171,6 +183,31 @@ mod tests {
             .run_system_once(move |mut reader: MessageReader<Attempt<events::WinGame>>| {
                 assert!(reader.read().any(|attempt| **attempt == events::WinGame { player }));
             })
+            .unwrap();
+    }
+
+    #[test]
+    fn remove_damage_is_announced_as_an_attempt() {
+        let (mut game, _) = MockGame::new([P1, P2]);
+        let event = events::RemoveDamage {
+            permanent: bevy::prelude::Entity::PLACEHOLDER,
+            cause: rules::EventId("120.6/remove-damage"),
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |mut commands: Commands| {
+                AnyEvent::RemoveDamage(event).announce(&mut commands);
+            })
+            .unwrap();
+        game.app
+            .world_mut()
+            .run_system_once(
+                move |mut reader: MessageReader<Attempt<events::RemoveDamage>>| {
+                    let attempts: Vec<_> = reader.read().collect();
+                    assert_eq!(attempts.len(), 1);
+                    assert_eq!(**attempts[0], event);
+                },
+            )
             .unwrap();
     }
 

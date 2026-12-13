@@ -28,6 +28,25 @@ use vocabulary::logic;
 /// that delayed triggered ability is the same as the source of that other ability. The controller
 /// of that delayed triggered ability is the player who controlled that other ability as it
 /// resolved.
+///
+/// # Notes
+///
+/// 508.4. If a creature is put onto the battlefield attacking, its controller chooses which
+/// defending player, planeswalker a defending player controls, or battle a defending player
+/// protects it’s attacking as it enters the battlefield (unless the effect that put it onto the
+/// battlefield specifies what it’s attacking). Similarly, if an effect states that a creature is
+/// attacking, its controller chooses which defending player, planeswalker a defending player
+/// controls, or battle a defending player protects it’s attacking (unless the effect has already
+/// specified). Such creatures are “attacking” but, for the purposes of trigger events and effects,
+/// they never “attacked.”
+///
+/// 802.3. As the attacking player declares each attacking creature, they choose a defending player,
+/// a planeswalker controlled by a defending player, or a battle protected by a defending player for
+/// it to attack. See rule 508, “Declare Attackers Step.”
+///
+/// Mobilize's tokens attack the player named by the `Attack` event, which is the defending player
+/// (506.2, 508.4). With several defending players (802.2) the controller's choice is not modelled,
+/// and neither is attacking a planeswalker or battle.
 pub fn r603_7_delayed_triggered_abilities(
     mut steps: MessageReader<turns::StepStarted>,
     mut commands: Commands,
@@ -161,6 +180,11 @@ mod tests {
             assert!(game.is_tapped(token));
             assert!(game.is_attacking(token));
         }
+        assert_eq!(
+            game.get::<cards::Attacking>(warrior_1).map(|attacking| *attacking),
+            Some(p2.id),
+            "508.4: the tokens attack the defending player"
+        );
         let attacks = game
             .did_rows::<events::Attack>()
             .into_iter()

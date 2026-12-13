@@ -55,6 +55,11 @@ pub fn mill(count: impl Into<terms::Amount>) -> logic::Effect {
 }
 
 #[must_use]
+pub fn pay(cost: impl Into<terms::ScaledCost>) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::Pay(cost.into()))
+}
+
+#[must_use]
 pub fn lose_life(amount: impl Into<terms::Amount>) -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::LoseLife(amount.into()),
@@ -110,6 +115,10 @@ pub fn gain(keyword: logic::Keyword) -> logic::Lasting {
     logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::GainKeyword(
         keyword,
     )))
+}
+
+pub fn gain_control_of(target: impl Into<logic::Target>) -> logic::Lasting {
+    logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::GainControl).to(target))
 }
 
 pub fn become_color(color: terms::Color) -> logic::Lasting {
@@ -241,6 +250,11 @@ pub fn regenerate(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
     let mut effect = logic::Effect::for_subject(terms::EffectKind::Regenerate, subject.into());
     effect.duration = terms::Duration::UntilEndOfTurn;
     effect
+}
+
+#[must_use]
+pub fn remove_all_damage(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
+    logic::Effect::for_subject(terms::EffectKind::RemoveAllDamage, subject.into())
 }
 
 #[must_use]

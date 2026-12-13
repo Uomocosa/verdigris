@@ -13,6 +13,9 @@ use atomic_delegate_macros::atomic_delegates;
 pub enum Characteristic {
     Power,
     Toughness,
+    /// 202.3. The mana value of an object is a number equal to the total amount of mana in its
+    /// mana cost, regardless of color.
+    ManaValue,
 }
 
 #[rustfmt::skip]

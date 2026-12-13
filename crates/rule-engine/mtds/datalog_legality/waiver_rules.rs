@@ -6,6 +6,7 @@ use frogmyr::Term;
 use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
+use crate::events;
 use crate::legality;
 
 pub fn waiver_rules<E: Event>(
@@ -19,6 +20,29 @@ pub fn waiver_rules<E: Event>(
     rules: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<(), legality::TranslationError> {
+    let is_activation = E::ID == events::Activate::ID;
+    let waiver_head = |id: rules::RestrictionId| Atom {
+        rel: if is_activation {
+            legality::DatalogLegality::WAIVED_ACTIVATE
+        } else {
+            legality::DatalogLegality::WAIVED
+        },
+        terms: if is_activation {
+            vec![
+                Term::Var(legality::DatalogLegality::CARD_VAR),
+                Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                Term::Var(legality::DatalogLegality::ABILITY_VAR),
+                Term::Val(Value::Sym(id.card)),
+            ]
+        } else {
+            vec![
+                Term::Val(Value::Sym(event_name)),
+                Term::Var(legality::DatalogLegality::CARD_VAR),
+                Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                Term::Val(Value::Sym(id.card)),
+            ]
+        },
+    };
     for arg in E::args() {
         for reference in [
             rules::ArgRef::Arg(*arg),
@@ -52,15 +76,7 @@ pub fn waiver_rules<E: Event>(
                 match when {
                     None => {
                         let mut emitted = Rule {
-                            head: Atom {
-                                rel: legality::DatalogLegality::WAIVED,
-                                terms: vec![
-                                    Term::Val(Value::Sym(event_name)),
-                                    Term::Var(legality::DatalogLegality::CARD_VAR),
-                                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                                    Term::Val(Value::Sym(id.card)),
-                                ],
-                            },
+                            head: waiver_head(id),
                             body: vec![Literal::Pos(candidate.clone())],
                         };
                         legality::DatalogLegality::scope_rule(&mut emitted, scope, source);
@@ -84,15 +100,7 @@ pub fn waiver_rules<E: Event>(
                         rules.append(&mut scratch);
                         *next_hold = scratch_next;
                         let mut emitted = Rule {
-                            head: Atom {
-                                rel: legality::DatalogLegality::WAIVED,
-                                terms: vec![
-                                    Term::Val(Value::Sym(event_name)),
-                                    Term::Var(legality::DatalogLegality::CARD_VAR),
-                                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
-                                    Term::Val(Value::Sym(id.card)),
-                                ],
-                            },
+                            head: waiver_head(id),
                             body: vec![Literal::Pos(candidate.clone()), Literal::Pos(root)],
                         };
                         legality::DatalogLegality::scope_rule(&mut emitted, scope, source);

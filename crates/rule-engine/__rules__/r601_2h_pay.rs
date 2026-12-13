@@ -3,6 +3,7 @@ use crate::HAND;
 use bevy::prelude::{Commands, Entity, Has, MessageWriter, Query, With, Without};
 
 use crate::Attempt;
+use crate::Did;
 use crate::abilities;
 use crate::actions;
 use crate::cards;
@@ -33,6 +34,7 @@ type PayingObject<'w, 's> = Query<
         Option<&'static cards::Owner>,
         Option<&'static cards::CardDefinition>,
         Option<&'static stack::AbilityOnStack>,
+        Option<&'static stack::CastFromZone>,
         Has<cards::Token>,
     ),
 >;
@@ -47,10 +49,24 @@ type PayingObject<'w, 's> = Query<
 /// `Discard` event, so the card reaches its owner's graveyard before the ability resolves. Exiling
 /// the source card (702.97a scavenge) is announced as a `MoveToZone` move to the exile zone
 /// (701.13a), so the card leaves last known information for the resolving ability (608.2h, 113.7a).
+///
+/// 701.20a If the cost to activate an ability includes revealing a card, the card remains revealed
+/// from the time the ability is announced until the time it leaves the stack. 701.20b Revealing a
+/// card doesn't cause it to leave the zone it's in. There is no hidden information to update yet,
+/// so this payment only logs; 702.57b's "plays with that card revealed" is not modelled.
+///
+/// A successful payment is when an activated ability has been activated (602.2), so `Did<Activate>`
+/// is written here, not when 602.2a announced it: a later counter does not undo the activation
+/// (602.5b), but an activation whose costs can't be paid never happened (601.2h, 602.2). Mana
+/// abilities are paid by 605.3a instead and leave no row, so 702.177b's "begun to activate" is not
+/// modelled: "An effect may allow you to take an action as long as you haven’t activated an exhaust
+/// ability this turn. Such an effect allows that action only if you haven’t begun to activate an
+/// exhaust ability this turn." No card here asks that question yet.
 pub fn r601_2h_pay(
     mut rejected: MessageWriter<actions::Rejected>,
     mut discards: MessageWriter<Attempt<events::Discard>>,
     mut zone_moves: MessageWriter<Attempt<events::MoveToZone>>,
+    mut did_activations: MessageWriter<Did<events::Activate>>,
     mut commands: Commands,
     cards: PayingObject<'_, '_>,
     mut pools: Query<&mut cards::ManaPool>,
@@ -58,7 +74,9 @@ pub fn r601_2h_pay(
     in_zones: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
 ) {
-    for (object, unpaid, controller, owner, definition, ability, has_token) in cards.iter() {
+    for (object, unpaid, controller, owner, definition, ability, cast_from, has_token) in
+        cards.iter()
+    {
         let Ok(mut pool) = pools.get_mut(***controller) else {
             continue;
         };
@@ -87,8 +105,14 @@ pub fn r601_2h_pay(
                             }));
                         }
                     }
+                    Some(abilities::SelfCost::Reveal) => {
+                        bevy::log::debug!(target: "verdigris::701.20a", source = ?ability.source, "revealed as a cost");
+                    }
                     None => {}
                 }
+            }
+            if let Some(activation) = ability.and_then(|ability| ability.activation) {
+                did_activations.write(Did(activation));
             }
             continue;
         }
@@ -111,14 +135,22 @@ pub fn r601_2h_pay(
                 permanent: ability.source,
             });
         } else if let (Some(owner), Some(definition)) = (owner, definition) {
-            if let Some(hand) = zones.find(HAND, Some(**owner)) {
+            let destination = cast_from.map(|cast_from_zone| **cast_from_zone).or_else(|| {
+                bevy::log::warn!(
+                    target: "verdigris::732.1",
+                    ?object,
+                    "missing CastFromZone on illegally cast spell; falling back to hand"
+                );
+                zones.find(HAND, Some(**owner))
+            });
+            if let Some(destination) = destination {
                 let moved = zones::move_object(
                     &mut commands,
                     object,
                     definition.clone(),
                     *owner,
                     has_token.then_some(cards::Token),
-                    hand,
+                    destination,
                 );
                 rejected.write(actions::Rejected::CannotPay { spell: moved });
             } else {

@@ -35,6 +35,7 @@ pub enum ActivatedAbility {
         effect: Box<logic::Effect>,
         zone: terms::ZoneName,
         timing: terms::Timing,
+        instructions: terms::ActivationInstructions,
     },
 }
 
@@ -45,4 +46,25 @@ impl ActivatedAbility {
 
     #[must_use]
     pub const fn only_as_a_sorcery(self) -> Self {}
+
+    /// 602.1b: "Activate only if …" is an activation instruction, not part of the effect.
+    #[must_use]
+    pub fn only_if(self, condition: logic::Condition) -> Self {}
+}
+
+#[rustfmt::skip]
+impl ActivatedAbility {
+    /// 702.177a: "Activate only once."
+    #[must_use]
+    pub const fn only_once(self) -> Self { self.with_limit(terms::ActivationLimit::Once) }
+
+    /// 602.5b: "Activate only once each turn."
+    #[must_use]
+    pub const fn only_once_each_turn(self) -> Self { self.with_limit(terms::ActivationLimit::OnceEachTurn) }
+}
+
+#[atomic_delegates]
+impl ActivatedAbility {
+    #[must_use]
+    pub(crate) const fn with_limit(self, limit: terms::ActivationLimit) -> Self {}
 }

@@ -29,6 +29,21 @@ impl EffectPerformer {
     }
 }
 
+impl EffectPerformer {
+    #[must_use]
+    pub(crate) fn can_perform<E: Event>(
+        &self,
+        effect: &logic::Effect,
+        payer: players::PlayerId,
+        context: &rules::EffectContext<'_, E>,
+    ) -> bool {
+        match &effect.kind {
+            terms::EffectKind::Pay(scaled) => self.can_pay(scaled, payer, context),
+            _ => !self.perform(effect, context).is_empty(),
+        }
+    }
+}
+
 #[atomic_delegates]
 impl EffectPerformer {
     #[must_use]
@@ -73,6 +88,18 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn perform_counter_effects<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        affected: &[players::PlayerId],
+        recipient: Option<Entity>,
+        cause: rules::EventId,
+        amount: impl Fn(terms::Amount) -> u32,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn perform_reference_effects<E: Event>(
         &self,
         kind: &terms::EffectKind,
@@ -97,6 +124,7 @@ impl EffectPerformer {
         kind: &terms::EffectKind,
         context: &rules::EffectContext<'_, E>,
         permanent_target: Option<Entity>,
+        names_unresolved_top_card: bool,
         cause: rules::EventId,
     ) -> Vec<rules::EffectOutput> {
     }
@@ -139,7 +167,17 @@ impl EffectPerformer {
         permanent_target: Option<Entity>,
         cause: rules::EventId,
         amount: impl Fn(terms::Amount) -> u32,
+        controller: terms::PlayerId,
     ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn can_pay<E: Event>(
+        &self,
+        scaled: &terms::ScaledCost,
+        payer: players::PlayerId,
+        context: &rules::EffectContext<'_, E>,
+    ) -> bool {
     }
 }
 
@@ -172,6 +210,11 @@ mod tests {
                 let outputs =
                     EffectPerformer.perform(&effects::draw(1).affected_by(HOOKED_PLAYER), &context);
                 assert_eq!(outputs.len(), 1);
+                assert!(EffectPerformer.can_perform(
+                    &effects::draw(1).affected_by(HOOKED_PLAYER),
+                    p1.id,
+                    &context
+                ));
             })
             .unwrap();
     }

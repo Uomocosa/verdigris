@@ -25,6 +25,20 @@ pub fn static_changes(answers: &rules::Rules, entity: Entity) -> Vec<rules::Rule
                 timed.push((stamp, change.clone()));
             }
         }
+        for ability in definition.keyword_continuous_abilities() {
+            let effects::Modification::Rule(change) = &ability.modification else {
+                continue;
+            };
+            if ability.applies(answers, source, entity) {
+                bevy::log::trace!(
+                    target: "verdigris::702.89a",
+                    ?source,
+                    ?entity,
+                    "keyword continuous ability applies"
+                );
+                timed.push((stamp, change.clone()));
+            }
+        }
     }
     timed.sort_by_key(|(stamp, _)| *stamp);
     timed.into_iter().map(|(_, change)| change).collect()

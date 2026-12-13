@@ -1,9 +1,10 @@
-use bevy::prelude::{MessageReader, MessageWriter};
+use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
 use crate::Game;
 use crate::actions;
 use crate::events;
+use crate::players;
 use crate::rules;
 
 /// 508.1a The active player chooses which creatures that they control, if any, will attack. The
@@ -11,6 +12,18 @@ use crate::rules;
 /// haste or have been controlled by the active player continuously since the turn began.
 ///
 /// # See also
+///
+/// 508.1b If the defending player controls any planeswalkers, is the protector of any battles, or
+/// the game allows the active player to attack multiple other players, the active player announces
+/// which player, planeswalker, or battle each of the chosen creatures is attacking.
+///
+/// 802.2. As the combat phase starts, the attacking player doesn’t choose an opponent to become the
+/// defending player. Instead, all the attacking player’s opponents are defending players during the
+/// combat phase.
+///
+/// 802.3. As the attacking player declares each attacking creature, they choose a defending player,
+/// a planeswalker controlled by a defending player, or a battle protected by a defending player for
+/// it to attack. See rule 508, “Declare Attackers Step.”
 ///
 /// 508.1d The active player checks each creature they control to see whether it’s affected by any
 /// requirements (effects that say a creature attacks if able, or that it attacks if some condition
@@ -35,12 +48,28 @@ use crate::rules;
 /// since their most recent turn began. A creature can’t attack unless it has been under its
 /// controller’s control continuously since their most recent turn began. This rule is informally
 /// called the “summoning sickness” rule.
+///
+/// # Notes
+///
+/// 506.2. During the combat phase, the active player is the attacking player; creatures that player
+/// controls may attack. During the combat phase of a two-player game, the nonactive player is the
+/// defending player; that player, planeswalkers they control, and battles they protect may be
+/// attacked.
+///
+/// The announced `Attack` names the defending player in `player` at every stage (508.1b, 508.3a).
+/// The 506.2 active player is the attacker's controller, so the 508.1a control restriction derives
+/// it from game state instead of carrying the declaring player on the event. Engine support stops
+/// at one defending player per combat (506.2, 507.1): 802.2/802.3 multiple defending players and
+/// planeswalker/battle attack targets are not modelled, so every chosen creature attacks the
+/// `players::DefendingPlayer` marker. Rule 506.3 ("Only a creature can attack or block. Only a
+/// player, a planeswalker, or a battle can be attacked.") is enforced only for player attacks.
 pub fn r508_1a_declare_attackers(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut declared: MessageWriter<Attempt<events::Attack>>,
     game: Game,
     answers: rules::Rules,
+    defending: Query<Entity, With<players::DefendingPlayer>>,
 ) {
     for action in actions.read() {
         let actions::Action::DeclareAttackers(attackers) = &action.action else {
@@ -53,10 +82,20 @@ pub fn r508_1a_declare_attackers(
             });
             continue;
         }
+        let Some(defending) = defending.iter().next() else {
+            rejected.write(actions::Rejected::CannotAttack {
+                attackers: attackers.clone(),
+                why: vec![actions::DeclarationWhy {
+                    creature: None,
+                    why: rules::Why::WrongTiming,
+                }],
+            });
+            continue;
+        };
         for attacker in attackers {
             declared.write(Attempt(events::Attack {
                 attacker: *attacker,
-                player: action.player,
+                player: players::PlayerId(defending),
             }));
         }
     }
@@ -108,7 +147,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let event = events::Attack {
                 attacker: *bears,
-                player: p1.id,
+                player: p2.id,
             };
             let restriction =
                 legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers()

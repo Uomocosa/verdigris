@@ -1,11 +1,28 @@
 use crate::card_text;
+use crate::constants;
 use crate::logic;
 use crate::terms;
+
+/// 609.7. Some effects apply to damage from a source—for example, “The next time a red source of
+/// your choice would deal damage to you this turn, prevent that damage.”
+///
+/// 609.7a. A source may be a permanent, a spell on the stack, or another object or player, so this
+/// filter is wider than `permanent()`.
+#[must_use]
+pub const fn any_source() -> logic::Filter {
+    logic::Filter::from_condition(logic::Condition::True)
+}
 
 /// 110.1. A permanent is a card or token on the battlefield.
 #[must_use]
 pub fn permanent() -> logic::Filter {
     logic::Filter::permanent()
+}
+
+/// 702.89a: the "enchanted permanent" an Aura's static ability applies to.
+#[must_use]
+pub fn enchanted_permanent() -> logic::Filter {
+    permanent() & logic::Filter::enchanted()
 }
 
 /// A creature is a permanent of the creature card type on the battlefield.
@@ -93,6 +110,24 @@ pub fn sharing_a_color_with(who: impl Into<terms::ArgRef>) -> logic::Filter {
 #[must_use]
 pub fn enchantment() -> logic::Filter {
     logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Enchantment)
+}
+
+/// 205.3h: Auras are enchantments with the Aura subtype (109.2; 702.16c).
+#[must_use]
+pub fn aura() -> logic::Filter {
+    permanent() & subtype(constants::AURA)
+}
+
+/// 205.3g: Equipment are artifacts with the Equipment subtype (109.2; 702.16d).
+#[must_use]
+pub fn equipment() -> logic::Filter {
+    permanent() & subtype(constants::EQUIPMENT)
+}
+
+/// 205.3g: Fortifications are artifacts with the Fortification subtype (109.2; 702.16d).
+#[must_use]
+pub fn fortification() -> logic::Filter {
+    permanent() & subtype(constants::FORTIFICATION)
 }
 
 #[must_use]

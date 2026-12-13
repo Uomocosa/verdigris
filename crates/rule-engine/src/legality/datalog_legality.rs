@@ -2,11 +2,14 @@ use std::collections::HashMap;
 
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
+use frogmyr::CmpOp;
 use frogmyr::Facts;
+use frogmyr::Literal;
 use frogmyr::Program;
 use frogmyr::Rel;
 use frogmyr::Value;
 
+use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::effects;
@@ -14,6 +17,7 @@ use crate::events;
 use crate::legality;
 use crate::players;
 use crate::rules;
+use crate::turns;
 use crate::zones;
 
 #[derive(Debug, Clone, Copy)]
@@ -73,6 +77,38 @@ impl DatalogLegality {
 
 #[atomic_delegates]
 impl DatalogLegality {
+    pub(crate) fn push_three_term_actions(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        derived: &frogmyr::Facts,
+        active: bool,
+        step: turns::Step,
+        legal: &mut actions::LegalActions,
+    ) {
+    }
+    pub(crate) fn push_activate_actions(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        legal: &mut actions::LegalActions,
+    ) -> Result<(), legality::TranslationError> {
+    }
+    pub(crate) fn add_untranslated_only_if_violation(
+        answers: &rules::Rules,
+        facts: &mut frogmyr::Facts,
+        card: Entity,
+        player: players::PlayerId,
+        activate: &events::Activate,
+        ability_index: u32,
+        only_if: Option<&rules::Condition>,
+    ) {
+    }
+    pub(crate) fn translate_player_value_condition(
+        condition: &rules::Condition,
+        quantity: rules::PlayerQuantity,
+        comparison: &rules::Comparison,
+        subject: &'static str,
+    ) -> Result<Vec<Literal>, legality::TranslationError> {
+    }
     pub(crate) fn legality_or_illegal<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
@@ -129,6 +165,8 @@ impl DatalogLegality {
     ) {
     }
     pub(crate) fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
+    pub(crate) fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
+    pub(crate) fn counter_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     pub(crate) fn blocking_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     #[must_use]
     pub(crate) fn event_reasons<E: vocabulary::logic::event::Event>(
@@ -138,6 +176,18 @@ impl DatalogLegality {
         source: u64,
         event: &E,
     ) -> Vec<rules::Why> {
+    }
+    pub(crate) fn extend_activation_program<E: vocabulary::logic::event::Event>(
+        answers: &rules::Rules,
+        program: &mut frogmyr::Program,
+        event: &E,
+    ) -> Option<Value> {
+    }
+    pub(crate) fn activation_only_if_rules<E: vocabulary::logic::event::Event>(
+        condition: &rules::Condition,
+        event: &E,
+        next_hold: &mut usize,
+    ) -> Result<Vec<frogmyr::Rule>, legality::TranslationError> {
     }
     #[must_use]
     pub(crate) fn candidate_for<E: vocabulary::logic::event::Event>() -> frogmyr::Rule {}
@@ -189,6 +239,14 @@ impl DatalogLegality {
     pub(crate) fn history_facts(
         answers: &rules::Rules,
         viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+    }
+    pub(crate) fn history_views(
+        grouped: &std::collections::BTreeMap<
+            (u32, u32, &str),
+            std::collections::BTreeMap<&str, Value>,
+        >,
         facts: &mut Facts,
     ) {
     }
@@ -270,6 +328,11 @@ impl DatalogLegality {
         condition: &rules::Condition,
     ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
     }
+    pub(crate) fn translate_activation_condition(
+        condition: &rules::Condition,
+        holder: &rules::ArgRef,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
     pub(crate) fn translate_condition(
         condition: &rules::Condition,
         card: &rules::ArgRef,
@@ -277,6 +340,22 @@ impl DatalogLegality {
         subject: &'static str,
     ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
     }
+    pub(crate) fn translate_active_player_of_controller(
+        condition: &rules::Condition,
+        subject: &'static str,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
+    pub(crate) fn translate_active_player_of_owner(
+        condition: &rules::Condition,
+        subject: &'static str,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
+    #[must_use]
+    pub(crate) fn translate_controller_of_holder(subject: &'static str) -> Vec<frogmyr::Literal> {}
+    #[must_use]
+    pub(crate) fn step_literal(step: turns::Step) -> Vec<frogmyr::Literal> {}
+    #[must_use]
+    pub(crate) fn translate_zone_is(zone: vocabulary::terms::ZoneName) -> Vec<frogmyr::Literal> {}
     pub(crate) fn translate_subject_condition(
         condition: &rules::Condition,
         holder: Option<rules::ArgRef>,
@@ -297,6 +376,8 @@ impl DatalogLegality {
         subject: &'static str,
     ) -> Option<Vec<frogmyr::Literal>> {
     }
+    #[must_use]
+    pub(crate) fn translate_owner_points_to(subject: &'static str) -> Vec<frogmyr::Literal> {}
     pub(crate) fn translate_controller_subject(
         condition: &rules::Condition,
         card: &rules::ArgRef,
@@ -338,6 +419,22 @@ impl DatalogLegality {
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
+    pub(crate) fn source_of_holds(
+        child: frogmyr::Atom,
+        candidate: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+    ) -> frogmyr::Atom {
+    }
+    pub(crate) fn translate_source_holds(
+        condition: &rules::Condition,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        candidate: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+    ) -> Result<frogmyr::Atom, legality::TranslationError> {
+    }
     pub(crate) fn legality_with_facts<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,
@@ -355,11 +452,27 @@ impl DatalogLegality {
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
+    pub(crate) fn happened_cast_count(
+        condition: &rules::Condition,
+        comparison: &rules::Comparison,
+        candidate_is_cast: bool,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
     pub(crate) fn happened_holds(
         condition: &rules::Condition,
         candidate: &frogmyr::Atom,
         holds: &mut Vec<frogmyr::Rule>,
         next_hold: &mut usize,
+    ) -> Result<frogmyr::Atom, legality::TranslationError> {
+    }
+    pub(crate) fn happened_provided_holds(
+        condition: &rules::Condition,
+        provided: &vocabulary::terms::ProvidedEvent,
+        comparison: &rules::Comparison,
+        candidate: &frogmyr::Atom,
+        body: &[frogmyr::Literal],
+        head: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
     pub(crate) fn holds_head(index: usize) -> frogmyr::Atom {}
@@ -414,9 +527,29 @@ impl DatalogLegality {
 }
 
 impl DatalogLegality {
+    pub(crate) const fn step_symbol(step: turns::Step) -> &'static str {
+        match step {
+            turns::Step::Untap => "Untap",
+            turns::Step::Upkeep => "Upkeep",
+            turns::Step::Draw => "Draw",
+            turns::Step::PrecombatMain => "PrecombatMain",
+            turns::Step::BeginningOfCombat => "BeginningOfCombat",
+            turns::Step::DeclareAttackers => "DeclareAttackers",
+            turns::Step::DeclareBlockers => "DeclareBlockers",
+            turns::Step::CombatDamage => "CombatDamage",
+            turns::Step::SecondCombatDamage => "SecondCombatDamage",
+            turns::Step::EndOfCombat => "EndOfCombat",
+            turns::Step::PostcombatMain => "PostcombatMain",
+            turns::Step::End => "End",
+            turns::Step::Cleanup => "Cleanup",
+        }
+    }
+
     pub(crate) const CARD_VAR: &'static str = vocabulary::datalog::constants::CARD_VAR;
     pub(crate) const PLAYER_VAR: &'static str = vocabulary::datalog::constants::PLAYER_VAR;
+    pub(crate) const ABILITY_VAR: &'static str = "Ab";
     pub(crate) const CONTROLLER_VAR: &'static str = "H";
+    pub(crate) const SOURCE_VAR: &'static str = "SOURCE";
     pub(crate) const OBJECT: Rel = Rel("object");
     pub(crate) const ZONE_NAME: Rel = Rel("zone_name");
     pub(crate) const PLAYER_FACT: Rel = Rel("player");
@@ -438,6 +571,7 @@ impl DatalogLegality {
     pub(crate) const VIOLATES: Rel = Rel("violates");
     pub(crate) const ADDED: Rel = Rel("added");
     pub(crate) const SOURCE: Rel = Rel("source");
+    pub(crate) const SOURCE_OF: Rel = Rel("source_of");
     pub(crate) const CONTROLLER: Rel = vocabulary::datalog::constants::CONTROLLER;
     pub(crate) const YOU_CONTROL: Rel = vocabulary::datalog::constants::YOU_CONTROL;
     pub(crate) const OPPONENT: Rel = Rel("opponent");
@@ -449,8 +583,19 @@ impl DatalogLegality {
     pub(crate) const DID_ATTACK: Rel = Rel("did_attack");
     pub(crate) const DID_DECLARE_BLOCKER: Rel = Rel("did_declare_blocker");
     pub(crate) const DID_PUT_INTO_GRAVEYARD: Rel = Rel("did_put_into_graveyard");
+    pub(crate) const DID_ACTIVATE: Rel = Rel("did_activate");
+    pub(crate) const ACTIVATED_ABILITY: Rel = Rel("activated_ability");
+    pub(crate) const ACTIVATION_LIMIT: Rel = Rel("activation_limit");
+    pub(crate) const ACTIVATION_IS_MANA_ABILITY: Rel = Rel("activation_is_mana_ability");
+    pub(crate) const ACTIVATION_PERMANENT_SYMBOLS: Rel = Rel("activation_permanent_symbols");
+    pub(crate) const ACTIVATION_PERMANENT_KIND: Rel = Rel("activation_permanent_kind");
+    pub(crate) const ACTIVATION_TIMING: Rel = Rel("activation_timing");
+    pub(crate) const ACTIVATION_ZONE: Rel = Rel("activation_zone");
+    pub(crate) const WAIVED_ACTIVATE: Rel = Rel("waived_activate");
+    pub(crate) const ADDED_ACTIVATE: Rel = Rel("added_activate");
     pub(crate) const HAS_KEYWORD: Rel = vocabulary::datalog::constants::HAS_KEYWORD;
     pub(crate) const CHARACTERISTIC: Rel = Rel("characteristic");
+    pub(crate) const COUNTERS: Rel = Rel("counters");
     pub(crate) const POINTS_TO: Rel = Rel("points_to");
     pub(crate) const HAS: Rel = vocabulary::datalog::constants::HAS;
     pub(crate) const CREATURE: &'static str = vocabulary::datalog::constants::CREATURE;
@@ -484,6 +629,19 @@ impl DatalogLegality {
         }
     }
     #[must_use]
+    pub(crate) const fn comparison_operator(
+        comparison: &rules::Comparison,
+    ) -> Option<(CmpOp, i32)> {
+        match comparison {
+            rules::Comparison::OrMore(threshold) => Some((CmpOp::Ge, *threshold)),
+            rules::Comparison::OrLess(threshold) => Some((CmpOp::Le, *threshold)),
+            rules::Comparison::Exactly(threshold) => Some((CmpOp::Eq, *threshold)),
+            rules::Comparison::GreaterThan(threshold) => Some((CmpOp::Gt, *threshold)),
+            rules::Comparison::LessThan(threshold) => Some((CmpOp::Lt, *threshold)),
+            rules::Comparison::Characteristic(..) | rules::Comparison::PlayerQuantity(..) => None,
+        }
+    }
+    #[must_use]
     pub(crate) const fn color_name(color: cards::Color) -> &'static str {
         match color {
             cards::Color::White => "White",
@@ -499,6 +657,25 @@ impl DatalogLegality {
 impl DatalogLegality {
     #[must_use]
     pub(crate) const fn zone_name(zone: zones::ZoneName) -> &'static str { vocabulary::datalog::Symbols::zone(zone) }
+}
+
+impl DatalogLegality {
+    #[must_use]
+    pub(crate) fn ordered_activated_abilities(
+        definition: &cards::CardDefinition,
+    ) -> Vec<abilities::ActivatedAbility> {
+        let mut abilities: Vec<abilities::ActivatedAbility> =
+            definition.activated_abilities().cloned().collect();
+        abilities.extend(
+            definition.keywords().flat_map(|keyword| keyword.abilities()).filter_map(
+                |modification| match modification {
+                    abilities::Modification::Activated(ability) => Some(*ability),
+                    _ => None,
+                },
+            ),
+        );
+        abilities
+    }
 }
 
 impl DatalogLegality {
@@ -549,6 +726,7 @@ mod tests {
         assert_eq!(*legality::DatalogLegality::VIOLATES, "violates");
         assert_eq!(*legality::DatalogLegality::ZONE_NAME, "zone_name");
         assert_eq!(*legality::DatalogLegality::SOURCE, "source");
+        assert_eq!(*legality::DatalogLegality::SOURCE_OF, "source_of");
         assert_eq!(*legality::DatalogLegality::CONTROLLER, "controller");
         assert_eq!(*legality::DatalogLegality::YOU_CONTROL, "you_control");
         assert_eq!(*legality::DatalogLegality::OPPONENT, "opponent");

@@ -46,6 +46,9 @@ pub fn resolution_setup_pipeline() -> ScheduleConfigs<ScheduleSystem> {
                     events::ModifyPowerToughness,
                 >,
                 comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
+                    events::GainControl,
+                >,
+                comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
                     events::GainKeyword,
                 >,
                 comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<

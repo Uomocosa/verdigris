@@ -18,6 +18,31 @@ pub const SUMMONING_SICK: logic::RestrictionId =
     logic::RestrictionId::rule("508.1a/controlled-since-turn-began");
 
 /// The CR 508.1a attack game action: a creature attacks a player.
+///
+/// # See also
+///
+/// 506.2. During the combat phase, the active player is the attacking player; creatures that player
+/// controls may attack. During the combat phase of a two-player game, the nonactive player is the
+/// defending player; that player, planeswalkers they control, and battles they protect may be
+/// attacked.
+///
+/// 508.1b If the defending player controls any planeswalkers, is the protector of any battles, or
+/// the game allows the active player to attack multiple other players, the active player announces
+/// which player, planeswalker, or battle each of the chosen creatures is attacking.
+///
+/// 508.3a An ability that reads “Whenever [a creature] attacks, . . .” triggers if that creature is
+/// declared as an attacker. Similarly, “Whenever [a creature] attacks [a player, planeswalker, or
+/// battle], . . .” triggers if that creature is declared as an attacker attacking that player or
+/// permanent. Such abilities won’t trigger if a creature is put onto the battlefield attacking.
+///
+/// # Notes
+///
+/// `player` is the player being attacked at every stage: the 508.1a announcement, the pipeline's
+/// `Attempt`/`Resolve`, and the `Did<Attack>` read by triggers (508.1b, 508.3a). The attacking
+/// player is the attacker's controller; 506.2 makes that the active player, so the 508.1a control
+/// restriction asks about the attacker's controller instead of naming a second player role on the
+/// event. Restrictions and replacements that read `attack()`'s `PLAYER` role (`.by(..)` /
+/// `.except_by(..)`) therefore read the attacked player.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct Attack {
     #[arg]

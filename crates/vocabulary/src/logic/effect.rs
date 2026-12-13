@@ -30,6 +30,7 @@ impl std::ops::BitAnd for Effect {
             object,
             then,
         } = self;
+        let may = next.may.or(may);
         match follow_ups {
             [None, second, third, fourth] => Self {
                 kind,
@@ -101,6 +102,52 @@ impl Effect {
 
     #[must_use]
     pub fn then(self, follow_up: impl FnOnce(logic::Created) -> Self) -> Self {}
+
+    /// 608.2c: the instructions before a trailing may-or-else resolve first, then the choice.
+    ///
+    /// Returns `(before, may)`: `before` is the chain without its last may-or-else, `may` is that
+    /// instruction as an effect of its own carrying the chain's `may` subject. `None` when the
+    /// chain has no trailing may-or-else, or has a `then` that would run after it.
+    #[must_use]
+    pub fn split_at_may(&self) -> Option<(Self, Self)> {}
+}
+
+impl Effect {
+    /// 603.5, 608.2d: the "If you don't, ..." half of a "you may ...". The yes branch is this
+    /// effect as written; the no branch is `otherwise`. The result keeps `may`, so the engine
+    /// still asks, then takes one branch from the answer.
+    ///
+    /// # Notes
+    ///
+    /// It must follow a `may`: with no `may` no choice is asked and the performer never
+    /// unwraps it (it logs and does nothing).
+    #[must_use]
+    pub fn otherwise(self, otherwise: impl Into<Self>) -> Self {
+        let then = Self {
+            may: None,
+            ..self.clone()
+        };
+        Self {
+            kind: terms::EffectKind::MayOrElse {
+                then: Box::new(then),
+                otherwise: Box::new(otherwise.into()),
+            },
+            ..self
+        }
+    }
+
+    /// 118.12a “[Do something] unless [a player does something else]” means “[A player may do
+    /// something else]. If [that player doesn’t], [do something].” The chooser is the player
+    /// `instead` affects.
+    #[must_use]
+    pub fn unless(self, instead: impl Into<Self>) -> Self {
+        let instead = instead.into();
+        Self {
+            may: instead.affected,
+            ..instead
+        }
+        .otherwise(self)
+    }
 }
 
 impl Effect {
@@ -152,6 +199,7 @@ impl Effect {
 mod tests {
     use crate::card_text;
     use crate::card_text::power;
+    use crate::cost;
     use crate::logic;
 
     use crate::terms;
@@ -160,6 +208,7 @@ mod tests {
     use crate::MINUS_ONE_MINUS_ONE;
     use crate::POISON;
     use crate::THIS;
+    use crate::YOU;
     use crate::any_target;
     use crate::terms::arg_ref::OWNER;
 
@@ -267,5 +316,37 @@ mod tests {
         );
         assert_eq!(**otherwise, terms::EffectKind::SacrificeObject);
         assert!(effect.object.is_some());
+    }
+
+    #[test]
+    fn otherwise_keeps_the_may_and_offers_two_branches() {
+        let effect = YOU.may(card_text::draw(1)).otherwise(card_text::gain_life(1));
+        assert_eq!(effect.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
+        let terms::EffectKind::MayOrElse { then, otherwise } = &effect.kind else {
+            panic!("otherwise must build a may-or-else effect");
+        };
+        assert_eq!(then.kind, terms::EffectKind::Draw(terms::Amount::Fixed(1)));
+        assert_eq!(
+            otherwise.kind,
+            terms::EffectKind::GainLife(terms::Amount::Fixed(1))
+        );
+    }
+
+    #[test]
+    fn pay_builds_a_scaled_cost_effect() {
+        let effect = card_text::pay(cost![1] * terms::Amount::Fixed(3));
+        assert_eq!(
+            effect.kind,
+            terms::EffectKind::Pay(terms::ScaledCost {
+                cost: cost![1],
+                times: terms::Amount::Fixed(3),
+            })
+        );
+    }
+
+    #[test]
+    fn a_chained_may_belongs_to_the_chain() {
+        let chained = card_text::draw(1) & YOU.may(card_text::gain_life(1));
+        assert_eq!(chained.may, Some(terms::Subject::One(terms::arg_ref::YOU)));
     }
 }
