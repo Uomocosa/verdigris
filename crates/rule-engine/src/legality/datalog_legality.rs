@@ -239,12 +239,20 @@ impl DatalogLegality {
         source: bevy::prelude::Entity,
     ) -> Result<Vec<frogmyr::Rule>, legality::TranslationError> {
     }
+    pub(crate) fn compile_cost_change_entry(
+        answers: &rules::Rules,
+        source: bevy::prelude::Entity,
+        ordinal: usize,
+        entry: &effects::Modification,
+    ) -> Result<Vec<frogmyr::Rule>, legality::TranslationError> {
+    }
     pub(crate) fn cost_change_count_branches(
         answers: &rules::Rules,
         change: &rules::Change,
         source: bevy::prelude::Entity,
     ) -> Result<Option<Vec<Vec<frogmyr::Atom>>>, legality::TranslationError> {
     }
+
     #[must_use]
     pub(crate) fn ordered_cost_changes(
         definition: &cards::CardDefinition,
@@ -678,6 +686,18 @@ impl DatalogLegality {
             cards::Color::Black => "Black",
             cards::Color::Red => "Red",
             cards::Color::Green => "Green",
+        }
+    }
+    #[must_use]
+    pub(crate) fn cost_change_zone_error(
+        pattern: vocabulary::terms::CostPattern,
+    ) -> Option<rules::Condition> {
+        match &pattern.from {
+            Some(vocabulary::terms::OriginZone::In(name)) => Some(rules::Condition::ZoneIs(*name)),
+            Some(vocabulary::terms::OriginZone::NotIn(name)) => {
+                Some(!rules::Condition::ZoneIs(*name))
+            }
+            None => None,
         }
     }
 }

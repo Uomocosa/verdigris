@@ -103,6 +103,13 @@ impl std::ops::Mul<terms::Amount> for Cost {
     fn mul(self, times: terms::Amount) -> Self::Output { self.scaled_by(times) }
 }
 
+#[atomic_delegates]
+impl std::ops::Mul<terms::Count> for Cost {
+    type Output = terms::CostAmount;
+
+    fn mul(self, per: terms::Count) -> Self::Output {}
+}
+
 /// The two ways a printed symbol fails to become a cost: it is not mana, or this cost cannot hold
 /// it.
 #[derive(Debug, thiserror::Error, Clone, Copy, PartialEq, Eq)]

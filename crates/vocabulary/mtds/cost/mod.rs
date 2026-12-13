@@ -2,6 +2,7 @@ mod bit_and_bitand_permanent_activation;
 mod bit_and_bitand_self_cost;
 mod increased_by;
 mod mana_value;
+mod mul_count;
 mod printed_symbols;
 mod reduced_by;
 mod times;
@@ -9,6 +10,7 @@ pub use bit_and_bitand_permanent_activation::bit_and_bitand_permanent_activation
 pub use bit_and_bitand_self_cost::bit_and_bitand_self_cost;
 pub use increased_by::increased_by;
 pub use mana_value::mana_value;
+pub use mul_count::mul_count;
 pub use printed_symbols::printed_symbols;
 pub use reduced_by::reduced_by;
 pub use times::times;

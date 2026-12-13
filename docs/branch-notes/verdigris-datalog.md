@@ -176,3 +176,53 @@
 - Announced X is still not substituted before payment (pre-existing, flagged
   by P7-3): reductions leave `Cost.variable` untouched and `ManaPool::pay`
   ignores it.
+
+## 2026-12-13
+
+### Agreed with the user
+- Jobs P7-5 + P7-5b: cost changes name the event they change. One Oracle
+  sentence = one ability: `.to(pattern)` returns one `Continuous` whose rule
+  change targets a `Target::CostPattern` (cast and/or activate, `|` unions,
+  optionally narrowed by origin zone `cast().from(..)` / `cast().from(!HAND)`,
+  601.2a). The P7-5 keyword-shaped both-events ability was rejected (no CR
+  counterpart). "For each" is an amount: `cost![1] * Count::Matching(..)`.
+  Affinity adds "permanent ... you control" itself (109.2 + 702.41a), so card
+  text passes only the printed [text].
+
+### Changed
+- `feat(vocabulary): cost changes name the event they change` (this commit;
+  hash in `report-P7-5.md` P7-5b appendix): `Change::CostIncrease/CostReduction`
+  carry `CostAmount { mana, per }` (`From<Cost>`, `Mul<Count> for Cost`);
+  builders `all(f).costs_more(amount).to(pattern)` / `costs_less(..)` replace
+  `costs_more_to_cast`/`costs_less_to_cast`/`costs_less_to_cast_for_each`;
+  `Target::covers` answers pattern lookups (plain `Event` covers only itself);
+  `Rules::changes` evaluates origin zones from `CastFromZone` (601.2a);
+  `compile_card_cost_changes` returns `Untranslatable(ZoneIs(..))` for
+  zone-narrowed patterns (no cast-origin Datalog fact yet) and compiles
+  zone-free cast patterns as before. Tests: builder unit tests for
+  cast/activate/both/from shapes, `covers` asserts, counted-increase branches,
+  `origin_zone_pattern_applies_only_from_that_zone` (TEST_GRAVEYARD_COST +
+  Think Twice flashback), existing Thalia/Frogmite/P7-2 tests green.
+  Gate green: `just fmt`, `just clippy`, `just lint`, `just test`.
+
+### Touched outside the home area
+- `crates/vocabulary` (shared): new `CostAmount`, `CostPattern`, `OriginZone`,
+  `CostEvents` terms; `Target::CostPattern` variant + `covers`; builders
+  renamed (above); affinity filter now wraps permanent+control; `cast()`/
+  `activate()` exported from the vocabulary prelude only (glob ambiguity with
+  the `events::cast`/`activate` modules keeps them out of `card_text::*`, so
+  fixtures still write `vocabulary::terms::cast()`).
+- `crates/rule-engine`: `mtds/rules/changes.rs` (covers + origin evaluation),
+  `mtds/rules/replacements.rs` and `mtds/card/restriction.rs` (covers),
+  `rule_registry.rs` (pattern resolution), `compile_card_cost_changes` split
+  into `compile_cost_change_entry`, new `TEST_GRAVEYARD_COST` fixture.
+
+### Heads-up for other branches
+- `activate()` patterns are data only: cost changes still apply only to
+  casting (activation lock-in per 602.2b is future work; noted in
+  `r601_2f_total_cost.rs`).
+- Zone-narrowed cost patterns are `Untranslatable` to Datalog until a
+  cast-origin fact exists; `r601_2f` then locks the base cost and records the
+  failure. The Rust path already evaluates them.
+- Parser/UI branches: `costs_more_to_cast` and friends are gone; card text now
+  writes `all(f).costs_more(cost![1]).to(cast())`.

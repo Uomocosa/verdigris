@@ -56,8 +56,10 @@ mod tests {
         assert_eq!(thalia_changes.len(), 1);
         assert!(
             matches!(&thalia_changes[0], effects::Modification::Continuous(continuous)
-                if matches!(&continuous.modification, effects::Modification::Rule(rule)
-                    if rule.change == rules::Change::CostIncrease { mana: cost![1] })),
+            if matches!(&continuous.modification, effects::Modification::Rule(rule)
+                if rule.change == rules::Change::CostIncrease {
+                    amount: vocabulary::terms::CostAmount::from(cost![1]),
+                })),
             "Thalia's printed continuous cost increase is ordinal 0: {thalia_changes:?}"
         );
         let frogmite = (FROGMITE.definition)();
@@ -65,7 +67,12 @@ mod tests {
         assert_eq!(frogmite_changes.len(), 1);
         assert!(
             matches!(&frogmite_changes[0], effects::Modification::Rule(rule)
-                if matches!(&rule.change, rules::Change::CostReduction { per: Some(vocabulary::terms::Count::Matching(_)), .. })),
+            if matches!(&rule.change, rules::Change::CostReduction {
+                amount: vocabulary::terms::CostAmount {
+                    per: Some(vocabulary::terms::Count::Matching(_)),
+                    ..
+                },
+            })),
             "Frogmite's affinity keyword is ordinal 0: {frogmite_changes:?}"
         );
         let bears = (GRIZZLY_BEARS.definition)();

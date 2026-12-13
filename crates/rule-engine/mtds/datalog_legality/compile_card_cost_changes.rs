@@ -1,15 +1,8 @@
 use bevy::prelude::Entity;
-use frogmyr::Atom;
-use frogmyr::Literal;
 use frogmyr::Rule;
-use frogmyr::Term;
-use frogmyr::Value;
 
-use crate::effects;
-use crate::events;
 use crate::legality;
 use crate::rules;
-use crate::zones;
 
 pub fn compile_card_cost_changes(
     answers: &rules::Rules,
@@ -21,90 +14,9 @@ pub fn compile_card_cost_changes(
     let entries = legality::DatalogLegality::ordered_cost_changes(definition);
     let mut compiled = Vec::new();
     for (ordinal, entry) in entries.iter().enumerate() {
-        let (filter, rule_change) = match entry {
-            effects::Modification::Continuous(continuous) => {
-                let effects::Modification::Rule(rule) = &continuous.modification else {
-                    continue;
-                };
-                if let Some(condition) = &continuous.as_long_as {
-                    return Err(legality::TranslationError::Untranslatable(
-                        condition.clone(),
-                    ));
-                }
-                (Some(&continuous.filter), rule)
-            }
-            effects::Modification::Rule(rule) => (None, rule),
-            _ => continue,
-        };
-        if rule_change.target != rules::Target::event::<events::Cast>() {
-            continue;
-        }
-        let source_value = Value::Entity(source.to_bits());
-        let ordinal_value = Value::Int(i64::try_from(ordinal).unwrap_or(i64::MAX));
-        let prefix = match filter {
-            Some(_) => vec![Literal::Pos(Atom {
-                rel: legality::DatalogLegality::IN_ZONE,
-                terms: vec![
-                    Term::Val(source_value),
-                    Term::Val(Value::Sym(legality::DatalogLegality::zone_name(
-                        zones::ZoneName::Battlefield,
-                    ))),
-                    Term::Var("SrcOwner"),
-                ],
-            })],
-            None => vec![Literal::Pos(Atom {
-                rel: legality::DatalogLegality::ON_STACK,
-                terms: vec![Term::Val(source_value)],
-            })],
-        };
-        let outer_bodies = match filter {
-            Some(filter) => {
-                let context = events::AbilityContext {
-                    spell_or_ability: source,
-                };
-                legality::DatalogLegality::translate_pick_filter(answers, filter, context)?
-            }
-            None => vec![Vec::new()],
-        };
-        let counted = legality::DatalogLegality::cost_change_count_branches(
-            answers,
-            &rule_change.change,
-            source,
-        )?;
-        let (per_branches, has_per) =
-            counted.map_or_else(|| (vec![Vec::new()], false), |branches| (branches, true));
-        for outer in outer_bodies {
-            for per_atoms in &per_branches {
-                let mut body = prefix.clone();
-                body.extend(outer.clone());
-                let times_term = if has_per {
-                    body.push(Literal::Count {
-                        output: "Times",
-                        body: per_atoms.clone(),
-                    });
-                    Term::Var("Times")
-                } else {
-                    Term::Val(Value::Int(1))
-                };
-                let spell_term = if filter.is_some() {
-                    Term::Var("C")
-                } else {
-                    Term::Val(source_value)
-                };
-                compiled.push(Rule {
-                    head: Atom {
-                        rel: legality::DatalogLegality::COST_CHANGE,
-                        terms: vec![
-                            spell_term,
-                            Term::Val(source_value),
-                            Term::Val(ordinal_value),
-                            times_term,
-                        ],
-                    },
-                    body,
-                });
-            }
-        }
+        compiled.extend(legality::DatalogLegality::compile_cost_change_entry(
+            answers, source, ordinal, entry,
+        )?);
     }
     Ok(compiled)
 }

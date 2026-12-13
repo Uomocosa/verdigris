@@ -6,9 +6,7 @@ pub const FROGMITE: Card = Card {
         card! {
             cards::artifact_creature("Frogmite", cost![4], pt!(2, 2))
                 .subtype(cards::SubtypeId("205.3m/frog"));
-            vocabulary::keywords::affinity_for(
-                permanent() & vocabulary::card_text::artifact() & controlled_by(YOU)
-            ),
+            vocabulary::keywords::affinity_for(vocabulary::card_text::artifact()),
         }
     },
 };

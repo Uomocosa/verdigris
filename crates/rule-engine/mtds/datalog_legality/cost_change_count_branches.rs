@@ -14,12 +14,15 @@ pub fn cost_change_count_branches(
     change: &rules::Change,
     source: Entity,
 ) -> Result<Option<Vec<Vec<Atom>>>, legality::TranslationError> {
+    let per = match change {
+        rules::Change::CostIncrease { amount } | rules::Change::CostReduction { amount } => {
+            &amount.per
+        }
+        _ => return Ok(None),
+    };
     let mut per_branches: Vec<Vec<Atom>> = Vec::new();
-    match change {
-        rules::Change::CostReduction {
-            per: Some(rules::Count::Matching(per_filter)),
-            ..
-        } => {
+    match per {
+        Some(rules::Count::Matching(per_filter)) => {
             let untranslatable = (**per_filter).clone();
             let context = events::AbilityContext {
                 spell_or_ability: source,
@@ -83,13 +86,10 @@ pub fn cost_change_count_branches(
             }
             Ok(Some(per_branches))
         }
-        rules::Change::CostReduction {
-            per: Some(rules::Count::Arg(id)),
-            ..
-        } => Err(legality::TranslationError::Untranslatable(
+        Some(rules::Count::Arg(id)) => Err(legality::TranslationError::Untranslatable(
             rules::Condition::Count(*id, rules::Comparison::OrMore(1)),
         )),
-        _ => Ok(None),
+        None => Ok(None),
     }
 }
 
@@ -97,8 +97,10 @@ pub fn cost_change_count_branches(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
+    use crate::cost;
     use crate::effects;
     use crate::legality;
+    use crate::rules;
     use crate::testing::*;
 
     use super::cost_change_count_branches;
@@ -138,6 +140,24 @@ mod tests {
             let branches = branches.expect("affinity counts matching artifacts");
             assert_eq!(branches.len(), 2);
             assert!(branches.iter().all(|branch| !branch.is_empty()));
+            let counted_increase = rules::Change::CostIncrease {
+                amount: vocabulary::terms::CostAmount {
+                    mana: cost![1],
+                    per: Some(vocabulary::terms::Count::Matching(
+                        vocabulary::card_text::artifact()
+                            & vocabulary::card_text::controlled_by(vocabulary::logic::Players::You),
+                    )),
+                },
+            };
+            let increase_branches =
+                cost_change_count_branches(answers, &counted_increase, *frogmite).unwrap();
+            let increase_branches =
+                increase_branches.expect("an increase counts matching objects too");
+            assert!(
+                !increase_branches.is_empty()
+                    && increase_branches.iter().all(|branch| !branch.is_empty()),
+                "counted increase branches: {increase_branches:?}"
+            );
         })
         .unwrap();
         Ok(())

@@ -63,6 +63,7 @@ pub fn cost_changes(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
     use crate::HAND;
     use crate::cost;
     use crate::effects;
@@ -116,7 +117,12 @@ mod tests {
                     rust_changes.contains(&change),
                     "datalog change {change:?} from {source:?} is in the Rust changes"
                 );
-                assert_eq!(change, rules::Change::CostIncrease { mana: cost![1] });
+                assert_eq!(
+                    change,
+                    rules::Change::CostIncrease {
+                        amount: vocabulary::terms::CostAmount::from(cost![1]),
+                    }
+                );
             }
         })
         .unwrap();
@@ -177,8 +183,10 @@ mod tests {
             assert!(matches!(
                 &rust_changes[0],
                 rules::Change::CostReduction {
-                    per: Some(rules::Count::Matching(_)),
-                    ..
+                    amount: vocabulary::terms::CostAmount {
+                        per: Some(vocabulary::terms::Count::Matching(_)),
+                        ..
+                    },
                 }
             ));
         })
@@ -206,6 +214,57 @@ mod tests {
                     .count(),
                 1,
                 "the Rust path still lists the reduction definition; only its count is zero"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn origin_zone_pattern_applies_only_from_that_zone() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([TEST_GRAVEYARD_COST]).graveyard([THINK_TWICE]).mana_pool(mana![2, U]),
+            P2,
+        ]);
+        let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        game.play([p1.cast(think_twice)])?;
+        let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
+        game.read_rules(|answers, _legal| {
+            let increases: Vec<rules::Change> = answers
+                .changes(*on_stack, rules::Target::event::<events::Cast>())
+                .into_iter()
+                .filter(|change| matches!(change, rules::Change::CostIncrease { .. }))
+                .collect();
+            assert_eq!(
+                increases,
+                vec![rules::Change::CostIncrease {
+                    amount: vocabulary::terms::CostAmount::from(cost![1]),
+                }],
+                "cast from the graveyard is inside the origin pattern"
+            );
+            assert!(
+                cost_changes(answers, *on_stack).is_err(),
+                "datalog has no cast-origin fact yet, so the pattern is untranslatable"
+            );
+        })
+        .unwrap();
+
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([TEST_GRAVEYARD_COST]).hand([THINK_TWICE]).mana_pool(mana![1, U]),
+            P2,
+        ]);
+        let [think_twice] = game.player(p1).cards_in(HAND).exactly::<1>(THINK_TWICE)?;
+        game.play([p1.cast(think_twice)])?;
+        let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
+        game.read_rules(|answers, _legal| {
+            assert_eq!(
+                answers
+                    .changes(*on_stack, rules::Target::event::<events::Cast>())
+                    .into_iter()
+                    .filter(|change| matches!(change, rules::Change::CostIncrease { .. }))
+                    .count(),
+                0,
+                "cast from hand is outside the origin pattern"
             );
         })
         .unwrap();
