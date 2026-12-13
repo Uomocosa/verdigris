@@ -19,6 +19,7 @@ mod basic;
 pub use basic::enums::SourceScope;
 pub use basic::resources::LegalityFailure;
 pub use basic::structs::CompiledCardRules;
+pub use basic::structs::TriggerMatch;
 pub use candidate::Candidate;
 pub use datalog_legality::DatalogLegality;
 pub(crate) use holds_cache::HOLDS_CACHE;

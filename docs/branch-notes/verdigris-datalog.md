@@ -326,3 +326,56 @@
   failure. The Rust path already evaluates them.
 - Parser/UI branches: `costs_more_to_cast` and friends are gone; card text now
   writes `all(f).costs_more(cost![1]).to(cast())`.
+
+## 2026-12-13
+
+### Agreed with the user
+- P8 trial decisions (plan-P8 §6, all accepted): intervening-if is part of
+  "matches" (CR 603.4); YOU is the source ability's controller via the
+  `controller` fact, never legality's acting-player `PLAYER_VAR`;
+  `DatalogLegality::match_cast_triggers` as an `#[atomic_delegates]` method;
+  read-only parity helper (`MockGame::read_rules` style, rule 7); snapshot is
+  the same one Rust uses at cast; output is `(source, ability_ordinal, holder)`.
+  Rust stays the live detector path; performance is measured later (P8-4).
+
+### Changed
+- This commit `feat(rule-engine): datalog matches the prowess cast trigger
+  (trial, parity with rust)`: `DatalogLegality::match_cast_triggers(answers,
+  &events::Cast) -> Result<Vec<TriggerMatch>, TranslationError>` compiles each
+  on-battlefield source's `Provided` cast-trigger ability (subject +
+  definition + intervening-if) to Datalog rules over `project_facts` plus a
+  `cast_trigger_candidate` fact, and returns sorted `TriggerMatch` rows.
+  New `legality::TriggerMatch` in `__basic__/structs.rs`; helpers
+  `compile_cast_trigger`, `translate_trigger_condition` (+compound/atom),
+  `trigger_controlled_by_literals`, `trigger_leaf`, `trigger_of_subject`,
+  `trigger_event_is_matches`. Prowess subject `Spell & !Creature &
+  ControlledBy(You)` (702.108a) translates via `on_stack`, negated
+  `card_type`, and a `controller(Spell, SourceController)` +
+  `controller(Source, SourceController)` join. Red-first: the prowess test in
+  `r601_2i_cast_triggers.rs` gained two parity asserts (own-cast bolt and
+  opponent-cast bolt) through the new read-only
+  `MockGame::assert_cast_trigger_parity`, which runs the live
+  `push_provided` into a throwaway queue and compares sets. `push_provided`
+  itself is unchanged (no factoring needed). Gate: `just tp
+  verdigris-rule-engine prowess`, `just check-crate verdigris-rule-engine`,
+  `just test`.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r601_2i_cast_triggers.rs` (tests only:
+  parity asserts + opponent-cast segment in the existing prowess test).
+- `crates/rule-engine/src/testing/__app__/mock_game.rs` +
+  `crates/rule-engine/mtds/mock_game/assert_cast_trigger_parity.rs` (+ its
+  `mod.rs`): the read-only parity helper; the delegate body lives in
+  `mtds/mock_game/` because MockGame methods are atomic delegates.
+- Everything else is inside the legality home area (`src/legality/`,
+  `mtds/datalog_legality/`). No vocabulary or frogmyr change.
+
+### Heads-up for other branches
+- Untranslatable trigger conditions fail loudly with
+  `TranslationError::Untranslatable` (no silent drop): `ControlledBy(All)`,
+  bare atoms in an intervening-if (Rust evaluates those with viewpoint
+  `None`), nested `Defines`, `Of` against anything but the cast spell/caster,
+  and atoms whose existing translation would bind legality's `PLAYER_VAR` or
+  the viewer-relative `YOU_CONTROL`. Attack/exalted matching (the `Exactly`
+  count) is still P8-2; `Spell` translates as `on_stack` (the
+  `AbilityOnStack` exclusion of `eval_spell` is not modelled).

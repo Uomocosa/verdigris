@@ -1,0 +1,143 @@
+use bevy::prelude::Entity;
+use frogmyr::Program;
+use frogmyr::Term;
+use frogmyr::Value;
+
+use crate::cards;
+use crate::events;
+use crate::legality;
+use crate::rules;
+
+pub fn match_cast_triggers(
+    answers: &rules::Rules,
+    event: &events::Cast,
+) -> Result<Vec<legality::TriggerMatch>, legality::TranslationError> {
+    use crate::legality::DatalogLegality as L;
+
+    let mut facts = L::project_facts(answers, event.caster);
+    let _ = facts.add(
+        L::CAST_TRIGGER_CANDIDATE,
+        vec![
+            Value::Entity(event.spell.to_bits()),
+            Value::Entity(event.caster.to_bits()),
+        ],
+    );
+    let mut sources: Vec<Entity> = answers
+        .entities
+        .iter()
+        .filter(|entity| {
+            entity.get::<cards::OnBattlefield>().is_some()
+                && answers.definitions.get(entity.id()).is_ok()
+        })
+        .map(|entity| entity.id())
+        .collect();
+    sources.sort();
+    let mut program_rules = Vec::new();
+    for source in sources {
+        if let Some(found) = answers.entities.get(source).ok()
+            && let Some(you) = found
+                .get::<cards::Controller>()
+                .map(|controller| **controller)
+                .or_else(|| found.get::<cards::Owner>().map(|owner| **owner))
+        {
+            let _ = facts.add(
+                L::CONTROLLER,
+                vec![
+                    Value::Entity(source.to_bits()),
+                    Value::Entity(you.to_bits()),
+                ],
+            );
+        }
+        let characteristics = answers.characteristics(source, true);
+        for (ability_ordinal, ability) in characteristics.triggered_abilities.iter().enumerate() {
+            if let Some(compiled) =
+                L::compile_cast_trigger(answers, event, source, ability, ability_ordinal)?
+            {
+                program_rules.extend(compiled);
+            }
+        }
+    }
+    let derived = Program {
+        rules: program_rules,
+    }
+    .canonical()
+    .evaluate(&facts)?;
+    let mut found = Vec::new();
+    for row in derived.matching(
+        &L::CAST_TRIGGER_MATCH,
+        &[Term::Var("Src"), Term::Var("Ord"), Term::Var("Holder")],
+    ) {
+        let (Some(Value::Entity(source)), Some(Value::Int(ordinal)), Some(Value::Entity(holder))) =
+            (row.first(), row.get(1), row.get(2))
+        else {
+            continue;
+        };
+        let Ok(ordinal) = usize::try_from(*ordinal) else {
+            continue;
+        };
+        found.push(legality::TriggerMatch {
+            source: Entity::from_bits(*source),
+            ability_ordinal: ordinal,
+            holder: Entity::from_bits(*holder),
+        });
+    }
+    found.sort();
+    found.dedup();
+    bevy::log::trace!(
+        target: "verdigris::603.2/datalog",
+        matches = found.len(),
+        "cast trigger matching"
+    );
+    Ok(found)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::BATTLEFIELD;
+    use crate::HAND;
+    use crate::events;
+    use crate::legality;
+    use crate::mana;
+    use crate::players;
+    use crate::testing::Card;
+    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::LIGHTNING_BOLT;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use crate::testing::TestResult;
+    use vocabulary::testing::MONASTERY_SWIFTSPEAR;
+
+    use super::match_cast_triggers;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        const MONASTERY_SWIFTSPEAR_CARD: Card = Card::from_reference(MONASTERY_SWIFTSPEAR);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([MONASTERY_SWIFTSPEAR_CARD]).hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [swiftspear] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MONASTERY_SWIFTSPEAR_CARD)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [their_bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(bolt).targeting(their_bears)])?;
+        let [bolt_on_stack] = game.stack().exactly::<1>(LIGHTNING_BOLT)?;
+        game.read_rules(|answers, _legal| {
+            let event = events::Cast {
+                spell: *bolt_on_stack,
+                caster: players::PlayerId(*p1),
+            };
+            assert_eq!(
+                match_cast_triggers(answers, &event),
+                Ok(vec![legality::TriggerMatch {
+                    source: *swiftspear,
+                    ability_ordinal: 0,
+                    holder: *bolt_on_stack,
+                }])
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+}

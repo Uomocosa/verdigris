@@ -1,4 +1,13 @@
+use bevy::prelude::Entity;
+
 use crate::rules;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct TriggerMatch {
+    pub source: Entity,
+    pub ability_ordinal: usize,
+    pub holder: Entity,
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CompiledCardRules {
