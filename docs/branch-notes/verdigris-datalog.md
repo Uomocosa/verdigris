@@ -7,3 +7,12 @@
 - This commit: delete stray `// no test_usage necessary` from alias-only `test_result.rs`; `just lint` and `just test` pass.
 ### Touched outside the home area — None.
 ### Heads-up for other branches — None.
+
+## 2026-12-14 (P10-0)
+### Agreed with the user
+- Design 1: Datalog = legality + costs; Rust = per-event queries. Drop the Datalog trigger-matching trial; Rust `push_provided` stays live (603.2).
+### Changed
+- This commit: delete Datalog cast/attack trigger matcher, parity helpers, trigger cache/types, and `measure_trigger_matching.rs` (numbers in report-P9-4.md); PROJECTORS/`project_facts_for` kept for legality. `just test`: 2152 passed, 35 skipped.
+### Touched outside the home area
+- `__rules__/r601_2i_cast_triggers.rs`, `__rules__/r506_5_…_attack_triggers.rs`: removed only `assert_*_trigger_parity` calls (brief-mandated).
+### Heads-up for other branches — `DatalogLegality::match_*_triggers`, `TriggerMatch`/`TriggerBinding`, `MockGame::assert_*_trigger_parity` are gone; trigger matching is Rust-only.
