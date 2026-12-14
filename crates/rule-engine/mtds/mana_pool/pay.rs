@@ -7,6 +7,7 @@ pub fn pay(pool: &mut cards::ManaPool, cost: cards::Cost) -> bool {
     let black = u32::from(cost.black);
     let red = u32::from(cost.red);
     let green = u32::from(cost.green);
+    let colorless = u32::from(cost.colorless);
     let leftover_colored = pool
         .white
         .saturating_sub(white)
@@ -19,7 +20,9 @@ pub fn pay(pool: &mut cards::ManaPool, cost: cards::Cost) -> bool {
         && pool.black >= black
         && pool.red >= red
         && pool.green >= green
-        && leftover_colored.saturating_add(pool.colorless) >= cost.generic;
+        && pool.colorless >= colorless
+        && leftover_colored.saturating_add(pool.colorless.saturating_sub(colorless))
+            >= cost.generic;
     if !affordable {
         return false;
     }
@@ -28,6 +31,7 @@ pub fn pay(pool: &mut cards::ManaPool, cost: cards::Cost) -> bool {
     pool.black = pool.black.saturating_sub(black);
     pool.red = pool.red.saturating_sub(red);
     pool.green = pool.green.saturating_sub(green);
+    pool.colorless = pool.colorless.saturating_sub(colorless);
     let mut generic_left = cost.generic.saturating_sub(pool.colorless.min(cost.generic));
     pool.colorless = pool.colorless.saturating_sub(cost.generic);
     for color in constants::GENERIC_COST_COLOR_ORDER {
@@ -62,5 +66,15 @@ mod tests {
         let mut pool = mana![G, G];
         assert!(pay(&mut pool, cost![1, G]));
         assert_eq!(pool, cards::ManaPool::EMPTY);
+        let mut pool = mana![R];
+        assert!(!pay(&mut pool, cost![C]));
+        let mut pool = mana![C];
+        assert!(pay(&mut pool, cost![C]));
+        assert_eq!(pool, cards::ManaPool::EMPTY);
+        let mut pool = mana![C, R];
+        assert!(pay(&mut pool, cost![1, C]));
+        assert_eq!(pool, cards::ManaPool::EMPTY);
+        let mut pool = mana![R, R];
+        assert!(!pay(&mut pool, cost![1, C]));
     }
 }

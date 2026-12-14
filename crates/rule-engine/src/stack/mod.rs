@@ -3,7 +3,7 @@ mod basic;
 
 pub use basic::components::{
     AbilityOnStack, CastFromZone, CastWithAlternativeCost, CastingStage, ChosenTarget,
-    DelayedTrigger, PendingTrigger, UnpaidCost,
+    DelayedTrigger, PendingTrigger, TotalCostLockedIn, UnpaidCost,
 };
 pub use basic::messages::Resolution;
 pub use basic::resources::{ResolutionMayState, ResolutionPayment};

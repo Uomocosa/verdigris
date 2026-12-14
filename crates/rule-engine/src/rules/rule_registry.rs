@@ -28,6 +28,9 @@ impl RuleRegistry {
             rules::Target::Restriction(key) => self.restrictions.contains(key),
             rules::Target::Definition(id) => self.definitions.contains(id),
             rules::Target::Value(id) => self.values.contains(id),
+            rules::Target::CostPattern(pattern) => {
+                pattern.events.targets().iter().all(|target| self.resolves(target))
+            }
         }
     }
 }
