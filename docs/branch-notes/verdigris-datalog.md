@@ -40,3 +40,11 @@
 - This commit: `condition_translation_tests.rs` gains `known_gaps` (15 gaps), ZoneIs/Blocking agree pins, the EachAssigned proposal pin, and flashback `PaidAlternativeCost` / renowned `HasDesignation` Rust pins; `snapshot_combat()` reuses the Typhoid Rats recipe. Details: report-P10-1-J3.md.
 ### Touched outside the home area — None.
 ### Heads-up for other branches — `Count` is a gap only before `bind`: `datalog_derived` binds `Count`/`ArgAmount` against the event (True/!True), so `known_gaps` asserts on unbound `translate_holds`.
+
+## 2026-12-14 (P10-2a)
+### Agreed with the user
+- P10-2a: measure only — which projectors each legality caller needs; no caller switched.
+### Changed
+- This commit: `__legality_rules__/measure_legality_projection.rs` ignored perf test (n=200, release): pick check=None and cost_changes need ~no projection (busy board 25.6ms → ~20µs); legal_actions/legality/pick-with-check need pair_facts and save ~0. Details: report-P10-2a.md. `just test`: 2163 passed, 39 skipped.
+### Touched outside the home area — None.
+### Heads-up for other branches — `project_facts_for` still has no production caller; a switch must project (body∪heads)∩produced, not `base_relations` alone (frogmyr `evaluate` seeds head variables from input facts).
