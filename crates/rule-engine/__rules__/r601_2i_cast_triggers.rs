@@ -42,7 +42,9 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::actions;
+    use crate::events;
     use crate::mana;
+    use crate::players;
     use crate::pt;
     use crate::testing::*;
     use crate::turns;
@@ -130,7 +132,7 @@ mod tests {
             P1.battlefield([MONASTERY_SWIFTSPEAR])
                 .hand([LIGHTNING_BOLT, GRIZZLY_BEARS])
                 .mana_pool(mana![R, 1, G]),
-            P2.battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([GRIZZLY_BEARS]).hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
         ]);
         let [swiftspear] =
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MONASTERY_SWIFTSPEAR)?;
@@ -140,6 +142,11 @@ mod tests {
 
         game.play([p1.cast(bolt).targeting(their_bears)])?;
         assert_eq!(game.trigger_sources().len(), 1);
+        let [bolt_on_stack] = game.stack().exactly::<1>(LIGHTNING_BOLT)?;
+        game.assert_cast_trigger_parity(events::Cast {
+            spell: *bolt_on_stack,
+            caster: players::PlayerId(*p1),
+        });
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         game.tick();
         assert_eq!(game.pt(swiftspear), Some(pt!(2, 3)));
@@ -150,7 +157,18 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.pt(swiftspear), Some(pt!(2, 3)));
 
-        game.play([p1.end_turn(), p2.end_turn()])?;
+        game.play([p1.end_turn()])?;
+        let [opponent_bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([p2.cast(opponent_bolt).targeting(p1)])?;
+        assert_eq!(game.trigger_sources().len(), 0);
+        assert_eq!(game.pt(swiftspear), Some(pt!(2, 3)));
+        let [opponent_bolt_on_stack] = game.stack().exactly::<1>(LIGHTNING_BOLT)?;
+        game.assert_cast_trigger_parity(events::Cast {
+            spell: *opponent_bolt_on_stack,
+            caster: players::PlayerId(*p2),
+        });
+
+        game.play([p2.end_turn(), p1.end_turn()])?;
         assert_eq!(game.pt(swiftspear), Some(pt!(1, 2)));
         Ok(())
     }

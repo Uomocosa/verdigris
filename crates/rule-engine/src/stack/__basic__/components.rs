@@ -58,3 +58,6 @@ pub struct CastFromZone(pub Entity);
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct CastWithAlternativeCost(pub terms::AlternativeCost);
+
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TotalCostLockedIn;

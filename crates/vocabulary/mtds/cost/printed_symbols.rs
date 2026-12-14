@@ -24,6 +24,9 @@ pub fn printed_symbols(cost: &logic::Cost) -> Vec<terms::ManaSymbol> {
             symbols.push(plain);
         }
     }
+    for _ in 0..cost.colorless {
+        symbols.push(terms::ManaSymbol::Colorless);
+    }
     symbols
 }
 
@@ -40,6 +43,10 @@ mod tests {
         assert_eq!(
             printed_symbols(&cost![1, G]),
             vec![terms::ManaSymbol::Generic(1), terms::ManaSymbol::Green]
+        );
+        assert_eq!(
+            printed_symbols(&cost![2, C]),
+            vec![terms::ManaSymbol::Generic(2), terms::ManaSymbol::Colorless]
         );
         assert_eq!(
             printed_symbols(&logic::Cost::default().with_variable().with_variable()),

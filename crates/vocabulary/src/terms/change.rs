@@ -1,5 +1,5 @@
 use crate::logic;
-use crate::terms::{Amount, ArgRef, Count, EnteringModification, Restriction, Then};
+use crate::terms::{Amount, ArgRef, CostAmount, EnteringModification, Restriction, Then};
 
 /// How a rule changes the event it applies to.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -26,23 +26,23 @@ pub enum Change {
     Increase(u32),
     Decrease(u32),
     NoMaximum,
-    /// 601.2f. A cost increase: add mana to the total cost of casting or activating.
+    /// 601.2f. A cost increase: add mana to the total cost of casting or activating, once, or
+    /// once per matching object when the amount counts.
     ///
     /// 601.2f “... The total cost is the mana cost or alternative cost ..., plus all additional
     /// costs and cost increases, and minus all cost reductions. ...”
     CostIncrease {
-        mana: logic::Cost,
+        amount: CostAmount,
     },
     /// 601.2f, 118.7, 702.41a. A cost reduction: subtract mana from the total cost, once, or once
-    /// per matching object.
+    /// per matching object when the amount counts.
     ///
     /// 601.2f “... minus all cost reductions. If multiple cost reductions apply, the player may
     /// apply them in any order. ... It can’t be reduced to less than {0}. ...”
     /// 702.41a “Affinity for [text]” means “This spell costs {1} less to cast for each [text] you
     /// control.”
     CostReduction {
-        mana: logic::Cost,
-        per: Option<Count>,
+        amount: CostAmount,
     },
     Instead {
         holder: ArgRef,

@@ -16,6 +16,7 @@ pub struct Cost {
     pub black: u8,
     pub red: u8,
     pub green: u8,
+    pub colorless: u8,
     pub generic: u32,
     pub variable: u32,
     pub phyrexian: Option<terms::Color>,
@@ -67,7 +68,7 @@ impl Cost {
                 ..self
             }),
             terms::ManaSymbol::Colorless => Ok(Self {
-                generic: self.generic.saturating_add(1),
+                colorless: self.colorless.saturating_add(1),
                 ..self
             }),
             terms::ManaSymbol::Generic(amount) => Ok(Self {
@@ -100,6 +101,13 @@ impl std::ops::Mul<terms::Amount> for Cost {
     type Output = terms::ScaledCost;
 
     fn mul(self, times: terms::Amount) -> Self::Output { self.scaled_by(times) }
+}
+
+#[atomic_delegates]
+impl std::ops::Mul<terms::Count> for Cost {
+    type Output = terms::CostAmount;
+
+    fn mul(self, per: terms::Count) -> Self::Output {}
 }
 
 /// The two ways a printed symbol fails to become a cost: it is not mana, or this cost cannot hold
@@ -140,6 +148,63 @@ impl Cost {
     /// A cost repeated `times` times, saturating each field (a cost can exceed a `u8`).
     #[must_use]
     pub fn times(self, times: u32) -> Self {}
+
+    /// 601.2f. "The total cost is the mana cost or alternative cost (as determined in rule
+    /// 601.2b), plus all additional costs and cost increases, and minus all cost
+    /// reductions." Every numeric field saturating-adds.
+    ///
+    /// # Notes
+    ///
+    /// `variable` adds: it counts {X} symbols in the printed cost
+    /// (`printed_symbols`), so an increase printed with {X} adds a symbol.
+    /// `phyrexian` is `other.phyrexian.or(self.phyrexian)`, the same
+    /// last-symbol-wins reading as building a cost with `plus` /
+    /// `with_phyrexian` (107.4f: "A Phyrexian mana symbol represents a cost
+    /// that can be paid either with one mana of its color or by paying 2
+    /// life"): the field names one color only, so two different Phyrexian
+    /// symbols cannot both stay flagged. Their color counts still add.
+    #[must_use]
+    pub fn increased_by(self, other: Cost) -> Self {}
+
+    /// 118.7a. "Effects that reduce a cost by an amount of generic mana affect only
+    /// the generic mana component of that cost. They can't affect the colored or
+    /// colorless mana components of that cost."
+    ///
+    /// 118.7b. "If a cost is reduced by an amount of colored or colorless mana, but
+    /// the cost doesn't require mana of that type, the cost is reduced by that
+    /// amount of generic mana."
+    ///
+    /// 118.7c. "If a cost is reduced by an amount of colored mana that exceeds its
+    /// mana component of that color, the cost's mana component of that color is
+    /// reduced to nothing and the cost's generic mana component is reduced by the
+    /// difference."
+    ///
+    /// 118.7d. "If a cost is reduced by an amount of colorless mana that exceeds its
+    /// colorless mana component, the cost's colorless mana component is reduced to
+    /// nothing and the cost's generic mana component is reduced by the difference."
+    ///
+    /// Saturating at {0}: 601.2f "It can't be reduced to less than {0}."
+    ///
+    /// # Notes
+    ///
+    /// 118.7e (hybrid: "the player paying that cost chooses one half of that symbol
+    /// at the time the cost reduction is applied") and 118.7g (snow: "the cost is
+    /// reduced by that much generic mana") are not modelled: `Cost` cannot carry a
+    /// hybrid or snow symbol today (`plus` rejects both). 118.7f (Phyrexian: "the
+    /// cost is reduced by one mana of that symbol's color") needs no separate case:
+    /// `with_phyrexian` already counts the symbol in its color field, and this
+    /// method ignores the reduction's `phyrexian` field so it is not counted twice.
+    ///
+    /// `variable` is unchanged and a reduction's `variable` is ignored: 107.3a
+    /// the controller "chooses and announces the value of X" as part of casting
+    /// (601.2b), before 601.2f determines the total cost, and no announced value
+    /// is an input here; `variable` counts {X} symbols, it is not a generic
+    /// amount (107.4b: variable symbols "represent generic mana in costs").
+    /// The cost's own `phyrexian` flag survives unless its color is reduced to
+    /// 0, so `printed_symbols` never prints a Phyrexian symbol of a color the
+    /// cost no longer requires.
+    #[must_use]
+    pub fn reduced_by(self, other: Cost) -> Self {}
 }
 
 #[atomic_delegates]
@@ -216,6 +281,13 @@ mod tests {
         assert_eq!(cost.red, 0);
         assert_eq!(
             logic::Cost::default().plus(terms::ManaSymbol::Red).expect("red mana").red,
+            1
+        );
+        assert_eq!(
+            logic::Cost::default()
+                .plus(terms::ManaSymbol::Colorless)
+                .expect("colorless mana")
+                .colorless,
             1
         );
         let hybrid = terms::ManaSymbol::Hybrid(terms::Color::White, terms::Color::Blue);

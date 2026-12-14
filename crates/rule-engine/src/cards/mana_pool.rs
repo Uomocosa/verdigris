@@ -77,6 +77,9 @@ impl ManaPool {
 impl ManaPool {
     #[must_use]
     pub fn pay(&mut self, cost: cards::Cost) -> bool {}
+
+    #[must_use]
+    pub fn automatic_pay_mana(&mut self, cost: cards::Cost) -> cards::AutoPay {}
 }
 
 #[cfg(test)]
