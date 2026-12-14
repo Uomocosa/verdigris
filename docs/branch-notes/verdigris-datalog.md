@@ -48,3 +48,11 @@
 - This commit: `__legality_rules__/measure_legality_projection.rs` ignored perf test (n=200, release): pick check=None and cost_changes need ~no projection (busy board 25.6ms → ~20µs); legal_actions/legality/pick-with-check need pair_facts and save ~0. Details: report-P10-2a.md. `just test`: 2163 passed, 39 skipped.
 ### Touched outside the home area — None.
 ### Heads-up for other branches — `project_facts_for` still has no production caller; a switch must project (body∪heads)∩produced, not `base_relations` alone (frogmyr `evaluate` seeds head variables from input facts).
+
+## 2026-12-14 (P10-2b)
+### Agreed with the user
+- P10-2b: `cost_changes` and `pick_candidates` project only (body∪heads)∩produced; other callers unchanged.
+### Changed
+- This commit: frogmyr `Program::input_relations()` + `DatalogLegality::project_facts_for_program`; busy-board release measure cost_changes 25539→21.1µs, pick check=None 26163→23.3µs. Details: report-P10-2b.md. `just test`: 2165 passed, 39 skipped.
+### Touched outside the home area — None (frogmyr is datalog-owned; the two mtds `mod.rs` registrations are the new delegates' index lines).
+### Heads-up for other branches — new `Program::input_relations()` / `project_facts_for_program`; `project_facts_for` and its `verdigris::datalog::projection` trace unchanged.

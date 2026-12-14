@@ -34,6 +34,12 @@ impl DatalogLegality {
         needed: &BTreeSet<Rel>,
     ) -> Result<Facts, legality::TranslationError> {
     }
+    pub fn project_facts_for_program(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        program: &Program,
+    ) -> Result<Facts, legality::TranslationError> {
+    }
     #[must_use]
     pub fn project_facts_with_blocking(
         answers: &rules::Rules,

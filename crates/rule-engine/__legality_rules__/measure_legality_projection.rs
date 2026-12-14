@@ -87,7 +87,7 @@ macro_rules! measure_legality_case {
             ran.iter().filter(|name| !base_ran.contains(name)).copied().collect();
         let mut full_facts = L::project_facts($answers, viewer);
         extend_facts(&mut full_facts);
-        let mut needed_facts = L::project_facts_for($answers, viewer, &needed).unwrap();
+        let mut needed_facts = L::project_facts_for_program($answers, viewer, &program).unwrap();
         extend_facts(&mut needed_facts);
         let derived_full = program.evaluate(&full_facts).unwrap();
         let derived_needed = program.evaluate(&needed_facts).unwrap();
@@ -117,7 +117,7 @@ macro_rules! measure_legality_case {
             let _ = black_box(L::project_facts($answers, viewer));
         };
         let mut needed_run = || {
-            let _ = black_box(L::project_facts_for($answers, viewer, &needed).unwrap());
+            let _ = black_box(L::project_facts_for_program($answers, viewer, &program).unwrap());
         };
         let mut eval_run = || {
             let _ = black_box(program.evaluate(&needed_facts).unwrap());

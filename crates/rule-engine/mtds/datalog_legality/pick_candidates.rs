@@ -18,9 +18,11 @@ pub fn pick_candidates(
         actions::Candidates::Fixed(_) => None,
         actions::Candidates::Matching { check, .. } => Some(check),
     };
-    let mut facts = legality::DatalogLegality::project_facts(answers, viewer);
+    let program = legality::DatalogLegality::build_pick_program(answers, pick)?;
+    let mut facts =
+        legality::DatalogLegality::project_facts_for_program(answers, viewer, &program)?;
     legality::DatalogLegality::pick_candidate_facts(answers, &mut facts, pick);
-    let derived = legality::DatalogLegality::build_pick_program(answers, pick)?.evaluate(&facts)?;
+    let derived = program.evaluate(&facts)?;
     let mut listed = Vec::new();
     for row in derived.matching(
         &Rel("pick_candidate"),
