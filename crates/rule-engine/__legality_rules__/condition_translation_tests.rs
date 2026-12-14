@@ -56,6 +56,8 @@ use crate::testing::P2;
 #[cfg(test)]
 use crate::testing::SPIKE_FEEDER;
 #[cfg(test)]
+use crate::testing::TYPHOID_RATS;
+#[cfg(test)]
 use crate::testing::TestError;
 #[cfg(test)]
 use crate::testing::TestPlayer;
@@ -171,6 +173,26 @@ pub fn datalog_derived<E: Event>(
     translated.extend(holds);
     let derived = Program { rules: translated }.evaluate(&facts)?;
     Ok((derived, root))
+}
+
+#[cfg(test)]
+pub fn translate_holds_unbound<E: Event>(
+    condition: &rules::Condition,
+) -> Result<Atom, legality::TranslationError> {
+    let (card, holder) = legality::DatalogLegality::event_refs::<E>()
+        .ok_or_else(|| legality::TranslationError::Untranslatable(condition.clone()))?;
+    let candidate = legality::DatalogLegality::candidate_for::<E>();
+    let mut holds = Vec::new();
+    let mut next_hold = 0;
+    legality::DatalogLegality::translate_holds(
+        condition,
+        &card,
+        &holder,
+        legality::DatalogLegality::CARD_VAR,
+        &candidate.head,
+        &mut holds,
+        &mut next_hold,
+    )
 }
 
 #[cfg(test)]
@@ -385,16 +407,66 @@ pub fn snapshot_c() -> Result<SnapshotC, TestError> {
 }
 
 #[cfg(test)]
+pub struct SnapshotCombat {
+    pub game: MockGame,
+    pub rats: Entity,
+    pub blocker: Entity,
+    pub bystander: Entity,
+    pub p1: TestPlayer,
+}
+
+#[cfg(test)]
+pub fn snapshot_combat() -> Result<SnapshotCombat, TestError> {
+    let (mut game, [p1, p2]) = MockGame::new([
+        P1.battlefield([TYPHOID_RATS]),
+        P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+    ]);
+    let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS)?;
+    let [blocker, bystander] = game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+    game.play([
+        p1.pass_to(turns::Step::DeclareAttackers),
+        p2.pass_to(turns::Step::DeclareAttackers),
+        p1.declare_attackers([rats]),
+    ])?;
+    game.play([
+        p1.pass_to(turns::Step::DeclareBlockers),
+        p2.pass_to(turns::Step::DeclareBlockers),
+    ])?;
+    game.play([p1.pass_priority(), p2.declare_blockers([(blocker, rats)])])?;
+    Ok(SnapshotCombat {
+        game,
+        rats: *rats,
+        blocker: *blocker,
+        bystander: *bystander,
+        p1,
+    })
+}
+
+#[cfg(test)]
 mod tests {
+    use std::collections::HashMap;
+
     use frogmyr::Value;
 
+    use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
+    use crate::HAND;
     use crate::cards;
     use crate::events;
     use crate::keywords;
+    use crate::legality;
+    use crate::mana;
     use crate::rules;
+    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use crate::testing::THINK_TWICE;
+    use crate::testing::TOPAN_FREEBLADE;
     use crate::testing::TestResult;
     use crate::turns;
     use crate::zones;
+    use vocabulary::logic::event::Event;
     use vocabulary::terms::ActivationLimit;
     use vocabulary::terms::PermanentActivation;
     use vocabulary::terms::Timing;
@@ -407,12 +479,15 @@ mod tests {
     use super::SnapshotAPrime;
     use super::SnapshotB;
     use super::SnapshotC;
+    use super::SnapshotCombat;
     use super::datalog_derived;
     use super::sample;
     use super::snapshot_a;
     use super::snapshot_a_prime;
     use super::snapshot_b;
     use super::snapshot_c;
+    use super::snapshot_combat;
+    use super::translate_holds_unbound;
 
     #[test]
     fn test_usage() {
@@ -697,6 +772,185 @@ mod tests {
             let datalog = derived.contains(&root.rel, &[Value::Entity(bears.to_bits()), Value::Entity(p1.id.to_bits())]);
             assert_eq!(rust, datalog, "ArgAmount: Rust and Datalog disagree for bears holder {:?}", p1.id);
             assert!(rust, "ArgAmount: unexpected value for bears holder {:?}", p1.id);
+        }).unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn known_gaps() -> TestResult {
+        let templates: Vec<rules::Condition> = vec![
+            rules::Condition::HasDesignation(vocabulary::RENOWNED),
+            rules::Condition::Spell,
+            rules::Condition::ControlledBy(rules::Players::You),
+            rules::Condition::OwnedBy(rules::Players::You),
+            rules::Condition::Enchanted,
+            rules::Condition::Each(rules::Players::You, Box::new(rules::life().is(rules::Value(20).or_more()))),
+            rules::Condition::AnyPlayer(rules::Players::All, Box::new(rules::life().is(rules::Value(20).or_more()))),
+            rules::Condition::ArgCounter(rules::ArgId("kind"), vocabulary::TIME),
+            rules::Condition::ArgAtLeastRemainingToughness(events::DealDamage::AMOUNT),
+            rules::Condition::Count(events::DealDamage::AMOUNT, rules::Comparison::OrMore(1)),
+            rules::Condition::CausedBy(crate::RESOLUTION_CAUSE),
+            rules::Condition::EventIs(events::Attack::ID, rules::ArgRef::Arg(events::Attack::ATTACKER)),
+            rules::Condition::Defines(vocabulary::ATTACK.named().unwrap()),
+            rules::Condition::EachAssigned(Box::new(vocabulary::logic::Filter::permanent()), vocabulary::LETHAL_DAMAGE.named().unwrap()),
+            rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback")),
+        ];
+        let sampled: Vec<super::Sample> = templates.iter().map(sample).collect();
+        assert_eq!(sampled.len(), 15, "known_gaps: one template per gap variant");
+        let mut names: Vec<&str> = sampled.iter().filter_map(|gap| gap.known_gap).collect();
+        assert_eq!(names.len(), sampled.len(), "known_gaps: every template must sample to a known gap");
+        names.sort_unstable();
+        assert_eq!(names, ["AnyPlayer", "ArgAtLeastRemainingToughness", "ArgCounter", "CausedBy", "ControlledBy", "Count", "Defines", "Each", "EachAssigned", "Enchanted", "EventIs", "HasDesignation", "OwnedBy", "PaidAlternativeCost", "Spell"]);
+        for gap in &sampled {
+            let name = gap.known_gap.unwrap();
+            let translated = match gap.event {
+                EventKind::Play => translate_holds_unbound::<events::Play>(&gap.condition),
+                EventKind::AbilityContext => translate_holds_unbound::<events::AbilityContext>(&gap.condition),
+                EventKind::DealDamage => translate_holds_unbound::<events::DealDamage>(&gap.condition),
+                EventKind::Attack => translate_holds_unbound::<events::Attack>(&gap.condition),
+                EventKind::AssignCombatDamage => translate_holds_unbound::<events::AssignCombatDamage>(&gap.condition),
+                other => panic!("{name}: a gap sample must name a special event kind, found {other:?}"),
+            };
+            assert!(matches!(translated, Err(legality::TranslationError::Untranslatable(_))), "{name}: the Datalog route must stay untranslatable while sample() marks it a gap, found {translated:?}");
+        }
+        let condition_for = |name: &str| sampled.iter().find(|gap| gap.known_gap == Some(name)).unwrap().condition.clone();
+        let SnapshotA { mut game, bears, wolf, p1, p2, .. } = snapshot_a()?;
+        game.read_rules(|answers, _legal| {
+            let play_bears = events::Play { card: bears, player: p1.id };
+            let play_wolf = events::Play { card: wolf, player: p1.id };
+            assert!(!answers.eval(&condition_for("HasDesignation"), &play_bears, Some(bears)), "HasDesignation: Grizzly Bears are not renowned in snapshot A");
+            assert!(!answers.eval(&condition_for("Spell"), &play_bears, Some(bears)), "Spell: a battlefield permanent is not a spell in snapshot A");
+            assert!(!answers.eval(&condition_for("ControlledBy"), &play_bears, Some(bears)), "ControlledBy(You): YOU is the AbilityContext spell controller and does not resolve on a Play event");
+            assert!(!answers.eval(&condition_for("ControlledBy"), &play_wolf, Some(wolf)), "ControlledBy(You): YOU is the AbilityContext spell controller and does not resolve on a Play event");
+            assert!(!answers.eval(&condition_for("OwnedBy"), &play_bears, Some(bears)), "OwnedBy(You): YOU is the AbilityContext spell controller and does not resolve on a Play event");
+            assert!(!answers.eval(&condition_for("OwnedBy"), &play_wolf, Some(wolf)), "OwnedBy(You): YOU is the AbilityContext spell controller and does not resolve on a Play event");
+            assert!(!answers.eval(&condition_for("Enchanted"), &play_bears, Some(bears)), "Enchanted: no aura source resolves on a Play event in snapshot A");
+            assert!(!answers.eval(&condition_for("PaidAlternativeCost"), &play_bears, Some(bears)), "PaidAlternativeCost: Grizzly Bears were not cast with flashback in snapshot A");
+            let bears_context = events::AbilityContext { spell_or_ability: bears };
+            let wolf_context = events::AbilityContext { spell_or_ability: wolf };
+            assert!(answers.eval(&condition_for("Each"), &bears_context, Some(bears)), "Each(You): P1 has at least 20 life in snapshot A");
+            assert!(!answers.eval(&condition_for("Each"), &wolf_context, Some(wolf)), "Each(You): P2 has less than 20 life in snapshot A");
+            assert!(answers.eval(&condition_for("AnyPlayer"), &bears_context, Some(bears)), "AnyPlayer(All): some player has at least 20 life in snapshot A");
+            let lethal = events::DealDamage { source: bears, recipient: wolf, amount: 3, cause: crate::RESOLUTION_CAUSE };
+            assert!(!answers.eval(&condition_for("ArgCounter"), &lethal, Some(bears)), "ArgCounter: DealDamage carries no kind counter argument");
+            assert!(answers.eval(&condition_for("ArgAtLeastRemainingToughness"), &lethal, Some(bears)), "ArgAtLeastRemainingToughness: 3 damage is at least Grizzly Bears remaining toughness 2");
+            assert!(!answers.eval(&condition_for("ArgAtLeastRemainingToughness"), &events::DealDamage { amount: 1, ..lethal }, Some(bears)), "ArgAtLeastRemainingToughness: 1 damage is below Grizzly Bears remaining toughness 2");
+            assert!(answers.eval(&condition_for("Count"), &lethal, Some(bears)), "Count: a DealDamage amount of 3 is at least 1");
+            assert!(!answers.eval(&condition_for("Count"), &events::DealDamage { amount: 0, ..lethal }, Some(bears)), "Count: a DealDamage amount of 0 is not at least 1");
+            assert!(answers.eval(&condition_for("CausedBy"), &lethal, Some(bears)), "CausedBy(RESOLUTION_CAUSE): this DealDamage was caused by resolution");
+            assert!(!answers.eval(&condition_for("CausedBy"), &events::DealDamage { cause: events::AssignCombatDamage::ID, ..lethal }, Some(bears)), "CausedBy(RESOLUTION_CAUSE): this DealDamage was caused by combat damage assignment");
+            let attack = events::Attack { attacker: bears, player: p2.id };
+            assert!(answers.eval(&condition_for("EventIs"), &attack, Some(bears)), "EventIs(Attack, ATTACKER): Grizzly Bears are the attacker");
+            assert!(!answers.eval(&condition_for("EventIs"), &attack, Some(wolf)), "EventIs(Attack, ATTACKER): Watchwolf is not the attacker");
+            assert!(answers.eval(&condition_for("Defines"), &attack, Some(bears)), "Defines(ATTACK): Grizzly Bears attacking defines ATTACK");
+            assert!(!answers.eval(&condition_for("Defines"), &attack, Some(*p1.id)), "Defines(ATTACK): P1 is not the attacking creature");
+        }).unwrap();
+        let SnapshotB { mut game, bolt, bears, p1, .. } = snapshot_b()?;
+        game.read_rules(|answers, _legal| {
+            assert!(answers.eval(&condition_for("Spell"), &events::Play { card: bolt, player: p1.id }, Some(bolt)), "Spell: Lightning Bolt on the stack is a spell");
+            assert!(!answers.eval(&condition_for("Spell"), &events::Play { card: bears, player: p1.id }, Some(bears)), "Spell: Grizzly Bears on the battlefield is not a spell");
+        }).unwrap();
+        let SnapshotCombat { mut game, rats, blocker, .. } = snapshot_combat()?;
+        game.read_rules(|answers, _legal| {
+            let assignment = events::AssignCombatDamage { target: blocker, source: rats, amount: 1 };
+            assert!(!answers.eval(&condition_for("EachAssigned"), &assignment, Some(blocker)), "EachAssigned: eval without a damage proposal is false in the combat snapshot");
+        }).unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn interpreters_agree_on_zone_is_for_move_to_zone() -> TestResult {
+        let SnapshotA { mut game, bears, p1, .. } = snapshot_a()?;
+        let battlefield_zone = game.zone_entity(p1, BATTLEFIELD).unwrap();
+        let graveyard_zone = game.zone_entity(p1, GRAVEYARD).unwrap();
+        let hand_zone = game.zone_entity(p1, HAND).unwrap();
+        let sampled = sample(&rules::Condition::ZoneIs(zones::ZoneName::Battlefield));
+        assert_eq!(sampled.event, EventKind::MoveToZone, "ZoneIs: the sample for this variant must be a MoveToZone condition");
+        assert_eq!(sampled.known_gap, None, "ZoneIs: this agree kind has no known gap");
+        let condition = sampled.condition;
+        game.read_rules(|answers, _legal| {
+            for (to, expected) in [(battlefield_zone, true), (graveyard_zone, false), (hand_zone, false)] {
+                let event = events::MoveToZone { object: bears, to, from: Some(hand_zone), cause: crate::RESOLUTION_CAUSE, counters: vec![], is_entering_tapped: false, then: None };
+                let rust = answers.eval(&condition, &event, Some(bears));
+                let (derived, root) = match datalog_derived::<events::MoveToZone>(answers, &event, p1.id, &condition) {
+                    Ok(found) => found,
+                    Err(error) => panic!("ZoneIs: datalog translation failed: {error:?}"),
+                };
+                let datalog = derived.contains(&root.rel, &[Value::Entity(bears.to_bits()), Value::Entity(to.to_bits())]);
+                assert_eq!(rust, datalog, "ZoneIs: Rust and Datalog disagree for destination {to:?}");
+                assert_eq!(rust, expected, "ZoneIs: unexpected value for destination {to:?}");
+            }
+        }).unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn interpreters_agree_on_blocking_for_assign_combat_damage() -> TestResult {
+        let SnapshotCombat { mut game, rats, blocker, bystander, p1, .. } = snapshot_combat()?;
+        let condition = rules::points_to::<cards::Blocking>(events::AssignCombatDamage::SOURCE).of(events::AssignCombatDamage::TARGET);
+        game.read_rules(|answers, _legal| {
+            for (target, expected) in [(blocker, true), (bystander, false)] {
+                let event = events::AssignCombatDamage { target, source: rats, amount: 1 };
+                let rust = answers.eval(&condition, &event, Some(target));
+                let (derived, root) = match datalog_derived::<events::AssignCombatDamage>(answers, &event, p1.id, &condition) {
+                    Ok(found) => found,
+                    Err(error) => panic!("Blocking: datalog translation failed: {error:?}"),
+                };
+                let datalog = derived.contains(&root.rel, &[Value::Entity(target.to_bits()), Value::Entity(rats.to_bits())]);
+                assert_eq!(rust, datalog, "Blocking: Rust and Datalog disagree for target {target:?}");
+                assert_eq!(rust, expected, "Blocking: unexpected value for target {target:?}");
+            }
+        }).unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn each_assigned_holds_when_every_permanent_takes_lethal_damage() -> TestResult {
+        let SnapshotCombat { mut game, rats, blocker, bystander, .. } = snapshot_combat()?;
+        let condition = sample(&rules::Condition::EachAssigned(Box::new(vocabulary::logic::Filter::permanent()), vocabulary::LETHAL_DAMAGE.named().unwrap())).condition;
+        let event = events::AssignCombatDamage { target: blocker, source: rats, amount: 1 };
+        game.read_rules(|answers, _legal| {
+            let lethal = HashMap::from([(rats, 1), (blocker, 1), (bystander, 1)]);
+            assert!(answers.eval_with_proposal(&condition, &event, Some(blocker), Some(&lethal), false), "EachAssigned: 1 damage from Typhoid Rats is lethal to every permanent here");
+            let short = HashMap::from([(blocker, 1), (bystander, 1)]);
+            assert!(!answers.eval_with_proposal(&condition, &event, Some(blocker), Some(&short), false), "EachAssigned: Typhoid Rats taking no proposed damage is not lethal");
+        }).unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn paid_alternative_cost_holds_for_flashback_think_twice_on_the_stack() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]).graveyard([THINK_TWICE]).mana_pool(mana![2, U]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        game.play([p1.cast(think_twice)])?;
+        let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
+        let condition = sample(&rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback"))).condition;
+        game.read_rules(|answers, _legal| {
+            let event = events::Play { card: *on_stack, player: p1.id };
+            assert!(answers.eval(&condition, &event, Some(*on_stack)), "PaidAlternativeCost(flashback): Think Twice cast from the graveyard paid flashback");
+            assert!(!answers.eval(&condition, &event, Some(*bears)), "PaidAlternativeCost(flashback): Grizzly Bears paid no alternative cost");
+        }).unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn has_designation_holds_for_renowned_freeblade() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([TOPAN_FREEBLADE, GRIZZLY_BEARS]), P2]);
+        let [freeblade] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TOPAN_FREEBLADE)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.pass_to(turns::Step::DeclareAttackers), p2.pass_to(turns::Step::DeclareAttackers), p1.declare_attackers([freeblade])])?;
+        game.play([p1.pass_to(turns::Step::CombatDamage), p2.pass_to(turns::Step::CombatDamage), p1.pass_priority(), p2.pass_priority()])?;
+        let condition = sample(&rules::Condition::HasDesignation(vocabulary::RENOWNED)).condition;
+        game.read_rules(|answers, _legal| {
+            assert!(answers.eval(&condition, &events::Play { card: *freeblade, player: p1.id }, Some(*freeblade)), "HasDesignation(RENOWNED): Topan Freeblade became renowned");
+            assert!(!answers.eval(&condition, &events::Play { card: *bears, player: p1.id }, Some(*bears)), "HasDesignation(RENOWNED): Grizzly Bears did not become renowned");
         }).unwrap();
         Ok(())
     }

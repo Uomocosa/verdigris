@@ -32,3 +32,11 @@
 - This commit: `condition_translation_tests.rs` gains `snapshot_a_prime`/`snapshot_b`/`snapshot_c` and agree tests for StepIs/main_phase false rows at upkeep, StackEmpty/Happened(Cast, Ever+ThisTurn) with Bolt on the stack, and the Activate kinds (Activation*, ControllerIs, ArgAmount on PERMANENT_SYMBOLS); ControllerIs/ArgAmount on ability-less Grizzly Bears are ignored disagreements (Datalog candidate joins `ACTIVATED_ABILITY`). Details: report-P10-1-J2.md.
 ### Touched outside the home area — None.
 ### Heads-up for other branches — J3 reuses `snapshot_b`/`snapshot_c` alongside `snapshot_a()`; the two bears Activate disagreements and the deferred ZoneIs/gap kinds await their rows there.
+
+## 2026-12-14 (P10-1-J3)
+### Agreed with the user
+- P10-1 J3: every `sample()` gap asserts `Err(Untranslatable)` from `translate_holds` plus a Rust pin; disagreements stay ignored rows, no production fix in this job.
+### Changed
+- This commit: `condition_translation_tests.rs` gains `known_gaps` (15 gaps), ZoneIs/Blocking agree pins, the EachAssigned proposal pin, and flashback `PaidAlternativeCost` / renowned `HasDesignation` Rust pins; `snapshot_combat()` reuses the Typhoid Rats recipe. Details: report-P10-1-J3.md.
+### Touched outside the home area — None.
+### Heads-up for other branches — `Count` is a gap only before `bind`: `datalog_derived` binds `Count`/`ArgAmount` against the event (True/!True), so `known_gaps` asserts on unbound `translate_holds`.
