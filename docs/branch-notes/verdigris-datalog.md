@@ -24,3 +24,11 @@
 - This commit: new `__legality_rules__/condition_translation_tests.rs` — `datalog_derived` harness, exhaustive 47-arm `sample()` drift guard, Snapshot A (`snapshot_a()`), 22 Play-event agree rows (49 subject/holder pairs). Subtype sample is Forest (the Llanowar Elves fixture has no Elf subtype); the InZoneOf(You) row is an ignored disagreement. Details: report-P10-1-J1.md.
 ### Touched outside the home area — None.
 ### Heads-up for other branches — J2/J3 extend `condition_translation_tests.rs` (`snapshot_a()`, `sample()`); 9 deferred agree kinds and 15 known gaps await their rows there.
+
+## 2026-12-14 (P10-1-J2)
+### Agreed with the user
+- Design 1 / P10-1 J2: extend the shared Condition translation test with snapshots A′/B/C; a disagreement is an ignored row with evidence, not a fix in this job.
+### Changed
+- This commit: `condition_translation_tests.rs` gains `snapshot_a_prime`/`snapshot_b`/`snapshot_c` and agree tests for StepIs/main_phase false rows at upkeep, StackEmpty/Happened(Cast, Ever+ThisTurn) with Bolt on the stack, and the Activate kinds (Activation*, ControllerIs, ArgAmount on PERMANENT_SYMBOLS); ControllerIs/ArgAmount on ability-less Grizzly Bears are ignored disagreements (Datalog candidate joins `ACTIVATED_ABILITY`). Details: report-P10-1-J2.md.
+### Touched outside the home area — None.
+### Heads-up for other branches — J3 reuses `snapshot_b`/`snapshot_c` alongside `snapshot_a()`; the two bears Activate disagreements and the deferred ZoneIs/gap kinds await their rows there.

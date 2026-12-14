@@ -34,9 +34,17 @@ use crate::rules;
 #[cfg(test)]
 use crate::testing::AZUSA_LOST_BUT_SEEKING;
 #[cfg(test)]
+use crate::testing::Card;
+#[cfg(test)]
+use crate::testing::DISOWNED_ANCESTOR;
+#[cfg(test)]
 use crate::testing::FOREST;
 #[cfg(test)]
 use crate::testing::GRIZZLY_BEARS;
+#[cfg(test)]
+use crate::testing::HATEFLAYER;
+#[cfg(test)]
+use crate::testing::LIGHTNING_BOLT;
 #[cfg(test)]
 use crate::testing::LLANOWAR_ELVES;
 #[cfg(test)]
@@ -86,6 +94,20 @@ pub type SubjectCase = (Entity, players::PlayerId, bool);
 
 #[cfg(test)]
 pub type ConditionRow = (&'static str, rules::Condition, Vec<SubjectCase>);
+
+#[cfg(test)]
+pub type ActivateCase = (Entity, players::PlayerId, u32, bool);
+
+#[cfg(test)]
+pub type ActivateConditionRow = (&'static str, rules::Condition, Vec<ActivateCase>);
+
+#[cfg(test)]
+pub const USHER_OF_THE_FALLEN: Card =
+    Card::from_reference(vocabulary::testing::USHER_OF_THE_FALLEN);
+
+#[cfg(test)]
+pub const HAZARD_OF_THE_DUNES: Card =
+    Card::from_reference(vocabulary::testing::HAZARD_OF_THE_DUNES);
 
 #[cfg(test)]
 pub const fn agreed_sample(event: EventKind, condition: rules::Condition) -> Sample {
@@ -262,6 +284,107 @@ pub fn snapshot_a() -> Result<SnapshotA, TestError> {
 }
 
 #[cfg(test)]
+pub struct SnapshotAPrime {
+    pub game: MockGame,
+    pub bears: Entity,
+    pub wolf: Entity,
+    pub p1: TestPlayer,
+    pub p2: TestPlayer,
+}
+
+#[cfg(test)]
+pub fn snapshot_a_prime() -> Result<SnapshotAPrime, TestError> {
+    let (game, [p1, p2]) = MockGame::builder()
+        .turn(2, turns::Step::Upkeep)
+        .players([P1.battlefield([GRIZZLY_BEARS]), P2.battlefield([WATCHWOLF])]);
+    let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+    let [wolf] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+    Ok(SnapshotAPrime {
+        game,
+        bears: *bears,
+        wolf: *wolf,
+        p1,
+        p2,
+    })
+}
+
+#[cfg(test)]
+pub struct SnapshotB {
+    pub game: MockGame,
+    pub bolt: Entity,
+    pub bears: Entity,
+    pub p1: TestPlayer,
+    pub p2: TestPlayer,
+}
+
+#[cfg(test)]
+pub fn snapshot_b() -> Result<SnapshotB, TestError> {
+    let (mut game, [p1, p2]) = MockGame::new([
+        P1.battlefield([GRIZZLY_BEARS]).hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+        P2,
+    ]);
+    let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+    let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+    game.play([p1.cast(bolt).targeting(p2)])?;
+    let [bolt] = game.stack().exactly::<1>(LIGHTNING_BOLT)?;
+    Ok(SnapshotB {
+        game,
+        bolt: *bolt,
+        bears: *bears,
+        p1,
+        p2,
+    })
+}
+
+#[cfg(test)]
+pub struct SnapshotC {
+    pub game: MockGame,
+    pub elves: Entity,
+    pub ancestor: Entity,
+    pub hateflayer: Entity,
+    pub usher: Entity,
+    pub hazard: Entity,
+    pub bears: Entity,
+    pub p1: TestPlayer,
+    pub p2: TestPlayer,
+}
+
+#[cfg(test)]
+pub fn snapshot_c() -> Result<SnapshotC, TestError> {
+    let (mut game, [p1, p2]) = MockGame::new([
+        P1.battlefield([
+            LLANOWAR_ELVES,
+            DISOWNED_ANCESTOR,
+            HATEFLAYER,
+            USHER_OF_THE_FALLEN,
+            HAZARD_OF_THE_DUNES,
+            GRIZZLY_BEARS,
+        ])
+        .mana_pool(mana![1, B]),
+        P2,
+    ]);
+    let [elves] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+    let [ancestor] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DISOWNED_ANCESTOR)?;
+    let [hateflayer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HATEFLAYER)?;
+    let [usher] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(USHER_OF_THE_FALLEN)?;
+    let [hazard] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HAZARD_OF_THE_DUNES)?;
+    let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+    game.play([p1.activate_ability(ancestor.activated_ability())])?;
+    game.tick();
+    Ok(SnapshotC {
+        game,
+        elves: *elves,
+        ancestor: *ancestor,
+        hateflayer: *hateflayer,
+        usher: *usher,
+        hazard: *hazard,
+        bears: *bears,
+        p1,
+        p2,
+    })
+}
+
+#[cfg(test)]
 mod tests {
     use frogmyr::Value;
 
@@ -272,13 +395,24 @@ mod tests {
     use crate::testing::TestResult;
     use crate::turns;
     use crate::zones;
+    use vocabulary::terms::ActivationLimit;
+    use vocabulary::terms::PermanentActivation;
+    use vocabulary::terms::Timing;
+    use vocabulary::terms::Window;
 
+    use super::ActivateConditionRow;
     use super::ConditionRow;
     use super::EventKind;
     use super::SnapshotA;
+    use super::SnapshotAPrime;
+    use super::SnapshotB;
+    use super::SnapshotC;
     use super::datalog_derived;
     use super::sample;
     use super::snapshot_a;
+    use super::snapshot_a_prime;
+    use super::snapshot_b;
+    use super::snapshot_c;
 
     #[test]
     fn test_usage() {
@@ -423,6 +557,147 @@ mod tests {
             }
         })
         .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn interpreters_agree_in_upkeep_snapshot() -> TestResult {
+        let SnapshotAPrime { mut game, bears, wolf, p1, p2 } = snapshot_a_prime()?;
+        let rows: Vec<ConditionRow> = vec![
+            ("StepIs", rules::step_is(turns::Step::PrecombatMain), vec![(bears, p1.id, false), (wolf, p2.id, false)]),
+            ("Any(main_phase)", rules::main_phase(), vec![(bears, p1.id, false), (wolf, p2.id, false)]),
+        ];
+        game.read_rules(|answers, _legal| {
+            for (name, template, subjects) in &rows {
+                let sampled = sample(template);
+                assert_eq!(sampled.event, EventKind::Play, "{name}: the sample for this variant must be a Play condition");
+                assert_eq!(sampled.known_gap, None, "{name}: this agree kind has no known gap");
+                for (subject, holder, expected) in subjects {
+                    let event = events::Play { card: *subject, player: *holder };
+                    let rust = answers.eval(&sampled.condition, &event, Some(*subject));
+                    let (derived, root) = match datalog_derived::<events::Play>(answers, &event, p1.id, &sampled.condition) {
+                        Ok(found) => found,
+                        Err(error) => panic!("{name}: datalog translation failed: {error:?}"),
+                    };
+                    let datalog = derived.contains(&root.rel, &[Value::Entity(subject.to_bits()), Value::Entity(holder.to_bits())]);
+                    assert_eq!(rust, datalog, "{name}: Rust and Datalog disagree for subject {subject:?} holder {holder:?}");
+                    assert_eq!(rust, *expected, "{name}: unexpected value for subject {subject:?} holder {holder:?}");
+                }
+            }
+        }).unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn interpreters_agree_with_bolt_on_the_stack() -> TestResult {
+        let SnapshotB { mut game, bolt, bears, p1, p2 } = snapshot_b()?;
+        let ever = rules::Condition::Happened(rules::EventPattern::Cast { caster: rules::Players::You }, Window::Ever);
+        let this_turn = rules::Condition::Happened(rules::EventPattern::Cast { caster: rules::Players::You }, Window::ThisTurn);
+        let rows: Vec<ConditionRow> = vec![
+            ("StackEmpty", rules::stack_empty(), vec![(bolt, p1.id, false), (bears, p1.id, false), (bears, p2.id, false)]),
+            ("HappenedEver", ever, vec![(bolt, p1.id, true), (bolt, p2.id, false), (bears, p1.id, true)]),
+            ("HappenedThisTurn", this_turn, vec![(bolt, p1.id, true), (bolt, p2.id, false)]),
+        ];
+        game.read_rules(|answers, _legal| {
+            for (name, condition, subjects) in &rows {
+                let sampled = sample(condition);
+                assert_eq!(sampled.event, EventKind::Play, "{name}: the sample for this variant must be a Play condition");
+                assert_eq!(sampled.known_gap, None, "{name}: this agree kind has no known gap");
+                for (subject, holder, expected) in subjects {
+                    let event = events::Play { card: *subject, player: *holder };
+                    let rust = answers.eval(condition, &event, Some(*subject));
+                    let (derived, root) = match datalog_derived::<events::Play>(answers, &event, p1.id, condition) {
+                        Ok(found) => found,
+                        Err(error) => panic!("{name}: datalog translation failed: {error:?}"),
+                    };
+                    let datalog = derived.contains(&root.rel, &[Value::Entity(subject.to_bits()), Value::Entity(holder.to_bits())]);
+                    assert_eq!(rust, datalog, "{name}: Rust and Datalog disagree for subject {subject:?} holder {holder:?}");
+                    assert_eq!(rust, *expected, "{name}: unexpected value for subject {subject:?} holder {holder:?}");
+                }
+            }
+        }).unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn interpreters_agree_for_activate_kinds() -> TestResult {
+        let SnapshotC { mut game, elves, ancestor, hateflayer, usher, hazard, bears, p1, p2 } = snapshot_c()?;
+        let rows: Vec<ActivateConditionRow> = vec![
+            ("ActivationIsManaAbility", rules::Condition::ActivationIsManaAbility(events::Activate::ABILITY), vec![(elves, p1.id, 1, true), (ancestor, p1.id, 1, false), (bears, p1.id, 1, false)]),
+            ("ActivationTiming", rules::Condition::ActivationTiming(events::Activate::ABILITY, Timing::Sorcery), vec![(ancestor, p1.id, 1, true), (elves, p1.id, 1, false), (bears, p1.id, 1, false)]),
+            ("ActivationPermanentKind", rules::Condition::ActivationPermanentKind(events::Activate::ABILITY, PermanentActivation::Untap), vec![(hateflayer, p1.id, 1, true), (ancestor, p1.id, 1, false), (elves, p1.id, 1, false)]),
+            ("ActivationLimitIsOnce", rules::Condition::ActivationLimitIs(events::Activate::ABILITY, ActivationLimit::Once), vec![(hazard, p1.id, 1, true), (usher, p1.id, 1, false), (elves, p1.id, 1, false)]),
+            ("ActivationLimitIsOnceEachTurn", rules::Condition::ActivationLimitIs(events::Activate::ABILITY, ActivationLimit::OnceEachTurn), vec![(usher, p1.id, 1, true), (hazard, p1.id, 1, false), (elves, p1.id, 1, false)]),
+            ("ActivationWasUsedThisTurn", rules::Condition::ActivationWasUsed(events::Activate::ABILITY, Window::ThisTurn), vec![(ancestor, p1.id, 1, true), (elves, p1.id, 1, false), (bears, p1.id, 1, false)]),
+            ("ActivationWasUsedEver", rules::Condition::ActivationWasUsed(events::Activate::ABILITY, Window::Ever), vec![(ancestor, p1.id, 1, true), (elves, p1.id, 1, false)]),
+            ("ControllerIs", rules::Condition::ControllerIs(rules::ArgRef::Arg(events::Activate::PLAYER)), vec![(elves, p1.id, 1, true), (elves, p2.id, 1, false), (ancestor, p1.id, 1, true), (ancestor, p2.id, 1, false)]),
+            ("ArgAmount", events::Activate::PERMANENT_SYMBOLS.is_amount(rules::greater_than(0)), vec![(elves, p1.id, 1, true), (elves, p1.id, 0, false), (ancestor, p1.id, 1, true)]),
+        ];
+        game.read_rules(|answers, _legal| {
+            for (name, condition, subjects) in &rows {
+                let sampled = sample(condition);
+                assert_eq!(sampled.event, EventKind::Activate, "{name}: the sample for this variant must be an Activate condition");
+                assert_eq!(sampled.known_gap, None, "{name}: this agree kind has no known gap");
+                for (subject, holder, permanent_symbols, expected) in subjects {
+                    let event = events::Activate { permanent: *subject, player: *holder, permanent_symbols: *permanent_symbols, ability: 0 };
+                    let rust = answers.eval(condition, &event, Some(*subject));
+                    let (derived, root) = match datalog_derived::<events::Activate>(answers, &event, p1.id, condition) {
+                        Ok(found) => found,
+                        Err(error) => panic!("{name}: datalog translation failed: {error:?}"),
+                    };
+                    let datalog = derived.contains(&root.rel, &[Value::Entity(subject.to_bits()), Value::Entity(holder.to_bits())]);
+                    assert_eq!(rust, datalog, "{name}: Rust and Datalog disagree for subject {subject:?} holder {holder:?} permanent_symbols {permanent_symbols:?}");
+                    assert_eq!(rust, *expected, "{name}: unexpected value for subject {subject:?} holder {holder:?} permanent_symbols {permanent_symbols:?}");
+                }
+            }
+        }).unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "disagreement: ControllerIs: rust=true datalog=false because the Activate candidate joins ACTIVATED_ABILITY (crates/rule-engine/mtds/datalog_legality/candidate_for.rs:59-66), which Grizzly Bears has none (crates/rule-engine/mtds/datalog_legality/activation_facts.rs:22-54), while Rust ControllerIs reads the subject controller directly (crates/rule-engine/mtds/rules/eval_activation_condition.rs:22-33)"]
+    #[rustfmt::skip]
+    fn controller_is_disagrees_on_bears_without_an_ability() -> TestResult {
+        let SnapshotC { mut game, bears, p1, .. } = snapshot_c()?;
+        let condition = rules::Condition::ControllerIs(rules::ArgRef::Arg(events::Activate::PLAYER));
+        let sampled = sample(&condition);
+        assert_eq!(sampled.event, EventKind::Activate);
+        game.read_rules(|answers, _legal| {
+            let event = events::Activate { permanent: bears, player: p1.id, permanent_symbols: 1, ability: 0 };
+            let rust = answers.eval(&condition, &event, Some(bears));
+            let (derived, root) = match datalog_derived::<events::Activate>(answers, &event, p1.id, &condition) {
+                Ok(found) => found,
+                Err(error) => panic!("ControllerIs: datalog translation failed: {error:?}"),
+            };
+            let datalog = derived.contains(&root.rel, &[Value::Entity(bears.to_bits()), Value::Entity(p1.id.to_bits())]);
+            assert_eq!(rust, datalog, "ControllerIs: Rust and Datalog disagree for bears holder {:?}", p1.id);
+            assert!(rust, "ControllerIs: unexpected value for bears holder {:?}", p1.id);
+        }).unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "disagreement: ArgAmount: rust=true datalog=false because the Activate candidate joins ACTIVATED_ABILITY (crates/rule-engine/mtds/datalog_legality/candidate_for.rs:59-66), which Grizzly Bears has none (crates/rule-engine/mtds/datalog_legality/activation_facts.rs:22-54), gating the EVENT_ARG read (crates/rule-engine/mtds/datalog_legality/translate_arg_amount.rs:36-46), while Rust ArgAmount reads the event amount alone (crates/rule-engine/mtds/rules/eval_count_condition.rs:19-23)"]
+    #[rustfmt::skip]
+    fn arg_amount_disagrees_on_bears_without_an_ability() -> TestResult {
+        let SnapshotC { mut game, bears, p1, .. } = snapshot_c()?;
+        let condition = events::Activate::PERMANENT_SYMBOLS.is_amount(rules::greater_than(0));
+        let sampled = sample(&condition);
+        assert_eq!(sampled.event, EventKind::Activate);
+        game.read_rules(|answers, _legal| {
+            let event = events::Activate { permanent: bears, player: p1.id, permanent_symbols: 1, ability: 0 };
+            let rust = answers.eval(&condition, &event, Some(bears));
+            let (derived, root) = match datalog_derived::<events::Activate>(answers, &event, p1.id, &condition) {
+                Ok(found) => found,
+                Err(error) => panic!("ArgAmount: datalog translation failed: {error:?}"),
+            };
+            let datalog = derived.contains(&root.rel, &[Value::Entity(bears.to_bits()), Value::Entity(p1.id.to_bits())]);
+            assert_eq!(rust, datalog, "ArgAmount: Rust and Datalog disagree for bears holder {:?}", p1.id);
+            assert!(rust, "ArgAmount: unexpected value for bears holder {:?}", p1.id);
+        }).unwrap();
         Ok(())
     }
 }
