@@ -17,12 +17,13 @@ pub fn match_attack_triggers(
 ) -> Result<Vec<legality::TriggerMatch>, legality::TranslationError> {
     use crate::legality::DatalogLegality as L;
 
-    let viewer = answers
-        .entities
-        .get(event.attacker)
-        .ok()
-        .and_then(|found| found.get::<cards::Controller>())
+    let found = answers.entities.get(event.attacker).ok();
+    let viewer = found
+        .and_then(|entity| entity.get::<cards::Controller>())
         .map_or(event.player, |controller| **controller);
+    let is_trace_enabled =
+        bevy::log::tracing::enabled!(target: "verdigris::603.2/datalog", bevy::log::Level::TRACE);
+    let mut timed_from = is_trace_enabled.then(bevy::platform::time::Instant::now);
     let mut sources: Vec<Entity> = answers
         .entities
         .iter()
@@ -64,13 +65,16 @@ pub fn match_attack_triggers(
             }
         }
     }
+    let compile_us = timed_from.map_or(0, |started| started.elapsed().as_micros());
     let program = Program {
         rules: program_rules,
     }
     .canonical();
     let mut needed = program.base_relations();
     needed.remove(&L::ATTACK_TRIGGER_CANDIDATE);
+    timed_from = is_trace_enabled.then(bevy::platform::time::Instant::now);
     let mut facts = L::project_facts_for(answers, viewer, &needed)?;
+    let project_us = timed_from.map_or(0, |started| started.elapsed().as_micros());
     let _ = facts.add(
         L::ATTACK_TRIGGER_CANDIDATE,
         vec![
@@ -79,41 +83,37 @@ pub fn match_attack_triggers(
         ],
     );
     for (source, you) in controllers {
-        let _ = facts.add(
-            L::CONTROLLER,
-            vec![
-                Value::Entity(source.to_bits()),
-                Value::Entity(you.to_bits()),
-            ],
-        );
+        let tuple = vec![
+            Value::Entity(source.to_bits()),
+            Value::Entity(you.to_bits()),
+        ];
+        let _ = facts.add(L::CONTROLLER, tuple);
     }
+    timed_from = is_trace_enabled.then(bevy::platform::time::Instant::now);
     let derived = program.evaluate(&facts)?;
+    let eval_us = timed_from.map_or(0, |started| started.elapsed().as_micros());
+    timed_from = is_trace_enabled.then(bevy::platform::time::Instant::now);
     let mut found = Vec::new();
     for row in derived.matching(
         &L::ATTACK_TRIGGER_MATCH,
         &[Term::Var("Src"), Term::Var("Ord"), Term::Var("Holder")],
     ) {
-        let (Some(Value::Entity(source)), Some(Value::Int(ordinal)), Some(Value::Entity(holder))) =
+        if let (Some(Value::Entity(source)), Some(Value::Int(ordinal)), Some(Value::Entity(holder))) =
             (row.first(), row.get(1), row.get(2))
-        else {
-            continue;
-        };
-        let Ok(ordinal) = usize::try_from(*ordinal) else {
-            continue;
-        };
-        found.push(legality::TriggerMatch {
-            source: Entity::from_bits(*source),
-            ability_ordinal: ordinal,
-            holder: Entity::from_bits(*holder),
-        });
+            && let Ok(ordinal) = usize::try_from(*ordinal)
+        {
+            found.push(legality::TriggerMatch {
+                source: Entity::from_bits(*source),
+                ability_ordinal: ordinal,
+                holder: Entity::from_bits(*holder),
+            });
+        }
     }
     found.sort();
     found.dedup();
-    bevy::log::trace!(
-         target: "verdigris::603.2/datalog",
-         matches = found.len(),
-         "attack trigger matching"
-    );
+    let extract_us = timed_from.map_or(0, |started| started.elapsed().as_micros());
+    bevy::log::trace!(target: "verdigris::603.2/datalog",
+        matches = found.len(), compile_us, project_us, eval_us, extract_us, "attack trigger matching");
     Ok(found)
 }
 

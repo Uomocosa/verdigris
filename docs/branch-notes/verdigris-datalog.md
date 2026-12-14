@@ -761,3 +761,17 @@
   recompile-assert guards exactly this); the 4096-clear bounds
   growth across games/tests. `is_definition_waived` stays in the
   key via `TriggerBinding`, so waiver changes still miss.
+
+## 2026-12-14
+
+### Agreed with the user
+- Job P9-4: per-phase timings (`compile_us`/`project_us`/`eval_us`/`extract_us`) on the
+  `verdigris::603.2/datalog` trace, only when TRACE is enabled for that target. Measure only.
+
+### Changed
+- `test(rule-engine): datalog trigger matching phase timings` (this commit; `report-P9-4.md`):
+  release eval dominates — prowess 81.1µs (compile 12.2, project 8.1, eval 58.6, extract 0.1),
+  exalted 96.0µs (12.8, 8.4, 72.3, 0.1) vs rust 1.9/3.1µs; `just test` 2169 passed (44.969s).
+
+### Heads-up for other branches
+- Clock is `bevy::platform::time::Instant`: literal `std::time` trips LELE033 (headless boundary).
