@@ -6,6 +6,7 @@ use frogmyr::Value;
 use crate::cards;
 use crate::events;
 use crate::legality;
+use crate::players;
 use crate::rules;
 
 pub fn match_cast_triggers(
@@ -14,14 +15,6 @@ pub fn match_cast_triggers(
 ) -> Result<Vec<legality::TriggerMatch>, legality::TranslationError> {
     use crate::legality::DatalogLegality as L;
 
-    let mut facts = L::project_facts(answers, event.caster);
-    let _ = facts.add(
-        L::CAST_TRIGGER_CANDIDATE,
-        vec![
-            Value::Entity(event.spell.to_bits()),
-            Value::Entity(event.caster.to_bits()),
-        ],
-    );
     let mut sources: Vec<Entity> = answers
         .entities
         .iter()
@@ -33,6 +26,7 @@ pub fn match_cast_triggers(
         .collect();
     sources.sort();
     let mut program_rules = Vec::new();
+    let mut controllers: Vec<(Entity, players::PlayerId)> = Vec::new();
     for source in sources {
         if let Some(found) = answers.entities.get(source).ok()
             && let Some(you) = found
@@ -40,13 +34,7 @@ pub fn match_cast_triggers(
                 .map(|controller| **controller)
                 .or_else(|| found.get::<cards::Owner>().map(|owner| **owner))
         {
-            let _ = facts.add(
-                L::CONTROLLER,
-                vec![
-                    Value::Entity(source.to_bits()),
-                    Value::Entity(you.to_bits()),
-                ],
-            );
+            controllers.push((source, you));
         }
         let characteristics = answers.characteristics(source, true);
         for (ability_ordinal, ability) in characteristics.triggered_abilities.iter().enumerate() {
@@ -57,11 +45,30 @@ pub fn match_cast_triggers(
             }
         }
     }
-    let derived = Program {
+    let program = Program {
         rules: program_rules,
     }
-    .canonical()
-    .evaluate(&facts)?;
+    .canonical();
+    let mut needed = program.base_relations();
+    needed.remove(&L::CAST_TRIGGER_CANDIDATE);
+    let mut facts = L::project_facts_for(answers, event.caster, &needed)?;
+    let _ = facts.add(
+        L::CAST_TRIGGER_CANDIDATE,
+        vec![
+            Value::Entity(event.spell.to_bits()),
+            Value::Entity(event.caster.to_bits()),
+        ],
+    );
+    for (source, you) in controllers {
+        let _ = facts.add(
+            L::CONTROLLER,
+            vec![
+                Value::Entity(source.to_bits()),
+                Value::Entity(you.to_bits()),
+            ],
+        );
+    }
+    let derived = program.evaluate(&facts)?;
     let mut found = Vec::new();
     for row in derived.matching(
         &L::CAST_TRIGGER_MATCH,

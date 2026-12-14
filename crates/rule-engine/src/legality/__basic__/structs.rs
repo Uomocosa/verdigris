@@ -1,5 +1,8 @@
 use bevy::prelude::Entity;
+use frogmyr::Facts;
+use frogmyr::Rel;
 
+use crate::players;
 use crate::rules;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -7,6 +10,12 @@ pub struct TriggerMatch {
     pub source: Entity,
     pub ability_ordinal: usize,
     pub holder: Entity,
+}
+
+pub struct FactProjector {
+    pub name: &'static str,
+    pub produces: &'static [Rel],
+    pub run: fn(&rules::Rules, players::PlayerId, &mut Facts),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

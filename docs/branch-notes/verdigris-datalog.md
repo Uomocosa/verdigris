@@ -531,3 +531,66 @@
 - Fixtures and any `crate::prelude` / `testing::prelude` glob importer can
   now write `.to(cast())` and `.to(activate())` bare; `activate()` has no
   fixture user yet but is exported alongside `cast()`.
+
+## 2026-12-14
+
+### Agreed with the user
+- Job P9-1 (plan P9): trigger matchers project only the relations their
+  compiled program reads. The brief's name `Program::base_relations`
+  (body relations minus head relations) wins over plan.md's
+  `body_relations()` wording. Legality keeps the full `project_facts`.
+  A needed relation with no projector is
+  `TranslationError::UnprojectedRelation`, never an empty fact set; the
+  matchers strip only their own candidate relation
+  (`cast_trigger_candidate` / `attack_trigger_candidate`) before
+  projecting. `controller` stays projected: `entity_facts` produces it,
+  so the matcher-added per-source controller facts are on top of, not
+  instead of, the projected ones.
+
+### Changed
+- `perf(rule-engine): trigger matching projects only the relations its
+  program reads` (this commit; hash and timings in
+  `report-P9-1.md`): frogmyr `Program::base_relations`
+  (`crates/frogmyr/src/program.rs:24`, body in
+  `crates/frogmyr/mtds/program/base_relations.rs:7`); a 12-entry
+  `DatalogLegality::PROJECTORS` table
+  (`crates/rule-engine/src/legality/datalog_legality.rs:760`) with
+  `project_facts` reimplemented as run-every-projector
+  (`crates/rule-engine/mtds/datalog_legality/project_facts.rs:12`, fallback
+  debug block kept) and `project_facts_for(answers, viewer, needed)`
+  running only intersecting projectors
+  (`crates/rule-engine/mtds/datalog_legality/project_facts_for.rs:10`,
+  trace target `verdigris::datalog::projection`); both matchers compile
+  first and project `base_relations` minus their candidate
+  (`match_cast_triggers.rs:52`, `match_attack_triggers.rs:58`). Self-check
+  `projectors_emit_only_the_relations_they_claim`
+  (`datalog_legality.rs:1188`) runs every projector alone on a
+  battlefield/hand/stack/graveyard board. Release timing
+  (`measure_trigger_match_rust_vs_datalog`): prowess_cast datalog
+  1470.8µs → 81.0µs median, exalted_lone_attack 956.2µs → 94.8µs (the
+  test's projection column still times the full `project_facts`).
+  Gates: `just fmt`, `just check-crate frogmyr`,
+  `just check-crate verdigris-rule-engine`, `just test` (2166 passed).
+
+### Touched outside the home area
+- Inside the leash folders but beyond the parenthetical shell/error
+  files: `crates/rule-engine/src/legality/mod.rs` (one re-export) and
+  `crates/rule-engine/src/legality/__basic__/structs.rs`
+  (`FactProjector`, lint-forced: LELECORE001 one-item-per-file and
+  LELE020 behaviour-free types in `__basic__/`). 15 files touched in
+  total; the extra projector delegate files (`project_facts_for.rs`,
+  `project_source.rs`, `project_you_control.rs`) are LELECORE009-forced
+  splits of the wrapper bodies. No vocabulary change.
+
+### Heads-up for other branches
+- New API other crates can read: `frogmyr::Program::base_relations`,
+  `DatalogLegality::project_facts_for`,
+  `TranslationError::UnprojectedRelation(Rel)`, and
+  `legality::FactProjector` (re-exported from `__basic__/structs.rs`).
+- A future trigger condition that translates to a relation no projector
+  produces now fails trigger matching with `UnprojectedRelation`
+  instead of silently matching nothing; add the relation to a
+  projector's `produces` (and to its `run`) when that happens.
+- Both current trigger programs also run `history_facts`, solely
+  because buried cards' `card_type` rows are produced there; splitting
+  burial facts into their own projector is a possible P9 follow-up.
