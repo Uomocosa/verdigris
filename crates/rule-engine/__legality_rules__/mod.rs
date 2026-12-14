@@ -5,6 +5,7 @@ pub mod event_restriction_ids_tests;
 pub mod keyword_abilities_tests;
 pub mod keyword_translation_compile_tests;
 pub mod keyword_translation_tests;
+pub mod measure_trigger_matching;
 pub mod r103_6_opening_hand_action;
 pub mod r107_5_r107_6_permanent_symbols;
 pub mod r117_1b_activate_ability;

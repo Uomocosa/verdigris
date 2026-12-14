@@ -6,6 +6,7 @@ pub fn mana_value(cost: &logic::Cost) -> u32 {
         .saturating_add(u32::from(cost.black))
         .saturating_add(u32::from(cost.red))
         .saturating_add(u32::from(cost.green))
+        .saturating_add(u32::from(cost.colorless))
         .saturating_add(cost.generic)
 }
 
@@ -21,6 +22,7 @@ mod tests {
     fn test_usage() {
         assert_eq!(mana_value(&cost![3, G, G]), 5);
         assert_eq!(mana_value(&cost![1, W]), 2);
+        assert_eq!(mana_value(&cost![2, C]), 3);
         assert_eq!(mana_value(&logic::Cost::default()), 0);
         assert_eq!(
             mana_value(&logic::Cost::default().with_phyrexian(terms::Color::Red)),

@@ -66,6 +66,7 @@ pub mod r514_2_cleanup_step;
 pub mod r514_3a_cleanup_reentry;
 pub mod r601_2a_cast;
 pub mod r601_2c_targets;
+pub mod r601_2f_total_cost;
 pub mod r601_2g_mana_abilities;
 pub mod r601_2h_pay;
 pub mod r601_2i_cast_triggers;

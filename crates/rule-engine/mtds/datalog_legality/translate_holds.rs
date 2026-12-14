@@ -90,11 +90,9 @@ pub fn translate_holds(
                 bevy::log::trace!(target: "verdigris::datalog/holds", arm = "SourceOf", arg = ?id, ?holder, "holds arm");
                 L::translate_source_holds(inner, card, holder, candidate, holds, next_hold)
             }
-            rules::Condition::CountOf(filter, rules::Comparison::OrMore(threshold))
-                if *threshold >= 1 =>
-            {
+            rules::Condition::CountOf(filter, comparison) if comparison.fixed().is_some() => {
                 L::count_holds(
-                    filter, *threshold, card, holder, candidate, holds, next_hold,
+                    filter, comparison, card, holder, candidate, holds, next_hold,
                 )
             }
             rules::Condition::Happened(..) => {
@@ -466,6 +464,170 @@ mod tests {
             .unwrap();
             assert_eq!(golden_root, legality::DatalogLegality::holds_head(0));
             assert_eq!(golden, expected);
+        }
+    }
+
+    #[test]
+    fn exactly_one_holds_only_for_one_matching_creature() {
+        let condition = rules::Condition::CountOf(
+            Box::new(rules::card_type(cards::CardType::Creature)),
+            rules::Comparison::Exactly(1),
+        );
+        for (creatures, expected) in [
+            (&[][..], false),
+            (&["a"][..], true),
+            (&["a", "b"][..], false),
+        ] {
+            let candidate = testing::play_candidate();
+            let mut holds = Vec::new();
+            let mut next_hold = 0;
+            let root = translate_holds(
+                &condition,
+                &CARD,
+                &HOLDER,
+                legality::DatalogLegality::CARD_VAR,
+                &candidate,
+                &mut holds,
+                &mut next_hold,
+            )
+            .unwrap();
+            let program = frogmyr::Program { rules: holds };
+            let mut facts = frogmyr::Facts::default();
+            let _ = facts.add(
+                legality::DatalogLegality::PLAY_CANDIDATE,
+                vec![Value::Sym("c"), Value::Sym("p")],
+            );
+            for creature in creatures {
+                let _ = facts.add(
+                    legality::DatalogLegality::CARD_TYPE,
+                    vec![
+                        Value::Sym(creature),
+                        Value::Sym(legality::DatalogLegality::card_type_name(
+                            cards::CardType::Creature,
+                        )),
+                    ],
+                );
+            }
+            let derived = program.evaluate(&facts).unwrap();
+            assert_eq!(
+                derived.contains(&root.rel, &[Value::Sym("c"), Value::Sym("p")]),
+                expected,
+                "{creatures:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn or_less_one_holds_at_zero_and_one_matching_creatures() {
+        let condition = rules::Condition::CountOf(
+            Box::new(rules::card_type(cards::CardType::Creature)),
+            rules::Comparison::OrLess(1),
+        );
+        for (creatures, expected) in [
+            (&[][..], true),
+            (&["a"][..], true),
+            (&["a", "b"][..], false),
+        ] {
+            let candidate = testing::play_candidate();
+            let mut holds = Vec::new();
+            let mut next_hold = 0;
+            let root = translate_holds(
+                &condition,
+                &CARD,
+                &HOLDER,
+                legality::DatalogLegality::CARD_VAR,
+                &candidate,
+                &mut holds,
+                &mut next_hold,
+            )
+            .unwrap();
+            let program = frogmyr::Program { rules: holds };
+            let mut facts = frogmyr::Facts::default();
+            let _ = facts.add(
+                legality::DatalogLegality::PLAY_CANDIDATE,
+                vec![Value::Sym("c"), Value::Sym("p")],
+            );
+            for creature in creatures {
+                let _ = facts.add(
+                    legality::DatalogLegality::CARD_TYPE,
+                    vec![
+                        Value::Sym(creature),
+                        Value::Sym(legality::DatalogLegality::card_type_name(
+                            cards::CardType::Creature,
+                        )),
+                    ],
+                );
+            }
+            let derived = program.evaluate(&facts).unwrap();
+            assert_eq!(
+                derived.contains(&root.rel, &[Value::Sym("c"), Value::Sym("p")]),
+                expected,
+                "{creatures:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn every_other_count_comparison_holds_where_the_comparison_holds() {
+        let comparisons = [
+            rules::Comparison::OrMore(2),
+            rules::Comparison::GreaterThan(0),
+            rules::Comparison::GreaterThan(1),
+            rules::Comparison::LessThan(2),
+            rules::Comparison::Exactly(0),
+            rules::Comparison::OrLess(0),
+            rules::Comparison::LessThan(1),
+            rules::Comparison::OrMore(0),
+            rules::Comparison::LessThan(0),
+        ];
+        for comparison in comparisons {
+            let condition = rules::Condition::CountOf(
+                Box::new(rules::card_type(cards::CardType::Creature)),
+                comparison.clone(),
+            );
+            for count in 0_i32..=3 {
+                let candidate = testing::play_candidate();
+                let mut holds = Vec::new();
+                let mut next_hold = 0;
+                let root = translate_holds(
+                    &condition,
+                    &CARD,
+                    &HOLDER,
+                    legality::DatalogLegality::CARD_VAR,
+                    &candidate,
+                    &mut holds,
+                    &mut next_hold,
+                )
+                .unwrap();
+                let program = frogmyr::Program { rules: holds };
+                let mut facts = frogmyr::Facts::default();
+                let _ = facts.add(
+                    legality::DatalogLegality::PLAY_CANDIDATE,
+                    vec![Value::Sym("c"), Value::Sym("p")],
+                );
+                for index in 0..count {
+                    let name: &'static str = match index {
+                        0 => "a",
+                        1 => "b",
+                        _ => "d",
+                    };
+                    let _ = facts.add(
+                        legality::DatalogLegality::CARD_TYPE,
+                        vec![
+                            Value::Sym(name),
+                            Value::Sym(legality::DatalogLegality::card_type_name(
+                                cards::CardType::Creature,
+                            )),
+                        ],
+                    );
+                }
+                let derived = program.evaluate(&facts).unwrap();
+                assert_eq!(
+                    derived.contains(&root.rel, &[Value::Sym("c"), Value::Sym("p")]),
+                    comparison.holds(count),
+                    "{comparison:?} at {count}"
+                );
+            }
         }
     }
 }

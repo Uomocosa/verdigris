@@ -41,3 +41,4 @@ pub use vocabulary::card_text::restrictions::enter_the_battlefield;
 pub use vocabulary::card_text::with;
 pub use vocabulary::definitions::*;
 pub use vocabulary::terms::arg_ref::{BLOCKED_CREATURE, DEFENDING_PLAYER};
+pub use vocabulary::terms::{activate, cast};

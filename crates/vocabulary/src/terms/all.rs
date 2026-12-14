@@ -7,6 +7,16 @@ use derive_more::Deref;
 #[derive(Debug, Clone, PartialEq, Eq, Deref)]
 pub struct All(pub logic::Filter);
 
+/// 601.2f, 602.2b. A cost change that has not named its event yet.
+///
+/// The set is chosen by `.to(..)`, so a half-built cost change is not a `Continuous` and
+/// cannot stand where an ability goes until the event is named.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CostChange {
+    pub all: terms::All,
+    pub change: terms::Change,
+}
+
 #[atomic_delegates]
 impl All {
     #[must_use]
@@ -104,22 +114,13 @@ impl All {
     #[must_use]
     pub fn limit_draws_per_turn(&self, count: u32) -> terms::Continuous {}
 
-    /// 601.2f. "Noncreature spells cost {1} more to cast."
+    /// 601.2f. "... costs {1} more ...": name the event with `.to(..)`.
     #[must_use]
-    pub fn costs_more_to_cast(&self, mana: logic::Cost) -> terms::Continuous {}
+    pub fn costs_more(&self, amount: impl Into<terms::CostAmount>) -> terms::CostChange {}
 
-    /// 601.2f, 118.7. "... costs {1} less to cast."
+    /// 601.2f, 118.7, 702.41a. "... costs {1} less ...": name the event with `.to(..)`.
     #[must_use]
-    pub fn costs_less_to_cast(&self, mana: logic::Cost) -> terms::Continuous {}
-
-    /// 601.2f, 702.41a. "... costs {1} less to cast for each [text] you control."
-    #[must_use]
-    pub fn costs_less_to_cast_for_each(
-        &self,
-        mana: logic::Cost,
-        each: impl Into<terms::Count>,
-    ) -> terms::Continuous {
-    }
+    pub fn costs_less(&self, amount: impl Into<terms::CostAmount>) -> terms::CostChange {}
 }
 
 #[rustfmt::skip]
@@ -128,4 +129,12 @@ impl All {
     /// filter matches, on the definition's own events (`ATTACK_ALONE` -> `Attack`).
     #[must_use]
     pub fn counts_as(&self, definition: impl Into<logic::Definition>) -> terms::Continuous { terms::Continuous::new(self, definition.into().widened(logic::Condition::True)) }
+}
+
+#[rustfmt::skip]
+impl CostChange {
+    /// Name the event or events this cost change applies to: "to cast", "to activate",
+    /// or both (`cast() | activate()`); a cast may be narrowed by origin zone.
+    #[must_use]
+    pub fn to(&self, pattern: terms::CostPattern) -> terms::Continuous { terms::Continuous::new(&self.all, terms::Modification::Rule(terms::RuleChange { target: terms::Target::CostPattern(pattern), change: self.change.clone() })) }
 }
