@@ -494,3 +494,40 @@
   detector tick is the P8-1/P8-2 open question, now quantified.
 - Timing a manual perf test inside `src/` needs a boundary decision first:
   `Instant` in a `#[cfg(test)]` mod under `src/` trips LELE033 today.
+
+## 2026-12-14
+
+### Agreed with the user
+- Job P9-0 (plan P9): rule-engine card fixtures write bare `cast()` /
+  `activate()` cost patterns instead of `vocabulary::terms::cast()`. The
+  cause is the rule-engine prelude never re-exporting them
+  (`crates/vocabulary/src/prelude.rs:40` already exports both;
+  `crates/rule-engine/src/testing/prelude/mod.rs:1` re-exports the crate
+  prelude), not a clash with `events::cast` — `crates/vocabulary/src/events/cast.rs:23`
+  holds only `struct Cast`. `crates/rule-engine/src/legality/prelude.rs:15`
+  exports the `events::cast` module, but no file glob-imports both it and
+  the crate/testing prelude (the full `check-crate` build confirms no
+  ambiguity).
+
+### Changed
+- `refactor(rule-engine): bare cast()/activate() cost patterns in fixtures`
+  (this commit; hash in `report-P9-0.md`):
+  `pub use vocabulary::terms::{activate, cast};` added to
+  `crates/rule-engine/src/prelude/mod.rs:44`; Thalia
+  (`crates/rule-engine/src/testing/__fixtures__/cards/thalia_guardian_of_thraben.rs:14`)
+  and the graveyard-cost fixture
+  (`crates/rule-engine/src/testing/__fixtures__/cards/test_graveyard_cost.rs:8`)
+  now write `.to(cast())` / `.to(cast().from(GRAVEYARD))`. Gate green:
+  `just fmt`, `just check-crate verdigris-rule-engine`,
+  `just tp verdigris-rule-engine thalia`, `origin_zone_pattern`,
+  `compile_cost_change_entry`, and `just test`.
+
+### Touched outside the home area
+- The brief named `crates/rule-engine/src/prelude.rs`; the actual file is
+  `crates/rule-engine/src/prelude/mod.rs` (directory module). No vocabulary
+  change (its own tests untouched) and no other crate changed.
+
+### Heads-up for other branches
+- Fixtures and any `crate::prelude` / `testing::prelude` glob importer can
+  now write `.to(cast())` and `.to(activate())` bare; `activate()` has no
+  fixture user yet but is exported alongside `cast()`.

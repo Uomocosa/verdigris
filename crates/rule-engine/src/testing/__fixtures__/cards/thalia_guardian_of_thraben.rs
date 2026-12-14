@@ -11,7 +11,7 @@ pub const THALIA_GUARDIAN_OF_THRABEN: Card = Card {
             first_strike(),
             all(noncreature_spell())
                 .costs_more(cost![1])
-                .to(vocabulary::terms::cast()),
+                .to(cast()),
         }
     },
 };
