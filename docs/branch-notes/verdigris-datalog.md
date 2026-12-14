@@ -667,3 +667,97 @@
 - `compile_*` direct-call contract changed: previously it returned
   `Ok(None)` for an ability whose definition has no cast/attack event;
   now the caller (binding helper) owns that gate.
+
+## 2026-12-14
+
+### Agreed with the user
+- Job P9-2b (plan P9): `match_cast_triggers` / `match_attack_triggers`
+  reuse compiled trigger rules from a global memo instead of
+  recompiling on every event; behaviour unchanged. Design as decided
+  for this job: follow `holds_cache.rs`
+  (`OnceLock<Mutex<..>>`), key = full `TriggeredAbility` value (no
+  u64 hash — a collision would silently return another ability's
+  rules), only `Ok` results cached, clear-at-4096 cap instead of an
+  end-of-turn hook, debug-only recompile-and-compare on a hit,
+  poisoned mutex falls back to compiling without the cache.
+
+### Changed
+- `perf(rule-engine): memoize compiled trigger rules`
+  (this commit; hash in `report-P9-2b.md`):
+  `legality::TRIGGER_RULES_CACHE`
+  (`src/legality/trigger_rules_cache.rs:6`,
+  `OnceLock<Mutex<TriggerRulesMap>>`, the map alias at
+  `src/legality/__basic__/type_aliases.rs:8` — clippy
+  `type_complexity`-forced) keyed by
+  `legality::TriggerRulesKey { event: *Cast::ID / *Attack::ID, source,
+  ability: TriggeredAbility (full value), ability_ordinal, binding }`
+  (`src/legality/__basic__/structs.rs:25`, LELE020-forced placement as
+  in P9-1/P9-2a). New delegate `DatalogLegality::trigger_rules_cache`
+  (shell `src/legality/datalog_legality.rs:557`, body
+  `mtds/datalog_legality/trigger_rules_cache.rs:11`) takes the key and
+  the differing compile step as an `impl FnOnce` (the
+  `pick_check_rules` shape), returns `CachedTriggerRules { rules:
+  Arc<Option<Vec<Rule>>>, is_cache_hit, cache_size }`
+  (`structs.rs:34`) so hit/miss and size are reported to the caller,
+  not only logged. On a hit it clones the `Arc`, logs
+  `verdigris::datalog::trigger_cache` (`?source, ordinal, hit, size`;
+  body `:30`), and under `#[cfg(debug_assertions)]` recompiles and
+  `debug_assert_eq!`s against the cached rules ("trigger rules cache
+  stale for {source:?}#{ordinal}", `:23-29`). On a miss it compiles
+  (errors propagate uncached), inserts, and logs the same fields
+  (body `:60`); when the map exceeds 4096 entries it clears first and
+  logs the clear (`:46-55`). A poisoned lock (`map_or` fallback at
+  `:18` and `:45`) compiles without the cache and reports size 0 —
+  no `unwrap`/`expect` in production code. Both matchers build the
+  key per ability (binding helper still per-event) and extend the
+  program with clones of the cached rules
+  (`match_cast_triggers.rs:46`, `match_attack_triggers.rs:52`).
+  Purity premise re-confirmed from the code before building on it:
+  `compile_cast_trigger.rs:12` / `compile_attack_trigger.rs:12` take
+  exactly `(source, ability, ability_ordinal, binding)`;
+  `TriggeredAbility` derives `Eq+Hash`
+  (`crates/vocabulary/src/terms/triggered_ability.rs:8`).
+  Gates: `just tp verdigris-rule-engine trigger_rules_cache` (1 new
+  `test_usage`: first prowess key misses, same key hits with size
+  unchanged and equal rules, exalted-ability key misses and grows
+  the cache by one — `trigger_rules_cache.rs:96`),
+  `just tp verdigris-rule-engine prowess` (2), `... exalted` (3),
+  `just check-crate verdigris-rule-engine` (clippy + lint clean,
+  banner's 8 relaxes unchanged), `just test` (2169 passed =
+  2168 + the new test; 36 skipped). Release
+  `measure_trigger_match_rust_vs_datalog` (n=1000): prowess
+  81.0 -> 81.5 µs, exalted 94.8 -> 94.1 µs vs P9-1 — no detectable
+  change. Trace evidence the cache hits in that loop:
+  2004 lookups, 2 misses (first call per case), 2002 hits. The
+  measure test's `projection` column still times the full
+  `project_facts`, so its `compile_evaluate` residual is negative
+  and meaningless since P9-1; the datalog column is the matcher
+  end-to-end either way.
+
+### Touched outside the home area
+- Nothing outside `src/legality/` + `mtds/datalog_legality/` +
+  this note. Inside those folders but beyond the brief's literal
+  enumeration, lint/clippy-forced (same pattern as P9-1/P9-2a):
+  `src/legality/__basic__/structs.rs` (`TriggerRulesKey`,
+  `CachedTriggerRules`; LELE020) and new
+  `src/legality/__basic__/type_aliases.rs` (`TriggerRulesMap`;
+  LELE020 sent the alias there, clippy `type_complexity` required
+  it), `src/legality/__basic__/mod.rs` (one `pub mod` line),
+  `mtds/datalog_legality/mod.rs` (delegate registration). 10 code
+  files + this note. No vocabulary, frogmyr or config change;
+  `lele.toml` untouched.
+
+### Heads-up for other branches
+- P9-4's timings will show ~no compile saving to attribute:
+  after P9-1 the remaining ~81-95 µs is selective projection
+  (`entity_facts` + `history_facts` via burial `card_type`),
+  canonical+evaluate, source enumeration/`characteristics`, and
+  now per-call ability clone+hash for the key plus a rules clone
+  into the program. Compiling was already ≲ run noise at this
+  scale (cache proven hot: 2002/2004 hits in the measure loop).
+- The global cache is process-wide (like `HOLDS_CACHE`): keys are
+  pure-function inputs, so a key collision across two `App`s in
+  one process can only return identical rules (the debug
+  recompile-assert guards exactly this); the 4096-clear bounds
+  growth across games/tests. `is_definition_waived` stays in the
+  key via `TriggerBinding`, so waiver changes still miss.

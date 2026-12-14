@@ -554,6 +554,14 @@ impl DatalogLegality {
         binding: legality::TriggerBinding,
     ) -> Result<Option<Vec<frogmyr::Rule>>, legality::TranslationError> {
     }
+    pub(crate) fn trigger_rules_cache(
+        key: legality::TriggerRulesKey,
+        compile_trigger_rules: impl FnOnce() -> Result<
+            Option<Vec<frogmyr::Rule>>,
+            legality::TranslationError,
+        >,
+    ) -> Result<legality::CachedTriggerRules, legality::TranslationError> {
+    }
     pub(crate) fn attack_trigger_binding(
         answers: &rules::Rules,
         event: &events::Attack,

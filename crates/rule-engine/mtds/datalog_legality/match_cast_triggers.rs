@@ -3,6 +3,8 @@ use frogmyr::Program;
 use frogmyr::Term;
 use frogmyr::Value;
 
+use vocabulary::logic::event::Event;
+
 use crate::cards;
 use crate::events;
 use crate::legality;
@@ -41,10 +43,18 @@ pub fn match_cast_triggers(
             let Some(binding) = L::cast_trigger_binding(answers, event, ability)? else {
                 continue;
             };
-            if let Some(compiled) =
-                L::compile_cast_trigger(source, ability, ability_ordinal, binding)?
-            {
-                program_rules.extend(compiled);
+            let key = legality::TriggerRulesKey {
+                event: *events::Cast::ID,
+                source,
+                ability: ability.clone(),
+                ability_ordinal,
+                binding,
+            };
+            let cached = L::trigger_rules_cache(key, || {
+                L::compile_cast_trigger(source, ability, ability_ordinal, binding)
+            })?;
+            if let Some(compiled) = cached.rules.as_ref() {
+                program_rules.extend(compiled.iter().cloned());
             }
         }
     }
