@@ -594,3 +594,76 @@
 - Both current trigger programs also run `history_facts`, solely
   because buried cards' `card_type` rows are produced there; splitting
   burial facts into their own projector is a possible P9 follow-up.
+
+## 2026-12-14
+
+### Agreed with the user
+- Job P9-2a (plan P9): `compile_cast_trigger` / `compile_attack_trigger`
+  no longer read the event (603.2 matching unchanged; only where the
+  event-dependent values are computed moves). The brief allowed either
+  two scalar params or a named binding type; chosen: the named type
+  (below), because the binding computation had to leave the matchers
+  anyway (see Touched) and P9-2b's cache key will want the pair as one
+  `Hash` value. Bool field named `is_definition_waived` (question form)
+  instead of the brief sketch's `definition_waived`.
+
+### Changed
+- `refactor(rule-engine): compile trigger rules without the event`
+  (this commit; hash in `report-P9-2a.md`): `answers.resolve(holder, event)`
+  (subject var) and `answers.waived(event, Target::Definition(id), ..)`
+  moved out of both compiles into new delegates
+  `cast_trigger_binding` (`mtds/datalog_legality/cast_trigger_binding.rs:8`)
+  and `attack_trigger_binding` (`mtds/datalog_legality/attack_trigger_binding.rs:8`),
+  each returning `Option<TriggerBinding>` (`Ok(None)` = helper's
+  non-`Provided` / no matching event id in `definition.events()` /
+  `resolve` gives no entity-or-player; the subject-var mismatch still
+  returns the same `Untranslatable(definition_condition.clone())`).
+  `legality::TriggerBinding { subject_var, is_definition_waived }`
+  (Debug/Clone/Copy/PartialEq/Eq/Hash) lives in
+  `src/legality/__basic__/structs.rs` (LELE020-forced, same as P9-1's
+  `FactProjector`), re-exported from `src/legality/mod.rs:23`.
+  `compile_cast_trigger` / `compile_attack_trigger` now take
+  `(source, ability, ability_ordinal, binding)` — no `answers`, no event
+  (`compile_cast_trigger.rs:12`); the waived guard is
+  `Condition::Defines(_) if is_definition_waived` (`:54`). Matchers call
+  helper then compile (`match_cast_triggers.rs:41`,
+  `match_attack_triggers.rs:47`). Waived is computed via
+  `definition.named()` + `is_some_and` (only for a bare `Defines`, as
+  before) and now runs before subject translation in compile (pure
+  predicate, no `Result`; no observable change). `compile_*` no longer
+  re-finds the holder in `definition.events()` — that gate moved to the
+  binding helpers; a direct compile caller must pass a binding that
+  could have come from them (only the matchers call compile in prod).
+  Gates: `just fmt`, `just check-crate verdigris-rule-engine`,
+  `just tp verdigris-rule-engine prowess` (2), `exalted` (3),
+  `compile_` (90), `trigger_binding` (2 new `test_usage`), `just test`
+  (2168 passed = 2166 + the 2 new binding tests). No test assertion
+  changed: the two compile `test_usage` call sites now pass a literal
+  `TriggerBinding` (`SPELL_VAR`/`ATTACKER_VAR`, `false`) — verified
+  correct by the new binding tests asserting the full binding on the
+  same boards; all parity/agreement assertions untouched.
+
+### Touched outside the home area
+- Inside the leash folders but beyond the enumerated files, lint/clippy-forced:
+  `mtds/datalog_legality/{cast,attack}_trigger_binding.rs` (new) and
+  `mtds/datalog_legality/mod.rs` (registration) — putting the moved
+  binding code inline in the matchers broke clippy `too_many_lines`
+  (115/100 cast, 121/100 attack), so it became two delegates (shells at
+  `datalog_legality.rs:557`/`:563`); `src/legality/__basic__/structs.rs`
+  (`TriggerBinding`, LELE020; the brief's "new type file" is this
+  container file instead of a new `trigger_binding.rs`).
+  `src/legality/mod.rs` gained the one re-export (in leash).
+  10 code files + this note. No vocabulary, frogmyr or config change;
+  `lele.toml` untouched (banner's 8 relaxes are the pre-existing set,
+  unchanged).
+
+### Heads-up for other branches
+- P9-2b can now cache `compile_*` results keyed by
+  `(source, ability_ordinal, ability hash, TriggerBinding)`:
+  `TriggerBinding` derives `Hash`. Note `is_definition_waived` is
+  event-dependent, so two events of the same type can legitimately bind
+  the same ability differently — the binding must stay in the key (or
+  the cache must be cleared whenever a waiver could change).
+- `compile_*` direct-call contract changed: previously it returned
+  `Ok(None)` for an ability whose definition has no cast/attack event;
+  now the caller (binding helper) owns that gate.

@@ -4,21 +4,23 @@ use frogmyr::Literal;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
 
 use crate::abilities;
-use crate::events;
 use crate::legality;
 use crate::rules;
 
 pub fn compile_cast_trigger(
-    answers: &rules::Rules,
-    event: &events::Cast,
     source: Entity,
     ability: &abilities::TriggeredAbility,
     ability_ordinal: usize,
+    binding: legality::TriggerBinding,
 ) -> Result<Option<Vec<Rule>>, legality::TranslationError> {
     use crate::legality::DatalogLegality as L;
+
+    let legality::TriggerBinding {
+        subject_var,
+        is_definition_waived,
+    } = binding;
 
     let abilities::TriggerEvent::Provided {
         subject,
@@ -28,27 +30,6 @@ pub fn compile_cast_trigger(
         return Ok(None);
     };
     let definition_condition: &rules::Condition = definition;
-    let Some((_, holder)) = definition.events().into_iter().find(|(id, _)| *id == events::Cast::ID)
-    else {
-        return Ok(None);
-    };
-    let candidate_entity = match answers.resolve(holder, event) {
-        Some(rules::ArgValue::Entity(found)) => Some(found),
-        Some(rules::ArgValue::Player(player)) => Some(*player),
-        _ => None,
-    };
-    let Some(candidate_entity) = candidate_entity else {
-        return Ok(None);
-    };
-    let subject_var = if candidate_entity == event.spell {
-        L::SPELL_VAR
-    } else if candidate_entity == *event.caster {
-        L::CASTER_VAR
-    } else {
-        return Err(legality::TranslationError::Untranslatable(
-            definition_condition.clone(),
-        ));
-    };
     let candidate = Atom {
         rel: L::CAST_TRIGGER_CANDIDATE,
         terms: vec![Term::Var(L::SPELL_VAR), Term::Var(L::CASTER_VAR)],
@@ -70,11 +51,7 @@ pub fn compile_cast_trigger(
     };
     let subject_head = translate(subject_condition, false)?;
     let definition_head = match definition_condition {
-        rules::Condition::Defines(named)
-            if answers.waived(event, rules::Target::Definition(named.id), false, None) =>
-        {
-            None
-        }
+        rules::Condition::Defines(_) if is_definition_waived => None,
         rules::Condition::Defines(named) => {
             let default = (named.default)();
             let default_condition: &rules::Condition = &default;
@@ -119,10 +96,8 @@ pub fn compile_cast_trigger(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
-    use crate::events;
     use crate::legality;
     use crate::mana;
-    use crate::players;
     use crate::testing::Card;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::LIGHTNING_BOLT;
@@ -146,19 +121,16 @@ mod tests {
         let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
         let [their_bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.cast(bolt).targeting(their_bears)])?;
-        let [bolt_on_stack] = game.stack().exactly::<1>(LIGHTNING_BOLT)?;
         game.read_rules(|answers, _legal| {
             let characteristics = answers.characteristics(*swiftspear, true);
-            let event = events::Cast {
-                spell: *bolt_on_stack,
-                caster: players::PlayerId(*p1),
-            };
             let compiled = compile_cast_trigger(
-                answers,
-                &event,
                 *swiftspear,
                 &characteristics.triggered_abilities[0],
                 0,
+                legality::TriggerBinding {
+                    subject_var: legality::DatalogLegality::SPELL_VAR,
+                    is_definition_waived: false,
+                },
             )
             .unwrap();
             let compiled = compiled.unwrap();

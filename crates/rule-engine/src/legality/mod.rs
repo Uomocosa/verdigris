@@ -20,6 +20,7 @@ pub use basic::enums::SourceScope;
 pub use basic::resources::LegalityFailure;
 pub use basic::structs::CompiledCardRules;
 pub use basic::structs::FactProjector;
+pub use basic::structs::TriggerBinding;
 pub use basic::structs::TriggerMatch;
 pub use candidate::Candidate;
 pub use datalog_legality::DatalogLegality;

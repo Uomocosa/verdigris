@@ -12,6 +12,12 @@ pub struct TriggerMatch {
     pub holder: Entity,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub struct TriggerBinding {
+    pub subject_var: &'static str,
+    pub is_definition_waived: bool,
+}
+
 pub struct FactProjector {
     pub name: &'static str,
     pub produces: &'static [Rel],

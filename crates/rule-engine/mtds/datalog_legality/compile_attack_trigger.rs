@@ -4,21 +4,23 @@ use frogmyr::Literal;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
 
 use crate::abilities;
-use crate::events;
 use crate::legality;
 use crate::rules;
 
 pub fn compile_attack_trigger(
-    answers: &rules::Rules,
-    event: &events::Attack,
     source: Entity,
     ability: &abilities::TriggeredAbility,
     ability_ordinal: usize,
+    binding: legality::TriggerBinding,
 ) -> Result<Option<Vec<Rule>>, legality::TranslationError> {
     use crate::legality::DatalogLegality as L;
+
+    let legality::TriggerBinding {
+        subject_var,
+        is_definition_waived,
+    } = binding;
 
     let abilities::TriggerEvent::Provided {
         subject,
@@ -28,28 +30,6 @@ pub fn compile_attack_trigger(
         return Ok(None);
     };
     let definition_condition: &rules::Condition = definition;
-    let Some((_, holder)) =
-        definition.events().into_iter().find(|(id, _)| *id == events::Attack::ID)
-    else {
-        return Ok(None);
-    };
-    let candidate_entity = match answers.resolve(holder, event) {
-        Some(rules::ArgValue::Entity(found)) => Some(found),
-        Some(rules::ArgValue::Player(player)) => Some(*player),
-        _ => None,
-    };
-    let Some(candidate_entity) = candidate_entity else {
-        return Ok(None);
-    };
-    let subject_var = if candidate_entity == event.attacker {
-        L::ATTACKER_VAR
-    } else if candidate_entity == *event.player {
-        L::ATTACKED_PLAYER_VAR
-    } else {
-        return Err(legality::TranslationError::Untranslatable(
-            definition_condition.clone(),
-        ));
-    };
     let candidate = Atom {
         rel: L::ATTACK_TRIGGER_CANDIDATE,
         terms: vec![
@@ -74,11 +54,7 @@ pub fn compile_attack_trigger(
     };
     let subject_head = translate(subject_condition, false)?;
     let definition_head = match definition_condition {
-        rules::Condition::Defines(named)
-            if answers.waived(event, rules::Target::Definition(named.id), false, None) =>
-        {
-            None
-        }
+        rules::Condition::Defines(_) if is_definition_waived => None,
         rules::Condition::Defines(named) => {
             let default = (named.default)();
             let default_condition: &rules::Condition = &default;
@@ -122,7 +98,6 @@ pub fn compile_attack_trigger(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
-    use crate::events;
     use crate::legality;
     use crate::testing::MockGame;
     use crate::testing::P1;
@@ -144,16 +119,14 @@ mod tests {
         ])?;
         game.read_rules(|answers, _legal| {
             let characteristics = answers.characteristics(*kavu, true);
-            let event = events::Attack {
-                attacker: *kavu,
-                player: p2.id,
-            };
             let compiled = compile_attack_trigger(
-                answers,
-                &event,
                 *kavu,
                 &characteristics.triggered_abilities[0],
                 0,
+                legality::TriggerBinding {
+                    subject_var: legality::DatalogLegality::ATTACKER_VAR,
+                    is_definition_waived: false,
+                },
             )
             .unwrap();
             let compiled = compiled.unwrap();

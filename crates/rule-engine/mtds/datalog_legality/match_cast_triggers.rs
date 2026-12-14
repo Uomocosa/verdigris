@@ -38,8 +38,11 @@ pub fn match_cast_triggers(
         }
         let characteristics = answers.characteristics(source, true);
         for (ability_ordinal, ability) in characteristics.triggered_abilities.iter().enumerate() {
+            let Some(binding) = L::cast_trigger_binding(answers, event, ability)? else {
+                continue;
+            };
             if let Some(compiled) =
-                L::compile_cast_trigger(answers, event, source, ability, ability_ordinal)?
+                L::compile_cast_trigger(source, ability, ability_ordinal, binding)?
             {
                 program_rules.extend(compiled);
             }

@@ -541,20 +541,30 @@ impl DatalogLegality {
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
     pub(crate) fn compile_attack_trigger(
-        answers: &rules::Rules,
-        event: &events::Attack,
         source: Entity,
         ability: &abilities::TriggeredAbility,
         ability_ordinal: usize,
+        binding: legality::TriggerBinding,
     ) -> Result<Option<Vec<frogmyr::Rule>>, legality::TranslationError> {
     }
     pub(crate) fn compile_cast_trigger(
-        answers: &rules::Rules,
-        event: &events::Cast,
         source: Entity,
         ability: &abilities::TriggeredAbility,
         ability_ordinal: usize,
+        binding: legality::TriggerBinding,
     ) -> Result<Option<Vec<frogmyr::Rule>>, legality::TranslationError> {
+    }
+    pub(crate) fn attack_trigger_binding(
+        answers: &rules::Rules,
+        event: &events::Attack,
+        ability: &abilities::TriggeredAbility,
+    ) -> Result<Option<legality::TriggerBinding>, legality::TranslationError> {
+    }
+    pub(crate) fn cast_trigger_binding(
+        answers: &rules::Rules,
+        event: &events::Cast,
+        ability: &abilities::TriggeredAbility,
+    ) -> Result<Option<legality::TriggerBinding>, legality::TranslationError> {
     }
     pub(crate) fn source_of_holds(
         child: frogmyr::Atom,
