@@ -1,7 +1,10 @@
 use bevy::prelude::Entity;
+use vocabulary::terms::OriginZone;
 
 use crate::effects;
+use crate::events;
 use crate::rules;
+use crate::stack;
 
 pub fn changes(
     answers: &rules::Rules,
@@ -11,9 +14,32 @@ pub fn changes(
     answers
         .mods(entity)
         .into_iter()
-        .filter_map(|modification| match modification {
-            effects::Modification::Rule(change) if change.target == target => Some(change.change),
-            _ => None,
+        .filter_map(|modification| {
+            let effects::Modification::Rule(change) = modification else {
+                return None;
+            };
+            if !change.target.covers(&target) {
+                return None;
+            }
+            if let rules::Target::CostPattern(pattern) = &change.target
+                && target == rules::Target::event::<events::Cast>()
+                && let Some(origin) = &pattern.from
+            {
+                let cast_from = answers
+                    .entities
+                    .get(entity)
+                    .ok()
+                    .and_then(|found| found.get::<stack::CastFromZone>())
+                    .map(|zone| **zone);
+                let from_origin = cast_from.is_some_and(|zone| match origin {
+                    OriginZone::In(name) => answers.zones.contains(*name, zone),
+                    OriginZone::NotIn(name) => !answers.zones.contains(*name, zone),
+                });
+                if !from_origin {
+                    return None;
+                }
+            }
+            Some(change.change)
         })
         .collect()
 }

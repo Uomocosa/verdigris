@@ -1,94 +1,16 @@
-use crate::cards;
-use crate::events;
 use crate::players;
 use crate::rules;
 use frogmyr::Facts;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
 
 use crate::legality;
 
 pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts {
+    use crate::legality::DatalogLegality as L;
+
     let mut facts = Facts::default();
-    let players_in_game = answers.players_in_game(rules::Players::All, Some(viewer));
-    for player in &players_in_game {
-        let _ = facts.add(
-            legality::DatalogLegality::PLAYER_FACT,
-            vec![Value::Entity(player.to_bits())],
-        );
-    }
-    for first in &players_in_game {
-        for second in &players_in_game {
-            if first != second {
-                let _ = facts.add(
-                    legality::DatalogLegality::OPPONENT,
-                    vec![
-                        Value::Entity(first.to_bits()),
-                        Value::Entity(second.to_bits()),
-                    ],
-                );
-            }
-        }
-    }
-    if let Some(ruleset) = answers.rulesets.iter().next() {
-        for source in ruleset.cards.keys() {
-            #[rustfmt::skip]
-            let _ = facts.add(legality::DatalogLegality::SOURCE, vec![Value::Entity(*source)]);
-        }
-    }
-    let visible = legality::DatalogLegality::visible_entities(answers, viewer);
-    for entity in &visible {
-        legality::DatalogLegality::entity_facts(answers, &mut facts, *entity);
-        legality::DatalogLegality::has_facts(answers, &mut facts, *entity);
-        legality::DatalogLegality::activation_facts(answers, &mut facts, *entity);
-        let is_controlled_by_viewer = answers
-            .entities
-            .get(*entity)
-            .ok()
-            .and_then(|found| found.get::<cards::Controller>())
-            .is_some_and(|controller| **controller == viewer);
-        if is_controlled_by_viewer {
-            let _ = facts.add(
-                legality::DatalogLegality::YOU_CONTROL,
-                vec![Value::Entity(entity.to_bits())],
-            );
-        }
-    }
-    legality::DatalogLegality::turn_facts(answers, &mut facts);
-    legality::DatalogLegality::stack_facts(answers, &mut facts, &players_in_game);
-    legality::DatalogLegality::history_facts(answers, viewer, &mut facts);
-    for (entity, zone, _owner) in answers.zones.iter() {
-        let _ = facts.add(
-            legality::DatalogLegality::ZONE_NAME,
-            vec![
-                Value::Entity(entity.to_bits()),
-                Value::Sym(legality::DatalogLegality::zone_name(*zone)),
-            ],
-        );
-    }
-    for entity in &visible {
-        for player in &players_in_game {
-            legality::DatalogLegality::pair_facts(answers, &mut facts, *entity, *player);
-        }
-    }
-    for blocker in &visible {
-        for attacker in &visible {
-            let declare = events::DeclareBlocker {
-                blocker: *blocker,
-                attacker: *attacker,
-                player: viewer,
-            };
-            legality::DatalogLegality::pair_facts_for(
-                answers,
-                &mut facts,
-                &declare,
-                *blocker,
-                *attacker,
-                *events::DeclareBlocker::ID,
-                &rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER),
-                &rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER),
-            );
-        }
+    for projector in L::PROJECTORS {
+        (projector.run)(answers, viewer, &mut facts);
     }
     if bevy::log::tracing::enabled!(target: "verdigris::datalog::fallback", bevy::log::Level::DEBUG)
     {

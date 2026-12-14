@@ -1,3 +1,4 @@
+use std::collections::BTreeSet;
 use std::collections::HashMap;
 
 use atomic_delegate_macros::atomic_delegates;
@@ -27,6 +28,12 @@ pub struct DatalogLegality;
 impl DatalogLegality {
     #[must_use]
     pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts {}
+    pub fn project_facts_for(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        needed: &BTreeSet<Rel>,
+    ) -> Result<Facts, legality::TranslationError> {
+    }
     #[must_use]
     pub fn project_facts_with_blocking(
         answers: &rules::Rules,
@@ -64,6 +71,28 @@ impl DatalogLegality {
         pick: &actions::PickChoice,
         viewer: players::PlayerId,
     ) -> Result<Vec<(Entity, rules::Legality)>, legality::TranslationError> {
+    }
+    pub fn cost_changes(
+        answers: &rules::Rules,
+        spell: Entity,
+    ) -> Result<Vec<(Entity, usize, u32)>, legality::TranslationError> {
+    }
+    pub fn match_cast_triggers(
+        answers: &rules::Rules,
+        event: &events::Cast,
+    ) -> Result<Vec<legality::TriggerMatch>, legality::TranslationError> {
+    }
+    pub fn match_attack_triggers(
+        answers: &rules::Rules,
+        event: &events::Attack,
+    ) -> Result<Vec<legality::TriggerMatch>, legality::TranslationError> {
+    }
+    #[must_use]
+    pub fn total_mana_cost(
+        base: cards::Cost,
+        increases: &[cards::Cost],
+        reductions: &[cards::Cost],
+    ) -> cards::Cost {
     }
     pub fn compare_rule_sets<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
@@ -158,6 +187,18 @@ impl DatalogLegality {
         viewer: players::PlayerId,
     ) -> Vec<Entity> {
     }
+    pub(crate) fn project_source(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+    }
+    pub(crate) fn project_you_control(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+    }
     pub(crate) fn entity_facts(
         answers: &rules::Rules,
         facts: &mut Facts,
@@ -221,6 +262,30 @@ impl DatalogLegality {
         next_hold: &mut usize,
         inputs: &mut Vec<(rules::Target, rules::Change)>,
     ) -> Result<(), legality::TranslationError> {
+    }
+    pub(crate) fn compile_card_cost_changes(
+        answers: &rules::Rules,
+        source: bevy::prelude::Entity,
+    ) -> Result<Vec<frogmyr::Rule>, legality::TranslationError> {
+    }
+    pub(crate) fn compile_cost_change_entry(
+        answers: &rules::Rules,
+        source: bevy::prelude::Entity,
+        ordinal: usize,
+        entry: &effects::Modification,
+    ) -> Result<Vec<frogmyr::Rule>, legality::TranslationError> {
+    }
+    pub(crate) fn cost_change_count_branches(
+        answers: &rules::Rules,
+        change: &rules::Change,
+        source: bevy::prelude::Entity,
+    ) -> Result<Option<Vec<Vec<frogmyr::Atom>>>, legality::TranslationError> {
+    }
+
+    #[must_use]
+    pub(crate) fn ordered_cost_changes(
+        definition: &cards::CardDefinition,
+    ) -> Vec<effects::Modification> {
     }
     #[must_use]
     pub(crate) fn source_scope(
@@ -419,6 +484,96 @@ impl DatalogLegality {
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
+    pub(crate) fn translate_trigger_condition(
+        condition: &rules::Condition,
+        subject: &'static str,
+        source: &frogmyr::Term,
+        candidate: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+        viewpoint_is_none: bool,
+    ) -> Result<frogmyr::Atom, legality::TranslationError> {
+    }
+    pub(crate) fn trigger_controlled_by_literals(
+        condition: &rules::Condition,
+        set: rules::Players,
+        subject: &'static str,
+        source: &frogmyr::Term,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
+    pub(crate) fn trigger_leaf(
+        candidate: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+        literals: Vec<frogmyr::Literal>,
+    ) -> frogmyr::Atom {
+    }
+    #[must_use]
+    pub(crate) fn trigger_of_subject(reference: &rules::ArgRef) -> Option<&'static str> {}
+    #[must_use]
+    pub(crate) fn trigger_event_is_matches(
+        id: &rules::EventId,
+        holder: &rules::ArgRef,
+        subject: &'static str,
+    ) -> bool {
+    }
+    pub(crate) fn translate_trigger_atom(
+        condition: &rules::Condition,
+        subject: &'static str,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
+    }
+    pub(crate) fn translate_trigger_compound(
+        condition: &rules::Condition,
+        subject: &'static str,
+        source: &frogmyr::Term,
+        candidate: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+        viewpoint_is_none: bool,
+    ) -> Result<frogmyr::Atom, legality::TranslationError> {
+    }
+    pub(crate) fn translate_trigger_count(
+        filter: &rules::Condition,
+        comparison: &rules::Comparison,
+        candidate: &frogmyr::Atom,
+        holds: &mut Vec<frogmyr::Rule>,
+        next_hold: &mut usize,
+    ) -> Result<frogmyr::Atom, legality::TranslationError> {
+    }
+    pub(crate) fn compile_attack_trigger(
+        source: Entity,
+        ability: &abilities::TriggeredAbility,
+        ability_ordinal: usize,
+        binding: legality::TriggerBinding,
+    ) -> Result<Option<Vec<frogmyr::Rule>>, legality::TranslationError> {
+    }
+    pub(crate) fn compile_cast_trigger(
+        source: Entity,
+        ability: &abilities::TriggeredAbility,
+        ability_ordinal: usize,
+        binding: legality::TriggerBinding,
+    ) -> Result<Option<Vec<frogmyr::Rule>>, legality::TranslationError> {
+    }
+    pub(crate) fn trigger_rules_cache(
+        key: legality::TriggerRulesKey,
+        compile_trigger_rules: impl FnOnce() -> Result<
+            Option<Vec<frogmyr::Rule>>,
+            legality::TranslationError,
+        >,
+    ) -> Result<legality::CachedTriggerRules, legality::TranslationError> {
+    }
+    pub(crate) fn attack_trigger_binding(
+        answers: &rules::Rules,
+        event: &events::Attack,
+        ability: &abilities::TriggeredAbility,
+    ) -> Result<Option<legality::TriggerBinding>, legality::TranslationError> {
+    }
+    pub(crate) fn cast_trigger_binding(
+        answers: &rules::Rules,
+        event: &events::Cast,
+        ability: &abilities::TriggeredAbility,
+    ) -> Result<Option<legality::TriggerBinding>, legality::TranslationError> {
+    }
     pub(crate) fn source_of_holds(
         child: frogmyr::Atom,
         candidate: &frogmyr::Atom,
@@ -444,13 +599,20 @@ impl DatalogLegality {
     }
     pub(crate) fn count_holds(
         filter: &rules::Condition,
-        threshold: i32,
+        comparison: &rules::Comparison,
         card: &rules::ArgRef,
         holder: &rules::ArgRef,
         candidate: &frogmyr::Atom,
         holds: &mut Vec<frogmyr::Rule>,
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
+    }
+    pub(crate) fn count_part_literals(
+        part: &rules::Condition,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        counted_object: &'static str,
+    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
     }
     pub(crate) fn happened_cast_count(
         condition: &rules::Condition,
@@ -550,16 +712,26 @@ impl DatalogLegality {
     pub(crate) const ABILITY_VAR: &'static str = "Ab";
     pub(crate) const CONTROLLER_VAR: &'static str = "H";
     pub(crate) const SOURCE_VAR: &'static str = "SOURCE";
+    pub(crate) const SPELL_VAR: &'static str = "Spell";
+    pub(crate) const CASTER_VAR: &'static str = "Caster";
+    pub(crate) const ATTACKER_VAR: &'static str = "Attacker";
+    pub(crate) const ATTACKED_PLAYER_VAR: &'static str = "AttackedPlayer";
+    pub(crate) const SOURCE_CONTROLLER_VAR: &'static str = "SourceController";
     pub(crate) const OBJECT: Rel = Rel("object");
     pub(crate) const ZONE_NAME: Rel = Rel("zone_name");
     pub(crate) const PLAYER_FACT: Rel = Rel("player");
     pub(crate) const PLAY_CANDIDATE: Rel = Rel("play_candidate");
+    pub(crate) const CAST_TRIGGER_CANDIDATE: Rel = Rel("cast_trigger_candidate");
+    pub(crate) const CAST_TRIGGER_MATCH: Rel = Rel("cast_trigger_match");
+    pub(crate) const ATTACK_TRIGGER_CANDIDATE: Rel = Rel("attack_trigger_candidate");
+    pub(crate) const ATTACK_TRIGGER_MATCH: Rel = Rel("attack_trigger_match");
     pub(crate) const ATTACK_CANDIDATE: Rel = Rel("attack_candidate");
     pub(crate) const BLOCK_CANDIDATE: Rel = Rel("block_candidate");
     pub(crate) const CARD_TYPE: Rel = vocabulary::datalog::constants::CARD_TYPE;
     pub(crate) const IN_ZONE: Rel = vocabulary::datalog::constants::IN_ZONE;
     pub(crate) const OWNER: Rel = vocabulary::datalog::constants::OWNER;
     pub(crate) const BLOCKING: Rel = vocabulary::datalog::constants::BLOCKING;
+    pub(crate) const COST_CHANGE: Rel = Rel("cost_change");
     pub(crate) const PRIORITY: Rel = vocabulary::datalog::constants::PRIORITY;
     pub(crate) const ACTIVE: Rel = vocabulary::datalog::constants::ACTIVE;
     pub(crate) const STEP: Rel = vocabulary::datalog::constants::STEP;
@@ -603,6 +775,113 @@ impl DatalogLegality {
     pub(crate) const TAPPED: &'static str = vocabulary::datalog::constants::TAPPED;
     pub(crate) const SUMMONING_SICK: &'static str = vocabulary::datalog::constants::SUMMONING_SICK;
     pub(crate) const LAND: &'static str = vocabulary::datalog::constants::LAND;
+    pub(crate) const PROJECTORS: &[legality::FactProjector] = &[
+        legality::FactProjector {
+            name: "players",
+            produces: &[Self::PLAYER_FACT, Self::OPPONENT],
+            run: Self::project_players,
+        },
+        legality::FactProjector {
+            name: "source",
+            produces: &[Self::SOURCE],
+            run: Self::project_source,
+        },
+        legality::FactProjector {
+            name: "entity_facts",
+            produces: &[
+                Self::OBJECT,
+                Self::CARD_TYPE,
+                vocabulary::datalog::constants::SUPERTYPE,
+                Self::CHARACTERISTIC,
+                vocabulary::datalog::constants::COLOR,
+                vocabulary::datalog::constants::SUBTYPE,
+                Self::ON_STACK,
+                Self::IN_ZONE,
+                Self::OWNER,
+                Self::HAS_KEYWORD,
+                Self::POINTS_TO,
+                Self::CONTROLLER,
+                Self::COUNTERS,
+                Self::BLOCKING,
+            ],
+            run: Self::project_entity_facts,
+        },
+        legality::FactProjector {
+            name: "has_facts",
+            produces: &[Self::HAS, vocabulary::datalog::constants::ATTACKING_PLAYER],
+            run: Self::project_has_facts,
+        },
+        legality::FactProjector {
+            name: "activation_facts",
+            produces: &[
+                Self::ACTIVATED_ABILITY,
+                Self::ACTIVATION_IS_MANA_ABILITY,
+                Self::ACTIVATION_PERMANENT_SYMBOLS,
+                Self::ACTIVATION_PERMANENT_KIND,
+                Self::ACTIVATION_TIMING,
+                Self::ACTIVATION_LIMIT,
+                Self::ACTIVATION_ZONE,
+            ],
+            run: Self::project_activation_facts,
+        },
+        legality::FactProjector {
+            name: "you_control",
+            produces: &[Self::YOU_CONTROL],
+            run: Self::project_you_control,
+        },
+        legality::FactProjector {
+            name: "turn_facts",
+            produces: &[
+                Self::PRIORITY,
+                Self::ACTIVE,
+                Self::TURN_NUMBER,
+                Self::STEP,
+                Self::MAIN_STEP,
+            ],
+            run: Self::project_turn_facts,
+        },
+        legality::FactProjector {
+            name: "stack_facts",
+            produces: &[Self::STACK_EMPTY, Self::SOURCE_OF],
+            run: Self::project_stack_facts,
+        },
+        legality::FactProjector {
+            name: "history_facts",
+            produces: &[
+                Self::HAPPENED,
+                Self::WAS,
+                Self::DID_ACTIVATE,
+                Self::DID_CAST,
+                Self::DID_PLAY,
+                Self::DID_ATTACK,
+                Self::DID_DECLARE_BLOCKER,
+                Self::DID_PUT_INTO_GRAVEYARD,
+                Self::CARD_TYPE,
+            ],
+            run: Self::project_history_facts,
+        },
+        legality::FactProjector {
+            name: "zone_name",
+            produces: &[Self::ZONE_NAME],
+            run: Self::project_zone_name,
+        },
+        legality::FactProjector {
+            name: "pair_facts",
+            produces: &[
+                Self::WAIVED,
+                Self::WAIVED_ACTIVATE,
+                Self::ADDED,
+                Self::ADDED_ACTIVATE,
+                Self::LAND_PLAY_AVAILABLE,
+            ],
+            run: Self::project_pair_facts,
+        },
+        legality::FactProjector {
+            name: "declare_blocker_pair_facts",
+            produces: &[Self::WAIVED, Self::ADDED],
+            run: Self::project_declare_blocker_pair_facts,
+        },
+    ];
 }
 
 impl DatalogLegality {
@@ -649,6 +928,18 @@ impl DatalogLegality {
             cards::Color::Black => "Black",
             cards::Color::Red => "Red",
             cards::Color::Green => "Green",
+        }
+    }
+    #[must_use]
+    pub(crate) fn cost_change_zone_error(
+        pattern: vocabulary::terms::CostPattern,
+    ) -> Option<rules::Condition> {
+        match &pattern.from {
+            Some(vocabulary::terms::OriginZone::In(name)) => Some(rules::Condition::ZoneIs(*name)),
+            Some(vocabulary::terms::OriginZone::NotIn(name)) => {
+                Some(!rules::Condition::ZoneIs(*name))
+            }
+            None => None,
         }
     }
 }
@@ -705,20 +996,159 @@ impl DatalogLegality {
     }
 }
 
+impl DatalogLegality {
+    pub(crate) fn project_players(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+        let players_in_game = answers.players_in_game(rules::Players::All, Some(viewer));
+        for player in &players_in_game {
+            let _ = facts.add(Self::PLAYER_FACT, vec![Value::Entity(player.to_bits())]);
+        }
+        for first in &players_in_game {
+            for second in &players_in_game {
+                if first != second {
+                    let _ = facts.add(
+                        Self::OPPONENT,
+                        vec![
+                            Value::Entity(first.to_bits()),
+                            Value::Entity(second.to_bits()),
+                        ],
+                    );
+                }
+            }
+        }
+    }
+
+    pub(crate) fn project_entity_facts(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+        for entity in Self::visible_entities(answers, viewer) {
+            Self::entity_facts(answers, facts, entity);
+        }
+    }
+
+    pub(crate) fn project_has_facts(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+        for entity in Self::visible_entities(answers, viewer) {
+            Self::has_facts(answers, facts, entity);
+        }
+    }
+
+    pub(crate) fn project_activation_facts(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+        for entity in Self::visible_entities(answers, viewer) {
+            Self::activation_facts(answers, facts, entity);
+        }
+    }
+
+    pub(crate) fn project_stack_facts(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+        let players_in_game = answers.players_in_game(rules::Players::All, Some(viewer));
+        Self::stack_facts(answers, facts, &players_in_game);
+    }
+
+    pub(crate) fn project_zone_name(
+        answers: &rules::Rules,
+        _viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+        for (entity, zone, _owner) in answers.zones.iter() {
+            let _ = facts.add(
+                Self::ZONE_NAME,
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Sym(Self::zone_name(*zone)),
+                ],
+            );
+        }
+    }
+
+    pub(crate) fn project_pair_facts(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+        let players_in_game = answers.players_in_game(rules::Players::All, Some(viewer));
+        for entity in Self::visible_entities(answers, viewer) {
+            for player in &players_in_game {
+                Self::pair_facts(answers, facts, entity, *player);
+            }
+        }
+    }
+
+    pub(crate) fn project_declare_blocker_pair_facts(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+        use vocabulary::logic::event::Event;
+
+        let visible = Self::visible_entities(answers, viewer);
+        for blocker in &visible {
+            for attacker in &visible {
+                let declare = events::DeclareBlocker {
+                    blocker: *blocker,
+                    attacker: *attacker,
+                    player: viewer,
+                };
+                Self::pair_facts_for(
+                    answers,
+                    facts,
+                    &declare,
+                    *blocker,
+                    *attacker,
+                    *events::DeclareBlocker::ID,
+                    &rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER),
+                    &rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER),
+                );
+            }
+        }
+    }
+}
+
+#[rustfmt::skip]
+impl DatalogLegality {
+    pub(crate) fn project_turn_facts(answers: &rules::Rules, _viewer: players::PlayerId, facts: &mut Facts) { Self::turn_facts(answers, facts); }
+    pub(crate) fn project_history_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &mut Facts) { Self::history_facts(answers, viewer, facts); }
+}
+
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
+    use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::cards;
     use crate::events;
     use crate::legality;
     use crate::legality::DatalogLegality;
+    use crate::mana;
     use crate::players;
     use crate::rules;
     use crate::testing::FOREST;
+    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::LIGHTNING_BOLT;
+    use crate::testing::LLANOWAR_ELVES;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
     use crate::testing::TestResult;
+    use crate::testing::WALKING_CORPSE;
+    use frogmyr::Facts;
+    use frogmyr::Rel;
     use frogmyr::Value;
 
     #[test]
@@ -767,6 +1197,44 @@ mod tests {
                 &legality::DatalogLegality::OBJECT,
                 &[Value::Entity(forest.to_bits())]
             ));
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn projectors_emit_only_the_relations_they_claim() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS, LLANOWAR_ELVES])
+                .hand([FOREST, LIGHTNING_BOLT])
+                .graveyard([WALKING_CORPSE])
+                .mana_pool(mana![R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        let [their_bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(bolt).targeting(their_bears)])?;
+        game.read_rules(|answers, _legal| {
+            for projector in DatalogLegality::PROJECTORS {
+                let mut facts = Facts::default();
+                (projector.run)(answers, players::PlayerId(*p1), &mut facts);
+                for (relation, _tuple) in facts.iter() {
+                    assert!(
+                        projector.produces.contains(&relation),
+                        "{} emitted unclaimed relation {relation:?}",
+                        projector.name
+                    );
+                }
+            }
+            let made_up = Rel("made_up_relation");
+            assert_eq!(
+                DatalogLegality::project_facts_for(
+                    answers,
+                    players::PlayerId(*p1),
+                    &BTreeSet::from([made_up]),
+                ),
+                Err(legality::TranslationError::UnprojectedRelation(made_up))
+            );
         })
         .unwrap();
         Ok(())

@@ -22,6 +22,7 @@ relations! {
     characteristic(Entity, Sym, Int);
     points_to(Entity, Sym, Entity);
     blocking(Entity, Entity);
+    cost_change(Entity, Entity, Int, Int);
     has(Entity, Sym);
     subtype(Entity, Sym);
     supertype(Entity, Sym);
@@ -156,6 +157,19 @@ mod tests {
         );
         super::__frogmyr_relation_holds_0!(2);
         assert_eq!(holds_0(DUMMY, DUMMY), (Rel("holds_0"), vec![DUMMY, DUMMY]));
+        super::__frogmyr_relation_cost_change!(4);
+        assert_eq!(
+            cost_change(7, 8, 0, 1),
+            (
+                Rel("cost_change"),
+                vec![
+                    Value::Entity(7),
+                    Value::Entity(8),
+                    Value::Int(0),
+                    Value::Int(1)
+                ]
+            )
+        );
     }
 
     #[test]

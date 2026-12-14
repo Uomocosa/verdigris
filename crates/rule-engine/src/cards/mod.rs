@@ -36,6 +36,7 @@ pub use characteristics::Characteristics;
 pub use vocabulary::logic::LandType;
 
 mod mana_pool;
+pub use basic::enums::AutoPay;
 pub use mana_pool::ManaPool;
 
 pub use vocabulary::logic::ManaType;

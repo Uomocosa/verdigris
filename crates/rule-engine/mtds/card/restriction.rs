@@ -11,7 +11,7 @@ pub fn restriction<E: vocabulary::logic::event::Event>(
         abilities::Ability::Static(abilities::StaticAbility::Continuous(continuous)) => {
             match &continuous.modification {
                 effects::Modification::Rule(change)
-                    if change.target == rules::Target::event::<E>() =>
+                    if change.target.covers(&rules::Target::event::<E>()) =>
                 {
                     match &change.change {
                         rules::Change::Restrict { restriction, .. } => Some(restriction.id),
