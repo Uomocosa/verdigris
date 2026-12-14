@@ -16,3 +16,11 @@
 ### Touched outside the home area
 - `__rules__/r601_2i_cast_triggers.rs`, `__rules__/r506_5_…_attack_triggers.rs`: removed only `assert_*_trigger_parity` calls (brief-mandated).
 ### Heads-up for other branches — `DatalogLegality::match_*_triggers`, `TriggerMatch`/`TriggerBinding`, `MockGame::assert_*_trigger_parity` are gone; trigger matching is Rust-only.
+
+## 2026-12-14 (P10-1-J1)
+### Agreed with the user
+- Design 1 / P10-1: one shared Condition translation test proves Rust `eval` and Datalog `translate_holds` agree per kind; a disagreement is an ignored row with evidence, not a fix in this job.
+### Changed
+- This commit: new `__legality_rules__/condition_translation_tests.rs` — `datalog_derived` harness, exhaustive 47-arm `sample()` drift guard, Snapshot A (`snapshot_a()`), 22 Play-event agree rows (49 subject/holder pairs). Subtype sample is Forest (the Llanowar Elves fixture has no Elf subtype); the InZoneOf(You) row is an ignored disagreement. Details: report-P10-1-J1.md.
+### Touched outside the home area — None.
+### Heads-up for other branches — J2/J3 extend `condition_translation_tests.rs` (`snapshot_a()`, `sample()`); 9 deferred agree kinds and 15 known gaps await their rows there.
