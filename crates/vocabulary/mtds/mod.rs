@@ -12,6 +12,7 @@ pub mod component_ref;
 pub mod condition;
 pub mod continuous;
 pub mod cost;
+pub mod cost_pattern;
 pub mod counter_amount;
 pub mod deal_damage;
 pub mod definition;

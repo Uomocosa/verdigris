@@ -94,9 +94,7 @@ macro_rules! for_each_keyword_sample {
             undying => $crate::keywords::undying(),
             scavenge => $crate::keywords::scavenge($crate::cost![1]),
             unleash => $crate::keywords::unleash(),
-            affinity => $crate::keywords::affinity_for(
-                $crate::card_text::artifact() & $crate::card_text::controlled_by($crate::logic::Players::You)
-            ),
+            affinity => $crate::keywords::affinity_for($crate::card_text::artifact()),
             flying => $crate::keywords::flying(),
         }
     };

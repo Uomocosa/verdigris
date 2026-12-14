@@ -15,8 +15,12 @@ fn abilities(text: &logic::Filter) -> Vec<terms::Modification> {
     vec![terms::Modification::Rule(terms::RuleChange {
         target: terms::Target::event::<crate::events::Cast>(),
         change: terms::Change::CostReduction {
-            mana: cost![1],
-            per: Some(terms::Count::Matching(text.clone())),
+            amount: terms::CostAmount {
+                mana: cost![1],
+                per: Some(terms::Count::Matching(
+                    permanent() & text.clone() & controlled_by(YOU),
+                )),
+            },
         },
     })]
 }

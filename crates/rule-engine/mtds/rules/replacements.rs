@@ -69,7 +69,7 @@ pub fn replacements<E: Event>(
                             .any(|ability| {
                                 matches!(&ability.modification,
                                     effects::Modification::Rule(candidate)
-                                        if candidate.change == change && candidate.target == target)
+                                        if candidate.change == change && candidate.target.covers(&target))
                                     && ability.applies(answers, *source, affected)
                             })
                 })

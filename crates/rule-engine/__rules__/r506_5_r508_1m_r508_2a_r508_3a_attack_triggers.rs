@@ -182,6 +182,14 @@ mod tests {
             p2.pass_to(turns::Step::DeclareAttackers),
             p1.declare_attackers([kavu, bears]),
         ])?;
+        game.assert_attack_trigger_parity(events::Attack {
+            attacker: *kavu,
+            player: p2.id,
+        });
+        game.assert_attack_trigger_parity(events::Attack {
+            attacker: *bears,
+            player: p2.id,
+        });
 
         let no_triggers: [Entity; 0] = [];
         assert_eq!(game.trigger_sources(), no_triggers);
@@ -198,6 +206,10 @@ mod tests {
             p2.pass_to(turns::Step::DeclareAttackers),
             p1.declare_attackers([kavu]),
         ])?;
+        game.assert_attack_trigger_parity(events::Attack {
+            attacker: *kavu,
+            player: p2.id,
+        });
 
         assert!(game.trigger_sources().contains(&kavu.into()));
         assert_eq!(game.pt(kavu), Some(pt!(1, 1)));
@@ -278,6 +290,10 @@ mod tests {
             p2.pass_to(turns::Step::DeclareAttackers),
             p1.declare_attackers([bears_1]),
         ])?;
+        game.assert_attack_trigger_parity(events::Attack {
+            attacker: *bears_1,
+            player: p2.id,
+        });
         if let Some(actions::Choice::Pick(choice)) =
             game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
         {
@@ -303,6 +319,14 @@ mod tests {
             p2.pass_to(turns::Step::DeclareAttackers),
             p1.declare_attackers([bears_1, bears_2]),
         ])?;
+        game.assert_attack_trigger_parity(events::Attack {
+            attacker: *bears_1,
+            player: p2.id,
+        });
+        game.assert_attack_trigger_parity(events::Attack {
+            attacker: *bears_2,
+            player: p2.id,
+        });
         let no_triggers: [Entity; 0] = [];
         assert_eq!(game.trigger_sources(), no_triggers);
         assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
@@ -342,6 +366,30 @@ mod tests {
         game.tick();
         assert_eq!(game.pt(bears_1), Some(pt!(4, 4)));
         assert_eq!(game.pt(bears_2), Some(pt!(4, 4)));
+        Ok(())
+    }
+
+    #[test]
+    fn exalted_on_an_opponents_permanent_does_not_trigger_for_a_lone_attacker() -> TestResult {
+        const AKRASAN_SQUIRE: Card = Card::from_reference(vocabulary::testing::AKRASAN_SQUIRE);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]),
+            P2.battlefield([AKRASAN_SQUIRE]),
+        ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+        ])?;
+        game.assert_attack_trigger_parity(events::Attack {
+            attacker: *bears,
+            player: p2.id,
+        });
+        let no_triggers: [Entity; 0] = [];
+        assert_eq!(game.trigger_sources(), no_triggers);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.pt(bears), Some(pt!(2, 2)));
         Ok(())
     }
 

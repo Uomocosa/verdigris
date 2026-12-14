@@ -37,6 +37,7 @@ pub use crate::terms::{
     TriggeredAtStep, Turn, UnsupportedManaSymbol, Value, VariableName, VariablePowerToughness, Why,
     Window, Won, WorldSince, Zone, ZoneContents, ZoneName,
 };
+pub use crate::terms::{activate, cast};
 #[cfg(feature = "testing")]
 pub use crate::testing;
 pub use crate::{card, cost, mana_symbol, modifications, pt};
