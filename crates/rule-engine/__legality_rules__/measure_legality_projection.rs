@@ -353,7 +353,9 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::HAND;
+    use crate::abilities;
     use crate::actions;
+    use crate::cards;
     use crate::effects;
     use crate::events;
     use crate::mana;
@@ -373,9 +375,20 @@ mod tests {
     use crate::testing::WALKING_CORPSE;
     use crate::testing::WALL_OF_STONE;
     use crate::testing::WIND_DRAKE;
+    use crate::zones;
+    use frogmyr::Facts;
 
     #[test]
     #[ignore = "perf: manual P10 measurement"]
+    #[allow(
+        clippy::too_many_lines,
+        clippy::cast_precision_loss,
+        clippy::as_conversions,
+        clippy::arithmetic_side_effects,
+        clippy::explicit_iter_loop,
+        clippy::match_same_arms,
+        clippy::collapsible_if
+    )]
     fn measure_legality_projection() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([GRIZZLY_BEARS, DISOWNED_ANCESTOR])
@@ -402,6 +415,109 @@ mod tests {
                 bolt_on_stack,
                 ancestor
             );
+            // --- P11-J3: per-projector (order), legal_actions, activate_checks ---
+            {
+                use crate::legality::DatalogLegality as L;
+                use std::hint::black_box;
+                use std::time::Instant;
+                let viewer = p1.id;
+                eprintln!("=== P11J3 board=default ===");
+                // (1) per-projector medians in order context
+                for (idx, projector) in L::PROJECTORS.iter().enumerate() {
+                    let mut samples = Vec::with_capacity(120);
+                    for _ in 0..120 {
+                        let mut facts = Facts::default();
+                        for p in &L::PROJECTORS[0..idx] {
+                            (p.run)(answers, viewer, &mut facts);
+                        }
+                        let start = Instant::now();
+                        (projector.run)(answers, viewer, &mut facts);
+                        samples.push(start.elapsed().as_secs_f64() * 1_000_000.0);
+                        let _ = black_box(&facts);
+                    }
+                    samples.sort_by(f64::total_cmp);
+                    let median = if samples.is_empty() {
+                        0.0
+                    } else {
+                        f64::midpoint(
+                            samples[(samples.len() / 2).saturating_sub(1)],
+                            samples[samples.len() / 2],
+                        )
+                    };
+                    let mean = samples.iter().sum::<f64>() / (samples.len() as f64);
+                    eprintln!("  projector[{idx}] {} median={median:.1}us mean={mean:.1}us", projector.name);
+                }
+                // (2) legal_actions median + activate_checks
+                let mut activate_checks: usize = 0;
+                for entity in answers.entities.iter() {
+                    let source = entity.id();
+                    let Ok(found) = answers.entities.get(source) else { continue; };
+                    let Some(definition) = found.get::<cards::CardDefinition>() else { continue; };
+                    let Some(in_zone) = found.get::<zones::InZone>() else { continue; };
+                    for (index, ability) in L::ordered_activated_abilities(definition).iter().enumerate() {
+                        let (zone, _permanent_symbols, is_mana) = match ability {
+                            abilities::ActivatedAbility::Mana { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), true),
+                            abilities::ActivatedAbility::Effect { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), false),
+                        };
+                        if is_mana || !answers.zones.contains(zone, **in_zone) { continue; }
+                        if u32::try_from(index).is_err() { continue; }
+                        activate_checks += 1;
+                    }
+                }
+                let mut la_samples = Vec::with_capacity(120);
+                for _ in 0..120 {
+                    let start = Instant::now();
+                    let res = L::legal_actions(answers, viewer);
+                    let _ = black_box(&res);
+                    la_samples.push(start.elapsed().as_secs_f64() * 1_000_000.0);
+                }
+                la_samples.sort_by(f64::total_cmp);
+                let la_median = if la_samples.is_empty() {
+                    0.0
+                } else {
+                    f64::midpoint(
+                        la_samples[(la_samples.len() / 2).saturating_sub(1)],
+                        la_samples[la_samples.len() / 2],
+                    )
+                };
+                let la_mean = if la_samples.is_empty() { 0.0 } else { la_samples.iter().sum::<f64>() / (la_samples.len() as f64) };
+                eprintln!("  legal_actions median={la_median:.1}us mean={la_mean:.1}us activate_checks={activate_checks} proj_formula=(1+activate_checks)={}", 1 + activate_checks);
+                // (3)+(4)
+                let facts_full = L::project_facts(answers, viewer);
+                let mut c_waived = 0usize; let mut c_added = 0usize; let mut c_waived_act = 0usize; let mut c_added_act = 0usize;
+                for (rel, _tuple) in facts_full.iter() {
+                    if rel == L::WAIVED { c_waived += 1; }
+                    else if rel == L::ADDED { c_added += 1; }
+                    else if rel == L::WAIVED_ACTIVATE { c_waived_act += 1; }
+                    else if rel == L::ADDED_ACTIVATE { c_added_act += 1; }
+                }
+                eprintln!("  fallback_facts waived={c_waived} added={c_added} waived_activate={c_waived_act} added_activate={c_added_act}");
+                let visible = L::visible_entities(answers, viewer);
+                let players_in_game = answers.players_in_game(crate::rules::Players::All, Some(viewer));
+                let mut pair_calls: usize = 0;
+                for ent in &visible {
+                    for _pl in &players_in_game {
+                        pair_calls += 3;
+                        if let Ok(found) = answers.entities.get(*ent) {
+                            if let Some(def) = found.get::<cards::CardDefinition>() {
+                                if let Some(in_zone) = found.get::<zones::InZone>() {
+                                    for ability in L::ordered_activated_abilities(def).iter() {
+                                        let ability_zone = match ability {
+                                            abilities::ActivatedAbility::Mana { zone, .. } => *zone,
+                                            abilities::ActivatedAbility::Effect { zone, .. } => *zone,
+                                        };
+                                        if answers.zones.contains(ability_zone, **in_zone) {
+                                            pair_calls += 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                let declare_calls = visible.len() * visible.len();
+                eprintln!("  pair_call_counts pair_facts_calls_est={pair_calls} declare_blocker_pair_facts_calls={declare_calls}");
+            }
         })
         .unwrap();
         let (mut game, [p1, p2]) = MockGame::new([
@@ -439,6 +555,92 @@ mod tests {
                 bolt_on_stack,
                 ancestor
             );
+            {
+                use crate::legality::DatalogLegality as L;
+                use std::hint::black_box;
+                use std::time::Instant;
+                let viewer = p1.id;
+                eprintln!("=== P11J3 board=busy ===");
+                for (idx, projector) in L::PROJECTORS.iter().enumerate() {
+                    let mut samples = Vec::with_capacity(120);
+                    for _ in 0..120 {
+                        let mut facts = Facts::default();
+                        for p in &L::PROJECTORS[0..idx] {
+                            (p.run)(answers, viewer, &mut facts);
+                        }
+                        let start = Instant::now();
+                        (projector.run)(answers, viewer, &mut facts);
+                        samples.push(start.elapsed().as_secs_f64() * 1_000_000.0);
+                        let _ = black_box(&facts);
+                    }
+                    samples.sort_by(f64::total_cmp);
+                    let median = if samples.is_empty() { 0.0 } else { f64::midpoint(samples[(samples.len()/2).saturating_sub(1)], samples[samples.len()/2]) };
+                    let mean = samples.iter().sum::<f64>() / (samples.len() as f64);
+                    eprintln!("  projector[{idx}] {} median={median:.1}us mean={mean:.1}us", projector.name);
+                }
+                let mut activate_checks: usize = 0;
+                for entity in answers.entities.iter() {
+                    let source = entity.id();
+                    let Ok(found) = answers.entities.get(source) else { continue; };
+                    let Some(definition) = found.get::<cards::CardDefinition>() else { continue; };
+                    let Some(in_zone) = found.get::<zones::InZone>() else { continue; };
+                    for (index, ability) in L::ordered_activated_abilities(definition).iter().enumerate() {
+                        let (zone, _permanent_symbols, is_mana) = match ability {
+                            abilities::ActivatedAbility::Mana { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), true),
+                            abilities::ActivatedAbility::Effect { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), false),
+                        };
+                        if is_mana || !answers.zones.contains(zone, **in_zone) { continue; }
+                        if u32::try_from(index).is_err() { continue; }
+                        activate_checks += 1;
+                    }
+                }
+                let mut la_samples = Vec::with_capacity(120);
+                for _ in 0..120 {
+                    let start = Instant::now();
+                    let res = L::legal_actions(answers, viewer);
+                    let _ = black_box(&res);
+                    la_samples.push(start.elapsed().as_secs_f64() * 1_000_000.0);
+                }
+                la_samples.sort_by(f64::total_cmp);
+                let la_median = if la_samples.is_empty() { 0.0 } else { f64::midpoint(la_samples[(la_samples.len()/2).saturating_sub(1)], la_samples[la_samples.len()/2]) };
+                let la_mean = if la_samples.is_empty() { 0.0 } else { la_samples.iter().sum::<f64>() / (la_samples.len() as f64) };
+                eprintln!("  legal_actions median={la_median:.1}us mean={la_mean:.1}us activate_checks={activate_checks} proj_formula=(1+activate_checks)={}", 1 + activate_checks);
+                // (3)+(4)
+                let facts_full = L::project_facts(answers, viewer);
+                let mut c_waived = 0usize; let mut c_added = 0usize; let mut c_waived_act = 0usize; let mut c_added_act = 0usize;
+                for (rel, _tuple) in facts_full.iter() {
+                    if rel == L::WAIVED { c_waived += 1; }
+                    else if rel == L::ADDED { c_added += 1; }
+                    else if rel == L::WAIVED_ACTIVATE { c_waived_act += 1; }
+                    else if rel == L::ADDED_ACTIVATE { c_added_act += 1; }
+                }
+                eprintln!("  fallback_facts waived={c_waived} added={c_added} waived_activate={c_waived_act} added_activate={c_added_act}");
+                let visible = L::visible_entities(answers, viewer);
+                let players_in_game = answers.players_in_game(crate::rules::Players::All, Some(viewer));
+                let mut pair_calls: usize = 0;
+                for ent in &visible {
+                    for _pl in &players_in_game {
+                        pair_calls += 3;
+                        if let Ok(found) = answers.entities.get(*ent) {
+                            if let Some(def) = found.get::<cards::CardDefinition>() {
+                                if let Some(in_zone) = found.get::<zones::InZone>() {
+                                    for ability in L::ordered_activated_abilities(def).iter() {
+                                        let ability_zone = match ability {
+                                            abilities::ActivatedAbility::Mana { zone, .. } => *zone,
+                                            abilities::ActivatedAbility::Effect { zone, .. } => *zone,
+                                        };
+                                        if answers.zones.contains(ability_zone, **in_zone) {
+                                            pair_calls += 1;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                let declare_calls = visible.len() * visible.len();
+                eprintln!("  pair_call_counts pair_facts_calls_est={pair_calls} declare_blocker_pair_facts_calls={declare_calls}");
+            }
         })
         .unwrap();
         Ok(())

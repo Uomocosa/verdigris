@@ -15,3 +15,7 @@
 - test: un-ignored `in_zone_of_you_on_play`; flipped `known_gaps` ControlledBy/OwnedBy Play expectations (now true when holder matches YOU, per 109.5).
 ### Touched outside the home area
 - crates/vocabulary (event_args + play/cast/activate), crates/event-derive, crates/rule-engine/mtds/rules/resolve.rs.
+
+## 2026-12-16 (P11-J3)
+### Changed
+- Inspected `__legality_rules__/measure_legality_projection.rs` + legality paths for P11-J3; attempted instrumentation edits then reverted to original test (ignored). Report: `.local-run/orchestrator/2026-12-12-datalog-line/report-P11-J3.md`. No production code changes.
