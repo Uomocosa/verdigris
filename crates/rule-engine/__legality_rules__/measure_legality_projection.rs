@@ -531,7 +531,7 @@ mod tests {
             ])
             .hand([FOREST, LIGHTNING_BOLT, DIVINATION])
             .graveyard([WALKING_CORPSE, THINK_TWICE])
-            .mana_pool(mana![R]),
+            .mana_pool(mana![R, R]),
             P2.battlefield([GRIZZLY_BEARS, WIND_DRAKE, WALL_OF_STONE])
                 .hand([FOREST])
                 .graveyard([LIGHTNING_BOLT]),
