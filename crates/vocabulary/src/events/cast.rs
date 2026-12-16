@@ -23,7 +23,7 @@ pub const SORCERY_TIMING: logic::RestrictionId =
 pub struct Cast {
     #[arg]
     pub spell: Entity,
-    #[arg]
+    #[arg(would_be_controller)]
     pub caster: terms::PlayerId,
 }
 

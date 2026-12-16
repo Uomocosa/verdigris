@@ -11,6 +11,7 @@ pub(crate) struct EventArgsExpansion {
     name: syn::Ident,
     fields: Vec<(syn::Ident, syn::Type)>,
     all_arg: bool,
+    would_be_controller: Option<syn::Ident>,
 }
 
 impl TryFrom<syn::DeriveInput> for EventArgsExpansion {
@@ -30,12 +31,29 @@ impl TryFrom<syn::DeriveInput> for EventArgsExpansion {
             ));
         };
         let mut fields = Vec::new();
+        let mut would_be_controller = None;
         let total = named.named.len();
         for field in named.named {
-            if !field.attrs.iter().any(|attr| attr.path().is_ident("arg")) {
+            let mut is_arg = false;
+            let mut is_controller = false;
+            for attr in &field.attrs {
+                if attr.path().is_ident("arg") {
+                    is_arg = true;
+                    let _ = attr.parse_nested_meta(|meta| {
+                        if meta.path.is_ident("would_be_controller") {
+                            is_controller = true;
+                        }
+                        Ok(())
+                    });
+                }
+            }
+            if !is_arg {
                 continue;
             }
             let Some(name) = field.ident else { continue };
+            if is_controller {
+                would_be_controller = Some(name.clone());
+            }
             fields.push((name, field.ty));
         }
         let all_arg = fields.len() == total;
@@ -43,6 +61,7 @@ impl TryFrom<syn::DeriveInput> for EventArgsExpansion {
             name: input.ident,
             fields,
             all_arg,
+            would_be_controller,
         })
     }
 }
@@ -110,6 +129,13 @@ impl EventArgsExpansion {
                 }
             )
         });
+        let would_be_controller = self.would_be_controller.as_ref().map_or_else(
+            || quote!(None),
+            |field| {
+                let upper = Self::const_name(field);
+                quote!(Some(Self::#upper))
+            },
+        );
         Ok(quote! {
             impl #name {
                 #(#consts)*
@@ -123,6 +149,7 @@ impl EventArgsExpansion {
                 type Handle = #roles_name;
             }
             impl crate::logic::event_args::EventArgs for #name {
+                const WOULD_BE_CONTROLLER: Option<crate::terms::ArgId> = #would_be_controller;
                 fn arg(&self, id: crate::terms::ArgId) -> Option<crate::logic::ArgValue> {
                     match *id {
                         #(#reads,)*
@@ -299,6 +326,30 @@ mod tests {
             }
         };
         assert!(EventArgsExpansion::expanded(unsupported_arg).is_err());
+    }
+
+    #[test]
+    fn test_usage_would_be_controller() {
+        let input = quote! {
+            struct Play {
+                #[arg]
+                pub card: Entity,
+                #[arg(would_be_controller)]
+                pub player: PlayerId,
+            }
+        };
+        let expanded = EventArgsExpansion::expanded(input).unwrap().to_string();
+        assert!(expanded.contains("const WOULD_BE_CONTROLLER"));
+        assert!(expanded.contains("Some (Self :: PLAYER)"));
+        let without = quote! {
+            struct DealDamage {
+                #[arg]
+                pub source: Entity,
+            }
+        };
+        let expanded_without = EventArgsExpansion::expanded(without).unwrap().to_string();
+        assert!(expanded_without.contains("WOULD_BE_CONTROLLER"));
+        assert!(expanded_without.contains("= None"));
     }
 
     #[test]

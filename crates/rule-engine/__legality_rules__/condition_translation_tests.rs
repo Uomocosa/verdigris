@@ -579,8 +579,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "disagreement: InZoneOf: rust=false datalog=true because YOU is AbilityContext::SPELL_OR_ABILITY.controller() (crates/vocabulary/src/terms/arg_ref.rs:33), unresolved on a Play event (crates/rule-engine/mtds/rules/eval_in_zone_of.rs:15-19, crates/vocabulary/src/logic/players.rs:38), while Datalog maps InZoneOf(You) to the holder var (crates/rule-engine/mtds/datalog_legality/translate_condition.rs:90)"]
-    fn in_zone_of_you_disagrees_on_play() -> TestResult {
+    fn in_zone_of_you_on_play() -> TestResult {
         let SnapshotA {
             mut game,
             bears,
@@ -819,10 +818,11 @@ mod tests {
             let play_wolf = events::Play { card: wolf, player: p1.id };
             assert!(!answers.eval(&condition_for("HasDesignation"), &play_bears, Some(bears)), "HasDesignation: Grizzly Bears are not renowned in snapshot A");
             assert!(!answers.eval(&condition_for("Spell"), &play_bears, Some(bears)), "Spell: a battlefield permanent is not a spell in snapshot A");
-            assert!(!answers.eval(&condition_for("ControlledBy"), &play_bears, Some(bears)), "ControlledBy(You): YOU is the AbilityContext spell controller and does not resolve on a Play event");
-            assert!(!answers.eval(&condition_for("ControlledBy"), &play_wolf, Some(wolf)), "ControlledBy(You): YOU is the AbilityContext spell controller and does not resolve on a Play event");
-            assert!(!answers.eval(&condition_for("OwnedBy"), &play_bears, Some(bears)), "OwnedBy(You): YOU is the AbilityContext spell controller and does not resolve on a Play event");
-            assert!(!answers.eval(&condition_for("OwnedBy"), &play_wolf, Some(wolf)), "OwnedBy(You): YOU is the AbilityContext spell controller and does not resolve on a Play event");
+            // 109.5: "you" on a play attempt is the attempting player (would-be controller).
+            assert!(answers.eval(&condition_for("ControlledBy"), &play_bears, Some(bears)), "ControlledBy(You): P1 attempts to play and controls Grizzly Bears");
+            assert!(!answers.eval(&condition_for("ControlledBy"), &play_wolf, Some(wolf)), "ControlledBy(You): P1 attempts to play but Watchwolf is controlled by P2");
+            assert!(answers.eval(&condition_for("OwnedBy"), &play_bears, Some(bears)), "OwnedBy(You): P1 attempts to play and owns Grizzly Bears");
+            assert!(!answers.eval(&condition_for("OwnedBy"), &play_wolf, Some(wolf)), "OwnedBy(You): P1 attempts to play but Watchwolf is owned by P2");
             assert!(!answers.eval(&condition_for("Enchanted"), &play_bears, Some(bears)), "Enchanted: no aura source resolves on a Play event in snapshot A");
             assert!(!answers.eval(&condition_for("PaidAlternativeCost"), &play_bears, Some(bears)), "PaidAlternativeCost: Grizzly Bears were not cast with flashback in snapshot A");
             let bears_context = events::AbilityContext { spell_or_ability: bears };

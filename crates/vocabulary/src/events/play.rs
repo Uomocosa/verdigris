@@ -30,7 +30,7 @@ pub const NO_LAND_PLAYS_LEFT: logic::RestrictionId =
 pub struct Play {
     #[arg]
     pub card: Entity,
-    #[arg]
+    #[arg(would_be_controller)]
     pub player: terms::PlayerId,
 }
 

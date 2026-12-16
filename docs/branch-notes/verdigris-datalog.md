@@ -9,3 +9,9 @@
 - crates/vocabulary/src/constants.rs, crates/vocabulary/src/lib.rs, crates/vocabulary/src/testing/cards/llanowar_elves.rs.
 ### Heads-up for other branches
 - Llanowar Elves fixture now has subtypes ELF, DRUID.
+
+### Changed
+- fix(rules): YOU on Play/Cast/Activate attempt resolves to would-be controller (CR 109.5). `EventArgs::WOULD_BE_CONTROLLER` + derive `#[arg(would_be_controller)]` on play.player/cast.caster/activate.player; `resolve` falls back when SPELL_OR_ABILITY absent.
+- test: un-ignored `in_zone_of_you_on_play`; flipped `known_gaps` ControlledBy/OwnedBy Play expectations (now true when holder matches YOU, per 109.5).
+### Touched outside the home area
+- crates/vocabulary (event_args + play/cast/activate), crates/event-derive, crates/rule-engine/mtds/rules/resolve.rs.

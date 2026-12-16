@@ -3,6 +3,10 @@ use crate::terms;
 
 /// The named arguments carried by a game event.
 pub trait EventArgs {
+    /// 109.5. The words "you" and "your" on an object refer to the object's controller, its
+    /// would-be controller (if a player is attempting to play, cast, or activate it), or its owner.
+    const WOULD_BE_CONTROLLER: Option<terms::ArgId> = None;
+
     fn arg(&self, id: terms::ArgId) -> Option<logic::ArgValue>;
     fn args() -> &'static [terms::ArgId];
     #[must_use]
