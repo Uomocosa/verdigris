@@ -3,11 +3,13 @@ use std::collections::HashMap;
 
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
+use frogmyr::Atom;
 use frogmyr::CmpOp;
 use frogmyr::Facts;
 use frogmyr::Literal;
 use frogmyr::Program;
 use frogmyr::Rel;
+use frogmyr::Term;
 use frogmyr::Value;
 
 use crate::abilities;
@@ -18,6 +20,7 @@ use crate::events;
 use crate::legality;
 use crate::players;
 use crate::rules;
+use crate::stack;
 use crate::turns;
 use crate::zones;
 
@@ -655,6 +658,7 @@ impl DatalogLegality {
     pub(crate) const STEP: Rel = vocabulary::datalog::constants::STEP;
     pub(crate) const MAIN_STEP: Rel = vocabulary::datalog::constants::MAIN_STEP;
     pub(crate) const ON_STACK: Rel = Rel("on_stack");
+    pub(crate) const CAST_FROM: Rel = vocabulary::datalog::constants::CAST_FROM;
     pub(crate) const STACK_EMPTY: Rel = vocabulary::datalog::constants::STACK_EMPTY;
     pub(crate) const LAND_PLAY_AVAILABLE: Rel = vocabulary::datalog::constants::LAND_PLAY_AVAILABLE;
     pub(crate) const WAIVED: Rel = vocabulary::datalog::constants::WAIVED;
@@ -714,6 +718,7 @@ impl DatalogLegality {
                 vocabulary::datalog::constants::COLOR,
                 vocabulary::datalog::constants::SUBTYPE,
                 Self::ON_STACK,
+                Self::CAST_FROM,
                 Self::IN_ZONE,
                 Self::OWNER,
                 Self::HAS_KEYWORD,
@@ -849,16 +854,63 @@ impl DatalogLegality {
         }
     }
     #[must_use]
-    pub(crate) fn cost_change_zone_error(
-        pattern: vocabulary::terms::CostPattern,
-    ) -> Option<rules::Condition> {
-        match &pattern.from {
-            Some(vocabulary::terms::OriginZone::In(name)) => Some(rules::Condition::ZoneIs(*name)),
-            Some(vocabulary::terms::OriginZone::NotIn(name)) => {
-                Some(!rules::Condition::ZoneIs(*name))
-            }
-            None => None,
+    pub(crate) fn cast_origin_literals(
+        spell_term: Term,
+        origin: vocabulary::terms::OriginZone,
+    ) -> Vec<Literal> {
+        let (name, not_in) = match origin {
+            vocabulary::terms::OriginZone::In(name) => (name, false),
+            vocabulary::terms::OriginZone::NotIn(name) => (name, true),
+        };
+        let zone = Term::Val(Value::Sym(Self::zone_name(name)));
+        if not_in {
+            vec![
+                Literal::Pos(Atom {
+                    rel: Self::CAST_FROM,
+                    terms: vec![spell_term, Term::Var("CastFromZone")],
+                }),
+                Literal::Neg(Atom {
+                    rel: Self::CAST_FROM,
+                    terms: vec![spell_term, zone],
+                }),
+            ]
+        } else {
+            vec![Literal::Pos(Atom {
+                rel: Self::CAST_FROM,
+                terms: vec![spell_term, zone],
+            })]
         }
+    }
+
+    #[must_use]
+    pub(crate) fn cost_change_prefix(source_value: Value, on_battlefield: bool) -> Vec<Literal> {
+        let rel = if on_battlefield {
+            Self::IN_ZONE
+        } else {
+            Self::ON_STACK
+        };
+        let terms = if on_battlefield {
+            vec![
+                Term::Val(source_value),
+                Term::Val(Value::Sym(Self::zone_name(zones::ZoneName::Battlefield))),
+                Term::Var("SrcOwner"),
+            ]
+        } else {
+            vec![Term::Val(source_value)]
+        };
+        vec![Literal::Pos(Atom { rel, terms })]
+    }
+
+    #[must_use]
+    pub(crate) fn cast_from_zone_name(
+        answers: &rules::Rules,
+        entity: Entity,
+    ) -> Option<&'static str> {
+        let (_, zone_name, _) = answers
+            .zones
+            .get(**answers.entities.get(entity).ok()?.get::<stack::CastFromZone>()?)
+            .ok()?;
+        Some(Self::zone_name(*zone_name))
     }
 }
 

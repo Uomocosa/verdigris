@@ -43,3 +43,8 @@
 ## 2026-12-16 (P12-J3)
 ### Changed
 - refactor(rule-engine): moved `consulted_entities` from `DatalogLegality` to `rules::Rules` (rules owns consulted-entity logic); callers use `answers.consulted_entities`; removed DatalogLegality delegate/body.
+
+## 2026-12-16 (P12-K1)
+### Changed
+- feat(rule-engine): datalog `cast_from` fact (from `CastFromZone`) + `compile_cost_change_entry` translates `CostPattern.from` (In/NotIn); removed `cost_change_zone_error`.
+- Origin-gated cost changes now apply via Datalog (r601_2f no longer falls back to base cost); stale r601_2f comment left for follow-up (out of leash).

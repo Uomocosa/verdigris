@@ -17,6 +17,7 @@ pub const COLOR: frogmyr::Rel = frogmyr::Rel("color");
 pub const SUBTYPE: frogmyr::Rel = frogmyr::Rel("subtype");
 pub const SUPERTYPE: frogmyr::Rel = frogmyr::Rel("supertype");
 pub const IN_ZONE: frogmyr::Rel = frogmyr::Rel("in_zone");
+pub const CAST_FROM: frogmyr::Rel = frogmyr::Rel("cast_from");
 pub const OWNER: frogmyr::Rel = frogmyr::Rel("owner");
 pub const BLOCKING: frogmyr::Rel = frogmyr::Rel("blocking");
 pub const PRIORITY: frogmyr::Rel = frogmyr::Rel("priority");
