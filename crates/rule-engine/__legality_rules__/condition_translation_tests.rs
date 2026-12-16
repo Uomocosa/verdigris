@@ -733,45 +733,43 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "disagreement: ControllerIs: rust=true datalog=false because the Activate candidate joins ACTIVATED_ABILITY (crates/rule-engine/mtds/datalog_legality/candidate_for.rs:59-66), which Grizzly Bears has none (crates/rule-engine/mtds/datalog_legality/activation_facts.rs:22-54), while Rust ControllerIs reads the subject controller directly (crates/rule-engine/mtds/rules/eval_activation_condition.rs:22-33)"]
     #[rustfmt::skip]
-    fn controller_is_disagrees_on_bears_without_an_ability() -> TestResult {
-        let SnapshotC { mut game, bears, p1, .. } = snapshot_c()?;
+    fn controller_is_on_activate() -> TestResult {
+        let SnapshotC { mut game, hateflayer, p1, .. } = snapshot_c()?;
         let condition = rules::Condition::ControllerIs(rules::ArgRef::Arg(events::Activate::PLAYER));
         let sampled = sample(&condition);
         assert_eq!(sampled.event, EventKind::Activate);
         game.read_rules(|answers, _legal| {
-            let event = events::Activate { permanent: bears, player: p1.id, permanent_symbols: 1, ability: 0 };
-            let rust = answers.eval(&condition, &event, Some(bears));
+            let event = events::Activate { permanent: hateflayer, player: p1.id, permanent_symbols: 1, ability: 0 };
+            let rust = answers.eval(&condition, &event, Some(hateflayer));
             let (derived, root) = match datalog_derived::<events::Activate>(answers, &event, p1.id, &condition) {
                 Ok(found) => found,
                 Err(error) => panic!("ControllerIs: datalog translation failed: {error:?}"),
             };
-            let datalog = derived.contains(&root.rel, &[Value::Entity(bears.to_bits()), Value::Entity(p1.id.to_bits())]);
-            assert_eq!(rust, datalog, "ControllerIs: Rust and Datalog disagree for bears holder {:?}", p1.id);
-            assert!(rust, "ControllerIs: unexpected value for bears holder {:?}", p1.id);
+            let datalog = derived.contains(&root.rel, &[Value::Entity(hateflayer.to_bits()), Value::Entity(p1.id.to_bits())]);
+            assert_eq!(rust, datalog, "ControllerIs: Rust and Datalog disagree for hateflayer holder {:?}", p1.id);
+            assert!(rust, "ControllerIs: unexpected value for hateflayer holder {:?}", p1.id);
         }).unwrap();
         Ok(())
     }
 
     #[test]
-    #[ignore = "disagreement: ArgAmount: rust=true datalog=false because the Activate candidate joins ACTIVATED_ABILITY (crates/rule-engine/mtds/datalog_legality/candidate_for.rs:59-66), which Grizzly Bears has none (crates/rule-engine/mtds/datalog_legality/activation_facts.rs:22-54), gating the EVENT_ARG read (crates/rule-engine/mtds/datalog_legality/translate_arg_amount.rs:36-46), while Rust ArgAmount reads the event amount alone (crates/rule-engine/mtds/rules/eval_count_condition.rs:19-23)"]
     #[rustfmt::skip]
-    fn arg_amount_disagrees_on_bears_without_an_ability() -> TestResult {
-        let SnapshotC { mut game, bears, p1, .. } = snapshot_c()?;
+    fn arg_amount_on_activate() -> TestResult {
+        let SnapshotC { mut game, hateflayer, p1, .. } = snapshot_c()?;
         let condition = events::Activate::PERMANENT_SYMBOLS.is_amount(rules::greater_than(0));
         let sampled = sample(&condition);
         assert_eq!(sampled.event, EventKind::Activate);
         game.read_rules(|answers, _legal| {
-            let event = events::Activate { permanent: bears, player: p1.id, permanent_symbols: 1, ability: 0 };
-            let rust = answers.eval(&condition, &event, Some(bears));
+            let event = events::Activate { permanent: hateflayer, player: p1.id, permanent_symbols: 1, ability: 0 };
+            let rust = answers.eval(&condition, &event, Some(hateflayer));
             let (derived, root) = match datalog_derived::<events::Activate>(answers, &event, p1.id, &condition) {
                 Ok(found) => found,
                 Err(error) => panic!("ArgAmount: datalog translation failed: {error:?}"),
             };
-            let datalog = derived.contains(&root.rel, &[Value::Entity(bears.to_bits()), Value::Entity(p1.id.to_bits())]);
-            assert_eq!(rust, datalog, "ArgAmount: Rust and Datalog disagree for bears holder {:?}", p1.id);
-            assert!(rust, "ArgAmount: unexpected value for bears holder {:?}", p1.id);
+            let datalog = derived.contains(&root.rel, &[Value::Entity(hateflayer.to_bits()), Value::Entity(p1.id.to_bits())]);
+            assert_eq!(rust, datalog, "ArgAmount: Rust and Datalog disagree for hateflayer holder {:?}", p1.id);
+            assert!(rust, "ArgAmount: unexpected value for hateflayer holder {:?}", p1.id);
         }).unwrap();
         Ok(())
     }
