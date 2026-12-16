@@ -56,3 +56,12 @@
 - This commit: frogmyr `Program::input_relations()` + `DatalogLegality::project_facts_for_program`; busy-board release measure cost_changes 25539→21.1µs, pick check=None 26163→23.3µs. Details: report-P10-2b.md. `just test`: 2165 passed, 39 skipped.
 ### Touched outside the home area — None (frogmyr is datalog-owned; the two mtds `mod.rs` registrations are the new delegates' index lines).
 ### Heads-up for other branches — new `Program::input_relations()` / `project_facts_for_program`; `project_facts_for` and its `verdigris::datalog::projection` trace unchanged.
+
+## 2026-12-16 (F-verdigris-datalog)
+### Agreed with the user
+- lele-lint review plan 2026-12-15: migrate verdigris-datalog to the merged lele-lint rules (this clone only; the user merges into main and the other clones afterwards).
+### Changed
+- Commit 1 `cd938333`: verdigris-lint's 9 VRDG rules use `#[lele_rule(...)]` (namespace "verdigris"); `--rule-list` and `--explain VRDG0xx` byte-identical before/after; `just test`: 2165 passed, 39 skipped.
+- Commit 2 (this commit): the 12 `lele.toml` files migrated to the merged rules (`mtds`, `clippy_config`, `constructors`, `errors`, `no_stutter`, `imports`, `no_tests_in_plain_data`; `method_file_co_location` removed); every `lint:` recipe line exits 0 with no `renamed:`/`removed:` notes.
+### Touched outside the home area — None.
+### Heads-up for other branches — other verdigris clones keep working via lele-lint's old-rule-name aliases until /merge brings these lele.toml files over; verdigris-lint's rules now need lele-rust-linter at or after the `#[lele_rule]` commit.

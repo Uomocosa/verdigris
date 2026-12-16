@@ -61,7 +61,7 @@ reason = "A definition file is one const and its default(); logic::Definition's 
 workspace = true
 
 # LELECORE009 · Each hand-written method of an impl block (inherent or trait; `impl Default` and methods listed in…
-[rules.lint.atomic_delegates]
+[rules.lint.mtds]
 workspace = true
 
 # LELECORE011 · No `#[allow(...)]`/`#[expect(...)]` unless whitelisted in `lele.toml` with the exact lint, file and…
@@ -69,15 +69,7 @@ workspace = true
 workspace = true
 
 # LELECORE012 · `Cargo.toml` has `[lints.clippy]` with `pedantic`/`nursery` denied at priority -1 and the 13…
-[rules.lint.clippy_config_cargo]
-workspace = true
-
-# LELECORE013 · `clippy.toml` sets `allow-unwrap-in-tests`, `allow-expect-in-tests`, `allow-panic-in-tests` and…
-[rules.lint.clippy_config_clippy]
-workspace = true
-
-# LELECORE014 · Every `#[atomic_delegates]` shell has a body at `mtds/<type>/<method>.rs` with `pub fn <method>`…
-[rules.lint.methods_layout]
+[rules.lint.clippy_config]
 workspace = true
 
 # LELECORE015 · No comments in `src/` or `mtds/`, except `///` doc comments in `constants.rs` and under a `docs`…
@@ -94,48 +86,24 @@ reason = "Every definition file starts with a doc comment quoting the Comprehens
 path = "src/card_text/filters.rs"
 reason = "F2 user decision: each vocabulary fn keeps the CR citation its constants.rs const had (109.2, 115.5/115.2, 105.1/202.2); the citations moved with the vocabulary from constants.rs, where doc comments are allowed, to the builders file."
 
-# LELECORE017 · A `mtds/<type>/<method>.rs` file holds only `use` lines, private `const`s, its delegate body…
-[rules.lint.methods_are_delegates]
-workspace = true
-
 # LELECORE018 · A dunder folder or file (`__basic__/`) is declared `#[path = "__basic__/mod.rs"] mod basic;` under…
 [rules.lint.dunder_module_name]
 workspace = true
 
 # LELECORE019 · A caught error is never stored as text in the crate's own error enum (`map_err`, `impl From`, or a…
-[rules.lint.no_stringified_errors]
-workspace = true
-
-# LELE004 · A method file is a private module: declared with `mod`, never `pub mod` or `pub use`.
-[rules.lint.method_visibility]
-workspace = true
-
-# LELE013 · `super::` is allowed only inside `#[cfg(test)]`; production code imports the domain (…
-[rules.lint.no_super_imports]
+[rules.lint.errors]
 workspace = true
 
 # LELE016 · Import the domain, not the item: `use crate::stock;` then `stock::Item`.
-[rules.lint.domain_import]
+[rules.lint.imports]
 workspace = true
 
 # LELE023 · `mod.rs` holds only `mod`/`pub mod` declarations and `pub use` re-exports.
 [rules.lint.mod_rs_purity]
 workspace = true
 
-# LELE025 · `crate::` appears only in `use` items (outside `lib.rs`/`main.rs`).
-[rules.lint.no_crate_paths]
-workspace = true
-
-# LELE032 · Method shells (empty bodies) are declared in one `#[atomic_delegates]` impl block per…
-[rules.lint.delegate_macro]
-workspace = true
-
 # LELE033 · A `[[boundary]]` folder may not use any path from its `cannot_use` list.
 [rules.lint.boundary_imports]
-workspace = true
-
-# LELE040 · An `#[error("…")]` message does not print its own source (the `#[from]`/`#[source]`/`source`…
-[rules.lint.error_message_omits_source]
 workspace = true
 
 # LELE044 · A `[[flat_dir]]` dir holds only files, no subdirectories.
