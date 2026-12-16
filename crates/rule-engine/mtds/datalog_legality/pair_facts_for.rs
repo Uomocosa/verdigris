@@ -57,9 +57,9 @@ pub fn pair_facts_for<E: Event>(
             let _ = facts.add(waived_rel, terms);
         }
     }
-    for change in
-        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
-    {
+    let event_changes =
+        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>());
+    for change in &event_changes {
         if let rules::Change::Restrict { restriction, .. } = change
             && !restriction.unwaivable
             && legality::DatalogLegality::untranslated_waiver(
@@ -77,13 +77,11 @@ pub fn pair_facts_for<E: Event>(
             let _ = facts.add(waived_rel, terms);
         }
     }
-    for change in
-        legality::DatalogLegality::holder_changes(answers, event, rules::Target::event::<E>())
-    {
+    for change in &event_changes {
         if let rules::Change::Restrict { restriction, .. } = change
             && !legality::DatalogLegality::translatable_restriction(
                 event,
-                &restriction,
+                restriction,
                 card_ref,
                 holder_ref,
                 &candidate,

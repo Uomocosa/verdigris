@@ -324,11 +324,26 @@ impl DatalogLegality {
         players_in_game: &[players::PlayerId],
     ) {
     }
+    pub(crate) fn project_pair_facts(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+    }
+    pub(crate) fn project_declare_blocker_pair_facts(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        facts: &mut Facts,
+    ) {
+    }
     pub(crate) fn pair_facts(
         answers: &rules::Rules,
         facts: &mut Facts,
         card: bevy::prelude::Entity,
         player: players::PlayerId,
+        holders: &std::collections::HashSet<bevy::prelude::Entity>,
+        pairs_run: &mut u64,
+        pairs_skipped: &mut u64,
     ) {
     }
     pub(crate) fn registry_base<E: vocabulary::logic::event::Event>() -> Vec<frogmyr::Rule> {}
@@ -354,6 +369,17 @@ impl DatalogLegality {
         event: &E,
         target: rules::Target,
     ) -> Vec<rules::Change> {
+    }
+    #[must_use]
+    pub(crate) fn consulted_entities<E: vocabulary::logic::event::Event>(
+        answers: &rules::Rules,
+        event: &E,
+    ) -> Vec<(rules::ArgRef, bevy::prelude::Entity)> {
+    }
+    #[must_use]
+    pub(crate) fn legality_change_holders(
+        answers: &rules::Rules,
+    ) -> std::collections::HashSet<bevy::prelude::Entity> {
     }
     pub(crate) fn pair_facts_for<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
@@ -971,48 +997,6 @@ impl DatalogLegality {
                     Value::Sym(Self::zone_name(*zone)),
                 ],
             );
-        }
-    }
-
-    pub(crate) fn project_pair_facts(
-        answers: &rules::Rules,
-        viewer: players::PlayerId,
-        facts: &mut Facts,
-    ) {
-        let players_in_game = answers.players_in_game(rules::Players::All, Some(viewer));
-        for entity in Self::visible_entities(answers, viewer) {
-            for player in &players_in_game {
-                Self::pair_facts(answers, facts, entity, *player);
-            }
-        }
-    }
-
-    pub(crate) fn project_declare_blocker_pair_facts(
-        answers: &rules::Rules,
-        viewer: players::PlayerId,
-        facts: &mut Facts,
-    ) {
-        use vocabulary::logic::event::Event;
-
-        let visible = Self::visible_entities(answers, viewer);
-        for blocker in &visible {
-            for attacker in &visible {
-                let declare = events::DeclareBlocker {
-                    blocker: *blocker,
-                    attacker: *attacker,
-                    player: viewer,
-                };
-                Self::pair_facts_for(
-                    answers,
-                    facts,
-                    &declare,
-                    *blocker,
-                    *attacker,
-                    *events::DeclareBlocker::ID,
-                    &rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER),
-                    &rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER),
-                );
-            }
         }
     }
 }

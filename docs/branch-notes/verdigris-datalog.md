@@ -23,3 +23,8 @@
 ## 2026-12-16 (P11-J4)
 ### Changed
 - perf(rule-engine): `legal_actions` projects legality facts once and passes them to `push_activate_actions` (avoids second projection per refresh).
+
+## 2026-12-16 (P11-J5)
+### Changed
+- perf(rule-engine): skip `pair_facts_for` per (event,pair) when no consulted entity holds an Allow/Restrict rule change; compute `legality_change_holders` once per projection, log run/skipped at `verdigris::datalog::projection`.
+- refactor(rule-engine): compute `holder_changes` for event target once in `pair_facts_for` (reuse for restrict-waiver and restrict-added loops).
