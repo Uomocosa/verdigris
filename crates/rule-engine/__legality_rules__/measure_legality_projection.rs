@@ -352,6 +352,7 @@ mod tests {
     use vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
     use crate::HAND;
     use crate::abilities;
     use crate::actions;
@@ -531,7 +532,7 @@ mod tests {
             ])
             .hand([FOREST, LIGHTNING_BOLT, DIVINATION])
             .graveyard([WALKING_CORPSE, THINK_TWICE])
-            .mana_pool(mana![R, R]),
+            .mana_pool(mana![R]),
             P2.battlefield([GRIZZLY_BEARS, WIND_DRAKE, WALL_OF_STONE])
                 .hand([FOREST])
                 .graveyard([LIGHTNING_BOLT]),
@@ -543,6 +544,10 @@ mod tests {
         let [bears_2] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.cast(bolt).targeting(p2)])?;
         let [bolt_on_stack] = game.stack().exactly::<1>(LIGHTNING_BOLT)?;
+        let [walking_corpse] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(WALKING_CORPSE)?;
+        let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        game.play([p1.arrange_graveyard([walking_corpse, think_twice])])?;
+        eprintln!("  busy pending_choice={:?}", game.pending_choice());
         game.read_rules(|answers, _legal| {
             measure_legality_board!(
                 "busy",
@@ -594,6 +599,13 @@ mod tests {
                         activate_checks += 1;
                     }
                 }
+                let busy_state = answers.state.single().ok();
+                eprintln!(
+                    "  busy priority_holder={:?} step={:?} active={:?}",
+                    busy_state.map(|state| state.priority.holder),
+                    busy_state.map(|state| state.turn.step),
+                    busy_state.map(|state| state.turn.active)
+                );
                 let busy_legal = L::legal_actions(answers, viewer).unwrap();
                 assert!(
                     busy_legal.actions.len() > 2,

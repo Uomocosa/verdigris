@@ -34,3 +34,4 @@
 - test(rule-engine): logged legal_actions early-return branches (state missing/no holder/game over); busy red assert shows suspended priority (holder=None) => default return (0.0us).
 - Investigated, no prod fix: busy Bolt cast under Thalia with only {R} accepted, leaving blocking pending choice/suspended priority. Report `.local-run/orchestrator/2026-12-12-datalog-line/report-P12-J1.md`.
 - Follow-up: set busy mana to {R,R} for Thalia+Bolt; cast still paused (blocking pending choice / suspended priority) so no real legal_actions median yet.
+- Fix: answered 404.3 graveyard-order pending choice in busy measure; busy legal_actions now real (median ~22182us). Not a prod bug.
