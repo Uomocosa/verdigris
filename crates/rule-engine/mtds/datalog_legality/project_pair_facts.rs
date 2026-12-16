@@ -1,5 +1,6 @@
 use frogmyr::Facts;
 
+use crate::events;
 use crate::legality;
 use crate::players;
 use crate::rules;
@@ -7,6 +8,10 @@ use crate::rules;
 pub fn project_pair_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &mut Facts) {
     let players_in_game = answers.players_in_game(rules::Players::All, Some(viewer));
     let holders = legality::DatalogLegality::legality_change_holders(answers);
+    let play_holders = holders.for_event::<events::Play>();
+    let cast_holders = holders.for_event::<events::Cast>();
+    let attack_holders = holders.for_event::<events::Attack>();
+    let activate_holders = holders.for_event::<events::Activate>();
     let mut pairs_run = 0_u64;
     let mut pairs_skipped = 0_u64;
     for entity in legality::DatalogLegality::visible_entities(answers, viewer) {
@@ -16,7 +21,10 @@ pub fn project_pair_facts(answers: &rules::Rules, viewer: players::PlayerId, fac
                 facts,
                 entity,
                 *player,
-                &holders,
+                &play_holders,
+                &cast_holders,
+                &attack_holders,
+                &activate_holders,
                 &mut pairs_run,
                 &mut pairs_skipped,
             );
@@ -24,7 +32,10 @@ pub fn project_pair_facts(answers: &rules::Rules, viewer: players::PlayerId, fac
     }
     bevy::log::debug!(
         target: "verdigris::datalog::projection",
-        holders = holders.len(),
+        play_holders = play_holders.len(),
+        cast_holders = cast_holders.len(),
+        attack_holders = attack_holders.len(),
+        activate_holders = activate_holders.len(),
         pairs_run,
         pairs_skipped,
         "project_pair_facts"

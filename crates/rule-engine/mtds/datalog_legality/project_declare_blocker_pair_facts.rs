@@ -13,6 +13,7 @@ pub fn project_declare_blocker_pair_facts(
 ) {
     let visible = legality::DatalogLegality::visible_entities(answers, viewer);
     let holders = legality::DatalogLegality::legality_change_holders(answers);
+    let declare_blocker_holders = holders.for_event::<events::DeclareBlocker>();
     let mut pairs_run = 0_u64;
     let mut pairs_skipped = 0_u64;
     for blocker in &visible {
@@ -23,7 +24,7 @@ pub fn project_declare_blocker_pair_facts(
                 player: viewer,
             };
             let consulted = legality::DatalogLegality::consulted_entities(answers, &declare);
-            if consulted.iter().any(|(_, entity)| holders.contains(entity)) {
+            if consulted.iter().any(|(_, entity)| declare_blocker_holders.contains(entity)) {
                 legality::DatalogLegality::pair_facts_for(
                     answers,
                     facts,
@@ -42,7 +43,7 @@ pub fn project_declare_blocker_pair_facts(
     }
     bevy::log::debug!(
         target: "verdigris::datalog::projection",
-        holders = holders.len(),
+        declare_blocker_holders = declare_blocker_holders.len(),
         pairs_run,
         pairs_skipped,
         "project_declare_blocker_pair_facts"

@@ -35,3 +35,7 @@
 - Investigated, no prod fix: busy Bolt cast under Thalia with only {R} accepted, leaving blocking pending choice/suspended priority. Report `.local-run/orchestrator/2026-12-12-datalog-line/report-P12-J1.md`.
 - Follow-up: set busy mana to {R,R} for Thalia+Bolt; cast still paused (blocking pending choice / suspended priority) so no real legal_actions median yet.
 - Fix: answered 404.3 graveyard-order pending choice in busy measure; busy legal_actions now real (median ~22182us). Not a prod bug.
+
+## 2026-12-16 (P12-J2)
+### Changed
+- perf(rule-engine): per-event legality holder sets (`LegalityHolders.for_event`) so `pair_facts`/declare-blocker skip `pair_facts_for` unless a consulted entity has an Allow/Restrict relevant to that event (superset of `holder_changes` reads). Busy L::legal_actions 22182us -> 13342us, busy macro full 11241us -> 2898us (release measure); fallback facts 0.

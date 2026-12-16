@@ -341,7 +341,10 @@ impl DatalogLegality {
         facts: &mut Facts,
         card: bevy::prelude::Entity,
         player: players::PlayerId,
-        holders: &std::collections::HashSet<bevy::prelude::Entity>,
+        play_holders: &std::collections::HashSet<bevy::prelude::Entity>,
+        cast_holders: &std::collections::HashSet<bevy::prelude::Entity>,
+        attack_holders: &std::collections::HashSet<bevy::prelude::Entity>,
+        activate_holders: &std::collections::HashSet<bevy::prelude::Entity>,
         pairs_run: &mut u64,
         pairs_skipped: &mut u64,
     ) {
@@ -377,10 +380,7 @@ impl DatalogLegality {
     ) -> Vec<(rules::ArgRef, bevy::prelude::Entity)> {
     }
     #[must_use]
-    pub(crate) fn legality_change_holders(
-        answers: &rules::Rules,
-    ) -> std::collections::HashSet<bevy::prelude::Entity> {
-    }
+    pub(crate) fn legality_change_holders(answers: &rules::Rules) -> legality::Holders {}
     pub(crate) fn pair_facts_for<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         facts: &mut Facts,

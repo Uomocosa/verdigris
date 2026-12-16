@@ -20,6 +20,7 @@ pub mod effect_performer;
 pub mod expected_targets;
 pub mod game_history;
 pub mod game_mut;
+pub mod holders;
 pub mod hook_queue;
 pub mod mana_pool;
 #[cfg(feature = "testing")]
