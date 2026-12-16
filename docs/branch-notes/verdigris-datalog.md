@@ -28,3 +28,8 @@
 ### Changed
 - perf(rule-engine): skip `pair_facts_for` per (event,pair) when no consulted entity holds an Allow/Restrict rule change; compute `legality_change_holders` once per projection, log run/skipped at `verdigris::datalog::projection`.
 - refactor(rule-engine): compute `holder_changes` for event target once in `pair_facts_for` (reuse for restrict-waiver and restrict-added loops).
+
+## 2026-12-16 (P12-J1)
+### Changed
+- test(rule-engine): logged legal_actions early-return branches (state missing/no holder/game over); busy red assert shows suspended priority (holder=None) => default return (0.0us).
+- Investigated, no prod fix: busy Bolt cast under Thalia with only {R} accepted, leaving blocking pending choice/suspended priority. Report `.local-run/orchestrator/2026-12-12-datalog-line/report-P12-J1.md`.

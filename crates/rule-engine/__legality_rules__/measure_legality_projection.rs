@@ -594,6 +594,12 @@ mod tests {
                         activate_checks += 1;
                     }
                 }
+                let busy_legal = L::legal_actions(answers, viewer).unwrap();
+                assert!(
+                    busy_legal.actions.len() > 2,
+                    "busy legal_actions should compute more than Pass+Concede, got {} actions",
+                    busy_legal.actions.len()
+                );
                 let mut la_samples = Vec::with_capacity(120);
                 for _ in 0..120 {
                     let start = Instant::now();

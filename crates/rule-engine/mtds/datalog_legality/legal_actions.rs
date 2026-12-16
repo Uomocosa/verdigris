@@ -7,14 +7,31 @@ pub fn legal_actions(
     answers: &rules::Rules,
     viewer: players::PlayerId,
 ) -> Result<actions::LegalActions, legality::TranslationError> {
-    let Some(state) = answers.state.single().ok().filter(|state| state.priority.holder.is_some())
-    else {
-        return Ok(actions::LegalActions::default());
+    let state = match answers.state.single().ok() {
+        None => {
+            bevy::log::debug!(
+                target: "verdigris::datalog::legal_actions",
+                "early return: state missing"
+            );
+            return Ok(actions::LegalActions::default());
+        }
+        Some(state) if state.priority.holder.is_none() => {
+            bevy::log::debug!(
+                target: "verdigris::datalog::legal_actions",
+                "early return: no priority holder"
+            );
+            return Ok(actions::LegalActions::default());
+        }
+        Some(state) => state,
     };
     let over = answers.entities.iter().any(|entity| {
         entity.get::<players::Won>().is_some() || entity.get::<players::GameIsADraw>().is_some()
     });
     if over {
+        bevy::log::debug!(
+            target: "verdigris::datalog::legal_actions",
+            "early return: game over"
+        );
         return Ok(actions::LegalActions::default());
     }
     let facts = legality::DatalogLegality::project_facts(answers, viewer);
