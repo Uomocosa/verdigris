@@ -9,29 +9,21 @@ use lele_lint::Project;
 use lele_lint::RuleDoc;
 use lele_lint::RuleViolation;
 use lele_lint::traits::Rule;
-use rule_examples_macro::rule_examples;
+use rule_examples_macro::lele_rule;
 
 pub struct RuleDocText;
 
-impl RuleDocText {
-    pub const NAME: &'static str = "rule_doc_text";
-    pub const CODE: &'static str = "VRDG003";
-    pub const DOC: RuleDoc = RuleDoc {
-        category: Category::Layout,
-        summary: "Every `__rules__/` system fn's, every `__keywords__/` file's public item's and every configured `quoted_dirs` item's doc comment that starts with a rule number quotes the Comprehensive Rules text it names, exactly.",
-        why: "The doc comment is the rule's specification next to its system, keyword or term; any drift between the quotation and the source text silently changes what the file claims to enforce.",
-        fix: "Copy each rule's line from the Comprehensive Rules file into the doc comment verbatim (same number, same punctuation, same quotes), starting the comment with its rule number; list exactly the file name's rule ids in rule and keyword files, keep cross-references under `# See also` and restated rules under `# Restates`; docs without a rule number in `quoted_dirs` are not checked.",
-        bad: rule_examples!("rule_doc_text/bad"),
-        good: rule_examples!("rule_doc_text/good"),
-    };
-}
-
+#[lele_rule(
+    code = "VRDG003",
+    name = "rule_doc_text",
+    namespace = "verdigris",
+    category = Layout,
+    summary = "Every `__rules__/` system fn's, every `__keywords__/` file's public item's and every configured `quoted_dirs` item's doc comment that starts with a rule number quotes the Comprehensive Rules text it names, exactly.",
+    why = "The doc comment is the rule's specification next to its system, keyword or term; any drift between the quotation and the source text silently changes what the file claims to enforce.",
+    fix = "Copy each rule's line from the Comprehensive Rules file into the doc comment verbatim (same number, same punctuation, same quotes), starting the comment with its rule number; list exactly the file name's rule ids in rule and keyword files, keep cross-references under `# See also` and restated rules under `# Restates`; docs without a rule number in `quoted_dirs` are not checked.",
+)]
 #[rustfmt::skip]
 impl Rule for RuleDocText {
-    fn name(&self) -> &'static str { Self::NAME }
-    fn code(&self) -> &'static str { Self::CODE }
-    fn doc(&self) -> RuleDoc { Self::DOC }
-    fn namespace(&self) -> &'static str { "verdigris" }
     #[atomic_delegate(RuleDocText, Rule)]
     fn check(&self, project: &Project) -> Vec<RuleViolation> {}
 }
@@ -43,13 +35,6 @@ impl RuleDocText {
         ids: &[String],
         doc: &str,
     ) -> Vec<String> {
-    }
-}
-
-#[rustfmt::skip]
-impl RuleDocText {
-    pub fn register(rules: &mut Vec<Box<dyn Rule>>) {
-        rules.push(Box::new(Self));
     }
 }
 

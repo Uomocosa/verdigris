@@ -34,6 +34,12 @@ impl DatalogLegality {
         needed: &BTreeSet<Rel>,
     ) -> Result<Facts, legality::TranslationError> {
     }
+    pub fn project_facts_for_program(
+        answers: &rules::Rules,
+        viewer: players::PlayerId,
+        program: &Program,
+    ) -> Result<Facts, legality::TranslationError> {
+    }
     #[must_use]
     pub fn project_facts_with_blocking(
         answers: &rules::Rules,
@@ -76,16 +82,6 @@ impl DatalogLegality {
         answers: &rules::Rules,
         spell: Entity,
     ) -> Result<Vec<(Entity, usize, u32)>, legality::TranslationError> {
-    }
-    pub fn match_cast_triggers(
-        answers: &rules::Rules,
-        event: &events::Cast,
-    ) -> Result<Vec<legality::TriggerMatch>, legality::TranslationError> {
-    }
-    pub fn match_attack_triggers(
-        answers: &rules::Rules,
-        event: &events::Attack,
-    ) -> Result<Vec<legality::TriggerMatch>, legality::TranslationError> {
     }
     #[must_use]
     pub fn total_mana_cost(
@@ -484,96 +480,6 @@ impl DatalogLegality {
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, legality::TranslationError> {
     }
-    pub(crate) fn translate_trigger_condition(
-        condition: &rules::Condition,
-        subject: &'static str,
-        source: &frogmyr::Term,
-        candidate: &frogmyr::Atom,
-        holds: &mut Vec<frogmyr::Rule>,
-        next_hold: &mut usize,
-        viewpoint_is_none: bool,
-    ) -> Result<frogmyr::Atom, legality::TranslationError> {
-    }
-    pub(crate) fn trigger_controlled_by_literals(
-        condition: &rules::Condition,
-        set: rules::Players,
-        subject: &'static str,
-        source: &frogmyr::Term,
-    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
-    }
-    pub(crate) fn trigger_leaf(
-        candidate: &frogmyr::Atom,
-        holds: &mut Vec<frogmyr::Rule>,
-        next_hold: &mut usize,
-        literals: Vec<frogmyr::Literal>,
-    ) -> frogmyr::Atom {
-    }
-    #[must_use]
-    pub(crate) fn trigger_of_subject(reference: &rules::ArgRef) -> Option<&'static str> {}
-    #[must_use]
-    pub(crate) fn trigger_event_is_matches(
-        id: &rules::EventId,
-        holder: &rules::ArgRef,
-        subject: &'static str,
-    ) -> bool {
-    }
-    pub(crate) fn translate_trigger_atom(
-        condition: &rules::Condition,
-        subject: &'static str,
-    ) -> Result<Vec<frogmyr::Literal>, legality::TranslationError> {
-    }
-    pub(crate) fn translate_trigger_compound(
-        condition: &rules::Condition,
-        subject: &'static str,
-        source: &frogmyr::Term,
-        candidate: &frogmyr::Atom,
-        holds: &mut Vec<frogmyr::Rule>,
-        next_hold: &mut usize,
-        viewpoint_is_none: bool,
-    ) -> Result<frogmyr::Atom, legality::TranslationError> {
-    }
-    pub(crate) fn translate_trigger_count(
-        filter: &rules::Condition,
-        comparison: &rules::Comparison,
-        candidate: &frogmyr::Atom,
-        holds: &mut Vec<frogmyr::Rule>,
-        next_hold: &mut usize,
-    ) -> Result<frogmyr::Atom, legality::TranslationError> {
-    }
-    pub(crate) fn compile_attack_trigger(
-        source: Entity,
-        ability: &abilities::TriggeredAbility,
-        ability_ordinal: usize,
-        binding: legality::TriggerBinding,
-    ) -> Result<Option<Vec<frogmyr::Rule>>, legality::TranslationError> {
-    }
-    pub(crate) fn compile_cast_trigger(
-        source: Entity,
-        ability: &abilities::TriggeredAbility,
-        ability_ordinal: usize,
-        binding: legality::TriggerBinding,
-    ) -> Result<Option<Vec<frogmyr::Rule>>, legality::TranslationError> {
-    }
-    pub(crate) fn trigger_rules_cache(
-        key: legality::TriggerRulesKey,
-        compile_trigger_rules: impl FnOnce() -> Result<
-            Option<Vec<frogmyr::Rule>>,
-            legality::TranslationError,
-        >,
-    ) -> Result<legality::CachedTriggerRules, legality::TranslationError> {
-    }
-    pub(crate) fn attack_trigger_binding(
-        answers: &rules::Rules,
-        event: &events::Attack,
-        ability: &abilities::TriggeredAbility,
-    ) -> Result<Option<legality::TriggerBinding>, legality::TranslationError> {
-    }
-    pub(crate) fn cast_trigger_binding(
-        answers: &rules::Rules,
-        event: &events::Cast,
-        ability: &abilities::TriggeredAbility,
-    ) -> Result<Option<legality::TriggerBinding>, legality::TranslationError> {
-    }
     pub(crate) fn source_of_holds(
         child: frogmyr::Atom,
         candidate: &frogmyr::Atom,
@@ -712,19 +618,10 @@ impl DatalogLegality {
     pub(crate) const ABILITY_VAR: &'static str = "Ab";
     pub(crate) const CONTROLLER_VAR: &'static str = "H";
     pub(crate) const SOURCE_VAR: &'static str = "SOURCE";
-    pub(crate) const SPELL_VAR: &'static str = "Spell";
-    pub(crate) const CASTER_VAR: &'static str = "Caster";
-    pub(crate) const ATTACKER_VAR: &'static str = "Attacker";
-    pub(crate) const ATTACKED_PLAYER_VAR: &'static str = "AttackedPlayer";
-    pub(crate) const SOURCE_CONTROLLER_VAR: &'static str = "SourceController";
     pub(crate) const OBJECT: Rel = Rel("object");
     pub(crate) const ZONE_NAME: Rel = Rel("zone_name");
     pub(crate) const PLAYER_FACT: Rel = Rel("player");
     pub(crate) const PLAY_CANDIDATE: Rel = Rel("play_candidate");
-    pub(crate) const CAST_TRIGGER_CANDIDATE: Rel = Rel("cast_trigger_candidate");
-    pub(crate) const CAST_TRIGGER_MATCH: Rel = Rel("cast_trigger_match");
-    pub(crate) const ATTACK_TRIGGER_CANDIDATE: Rel = Rel("attack_trigger_candidate");
-    pub(crate) const ATTACK_TRIGGER_MATCH: Rel = Rel("attack_trigger_match");
     pub(crate) const ATTACK_CANDIDATE: Rel = Rel("attack_candidate");
     pub(crate) const BLOCK_CANDIDATE: Rel = Rel("block_candidate");
     pub(crate) const CARD_TYPE: Rel = vocabulary::datalog::constants::CARD_TYPE;

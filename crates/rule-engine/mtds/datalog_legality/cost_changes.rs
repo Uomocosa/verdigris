@@ -33,8 +33,9 @@ pub fn cost_changes(
             answers, id,
         )?);
     }
-    let facts = legality::DatalogLegality::project_facts(answers, viewer);
-    let derived = Program { rules: compiled }.canonical().evaluate(&facts)?;
+    let program = Program { rules: compiled }.canonical();
+    let facts = legality::DatalogLegality::project_facts_for_program(answers, viewer, &program)?;
+    let derived = program.evaluate(&facts)?;
     let mut found = Vec::new();
     for row in derived.matching(
         &legality::DatalogLegality::COST_CHANGE,

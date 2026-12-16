@@ -33,7 +33,7 @@ pub fn project_facts_for(
         }
     }
     let projected = facts.iter().count();
-    bevy::log::trace!(target: "verdigris::datalog::projection", needed = ?needed, ran = ?ran, skipped = ?skipped, facts = projected, "projected trigger facts");
+    bevy::log::trace!(target: "verdigris::datalog::projection", needed = ?needed, ran = ?ran, skipped = ?skipped, facts = projected, "projected facts");
     Ok(facts)
 }
 

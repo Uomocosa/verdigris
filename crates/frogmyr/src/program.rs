@@ -22,6 +22,8 @@ impl Program {
     pub fn stratify(&self) -> Result<Vec<Vec<Rule>>, EngineError> {}
     #[must_use]
     pub fn base_relations(&self) -> BTreeSet<Rel> {}
+    #[must_use]
+    pub fn input_relations(&self) -> BTreeSet<Rel> {}
 }
 
 impl Program {
