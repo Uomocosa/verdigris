@@ -115,6 +115,7 @@ impl DatalogLegality {
         answers: &rules::Rules,
         viewer: players::PlayerId,
         legal: &mut actions::LegalActions,
+        facts: &frogmyr::Facts,
     ) -> Result<(), legality::TranslationError> {
     }
     pub(crate) fn add_untranslated_only_if_violation(

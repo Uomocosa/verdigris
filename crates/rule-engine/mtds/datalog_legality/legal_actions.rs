@@ -17,8 +17,8 @@ pub fn legal_actions(
     if over {
         return Ok(actions::LegalActions::default());
     }
-    let derived = legality::DatalogLegality::build_all_program(answers)?
-        .evaluate(&legality::DatalogLegality::project_facts(answers, viewer))?;
+    let facts = legality::DatalogLegality::project_facts(answers, viewer);
+    let derived = legality::DatalogLegality::build_all_program(answers)?.evaluate(&facts)?;
     let active = state.turn.active == viewer
         && answers.players_in_game(rules::Players::All, Some(viewer)).contains(&viewer);
     let mut legal = actions::LegalActions {
@@ -38,7 +38,7 @@ pub fn legal_actions(
         state.turn.step,
         &mut legal,
     );
-    legality::DatalogLegality::push_activate_actions(answers, viewer, &mut legal)?;
+    legality::DatalogLegality::push_activate_actions(answers, viewer, &mut legal, &facts)?;
     Ok(legal)
 }
 

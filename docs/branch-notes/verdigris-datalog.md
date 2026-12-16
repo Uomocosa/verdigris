@@ -19,3 +19,7 @@
 ## 2026-12-16 (P11-J3)
 ### Changed
 - Inspected `__legality_rules__/measure_legality_projection.rs` + legality paths for P11-J3; attempted instrumentation edits then reverted to original test (ignored). Report: `.local-run/orchestrator/2026-12-12-datalog-line/report-P11-J3.md`. No production code changes.
+
+## 2026-12-16 (P11-J4)
+### Changed
+- perf(rule-engine): `legal_actions` projects legality facts once and passes them to `push_activate_actions` (avoids second projection per refresh).

@@ -14,6 +14,7 @@ pub fn push_activate_actions(
     answers: &rules::Rules,
     viewer: players::PlayerId,
     legal: &mut actions::LegalActions,
+    facts: &frogmyr::Facts,
 ) -> Result<(), legality::TranslationError> {
     for entity in answers.entities.iter() {
         let source = entity.id();
@@ -28,7 +29,7 @@ pub fn push_activate_actions(
             if is_mana || !answers.zones.contains(zone, **in_zone) { continue; }
             let Ok(index_u32) = u32::try_from(index) else { continue; };
             let event = events::Activate { permanent: source, player: viewer, permanent_symbols, ability: index_u32 };
-            let Some(verdict) = legality::DatalogLegality::legality(answers, &event, viewer)? else { continue; };
+            let Some(verdict) = legality::DatalogLegality::legality_with_facts(answers, &event, viewer, facts)? else { continue; };
             legal.actions.push((actions::Action::ActivateAbility { source, ability: terms::AbilityIndex(index_u32) }, verdict));
         }
     }
