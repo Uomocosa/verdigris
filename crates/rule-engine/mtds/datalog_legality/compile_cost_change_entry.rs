@@ -10,7 +10,6 @@ use crate::effects;
 use crate::events;
 use crate::legality;
 use crate::rules;
-use crate::zones;
 
 pub fn compile_cost_change_entry(
     answers: &rules::Rules,
@@ -34,36 +33,17 @@ pub fn compile_cost_change_entry(
         _ => return Ok(Vec::new()),
     };
     let cast_target = rules::Target::event::<events::Cast>();
-    match &rule_change.target {
+    let cast_origin = match &rule_change.target {
         rules::Target::CostPattern(pattern) if pattern.events.covers(events::Cast::ID) => {
-            if let Some(untranslatable) =
-                legality::DatalogLegality::cost_change_zone_error(*pattern)
-            {
-                return Err(legality::TranslationError::Untranslatable(untranslatable));
-            }
+            pattern.from
         }
         rules::Target::CostPattern(_) => return Ok(Vec::new()),
         target if *target != cast_target => return Ok(Vec::new()),
-        _ => {}
-    }
+        _ => None,
+    };
     let source_value = Value::Entity(source.to_bits());
     let ordinal_value = Value::Int(i64::try_from(ordinal).unwrap_or(i64::MAX));
-    let prefix = match filter {
-        Some(_) => vec![Literal::Pos(Atom {
-            rel: legality::DatalogLegality::IN_ZONE,
-            terms: vec![
-                Term::Val(source_value),
-                Term::Val(Value::Sym(legality::DatalogLegality::zone_name(
-                    zones::ZoneName::Battlefield,
-                ))),
-                Term::Var("SrcOwner"),
-            ],
-        })],
-        None => vec![Literal::Pos(Atom {
-            rel: legality::DatalogLegality::ON_STACK,
-            terms: vec![Term::Val(source_value)],
-        })],
-    };
+    let prefix = legality::DatalogLegality::cost_change_prefix(source_value, filter.is_some());
     let outer_bodies = match filter {
         Some(filter) => {
             let context = events::AbilityContext {
@@ -99,6 +79,11 @@ pub fn compile_cost_change_entry(
             } else {
                 Term::Val(source_value)
             };
+            if let Some(origin) = cast_origin {
+                body.extend(legality::DatalogLegality::cast_origin_literals(
+                    spell_term, origin,
+                ));
+            }
             compiled.push(Rule {
                 head: Atom {
                     rel: legality::DatalogLegality::COST_CHANGE,
@@ -120,7 +105,6 @@ pub fn compile_cost_change_entry(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::legality;
-    use crate::rules;
     use crate::testing::*;
     use frogmyr::Term;
     use frogmyr::Value;
@@ -154,12 +138,24 @@ mod tests {
             );
             let toll_definition = answers.definitions.get(*toll).unwrap();
             let toll_entries = legality::DatalogLegality::ordered_cost_changes(toll_definition);
-            assert_eq!(
-                compile_cost_change_entry(answers, *toll, 0, &toll_entries[0]),
-                Err(legality::TranslationError::Untranslatable(
-                    rules::Condition::ZoneIs(vocabulary::terms::ZoneName::Graveyard)
+            let toll_rules =
+                compile_cost_change_entry(answers, *toll, 0, &toll_entries[0]).unwrap();
+            assert_eq!(toll_rules.len(), 1);
+            assert!(
+                toll_rules[0].body.iter().any(|literal| matches!(
+                    literal,
+                    frogmyr::Literal::Pos(atom)
+                        if atom.rel == legality::DatalogLegality::CAST_FROM
+                            && atom.terms
+                                == vec![
+                                    Term::Var("C"),
+                                    Term::Val(Value::Sym(legality::DatalogLegality::zone_name(
+                                        vocabulary::terms::ZoneName::Graveyard,
+                                    ))),
+                                ]
                 )),
-                "an origin-zone pattern has no datalog fact yet"
+                "an origin-zone pattern compiles to a cast_from literal: {:?}",
+                toll_rules[0].body
             );
         })
         .unwrap();

@@ -224,9 +224,10 @@ mod tests {
     #[test]
     fn origin_zone_pattern_applies_only_from_that_zone() -> TestResult {
         let (mut game, [p1, _p2]) = MockGame::new([
-            P1.battlefield([TEST_GRAVEYARD_COST]).graveyard([THINK_TWICE]).mana_pool(mana![2, U]),
+            P1.battlefield([TEST_GRAVEYARD_COST]).graveyard([THINK_TWICE]).mana_pool(mana![3, U]),
             P2,
         ]);
+        let [toll] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_GRAVEYARD_COST)?;
         let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
         game.play([p1.cast(think_twice)])?;
         let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
@@ -243,9 +244,10 @@ mod tests {
                 }],
                 "cast from the graveyard is inside the origin pattern"
             );
-            assert!(
-                cost_changes(answers, *on_stack).is_err(),
-                "datalog has no cast-origin fact yet, so the pattern is untranslatable"
+            assert_eq!(
+                cost_changes(answers, *on_stack).unwrap(),
+                vec![(*toll, 0, 1)],
+                "datalog cost change matches the Rust origin-gated increase"
             );
         })
         .unwrap();
@@ -266,6 +268,11 @@ mod tests {
                     .count(),
                 0,
                 "cast from hand is outside the origin pattern"
+            );
+            assert_eq!(
+                cost_changes(answers, *on_stack).unwrap(),
+                Vec::new(),
+                "datalog gives no row when the cast origin does not match"
             );
         })
         .unwrap();

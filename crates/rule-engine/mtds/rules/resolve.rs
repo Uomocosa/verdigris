@@ -10,9 +10,8 @@ pub fn resolve<E: EventArgs>(
     reference: rules::ArgRef,
     event: &E,
 ) -> Option<rules::ArgValue> {
-    let defending_player = || {
-        answers.entities.iter().find_map(|e| e.get::<players::DefendingPlayer>().map(|_| e.id()))
-    };
+    #[rustfmt::skip]
+    let defending_player = || answers.entities.iter().find_map(|e| e.get::<players::DefendingPlayer>().map(|_| e.id()));
     if let rules::ArgRef::TriggerArg(id) = reference {
         let from_snapshot = || {
             event
@@ -52,7 +51,8 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::Created => return None,
     };
-    let entity = match event.arg(id)? {
+    let fallback = (reference == rules::YOU).then_some(E::WOULD_BE_CONTROLLER).flatten();
+    let entity = match event.arg(id).or_else(|| fallback.and_then(|arg| event.arg(arg)))? {
         rules::ArgValue::Entity(entity) => entity,
         rules::ArgValue::Player(player) => return Some(rules::ArgValue::Player(player)),
         rules::ArgValue::Entities(elements) => {
@@ -78,9 +78,7 @@ pub fn resolve<E: EventArgs>(
                 }
             });
             let first = holders.next()?;
-            return holders
-                .all(|holder| holder == first)
-                .then_some(players::PlayerId(first).into());
+            return holders.all(|h| h == first).then_some(players::PlayerId(first).into());
         }
         rules::ArgValue::Amount(_) | rules::ArgValue::Event(_) | rules::ArgValue::Counter(_) => {
             return None;

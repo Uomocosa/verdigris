@@ -64,15 +64,12 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 add(L::ON_STACK, vec![entity_value]);
             }
             if let Some(owner) = owner {
-                add(
-                    L::IN_ZONE,
-                    vec![
-                        entity_value,
-                        Value::Sym(L::zone_name(*zone)),
-                        Value::Entity((***owner).to_bits()),
-                    ],
-                );
+                #[rustfmt::skip]
+                add(L::IN_ZONE, vec![entity_value, Value::Sym(L::zone_name(*zone)), Value::Entity((***owner).to_bits())]);
             }
+        }
+        if let Some(zone_name) = L::cast_from_zone_name(answers, entity) {
+            add(L::CAST_FROM, vec![entity_value, Value::Sym(zone_name)]);
         }
         if let Some(owner) = found.get::<cards::Owner>() {
             #[rustfmt::skip]

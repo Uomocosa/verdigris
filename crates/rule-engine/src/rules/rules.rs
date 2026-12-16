@@ -220,6 +220,13 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
+    pub(crate) fn consulted_entities<E: vocabulary::logic::event::Event>(
+        &self,
+        event: &E,
+    ) -> Vec<(rules::ArgRef, Entity)> {
+    }
+
+    #[must_use]
     pub(crate) fn illegal_reasons<E: vocabulary::logic::event::Event>(
         &self,
         event: &E,

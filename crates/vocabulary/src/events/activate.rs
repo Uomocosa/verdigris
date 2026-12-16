@@ -53,7 +53,7 @@ pub const ONLY_IF: logic::RestrictionId = logic::RestrictionId::rule("602.1b/onl
 pub struct Activate {
     #[arg]
     pub permanent: Entity,
-    #[arg]
+    #[arg(would_be_controller)]
     pub player: terms::PlayerId,
     /// How many tap ({T}) or untap ({Q}) symbols the activation cost includes
     /// (CR 107.5, 107.6); 0 or 1 in practice.

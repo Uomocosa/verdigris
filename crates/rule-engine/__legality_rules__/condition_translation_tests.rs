@@ -579,8 +579,7 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "disagreement: InZoneOf: rust=false datalog=true because YOU is AbilityContext::SPELL_OR_ABILITY.controller() (crates/vocabulary/src/terms/arg_ref.rs:33), unresolved on a Play event (crates/rule-engine/mtds/rules/eval_in_zone_of.rs:15-19, crates/vocabulary/src/logic/players.rs:38), while Datalog maps InZoneOf(You) to the holder var (crates/rule-engine/mtds/datalog_legality/translate_condition.rs:90)"]
-    fn in_zone_of_you_disagrees_on_play() -> TestResult {
+    fn in_zone_of_you_on_play() -> TestResult {
         let SnapshotA {
             mut game,
             bears,
@@ -733,45 +732,43 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "disagreement: ControllerIs: rust=true datalog=false because the Activate candidate joins ACTIVATED_ABILITY (crates/rule-engine/mtds/datalog_legality/candidate_for.rs:59-66), which Grizzly Bears has none (crates/rule-engine/mtds/datalog_legality/activation_facts.rs:22-54), while Rust ControllerIs reads the subject controller directly (crates/rule-engine/mtds/rules/eval_activation_condition.rs:22-33)"]
     #[rustfmt::skip]
-    fn controller_is_disagrees_on_bears_without_an_ability() -> TestResult {
-        let SnapshotC { mut game, bears, p1, .. } = snapshot_c()?;
+    fn controller_is_on_activate() -> TestResult {
+        let SnapshotC { mut game, hateflayer, p1, .. } = snapshot_c()?;
         let condition = rules::Condition::ControllerIs(rules::ArgRef::Arg(events::Activate::PLAYER));
         let sampled = sample(&condition);
         assert_eq!(sampled.event, EventKind::Activate);
         game.read_rules(|answers, _legal| {
-            let event = events::Activate { permanent: bears, player: p1.id, permanent_symbols: 1, ability: 0 };
-            let rust = answers.eval(&condition, &event, Some(bears));
+            let event = events::Activate { permanent: hateflayer, player: p1.id, permanent_symbols: 1, ability: 0 };
+            let rust = answers.eval(&condition, &event, Some(hateflayer));
             let (derived, root) = match datalog_derived::<events::Activate>(answers, &event, p1.id, &condition) {
                 Ok(found) => found,
                 Err(error) => panic!("ControllerIs: datalog translation failed: {error:?}"),
             };
-            let datalog = derived.contains(&root.rel, &[Value::Entity(bears.to_bits()), Value::Entity(p1.id.to_bits())]);
-            assert_eq!(rust, datalog, "ControllerIs: Rust and Datalog disagree for bears holder {:?}", p1.id);
-            assert!(rust, "ControllerIs: unexpected value for bears holder {:?}", p1.id);
+            let datalog = derived.contains(&root.rel, &[Value::Entity(hateflayer.to_bits()), Value::Entity(p1.id.to_bits())]);
+            assert_eq!(rust, datalog, "ControllerIs: Rust and Datalog disagree for hateflayer holder {:?}", p1.id);
+            assert!(rust, "ControllerIs: unexpected value for hateflayer holder {:?}", p1.id);
         }).unwrap();
         Ok(())
     }
 
     #[test]
-    #[ignore = "disagreement: ArgAmount: rust=true datalog=false because the Activate candidate joins ACTIVATED_ABILITY (crates/rule-engine/mtds/datalog_legality/candidate_for.rs:59-66), which Grizzly Bears has none (crates/rule-engine/mtds/datalog_legality/activation_facts.rs:22-54), gating the EVENT_ARG read (crates/rule-engine/mtds/datalog_legality/translate_arg_amount.rs:36-46), while Rust ArgAmount reads the event amount alone (crates/rule-engine/mtds/rules/eval_count_condition.rs:19-23)"]
     #[rustfmt::skip]
-    fn arg_amount_disagrees_on_bears_without_an_ability() -> TestResult {
-        let SnapshotC { mut game, bears, p1, .. } = snapshot_c()?;
+    fn arg_amount_on_activate() -> TestResult {
+        let SnapshotC { mut game, hateflayer, p1, .. } = snapshot_c()?;
         let condition = events::Activate::PERMANENT_SYMBOLS.is_amount(rules::greater_than(0));
         let sampled = sample(&condition);
         assert_eq!(sampled.event, EventKind::Activate);
         game.read_rules(|answers, _legal| {
-            let event = events::Activate { permanent: bears, player: p1.id, permanent_symbols: 1, ability: 0 };
-            let rust = answers.eval(&condition, &event, Some(bears));
+            let event = events::Activate { permanent: hateflayer, player: p1.id, permanent_symbols: 1, ability: 0 };
+            let rust = answers.eval(&condition, &event, Some(hateflayer));
             let (derived, root) = match datalog_derived::<events::Activate>(answers, &event, p1.id, &condition) {
                 Ok(found) => found,
                 Err(error) => panic!("ArgAmount: datalog translation failed: {error:?}"),
             };
-            let datalog = derived.contains(&root.rel, &[Value::Entity(bears.to_bits()), Value::Entity(p1.id.to_bits())]);
-            assert_eq!(rust, datalog, "ArgAmount: Rust and Datalog disagree for bears holder {:?}", p1.id);
-            assert!(rust, "ArgAmount: unexpected value for bears holder {:?}", p1.id);
+            let datalog = derived.contains(&root.rel, &[Value::Entity(hateflayer.to_bits()), Value::Entity(p1.id.to_bits())]);
+            assert_eq!(rust, datalog, "ArgAmount: Rust and Datalog disagree for hateflayer holder {:?}", p1.id);
+            assert!(rust, "ArgAmount: unexpected value for hateflayer holder {:?}", p1.id);
         }).unwrap();
         Ok(())
     }
@@ -821,10 +818,11 @@ mod tests {
             let play_wolf = events::Play { card: wolf, player: p1.id };
             assert!(!answers.eval(&condition_for("HasDesignation"), &play_bears, Some(bears)), "HasDesignation: Grizzly Bears are not renowned in snapshot A");
             assert!(!answers.eval(&condition_for("Spell"), &play_bears, Some(bears)), "Spell: a battlefield permanent is not a spell in snapshot A");
-            assert!(!answers.eval(&condition_for("ControlledBy"), &play_bears, Some(bears)), "ControlledBy(You): YOU is the AbilityContext spell controller and does not resolve on a Play event");
-            assert!(!answers.eval(&condition_for("ControlledBy"), &play_wolf, Some(wolf)), "ControlledBy(You): YOU is the AbilityContext spell controller and does not resolve on a Play event");
-            assert!(!answers.eval(&condition_for("OwnedBy"), &play_bears, Some(bears)), "OwnedBy(You): YOU is the AbilityContext spell controller and does not resolve on a Play event");
-            assert!(!answers.eval(&condition_for("OwnedBy"), &play_wolf, Some(wolf)), "OwnedBy(You): YOU is the AbilityContext spell controller and does not resolve on a Play event");
+            // 109.5: "you" on a play attempt is the attempting player (would-be controller).
+            assert!(answers.eval(&condition_for("ControlledBy"), &play_bears, Some(bears)), "ControlledBy(You): P1 attempts to play and controls Grizzly Bears");
+            assert!(!answers.eval(&condition_for("ControlledBy"), &play_wolf, Some(wolf)), "ControlledBy(You): P1 attempts to play but Watchwolf is controlled by P2");
+            assert!(answers.eval(&condition_for("OwnedBy"), &play_bears, Some(bears)), "OwnedBy(You): P1 attempts to play and owns Grizzly Bears");
+            assert!(!answers.eval(&condition_for("OwnedBy"), &play_wolf, Some(wolf)), "OwnedBy(You): P1 attempts to play but Watchwolf is owned by P2");
             assert!(!answers.eval(&condition_for("Enchanted"), &play_bears, Some(bears)), "Enchanted: no aura source resolves on a Play event in snapshot A");
             assert!(!answers.eval(&condition_for("PaidAlternativeCost"), &play_bears, Some(bears)), "PaidAlternativeCost: Grizzly Bears were not cast with flashback in snapshot A");
             let bears_context = events::AbilityContext { spell_or_ability: bears };

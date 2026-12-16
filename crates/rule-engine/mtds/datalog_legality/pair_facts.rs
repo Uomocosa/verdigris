@@ -18,13 +18,37 @@ pub fn pair_facts(
     facts: &mut Facts,
     card: Entity,
     player: players::PlayerId,
+    play_holders: &std::collections::HashSet<Entity>,
+    cast_holders: &std::collections::HashSet<Entity>,
+    attack_holders: &std::collections::HashSet<Entity>,
+    activate_holders: &std::collections::HashSet<Entity>,
+    pairs_run: &mut u64,
+    pairs_skipped: &mut u64,
 ) {
     let play = events::Play { card, player };
-    legality::DatalogLegality::pair_facts_for(answers, facts, &play, card, *player, *events::Play::ID, &rules::ArgRef::Arg(events::Play::CARD), &rules::ArgRef::Arg(events::Play::PLAYER));
+    let consulted = answers.consulted_entities(&play);
+    if consulted.iter().any(|(_, entity)| play_holders.contains(entity)) {
+        *pairs_run = pairs_run.saturating_add(1);
+        legality::DatalogLegality::pair_facts_for(answers, facts, &play, card, *player, *events::Play::ID, &rules::ArgRef::Arg(events::Play::CARD), &rules::ArgRef::Arg(events::Play::PLAYER));
+    } else {
+        *pairs_skipped = pairs_skipped.saturating_add(1);
+    }
     let cast = events::Cast { spell: card, caster: player };
-    legality::DatalogLegality::pair_facts_for(answers, facts, &cast, card, *player, *events::Cast::ID, &rules::ArgRef::Arg(events::Cast::SPELL), &rules::ArgRef::Arg(events::Cast::CASTER));
+    let consulted = answers.consulted_entities(&cast);
+    if consulted.iter().any(|(_, entity)| cast_holders.contains(entity)) {
+        *pairs_run = pairs_run.saturating_add(1);
+        legality::DatalogLegality::pair_facts_for(answers, facts, &cast, card, *player, *events::Cast::ID, &rules::ArgRef::Arg(events::Cast::SPELL), &rules::ArgRef::Arg(events::Cast::CASTER));
+    } else {
+        *pairs_skipped = pairs_skipped.saturating_add(1);
+    }
     let attack = events::Attack { attacker: card, player };
-    legality::DatalogLegality::pair_facts_for(answers, facts, &attack, card, *player, *events::Attack::ID, &rules::ArgRef::Arg(events::Attack::ATTACKER), &rules::ArgRef::Arg(events::Attack::ATTACKER));
+    let consulted = answers.consulted_entities(&attack);
+    if consulted.iter().any(|(_, entity)| attack_holders.contains(entity)) {
+        *pairs_run = pairs_run.saturating_add(1);
+        legality::DatalogLegality::pair_facts_for(answers, facts, &attack, card, *player, *events::Attack::ID, &rules::ArgRef::Arg(events::Attack::ATTACKER), &rules::ArgRef::Arg(events::Attack::ATTACKER));
+    } else {
+        *pairs_skipped = pairs_skipped.saturating_add(1);
+    }
     if answers.eval(&rules::land_play_available(rules::ArgRef::Arg(events::Play::PLAYER)), &play, None) {
         let _ = facts.add(legality::DatalogLegality::LAND_PLAY_AVAILABLE, vec![Value::Entity(player.to_bits())]);
     }
@@ -39,7 +63,13 @@ pub fn pair_facts(
         if !answers.zones.contains(ability_zone, **in_zone) { continue; }
         let Ok(ability_index) = u32::try_from(index) else { continue; };
         let activate = events::Activate { permanent: card, player, permanent_symbols: u32::from(activation_cost.permanent.is_some()), ability: ability_index };
-        legality::DatalogLegality::pair_facts_for(answers, facts, &activate, card, *player, *events::Activate::ID, &rules::ArgRef::Arg(events::Activate::PERMANENT), &rules::ArgRef::Arg(events::Activate::PLAYER));
+        let consulted = answers.consulted_entities(&activate);
+        if consulted.iter().any(|(_, entity)| activate_holders.contains(entity)) {
+            *pairs_run = pairs_run.saturating_add(1);
+            legality::DatalogLegality::pair_facts_for(answers, facts, &activate, card, *player, *events::Activate::ID, &rules::ArgRef::Arg(events::Activate::PERMANENT), &rules::ArgRef::Arg(events::Activate::PLAYER));
+        } else {
+            *pairs_skipped = pairs_skipped.saturating_add(1);
+        }
         legality::DatalogLegality::add_untranslated_only_if_violation(answers, facts, card, player, &activate, ability_index, only_if);
     }
 }
@@ -69,7 +99,25 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            pair_facts(answers, &mut facts, *forest, players::PlayerId(*p1));
+            let holders = legality::DatalogLegality::legality_change_holders(answers);
+            let play_holders = holders.for_event::<events::Play>();
+            let cast_holders = holders.for_event::<events::Cast>();
+            let attack_holders = holders.for_event::<events::Attack>();
+            let activate_holders = holders.for_event::<events::Activate>();
+            let mut pairs_run = 0_u64;
+            let mut pairs_skipped = 0_u64;
+            pair_facts(
+                answers,
+                &mut facts,
+                *forest,
+                players::PlayerId(*p1),
+                &play_holders,
+                &cast_holders,
+                &attack_holders,
+                &activate_holders,
+                &mut pairs_run,
+                &mut pairs_skipped,
+            );
             assert!(facts.contains(
                 &legality::DatalogLegality::LAND_PLAY_AVAILABLE,
                 &[Value::Entity(players::PlayerId(*p1).to_bits())]
@@ -85,6 +133,7 @@ mod tests {
             );
             let expected: Vec<&Vec<Value>> = Vec::new();
             assert_eq!(waived, expected);
+            assert_eq!(pairs_run + pairs_skipped, 3);
         })
         .unwrap();
         Ok(())
@@ -97,7 +146,25 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            pair_facts(answers, &mut facts, *forest, players::PlayerId(*p1));
+            let holders = legality::DatalogLegality::legality_change_holders(answers);
+            let play_holders = holders.for_event::<events::Play>();
+            let cast_holders = holders.for_event::<events::Cast>();
+            let attack_holders = holders.for_event::<events::Attack>();
+            let activate_holders = holders.for_event::<events::Activate>();
+            let mut pairs_run = 0_u64;
+            let mut pairs_skipped = 0_u64;
+            pair_facts(
+                answers,
+                &mut facts,
+                *forest,
+                players::PlayerId(*p1),
+                &play_holders,
+                &cast_holders,
+                &attack_holders,
+                &activate_holders,
+                &mut pairs_run,
+                &mut pairs_skipped,
+            );
             for row in facts.matching(
                 &legality::DatalogLegality::WAIVED,
                 &[
