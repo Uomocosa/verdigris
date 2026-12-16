@@ -374,12 +374,6 @@ impl DatalogLegality {
     ) -> Vec<rules::Change> {
     }
     #[must_use]
-    pub(crate) fn consulted_entities<E: vocabulary::logic::event::Event>(
-        answers: &rules::Rules,
-        event: &E,
-    ) -> Vec<(rules::ArgRef, bevy::prelude::Entity)> {
-    }
-    #[must_use]
     pub(crate) fn legality_change_holders(answers: &rules::Rules) -> legality::Holders {}
     pub(crate) fn pair_facts_for<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,

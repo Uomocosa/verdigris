@@ -26,7 +26,7 @@ pub fn pair_facts(
     pairs_skipped: &mut u64,
 ) {
     let play = events::Play { card, player };
-    let consulted = legality::DatalogLegality::consulted_entities(answers, &play);
+    let consulted = answers.consulted_entities(&play);
     if consulted.iter().any(|(_, entity)| play_holders.contains(entity)) {
         *pairs_run = pairs_run.saturating_add(1);
         legality::DatalogLegality::pair_facts_for(answers, facts, &play, card, *player, *events::Play::ID, &rules::ArgRef::Arg(events::Play::CARD), &rules::ArgRef::Arg(events::Play::PLAYER));
@@ -34,7 +34,7 @@ pub fn pair_facts(
         *pairs_skipped = pairs_skipped.saturating_add(1);
     }
     let cast = events::Cast { spell: card, caster: player };
-    let consulted = legality::DatalogLegality::consulted_entities(answers, &cast);
+    let consulted = answers.consulted_entities(&cast);
     if consulted.iter().any(|(_, entity)| cast_holders.contains(entity)) {
         *pairs_run = pairs_run.saturating_add(1);
         legality::DatalogLegality::pair_facts_for(answers, facts, &cast, card, *player, *events::Cast::ID, &rules::ArgRef::Arg(events::Cast::SPELL), &rules::ArgRef::Arg(events::Cast::CASTER));
@@ -42,7 +42,7 @@ pub fn pair_facts(
         *pairs_skipped = pairs_skipped.saturating_add(1);
     }
     let attack = events::Attack { attacker: card, player };
-    let consulted = legality::DatalogLegality::consulted_entities(answers, &attack);
+    let consulted = answers.consulted_entities(&attack);
     if consulted.iter().any(|(_, entity)| attack_holders.contains(entity)) {
         *pairs_run = pairs_run.saturating_add(1);
         legality::DatalogLegality::pair_facts_for(answers, facts, &attack, card, *player, *events::Attack::ID, &rules::ArgRef::Arg(events::Attack::ATTACKER), &rules::ArgRef::Arg(events::Attack::ATTACKER));
@@ -63,7 +63,7 @@ pub fn pair_facts(
         if !answers.zones.contains(ability_zone, **in_zone) { continue; }
         let Ok(ability_index) = u32::try_from(index) else { continue; };
         let activate = events::Activate { permanent: card, player, permanent_symbols: u32::from(activation_cost.permanent.is_some()), ability: ability_index };
-        let consulted = legality::DatalogLegality::consulted_entities(answers, &activate);
+        let consulted = answers.consulted_entities(&activate);
         if consulted.iter().any(|(_, entity)| activate_holders.contains(entity)) {
             *pairs_run = pairs_run.saturating_add(1);
             legality::DatalogLegality::pair_facts_for(answers, facts, &activate, card, *player, *events::Activate::ID, &rules::ArgRef::Arg(events::Activate::PERMANENT), &rules::ArgRef::Arg(events::Activate::PLAYER));

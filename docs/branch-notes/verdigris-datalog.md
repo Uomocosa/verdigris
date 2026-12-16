@@ -39,3 +39,7 @@
 ## 2026-12-16 (P12-J2)
 ### Changed
 - perf(rule-engine): per-event legality holder sets (`LegalityHolders.for_event`) so `pair_facts`/declare-blocker skip `pair_facts_for` unless a consulted entity has an Allow/Restrict relevant to that event (superset of `holder_changes` reads). Busy L::legal_actions 22182us -> 13342us, busy macro full 11241us -> 2898us (release measure); fallback facts 0.
+
+## 2026-12-16 (P12-J3)
+### Changed
+- refactor(rule-engine): moved `consulted_entities` from `DatalogLegality` to `rules::Rules` (rules owns consulted-entity logic); callers use `answers.consulted_entities`; removed DatalogLegality delegate/body.

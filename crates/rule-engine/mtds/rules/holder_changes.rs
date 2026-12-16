@@ -1,4 +1,3 @@
-use crate::legality;
 use crate::rules;
 use vocabulary::logic::event::Event;
 
@@ -8,7 +7,7 @@ pub fn holder_changes<E: Event>(
     target: rules::Target,
 ) -> Vec<rules::Change> {
     let mut kept = Vec::new();
-    for (reference, entity) in legality::DatalogLegality::consulted_entities(answers, event) {
+    for (reference, entity) in answers.consulted_entities(event) {
         for change in answers.changes(entity, target) {
             let held = match &change {
                 rules::Change::Restrict { holder, .. }

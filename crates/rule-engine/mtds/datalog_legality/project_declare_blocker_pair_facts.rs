@@ -23,7 +23,7 @@ pub fn project_declare_blocker_pair_facts(
                 attacker: *attacker,
                 player: viewer,
             };
-            let consulted = legality::DatalogLegality::consulted_entities(answers, &declare);
+            let consulted = answers.consulted_entities(&declare);
             if consulted.iter().any(|(_, entity)| declare_blocker_holders.contains(entity)) {
                 legality::DatalogLegality::pair_facts_for(
                     answers,
