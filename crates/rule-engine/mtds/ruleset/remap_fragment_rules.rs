@@ -2,16 +2,16 @@ use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Rule;
 
-use crate::legality;
+use crate::datalog;
 
 pub fn remap_fragment_rules(rules: &[Rule], offset: usize) -> Vec<Rule> {
     let remap_holds_atom = |atom: &Atom| {
-        legality::DatalogLegality::holds_index(atom.rel)
+        datalog::Solver::holds_index(atom.rel)
             .and_then(|index| offset.checked_add(index))
             .map_or_else(
                 || atom.clone(),
                 |fresh| Atom {
-                    rel: legality::DatalogLegality::holds_name(fresh),
+                    rel: datalog::Solver::holds_name(fresh),
                     terms: atom.terms.clone(),
                 },
             )
@@ -39,8 +39,8 @@ pub fn remap_fragment_rules(rules: &[Rule], offset: usize) -> Vec<Rule> {
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use frogmyr::Literal;
     use frogmyr::Rule;
 
@@ -49,15 +49,12 @@ mod tests {
     #[test]
     fn test_usage() {
         let rules = vec![Rule {
-            head: legality::DatalogLegality::holds_head(0),
+            head: datalog::Solver::holds_head(0),
             body: vec![Literal::Pos(
-                legality::DatalogLegality::candidate_for::<events::Play>().head,
+                datalog::Solver::candidate_for::<events::Play>().head,
             )],
         }];
         let remapped = remap_fragment_rules(&rules, 2);
-        assert_eq!(
-            remapped[0].head.rel,
-            legality::DatalogLegality::holds_name(2)
-        );
+        assert_eq!(remapped[0].head.rel, datalog::Solver::holds_name(2));
     }
 }

@@ -7,9 +7,9 @@ use crate::TARGET;
 use crate::THIS;
 use crate::actions;
 use crate::cards;
+use crate::datalog;
 use crate::effects;
 use crate::events;
-use crate::legality;
 use crate::rules;
 use crate::stack;
 
@@ -42,9 +42,9 @@ pub fn r603_3d_trigger_targets() -> ScheduleConfigs<ScheduleSystem> {
 fn ask_for_trigger_targets(
     mut asks: MessageWriter<actions::Ask>,
     mut commands: Commands,
-    mut failure: ResMut<legality::LegalityFailure>,
+    mut failure: ResMut<datalog::LegalityFailure>,
     instances: NewTrigger<'_, '_>,
-    targeting: stack::Targeting,
+    answers: datalog::Answers,
 ) {
     for (instance, controller, ability) in &instances {
         let Some(target) = ability.effect.target.clone() else {
@@ -67,16 +67,13 @@ fn ask_for_trigger_targets(
             count: actions::Count::exactly(target.count),
             ordered: false,
         };
-        let has_legal =
-            match legality::DatalogLegality::pick_candidates(&targeting, &choice, choice.player) {
-                Ok(listed) => {
-                    listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal)
-                }
-                Err(error) => {
-                    failure.push(error);
-                    false
-                }
-            };
+        let has_legal = match datalog::Solver::pick_candidates(&answers, &choice, choice.player) {
+            Ok(listed) => listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal),
+            Err(error) => {
+                failure.push(error);
+                false
+            }
+        };
         if !has_legal {
             commands.entity(instance).despawn();
             continue;

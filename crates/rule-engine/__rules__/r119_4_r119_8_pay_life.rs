@@ -7,6 +7,7 @@ use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
+use crate::rust;
 use crate::stack;
 use crate::zones;
 
@@ -77,7 +78,7 @@ pub fn r119_4_r119_8_pay_life(
             player: **controller,
             amount: 2,
         };
-        if **life < 2 || !answers.legal(&payment) {
+        if **life < 2 || !rust::Evaluator::legal(&answers, &payment) {
             let destination = cast_from.map(|cast_from_zone| **cast_from_zone).or_else(|| {
                 bevy::log::warn!(
                     target: "verdigris::732.1",

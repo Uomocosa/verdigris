@@ -96,10 +96,10 @@ mod tests {
 
     use crate::cards;
     use crate::counters;
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use crate::mana;
-    use crate::mtds::datalog_legality::history_facts;
+    use crate::mtds::solver::history_facts;
     use crate::pt;
     use crate::rules;
     use crate::testing::*;
@@ -238,8 +238,8 @@ mod tests {
         let (burials, return_zone) = game
             .read_rules(|answers, _legal| {
                 let mut facts = Facts::default();
-                history_facts(answers, p1.id, &mut facts);
-                let history = answers.history.single().expect("the game has a history");
+                history_facts(&answers.rules, p1.id, &mut facts);
+                let history = answers.rules.history.single().expect("the game has a history");
                 let return_seq = history
                     .happened_rows
                     .iter()
@@ -249,7 +249,7 @@ mod tests {
                     .expect("the return was a move event");
                 let burials = facts
                     .matching(
-                        &legality::DatalogLegality::DID_PUT_INTO_GRAVEYARD,
+                        &datalog::Solver::DID_PUT_INTO_GRAVEYARD,
                         &[
                             Term::Var("T"),
                             Term::Val(Value::Int(i64::from(return_seq))),

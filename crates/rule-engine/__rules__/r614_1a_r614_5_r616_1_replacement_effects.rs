@@ -9,6 +9,7 @@ use crate::actions;
 use crate::events;
 use crate::rules;
 use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
+use crate::rust;
 use vocabulary::logic::event::Event;
 
 fn change_refers_to_amount(change: &rules::Change, amount: rules::ArgId) -> bool {
@@ -407,7 +408,7 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
         .map(|attempt| ((**attempt).clone(), Vec::new()))
         .chain(replaced.read().map(|attempt| (attempt.event.clone(), attempt.applied.clone())));
     for (event, applied) in attempts {
-        if !answers_rules.legal(&event) {
+        if !rust::Evaluator::legal(&answers_rules, &event) {
             continue;
         }
         let individuals = event.individual_events();

@@ -1,12 +1,12 @@
 use frogmyr::Program;
 
-use crate::legality;
+use crate::datalog;
 
-pub fn program_for(ruleset: &legality::Ruleset, event: &'static str) -> Program {
+pub fn program_for(ruleset: &datalog::Ruleset, event: &'static str) -> Program {
     let mut rules = ruleset.base.get(event).cloned().unwrap_or_default();
     let mut next_hold: usize = rules
         .iter()
-        .filter_map(|rule| legality::DatalogLegality::holds_index(rule.head.rel))
+        .filter_map(|rule| datalog::Solver::holds_index(rule.head.rel))
         .max()
         .map_or(0, |used| used.saturating_add(1));
     for fragments in ruleset.cards.values() {
@@ -14,7 +14,7 @@ pub fn program_for(ruleset: &legality::Ruleset, event: &'static str) -> Program 
             if fragment.event != event {
                 continue;
             }
-            rules.extend(legality::Ruleset::remap_fragment_rules(
+            rules.extend(datalog::Ruleset::remap_fragment_rules(
                 &fragment.rules,
                 next_hold,
             ));
@@ -27,8 +27,8 @@ pub fn program_for(ruleset: &legality::Ruleset, event: &'static str) -> Program 
 #[cfg(test)]
 mod tests {
     use crate::cards;
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use crate::rules;
     use frogmyr::Atom;
     use frogmyr::Literal;
@@ -41,7 +41,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let ruleset = legality::Ruleset::default();
+        let ruleset = datalog::Ruleset::default();
         let program = program_for(&ruleset, *events::Play::ID);
         assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
         assert!(program.rules.iter().any(|rule| *rule.head.rel == "violates"));
@@ -63,18 +63,18 @@ mod tests {
                 "combined program has no candidate rule for {event}"
             );
         }
-        let fragment = legality::CompiledCardRules {
+        let fragment = datalog::CompiledCardRules {
             event: ids[0],
             rules: vec![Rule {
-                head: legality::DatalogLegality::holds_head(0),
+                head: datalog::Solver::holds_head(0),
                 body: vec![Literal::Pos(
-                    legality::DatalogLegality::candidate_for::<events::Play>().head,
+                    datalog::Solver::candidate_for::<events::Play>().head,
                 )],
             }],
             holds_used: 1,
             inputs: Vec::new(),
         };
-        let mut four = legality::Ruleset::default();
+        let mut four = datalog::Ruleset::default();
         for (index, event) in ids.into_iter().enumerate() {
             let mut copied = fragment.clone();
             copied.event = event;
@@ -83,23 +83,23 @@ mod tests {
         }
         let combined = four.program_for_all();
         for index in 0..ids.len() {
-            let name = legality::DatalogLegality::holds_name(index);
+            let name = datalog::Solver::holds_name(index);
             assert_eq!(
                 combined.rules.iter().filter(|rule| rule.head.rel == name).count(),
                 1,
                 "{name:?} must occur once, not once per event"
             );
         }
-        let mut pair = legality::Ruleset::default();
+        let mut pair = datalog::Ruleset::default();
         for bits in [1_u64, 2] {
             pair.compile_source(
                 bevy::prelude::Entity::from_bits(bits),
-                legality::CompiledCardRules {
+                datalog::CompiledCardRules {
                     event: *events::Play::ID,
                     rules: vec![Rule {
-                        head: legality::DatalogLegality::holds_head(0),
+                        head: datalog::Solver::holds_head(0),
                         body: vec![Literal::Pos(
-                            legality::DatalogLegality::candidate_for::<events::Play>().head,
+                            datalog::Solver::candidate_for::<events::Play>().head,
                         )],
                     }],
                     holds_used: 1,
@@ -112,7 +112,7 @@ mod tests {
             pair.program_for_all(),
         ] {
             for index in 0..2 {
-                let name = legality::DatalogLegality::holds_name(index);
+                let name = datalog::Solver::holds_name(index);
                 assert_eq!(
                     program.rules.iter().filter(|rule| rule.head.rel == name).count(),
                     1,
@@ -124,38 +124,35 @@ mod tests {
 
     #[test]
     fn program_with_more_than_64_holds_evaluates() {
-        let big = legality::CompiledCardRules {
+        let big = datalog::CompiledCardRules {
             event: *events::Play::ID,
             rules: vec![Rule {
-                head: legality::DatalogLegality::holds_head(69),
+                head: datalog::Solver::holds_head(69),
                 body: vec![Literal::Pos(
-                    legality::DatalogLegality::candidate_for::<events::Play>().head,
+                    datalog::Solver::candidate_for::<events::Play>().head,
                 )],
             }],
             holds_used: 70,
             inputs: Vec::new(),
         };
-        let mut crowded = legality::Ruleset::default();
+        let mut crowded = datalog::Ruleset::default();
         crowded.compile_source(bevy::prelude::Entity::PLACEHOLDER, big);
         let shift = crowded.base.get(*events::Play::ID).map_or(0, |base| {
             base.iter()
-                .filter_map(|rule| legality::DatalogLegality::holds_index(rule.head.rel))
+                .filter_map(|rule| datalog::Solver::holds_index(rule.head.rel))
                 .max()
                 .map_or(0, |used| used.saturating_add(1))
         });
         let program = program_for(&crowded, *events::Play::ID);
-        let root = legality::DatalogLegality::holds_head(69 + shift);
+        let root = datalog::Solver::holds_head(69 + shift);
         assert_eq!(
             program.rules.iter().filter(|rule| rule.head.rel == root.rel).count(),
             1,
             "the fragment holds rule survives remapping past the translated Play base"
         );
         let mut facts = frogmyr::Facts::default();
-        let _ = facts.add(legality::DatalogLegality::OBJECT, vec![Value::Sym("probe")]);
-        let _ = facts.add(
-            legality::DatalogLegality::PLAYER_FACT,
-            vec![Value::Sym("probe")],
-        );
+        let _ = facts.add(datalog::Solver::OBJECT, vec![Value::Sym("probe")]);
+        let _ = facts.add(datalog::Solver::PLAYER_FACT, vec![Value::Sym("probe")]);
         let derived = program.evaluate(&facts).unwrap();
         assert!(
             derived.contains(&root.rel, &[Value::Sym("probe"), Value::Sym("probe")]),
@@ -165,22 +162,18 @@ mod tests {
 
     #[test]
     fn translated_bases_do_not_share_holds_names() {
-        let mut staged = legality::Ruleset::default();
-        let play_candidate = legality::DatalogLegality::candidate_for::<events::Play>();
-        let attack_candidate = legality::DatalogLegality::candidate_for::<events::Attack>();
-        let (play_card, play_holder) =
-            legality::DatalogLegality::event_refs::<events::Play>().unwrap();
-        let (attack_card, attack_holder) =
-            legality::DatalogLegality::event_refs::<events::Attack>().unwrap();
+        let mut staged = datalog::Ruleset::default();
+        let play_candidate = datalog::Solver::candidate_for::<events::Play>();
+        let attack_candidate = datalog::Solver::candidate_for::<events::Attack>();
+        let (play_card, play_holder) = datalog::Solver::event_refs::<events::Play>().unwrap();
+        let (attack_card, attack_holder) = datalog::Solver::event_refs::<events::Attack>().unwrap();
         let mut play_base = Vec::new();
         let mut play_next = 0;
-        let play_root = legality::DatalogLegality::translate_holds(
-            &legality::DatalogLegality::bind_legality_shape(&rules::has_priority(
-                events::Play::PLAYER,
-            )),
+        let play_root = datalog::Solver::translate_holds(
+            &datalog::Solver::bind_legality_shape(&rules::has_priority(events::Play::PLAYER)),
             &play_card,
             &play_holder,
-            legality::DatalogLegality::CARD_VAR,
+            datalog::Solver::CARD_VAR,
             &play_candidate.head,
             &mut play_base,
             &mut play_next,
@@ -188,13 +181,13 @@ mod tests {
         .unwrap();
         let mut attack_base = Vec::new();
         let mut attack_next = 0;
-        let attack_root = legality::DatalogLegality::translate_holds(
-            &legality::DatalogLegality::bind_legality_shape(
+        let attack_root = datalog::Solver::translate_holds(
+            &datalog::Solver::bind_legality_shape(
                 &rules::has::<cards::Creature>().of(events::Attack::ATTACKER),
             ),
             &attack_card,
             &attack_holder,
-            legality::DatalogLegality::CARD_VAR,
+            datalog::Solver::CARD_VAR,
             &attack_candidate.head,
             &mut attack_base,
             &mut attack_next,
@@ -220,11 +213,11 @@ mod tests {
         ] {
             base.push(Rule {
                 head: Atom {
-                    rel: legality::DatalogLegality::VIOLATES,
+                    rel: datalog::Solver::VIOLATES,
                     terms: vec![
                         Term::Val(Value::Sym(event)),
-                        Term::Var(legality::DatalogLegality::CARD_VAR),
-                        Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                        Term::Var(datalog::Solver::CARD_VAR),
+                        Term::Var(datalog::Solver::PLAYER_VAR),
                         Term::Val(Value::Sym("probe")),
                     ],
                 },

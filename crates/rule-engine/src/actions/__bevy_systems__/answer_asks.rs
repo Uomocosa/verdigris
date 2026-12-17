@@ -1,8 +1,8 @@
 use bevy::prelude::{MessageReader, MessageWriter, Messages, ParamSet, Res, ResMut};
 
 use crate::actions;
+use crate::datalog;
 use crate::players;
-use crate::rules;
 use crate::stack;
 use crate::turns;
 
@@ -13,7 +13,7 @@ pub fn answer_asks(
     mut rejected: MessageWriter<actions::Rejected>,
     mut pending: ResMut<actions::PendingChoice>,
     mut queue: ResMut<actions::AskQueue>,
-    mut state_and_answers: ParamSet<(ResMut<turns::TurnState>, rules::Rules)>,
+    mut state_and_answers: ParamSet<(ResMut<turns::TurnState>, datalog::Answers)>,
     players: players::Players,
     may: Res<stack::ResolutionMayState>,
     payment: Res<stack::ResolutionPayment>,

@@ -53,7 +53,6 @@ impl TestRule {
 #[cfg(test)]
 mod tests {
     use crate::cards;
-    use crate::legality;
     use crate::rules;
     use vocabulary::logic::event::Event;
     use vocabulary::logic::event_args::EventArgs;
@@ -65,7 +64,7 @@ mod tests {
     fn test_usage() {
         assert_eq!(TestRule::ID, rules::EventId("test/legality"));
         assert_eq!(TestRule::HOLDER, rules::ArgRef::Arg(TestRule::PLAYER));
-        let restrictions = legality::DatalogLegality::restrictions_for::<TestRule>();
+        let restrictions = rules::Rules::base_restrictions::<TestRule>();
         assert_eq!(restrictions.len(), 1);
         assert_eq!(restrictions[0].id, UNTAPPED);
         assert_eq!(

@@ -10,7 +10,7 @@ Comprehensive Rules headlessly on Bevy ECS; the desktop UI is built with gpui. M
 |---|---|---|
 | `vocabulary` | `crates/vocabulary/` | Bottom data layer: MTG vocabulary types, no game orchestration. |
 | `verdigris-rule-engine` | `crates/rule-engine/` | Headless CR enforcer: one Bevy system per rule in `__rules__/`, proven by `MockGame` tests. |
-| `frogmyr`, `frogmyr-macros` | `crates/frogmyr*/` | Small stratified semi-naive Datalog engine (on datafrog) and its `rules!` macro; answers legality from `crates/rule-engine/__legality_rules__/`. |
+| `frogmyr`, `frogmyr-macros` | `crates/frogmyr*/` | Small stratified semi-naive Datalog engine (on datafrog) and its `rules!` macro; answers legality from `crates/rule-engine/__restrictions__/` (CR restrictions as values, read by both the Datalog and the Rust interpreter). |
 | `verdigris-parser` | `crates/parser/` | Oracle text (Scryfall cards) to `CardDefinition`; cards are data, not hand-written Rust. |
 | `verdigris-ui` | `crates/ui/` | gpui desktop UI: board, cards, choices, hosting the engine. |
 | `verdigris-game` | `crates/game/` | The app binary; starts `verdigris_ui::run()`. |

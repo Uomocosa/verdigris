@@ -70,6 +70,9 @@ impl CardDefinition {
 
     pub fn activated_abilities(&self) -> impl Iterator<Item = &terms::ActivatedAbility> {}
 
+    #[must_use]
+    pub fn ordered_activated_abilities(&self) -> Vec<terms::ActivatedAbility> {}
+
     pub fn continuous_abilities(&self) -> impl Iterator<Item = &terms::Continuous> {}
 
     pub fn keyword_continuous_abilities(&self) -> Vec<terms::Continuous> {}

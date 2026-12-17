@@ -50,7 +50,6 @@ impl RestrictedRule {
 
 #[cfg(test)]
 mod tests {
-    use crate::legality;
     use crate::rules;
     use crate::testing;
     use vocabulary::logic::event::Event;
@@ -65,7 +64,7 @@ mod tests {
             RestrictedRule::HOLDER,
             rules::ArgRef::Arg(RestrictedRule::PLAYER)
         );
-        let restrictions = legality::DatalogLegality::restrictions_for::<RestrictedRule>();
+        let restrictions = rules::Rules::base_restrictions::<RestrictedRule>();
         assert_eq!(restrictions.len(), 1);
         assert_eq!(restrictions[0].id, testing::UNTAPPED);
         assert_eq!(restrictions[0].condition, rules::Condition::True);

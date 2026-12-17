@@ -4,6 +4,7 @@ use crate::RuleSet;
 use crate::actions;
 use crate::comprehensive_rules;
 use crate::events;
+use crate::hooks;
 use crate::rules;
 
 pub fn add_turn_systems(app: &mut App) {
@@ -11,10 +12,10 @@ pub fn add_turn_systems(app: &mut App) {
         Update,
         (
             comprehensive_rules::r103_6_opening_hand_actions::r103_6_opening_hand_actions(),
-            rules::bevy_systems::hook_cards::hook_cards::<events::OpeningHandAction>,
+            hooks::bevy_systems::hook_cards::hook_cards::<events::OpeningHandAction>,
             rules::bevy_systems::show_may::show_may::<rules::Hooked<events::OpeningHandAction>>,
             actions::bevy_systems::answer_asks::answer_asks,
-            rules::bevy_systems::answer_may::answer_may::<rules::Hooked<events::OpeningHandAction>>,
+            hooks::bevy_systems::answer_may::answer_may::<rules::Hooked<events::OpeningHandAction>>,
             rules::bevy_systems::hooks_done::hooks_done::<events::OpeningHandAction>,
             comprehensive_rules::r103_8_first_turn::r103_8_first_turn(),
             comprehensive_rules::r117_3a_r117_3c_r117_3d_priority::r117_3a_r117_3c_r117_3d_priority,

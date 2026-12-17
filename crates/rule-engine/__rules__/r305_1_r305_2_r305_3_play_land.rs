@@ -5,8 +5,8 @@ use crate::BATTLEFIELD;
 use crate::Did;
 use crate::actions;
 use crate::cards;
+use crate::datalog;
 use crate::events;
-use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -37,9 +37,9 @@ pub fn r305_1_r305_2_r305_3_play_land(
     mut entering: MessageWriter<Attempt<events::MoveToZone>>,
     mut plays: MessageWriter<Did<events::Play>>,
     mut commands: Commands,
-    mut failure: ResMut<legality::LegalityFailure>,
+    mut failure: ResMut<datalog::LegalityFailure>,
     state: Res<turns::TurnState>,
-    answers: rules::Rules,
+    answers: datalog::Answers,
 ) {
     let state = state.into_inner();
     for action in actions.read() {
@@ -47,7 +47,7 @@ pub fn r305_1_r305_2_r305_3_play_land(
             continue;
         };
         let card = *card;
-        let permission = legality::DatalogLegality::legality_or_illegal(
+        let permission = datalog::Solver::legality_or_illegal(
             &answers,
             &events::Play {
                 card,
@@ -61,6 +61,7 @@ pub fn r305_1_r305_2_r305_3_play_land(
             continue;
         }
         let Some(mut record) = answers
+            .rules
             .entities
             .get(*action.player)
             .ok()
@@ -76,11 +77,15 @@ pub fn r305_1_r305_2_r305_3_play_land(
             card,
             player: action.player,
         }));
-        let Some(battlefield) = answers.zones.find(BATTLEFIELD, Some(action.player)) else {
+        let Some(battlefield) = answers.rules.zones.find(BATTLEFIELD, Some(action.player)) else {
             continue;
         };
-        let Some(from) =
-            answers.entities.get(card).ok().and_then(|found| found.get::<zones::InZone>().copied())
+        let Some(from) = answers
+            .rules
+            .entities
+            .get(card)
+            .ok()
+            .and_then(|found| found.get::<zones::InZone>().copied())
         else {
             continue;
         };
@@ -102,8 +107,8 @@ mod tests {
 
     use crate::actions;
     use crate::cards;
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
@@ -181,10 +186,10 @@ mod tests {
         );
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
-                let mut failure = legality::LegalityFailure::default();
+            .run_system_once(move |answers: datalog::Answers| {
+                let mut failure = datalog::LegalityFailure::default();
                 assert_eq!(
-                    legality::DatalogLegality::legality_or_illegal(
+                    datalog::Solver::legality_or_illegal(
                         &answers,
                         &events::Play {
                             card: forest_2.into(),

@@ -10,18 +10,21 @@ pub mod cards;
 mod comprehensive_rules;
 pub mod counters;
 pub mod damage;
+pub mod declarations;
 pub mod effects;
-#[path = "../__legality_rules__/mod.rs"]
-mod legality_rules;
+#[path = "../__restrictions__/mod.rs"]
+mod restrictions;
 pub use vocabulary::events;
 mod game;
 mod game_mut;
 pub mod history;
+pub mod hooks;
 pub mod keywords;
-pub mod legality;
 pub mod players;
 pub mod prelude;
+pub mod rule_interpreters;
 pub mod rules;
+pub(crate) use rule_interpreters::{datalog, rust};
 mod rules_plugin;
 pub mod stack;
 pub mod statics;

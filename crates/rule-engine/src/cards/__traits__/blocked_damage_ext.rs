@@ -2,6 +2,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use bevy::prelude::{Entity, Query};
 
+use crate::rust;
 use crate::{actions, cards, damage, events, rules};
 
 pub trait BlockedDamageExt {
@@ -89,7 +90,8 @@ impl BlockedDamageExt for cards::CardDefinition {
         if amount == 0 || !participants.contains(&source) {
             return writes;
         }
-        let may_assign_to_defending = answers.legal_with_proposal(
+        let may_assign_to_defending = rust::Evaluator::legal_with_proposal(
+            &answers,
             &events::AssignCombatDamage {
                 target: defending,
                 source,

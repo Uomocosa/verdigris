@@ -2,6 +2,7 @@ use bevy::prelude::Entity;
 
 use crate::effects;
 use crate::events;
+use crate::rust;
 use crate::stack;
 use vocabulary::logic::EventWithSource;
 
@@ -21,7 +22,8 @@ pub fn is_legal_target(
         },
         source: spell,
     };
-    targeting.eval(&requirement.filter, &context, Some(target)) && targeting.legal(&context)
+    targeting.eval(&requirement.filter, &context, Some(target))
+        && rust::Evaluator::legal(targeting, &context)
 }
 
 #[cfg(test)]

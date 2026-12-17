@@ -9,6 +9,7 @@ use crate::effects;
 use crate::events;
 use crate::players;
 use crate::rules;
+use crate::rust;
 use vocabulary::logic::event::Event;
 
 /// 701.9b By default, effects that cause a player to discard a card allow the affected player to
@@ -32,10 +33,13 @@ fn ask_which_cards(
             continue;
         };
         let hand: Vec<Entity> = affected.hand().into_iter().map(|card| *card).collect();
-        if !answers.legal(&events::Discard {
-            cards: hand.clone(),
-            cause: request.cause,
-        }) {
+        if !rust::Evaluator::legal(
+            &answers,
+            &events::Discard {
+                cards: hand.clone(),
+                cause: request.cause,
+            },
+        ) {
             continue;
         }
         if hand.len() <= usize::try_from(request.count).unwrap_or(usize::MAX) {
@@ -94,9 +98,9 @@ mod tests {
     use vocabulary::logic::event::Event;
 
     use crate::actions;
+    use crate::datalog;
     use crate::effects;
     use crate::events;
-    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
@@ -130,10 +134,9 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
-                        .unwrap();
+                    datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 let legal: BTreeSet<Entity> = listed
                     .iter()
                     .filter(|(_, legality)| *legality == rules::Legality::Legal)
@@ -190,10 +193,9 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
-                        .unwrap();
+                    datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 for card in [*bears, *bolt, *murder] {
                     assert!(
                         listed.iter().any(|(entity, legality)| *entity == card

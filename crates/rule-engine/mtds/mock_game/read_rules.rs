@@ -2,15 +2,15 @@ use bevy::ecs::system::SystemState;
 use bevy::prelude::Res;
 
 use crate::actions;
-use crate::rules;
+use crate::datalog;
 use crate::testing;
 
 pub fn read_rules<R>(
     game: &mut testing::MockGame,
-    with: impl FnOnce(&rules::Rules, &actions::LegalActions) -> R,
+    with: impl FnOnce(&datalog::Answers, &actions::LegalActions) -> R,
 ) -> Option<R> {
     let mut states =
-        SystemState::<(rules::Rules, Res<actions::LegalActions>)>::new(game.app.world_mut());
+        SystemState::<(datalog::Answers, Res<actions::LegalActions>)>::new(game.app.world_mut());
     let (answers, legal) = states.get(game.app.world()).ok()?;
     Some(with(&answers, &legal))
 }
@@ -28,6 +28,7 @@ mod tests {
         game.play([p1.pass_priority()])?;
         assert_eq!(
             game.read_rules(|answers, _legal| answers
+                .rules
                 .players_in_game(crate::rules::Players::All, Some(p1.id))
                 .len()),
             Some(2)

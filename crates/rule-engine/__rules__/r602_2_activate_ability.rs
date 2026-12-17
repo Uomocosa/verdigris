@@ -3,8 +3,8 @@ use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMu
 use crate::abilities;
 use crate::actions;
 use crate::cards;
+use crate::datalog;
 use crate::events;
-use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -96,19 +96,20 @@ type ActivatedSource<'w, 's> =
 /// The use limit (`ActivationLimit`) is a Datalog restriction (`r602_5b_activate_ability`) over
 /// `activation_limit` and the `did_activate` history view, keyed by the ability index. `only_if`
 /// is translated when `translate_holds` can express the bound condition; when it cannot, fact
-/// projection evaluates the bound condition in Rust (`verdigris::datalog::fallback`) and adds
-/// `ADDED_ACTIVATE(..., ONLY_IF)` so the Datalog verdict owns the rejection.
-/// The ability index is the position in the object's ordered list; 602.5c means a gained ability
-/// can shift a later index while its restriction belongs to the old ability, which is a known
-/// limitation until an object can gain an activated ability. A completed activation is recorded as
-/// `Did<Activate>` only after 601.2h pays, so 702.177b's "begun to activate" is not modelled: an
-/// unpaid activation and a mana ability never leave a history row.
+/// projection evaluates the bound condition in Rust
+/// (`verdigris::datalog::fallback`) and adds `ADDED_ACTIVATE(..., ONLY_IF)` so
+/// the Datalog verdict owns the rejection. The ability index is the position in the object's
+/// ordered list; 602.5c means a gained ability can shift a later index while its restriction
+/// belongs to the old ability, which is a known limitation until an object can gain an activated
+/// ability. A completed activation is recorded as `Did<Activate>` only after 601.2h pays, so
+/// 702.177b's "begun to activate" is not modelled: an unpaid activation and a mana ability never
+/// leave a history row.
 pub fn r602_2_activate_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
-    mut failure: ResMut<legality::LegalityFailure>,
-    answers: rules::Rules,
+    mut failure: ResMut<datalog::LegalityFailure>,
+    answers: datalog::Answers,
     sources: ActivatedSource<'_, '_>,
     zones: zones::ZoneLookup,
 ) {
@@ -129,7 +130,7 @@ pub fn r602_2_activate_ability(
             rejected.write(reject());
             continue;
         };
-        let printed = legality::DatalogLegality::ordered_activated_abilities(definition);
+        let printed = definition.ordered_activated_abilities();
         let Some(ability) = printed.get(usize::try_from(**index).unwrap_or(usize::MAX)) else {
             rejected.write(reject());
             continue;
@@ -150,12 +151,8 @@ pub fn r602_2_activate_ability(
             permanent_symbols: u32::from(uses_tap_symbol),
             ability: **index,
         };
-        let permission = legality::DatalogLegality::legality_or_illegal(
-            &answers,
-            &activate,
-            action.player,
-            &mut failure,
-        );
+        let permission =
+            datalog::Solver::legality_or_illegal(&answers, &activate, action.player, &mut failure);
         bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?activate, ?permission, "activate");
         if permission != Some(rules::Legality::Legal) {
             rejected.write(reject());
@@ -230,10 +227,11 @@ mod tests {
     use crate::actions;
     use crate::cards;
     use crate::counters;
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use crate::mana;
     use crate::rules;
+    use crate::rust;
     use crate::stack;
     use crate::testing::*;
     use crate::turns;
@@ -269,7 +267,7 @@ mod tests {
                     permanent_symbols: 1,
                     ability: 0,
                 };
-                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+                datalog::Solver::legality(answers, &event, p1.id).unwrap()
             })
             .is_some_and(|verdict| matches!(verdict,
                 Some(rules::Legality::Illegal(ref reasons))
@@ -519,7 +517,7 @@ mod tests {
         );
         assert!(game.read_rules(|answers, _legal| {
             let event = events::Activate { permanent: *usher, player: p1.id, permanent_symbols: 0, ability: 0 };
-            legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            datalog::Solver::legality(answers, &event, p1.id).unwrap()
         }).is_some_and(|verdict| matches!(verdict, Some(rules::Legality::Illegal(ref reasons)) if reasons.contains(&rules::Why::Restriction(events::activate::ONCE_EACH_TURN)))),
             "the second boast is the Datalog 602.5b once-each-turn restriction");
         assert_eq!(
@@ -575,7 +573,7 @@ mod tests {
                     permanent_symbols: 0,
                     ability: 0,
                 };
-                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+                datalog::Solver::legality(answers, &event, p1.id).unwrap()
             })
             .is_some_and(|verdict| matches!(verdict,
                 Some(rules::Legality::Illegal(ref reasons))
@@ -692,9 +690,9 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert!(
-                    !answers.eval(&has_keyword(flying().id).of(THIS), &context, None),
+                    !answers.rules.eval(&has_keyword(flying().id).of(THIS), &context, None),
                     "603.10: live evaluation must not read last-known keywords"
                 );
             })
@@ -876,7 +874,7 @@ mod tests {
                     permanent_symbols: 0,
                     ability: 0,
                 };
-                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+                datalog::Solver::legality(answers, &event, p1.id).unwrap()
             })
             .is_some_and(|verdict| matches!(verdict,
                 Some(rules::Legality::Illegal(ref reasons))
@@ -924,7 +922,7 @@ mod tests {
                 permanent_symbols: 0,
                 ability: 0,
             };
-            legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            datalog::Solver::legality(answers, &event, p1.id).unwrap()
         });
         assert_eq!(
             verdict,
@@ -1033,7 +1031,7 @@ mod tests {
                     permanent_symbols: 0,
                     ability: 0,
                 };
-                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+                datalog::Solver::legality(answers, &event, p1.id).unwrap()
             })
             .is_some_and(|verdict| matches!(verdict,
                 Some(rules::Legality::Illegal(ref reasons))
@@ -1048,8 +1046,7 @@ mod tests {
                     permanent_symbols: 0,
                     ability: 0,
                 };
-                answers
-                    .illegal_reasons(&event, None)
+                rust::Evaluator::illegal_reasons(&answers.rules, &event, None)
                     .contains(&rules::Why::Restriction(events::activate::SORCERY_TIMING))
             })
             .unwrap_or(false),
@@ -1235,7 +1232,7 @@ mod tests {
                     permanent_symbols: 0,
                     ability: 0,
                 };
-                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+                datalog::Solver::legality(answers, &event, p1.id).unwrap()
             })
             .is_some_and(|verdict| matches!(verdict,
                 Some(rules::Legality::Illegal(ref reasons))
@@ -1279,7 +1276,7 @@ mod tests {
                     permanent_symbols: 0,
                     ability: 0,
                 };
-                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+                datalog::Solver::legality(answers, &event, p1.id).unwrap()
             })
             .is_some_and(|verdict| matches!(verdict,
                 Some(rules::Legality::Illegal(ref reasons))
@@ -1396,7 +1393,7 @@ mod tests {
                     permanent_symbols: 1,
                     ability: 0,
                 };
-                legality::DatalogLegality::legality(answers, &event, p1.id).unwrap()
+                datalog::Solver::legality(answers, &event, p1.id).unwrap()
             })
             .is_some_and(|verdict| matches!(verdict,
                 Some(rules::Legality::Illegal(ref reasons))

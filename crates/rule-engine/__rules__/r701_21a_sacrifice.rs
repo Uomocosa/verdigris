@@ -7,9 +7,9 @@ use crate::Did;
 use crate::Resolve;
 use crate::actions;
 use crate::cards;
+use crate::datalog;
 use crate::effects;
 use crate::events;
-use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -52,7 +52,7 @@ fn ask_which_permanent(
     mut asks: MessageWriter<actions::Ask>,
     mut sacrifices: MessageWriter<Attempt<events::Sacrifice>>,
     players: players::Players,
-    answers: rules::Rules,
+    answers: datalog::Answers,
 ) {
     for request in requests.read() {
         let Some(affected) =
@@ -76,13 +76,12 @@ fn ask_which_permanent(
             count: actions::Count::exactly(request.count),
             ordered: false,
         };
-        let legal: Vec<Entity> =
-            legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
-                .unwrap_or_default()
-                .into_iter()
-                .filter(|(_, legality)| *legality == rules::Legality::Legal)
-                .map(|(entity, _)| entity)
-                .collect();
+        let legal: Vec<Entity> = datalog::Solver::pick_candidates(&answers, &choice, choice.player)
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|(_, legality)| *legality == rules::Legality::Legal)
+            .map(|(entity, _)| entity)
+            .collect();
         if legal.len() <= usize::try_from(request.count).unwrap_or(usize::MAX) {
             for permanent in legal {
                 sacrifices.write(Attempt(events::Sacrifice {
@@ -177,9 +176,9 @@ mod tests {
     use bevy::prelude::{Entity, Query};
 
     use crate::actions;
+    use crate::datalog;
     use crate::effects;
     use crate::events;
-    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::stack;
@@ -231,9 +230,9 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let legal: BTreeSet<Entity> =
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
+                    datalog::Solver::pick_candidates(&answers, &choice, choice.player)
                         .unwrap_or_default()
                         .into_iter()
                         .filter(|(_, legality)| *legality == rules::Legality::Legal)
@@ -317,7 +316,8 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(
-                move |answers: rules::Rules, abilities: Query<(Entity, &stack::AbilityOnStack)>| {
+                move |answers: datalog::Answers,
+                      abilities: Query<(Entity, &stack::AbilityOnStack)>| {
                     let (instance, _) = abilities.single().unwrap();
                     let choice = actions::PickChoice {
                         id: TARGET,
@@ -333,12 +333,8 @@ mod tests {
                         count: actions::Count::exactly(1),
                         ordered: false,
                     };
-                    let listed = legality::DatalogLegality::pick_candidates(
-                        &answers,
-                        &choice,
-                        choice.player,
-                    )
-                    .unwrap();
+                    let listed =
+                        datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                     assert!(
                         listed.iter().any(|(entity, legality)| *entity == *knight
                             && matches!(

@@ -5,6 +5,7 @@ use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
+use crate::rust;
 use crate::zones;
 
 const CAUSE: rules::EventId = rules::EventId("704.5n/equipment-illegal");
@@ -45,8 +46,8 @@ pub fn r704_5n_equipment_illegal(
             target: **enchanted,
             cause: CAUSE,
         };
-        let mut is_illegal =
-            players.as_player(**enchanted).is_some() || !answers.legal(&attachment);
+        let mut is_illegal = players.as_player(**enchanted).is_some()
+            || !rust::Evaluator::legal(&answers, &attachment);
         match enchanted_zones.get(**enchanted) {
             Ok(enchanted_zone) if !zones.contains(BATTLEFIELD, **enchanted_zone) => {
                 is_illegal = true;

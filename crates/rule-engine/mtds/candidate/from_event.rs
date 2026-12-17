@@ -1,10 +1,10 @@
 use vocabulary::logic::event::Event;
 
+use crate::datalog;
 use crate::events;
-use crate::legality;
 use crate::rules;
 
-pub fn from_event<E: Event>(event: &E) -> Option<legality::Candidate> {
+pub fn from_event<E: Event>(event: &E) -> Option<datalog::Candidate> {
     let mut arguments = Vec::new();
     for id in E::args() {
         let Some(value) = event.arg(*id) else {
@@ -18,7 +18,7 @@ pub fn from_event<E: Event>(event: &E) -> Option<legality::Candidate> {
             found => arguments.push(found),
         }
     }
-    Some(legality::Candidate {
+    Some(datalog::Candidate {
         event: E::ID,
         arguments,
     })
@@ -28,8 +28,8 @@ pub fn from_event<E: Event>(event: &E) -> Option<legality::Candidate> {
 mod tests {
     use bevy::prelude::Entity;
 
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use crate::players;
     use crate::rules;
     use vocabulary::logic::event::Event;
@@ -43,7 +43,7 @@ mod tests {
         let event = events::Play { card, player };
         assert_eq!(
             from_event(&event).unwrap(),
-            legality::Candidate {
+            datalog::Candidate {
                 event: events::Play::ID,
                 arguments: vec![
                     rules::ArgValue::Entity(card),

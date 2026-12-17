@@ -1,8 +1,8 @@
 use bevy::prelude::{Commands, Entity, Query, ResMut, Without};
 
 use crate::cards;
+use crate::datalog;
 use crate::effects;
-use crate::legality;
 use crate::rules;
 use crate::stack;
 
@@ -47,8 +47,9 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// paid spell keeps no `UnpaidCost`, so no later cast of the same card ever sees the marker.
 ///
 /// When Datalog cannot translate a cost change, the error is pushed to
-/// `legality::LegalityFailure`, traced at `verdigris::datalog::fallback`, and the base cost is
-/// locked in unchanged; the gap is a translation gap, not a silent drop.
+/// `datalog::LegalityFailure`, traced at
+/// `verdigris::datalog::fallback`, and the base cost is locked in unchanged; the
+/// gap is a translation gap, not a silent drop.
 ///
 /// Activated abilities are not locked in here although 602.2b makes the steps of 601.2b-i apply to
 /// activating an ability: the Datalog cost-change compiler compiles only changes aimed at casting
@@ -60,8 +61,8 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// Rust path (`Rules::changes`) already evaluates the origin zone.
 pub fn r601_2f_total_cost(
     mut commands: Commands,
-    mut failure: ResMut<legality::LegalityFailure>,
-    answers: rules::Rules,
+    mut failure: ResMut<datalog::LegalityFailure>,
+    answers: datalog::Answers,
     objects: LockingInTheTotalCost<'_, '_>,
 ) {
     for (spell, unpaid) in objects.iter() {
@@ -69,14 +70,15 @@ pub fn r601_2f_total_cost(
         let mut total = base;
         let mut increases: Vec<cards::Cost> = Vec::new();
         let mut reductions: Vec<cards::Cost> = Vec::new();
-        match legality::DatalogLegality::cost_changes(&answers, spell) {
+        match datalog::Solver::cost_changes(&answers, spell) {
             Ok(changes) => {
                 let mut every_answer_read_back = true;
                 for (source, ordinal, times) in changes {
                     let entries = answers
+                        .rules
                         .definitions
                         .get(source)
-                        .map(legality::DatalogLegality::ordered_cost_changes);
+                        .map(datalog::Solver::ordered_cost_changes);
                     let change = entries.ok().and_then(|entries| {
                         entries.get(ordinal).and_then(|entry| match entry {
                             effects::Modification::Continuous(continuous) => {
@@ -112,8 +114,7 @@ pub fn r601_2f_total_cost(
                     }
                 }
                 if every_answer_read_back {
-                    total =
-                        legality::DatalogLegality::total_mana_cost(base, &increases, &reductions);
+                    total = datalog::Solver::total_mana_cost(base, &increases, &reductions);
                 }
             }
             Err(error) => {

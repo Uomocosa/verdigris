@@ -3,25 +3,24 @@ use std::collections::BTreeSet;
 use bevy::prelude::Entity;
 
 use crate::actions;
-use crate::legality;
+use crate::datalog;
 use crate::rules;
 
 pub fn check(
     choice: &actions::PickChoice,
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     picked: &[Entity],
 ) -> Result<(), actions::ChoiceWhy> {
     let distinct: BTreeSet<Entity> = picked.iter().copied().collect();
     if distinct.len() != picked.len() {
         return Err(actions::ChoiceWhy::Duplicate);
     }
-    let legal: BTreeSet<Entity> =
-        legality::DatalogLegality::pick_candidates(answers, choice, choice.player)
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|(_, legality)| *legality == rules::Legality::Legal)
-            .map(|(entity, _)| entity)
-            .collect();
+    let legal: BTreeSet<Entity> = datalog::Solver::pick_candidates(answers, choice, choice.player)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(_, legality)| *legality == rules::Legality::Legal)
+        .map(|(entity, _)| entity)
+        .collect();
     if let Some(offender) = picked.iter().find(|card| !legal.contains(card)) {
         return Err(actions::ChoiceWhy::NotAllowed(*offender));
     }
@@ -44,6 +43,7 @@ pub fn check(
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use std::collections::BTreeSet;
 
     use bevy::ecs::system::RunSystemOnce;
@@ -52,7 +52,6 @@ mod tests {
     use crate::HAND;
     use crate::LIBRARY;
     use crate::actions;
-    use crate::rules;
     use crate::testing::*;
 
     use super::check;
@@ -71,7 +70,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert_eq!(check(&choice, &answers, &[first]), Ok(()));
             })
             .unwrap();
@@ -107,7 +106,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert_eq!(
                     check(&choice, &answers, &[first, first]),
                     Err(actions::ChoiceWhy::Duplicate)

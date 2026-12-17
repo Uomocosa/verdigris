@@ -9,7 +9,6 @@ use vocabulary::terms;
 use crate::abilities;
 use crate::cards;
 use crate::events;
-use crate::legality;
 use crate::rules;
 use crate::zones;
 
@@ -55,7 +54,8 @@ pub fn eval_activation_condition<E: EventArgs>(
     ) else {
         return false;
     };
-    let Some(ability) = legality::DatalogLegality::ordered_activated_abilities(definition)
+    let Some(ability) = definition
+        .ordered_activated_abilities()
         .into_iter()
         .nth(usize::try_from(index).unwrap_or(usize::MAX))
     else {

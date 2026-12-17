@@ -6,6 +6,7 @@ use crate::STACK;
 use crate::cards;
 use crate::events;
 use crate::rules;
+use crate::rust;
 use crate::stack;
 use crate::zones;
 
@@ -46,7 +47,7 @@ pub fn r608_3e_cannot_enter(
             is_entering_tapped: false,
             then: None,
         };
-        if !answers.legal(&entering) {
+        if !rust::Evaluator::legal(&answers, &entering) {
             graveyards.to_graveyard(spell, RESOLUTION_CAUSE);
         }
     }

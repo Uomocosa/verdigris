@@ -5,12 +5,9 @@ use bevy::ecs::resource::IsResource;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::{Entity, EntityRef, Query, Without};
 
-use crate::Game;
-use crate::actions;
 use crate::cards;
 use crate::effects;
 use crate::history;
-use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -36,7 +33,6 @@ pub struct Rules<'w, 's> {
         ),
     >,
     pub history: Query<'w, 's, &'static history::GameHistory>,
-    pub rulesets: Query<'w, 's, &'static legality::Ruleset>,
 }
 
 #[atomic_delegates]
@@ -99,24 +95,6 @@ impl Rules<'_, '_> {
     pub fn value<V: ValueRule>(&self, entity: Entity) -> rules::Limit {}
 
     #[must_use]
-    pub fn validate_attackers(
-        &self,
-        game: &Game,
-        player: players::PlayerId,
-        attackers: &[Entity],
-    ) -> Result<(), Vec<actions::DeclarationWhy>> {
-    }
-
-    #[must_use]
-    pub fn validate_blockers(
-        &self,
-        game: &Game,
-        player: players::PlayerId,
-        assignments: &[actions::BlockAssignment],
-    ) -> Result<(), Vec<actions::DeclarationWhy>> {
-    }
-
-    #[must_use]
     pub fn defines<D: vocabulary::logic::RoleSet, E: vocabulary::logic::event::Event>(
         &self,
         definition: &rules::Definition<D>,
@@ -167,12 +145,6 @@ impl Rules<'_, '_> {
     pub fn eval<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, false) }
 
     #[must_use]
-    pub fn legal<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool { self.illegal_reasons(event, None).is_empty() }
-
-    #[must_use]
-    pub fn legal_with_proposal<E: vocabulary::logic::event::Event>(&self, event: &E, proposal: &HashMap<Entity, u32>) -> bool { self.illegal_reasons(event, Some(proposal)).is_empty() }
-
-    #[must_use]
     pub fn required<E: vocabulary::logic::event::Event>(&self, entity: Entity) -> bool {
         self.changes(entity, rules::Target::event::<E>()).contains(&rules::Change::Must)
     }
@@ -211,6 +183,14 @@ impl Rules<'_, '_> {
     #[must_use]
     pub(crate) fn visible_entities(&self, viewer: players::PlayerId) -> Vec<Entity> {}
 
+    pub(crate) fn base_restrictions<E: vocabulary::logic::event::Event>() -> Vec<rules::Restriction>
+    {
+    }
+
+    pub(crate) fn base_hook_restrictions<E: vocabulary::logic::hook_event::HookEvent>()
+    -> Vec<rules::Restriction> {
+    }
+
     #[must_use]
     pub(crate) fn holder_changes<E: vocabulary::logic::event::Event>(
         &self,
@@ -224,32 +204,6 @@ impl Rules<'_, '_> {
         &self,
         event: &E,
     ) -> Vec<(rules::ArgRef, Entity)> {
-    }
-
-    #[must_use]
-    pub(crate) fn illegal_reasons<E: vocabulary::logic::event::Event>(
-        &self,
-        event: &E,
-        proposal: Option<&HashMap<Entity, u32>>,
-    ) -> Vec<rules::Why> {
-    }
-
-    pub(crate) fn push_assignment_whys(
-        &self,
-        player: players::PlayerId,
-        assignments: &[actions::BlockAssignment],
-        failure: &mut legality::LegalityFailure,
-        whys: &mut Vec<actions::DeclarationWhy>,
-    ) {
-    }
-
-    #[must_use]
-    pub(crate) fn can_block_something(
-        &self,
-        player: players::PlayerId,
-        blocker: Entity,
-        failure: &mut legality::LegalityFailure,
-    ) -> bool {
     }
 
     pub(crate) fn eval_has(

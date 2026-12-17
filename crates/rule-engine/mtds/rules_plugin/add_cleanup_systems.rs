@@ -2,7 +2,7 @@ use bevy::prelude::{App, IntoScheduleConfigs, Update};
 
 use crate::RuleSet;
 use crate::comprehensive_rules;
-use crate::legality;
+use crate::datalog;
 use crate::turns;
 
 pub fn add_cleanup_systems(app: &mut App) {
@@ -13,7 +13,7 @@ pub fn add_cleanup_systems(app: &mut App) {
             comprehensive_rules::r514_1_cleanup_discard::r514_1_cleanup_discard(),
             comprehensive_rules::r514_2_cleanup_step::r514_2_cleanup_step(),
             comprehensive_rules::r514_3a_cleanup_reentry::r514_3a_cleanup_reentry(),
-            legality::bevy_systems::compile_rules::compile_rules,
+            datalog::bevy_systems::compile_rules::compile_rules,
         )
             .chain()
             .in_set(RuleSet::Cleanup),

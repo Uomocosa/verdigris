@@ -1,9 +1,9 @@
 use frogmyr::Value;
 
-use crate::legality;
+use crate::datalog;
 use crate::rules;
 
-pub fn values(candidate: &legality::Candidate) -> Option<(Value, Value, Value)> {
+pub fn values(candidate: &datalog::Candidate) -> Option<(Value, Value, Value)> {
     let value = |argument: &rules::ArgValue| match argument {
         rules::ArgValue::Entity(found) => Some(Value::Entity(found.to_bits())),
         rules::ArgValue::Player(found) => Some(Value::Entity(found.to_bits())),
@@ -20,11 +20,12 @@ pub fn values(candidate: &legality::Candidate) -> Option<(Value, Value, Value)> 
 
 #[cfg(test)]
 mod tests {
+
     use bevy::prelude::Entity;
     use frogmyr::Value;
 
+    use crate::datalog::Candidate;
     use crate::events;
-    use crate::legality::Candidate;
     use crate::players;
     use vocabulary::logic::event::Event;
 

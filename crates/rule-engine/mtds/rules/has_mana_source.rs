@@ -37,8 +37,8 @@ mod tests {
         game.play([p1.pass_priority()])?;
         assert_eq!(
             game.read_rules(|answers, _legal| {
-                assert!(has_mana_source(answers, p1.id));
-                assert!(!has_mana_source(answers, p2.id));
+                assert!(has_mana_source(&answers.rules, p1.id));
+                assert!(!has_mana_source(&answers.rules, p2.id));
             }),
             Some(())
         );

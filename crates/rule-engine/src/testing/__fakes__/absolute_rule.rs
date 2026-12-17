@@ -50,7 +50,6 @@ impl AbsoluteRule {
 
 #[cfg(test)]
 mod tests {
-    use crate::legality;
     use crate::rules;
     use crate::testing;
     use vocabulary::logic::event::Event;
@@ -65,7 +64,7 @@ mod tests {
             AbsoluteRule::HOLDER,
             rules::ArgRef::Arg(AbsoluteRule::PLAYER)
         );
-        let restrictions = legality::DatalogLegality::restrictions_for::<AbsoluteRule>();
+        let restrictions = rules::Rules::base_restrictions::<AbsoluteRule>();
         assert_eq!(restrictions.len(), 1);
         assert_eq!(restrictions[0].id, testing::UNTAPPED);
         assert!(restrictions[0].unwaivable);

@@ -3,8 +3,9 @@ use bevy::prelude::{MessageReader, MessageWriter};
 use crate::Attempt;
 use crate::Game;
 use crate::actions;
+use crate::datalog;
+use crate::declarations;
 use crate::events;
-use crate::rules;
 
 /// 509.1a The defending player chooses which creatures they control, if any, will block. The chosen
 /// creatures must be untapped and they can’t also be battles. For each of the chosen creatures, the
@@ -38,13 +39,18 @@ pub fn r509_1a_declare_blockers(
     mut rejected: MessageWriter<actions::Rejected>,
     mut declared: MessageWriter<Attempt<events::DeclareBlocker>>,
     game: Game,
-    answers: rules::Rules,
+    answers: datalog::Answers,
 ) {
     for action in actions.read() {
         let actions::Action::DeclareBlockers(assignments) = &action.action else {
             continue;
         };
-        if let Err(why) = answers.validate_blockers(&game, action.player, assignments) {
+        if let Err(why) = declarations::Declarations::validate_blockers(
+            &answers,
+            &game,
+            action.player,
+            assignments,
+        ) {
             rejected.write(actions::Rejected::CannotBlock {
                 assignments: assignments.clone(),
                 why,
@@ -67,10 +73,11 @@ mod tests {
     use crate::HAND;
     use crate::actions;
     use crate::cards;
+    use crate::datalog;
     use crate::events;
     use crate::keywords;
-    use crate::legality_rules;
     use crate::mana;
+    use crate::restrictions;
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
@@ -433,8 +440,8 @@ mod tests {
         assert!(game.is_blocking(bears_2));
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
-                assert!(answers.required::<events::DeclareBlocker>(bears_2.into()));
+            .run_system_once(move |answers: datalog::Answers| {
+                assert!(answers.rules.required::<events::DeclareBlocker>(bears_2.into()));
             })
             .unwrap();
         Ok(())
@@ -752,12 +759,12 @@ mod tests {
                 attacker: *rats,
                 player: p2.id,
             };
-            let restriction = legality_rules::r509_1a_declare_blockers::r509_1a_declare_blockers()
+            let restriction = restrictions::r509_1a_declare_blockers::r509_1a_declare_blockers()
                 .into_iter()
                 .find(|restriction| restriction.id == events::declare_blocker::NOT_CONTROLLED)
                 .unwrap();
             assert!(
-                !answers.eval(&restriction.condition.bind(&event), &event, None),
+                !answers.rules.eval(&restriction.condition.bind(&event), &event, None),
                 "509.1a: the defending player cannot declare a blocker they do not control"
             );
         })
