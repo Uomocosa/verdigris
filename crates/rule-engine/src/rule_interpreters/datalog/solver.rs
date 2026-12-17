@@ -141,14 +141,14 @@ impl Solver {
         answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
-        failure: &mut datalog::LegalityFailure,
+        failures: &mut datalog::TranslationFailures,
     ) -> Option<rules::Legality> {
     }
     pub(crate) fn legality_or_illegal_with_proposal<E: vocabulary::logic::event::Event>(
         answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
-        failure: &mut datalog::LegalityFailure,
+        failures: &mut datalog::TranslationFailures,
         assignments: &[actions::BlockAssignment],
     ) -> Option<rules::Legality> {
     }

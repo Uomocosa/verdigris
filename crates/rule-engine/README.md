@@ -135,7 +135,7 @@ What is still answered in Rust instead of Datalog:
   the compile-time `bind_legality_shape` mirror of `bind(event)` before
   translation. No current fixture on the four Datalog events hits either
   fallback.
-- `pick_candidates` errors where no `LegalityFailure` resource is reachable
+- `pick_candidates` errors where no `TranslationFailures` resource is reachable
   (`pick_choice::check`, `MockGame::target_choice`) map to an empty legal set:
   unrecorded, but never Legal, for the same CR 101.2 reason.
 - `Candidates::Fixed` is pinned through the `Choose` mapping, not modelled.

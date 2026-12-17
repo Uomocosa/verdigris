@@ -108,7 +108,7 @@ pub fn r602_2_activate_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
-    mut failure: ResMut<datalog::LegalityFailure>,
+    mut failures: ResMut<datalog::TranslationFailures>,
     answers: datalog::Answers,
     sources: ActivatedSource<'_, '_>,
     zones: zones::ZoneLookup,
@@ -152,7 +152,7 @@ pub fn r602_2_activate_ability(
             ability: **index,
         };
         let permission =
-            datalog::Solver::legality_or_illegal(&answers, &activate, action.player, &mut failure);
+            datalog::Solver::legality_or_illegal(&answers, &activate, action.player, &mut failures);
         bevy::log::trace!(target: "verdigris::602.2", ?permanent, ?activate, ?permission, "activate");
         if permission != Some(rules::Legality::Legal) {
             rejected.write(reject());

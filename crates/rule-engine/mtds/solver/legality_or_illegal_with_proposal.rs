@@ -9,13 +9,13 @@ pub fn legality_or_illegal_with_proposal<E: Event>(
     answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
-    failure: &mut datalog::LegalityFailure,
+    failures: &mut datalog::TranslationFailures,
     assignments: &[actions::BlockAssignment],
 ) -> Option<rules::Legality> {
     match datalog::Solver::legality_with_proposal(answers, event, viewer, assignments) {
         Ok(answer) => answer,
         Err(error) => {
-            failure.push(error);
+            failures.push(error);
             Some(rules::Legality::Illegal(vec![rules::Why::NotPerformable]))
         }
     }
@@ -41,16 +41,16 @@ mod tests {
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
         game.app.update();
         game.read_rules(|answers, _legal| {
-            let mut failure = datalog::LegalityFailure::default();
+            let mut failures = datalog::TranslationFailures::default();
             let event = events::Play {
                 card: *forest,
                 player: players::PlayerId(*p1),
             };
             assert_eq!(
-                legality_or_illegal_with_proposal(answers, &event, p1.id, &mut failure, &[]),
-                datalog::Solver::legality_or_illegal(answers, &event, p1.id, &mut failure)
+                legality_or_illegal_with_proposal(answers, &event, p1.id, &mut failures, &[]),
+                datalog::Solver::legality_or_illegal(answers, &event, p1.id, &mut failures)
             );
-            assert!(failure.is_empty());
+            assert!(failures.is_empty());
         })
         .unwrap();
         Ok(())

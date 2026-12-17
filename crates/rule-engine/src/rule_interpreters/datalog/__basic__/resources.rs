@@ -4,4 +4,4 @@ use derive_more::{Deref, DerefMut};
 use crate::datalog;
 
 #[derive(Resource, Debug, Default, Deref, DerefMut)]
-pub struct LegalityFailure(pub Vec<datalog::TranslationError>);
+pub struct TranslationFailures(pub Vec<datalog::TranslationError>);

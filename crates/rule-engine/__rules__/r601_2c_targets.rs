@@ -72,7 +72,7 @@ fn ask_for_targets(
     mut rejected: MessageWriter<actions::Rejected>,
     mut asks: MessageWriter<actions::Ask>,
     mut commands: Commands,
-    mut failure: ResMut<datalog::LegalityFailure>,
+    mut failures: ResMut<datalog::TranslationFailures>,
     cards: AskedSpell<'_, '_>,
     moved: Query<&zones::LeftZone>,
     cast_from: Query<&stack::CastFromZone>,
@@ -136,7 +136,7 @@ fn ask_for_targets(
         let has_legal = match datalog::Solver::pick_candidates(&answers, &choice, choice.player) {
             Ok(listed) => listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal),
             Err(error) => {
-                failure.push(error);
+                failures.push(error);
                 false
             }
         };

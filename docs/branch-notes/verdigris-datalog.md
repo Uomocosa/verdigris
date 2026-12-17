@@ -15,3 +15,20 @@
 
 ### Heads-up for other branches
 - Fixture folder is now `__fixtures__/candidates/`; `legality_change_holders` is now `rule_change_holders` (`datalog::Solver::rule_change_holders`). `LegalityFailure` rename is a later job. No behaviour change; `#[test]` count in `crates/rule-engine` unchanged (1229).
+
+## 2026-12-17
+
+### Agreed with the user
+- Agreed with the user: P14-A2 — `datalog::LegalityFailure` records Datalog translation failures, not legality, so rename it to `datalog::TranslationFailures` and rename its bindings from `failure` to `failures`; pure rename, no behaviour change.
+
+### Changed
+- Renamed the resource at `crates/rule-engine/src/rule_interpreters/datalog/__basic__/resources.rs:7` (`pub struct TranslationFailures(pub Vec<datalog::TranslationError>);`), its re-export at `crates/rule-engine/src/rule_interpreters/datalog/mod.rs:20`, and its registration/assertion at `crates/rule-engine/mtds/rules_plugin/register_messages_and_resources.rs:74,107`.
+- Renamed every `failure` binding/param of `datalog::TranslationFailures` to `failures` (ResMut systems, `&mut` shells in `datalog/solver.rs:144,151` and `src/declarations/declarations.rs:39,49`, `mtds/` bodies and their tests, and the `?failure` tracing shorthand in `__rules__/r601_2a_cast.rs:69,78`).
+- Doc/README mentions follow: `crates/rule-engine/__rules__/r601_2f_total_cost.rs:50` and `crates/rule-engine/README.md:138`. No behaviour change; `#[test]` count in `crates/rule-engine` unchanged (1229).
+
+### Touched outside the home area
+- `__rules__/` is outside the datalog home area: `r602_2_activate_ability.rs`, `r601_2a_cast.rs`, `r305_1_r305_2_r305_3_play_land.rs`, `r507_1_choose_defending_player.rs`, `r603_3d_trigger_targets.rs`, `r601_2f_total_cost.rs`, `r605_3a_mana_abilities.rs`, `r601_2c_targets.rs` (binding/type rename only).
+- Also outside the narrow home area (`src/rule_interpreters/datalog/`, `mtds/solver/`, `__restrictions__/`): `src/actions/__bevy_systems__/refresh_legal_actions.rs`, `src/declarations/declarations.rs`, `mtds/declarations/{push_assignment_whys,can_block_something,validate_attackers,validate_blockers}.rs`, `mtds/rules_plugin/register_messages_and_resources.rs`, `crates/rule-engine/README.md` (rename only).
+
+### Heads-up for other branches
+- `datalog::LegalityFailure` is now `datalog::TranslationFailures` (bindings: `failures`); any branch referencing the old name must update. Archived branch notes under `docs/branch-notes/archive/` keep the old name as history and were not edited.

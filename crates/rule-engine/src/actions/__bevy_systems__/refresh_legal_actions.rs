@@ -8,7 +8,7 @@ use crate::rules;
 
 pub fn refresh_legal_actions(
     mut legal: ResMut<actions::LegalActions>,
-    mut failure: ResMut<datalog::LegalityFailure>,
+    mut failures: ResMut<datalog::TranslationFailures>,
     pending: Res<actions::PendingChoice>,
     game: Game,
     answers: datalog::Answers,
@@ -40,7 +40,7 @@ pub fn refresh_legal_actions(
                         };
                     }
                     Err(error) => {
-                        failure.push(error);
+                        failures.push(error);
                         *legal = actions::LegalActions {
                             player: Some(pick.player),
                             actions: Vec::new(),
@@ -73,7 +73,7 @@ pub fn refresh_legal_actions(
             *legal = refreshed;
         }
         Err(error) => {
-            failure.push(error);
+            failures.push(error);
             *legal = actions::LegalActions {
                 player: Some(holder.id),
                 actions: vec![

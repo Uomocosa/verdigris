@@ -10,7 +10,7 @@ pub fn can_block_something(
     answers: &datalog::Answers,
     player: players::PlayerId,
     blocker: Entity,
-    failure: &mut datalog::LegalityFailure,
+    failures: &mut datalog::TranslationFailures,
 ) -> bool {
     let is_attacking = |attacker: Entity| {
         answers
@@ -29,7 +29,7 @@ pub fn can_block_something(
                     player,
                 },
                 player,
-                failure,
+                failures,
             ) == Some(rules::Legality::Legal)
     })
 }
@@ -59,12 +59,12 @@ mod tests {
             p1.pass_priority(),
         ])?;
         game.read_rules(|answers, _| {
-            let mut failure = datalog::LegalityFailure::default();
+            let mut failures = datalog::TranslationFailures::default();
             assert!(declarations::Declarations::can_block_something(
                 answers,
                 p2.id,
                 *bears_2,
-                &mut failure
+                &mut failures
             ));
         })
         .unwrap();

@@ -17,7 +17,7 @@ pub mod bevy_systems;
 mod basic;
 
 pub use basic::enums::SourceScope;
-pub use basic::resources::LegalityFailure;
+pub use basic::resources::TranslationFailures;
 pub use basic::structs::Answers;
 pub use basic::structs::CompiledCardRules;
 pub use basic::structs::FactProjector;

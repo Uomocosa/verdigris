@@ -36,7 +36,7 @@ impl Declarations {
         answers: &datalog::Answers,
         player: players::PlayerId,
         assignments: &[actions::BlockAssignment],
-        failure: &mut datalog::LegalityFailure,
+        failures: &mut datalog::TranslationFailures,
         whys: &mut Vec<actions::DeclarationWhy>,
     ) {
     }
@@ -46,7 +46,7 @@ impl Declarations {
         answers: &datalog::Answers,
         player: players::PlayerId,
         blocker: Entity,
-        failure: &mut datalog::LegalityFailure,
+        failures: &mut datalog::TranslationFailures,
     ) -> bool {
     }
 }

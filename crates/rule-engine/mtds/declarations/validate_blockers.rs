@@ -15,7 +15,7 @@ pub fn validate_blockers(
     player: players::PlayerId,
     assignments: &[actions::BlockAssignment],
 ) -> Result<(), Vec<actions::DeclarationWhy>> {
-    let mut failure = datalog::LegalityFailure::default();
+    let mut failures = datalog::TranslationFailures::default();
     let mut whys: Vec<actions::DeclarationWhy> = Vec::new();
     if game.turn().step() != Some(turns::Step::DeclareBlockers)
         || game.priority_holder().is_none_or(|holder| holder.id != player)
@@ -30,7 +30,7 @@ pub fn validate_blockers(
         answers,
         player,
         assignments,
-        &mut failure,
+        &mut failures,
         &mut whys,
     );
     let declaration = events::DeclareBlockers {
@@ -65,7 +65,7 @@ pub fn validate_blockers(
                 answers,
                 player,
                 candidate.id(),
-                &mut failure,
+                &mut failures,
             )
         {
             whys.push(actions::DeclarationWhy {

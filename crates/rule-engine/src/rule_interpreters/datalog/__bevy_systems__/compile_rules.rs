@@ -14,7 +14,7 @@ pub fn compile_rules(
     answers: datalog::Answers,
     singletons: Query<Entity, With<datalog::Ruleset>>,
     mut commands: Commands,
-    mut failure: ResMut<datalog::LegalityFailure>,
+    mut failures: ResMut<datalog::TranslationFailures>,
 ) {
     let Ok(singleton) = singletons.single() else {
         return;
@@ -61,8 +61,8 @@ pub fn compile_rules(
                     staged.compile_source(id, compiled);
                 }
                 Err(error) => {
-                    if !failure.contains(&error) {
-                        failure.push(error);
+                    if !failures.contains(&error) {
+                        failures.push(error);
                     }
                 }
             }
