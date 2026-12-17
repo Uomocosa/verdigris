@@ -49,11 +49,11 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
+    use crate::cross_checks;
     use crate::datalog;
     use crate::events;
     use crate::mana;
     use crate::players;
-    use crate::restrictions;
     use crate::testing::AMBUSH_VIPER;
     use crate::testing::DIVINATION;
     use crate::testing::FOREST;
@@ -121,7 +121,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -152,7 +152,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -185,7 +185,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             for id in [events::cast::NOT_IN_HAND.card, events::cast::NOT_OWNED.card] {
@@ -219,7 +219,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -263,7 +263,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -309,7 +309,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -344,7 +344,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -381,7 +381,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -414,7 +414,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -451,7 +451,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -488,7 +488,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -537,7 +537,7 @@ mod tests {
                     caster: viewer,
                 };
                 let verdicts =
-                    restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                    cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                         answers, &event, viewer, 7,
                     );
                 let has_not_in_hand = verdicts.contains(&(

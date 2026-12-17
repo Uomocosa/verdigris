@@ -21,8 +21,8 @@ mod tests {
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
+    use crate::cross_checks;
     use crate::datalog;
-    use crate::restrictions;
 
     use crate::testing::FOREST;
     use crate::testing::MockGame;
@@ -68,7 +68,7 @@ mod tests {
                     hook: events::OpeningHandAction { card: card_id },
                     player: viewer,
                 };
-                restrictions::assert_translation_matches::assert_old_translation_matches_new(
+                cross_checks::assert_translation_matches::assert_old_translation_matches_new(
                     answers, &event, viewer, card, holder, 1,
                 )
             };

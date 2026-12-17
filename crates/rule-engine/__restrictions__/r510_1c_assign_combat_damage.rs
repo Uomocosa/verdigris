@@ -29,8 +29,8 @@ mod tests {
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
+    use crate::cross_checks;
     use crate::datalog;
-    use crate::restrictions;
 
     use crate::BATTLEFIELD;
     use crate::players;
@@ -92,7 +92,7 @@ mod tests {
                     source: *rats,
                     amount: 1,
                 };
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 1,
                 )
             };

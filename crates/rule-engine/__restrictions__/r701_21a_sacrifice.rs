@@ -25,8 +25,8 @@ mod tests {
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
+    use crate::cross_checks;
     use crate::datalog;
-    use crate::restrictions;
 
     use crate::BATTLEFIELD;
     use crate::HAND;
@@ -78,7 +78,7 @@ mod tests {
                     player: viewer,
                     source: Entity::PLACEHOLDER,
                 };
-                restrictions::assert_translation_matches::assert_old_translation_matches_new(
+                cross_checks::assert_translation_matches::assert_old_translation_matches_new(
                     answers, &event, viewer, card, holder, 1,
                 )
             };

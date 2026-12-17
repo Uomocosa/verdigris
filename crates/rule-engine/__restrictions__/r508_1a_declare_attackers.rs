@@ -50,13 +50,13 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::cards;
+    use crate::cross_checks;
     use crate::datalog;
     use crate::datalog::assert_datalog::assert_datalog;
     use crate::datalog::relations::*;
     use crate::events;
     use crate::mana;
     use crate::players;
-    use crate::restrictions;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -185,7 +185,7 @@ mod tests {
                 player: p2.id,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 5,
                 );
             assert!(
