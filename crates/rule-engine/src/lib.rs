@@ -18,6 +18,7 @@ pub use vocabulary::events;
 mod game;
 mod game_mut;
 pub mod history;
+pub mod hooks;
 pub mod keywords;
 pub mod players;
 pub mod prelude;

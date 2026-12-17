@@ -1,5 +1,7 @@
 #[cfg(test)]
 mod tests {
+    use crate::datalog::assert_datalog::assert_datalog;
+    use crate::datalog::relations::*;
     use frogmyr::Facts;
     use frogmyr::Program;
     use frogmyr::Scope;

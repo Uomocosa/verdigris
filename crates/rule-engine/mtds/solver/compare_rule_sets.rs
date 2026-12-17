@@ -130,10 +130,10 @@ mod tests {
     use crate::RESOLUTION_CAUSE;
     use crate::datalog;
     use crate::datalog::relations::*;
+    use crate::datalog::translate_restrictions::translate_restrictions;
     use crate::events;
     use crate::players;
     use crate::rules;
-    use crate::rules::prelude::translate_restrictions;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
     use crate::testing::P1;

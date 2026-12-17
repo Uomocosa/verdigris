@@ -11,6 +11,9 @@ pub fn r120_8_deal_damage() -> Vec<rules::Restriction> {
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog::assert_datalog::assert_datalog;
+    use crate::datalog::relations::*;
+
     use super::*;
     use vocabulary::logic::event::Event;
 

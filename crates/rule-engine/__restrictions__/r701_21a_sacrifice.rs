@@ -19,6 +19,8 @@ pub fn r701_21a_sacrifice() -> Vec<rules::Restriction> {
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog::assert_datalog::assert_datalog;
+    use crate::datalog::relations::*;
     use bevy::prelude::Entity;
     use frogmyr::Value;
     use vocabulary::logic::event::Event;

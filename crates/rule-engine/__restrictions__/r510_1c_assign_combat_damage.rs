@@ -24,6 +24,8 @@ pub fn r510_1c_assign_combat_damage() -> Vec<rules::Restriction> {
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog::assert_datalog::assert_datalog;
+    use crate::datalog::relations::*;
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 

@@ -8,11 +8,11 @@ use vocabulary::logic::event::Event;
 #[cfg(test)]
 use crate::datalog;
 #[cfg(test)]
+use crate::datalog::translate_restrictions::translate_restrictions;
+#[cfg(test)]
 use crate::players;
 #[cfg(test)]
 use crate::rules;
-#[cfg(test)]
-use crate::rules::prelude::translate_restrictions;
 
 #[cfg(test)]
 pub fn assert_new_translation_matches_old<E: Event>(

@@ -107,3 +107,18 @@
 
 ### Heads-up for other branches
 - `answers.validate_attackers(..)` is `declarations::Declarations::validate_attackers(&answers, ..)`; same for `validate_blockers`, and `push_assignment_whys` / `can_block_something` (now `pub(crate)` assoc fns on `Declarations`, one `&datalog::Answers` argument). No behaviour change.
+
+## 2026-12-17
+
+### Agreed with the user
+- P13 J8 (Q6): new domain `hooks` holds the two generic engine systems `hook_cards` and `answer_may`; they call the Rust interpreter (L1), so they cannot stay inside the L0 `rules` folder (pure move, no behaviour change). The three Datalog test helpers (`assert_datalog`, `relations::*`, `translate_restrictions`) also leave `rules::prelude`, so `src/rules/` imports no `crate::datalog` at all, tests included.
+
+### Changed
+- `git mv src/rules/__bevy_systems__/{hook_cards,answer_may}.rs` to the new `src/hooks/__bevy_systems__/` (bodies verbatim, 0-line diff; new `src/hooks/mod.rs` mounts `#[path = "__bevy_systems__/mod.rs"] pub mod bevy_systems;` and its `mod.rs` declares the two systems). `pub mod hooks;` in `src/lib.rs`; the two lines deleted from `src/rules/__bevy_systems__/mod.rs`; registrations in `mtds/rules_plugin/add_turn_systems.rs` now read `hooks::bevy_systems::hook_cards::hook_cards::<events::OpeningHandAction>` / `hooks::bevy_systems::answer_may::answer_may::<rules::Hooked<...>>` (still 8 systems in `RuleSet::Turn`).
+- Deleted the three `#[cfg(test)]` re-exports from `src/rules/prelude.rs`. Their users now import directly from `crate::datalog`: the 12 `__restrictions__` test modules that use `assert_datalog!` / the relation fns (`r103_6`, `r120_8`, `r305_1`, `r305_2`, `r305_3`, `r508_1a`, `r509_1a`, `r510_1c`, `r601_2a`, `r602_5a`, `r701_21a`, `keyword_translation_tests`) add `use crate::datalog::assert_datalog::assert_datalog;` + `use crate::datalog::relations::*;` to their test module; `__restrictions__/assert_translation_matches.rs` and `mtds/solver/compare_rule_sets.rs` (test) import `crate::datalog::translate_restrictions::translate_restrictions`; `src/rule_interpreters/datalog/assert_datalog.rs` (test) imports `crate::datalog::relations::*`. `grep -rln "crate::rust\|crate::datalog\|crate::declarations" crates/rule-engine/src/rules crates/rule-engine/mtds/rules` is now empty, so J9's L0 boundary has nothing left to move.
+
+### Touched outside the home area
+- `__restrictions__/` (13 files: the 12 test modules above plus `assert_translation_matches.rs`), `mtds/solver/compare_rule_sets.rs` (test import only), and `src/rule_interpreters/datalog/assert_datalog.rs` (test import only). No `lele.toml` change; `just lint` passes with no new relaxations.
+
+### Heads-up for other branches
+- `rules::bevy_systems::{hook_cards,answer_may}` is now `hooks::bevy_systems::{hook_cards,answer_may}` (import `crate::hooks`). Test code that used `assert_datalog` / the Datalog relation fns / `translate_restrictions` via `crate::rules::prelude` must import them from `crate::datalog` instead. No behaviour change.

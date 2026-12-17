@@ -8,6 +8,9 @@ pub fn r305_3_own_turn() -> Vec<rules::Restriction> {
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog::assert_datalog::assert_datalog;
+    use crate::datalog::relations::*;
+
     use super::*;
     use vocabulary::logic::event::Event;
 

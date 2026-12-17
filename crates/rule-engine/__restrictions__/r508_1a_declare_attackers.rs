@@ -51,6 +51,8 @@ mod tests {
     use crate::HAND;
     use crate::cards;
     use crate::datalog;
+    use crate::datalog::assert_datalog::assert_datalog;
+    use crate::datalog::relations::*;
     use crate::events;
     use crate::mana;
     use crate::players;

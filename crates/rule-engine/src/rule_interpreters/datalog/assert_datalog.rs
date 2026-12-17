@@ -52,6 +52,7 @@ pub(crate) use assert_datalog;
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog::relations::*;
     use vocabulary::logic::event::Event;
 
     use crate::rules::prelude::*;
