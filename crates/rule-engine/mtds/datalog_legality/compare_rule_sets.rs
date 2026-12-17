@@ -25,7 +25,7 @@ pub fn compare_rule_sets<E: Event>(
     };
     let mut shared = vec![candidate.clone()];
     let mut next_hold = 0;
-    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+    for restriction in rules::Rules::base_restrictions::<E>() {
         if !restriction.unwaivable {
             legality::DatalogLegality::waiver_rules(
                 answers,
@@ -87,9 +87,13 @@ pub fn compare_rule_sets<E: Event>(
     let facts = extend(projected.clone()).unwrap_or(projected);
     let derive =
         |given: Vec<Rule>| -> Result<BTreeSet<(Rel, Vec<Value>)>, legality::VerdictDifference> {
-            let mut rules = shared.clone();
-            rules.extend(legality::Ruleset::remap_fragment_rules(&given, next_hold));
-            let derived = Program { rules }.canonical().evaluate(&facts)?;
+            let mut program_rules = shared.clone();
+            program_rules.extend(legality::Ruleset::remap_fragment_rules(&given, next_hold));
+            let derived = Program {
+                rules: program_rules,
+            }
+            .canonical()
+            .evaluate(&facts)?;
             Ok(derived
                 .iter()
                 .filter(|(rel, _)| {
@@ -130,6 +134,7 @@ mod tests {
     use crate::legality::prelude::translate_restrictions;
     use crate::legality::relations::*;
     use crate::players;
+    use crate::rules;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
     use crate::testing::P1;
@@ -147,7 +152,7 @@ mod tests {
             let viewer = players::PlayerId(*p1);
             let event = events::Attack { attacker: *bears, player: viewer };
             let expected = translate_restrictions(
-                &legality::DatalogLegality::restrictions_for::<events::Attack>(),
+                &rules::Rules::base_restrictions::<events::Attack>(),
                 *events::Attack::ID,
             );
             assert_eq!(
@@ -293,8 +298,8 @@ mod tests {
                     )
                     .unwrap()
                 );
-                let uses_base_hold = |rules: &[frogmyr::Rule]| {
-                    rules.iter().any(|rule| {
+                let uses_base_hold = |rule_set: &[frogmyr::Rule]| {
+                    rule_set.iter().any(|rule| {
                         rule.body.iter().any(|literal| match literal {
                             Literal::Pos(atom) | Literal::Neg(atom) => {
                                 atom.rel == legality::DatalogLegality::holds_name(0)
@@ -316,7 +321,7 @@ mod tests {
                         &event,
                         viewer,
                         translate_restrictions(
-                            &legality::DatalogLegality::restrictions_for::<events::DeclareBlocker>(),
+                            &rules::Rules::base_restrictions::<events::DeclareBlocker>(),
                             *events::DeclareBlocker::ID,
                         ),
                         first.clone(),

@@ -37,8 +37,7 @@ pub fn assert_new_translation_matches_old<E: Event>(
         )
         .unwrap()
     );
-    let new_rules =
-        translate_restrictions(&legality::DatalogLegality::restrictions_for::<E>(), *E::ID);
+    let new_rules = translate_restrictions(&rules::Rules::base_restrictions::<E>(), *E::ID);
     assert_eq!(
         new_rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
         expected_violates,
@@ -64,7 +63,7 @@ pub fn assert_old_translation_matches_new<E: Event>(
     let candidate = legality::DatalogLegality::candidate_for::<E>();
     let mut old_rules = Vec::new();
     let mut next_hold = 0;
-    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+    for restriction in rules::Rules::base_restrictions::<E>() {
         let mut scratch = Vec::new();
         let root = legality::DatalogLegality::translate_holds(
             &restriction.condition.bind(event),
@@ -105,8 +104,7 @@ pub fn assert_old_translation_matches_new<E: Event>(
             body,
         });
     }
-    let new_rules =
-        translate_restrictions(&legality::DatalogLegality::restrictions_for::<E>(), *E::ID);
+    let new_rules = translate_restrictions(&rules::Rules::base_restrictions::<E>(), *E::ID);
     assert_eq!(
         new_rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
         expected_violates,

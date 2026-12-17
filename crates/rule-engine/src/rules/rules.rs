@@ -211,6 +211,14 @@ impl Rules<'_, '_> {
     #[must_use]
     pub(crate) fn visible_entities(&self, viewer: players::PlayerId) -> Vec<Entity> {}
 
+    pub(crate) fn base_restrictions<E: vocabulary::logic::event::Event>() -> Vec<rules::Restriction>
+    {
+    }
+
+    pub(crate) fn base_hook_restrictions<E: vocabulary::logic::hook_event::HookEvent>()
+    -> Vec<rules::Restriction> {
+    }
+
     #[must_use]
     pub(crate) fn holder_changes<E: vocabulary::logic::event::Event>(
         &self,

@@ -16,7 +16,7 @@ pub fn for_event<E: Event>(holders: &legality::Holders) -> HashSet<Entity> {
             event_restriction_ids.push(*restriction_id);
         }
     }
-    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+    for restriction in rules::Rules::base_restrictions::<E>() {
         let restriction_target = rules::Target::Restriction(restriction.id);
         for (entity, target) in &holders.allows {
             if target.covers(&restriction_target) {

@@ -1,5 +1,4 @@
 use crate::events;
-use crate::legality;
 use crate::rules;
 #[cfg(any(test, feature = "testing"))]
 use crate::testing;
@@ -28,62 +27,54 @@ pub fn engine_ids_and_lists() -> (Vec<rules::EventId>, Vec<Vec<rules::Restrictio
         events::BeginTheGameOnTheBattlefield::ID,
     ];
     let mut lists = vec![
-        legality::DatalogLegality::restrictions_for::<events::Activate>(),
-        legality::DatalogLegality::restrictions_for::<events::AddPhase>(),
-        legality::DatalogLegality::restrictions_for::<events::AddTurn>(),
-        legality::DatalogLegality::restrictions_for::<events::AssignCombatDamage>(),
-        legality::DatalogLegality::restrictions_for::<events::Attack>(),
-        legality::DatalogLegality::restrictions_for::<events::Attach>(),
-        legality::DatalogLegality::restrictions_for::<events::BecomeColor>(),
-        legality::DatalogLegality::restrictions_for::<events::BecomeTarget>(),
-        legality::DatalogLegality::restrictions_for::<events::Cast>(),
-        legality::DatalogLegality::restrictions_for::<events::Counter>(),
-        legality::DatalogLegality::restrictions_for::<events::Create>(),
-        legality::DatalogLegality::restrictions_for::<events::DealDamage>(),
-        legality::DatalogLegality::restrictions_for::<events::DeclareAttackers>(),
-        legality::DatalogLegality::restrictions_for::<events::DeclareBlocker>(),
-        legality::DatalogLegality::restrictions_for::<events::DeclareBlockers>(),
-        legality::DatalogLegality::restrictions_for::<events::Destroy>(),
-        legality::DatalogLegality::restrictions_for::<events::Discard>(),
-        legality::DatalogLegality::restrictions_for::<events::Draw>(),
-        legality::DatalogLegality::restrictions_for::<events::DrawFromEmptyLibrary>(),
-        legality::DatalogLegality::restrictions_for::<events::GainControl>(),
-        legality::DatalogLegality::restrictions_for::<events::GainKeyword>(),
-        legality::DatalogLegality::restrictions_for::<events::GainLife>(),
-        legality::DatalogLegality::restrictions_for::<events::JoinCombatDamageStep>(),
-        legality::DatalogLegality::restrictions_for::<events::LoseGame>(),
-        legality::DatalogLegality::restrictions_for::<events::LoseLife>(),
-        legality::DatalogLegality::restrictions_for::<events::LoseUnspentMana>(),
-        legality::DatalogLegality::restrictions_for::<events::Mill>(),
-        legality::DatalogLegality::restrictions_for::<events::ModifyPowerToughness>(),
-        legality::DatalogLegality::restrictions_for::<events::Play>(),
-        legality::DatalogLegality::restrictions_for::<events::MoveToZone>(),
-        legality::DatalogLegality::restrictions_for::<events::Regenerate>(),
-        legality::DatalogLegality::restrictions_for::<events::RegenerationApplied>(),
-        legality::DatalogLegality::restrictions_for::<events::RemoveCounters>(),
-        legality::DatalogLegality::restrictions_for::<events::RemoveDamage>(),
-        legality::DatalogLegality::restrictions_for::<events::Sacrifice>(),
-        legality::DatalogLegality::restrictions_for::<events::SetLifeTotal>(),
-        legality::DatalogLegality::restrictions_for::<events::Tap>(),
-        legality::DatalogLegality::restrictions_for::<events::Untap>(),
-        legality::DatalogLegality::restrictions_for::<events::WinGame>(),
-        legality::DatalogLegality::hook_restrictions_for::<events::OpeningHandAction>(),
-        legality::DatalogLegality::restrictions_for::<events::BeginTheGameOnTheBattlefield>(),
+        rules::Rules::base_restrictions::<events::Activate>(),
+        rules::Rules::base_restrictions::<events::AddPhase>(),
+        rules::Rules::base_restrictions::<events::AddTurn>(),
+        rules::Rules::base_restrictions::<events::AssignCombatDamage>(),
+        rules::Rules::base_restrictions::<events::Attack>(),
+        rules::Rules::base_restrictions::<events::Attach>(),
+        rules::Rules::base_restrictions::<events::BecomeColor>(),
+        rules::Rules::base_restrictions::<events::BecomeTarget>(),
+        rules::Rules::base_restrictions::<events::Cast>(),
+        rules::Rules::base_restrictions::<events::Counter>(),
+        rules::Rules::base_restrictions::<events::Create>(),
+        rules::Rules::base_restrictions::<events::DealDamage>(),
+        rules::Rules::base_restrictions::<events::DeclareAttackers>(),
+        rules::Rules::base_restrictions::<events::DeclareBlocker>(),
+        rules::Rules::base_restrictions::<events::DeclareBlockers>(),
+        rules::Rules::base_restrictions::<events::Destroy>(),
+        rules::Rules::base_restrictions::<events::Discard>(),
+        rules::Rules::base_restrictions::<events::Draw>(),
+        rules::Rules::base_restrictions::<events::DrawFromEmptyLibrary>(),
+        rules::Rules::base_restrictions::<events::GainControl>(),
+        rules::Rules::base_restrictions::<events::GainKeyword>(),
+        rules::Rules::base_restrictions::<events::GainLife>(),
+        rules::Rules::base_restrictions::<events::JoinCombatDamageStep>(),
+        rules::Rules::base_restrictions::<events::LoseGame>(),
+        rules::Rules::base_restrictions::<events::LoseLife>(),
+        rules::Rules::base_restrictions::<events::LoseUnspentMana>(),
+        rules::Rules::base_restrictions::<events::Mill>(),
+        rules::Rules::base_restrictions::<events::ModifyPowerToughness>(),
+        rules::Rules::base_restrictions::<events::Play>(),
+        rules::Rules::base_restrictions::<events::MoveToZone>(),
+        rules::Rules::base_restrictions::<events::Regenerate>(),
+        rules::Rules::base_restrictions::<events::RegenerationApplied>(),
+        rules::Rules::base_restrictions::<events::RemoveCounters>(),
+        rules::Rules::base_restrictions::<events::RemoveDamage>(),
+        rules::Rules::base_restrictions::<events::Sacrifice>(),
+        rules::Rules::base_restrictions::<events::SetLifeTotal>(),
+        rules::Rules::base_restrictions::<events::Tap>(),
+        rules::Rules::base_restrictions::<events::Untap>(),
+        rules::Rules::base_restrictions::<events::WinGame>(),
+        rules::Rules::base_hook_restrictions::<events::OpeningHandAction>(),
+        rules::Rules::base_restrictions::<events::BeginTheGameOnTheBattlefield>(),
     ];
     #[cfg(any(test, feature = "testing"))]
     {
-        lists.push(legality::DatalogLegality::restrictions_for::<
-            testing::TestRule,
-        >());
-        lists.push(legality::DatalogLegality::restrictions_for::<
-            testing::AbsoluteRule,
-        >());
-        lists.push(legality::DatalogLegality::restrictions_for::<
-            testing::RestrictedRule,
-        >());
-        lists.push(legality::DatalogLegality::restrictions_for::<
-            testing::TestStep,
-        >());
+        lists.push(rules::Rules::base_restrictions::<testing::TestRule>());
+        lists.push(rules::Rules::base_restrictions::<testing::AbsoluteRule>());
+        lists.push(rules::Rules::base_restrictions::<testing::RestrictedRule>());
+        lists.push(rules::Rules::base_restrictions::<testing::TestStep>());
     }
     #[cfg(any(test, feature = "testing"))]
     let ids = {

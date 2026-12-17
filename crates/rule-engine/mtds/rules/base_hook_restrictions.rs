@@ -4,7 +4,7 @@ use crate::events;
 use crate::legality_rules;
 use crate::rules;
 
-pub fn hook_restrictions_for<E: HookEvent>() -> Vec<rules::Restriction> {
+pub fn base_hook_restrictions<E: HookEvent>() -> Vec<rules::Restriction> {
     if E::ID == events::OpeningHandAction::ID {
         return legality_rules::r103_6_opening_hand_action::r103_6_opening_hand_action();
     }
@@ -20,11 +20,11 @@ mod tests {
     use crate::events;
     use crate::rules;
 
-    use super::hook_restrictions_for;
+    use super::base_hook_restrictions;
 
     #[test]
     fn test_usage() {
-        let through_lookup = hook_restrictions_for::<events::OpeningHandAction>();
+        let through_lookup = base_hook_restrictions::<events::OpeningHandAction>();
         let expected = [
             events::opening_hand_action::NOT_IN_OPENING_HAND.restriction(
                 !!rules::in_zone(HAND.of(rules::Hooked::<events::OpeningHandAction>::PLAYER))
@@ -40,10 +40,10 @@ mod tests {
         assert_eq!(
             crate::rules::Hooked::<events::OpeningHandAction>::ID,
             events::OpeningHandAction::ID,
-            "Hooked shares its hook's ID, so restrictions_for serves the hooked shape"
+            "Hooked shares its hook's ID, so base_restrictions serves the hooked shape"
         );
         assert_eq!(
-            super::super::restrictions_for::restrictions_for::<
+            super::super::base_restrictions::base_restrictions::<
                 crate::rules::Hooked<events::OpeningHandAction>,
             >(),
             through_lookup,

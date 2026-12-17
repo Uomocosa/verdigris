@@ -43,7 +43,7 @@ pub fn compile_card_waivers<E: Event>(
             ]
         },
     };
-    for id in legality::DatalogLegality::restrictions_for::<E>()
+    for id in rules::Rules::base_restrictions::<E>()
         .iter()
         .filter(|restriction| !restriction.unwaivable)
         .map(|restriction| restriction.id)

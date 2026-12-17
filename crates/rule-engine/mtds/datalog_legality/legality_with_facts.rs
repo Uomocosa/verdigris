@@ -70,7 +70,7 @@ pub fn legality_with_facts<E: Event>(
                 rules::Change::Restrict { restriction, .. } => Some(restriction),
                 _ => None,
             });
-    for restriction in legality::DatalogLegality::restrictions_for::<E>().into_iter().chain(added) {
+    for restriction in rules::Rules::base_restrictions::<E>().into_iter().chain(added) {
         if violated(restriction.id) {
             reasons.push(rules::Why::Restriction(restriction.id));
         }

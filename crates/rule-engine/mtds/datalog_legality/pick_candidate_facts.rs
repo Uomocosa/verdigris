@@ -52,7 +52,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
             target: *target,
             targeted_by: context.spell_or_ability,
         };
-        for restriction in legality::DatalogLegality::restrictions_for::<events::BecomeTarget>() {
+        for restriction in rules::Rules::base_restrictions::<events::BecomeTarget>() {
             if !restriction.unwaivable
                 && legality::DatalogLegality::untranslated_waiver(
                     answers,

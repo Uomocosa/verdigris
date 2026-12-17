@@ -25,7 +25,7 @@ pub fn registry_rules<E: Event>(
         || E::ID == events::AssignCombatDamage::ID
     {
         let is_activation = E::ID == events::Activate::ID;
-        for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+        for restriction in rules::Rules::base_restrictions::<E>() {
             let mut scratch = Vec::new();
             let mut scratch_next = *next_hold;
             #[rustfmt::skip]
@@ -101,7 +101,7 @@ pub fn registry_rules<E: Event>(
         return Ok(false);
     }
     program_rules.extend(base);
-    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+    for restriction in rules::Rules::base_restrictions::<E>() {
         if !restriction.unwaivable {
             legality::DatalogLegality::waiver_rules(
                 answers,

@@ -40,7 +40,7 @@ pub fn pair_facts_for<E: Event>(
     let (waived_rel, waived_prefix) = ability.map_or_else(|| (legality::DatalogLegality::WAIVED, vec![Value::Sym(event_name), Value::Entity(card.to_bits()), Value::Entity(holder.to_bits())]), |index| (legality::DatalogLegality::WAIVED_ACTIVATE, vec![Value::Entity(card.to_bits()), Value::Entity(holder.to_bits()), index]));
     #[rustfmt::skip]
     let (added_rel, added_prefix) = ability.map_or_else(|| (legality::DatalogLegality::ADDED, vec![Value::Entity(card.to_bits()), Value::Entity(holder.to_bits())]), |index| (legality::DatalogLegality::ADDED_ACTIVATE, vec![Value::Entity(card.to_bits()), Value::Entity(holder.to_bits()), index]));
-    for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+    for restriction in rules::Rules::base_restrictions::<E>() {
         if !restriction.unwaivable
             && legality::DatalogLegality::untranslated_waiver(
                 answers,

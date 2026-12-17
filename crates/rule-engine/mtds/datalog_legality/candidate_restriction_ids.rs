@@ -7,7 +7,7 @@ pub fn candidate_restriction_ids<E: Event>(
     answers: &rules::Rules,
     event: &E,
 ) -> (Vec<rules::RestrictionId>, bool) {
-    let ids = legality::DatalogLegality::restrictions_for::<E>()
+    let ids = rules::Rules::base_restrictions::<E>()
         .into_iter()
         .map(|restriction| restriction.id)
         .chain(

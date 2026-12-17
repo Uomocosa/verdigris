@@ -9,7 +9,7 @@ use crate::rules;
 #[cfg(any(test, feature = "testing"))]
 use crate::testing;
 
-pub fn restrictions_for<E: Event>() -> Vec<rules::Restriction> {
+pub fn base_restrictions<E: Event>() -> Vec<rules::Restriction> {
     if E::ID == events::Attack::ID {
         return legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers();
     }
@@ -74,11 +74,11 @@ pub fn restrictions_for<E: Event>() -> Vec<rules::Restriction> {
 mod tests {
     use crate::events;
 
-    use super::restrictions_for;
+    use super::base_restrictions;
 
     #[test]
     fn test_usage() {
-        let activate = restrictions_for::<events::Activate>();
+        let activate = base_restrictions::<events::Activate>();
         assert_eq!(activate.len(), 9);
         assert_eq!(activate[0].id, events::activate::SUMMONING_SICK);
         assert_eq!(activate[1].id, events::activate::NO_PRIORITY);
@@ -92,13 +92,13 @@ mod tests {
         );
         assert_eq!(activate[7].id, events::activate::ONCE_EACH_TURN);
         assert_eq!(activate[8].id, events::activate::ONCE);
-        let attack = restrictions_for::<events::Attack>();
+        let attack = base_restrictions::<events::Attack>();
         assert_eq!(attack.len(), 4);
         assert_eq!(attack[0].id, events::attack::NOT_A_CREATURE);
         assert_eq!(attack[1].id, events::attack::NOT_CONTROLLED);
         assert_eq!(attack[2].id, events::attack::TAPPED);
         assert_eq!(attack[3].id, events::attack::SUMMONING_SICK);
-        let play = restrictions_for::<events::Play>();
+        let play = base_restrictions::<events::Play>();
         assert_eq!(play.len(), 8);
         assert_eq!(play[0].id, events::play::NO_PRIORITY);
         assert_eq!(play[1].id, events::play::NOT_A_LAND_CARD);
@@ -109,7 +109,7 @@ mod tests {
         assert_eq!(play[6].id, events::play::NOT_OWN_TURN);
         assert!(play[6].unwaivable);
         assert_eq!(play[7].id, events::play::NO_LAND_PLAYS_LEFT);
-        let cast = restrictions_for::<events::Cast>();
+        let cast = base_restrictions::<events::Cast>();
         assert_eq!(cast.len(), 5);
         assert_eq!(cast[0].id, events::cast::NO_PRIORITY);
         assert_eq!(cast[1].id, events::cast::NOT_IN_HAND);
@@ -117,13 +117,13 @@ mod tests {
         assert_eq!(cast[3].id, events::cast::NOT_A_LAND);
         assert!(cast[3].unwaivable);
         assert_eq!(cast[4].id, events::cast::SORCERY_TIMING);
-        let blocker = restrictions_for::<events::DeclareBlocker>();
+        let blocker = base_restrictions::<events::DeclareBlocker>();
         assert_eq!(blocker.len(), 3);
         assert_eq!(blocker[0].id, events::declare_blocker::NOT_A_CREATURE);
         assert_eq!(blocker[1].id, events::declare_blocker::NOT_CONTROLLED);
         assert_eq!(blocker[2].id, events::declare_blocker::TAPPED);
         assert_eq!(
-            restrictions_for::<events::BecomeTarget>(),
+            base_restrictions::<events::BecomeTarget>(),
             Vec::new(),
             "events without a CR restriction return no restrictions"
         );

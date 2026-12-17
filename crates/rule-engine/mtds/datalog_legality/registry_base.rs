@@ -8,9 +8,10 @@ use vocabulary::logic::event::Event;
 use crate::events;
 use crate::legality;
 use crate::legality_rules;
+use crate::rules;
 
 pub fn registry_base<E: Event>() -> Vec<Rule> {
-    let mut rules = Vec::new();
+    let mut out = Vec::new();
     if E::ID == events::Activate::ID
         || E::ID == events::Attack::ID
         || E::ID == events::Play::ID
@@ -21,10 +22,10 @@ pub fn registry_base<E: Event>() -> Vec<Rule> {
         let is_activation = E::ID == events::Activate::ID;
         let candidate = legality::DatalogLegality::candidate_for::<E>();
         let Some((card, holder)) = legality::DatalogLegality::event_refs::<E>() else {
-            return rules;
+            return out;
         };
         let mut next_hold = 0;
-        for restriction in legality::DatalogLegality::restrictions_for::<E>() {
+        for restriction in rules::Rules::base_restrictions::<E>() {
             let mut scratch = Vec::new();
             let mut scratch_next = next_hold;
             let shape = if is_activation {
@@ -43,7 +44,7 @@ pub fn registry_base<E: Event>() -> Vec<Rule> {
             ) else {
                 continue;
             };
-            rules.append(&mut scratch);
+            out.append(&mut scratch);
             next_hold = scratch_next;
             let mut body = vec![Literal::Pos(candidate.head.clone()), Literal::Neg(root)];
             if !restriction.unwaivable {
@@ -79,7 +80,7 @@ pub fn registry_base<E: Event>() -> Vec<Rule> {
                 head_terms.push(Term::Var(legality::DatalogLegality::ABILITY_VAR));
             }
             head_terms.push(Term::Val(Value::Sym(restriction.id.card)));
-            rules.push(Rule {
+            out.push(Rule {
                 head: Atom {
                     rel: legality::DatalogLegality::VIOLATES,
                     terms: head_terms,
@@ -88,11 +89,11 @@ pub fn registry_base<E: Event>() -> Vec<Rule> {
             });
         }
     } else if E::ID == events::BecomeTarget::ID {
-        rules.extend(legality_rules::r601_2c_become_target::r601_2c_become_target());
+        out.extend(legality_rules::r601_2c_become_target::r601_2c_become_target());
     } else if E::ID == events::Discard::ID {
-        rules.extend(legality_rules::r701_9a_discard::r701_9a_discard());
+        out.extend(legality_rules::r701_9a_discard::r701_9a_discard());
     }
-    rules
+    out
 }
 
 #[cfg(test)]

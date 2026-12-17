@@ -72,7 +72,7 @@ mod tests {
         let play_card = rules::ArgRef::Arg(events::Play::CARD);
         let play_holder = rules::ArgRef::Arg(events::Play::PLAYER);
         let play_candidate = legality::DatalogLegality::candidate_for::<events::Play>().head;
-        for restriction in legality::DatalogLegality::restrictions_for::<events::Play>() {
+        for restriction in rules::Rules::base_restrictions::<events::Play>() {
             assert!(
                 translatable_restriction(
                     &play,
@@ -96,7 +96,7 @@ mod tests {
         let cast_card = rules::ArgRef::Arg(events::Cast::SPELL);
         let cast_holder = rules::ArgRef::Arg(events::Cast::CASTER);
         let cast_candidate = legality::DatalogLegality::candidate_for::<events::Cast>().head;
-        for restriction in legality::DatalogLegality::restrictions_for::<events::Cast>() {
+        for restriction in rules::Rules::base_restrictions::<events::Cast>() {
             assert!(
                 translatable_restriction(
                     &cast,
@@ -119,7 +119,7 @@ mod tests {
         };
         let attack_card = rules::ArgRef::Arg(events::Attack::ATTACKER);
         let attack_candidate = legality::DatalogLegality::candidate_for::<events::Attack>().head;
-        for restriction in legality::DatalogLegality::restrictions_for::<events::Attack>() {
+        for restriction in rules::Rules::base_restrictions::<events::Attack>() {
             assert!(
                 translatable_restriction(
                     &attack,
@@ -145,7 +145,7 @@ mod tests {
         let blocker_holder = rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER);
         let blocker_candidate =
             legality::DatalogLegality::candidate_for::<events::DeclareBlocker>().head;
-        for restriction in legality::DatalogLegality::restrictions_for::<events::DeclareBlocker>() {
+        for restriction in rules::Rules::base_restrictions::<events::DeclareBlocker>() {
             assert!(
                 translatable_restriction(
                     &blocker,
@@ -171,8 +171,7 @@ mod tests {
         let assign_holder = rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE);
         let assign_candidate =
             legality::DatalogLegality::candidate_for::<events::AssignCombatDamage>().head;
-        let through_lookup =
-            legality::DatalogLegality::restrictions_for::<events::AssignCombatDamage>();
+        let through_lookup = rules::Rules::base_restrictions::<events::AssignCombatDamage>();
         let expected = [events::assign_combat_damage::NOT_A_BLOCKER.restriction(
             !!rules::points_to::<cards::Blocking>(events::AssignCombatDamage::SOURCE)
                 .of(events::AssignCombatDamage::TARGET),
@@ -274,7 +273,7 @@ mod tests {
         let deal_card = rules::ArgRef::Arg(events::DealDamage::SOURCE);
         let deal_holder = rules::ArgRef::Arg(events::DealDamage::RECIPIENT);
         let deal_candidate = legality::DatalogLegality::candidate_for::<events::DealDamage>().head;
-        let through_lookup = legality::DatalogLegality::restrictions_for::<events::DealDamage>();
+        let through_lookup = rules::Rules::base_restrictions::<events::DealDamage>();
         let expected = [events::deal_damage::ZERO_DAMAGE
             .restriction(!events::DealDamage::AMOUNT.is_amount(rules::exactly(0)))];
         assert_eq!(through_lookup.len(), expected.len());
@@ -309,7 +308,7 @@ mod tests {
         let sacrifice_card = rules::ArgRef::Arg(events::Sacrifice::PERMANENT);
         let sacrifice_candidate =
             legality::DatalogLegality::candidate_for::<events::Sacrifice>().head;
-        let through_lookup = legality::DatalogLegality::restrictions_for::<events::Sacrifice>();
+        let through_lookup = rules::Rules::base_restrictions::<events::Sacrifice>();
         let expected = [events::sacrifice::NOT_A_PERMANENT
             .restriction(!!rules::has::<cards::OnBattlefield>().of(events::Sacrifice::PERMANENT))];
         assert_eq!(through_lookup.len(), expected.len());
@@ -346,8 +345,7 @@ mod tests {
         let opening_candidate =
             legality::DatalogLegality::candidate_for::<rules::Hooked<events::OpeningHandAction>>()
                 .head;
-        let through_lookup =
-            legality::DatalogLegality::hook_restrictions_for::<events::OpeningHandAction>();
+        let through_lookup = rules::Rules::base_hook_restrictions::<events::OpeningHandAction>();
         let expected = [
             events::opening_hand_action::NOT_IN_OPENING_HAND.restriction(
                 !!rules::in_zone(HAND.of(rules::Hooked::<events::OpeningHandAction>::PLAYER))

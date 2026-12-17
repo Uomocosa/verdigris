@@ -3,7 +3,6 @@ use std::collections::HashMap;
 use bevy::prelude::Entity;
 
 use crate::events;
-use crate::legality;
 use crate::rules;
 use vocabulary::logic::event::Event;
 
@@ -43,7 +42,7 @@ pub fn illegal_reasons<E: Event>(
             _ => None,
         })
         .collect();
-    let mut reasons: Vec<rules::Why> = legality::DatalogLegality::restrictions_for::<E>()
+    let mut reasons: Vec<rules::Why> = rules::Rules::base_restrictions::<E>()
         .into_iter()
         .chain(added)
         .filter(|restriction| !waived(restriction))

@@ -1,4 +1,6 @@
 mod affected_player;
+mod base_hook_restrictions;
+mod base_restrictions;
 mod can_block_something;
 mod changes;
 mod characteristic_amount;
@@ -53,6 +55,8 @@ mod value;
 mod visible_entities;
 mod waived;
 pub use affected_player::affected_player;
+pub use base_hook_restrictions::base_hook_restrictions;
+pub use base_restrictions::base_restrictions;
 pub use can_block_something::can_block_something;
 pub use changes::changes;
 pub use characteristic_amount::characteristic_amount;

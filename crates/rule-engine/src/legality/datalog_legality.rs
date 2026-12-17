@@ -353,12 +353,6 @@ impl DatalogLegality {
     ) {
     }
     pub(crate) fn registry_base<E: vocabulary::logic::event::Event>() -> Vec<frogmyr::Rule> {}
-    pub(crate) fn restrictions_for<E: vocabulary::logic::event::Event>() -> Vec<rules::Restriction>
-    {
-    }
-    pub(crate) fn hook_restrictions_for<E: vocabulary::logic::hook_event::HookEvent>()
-    -> Vec<rules::Restriction> {
-    }
     pub(crate) fn registry_rules<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         event: &E,

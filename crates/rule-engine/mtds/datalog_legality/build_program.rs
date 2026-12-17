@@ -126,7 +126,7 @@ mod tests {
                 "one violates rule per restriction plus the card-side veto"
             );
             assert_eq!(
-                legality::DatalogLegality::restrictions_for::<events::Play>().len(),
+                rules::Rules::base_restrictions::<events::Play>().len(),
                 8,
                 "Play gained a restriction; the program must cover it"
             );
@@ -228,7 +228,7 @@ mod tests {
             };
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
-                legality::DatalogLegality::restrictions_for::<events::Cast>().len(),
+                rules::Rules::base_restrictions::<events::Cast>().len(),
                 5,
                 "Cast has one SORCERY_TIMING restriction; the program must cover it"
             );
@@ -327,7 +327,7 @@ mod tests {
             };
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
-                legality::DatalogLegality::restrictions_for::<events::Attack>().len(),
+                rules::Rules::base_restrictions::<events::Attack>().len(),
                 4,
                 "Attack gained a restriction; the program must cover it"
             );
@@ -446,7 +446,7 @@ mod tests {
             };
             let program = build_program(answers, &event).unwrap();
             assert_eq!(
-                legality::DatalogLegality::restrictions_for::<events::DeclareBlocker>().len(),
+                rules::Rules::base_restrictions::<events::DeclareBlocker>().len(),
                 3,
                 "DeclareBlocker gained a restriction; the program must cover it"
             );
