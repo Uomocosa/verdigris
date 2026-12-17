@@ -103,3 +103,19 @@
 
 ### Heads-up for other branches
 - `datalog::Solver::candidate_for` returns `Vec<frogmyr::Rule>` and `Solver::event_refs` no longer exists: use `(E::X.arg, E::Y.arg)` for the row args and the first generated rule's head where one head was needed. `Solver::build_program`/`legality*`/`compare_rule_sets` and `Ruleset::base_rules` now require `E: DatalogEvent` (every vocabulary event + `Hooked<E>` has an impl in `datalog/__traits__/datalog_event.rs`). `registry_base::<BecomeTarget>()` is now empty; BecomeTarget's candidate rules are in `base_rules` via the generator.
+
+## 2026-12-17
+
+### Agreed with the user
+- Agreed with the user (P14-X3): Discard's Datalog row player is the cards' owner (CR 701.9a "To discard a card, move it from its owner's hand to that player's graveyard"), which may differ from the player who chooses (CR 701.9b). The last hand-written `candidate` rule is deleted; `candidate_for` generates Discard's `object(X), player(Y)` rule from `Discard::Y = Column::player(CARDS.owner())`.
+
+### Changed
+- `events::Discard` impl in `datalog_event.rs`: `Y` is now `Column::player(Self::CARDS.owner())` (was `object(CAUSE)`); the 701.9a quote is the assert message in that file's `test_usage`. Deleted `__restrictions__/r701_9a_discard.rs`, its mount in `__restrictions__/mod.rs`, and the Discard arm in `mtds/solver/registry_base.rs` (now empty for Discard; its `test_usage` asserts `base_rules::<Discard>()` has exactly one `candidate` rule with body `object(X), player(Y)` — red before the fix with two rules).
+- Pick code uses the trait: `build_pick_program.rs` (Discard and BecomeTarget branches), `pick_candidate_facts.rs` (BecomeTarget refs, and for a Discard check the `pick_candidate` source value is now the candidate card's owner resolved through `Discard::Y.arg`, falling back to the context source), `pick_check_rules.rs` and `translate_controller_subject.rs` tests use `(E::X.arg, E::Y.arg)`. No `candidate` rule is hand-written anywhere now.
+- `candidate_for.rs` test: Discard's generated shape is `object_player` (was `object_object`) — a one-line mechanical update outside the brief's file list, required by the `Y` kind change.
+
+### Touched outside the home area
+- `crates/rule-engine/__rules__/r701_9b_choose_discards.rs` (test only: extended `mind_rot_discards_nothing_when_the_target_cant_discard` with a chooser≠owner pick whose `spell_or_ability` is the opponent while the cards are the affected player's; green before the fix — the unconditional cant veto derives `violates(card, any player)`, so the lookup hit with the chooser as source too — and green after).
+
+### Heads-up for other branches
+- `registry_base::<Discard>()` is empty and `__restrictions__/r701_9a_discard.rs` no longer exists (the `__rules__/r701_9a_discard.rs` system is unchanged). Discard's candidate rule comes from `candidate_for` via `base_rules::<Discard>()`. In a Discard pick the source value written by `pick_candidate_facts` is the candidate's owner, not the pick context's `spell_or_ability`.

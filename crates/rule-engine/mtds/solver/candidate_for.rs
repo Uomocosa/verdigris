@@ -163,7 +163,7 @@ mod tests {
         check!(events::DeclareBlocker, object_object);
         check!(events::DeclareBlockers, object_player);
         check!(events::Destroy, object_object);
-        check!(events::Discard, object_object);
+        check!(events::Discard, object_player);
         check!(events::Draw, object_object);
         check!(events::DrawFromEmptyLibrary, object_player);
         check!(events::GainControl, object_player);

@@ -5,6 +5,7 @@ use vocabulary::logic::event::Event;
 
 use crate::actions;
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;
 use crate::rules;
 
@@ -30,20 +31,21 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
     listed.sort();
     listed.dedup();
     for candidate in &listed {
+        #[rustfmt::skip]
+        let source = if let actions::CandidateCheck::Discard { cause } = check { answers.resolve(events::Discard::Y.arg, &events::Discard { cards: vec![*candidate], cause: *cause }).and_then(|value| value.player()).map_or(context.spell_or_ability, |owner| *owner) } else { context.spell_or_ability };
         let _ = facts.add(
             Rel("pick_candidate"),
             vec![
                 Value::Sym(*pick.id),
                 Value::Entity(candidate.to_bits()),
-                Value::Entity(context.spell_or_ability.to_bits()),
+                Value::Entity(source.to_bits()),
             ],
         );
     }
     if *check != actions::CandidateCheck::BecomeTarget {
         return;
     }
-    let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-    let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
+    let (card, holder) = (events::BecomeTarget::X.arg, events::BecomeTarget::Y.arg);
     #[rustfmt::skip]
     let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>().into_iter().next().map_or_else(|| frogmyr::Atom { rel: Rel("candidate"), terms: Vec::new() }, |rule| rule.head);
     let is_debug_enabled = bevy::log::tracing::enabled!(target: "verdigris::datalog::fallback", bevy::log::Level::DEBUG);

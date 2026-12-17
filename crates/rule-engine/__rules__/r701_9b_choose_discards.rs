@@ -206,6 +206,46 @@ mod tests {
             })
             .unwrap();
 
+        let chooser_pick = actions::PickChoice {
+            id: events::discard::DISCARD,
+            player: p2.id,
+            source: None,
+            among: actions::Candidates::Matching {
+                filter: effects::Filter::from_in_zone(HAND.of(rules::YOU)),
+                context: events::AbilityContext {
+                    spell_or_ability: *p1,
+                },
+                check: actions::CandidateCheck::Discard {
+                    cause: events::Discard::ID,
+                },
+            },
+            count: actions::Count::exactly(2),
+            ordered: false,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: datalog::Answers| {
+                let listed = datalog::Solver::pick_candidates(
+                    &answers,
+                    &chooser_pick,
+                    chooser_pick.player,
+                )
+                .unwrap();
+                for card in [*bears, *bolt, *murder] {
+                    assert!(
+                        listed.iter().any(|(entity, legality)| *entity == card
+                            && matches!(legality, rules::Legality::Illegal(reasons)
+                                if reasons.contains(&rules::Why::Restriction(
+                                    TEST_CANT_DISCARD
+                                        .restriction::<events::Discard>()
+                                        .expect("the cant-discard restriction")
+                                )))),
+                        "701.9b another player may choose, but 701.9a the discard's player is the cards' owner: the cant-discard veto still makes every hand card illegal"
+                    );
+                }
+            })
+            .unwrap();
+
         assert_eq!(game.player(p2).cards_in(HAND).count(), 3);
         assert!(game.player(p2).cards_in(HAND).has(GRIZZLY_BEARS));
         assert!(game.player(p2).cards_in(HAND).has(LIGHTNING_BOLT));

@@ -129,7 +129,7 @@ impl DatalogEvent for events::Destroy {
 
 impl DatalogEvent for events::Discard {
     const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CARDS));
-    const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));
+    const Y: datalog::Column = datalog::Column::player(Self::CARDS.owner());
 }
 
 impl DatalogEvent for events::Draw {
@@ -296,7 +296,8 @@ mod tests {
         );
         assert_eq!(
             events::Discard::Y,
-            datalog::Column::object(rules::ArgRef::Arg(events::Discard::CAUSE))
+            datalog::Column::player(events::Discard::CARDS.owner()),
+            "701.9a To discard a card, move it from its owner's hand to that player's graveyard"
         );
         assert_eq!(
             <rules::Hooked<events::OpeningHandAction> as DatalogEvent>::X,

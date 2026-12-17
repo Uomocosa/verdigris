@@ -41,6 +41,7 @@ mod tests {
     use frogmyr::Value;
 
     use crate::datalog;
+    use crate::datalog::traits::datalog_event::DatalogEvent;
     use crate::events;
     use crate::keywords;
     use crate::rules;
@@ -49,8 +50,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-        let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
+        let (card, holder) = (events::BecomeTarget::X.arg, events::BecomeTarget::Y.arg);
         let inner = rules::has_keyword(keywords::flying().id);
         let condition = inner.clone().of(events::BecomeTarget::TARGET.controller());
         assert_eq!(

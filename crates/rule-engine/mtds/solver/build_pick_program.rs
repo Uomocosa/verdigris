@@ -8,6 +8,7 @@ use frogmyr::Value;
 
 use crate::actions;
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;
 use crate::rules;
 
@@ -53,8 +54,7 @@ pub fn build_pick_program(
     let mut next_hold = 0;
     if *check == actions::CandidateCheck::BecomeTarget {
         rules.extend(datalog::Ruleset::base_rules::<events::BecomeTarget>());
-        let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-        let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
+        let (card, holder) = (events::BecomeTarget::X.arg, events::BecomeTarget::Y.arg);
         datalog::Solver::pick_check_rules(
             answers,
             pick,
@@ -69,8 +69,7 @@ pub fn build_pick_program(
         )?;
     } else if let actions::CandidateCheck::Discard { cause } = check {
         rules.extend(datalog::Ruleset::base_rules::<events::Discard>());
-        let card = rules::ArgRef::Arg(events::Discard::CARDS);
-        let holder = rules::ArgRef::Arg(events::Discard::CAUSE);
+        let (card, holder) = (events::Discard::X.arg, events::Discard::Y.arg);
         datalog::Solver::pick_check_rules(
             answers,
             pick,

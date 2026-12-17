@@ -78,9 +78,9 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::actions;
     use crate::datalog;
+    use crate::datalog::traits::datalog_event::DatalogEvent;
     use crate::effects;
     use crate::events;
-    use crate::rules;
     use crate::testing::*;
     use vocabulary::logic::event::Event;
 
@@ -117,8 +117,8 @@ mod tests {
                     cards: vec![target],
                     cause: events::Discard::ID,
                 },
-                &rules::ArgRef::Arg(events::Discard::CARDS),
-                &rules::ArgRef::Arg(events::Discard::CAUSE),
+                &events::Discard::X.arg,
+                &events::Discard::Y.arg,
                 &mut program_rules,
                 &mut next_hold,
             )
