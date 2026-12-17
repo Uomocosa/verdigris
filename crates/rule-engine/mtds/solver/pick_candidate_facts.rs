@@ -44,14 +44,13 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
     }
     let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
     let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
-    let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>().head;
+    #[rustfmt::skip]
+    let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>().into_iter().next().map_or_else(|| frogmyr::Atom { rel: Rel("candidate"), terms: Vec::new() }, |rule| rule.head);
     let is_debug_enabled = bevy::log::tracing::enabled!(target: "verdigris::datalog::fallback", bevy::log::Level::DEBUG);
     let mut waived: Vec<&'static str> = Vec::new();
     for target in &listed {
-        let event = events::BecomeTarget {
-            target: *target,
-            targeted_by: context.spell_or_ability,
-        };
+        #[rustfmt::skip]
+        let event = events::BecomeTarget { target: *target, targeted_by: context.spell_or_ability };
         for restriction in rules::Rules::base_restrictions::<events::BecomeTarget>() {
             if !restriction.unwaivable
                 && datalog::Solver::untranslated_waiver(

@@ -4,18 +4,20 @@ use frogmyr::Program;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
 
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 
-pub fn build_program<E: Event>(
+pub fn build_program<E: DatalogEvent>(
     answers: &datalog::Answers,
     event: &E,
 ) -> Result<Program, datalog::TranslationError> {
-    let candidate = datalog::Solver::candidate_for::<E>().head;
-    let Some((card, holder)) = datalog::Solver::event_refs::<E>() else {
+    let Some(candidate) =
+        datalog::Solver::candidate_for::<E>().into_iter().next().map(|rule| rule.head)
+    else {
         return Ok(Program { rules: Vec::new() });
     };
+    let (card, holder) = (E::X.arg, E::Y.arg);
     let cached = answers
         .rulesets
         .iter()

@@ -4,14 +4,19 @@ use frogmyr::Program;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
 
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 
-pub fn base_rules<E: Event>() -> Vec<Rule> {
-    let candidate = datalog::Solver::candidate_for::<E>();
-    let candidate_head = candidate.head.clone();
-    let mut rules = vec![candidate];
+pub fn base_rules<E: DatalogEvent>() -> Vec<Rule> {
+    let mut rules = datalog::Solver::candidate_for::<E>();
+    let candidate_head = rules.first().map_or_else(
+        || Atom {
+            rel: frogmyr::Rel("candidate"),
+            terms: Vec::new(),
+        },
+        |rule| rule.head.clone(),
+    );
     rules.extend(datalog::Solver::registry_base::<E>());
     rules.push(Rule {
         head: Atom {

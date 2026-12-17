@@ -1,4 +1,5 @@
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;
 use crate::rules;
 use frogmyr::Atom;
@@ -8,7 +9,7 @@ use frogmyr::Term;
 use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
-pub fn registry_rules<E: Event>(
+pub fn registry_rules<E: DatalogEvent>(
     answers: &rules::Rules,
     event: &E,
     candidate: &Atom,

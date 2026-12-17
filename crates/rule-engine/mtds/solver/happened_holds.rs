@@ -162,7 +162,7 @@ mod tests {
 
     #[test]
     fn happened_cast_count_includes_the_candidate_cast() {
-        let candidate = datalog::Solver::candidate_for::<events::Cast>().head;
+        let candidate = datalog::Solver::candidate_for::<events::Cast>()[0].head.clone();
         let mut holds = Vec::new();
         let mut next_hold = 0;
         let condition =

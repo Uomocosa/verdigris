@@ -6,23 +6,23 @@ use frogmyr::Rel;
 use frogmyr::Rule;
 use frogmyr::Value;
 use vocabulary::datalog::constants::EVENT_ARG;
-use vocabulary::logic::event::Event;
 
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::players;
 use crate::rules;
 
-pub fn compare_rule_sets<E: Event>(
+pub fn compare_rule_sets<E: DatalogEvent>(
     answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
     expected: Vec<Rule>,
     actual: Vec<Rule>,
 ) -> Result<(), datalog::VerdictDifference> {
-    let candidate = datalog::Solver::candidate_for::<E>();
-    let Some((card, holder)) = datalog::Solver::event_refs::<E>() else {
+    let Some(candidate) = datalog::Solver::candidate_for::<E>().into_iter().next() else {
         return Err(datalog::VerdictDifference::NoEventArguments);
     };
+    let (card, holder) = (E::X.arg, E::Y.arg);
     let mut shared = vec![candidate.clone()];
     let mut next_hold = 0;
     for restriction in rules::Rules::base_restrictions::<E>() {
@@ -130,6 +130,7 @@ mod tests {
     use crate::RESOLUTION_CAUSE;
     use crate::datalog;
     use crate::datalog::relations::*;
+    use crate::datalog::traits::datalog_event::DatalogEvent;
     use crate::datalog::translate_restrictions::translate_restrictions;
     use crate::events;
     use crate::players;
@@ -258,15 +259,17 @@ mod tests {
                     player: viewer,
                 };
                 let candidate =
-                    datalog::Solver::candidate_for::<events::DeclareBlocker>();
-                let (card, holder) =
-                    datalog::Solver::event_refs::<events::DeclareBlocker>().unwrap();
+                    datalog::Solver::candidate_for::<events::DeclareBlocker>()[0].head.clone();
+                let (card, holder) = (
+                    events::DeclareBlocker::X.arg,
+                    events::DeclareBlocker::Y.arg,
+                );
                 let mut first = Vec::new();
                 let mut first_hold = 0;
                 assert!(
                     datalog::Solver::registry_rules(&answers.rules,
                         &event,
-                        &candidate.head,
+                        &candidate,
                         &card,
                         &holder,
                         &mut first,
@@ -279,7 +282,7 @@ mod tests {
                 assert!(
                     datalog::Solver::registry_rules(&answers.rules,
                         &event,
-                        &candidate.head,
+                        &candidate,
                         &card,
                         &holder,
                         &mut second,

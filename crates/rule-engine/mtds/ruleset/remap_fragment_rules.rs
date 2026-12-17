@@ -51,7 +51,7 @@ mod tests {
         let rules = vec![Rule {
             head: datalog::Solver::holds_head(0),
             body: vec![Literal::Pos(
-                datalog::Solver::candidate_for::<events::Play>().head,
+                datalog::Solver::candidate_for::<events::Play>()[0].head.clone(),
             )],
         }];
         let remapped = remap_fragment_rules(&rules, 2);

@@ -1,35 +1,34 @@
 #[cfg(test)]
-use frogmyr::Rel;
-#[cfg(test)]
-use frogmyr::Value;
-#[cfg(test)]
-use vocabulary::logic::event::Event;
-
-#[cfg(test)]
 use crate::datalog;
+#[cfg(test)]
+use crate::datalog::traits::datalog_event::DatalogEvent;
 #[cfg(test)]
 use crate::datalog::translate_restrictions::translate_restrictions;
 #[cfg(test)]
 use crate::players;
 #[cfg(test)]
 use crate::rules;
+#[cfg(test)]
+use frogmyr::Rel;
+#[cfg(test)]
+use frogmyr::Value;
 
 #[cfg(test)]
-pub fn assert_new_translation_matches_old<E: Event>(
+pub fn assert_new_translation_matches_old<E: DatalogEvent>(
     answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
     expected_violates: usize,
 ) -> Vec<(Rel, Vec<Value>)> {
-    let candidate = datalog::Solver::candidate_for::<E>();
-    let (card, holder) = datalog::Solver::event_refs::<E>().unwrap();
+    let candidate = datalog::Solver::candidate_for::<E>()[0].head.clone();
+    let (card, holder) = (E::X.arg, E::Y.arg);
     let mut translated = Vec::new();
     let mut next_hold = 0;
     assert!(
         datalog::Solver::registry_rules(
             &answers.rules,
             event,
-            &candidate.head,
+            &candidate,
             &card,
             &holder,
             &mut translated,
@@ -52,7 +51,7 @@ pub fn assert_new_translation_matches_old<E: Event>(
 }
 
 #[cfg(test)]
-pub fn assert_old_translation_matches_new<E: Event>(
+pub fn assert_old_translation_matches_new<E: DatalogEvent>(
     answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
@@ -60,7 +59,8 @@ pub fn assert_old_translation_matches_new<E: Event>(
     holder: rules::ArgRef,
     expected_violates: usize,
 ) -> Vec<(Rel, Vec<Value>)> {
-    let candidate = datalog::Solver::candidate_for::<E>();
+    let candidate_rules = datalog::Solver::candidate_for::<E>();
+    let candidate = candidate_rules[0].head.clone();
     let mut old_rules = Vec::new();
     let mut next_hold = 0;
     for restriction in rules::Rules::base_restrictions::<E>() {
@@ -70,14 +70,14 @@ pub fn assert_old_translation_matches_new<E: Event>(
             &card,
             &holder,
             datalog::Solver::X_VAR,
-            &candidate.head,
+            &candidate,
             &mut scratch,
             &mut next_hold,
         )
         .unwrap();
         old_rules.append(&mut scratch);
         let mut body = vec![
-            frogmyr::Literal::Pos(candidate.head.clone()),
+            frogmyr::Literal::Pos(candidate.clone()),
             frogmyr::Literal::Neg(root),
         ];
         if !restriction.unwaivable {
@@ -116,7 +116,7 @@ pub fn assert_old_translation_matches_new<E: Event>(
         "the new translation must agree with the production translator"
     );
     let facts = datalog::Solver::project_facts(answers, viewer);
-    let mut program_rules = vec![candidate];
+    let mut program_rules = candidate_rules;
     program_rules.extend(new_rules);
     frogmyr::Program {
         rules: program_rules,
@@ -131,7 +131,7 @@ pub fn assert_old_translation_matches_new<E: Event>(
 }
 
 #[cfg(test)]
-fn assert_translation_matches_verdicts<E: Event>(
+fn assert_translation_matches_verdicts<E: DatalogEvent>(
     answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,

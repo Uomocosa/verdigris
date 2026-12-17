@@ -69,7 +69,7 @@ mod tests {
     const ABILITY: Value = Value::Int(0);
 
     fn translated_rules() -> Vec<Rule> {
-        let candidate = Solver::candidate_for::<events::Activate>().head;
+        let candidate = Solver::candidate_for::<events::Activate>()[0].head.clone();
         let mut rules = Vec::new();
         let mut next = 0;
         for restriction in r602_5b_activate_ability() {

@@ -230,7 +230,7 @@ mod tests {
     fn a_source_of_quality_joins_through_the_stack_objects_source() {
         let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
         let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
-        let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>().head;
+        let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>()[0].head.clone();
         let quality = rules::color(cards::Color::Black)
             .of(rules::ArgRef::SourceOf(events::BecomeTarget::TARGETED_BY));
         let mut holds = Vec::new();
@@ -419,7 +419,7 @@ mod tests {
                 ],
             }
         );
-        let candidate = datalog::Solver::candidate_for::<events::Play>().head;
+        let candidate = datalog::Solver::candidate_for::<events::Play>()[0].head.clone();
         for (condition, expected) in [
             (
                 rules::has::<cards::Attacking>().of(events::Play::CARD),

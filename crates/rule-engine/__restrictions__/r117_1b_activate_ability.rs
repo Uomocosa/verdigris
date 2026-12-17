@@ -53,7 +53,7 @@ mod tests {
 
     #[test]
     fn translation_matches_the_per_ability_facts() {
-        let candidate = datalog::Solver::candidate_for::<events::Activate>().head;
+        let candidate = datalog::Solver::candidate_for::<events::Activate>()[0].head.clone();
         let card = rules::ArgRef::Arg(Activate::PERMANENT);
         let holder = rules::ArgRef::Arg(Activate::PLAYER);
         let mut holds = Vec::new();

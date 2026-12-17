@@ -78,7 +78,7 @@ mod tests {
     const PLAYER: Value = Value::Entity(2);
 
     fn translated_rules() -> Vec<Rule> {
-        let candidate = Solver::candidate_for::<events::Activate>().head;
+        let candidate = Solver::candidate_for::<events::Activate>()[0].head.clone();
         let mut rules = Vec::new();
         let mut next = 0;
         for restriction in r107_5_r107_6_permanent_symbols() {

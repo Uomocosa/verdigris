@@ -28,6 +28,7 @@ pub fn program_for(ruleset: &datalog::Ruleset, event: &'static str) -> Program {
 mod tests {
     use crate::cards;
     use crate::datalog;
+    use crate::datalog::traits::datalog_event::DatalogEvent;
     use crate::events;
     use crate::rules;
     use frogmyr::Atom;
@@ -68,7 +69,7 @@ mod tests {
             rules: vec![Rule {
                 head: datalog::Solver::holds_head(0),
                 body: vec![Literal::Pos(
-                    datalog::Solver::candidate_for::<events::Play>().head,
+                    datalog::Solver::candidate_for::<events::Play>()[0].head.clone(),
                 )],
             }],
             holds_used: 1,
@@ -99,7 +100,7 @@ mod tests {
                     rules: vec![Rule {
                         head: datalog::Solver::holds_head(0),
                         body: vec![Literal::Pos(
-                            datalog::Solver::candidate_for::<events::Play>().head,
+                            datalog::Solver::candidate_for::<events::Play>()[0].head.clone(),
                         )],
                     }],
                     holds_used: 1,
@@ -129,7 +130,7 @@ mod tests {
             rules: vec![Rule {
                 head: datalog::Solver::holds_head(69),
                 body: vec![Literal::Pos(
-                    datalog::Solver::candidate_for::<events::Play>().head,
+                    datalog::Solver::candidate_for::<events::Play>()[0].head.clone(),
                 )],
             }],
             holds_used: 70,
@@ -163,10 +164,10 @@ mod tests {
     #[test]
     fn translated_bases_do_not_share_holds_names() {
         let mut staged = datalog::Ruleset::default();
-        let play_candidate = datalog::Solver::candidate_for::<events::Play>();
-        let attack_candidate = datalog::Solver::candidate_for::<events::Attack>();
-        let (play_card, play_holder) = datalog::Solver::event_refs::<events::Play>().unwrap();
-        let (attack_card, attack_holder) = datalog::Solver::event_refs::<events::Attack>().unwrap();
+        let play_candidate = datalog::Solver::candidate_for::<events::Play>()[0].head.clone();
+        let attack_candidate = datalog::Solver::candidate_for::<events::Attack>()[0].head.clone();
+        let (play_card, play_holder) = (events::Play::X.arg, events::Play::Y.arg);
+        let (attack_card, attack_holder) = (events::Attack::X.arg, events::Attack::Y.arg);
         let mut play_base = Vec::new();
         let mut play_next = 0;
         let play_root = datalog::Solver::translate_holds(
@@ -174,7 +175,7 @@ mod tests {
             &play_card,
             &play_holder,
             datalog::Solver::X_VAR,
-            &play_candidate.head,
+            &play_candidate,
             &mut play_base,
             &mut play_next,
         )
@@ -188,7 +189,7 @@ mod tests {
             &attack_card,
             &attack_holder,
             datalog::Solver::X_VAR,
-            &attack_candidate.head,
+            &attack_candidate,
             &mut attack_base,
             &mut attack_next,
         )
@@ -221,7 +222,7 @@ mod tests {
                         Term::Val(Value::Sym("probe")),
                     ],
                 },
-                body: vec![Literal::Pos(candidate.head.clone()), Literal::Neg(root)],
+                body: vec![Literal::Pos(candidate.clone()), Literal::Neg(root)],
             });
         }
         staged.base.insert(*events::Play::ID, play_base);

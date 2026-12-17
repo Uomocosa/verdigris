@@ -115,6 +115,7 @@ pub fn compile_card_waivers<E: Event>(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::datalog;
+    use crate::datalog::traits::datalog_event::DatalogEvent;
     use crate::events;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -132,10 +133,8 @@ mod tests {
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let candidate = datalog::Solver::candidate_for::<events::Attack>();
-            let refs = datalog::Solver::event_refs::<events::Attack>();
-            assert!(refs.is_some());
-            let (card, holder) = refs.unwrap();
+            let candidate = datalog::Solver::candidate_for::<events::Attack>()[0].head.clone();
+            let (card, holder) = (events::Attack::X.arg, events::Attack::Y.arg);
             let mut compiled = Vec::new();
             let mut next_hold: usize = 0;
             let mut inputs = Vec::new();
@@ -144,7 +143,7 @@ mod tests {
                 *bears,
                 &card,
                 &holder,
-                &candidate.head,
+                &candidate,
                 Vec::new(),
                 &mut compiled,
                 &mut next_hold,

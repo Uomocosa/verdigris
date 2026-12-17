@@ -9,11 +9,12 @@ use vocabulary::logic::event::Event;
 use crate::abilities;
 use crate::cards;
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;
 use crate::rules;
 use crate::zones;
 
-pub fn extend_activation_program<E: Event>(
+pub fn extend_activation_program<E: DatalogEvent>(
     answers: &rules::Rules,
     program: &mut frogmyr::Program,
     event: &E,
@@ -21,6 +22,8 @@ pub fn extend_activation_program<E: Event>(
     if E::ID != events::Activate::ID {
         return None;
     }
+    let candidate_head =
+        datalog::Solver::candidate_for::<E>().into_iter().next().map(|rule| rule.head)?;
     let ability = match event.arg(events::Activate::ABILITY) {
         Some(rules::ArgValue::Amount(index)) => Some(index),
         _ => None,
@@ -39,7 +42,7 @@ pub fn extend_activation_program<E: Event>(
     program.rules.push(Rule {
         head,
         body: vec![
-            Literal::Pos(datalog::Solver::candidate_for::<E>().head),
+            Literal::Pos(candidate_head),
             Literal::Pos(keyed(datalog::Solver::ADDED_ACTIVATE)),
             Literal::Neg(keyed(datalog::Solver::WAIVED_ACTIVATE)),
         ],

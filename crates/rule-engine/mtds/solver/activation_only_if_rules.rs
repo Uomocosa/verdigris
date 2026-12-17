@@ -6,10 +6,11 @@ use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;
 use crate::rules;
 
-pub fn activation_only_if_rules<E: Event>(
+pub fn activation_only_if_rules<E: DatalogEvent>(
     condition: &rules::Condition,
     event: &E,
     next_hold: &mut usize,
@@ -17,7 +18,11 @@ pub fn activation_only_if_rules<E: Event>(
     if E::ID != events::Activate::ID {
         return Err(datalog::TranslationError::Untranslatable(condition.clone()));
     }
-    let candidate = datalog::Solver::candidate_for::<E>().head;
+    let Some(candidate) =
+        datalog::Solver::candidate_for::<E>().into_iter().next().map(|rule| rule.head)
+    else {
+        return Err(datalog::TranslationError::Untranslatable(condition.clone()));
+    };
     let card = rules::ArgRef::Arg(events::Activate::PERMANENT);
     let holder = rules::ArgRef::Arg(events::Activate::PLAYER);
     let bound = condition.bind(event);

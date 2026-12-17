@@ -50,18 +50,18 @@ impl Solver {
     ) -> Facts {
     }
     #[must_use]
-    pub fn build_program<E: vocabulary::logic::event::Event>(
+    pub fn build_program<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &datalog::Answers,
         event: &E,
     ) -> Result<Program, datalog::TranslationError> {
     }
-    pub fn legality<E: vocabulary::logic::event::Event>(
+    pub fn legality<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
     ) -> Result<Option<rules::Legality>, datalog::TranslationError> {
     }
-    pub fn legality_with_proposal<E: vocabulary::logic::event::Event>(
+    pub fn legality_with_proposal<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
@@ -92,7 +92,7 @@ impl Solver {
         reductions: &[cards::Cost],
     ) -> cards::Cost {
     }
-    pub fn compare_rule_sets<E: vocabulary::logic::event::Event>(
+    pub fn compare_rule_sets<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
@@ -137,14 +137,16 @@ impl Solver {
         subject: &'static str,
     ) -> Result<Vec<Literal>, datalog::TranslationError> {
     }
-    pub(crate) fn legality_or_illegal<E: vocabulary::logic::event::Event>(
+    pub(crate) fn legality_or_illegal<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
         failures: &mut datalog::TranslationFailures,
     ) -> Option<rules::Legality> {
     }
-    pub(crate) fn legality_or_illegal_with_proposal<E: vocabulary::logic::event::Event>(
+    pub(crate) fn legality_or_illegal_with_proposal<
+        E: datalog::traits::datalog_event::DatalogEvent,
+    >(
         answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
@@ -217,23 +219,25 @@ impl Solver {
         event: &E,
     ) -> Vec<rules::Why> {
     }
-    pub(crate) fn extend_activation_program<E: vocabulary::logic::event::Event>(
+    pub(crate) fn extend_activation_program<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &rules::Rules,
         program: &mut frogmyr::Program,
         event: &E,
     ) -> Option<Value> {
     }
-    pub(crate) fn activation_only_if_rules<E: vocabulary::logic::event::Event>(
+    pub(crate) fn activation_only_if_rules<E: datalog::traits::datalog_event::DatalogEvent>(
         condition: &rules::Condition,
         event: &E,
         next_hold: &mut usize,
     ) -> Result<Vec<frogmyr::Rule>, datalog::TranslationError> {
     }
     #[must_use]
-    pub(crate) fn candidate_for<E: vocabulary::logic::event::Event>() -> frogmyr::Rule {}
+    pub(crate) fn candidate_for<E: datalog::traits::datalog_event::DatalogEvent>()
+    -> Vec<frogmyr::Rule> {
+    }
     #[must_use]
     pub(crate) fn bind_legality_shape(condition: &rules::Condition) -> rules::Condition {}
-    pub(crate) fn compile_card<E: vocabulary::logic::event::Event>(
+    pub(crate) fn compile_card<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &rules::Rules,
         source: bevy::prelude::Entity,
     ) -> Result<datalog::CompiledCardRules, datalog::TranslationError> {
@@ -351,8 +355,10 @@ impl Solver {
         pairs_skipped: &mut u64,
     ) {
     }
-    pub(crate) fn registry_base<E: vocabulary::logic::event::Event>() -> Vec<frogmyr::Rule> {}
-    pub(crate) fn registry_rules<E: vocabulary::logic::event::Event>(
+    pub(crate) fn registry_base<E: datalog::traits::datalog_event::DatalogEvent>()
+    -> Vec<frogmyr::Rule> {
+    }
+    pub(crate) fn registry_rules<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &rules::Rules,
         event: &E,
         candidate: &frogmyr::Atom,
@@ -371,7 +377,7 @@ impl Solver {
     }
     #[must_use]
     pub(crate) fn rule_change_holders(answers: &rules::Rules) -> datalog::Holders {}
-    pub(crate) fn pair_facts_for<E: vocabulary::logic::event::Event>(
+    pub(crate) fn pair_facts_for<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &rules::Rules,
         facts: &mut Facts,
         event: &E,
@@ -513,7 +519,7 @@ impl Solver {
         next_hold: &mut usize,
     ) -> Result<frogmyr::Atom, datalog::TranslationError> {
     }
-    pub(crate) fn legality_with_facts<E: vocabulary::logic::event::Event>(
+    pub(crate) fn legality_with_facts<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
@@ -595,7 +601,7 @@ impl Solver {
         context: events::AbilityContext,
     ) -> Result<Vec<Vec<frogmyr::Literal>>, datalog::TranslationError> {
     }
-    pub(crate) fn pick_check_rules<E: vocabulary::logic::event::Event>(
+    pub(crate) fn pick_check_rules<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &rules::Rules,
         pick: &actions::PickChoice,
         build: impl Fn(bevy::prelude::Entity) -> E,
@@ -604,10 +610,6 @@ impl Solver {
         program_rules: &mut Vec<frogmyr::Rule>,
         next_hold: &mut usize,
     ) -> Result<(), datalog::TranslationError> {
-    }
-    #[must_use]
-    pub(crate) fn event_refs<E: vocabulary::logic::event::Event>()
-    -> Option<(rules::ArgRef, rules::ArgRef)> {
     }
 }
 
@@ -1036,6 +1038,7 @@ mod tests {
     use crate::cards;
     use crate::datalog;
     use crate::datalog::Solver;
+    use crate::datalog::traits::datalog_event::DatalogEvent;
     use crate::events;
     use crate::mana;
     use crate::players;
@@ -1064,18 +1067,18 @@ mod tests {
         assert_eq!(*datalog::Solver::OPPONENT, "opponent");
         assert_eq!(*datalog::Solver::PLAY_CANDIDATE, "play_candidate");
         assert_eq!(
-            Solver::event_refs::<events::Play>(),
-            Some((
+            (events::Play::X.arg, events::Play::Y.arg),
+            (
                 rules::ArgRef::Arg(events::Play::CARD),
                 rules::ArgRef::Arg(events::Play::PLAYER),
-            ))
+            )
         );
         assert_eq!(
-            Solver::event_refs::<events::DeclareBlocker>(),
-            Some((
+            (events::DeclareBlocker::X.arg, events::DeclareBlocker::Y.arg),
+            (
                 rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER),
                 rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER),
-            ))
+            )
         );
         assert_eq!(*datalog::Solver::HAS, "has");
         assert_eq!(datalog::Solver::CREATURE, "creature");

@@ -191,7 +191,7 @@ mod tests {
                 .collect();
             let candidate = datalog::Solver::candidate_for::<events::DeclareBlocker>();
             let new_program = Program {
-                rules: std::iter::once(candidate).chain(translated).collect(),
+                rules: candidate.into_iter().chain(translated).collect(),
             };
             let verdicts_for = |program: &Program, blocker| {
                 let event = events::DeclareBlocker {

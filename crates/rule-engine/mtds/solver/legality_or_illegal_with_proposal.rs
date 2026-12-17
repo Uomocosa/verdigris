@@ -1,11 +1,10 @@
-use vocabulary::logic::event::Event;
-
 use crate::actions;
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::players;
 use crate::rules;
 
-pub fn legality_or_illegal_with_proposal<E: Event>(
+pub fn legality_or_illegal_with_proposal<E: DatalogEvent>(
     answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,

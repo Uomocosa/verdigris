@@ -8,6 +8,8 @@ use vocabulary::logic::event::Event;
 #[cfg(test)]
 use crate::datalog;
 #[cfg(test)]
+use crate::datalog::traits::datalog_event::DatalogEvent;
+#[cfg(test)]
 use crate::events;
 #[cfg(test)]
 use crate::rules;
@@ -22,47 +24,42 @@ pub fn bind_event_arguments(event: &'static str, scope: &mut Scope) {
             scope.bind(*id, Term::Var(datalog::Solver::X_VAR));
         }
     };
-    if event == *events::Attack::ID
-        && let Some((card, holder)) = datalog::Solver::event_refs::<events::Attack>()
-    {
-        bind(card, holder, scope);
-    } else if event == *events::Activate::ID
-        && let Some((card, holder)) = datalog::Solver::event_refs::<events::Activate>()
-    {
-        bind(card, holder, scope);
-    } else if event == *events::DeclareBlocker::ID
-        && let Some((card, holder)) = datalog::Solver::event_refs::<events::DeclareBlocker>()
-    {
-        bind(card, holder, scope);
-    } else if event == *events::Play::ID
-        && let Some((card, holder)) = datalog::Solver::event_refs::<events::Play>()
-    {
-        bind(card, holder, scope);
-    } else if event == *events::Cast::ID
-        && let Some((card, holder)) = datalog::Solver::event_refs::<events::Cast>()
-    {
-        bind(card, holder, scope);
-    } else if event == *events::AssignCombatDamage::ID
-        && let Some((card, holder)) = datalog::Solver::event_refs::<events::AssignCombatDamage>()
-    {
-        bind(card, holder, scope);
-    } else if event == *events::Sacrifice::ID
-        && let Some((card, holder)) = datalog::Solver::event_refs::<events::Sacrifice>()
-    {
-        bind(card, holder, scope);
-    } else if event == *events::BecomeTarget::ID
-        && let Some((card, holder)) = datalog::Solver::event_refs::<events::BecomeTarget>()
-    {
-        bind(card, holder, scope);
-    } else if event == *events::Destroy::ID
-        && let Some((card, holder)) = datalog::Solver::event_refs::<events::Destroy>()
-    {
-        bind(card, holder, scope);
-    } else if event == *rules::Hooked::<events::OpeningHandAction>::ID
-        && let Some((card, holder)) =
-            datalog::Solver::event_refs::<rules::Hooked<events::OpeningHandAction>>()
-    {
-        bind(card, holder, scope);
+    if event == *events::Attack::ID {
+        bind(events::Attack::X.arg, events::Attack::Y.arg, scope);
+    } else if event == *events::Activate::ID {
+        bind(events::Activate::X.arg, events::Activate::Y.arg, scope);
+    } else if event == *events::DeclareBlocker::ID {
+        bind(
+            events::DeclareBlocker::X.arg,
+            events::DeclareBlocker::Y.arg,
+            scope,
+        );
+    } else if event == *events::Play::ID {
+        bind(events::Play::X.arg, events::Play::Y.arg, scope);
+    } else if event == *events::Cast::ID {
+        bind(events::Cast::X.arg, events::Cast::Y.arg, scope);
+    } else if event == *events::AssignCombatDamage::ID {
+        bind(
+            events::AssignCombatDamage::X.arg,
+            events::AssignCombatDamage::Y.arg,
+            scope,
+        );
+    } else if event == *events::Sacrifice::ID {
+        bind(events::Sacrifice::X.arg, events::Sacrifice::Y.arg, scope);
+    } else if event == *events::BecomeTarget::ID {
+        bind(
+            events::BecomeTarget::X.arg,
+            events::BecomeTarget::Y.arg,
+            scope,
+        );
+    } else if event == *events::Destroy::ID {
+        bind(events::Destroy::X.arg, events::Destroy::Y.arg, scope);
+    } else if event == *rules::Hooked::<events::OpeningHandAction>::ID {
+        bind(
+            <rules::Hooked<events::OpeningHandAction> as DatalogEvent>::X.arg,
+            <rules::Hooked<events::OpeningHandAction> as DatalogEvent>::Y.arg,
+            scope,
+        );
     }
 }
 

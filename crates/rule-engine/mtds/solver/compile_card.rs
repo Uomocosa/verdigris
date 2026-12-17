@@ -1,23 +1,24 @@
 use bevy::prelude::Entity;
-use vocabulary::logic::event::Event;
 
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::rules;
 
-pub fn compile_card<E: Event>(
+pub fn compile_card<E: DatalogEvent>(
     answers: &rules::Rules,
     source: Entity,
 ) -> Result<datalog::CompiledCardRules, datalog::TranslationError> {
-    let empty = || datalog::CompiledCardRules {
-        event: *E::ID,
-        rules: Vec::new(),
-        holds_used: 0,
-        inputs: Vec::new(),
+    let (card, holder) = (E::X.arg, E::Y.arg);
+    let Some(candidate) =
+        datalog::Solver::candidate_for::<E>().into_iter().next().map(|rule| rule.head)
+    else {
+        return Ok(datalog::CompiledCardRules {
+            event: *E::ID,
+            rules: Vec::new(),
+            holds_used: 0,
+            inputs: Vec::new(),
+        });
     };
-    let Some((card, holder)) = datalog::Solver::event_refs::<E>() else {
-        return Ok(empty());
-    };
-    let candidate = datalog::Solver::candidate_for::<E>();
     let mut compiled_rules = Vec::new();
     let mut next_hold: usize = 0;
     let mut inputs = Vec::new();
@@ -27,7 +28,7 @@ pub fn compile_card<E: Event>(
         source,
         &card,
         &holder,
-        &candidate.head,
+        &candidate,
         &mut compiled_rules,
         &mut next_hold,
         &mut inputs,
@@ -38,7 +39,7 @@ pub fn compile_card<E: Event>(
         source,
         &card,
         &holder,
-        &candidate.head,
+        &candidate,
         restriction_ids,
         &mut compiled_rules,
         &mut next_hold,
