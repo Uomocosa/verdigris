@@ -29,8 +29,8 @@ mod tests {
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
-    use crate::cross_checks;
     use crate::datalog;
+    use crate::testing;
 
     use crate::BATTLEFIELD;
     use crate::players;
@@ -92,9 +92,7 @@ mod tests {
                     source: *rats,
                     amount: 1,
                 };
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 1,
-                )
+                testing::assert_new_translation_matches_old(answers, &event, viewer, 1)
             };
             let violation = |target: bevy::prelude::Entity| {
                 (

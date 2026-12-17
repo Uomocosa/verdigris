@@ -50,13 +50,13 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::cards;
-    use crate::cross_checks;
     use crate::datalog;
     use crate::datalog::assert_datalog::assert_datalog;
     use crate::datalog::relations::*;
     use crate::events;
     use crate::mana;
     use crate::players;
+    use crate::testing;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -213,10 +213,7 @@ mod tests {
                 attacker: tapped,
                 player: p2.id,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 5,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 5);
             assert!(
                 verdicts.iter().any(|(rel, tuple)| {
                     *rel == datalog::Solver::VIOLATES

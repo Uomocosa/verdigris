@@ -49,11 +49,11 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
-    use crate::cross_checks;
     use crate::datalog;
     use crate::events;
     use crate::mana;
     use crate::players;
+    use crate::testing;
     use crate::testing::AMBUSH_VIPER;
     use crate::testing::DIVINATION;
     use crate::testing::FOREST;
@@ -120,10 +120,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 7,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 7);
             assert!(
                 verdicts.iter().filter(|(rel, _)| *rel == datalog::Solver::VIOLATES).all(
                     |(_, tuple)| {
@@ -151,10 +148,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 7,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 7);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -184,10 +178,7 @@ mod tests {
                 spell: *theirs,
                 caster: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 7,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 7);
             for id in [events::cast::NOT_IN_HAND.card, events::cast::NOT_OWNED.card] {
                 assert!(
                     verdicts.contains(&(
@@ -218,10 +209,7 @@ mod tests {
                 spell: *bears,
                 caster: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 7,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 7);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -262,10 +250,7 @@ mod tests {
                 spell: *forest,
                 caster: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 7,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 7);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -308,10 +293,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 7,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 7);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -343,10 +325,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 7,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 7);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -380,10 +359,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 7,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 7);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -413,10 +389,7 @@ mod tests {
                 spell: *bolt,
                 caster: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 7,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 7);
             assert!(
                 !verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -450,10 +423,7 @@ mod tests {
                 spell: *ambush_viper,
                 caster: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 7,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 7);
             assert!(
                 !verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -487,10 +457,7 @@ mod tests {
                 spell: *divination,
                 caster: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 7,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 7);
             assert!(
                 !verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -537,9 +504,7 @@ mod tests {
                     caster: viewer,
                 };
                 let verdicts =
-                    cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                        answers, &event, viewer, 7,
-                    );
+                    testing::assert_new_translation_matches_old(answers, &event, viewer, 7);
                 let has_not_in_hand = verdicts.contains(&(
                     datalog::Solver::VIOLATES,
                     vec![

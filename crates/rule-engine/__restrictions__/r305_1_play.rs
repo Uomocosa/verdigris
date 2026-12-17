@@ -32,11 +32,11 @@ mod tests {
     use vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
-    use crate::cross_checks;
     use crate::datalog;
     use crate::events;
     use crate::mana;
     use crate::players;
+    use crate::testing;
     use crate::testing::AZUSA_LOST_BUT_SEEKING;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
@@ -93,10 +93,7 @@ mod tests {
                 card: *forest,
                 player: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 8,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 !verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -140,10 +137,7 @@ mod tests {
                 card: *forest,
                 player: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 8,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -186,10 +180,7 @@ mod tests {
                 card: *bears,
                 player: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 8,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             for id in [
                 events::play::NOT_OWN_TURN.card,
                 events::play::NO_PRIORITY.card,
@@ -225,10 +216,7 @@ mod tests {
                 card: *theirs,
                 player: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 8,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             for id in [events::play::NOT_IN_HAND.card, events::play::NOT_OWNED.card] {
                 assert!(
                     verdicts.contains(&(
@@ -271,10 +259,7 @@ mod tests {
                 card: *land,
                 player: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 8,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 verdicts.iter().any(|tuple| *tuple
                     == (
@@ -317,10 +302,7 @@ mod tests {
                 card: *second,
                 player: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 8,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 verdicts.iter().any(|tuple| *tuple
                     == (
@@ -354,10 +336,7 @@ mod tests {
                 card: *third,
                 player: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 8,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 8);
             assert!(
                 !verdicts.iter().any(|tuple| *tuple
                     == (

@@ -7,6 +7,8 @@ mod fakes;
 #[path = "__fixtures__/mod.rs"]
 mod fixtures;
 pub mod prelude;
+#[path = "__queries__/mod.rs"]
+mod queries;
 
 pub use app::{
     AutoPassUntil, Card, CardCheck, CardQuery, Cards, CardsError, CardsInZone, MockGame,
@@ -57,5 +59,8 @@ pub use fixtures::{
     WOODLAND_CHANGELING, YOUNG_WOLF, ZHUR_TAA_GOBLIN, attack_candidate, block_candidate, pick,
     play_candidate,
 };
+
+#[cfg(test)]
+pub(crate) use queries::{assert_new_translation_matches_old, assert_old_translation_matches_new};
 
 pub(crate) use app::{ActiveAutoPass, PassBudget};

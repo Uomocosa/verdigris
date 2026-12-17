@@ -40,11 +40,11 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::HAND;
-    use crate::cross_checks;
     use crate::datalog;
     use crate::events;
     use crate::keywords;
     use crate::players;
+    use crate::testing;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -158,10 +158,7 @@ mod tests {
                 attacker: *rats,
                 player: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 4,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 4);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -193,10 +190,7 @@ mod tests {
                 attacker: *rats,
                 player: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 4,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 4);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -228,10 +222,7 @@ mod tests {
                 attacker: *rats,
                 player: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 4,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 4);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -277,10 +268,7 @@ mod tests {
                 attacker: *rats,
                 player: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 4,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 4);
             assert!(
                 !verdicts.contains(&(
                     datalog::Solver::VIOLATES,
@@ -314,10 +302,7 @@ mod tests {
                 attacker: *drake,
                 player: viewer,
             };
-            let verdicts =
-                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
-                    answers, &event, viewer, 4,
-                );
+            let verdicts = testing::assert_new_translation_matches_old(answers, &event, viewer, 4);
             assert!(
                 verdicts.contains(&(
                     datalog::Solver::VIOLATES,

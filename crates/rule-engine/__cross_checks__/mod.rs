@@ -1,5 +1,4 @@
 pub mod arg_id_tests;
-pub mod assert_translation_matches;
 pub mod condition_translation_tests;
 pub mod event_args_tests;
 pub mod event_restriction_ids_tests;
