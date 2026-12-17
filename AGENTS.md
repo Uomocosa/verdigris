@@ -51,7 +51,6 @@ If a git hook fails, stop and report the root cause; never use `--no-verify`.
 1. Read the relevant files and existing patterns before changing anything.
 2. While iterating, run only `just t <pattern>` for the tests you touch. Run `just fmt`, `just clippy`, `just lint` and the full `just test` once, before committing (skip `just test` if the pre-push hook runs it).
 3. Keep the change behaviour-preserving unless the task says otherwise.
-4. Never stage, commit, push, merge, rebase, or amend without an explicit user command.
 
 ## Verdigris rules
 
