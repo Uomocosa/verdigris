@@ -22,7 +22,7 @@ pub mod players;
 pub mod prelude;
 pub mod rule_interpreters;
 pub mod rules;
-pub(crate) use rule_interpreters::datalog;
+pub(crate) use rule_interpreters::{datalog, rust};
 mod rules_plugin;
 pub mod stack;
 pub mod statics;

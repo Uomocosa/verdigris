@@ -15,6 +15,7 @@ pub mod combat_damage_choice;
 pub mod effect_context;
 pub mod effect_output;
 pub mod effect_performer;
+pub mod evaluator;
 #[cfg(feature = "testing")]
 pub mod expected_targets;
 pub mod game_history;

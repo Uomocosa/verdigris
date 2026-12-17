@@ -6,6 +6,7 @@ use crate::actions;
 use crate::cards;
 use crate::rules;
 use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
+use crate::rust;
 use vocabulary::logic::hook_event::HookEvent;
 
 pub fn hook_cards<E: HookEvent>(
@@ -63,7 +64,7 @@ pub fn hook_cards<E: HookEvent>(
                     .map(|controller| **controller)
                     .or_else(|| owners.get(*hook.card()).ok().map(|owner| **owner))?;
                 let hooked = rules::Hooked { hook, player };
-                answers.legal(&hooked).then_some(hooked)
+                rust::Evaluator::legal(&answers, &hooked).then_some(hooked)
             })
             .collect();
         if hooks_of_the_first_player.is_empty() {

@@ -14,6 +14,7 @@ use crate::events;
 use crate::history;
 use crate::players;
 use crate::rules;
+use crate::rust;
 use crate::testing;
 use crate::turns;
 use crate::zones;
@@ -231,20 +232,26 @@ impl MockGame {
                 .app
                 .world_mut()
                 .run_system_once(move |answers: rules::Rules| {
-                    answers.legal(&events::Play {
-                        card,
-                        player: holder,
-                    })
+                    rust::Evaluator::legal(
+                        &answers,
+                        &events::Play {
+                            card,
+                            player: holder,
+                        },
+                    )
                 })
                 .is_ok_and(|outcome| outcome),
             actions::Action::Cast(spell) => self
                 .app
                 .world_mut()
                 .run_system_once(move |answers: rules::Rules| {
-                    answers.legal(&events::Cast {
-                        spell,
-                        caster: holder,
-                    })
+                    rust::Evaluator::legal(
+                        &answers,
+                        &events::Cast {
+                            spell,
+                            caster: holder,
+                        },
+                    )
                 })
                 .is_ok_and(|outcome| outcome),
             actions::Action::DeclareAttackers(attackers) => self

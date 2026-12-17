@@ -231,6 +231,7 @@ mod tests {
     use crate::events;
     use crate::mana;
     use crate::rules;
+    use crate::rust;
     use crate::stack;
     use crate::testing::*;
     use crate::turns;
@@ -1045,9 +1046,7 @@ mod tests {
                     permanent_symbols: 0,
                     ability: 0,
                 };
-                answers
-                    .rules
-                    .illegal_reasons(&event, None)
+                rust::Evaluator::illegal_reasons(&answers.rules, &event, None)
                     .contains(&rules::Why::Restriction(events::activate::SORCERY_TIMING))
             })
             .unwrap_or(false),

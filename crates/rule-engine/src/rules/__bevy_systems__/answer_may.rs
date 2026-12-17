@@ -4,6 +4,7 @@ use crate::May;
 use crate::Resolve;
 use crate::actions;
 use crate::rules;
+use crate::rust;
 use vocabulary::logic::event::Event;
 
 pub fn answer_may<E: Event>(
@@ -62,7 +63,7 @@ pub fn answer_may<E: Event>(
         let Some(ask) = accepted.first().cloned() else {
             break;
         };
-        if !answers.legal(&ask.event) {
+        if !rust::Evaluator::legal(&answers, &ask.event) {
             accepted.remove(0);
             continue;
         }

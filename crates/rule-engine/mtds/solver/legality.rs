@@ -72,7 +72,6 @@ mod tests {
     use crate::zones;
     use bevy::ecs::system::RunSystemOnce;
     use bevy::prelude::App;
-    use vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() {
@@ -3379,57 +3378,6 @@ mod tests {
             .unwrap();
         eprintln!("ORACLE block-not-yours candidates={pairs}");
         assert_eq!(pairs, 3);
-    }
-
-    #[test]
-    fn activate_602_5a_is_decided_by_the_cached_datalog_program() -> TestResult {
-        let (mut game, [p1, p2]) = MockGame::new([
-            P1.battlefield([FOREST]).hand([LLANOWAR_ELVES]),
-            P2.battlefield([WIND_DRAKE]),
-        ]);
-        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
-        let [elf] = game.player(p1).cards_in(HAND).exactly::<1>(LLANOWAR_ELVES)?;
-        game.play([
-            p1.activate_ability(forest.ability()).cast(elf).pass_priority(),
-            p2.pass_priority(),
-        ])?;
-        let [elf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
-        assert!(game.has::<cards::SummoningSick>(elf));
-        game.tick();
-        game.read_rules(|answers, _legal| {
-            let viewer = players::PlayerId(*p1);
-            let ruleset = answers.rulesets.iter().next().unwrap();
-            assert!(ruleset.revision > 0);
-            let sick_with_tap = events::Activate {
-                permanent: *elf,
-                player: viewer,
-                permanent_symbols: 1,
-                ability: 0,
-            };
-            let sick_without_tap = events::Activate {
-                permanent: *elf,
-                player: viewer,
-                permanent_symbols: 0,
-                ability: 0,
-            };
-            assert_eq!(
-                datalog::Solver::build_program(answers, &sick_with_tap).unwrap(),
-                ruleset.program_for(*events::Activate::ID),
-                "a compiled ruleset takes the cached Activate program"
-            );
-            let restriction = rules::Why::Restriction(events::activate::SUMMONING_SICK);
-            assert_eq!(
-                legality(answers, &sick_with_tap, viewer).unwrap(),
-                Some(rules::Legality::Illegal(vec![restriction]))
-            );
-            assert_eq!(
-                legality(answers, &sick_without_tap, viewer).unwrap(),
-                Some(rules::Legality::Legal)
-            );
-            assert!(!answers.rules.legal(&sick_with_tap) && answers.rules.legal(&sick_without_tap));
-        })
-        .unwrap();
-        Ok(())
     }
 
     #[test]

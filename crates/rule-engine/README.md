@@ -104,9 +104,9 @@ priority is suspended and the module has no access to `actions::PendingChoice`.
 What is still answered in Rust instead of Datalog:
 
 - `Rules::performs` stays Rust: both the Datalog `legality` entry point and the
-  internal `Rules::legal` probe read it for the `NotPerformable` reason. There
+  internal `rust::Evaluator::legal` probe read it for the `NotPerformable` reason. There
   is no trigger-ordering or performability model in Datalog.
-- `Rules::legal` stays for effect and resolution probes Datalog cannot see:
+- `rust::Evaluator::legal` stays for effect and resolution probes Datalog cannot see:
   per-card hooks (damage assignment, replacement effects, `may` choices) and
   608.2b last-known-information targets via `targeting::is_legal_target`. CR
   608.2b: "If the spell or ability specifies targets, it checks whether the
@@ -116,7 +116,7 @@ What is still answered in Rust instead of Datalog:
   events with no Datalog program (hexproof, indestructible, Silent Arbiter's
   aggregate `DeclareAttackers` cap, Frozen Relic on `Untap`) stay Rust by the
   same construction. The shared reason-list behind the probe is the
-  `pub(crate)` `Rules::illegal_reasons`: `legal` is `illegal_reasons(..)
+  `pub(crate)` `rust::Evaluator::illegal_reasons`: `legal` is `illegal_reasons(..)
   .is_empty()`, and `validate_attackers` reads the aggregate
   `DeclareAttackers` reasons from it directly — Datalog returns no program for
   that event because its argument is an `Entities` list, not one candidate
@@ -145,5 +145,5 @@ What is still answered in Rust instead of Datalog:
 - Player-facing permission (play/cast permission, attack/block declarations,
   picks) is answered from Datalog. The rule engine defines no `Legality`
   trait: `Solver` is called directly, and the deleted public
-  `Rules::legality` is folded into the internal `Rules::legal` boolean probe
+  `Rules::legality` is folded into the internal `rust::Evaluator::legal` boolean probe
   above.

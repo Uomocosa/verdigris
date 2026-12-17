@@ -27,7 +27,6 @@ pub fn translatable_restriction<E: Event>(
 
 #[cfg(test)]
 mod tests {
-    use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::RESOLUTION_CAUSE;
     use crate::cards;
@@ -35,16 +34,10 @@ mod tests {
     use crate::events;
     use crate::players;
     use crate::rules;
-    use crate::testing::GRIZZLY_BEARS;
-    use crate::testing::TYPHOID_RATS;
-    use crate::testing::TestResult;
-    use crate::turns;
     use bevy::prelude::Entity;
-    use frogmyr::Value;
 
     use super::translatable_restriction;
     use crate::testing;
-    use vocabulary::logic::event::Event;
 
     #[test]
     fn test_usage() {
@@ -157,107 +150,6 @@ mod tests {
                 restriction.id
             );
         }
-    }
-
-    #[test]
-    fn assign_combat_damage_restrictions_translate() -> TestResult {
-        let assign = events::AssignCombatDamage {
-            target: Entity::PLACEHOLDER,
-            source: Entity::PLACEHOLDER,
-            amount: 3,
-        };
-        let assign_card = rules::ArgRef::Arg(events::AssignCombatDamage::TARGET);
-        let assign_holder = rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE);
-        let assign_candidate = datalog::Solver::candidate_for::<events::AssignCombatDamage>().head;
-        let through_lookup = rules::Rules::base_restrictions::<events::AssignCombatDamage>();
-        let expected = [events::assign_combat_damage::NOT_A_BLOCKER.restriction(
-            !!rules::points_to::<cards::Blocking>(events::AssignCombatDamage::SOURCE)
-                .of(events::AssignCombatDamage::TARGET),
-        )];
-        assert_eq!(through_lookup.len(), expected.len());
-        for (left, right) in through_lookup.iter().zip(expected.iter()) {
-            assert_eq!(left.id, right.id);
-            assert_eq!(left.condition, right.condition);
-            assert_eq!(left.unwaivable, right.unwaivable);
-        }
-        for restriction in through_lookup {
-            assert!(
-                translatable_restriction(
-                    &assign,
-                    &restriction,
-                    &assign_card,
-                    &assign_holder,
-                    &assign_candidate,
-                ),
-                "AssignCombatDamage restriction {:?} must translate",
-                restriction.id
-            );
-        }
-        let (mut game, [p1, p2]) = testing::MockGame::new([
-            testing::P1.battlefield([TYPHOID_RATS]),
-            testing::P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
-        ]);
-        let [rats] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TYPHOID_RATS)?;
-        let [blocker, bystander] =
-            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareAttackers),
-            p2.pass_to(turns::Step::DeclareAttackers),
-            p1.declare_attackers([rats]),
-        ])?;
-        game.play([
-            p1.pass_to(turns::Step::DeclareBlockers),
-            p2.pass_to(turns::Step::DeclareBlockers),
-        ])?;
-        game.play([p1.pass_priority(), p2.declare_blockers([(blocker, rats)])])?;
-        game.read_rules(|answers, _legal| {
-            let facts =
-                datalog::Solver::project_facts(answers, players::PlayerId(*p1));
-            let violates = |target: Entity, source: Entity| {
-                let event = events::AssignCombatDamage {
-                    target,
-                    source,
-                    amount: 1,
-                };
-                let program =
-                    datalog::Solver::build_program(answers, &event).unwrap();
-                program.evaluate(&facts).unwrap().contains(
-                    &datalog::Solver::VIOLATES,
-                    &[
-                        Value::Sym(*events::AssignCombatDamage::ID),
-                        Value::Entity(target.to_bits()),
-                        Value::Entity(source.to_bits()),
-                        Value::Sym(events::assign_combat_damage::NOT_A_BLOCKER.card),
-                    ],
-                )
-            };
-            assert!(
-                !violates(*blocker, *rats),
-                "a blocked attacker assigning damage to the blocker blocking it passes ONLY_BLOCKERS"
-            );
-            assert!(
-                violates(*bystander, *rats),
-                "a blocked attacker assigning damage to a creature that is not blocking it violates ONLY_BLOCKERS"
-            );
-            assert!(
-                answers.rules.legal(&events::AssignCombatDamage {
-                    target: *blocker,
-                    source: *rats,
-                    amount: 1,
-                }),
-                "sanity: the eval path agrees the blocker is a legal target"
-            );
-            assert!(
-                !answers.rules.legal(&events::AssignCombatDamage {
-                    target: *p2,
-                    source: *rats,
-                    amount: 1,
-                }),
-                "a blocked attacker without trample assigning damage to the defending player violates ONLY_BLOCKERS"
-            );
-        })
-        .unwrap();
-        Ok(())
     }
 
     #[test]

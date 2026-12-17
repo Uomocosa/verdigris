@@ -7,12 +7,12 @@ use crate::rules;
 use vocabulary::logic::event::Event;
 
 pub fn illegal_reasons<E: Event>(
-    answers: &rules::Rules,
+    rules: &rules::Rules,
     event: &E,
     proposal: Option<&HashMap<Entity, u32>>,
 ) -> Vec<rules::Why> {
     let waived = |restriction: &rules::Restriction| {
-        answers.waived(
+        rules.waived(
             event,
             rules::Target::Restriction(restriction.id),
             restriction.unwaivable,
@@ -23,7 +23,7 @@ pub fn illegal_reasons<E: Event>(
     let holder_changes = if restriction_checked_by_declaration {
         Vec::new()
     } else {
-        answers.holder_changes(event, rules::Target::event::<E>())
+        rules.holder_changes(event, rules::Target::event::<E>())
     };
     if E::ID == events::MoveToZone::ID {
         bevy::log::trace!(
@@ -47,7 +47,7 @@ pub fn illegal_reasons<E: Event>(
         .chain(added)
         .filter(|restriction| !waived(restriction))
         .filter(|restriction| {
-            !answers.eval_with_proposal(
+            !rules.eval_with_proposal(
                 &restriction.condition.bind(event),
                 event,
                 None,
@@ -57,7 +57,7 @@ pub fn illegal_reasons<E: Event>(
         })
         .map(|restriction| rules::Why::Restriction(restriction.id))
         .collect();
-    if !answers.performs(event) {
+    if !rules.performs(event) {
         reasons.push(rules::Why::NotPerformable);
     }
     reasons

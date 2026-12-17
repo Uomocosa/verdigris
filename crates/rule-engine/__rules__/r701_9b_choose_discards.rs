@@ -9,6 +9,7 @@ use crate::effects;
 use crate::events;
 use crate::players;
 use crate::rules;
+use crate::rust;
 use vocabulary::logic::event::Event;
 
 /// 701.9b By default, effects that cause a player to discard a card allow the affected player to
@@ -32,10 +33,13 @@ fn ask_which_cards(
             continue;
         };
         let hand: Vec<Entity> = affected.hand().into_iter().map(|card| *card).collect();
-        if !answers.legal(&events::Discard {
-            cards: hand.clone(),
-            cause: request.cause,
-        }) {
+        if !rust::Evaluator::legal(
+            &answers,
+            &events::Discard {
+                cards: hand.clone(),
+                cause: request.cause,
+            },
+        ) {
             continue;
         }
         if hand.len() <= usize::try_from(request.count).unwrap_or(usize::MAX) {

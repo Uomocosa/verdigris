@@ -4,6 +4,7 @@ use crate::BATTLEFIELD;
 use crate::cards;
 use crate::events;
 use crate::rules;
+use crate::rust;
 use crate::zones;
 
 const CAUSE: rules::EventId = rules::EventId("704.5m/aura-illegal");
@@ -28,7 +29,9 @@ pub fn r704_5m_aura_illegal(
             cause: CAUSE,
         };
         if let Ok(enchanted_zone) = enchanted_zones.get(**enchanted) {
-            if zones.contains(BATTLEFIELD, **enchanted_zone) && answers.legal(&attachment) {
+            if zones.contains(BATTLEFIELD, **enchanted_zone)
+                && rust::Evaluator::legal(&answers, &attachment)
+            {
                 continue;
             }
         } else if !moved.contains(**enchanted) {

@@ -75,3 +75,20 @@
 
 ### Heads-up for other branches
 - Systems that call the Solver now take `datalog::Answers` as their system param (use `answers.rules.<field>` for L0 board queries); the 4 declaration helpers (`Rules::validate_attackers`/`validate_blockers`/`can_block_something`/`push_assignment_whys`) additionally take `solver: &datalog::Answers` until J7 moves them to `declarations`. No behaviour change.
+
+## 2026-12-17
+
+### Agreed with the user
+- P13 J6: the Rust rule interpreter becomes `rust::Evaluator` (pure move, no behaviour change). `legal`/`legal_with_proposal`/`illegal_reasons` leave `rules::Rules` for the L1 Rust interpreter; `waived`, `eval*`, `base_restrictions`, `holder_changes` stay L0 on `Rules`.
+
+### Changed
+- New `src/rule_interpreters/rust/` (`mod.rs` re-exports `Evaluator`; `evaluator.rs` is a unit type mirroring `Solver`): `#[atomic_delegates]` shell for `illegal_reasons(rules, event, proposal)` with the body moved verbatim (only the board parameter renamed `answers` -> `rules`) from `mtds/rules/illegal_reasons.rs` to `mtds/evaluator/illegal_reasons.rs` (plus `mtds/evaluator/mod.rs`, synced via `--sync-methods`), and inline one-liner `legal`/`legal_with_proposal` over it. `src/rule_interpreters/mod.rs` gains `pub mod rust;`; `src/lib.rs` re-exports `pub(crate) use rule_interpreters::{datalog, rust};`.
+- Removed the three shells from `src/rules/rules.rs`; updated all callers (~22 sites in `__rules__/`, `src/testing/__app__/mock_game.rs`, `src/rules/__bevy_systems__/{hook_cards,answer_may}.rs`, `src/cards/__traits__/blocked_damage_ext.rs`, `mtds/targeting/is_legal_target.rs`, `mtds/combat_damage_choice/assigned_damage.rs`, `mtds/rules/validate_{attackers,blockers}.rs`) to `rust::Evaluator::*` with `use crate::rust;`, passing `&answers.rules` where the caller holds `datalog::Answers`.
+- Moved the three Datalog cross-check tests (whole fns, same names/asserts) from `mtds/solver/{legality,legality_with_facts,translatable_restriction}.rs` to `__restrictions__/interpreter_agreement_tests.rs` (declared `#[cfg(test)]` in `__restrictions__/mod.rs`): `activate_602_5a_is_decided_by_the_cached_datalog_program`, `oracle_matches_for_a_move_that_cannot_enter_the_battlefield`, `assign_combat_damage_restrictions_translate`. Their only edits are the interpreter call names (`datalog::Solver::legality`/`translatable_restriction`, `rust::Evaluator::legal`). Pruned the imports those moves orphaned in the two smaller source files.
+- Updated stale `Rules::legal` mentions in `crates/rule-engine/README.md` and the `r701_3_attach` doc comment.
+
+### Touched outside the home area
+- `__rules__/` (8 files), `src/testing/__app__/mock_game.rs`, `src/rules/__bevy_systems__/`, `src/cards/__traits__/blocked_damage_ext.rs`, and `mtds/{rules,targeting,combat_damage_choice}/` caller files (call/import updates only).
+
+### Heads-up for other branches
+- `rules.legal(x)` is now `rust::Evaluator::legal(&rules, x)`; import `crate::rust`. Same for `legal_with_proposal` and `illegal_reasons` (board is the first argument; pass `&answers.rules` when holding `datalog::Answers`). No behaviour change.

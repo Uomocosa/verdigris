@@ -168,12 +168,6 @@ impl Rules<'_, '_> {
     pub fn eval<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, false) }
 
     #[must_use]
-    pub fn legal<E: vocabulary::logic::event::Event>(&self, event: &E) -> bool { self.illegal_reasons(event, None).is_empty() }
-
-    #[must_use]
-    pub fn legal_with_proposal<E: vocabulary::logic::event::Event>(&self, event: &E, proposal: &HashMap<Entity, u32>) -> bool { self.illegal_reasons(event, Some(proposal)).is_empty() }
-
-    #[must_use]
     pub fn required<E: vocabulary::logic::event::Event>(&self, entity: Entity) -> bool {
         self.changes(entity, rules::Target::event::<E>()).contains(&rules::Change::Must)
     }
@@ -233,14 +227,6 @@ impl Rules<'_, '_> {
         &self,
         event: &E,
     ) -> Vec<(rules::ArgRef, Entity)> {
-    }
-
-    #[must_use]
-    pub(crate) fn illegal_reasons<E: vocabulary::logic::event::Event>(
-        &self,
-        event: &E,
-        proposal: Option<&HashMap<Entity, u32>>,
-    ) -> Vec<rules::Why> {
     }
 
     pub(crate) fn push_assignment_whys(

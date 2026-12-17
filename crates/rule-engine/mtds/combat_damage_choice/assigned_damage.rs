@@ -7,6 +7,7 @@ use crate::cards;
 use crate::damage;
 use crate::events;
 use crate::rules;
+use crate::rust;
 
 pub fn assigned_damage(
     choice: &actions::CombatDamageChoice,
@@ -49,7 +50,8 @@ pub fn assigned_damage(
             .get(required.source)
             .is_ok_and(|source| source.get::<cards::Attacking>().is_some());
         if attacks
-            && !answers.legal_with_proposal(
+            && !rust::Evaluator::legal_with_proposal(
+                answers,
                 &events::AssignCombatDamage {
                     target: assignment.target,
                     source: required.source,
