@@ -80,6 +80,16 @@ mod tests {
     use bevy::prelude::Entity;
 
     use super::Activate;
+    use super::NO_PRIORITY;
+    use super::NOT_CONTROLLER;
+    use super::ONCE;
+    use super::ONCE_EACH_TURN;
+    use super::ONLY_IF;
+    use super::PERMANENT_SYMBOL_OFF_BATTLEFIELD;
+    use super::SORCERY_TIMING;
+    use super::SUMMONING_SICK;
+    use super::TAP_SYMBOL_ON_TAPPED;
+    use super::UNTAP_SYMBOL_ON_UNTAPPED;
 
     #[test]
     fn activate_args_are_bound() {
@@ -118,5 +128,33 @@ mod tests {
                 Activate::ABILITY
             ]
         );
+    }
+    #[test]
+    fn activate_restriction_rule_numbers_occur_in_comprehensive_rules() {
+        const RULES_TEXT: &str = include_str!("../../../../docs/MagicCompRules-20250919.txt");
+        for id in [
+            SUMMONING_SICK,
+            NO_PRIORITY,
+            NOT_CONTROLLER,
+            SORCERY_TIMING,
+            TAP_SYMBOL_ON_TAPPED,
+            UNTAP_SYMBOL_ON_UNTAPPED,
+            PERMANENT_SYMBOL_OFF_BATTLEFIELD,
+            ONCE_EACH_TURN,
+            ONCE,
+            ONLY_IF,
+        ] {
+            let id = id.to_string();
+            if id.starts_with("test/") || id.starts_with("statics/") || id.starts_with("glossary/")
+            {
+                continue;
+            }
+            let (rule_number, _) = id.split_once('/').expect("restriction id cites its rule");
+            assert!(
+                RULES_TEXT.lines().any(|line| line.starts_with(&format!("{rule_number} "))
+                    || line.starts_with(&format!("{rule_number}."))),
+                "restriction {id:?} rule number not found in Comprehensive Rules",
+            );
+        }
     }
 }

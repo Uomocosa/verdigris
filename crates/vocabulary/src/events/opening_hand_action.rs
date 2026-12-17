@@ -32,6 +32,7 @@ mod tests {
 
     use bevy::prelude::Entity;
 
+    use super::NOT_IN_OPENING_HAND;
     use super::OpeningHandAction;
 
     #[test]
@@ -44,5 +45,22 @@ mod tests {
             terms::EventId("103.6/opening-hand-action")
         );
         assert_eq!(OpeningHandAction::args(), &[OpeningHandAction::CARD]);
+    }
+    #[test]
+    fn opening_hand_action_restriction_rule_numbers_occur_in_comprehensive_rules() {
+        const RULES_TEXT: &str = include_str!("../../../../docs/MagicCompRules-20250919.txt");
+        for id in [NOT_IN_OPENING_HAND] {
+            let id = id.to_string();
+            if id.starts_with("test/") || id.starts_with("statics/") || id.starts_with("glossary/")
+            {
+                continue;
+            }
+            let (rule_number, _) = id.split_once('/').expect("restriction id cites its rule");
+            assert!(
+                RULES_TEXT.lines().any(|line| line.starts_with(&format!("{rule_number} "))
+                    || line.starts_with(&format!("{rule_number}."))),
+                "restriction {id:?} rule number not found in Comprehensive Rules",
+            );
+        }
     }
 }

@@ -39,11 +39,39 @@ mod tests {
     use crate::terms;
 
     use super::Cast;
+    use super::NO_PRIORITY;
+    use super::NOT_A_LAND;
+    use super::NOT_IN_HAND;
+    use super::NOT_OWNED;
+    use super::SORCERY_TIMING;
 
     #[test]
     fn cast_args_are_bound() {
         assert_eq!(Cast::ID, terms::EventId("601.2a/cast"));
         assert_eq!(Cast::HOLDER, terms::ArgRef::Arg(Cast::CASTER));
         assert_eq!(Cast::args(), &[Cast::SPELL, Cast::CASTER,]);
+    }
+    #[test]
+    fn cast_restriction_rule_numbers_occur_in_comprehensive_rules() {
+        const RULES_TEXT: &str = include_str!("../../../../docs/MagicCompRules-20250919.txt");
+        for id in [
+            NO_PRIORITY,
+            NOT_IN_HAND,
+            NOT_OWNED,
+            NOT_A_LAND,
+            SORCERY_TIMING,
+        ] {
+            let id = id.to_string();
+            if id.starts_with("test/") || id.starts_with("statics/") || id.starts_with("glossary/")
+            {
+                continue;
+            }
+            let (rule_number, _) = id.split_once('/').expect("restriction id cites its rule");
+            assert!(
+                RULES_TEXT.lines().any(|line| line.starts_with(&format!("{rule_number} "))
+                    || line.starts_with(&format!("{rule_number}."))),
+                "restriction {id:?} rule number not found in Comprehensive Rules",
+            );
+        }
     }
 }

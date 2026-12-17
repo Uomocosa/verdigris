@@ -32,6 +32,9 @@ impl Event for DeclareBlocker {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::HashSet;
+
+    use crate::events;
     use crate::logic;
     use crate::logic::event::Event;
     use crate::logic::event_args::EventArgs;
@@ -40,6 +43,9 @@ mod tests {
     use bevy::prelude::Entity;
 
     use super::DeclareBlocker;
+    use super::NOT_A_CREATURE;
+    use super::NOT_CONTROLLED;
+    use super::TAPPED;
 
     #[test]
     fn declare_blocker_args_are_bound() {
@@ -65,5 +71,20 @@ mod tests {
                 DeclareBlocker::PLAYER,
             ]
         );
+    }
+    #[test]
+    fn declare_blocker_restriction_ids_are_unique_across_declare_rules() {
+        let mut seen = HashSet::new();
+        for id in [
+            NOT_A_CREATURE,
+            NOT_CONTROLLED,
+            TAPPED,
+            events::attack::NOT_A_CREATURE,
+            events::attack::NOT_CONTROLLED,
+            events::attack::TAPPED,
+            events::attack::SUMMONING_SICK,
+        ] {
+            assert!(seen.insert(id), "duplicate restriction id: {id:?}");
+        }
     }
 }

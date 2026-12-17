@@ -143,3 +143,45 @@
 - `__cross_checks__/` is down to 2 files (`event_restriction_ids_tests.rs` for C4,
   `measure_legality_projection.rs` for C5). Test paths changed, e.g.
   `mtds::solver::translate_holds::tests::known_gaps`.
+
+## 2026-12-17
+
+### Agreed with the user
+
+- P15 step C4 (`plan-P15-cross-checks.md`): `event_restriction_ids_tests` stays (VRDG003
+  checks doc-comment CR quotes of `__restrictions__`, not these restriction-id constants),
+  but moves next to the constants it checks in vocabulary.
+
+### Changed
+
+- `test(vocabulary): restriction-id rule-number checks live next to each event`
+  (this commit): `crates/rule-engine/__cross_checks__/event_restriction_ids_tests.rs`
+  deleted (mount line gone from `__cross_checks__/mod.rs`); its 7 tests now sit in the
+  `#[cfg(test)]` module of the vocabulary event file defining the constants:
+  `assign_combat_damage` (NOT_A_BLOCKER), `activate` (10 ids), `cast` (5), `deal_damage`
+  (ZERO_DAMAGE), `opening_hand_action` (NOT_IN_OPENING_HAND) and `play` (8) get their
+  `<event>_restriction_rule_numbers_occur_in_comprehensive_rules` test, and
+  `declare_blocker_restriction_ids_are_unique_across_declare_rules` (declare_blocker +
+  attack ids) lives in `declare_blocker.rs`. No existing test in those files checked the
+  same thing (only `<event>_args_are_bound`), so nothing merged. Bodies/assertions
+  byte-identical apart from the `include_str!` depth (`../../../` →
+  `../../../../docs/MagicCompRules-20250919.txt`) and import paths (own-file constants via
+  `use super::<CONST>;` bare, attack ids stay `events::attack::<CONST>` with
+  `use crate::events;`). Proof: `#[test]` count 1454 and assert-pattern count 4820 over
+  rule-engine+vocabulary unchanged; assert blocks identical as a multiset;
+  `just tp vocabulary rule_numbers` (6) and `restriction_ids_are_unique` (1) green;
+  `just test` green (see the commit's gate).
+
+### Touched outside the home area
+
+- `crates/vocabulary/src/events/{assign_combat_damage,activate,cast,deal_damage,declare_blocker,opening_hand_action,play}.rs`:
+  test modules only — no type another crate reads changed.
+- `crates/rule-engine/__cross_checks__/{mod.rs,event_restriction_ids_tests.rs}`: outside
+  the datalog legality paths, per the agreed P15 plan.
+
+### Heads-up for other branches
+
+- The restriction-id rule-number checks now run as vocabulary crate tests
+  (`vocabulary::events::<event>::tests::<event>_restriction_rule_numbers_…`), so a
+  `just tp vocabulary …` run covers them; they are gone from verdigris-rule-engine.
+- `__cross_checks__/` is down to 1 file (`measure_legality_projection.rs` for C5).
