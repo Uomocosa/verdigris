@@ -19,3 +19,25 @@ const ID: terms::KeywordId = terms::KeywordId("702.17/reach");
 fn abilities() -> Vec<terms::Modification> {
     modifications![THIS.ignores(keywords::flying::BLOCKERS).when(&block())]
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::events;
+    use crate::terms;
+
+    use super::reach;
+
+    #[test]
+    fn reach_ability_matches_its_definition() {
+        assert_eq!(reach().id, terms::KeywordId("702.17/reach"));
+        assert_eq!(
+            reach().abilities(),
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::Restriction(crate::keywords::flying::BLOCKERS),
+                change: terms::Change::AsThough {
+                    holder: events::DeclareBlocker::BLOCKER.into(),
+                },
+            })]
+        );
+    }
+}

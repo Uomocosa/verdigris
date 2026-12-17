@@ -29,3 +29,41 @@ impl Event for DeclareBlocker {
     const ID: terms::EventId = terms::EventId("509.1a/declare-blocker");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::BLOCKER);
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
+    use bevy::prelude::Entity;
+
+    use super::DeclareBlocker;
+
+    #[test]
+    fn declare_blocker_args_are_bound() {
+        assert_eq!(DeclareBlocker::ID, terms::EventId("509.1a/declare-blocker"));
+        assert_eq!(
+            DeclareBlocker::HOLDER,
+            terms::ArgRef::Arg(DeclareBlocker::BLOCKER)
+        );
+        let event = DeclareBlocker {
+            blocker: Entity::PLACEHOLDER,
+            attacker: Entity::from_raw_u32(1).unwrap(),
+            player: terms::PlayerId(Entity::PLACEHOLDER),
+        };
+        assert_eq!(
+            event.arg(DeclareBlocker::BLOCKER),
+            Some(logic::ArgValue::Entity(Entity::PLACEHOLDER))
+        );
+        assert_eq!(
+            DeclareBlocker::args(),
+            &[
+                DeclareBlocker::BLOCKER,
+                DeclareBlocker::ATTACKER,
+                DeclareBlocker::PLAYER,
+            ]
+        );
+    }
+}

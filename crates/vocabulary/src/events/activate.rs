@@ -69,3 +69,54 @@ impl Event for Activate {
     const ID: terms::EventId = terms::EventId("602.2/activate-ability");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PERMANENT);
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
+    use bevy::prelude::Entity;
+
+    use super::Activate;
+
+    #[test]
+    fn activate_args_are_bound() {
+        let permanent = Entity::PLACEHOLDER;
+        let player = terms::PlayerId(Entity::PLACEHOLDER);
+        let event = Activate {
+            permanent,
+            player,
+            permanent_symbols: 1,
+            ability: 2,
+        };
+        assert_eq!(
+            event.arg(Activate::PERMANENT),
+            Some(logic::ArgValue::Entity(permanent))
+        );
+        assert_eq!(
+            event.arg(Activate::PLAYER),
+            Some(logic::ArgValue::Player(player))
+        );
+        assert_eq!(
+            event.arg(Activate::PERMANENT_SYMBOLS),
+            Some(logic::ArgValue::Amount(1))
+        );
+        assert_eq!(
+            event.arg(Activate::ABILITY),
+            Some(logic::ArgValue::Amount(2))
+        );
+        assert_eq!(Activate::ID, terms::EventId("602.2/activate-ability"));
+        assert_eq!(Activate::HOLDER, terms::ArgRef::Arg(Activate::PERMANENT));
+        assert_eq!(
+            Activate::args(),
+            &[
+                Activate::PERMANENT,
+                Activate::PLAYER,
+                Activate::PERMANENT_SYMBOLS,
+                Activate::ABILITY
+            ]
+        );
+    }
+}

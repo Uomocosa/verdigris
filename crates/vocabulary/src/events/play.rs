@@ -38,3 +38,19 @@ impl Event for Play {
     const ID: terms::EventId = terms::EventId("305.1/play");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PLAYER);
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
+    use super::Play;
+
+    #[test]
+    fn play_args_are_bound() {
+        assert_eq!(Play::ID, terms::EventId("305.1/play"));
+        assert_eq!(Play::HOLDER, terms::ArgRef::Arg(Play::PLAYER));
+        assert_eq!(Play::args(), &[Play::CARD, Play::PLAYER,]);
+    }
+}

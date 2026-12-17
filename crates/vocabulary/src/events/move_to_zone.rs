@@ -121,3 +121,64 @@ impl MoveToZoneRoles {
         self.into()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
+    use bevy::prelude::Entity;
+
+    use super::MoveToZone;
+
+    #[test]
+    fn move_to_zone_args_are_bound() {
+        let object = Entity::PLACEHOLDER;
+        let from = Entity::PLACEHOLDER;
+        let to = Entity::PLACEHOLDER;
+        let event = MoveToZone {
+            object,
+            from: Some(from),
+            to,
+            cause: terms::EventId("608.2/resolve"),
+            counters: Vec::new(),
+            is_entering_tapped: false,
+            then: None,
+        };
+        assert_eq!(
+            event.arg(MoveToZone::OBJECT),
+            Some(logic::ArgValue::Entity(object))
+        );
+        assert_eq!(
+            event.arg(MoveToZone::FROM),
+            Some(logic::ArgValue::Entity(from))
+        );
+        assert_eq!(
+            MoveToZone {
+                from: None,
+                ..event.clone()
+            }
+            .arg(MoveToZone::FROM),
+            None,
+            "400.7: an object created in a zone has no prior zone"
+        );
+        assert_eq!(event.arg(MoveToZone::TO), Some(logic::ArgValue::Entity(to)));
+        assert_eq!(
+            event.arg(MoveToZone::CAUSE),
+            Some(logic::ArgValue::Event(terms::EventId("608.2/resolve")))
+        );
+        assert_eq!(MoveToZone::ID, terms::EventId("400.6/move-to-zone"));
+        assert_eq!(MoveToZone::HOLDER, terms::ArgRef::Arg(MoveToZone::OBJECT));
+        assert_eq!(
+            MoveToZone::args(),
+            &[
+                MoveToZone::OBJECT,
+                MoveToZone::TO,
+                MoveToZone::FROM,
+                MoveToZone::CAUSE,
+            ]
+        );
+    }
+}

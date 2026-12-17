@@ -22,3 +22,24 @@ fn abilities(land: &terms::LandwalkFilter) -> Vec<terms::Modification> {
             .per(BLOCKERS),
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::SWAMP;
+    use crate::card_text;
+    use crate::terms;
+
+    #[test]
+    fn swampwalk_is_landwalk_over_swamps() {
+        assert_eq!(
+            card_text::swampwalk().id,
+            terms::KeywordId("702.14/landwalk")
+        );
+        assert_eq!(
+            card_text::swampwalk().params::<terms::LandwalkFilter>(),
+            Some(&terms::LandwalkFilter(
+                card_text::land() & card_text::subtype(SWAMP)
+            ))
+        );
+    }
+}

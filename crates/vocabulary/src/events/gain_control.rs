@@ -38,3 +38,40 @@ impl Event for GainControl {
     const ID: terms::EventId = terms::EventId("613.1b/gain-control");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::OBJECT);
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
+    use bevy::prelude::Entity;
+
+    use super::GainControl;
+
+    #[test]
+    fn gain_control_args_are_bound() {
+        let object = Entity::PLACEHOLDER;
+        let player = terms::PlayerId(Entity::PLACEHOLDER);
+        let event = GainControl {
+            object,
+            player,
+            duration: terms::Duration::UntilEndOfTurn,
+        };
+        assert_eq!(
+            event.arg(GainControl::OBJECT),
+            Some(logic::ArgValue::Entity(object))
+        );
+        assert_eq!(
+            event.arg(GainControl::PLAYER),
+            Some(logic::ArgValue::Player(player))
+        );
+        assert_eq!(GainControl::ID, terms::EventId("613.1b/gain-control"));
+        assert_eq!(GainControl::HOLDER, terms::ArgRef::Arg(GainControl::OBJECT));
+        assert_eq!(
+            GainControl::args(),
+            &[GainControl::OBJECT, GainControl::PLAYER]
+        );
+    }
+}

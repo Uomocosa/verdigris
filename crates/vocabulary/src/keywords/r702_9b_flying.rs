@@ -21,3 +21,33 @@ fn abilities() -> Vec<terms::Modification> {
             .per(BLOCKERS),
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::card_text;
+    use crate::events;
+    use crate::terms;
+
+    use super::BLOCKERS;
+    use super::flying;
+
+    #[test]
+    fn flying_ability_matches_its_definition() {
+        assert_eq!(flying().id, terms::KeywordId("702.9/flying"));
+        assert_eq!(
+            flying().abilities(),
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::DeclareBlocker>(),
+                change: terms::Change::Restrict {
+                    holder: events::DeclareBlocker::ATTACKER.into(),
+                    restriction: BLOCKERS.restriction(
+                        !(!(card_text::creature()
+                            & (card_text::with(flying())
+                                | card_text::with(crate::keywords::reach())))
+                        .of(events::DeclareBlocker::BLOCKER))
+                    ),
+                },
+            })]
+        );
+    }
+}

@@ -26,3 +26,41 @@ impl Event for GainKeyword {
     const ID: terms::EventId = terms::EventId("613.1f/gain-keyword");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::TARGET);
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::RESOLUTION_CAUSE;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
+    use bevy::prelude::Entity;
+
+    use super::GainKeyword;
+
+    #[test]
+    fn gain_keyword_args_are_bound() {
+        let target = Entity::PLACEHOLDER;
+        let event = GainKeyword {
+            target,
+            keyword: logic::Keyword::from_plain(terms::KeywordId("test/keyword"), Vec::new),
+            duration: terms::Duration::Instant,
+            cause: RESOLUTION_CAUSE,
+        };
+        assert_eq!(
+            event.arg(GainKeyword::TARGET),
+            Some(logic::ArgValue::Entity(target))
+        );
+        assert_eq!(
+            event.arg(GainKeyword::CAUSE),
+            Some(logic::ArgValue::Event(RESOLUTION_CAUSE))
+        );
+        assert_eq!(GainKeyword::ID, terms::EventId("613.1f/gain-keyword"));
+        assert_eq!(GainKeyword::HOLDER, terms::ArgRef::Arg(GainKeyword::TARGET));
+        assert_eq!(
+            GainKeyword::args(),
+            &[GainKeyword::TARGET, GainKeyword::CAUSE]
+        );
+    }
+}

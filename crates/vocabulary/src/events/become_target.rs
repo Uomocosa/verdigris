@@ -33,3 +33,48 @@ impl BecomeTargetRoles {
         self.into()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
+    use bevy::prelude::Entity;
+
+    use super::BecomeTarget;
+
+    #[test]
+    fn become_target_args_are_bound() {
+        let target = Entity::PLACEHOLDER;
+        let spell = Entity::from_raw_u32(1).unwrap();
+        let event = BecomeTarget {
+            target: terms::ObjectOrPlayer::Object(target),
+            targeted_by: spell,
+        };
+        assert_eq!(
+            event.arg(BecomeTarget::TARGET),
+            Some(logic::ArgValue::ObjectOrPlayer(
+                terms::ObjectOrPlayer::Object(target)
+            ))
+        );
+        assert_eq!(
+            event.arg(BecomeTarget::TARGETED_BY),
+            Some(logic::ArgValue::Entity(spell))
+        );
+        assert_eq!(BecomeTarget::ID, terms::EventId("601.2c/become-target"));
+        assert_eq!(
+            BecomeTarget::HOLDER,
+            terms::ArgRef::Arg(BecomeTarget::TARGET)
+        );
+        assert_eq!(
+            BecomeTarget::args(),
+            &[BecomeTarget::TARGET, BecomeTarget::TARGETED_BY,]
+        );
+        assert_eq!(
+            BecomeTarget::kinds(),
+            &[terms::ArgKind::ObjectOrPlayer, terms::ArgKind::Entity,]
+        );
+    }
+}

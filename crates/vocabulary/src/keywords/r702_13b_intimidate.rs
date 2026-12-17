@@ -25,3 +25,35 @@ fn abilities() -> Vec<terms::Modification> {
             .per(BLOCKERS),
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::card_text;
+    use crate::events;
+    use crate::terms;
+
+    use super::BLOCKERS;
+    use super::intimidate;
+
+    #[test]
+    fn intimidate_ability_matches_its_definition() {
+        assert_eq!(intimidate().id, terms::KeywordId("702.13/intimidate"));
+        assert_eq!(
+            intimidate().abilities(),
+            vec![terms::Modification::Rule(terms::RuleChange {
+                target: terms::Target::event::<events::DeclareBlocker>(),
+                change: terms::Change::Restrict {
+                    holder: events::DeclareBlocker::ATTACKER.into(),
+                    restriction: BLOCKERS.restriction(
+                        !(!((card_text::creature()
+                            & (card_text::artifact()
+                                | card_text::sharing_a_color_with(
+                                    events::DeclareBlocker::ATTACKER
+                                )))
+                        .of(events::DeclareBlocker::BLOCKER)))
+                    ),
+                },
+            })]
+        );
+    }
+}

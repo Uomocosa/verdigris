@@ -31,3 +31,19 @@ impl Event for Cast {
     const ID: terms::EventId = terms::EventId("601.2a/cast");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::CASTER);
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
+    use super::Cast;
+
+    #[test]
+    fn cast_args_are_bound() {
+        assert_eq!(Cast::ID, terms::EventId("601.2a/cast"));
+        assert_eq!(Cast::HOLDER, terms::ArgRef::Arg(Cast::CASTER));
+        assert_eq!(Cast::args(), &[Cast::SPELL, Cast::CASTER,]);
+    }
+}

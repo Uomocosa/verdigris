@@ -33,3 +33,33 @@ fn abilities() -> Vec<terms::Modification> {
         THIS.ignores(events::activate::SUMMONING_SICK).when(&activating()),
     ]
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::events;
+    use crate::terms;
+
+    use super::haste;
+
+    #[test]
+    fn haste_ability_matches_its_definition() {
+        assert_eq!(haste().id, terms::KeywordId("702.10/haste"));
+        assert_eq!(
+            haste().abilities(),
+            vec![
+                terms::Modification::Rule(terms::RuleChange {
+                    target: terms::Target::Restriction(events::attack::SUMMONING_SICK),
+                    change: terms::Change::AsThough {
+                        holder: events::Attack::ATTACKER.into(),
+                    },
+                }),
+                terms::Modification::Rule(terms::RuleChange {
+                    target: terms::Target::Restriction(events::activate::SUMMONING_SICK),
+                    change: terms::Change::AsThough {
+                        holder: events::Activate::PERMANENT.into(),
+                    },
+                }),
+            ]
+        );
+    }
+}

@@ -23,3 +23,26 @@ impl HookEvent for OpeningHandAction {
         self.card
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::logic::event_args::EventArgs;
+    use crate::logic::hook_event::HookEvent;
+    use crate::terms;
+
+    use bevy::prelude::Entity;
+
+    use super::OpeningHandAction;
+
+    #[test]
+    fn opening_hand_action_args_are_bound() {
+        let card = terms::CardId(Entity::PLACEHOLDER);
+        let event = OpeningHandAction { card };
+        assert_eq!(event.card(), card);
+        assert_eq!(
+            OpeningHandAction::ID,
+            terms::EventId("103.6/opening-hand-action")
+        );
+        assert_eq!(OpeningHandAction::args(), &[OpeningHandAction::CARD]);
+    }
+}

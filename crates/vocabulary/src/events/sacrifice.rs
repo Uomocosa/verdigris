@@ -30,3 +30,50 @@ impl Event for Sacrifice {
     const ID: terms::EventId = terms::EventId("701.21a/sacrifice");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PERMANENT);
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
+    use bevy::prelude::Entity;
+
+    use super::Sacrifice;
+
+    #[test]
+    fn sacrifice_args_are_bound() {
+        let permanent = Entity::PLACEHOLDER;
+        let source = Entity::from_raw_u32(1).unwrap();
+        let event = Sacrifice {
+            permanent,
+            cause: terms::EventId("608.2/resolve"),
+            player: terms::PlayerId(Entity::PLACEHOLDER),
+            source,
+        };
+        assert_eq!(
+            event.arg(Sacrifice::PERMANENT),
+            Some(logic::ArgValue::Entity(permanent))
+        );
+        assert_eq!(
+            event.arg(Sacrifice::CAUSE),
+            Some(logic::ArgValue::Event(terms::EventId("608.2/resolve")))
+        );
+        assert_eq!(
+            event.arg(Sacrifice::SOURCE),
+            Some(logic::ArgValue::Entity(source))
+        );
+        assert_eq!(Sacrifice::ID, terms::EventId("701.21a/sacrifice"));
+        assert_eq!(Sacrifice::HOLDER, terms::ArgRef::Arg(Sacrifice::PERMANENT));
+        assert_eq!(
+            Sacrifice::args(),
+            &[
+                Sacrifice::PERMANENT,
+                Sacrifice::CAUSE,
+                Sacrifice::PLAYER,
+                Sacrifice::SOURCE,
+            ]
+        );
+    }
+}

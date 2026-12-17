@@ -55,3 +55,30 @@ impl Event for Attack {
     const ID: terms::EventId = terms::EventId("508.1a/attack");
     const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::ATTACKER);
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+
+    use bevy::prelude::Entity;
+
+    use super::Attack;
+
+    #[test]
+    fn attack_args_are_bound() {
+        assert_eq!(Attack::ID, terms::EventId("508.1a/attack"));
+        assert_eq!(Attack::HOLDER, terms::ArgRef::Arg(Attack::ATTACKER));
+        assert_eq!(Attack::args(), &[Attack::ATTACKER, Attack::PLAYER,]);
+        let event = Attack {
+            attacker: Entity::PLACEHOLDER,
+            player: terms::PlayerId(Entity::PLACEHOLDER),
+        };
+        assert_eq!(
+            event.arg(Attack::ATTACKER),
+            Some(logic::ArgValue::Entity(Entity::PLACEHOLDER))
+        );
+    }
+}

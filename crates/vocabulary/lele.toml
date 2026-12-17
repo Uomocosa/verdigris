@@ -55,6 +55,15 @@ folders = ["src/logic"]
 [[rules.lint.test_usage.exempt]]
 path = "src/definitions"
 reason = "A definition file is one const and its default(); logic::Definition's tests and the rule tests of the cards that use it cover it."
+[[rules.lint.test_usage.exempt]]
+path = "src/terms"
+reason = "Tests are allowed next to a term (lifted from no_tests 2026-12-17) but not required; the logic and rule tests that use the term cover it."
+[[rules.lint.test_usage.exempt]]
+path = "src/events"
+reason = "Tests are allowed next to an event (lifted from no_tests 2026-12-17) but not required; event args and restriction ids are checked in each event file where needed."
+[[rules.lint.test_usage.exempt]]
+path = "src/keywords"
+reason = "Tests are allowed next to a keyword (lifted from no_tests 2026-12-17) but not required; each keyword's rule tests cover it."
 
 # LELECORE008 · No positional field access (`.0`, `.1`).
 [rules.lint.no_positional]
@@ -113,7 +122,7 @@ workspace = true
 # LELE045 · Files under a `no_tests` folder hold no `#[cfg(test)]` or `#[test]`.
 [rules.lint.no_tests]
 workspace = true
-folders = ["src/terms", "src/card_text", "src/events", "src/keywords"]
+folders = ["src/card_text"]
 
 # LELE046 · Every `pub`/`pub(crate)` struct, enum, trait, type alias and const under a `docs` folder has a…
 [rules.lint.docs]
