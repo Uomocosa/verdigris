@@ -185,3 +185,79 @@
   (`vocabulary::events::<event>::tests::<event>_restriction_rule_numbers_…`), so a
   `just tp vocabulary …` run covers them; they are gone from verdigris-rule-engine.
 - `__cross_checks__/` is down to 1 file (`measure_legality_projection.rs` for C5).
+
+## 2026-12-17
+
+### Agreed with the user
+
+- P15 step C5 (`plan-P15-cross-checks.md`): the `measure_legality_projection` timing
+  test becomes a Criterion bench run by hand (`just bench`, new surface approved:
+  benches are never part of `just test` / `test-all` / the hooks). First pass stopped
+  (no commit): nextest runs a `harness = false` bench as 72 smoke tests under
+  `just test` (`--all-targets`), which contradicts "by hand only". User: Option A —
+  exclude the bench binary in `.config/nextest.toml` (`and not binary(legality)` in
+  `default-filter`). The `slow`/`previews` recipes use `--ignore-default-filter`, so
+  the exclusion does not apply there; their tag expressions (`_slow(::|$)` at
+  justfile:113, `_(png|scene|mp4)_preview` at justfile:125) cannot match a bench
+  name (no bench id contains `_slow` or `_preview`; verified by listing both
+  expressions over the rule-engine package: 0 bench entries).
+
+### Changed
+
+- `build(rule-engine): legality timings are a Criterion bench (just bench)`
+  (this commit): `__cross_checks__/measure_legality_projection.rs` (671 lines, one
+  ignored timing test, 7 hand clippy allows) deleted, mount line gone from
+  `__cross_checks__/mod.rs` (folder now empty but for that mount; C6 removes both).
+  `crates/rule-engine/benches/legality.rs` (new) times the same default/busy boards
+  and the same phases (legal_actions total/full/needed/evaluate, pick programs +
+  candidate facts, whole-board card cost changes, activation programs for
+  play/cast/attack/declare-blocker/activate, proposal evaluate): 36 benches per
+  board, 72 total, Criterion config sample_size 20 / warm-up 500 ms / measurement
+  1 s. The pub(crate) phases are reached through a 5-fn facade in
+  `src/testing/__queries__/` (`legality_all_program`, `legality_pick_program`,
+  `legality_pick_candidate_facts`, `legality_card_cost_changes`,
+  `legality_activation_program`, each its own file, `// no test_usage necessary`,
+  re-exported as `crate::testing::legality_*` under the `testing` feature);
+  already-public phases are called directly. `criterion = "=0.8.2"` (html_reports)
+  added to root `[workspace.dependencies]`; rule-engine gets it as a
+  dev-dependency plus `[[bench]] name = "legality"`, `harness = false`,
+  `required-features = ["testing"]`. New `just bench` recipe:
+  `cargo bench -p verdigris-rule-engine --features testing`. `.config/nextest.toml`:
+  `default-filter` gains `and not binary(legality)`. Dropped numbers: the P11J3
+  per-projector medians (would need a 6th facade fn past the cap) and its
+  count-only prints (fallback-fact counts, activate_checks, pair-call counts);
+  `proposal_declare_blocker/project_facts_for_program` (identical inputs to the
+  declare-blocker one). Proof: source `#[test]` count −1 (the deleted test was
+  `#[ignore]`d, so passed count is unchanged), `just test` 2181 passed (was 2253
+  with bench smoke tests before the nextest exclusion), `just fmt`/`just clippy`/
+  `just lint` green, `just bench` run once for the baseline —
+  `default/legal_actions` 4.64 ms, `busy/legal_actions` 13.28 ms, full 72-row table
+  in `.local-run/orchestrator/2026-12-12-datalog-line/report-P15-C5.md` (Gz compares
+  against it).
+
+### Touched outside the home area
+
+- `Cargo.toml` (workspace dependency), `crates/rule-engine/Cargo.toml`
+  (dev-dependency + `[[bench]]`), `crates/rule-engine/benches/` (new),
+  `crates/rule-engine/src/testing/{mod.rs,__queries__/}` (facade + mounts),
+  `crates/rule-engine/__cross_checks__/{mod.rs,measure_legality_projection.rs}`,
+  `justfile` (the `bench` recipe), `.config/nextest.toml` (default-filter): outside
+  the datalog legality paths (`__restrictions__/`, `src/rule_interpreters/datalog/`,
+  `mtds/solver/`), per the agreed P15 plan (the nextest line approved after the
+  first-pass stop). No existing type another crate reads changed shape; the facade
+  fns are additive and exist only under the `testing` feature. (`Cargo.lock` is not
+  tracked in this repo, so the new dependency adds no lock commit.)
+
+### Heads-up for other branches
+
+- Measure legality with `just bench` (by hand only; ~2 min for all 72 benches).
+  The bench binary is excluded from `just test` by the nextest default filter, and
+  the `slow`/`previews` tag patterns cannot match bench names, so no suite picks it
+  up. If a bench ever fails to set up, its needed/evaluate pair silently vanishes
+  from the bench list (setup is `if let Ok(..)`-guarded) — check the bench count.
+- `__cross_checks__/` holds only its (now empty) `mod.rs` mount; C6 removes the
+  folder and the `#[path]` mount in `lib.rs`.
+- Baseline caveat for the speed jobs: both board groups run in one process in
+  registration order (default first), so process-global caches can carry into the
+  busy build numbers (e.g. `busy/build_all_program` 31.7 µs vs `default` 611 µs);
+  compare like-for-like under the same bench.

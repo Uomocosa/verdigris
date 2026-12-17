@@ -63,6 +63,8 @@ pub use fixtures::{
 
 pub use queries::{
     ActivateCase, ActivateConditionRow, ConditionRow, EventKind, Sample, SubjectCase,
+    legality_activation_program, legality_all_program, legality_card_cost_changes,
+    legality_pick_candidate_facts, legality_pick_program,
 };
 
 #[cfg(test)]

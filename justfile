@@ -34,6 +34,11 @@ tp PACKAGE PATTERN *FLAGS:
     TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run -p {{ PACKAGE }} --all-targets --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
 
 [group('dev')]
+[doc('Run the Criterion benches (by hand; not part of test or the hooks).')]
+bench *FLAGS:
+    cargo bench -p verdigris-rule-engine --features testing {{ FLAGS }}
+
+[group('dev')]
 [doc('Clippy plus verdigris-lint for one package (e.g. just check-crate verdigris-game).')]
 check-crate CRATE:
     #!/usr/bin/env bash

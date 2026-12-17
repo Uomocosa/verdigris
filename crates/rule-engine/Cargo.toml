@@ -21,4 +21,10 @@ vocabulary = { path = "../vocabulary" }
 testing = ["vocabulary/testing"]
 
 [dev-dependencies]
+criterion = { workspace = true }
 verdigris-rule-engine = { path = ".", features = ["testing"] }
+
+[[bench]]
+name = "legality"
+harness = false
+required-features = ["testing"]
