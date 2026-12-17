@@ -4,6 +4,7 @@ use crate::Attempt;
 use crate::Game;
 use crate::actions;
 use crate::datalog;
+use crate::declarations;
 use crate::events;
 use crate::players;
 use crate::rules;
@@ -76,9 +77,12 @@ pub fn r508_1a_declare_attackers(
         let actions::Action::DeclareAttackers(attackers) = &action.action else {
             continue;
         };
-        if let Err(why) =
-            answers.rules.validate_attackers(&answers, &game, action.player, attackers)
-        {
+        if let Err(why) = declarations::Declarations::validate_attackers(
+            &answers,
+            &game,
+            action.player,
+            attackers,
+        ) {
             rejected.write(actions::Rejected::CannotAttack {
                 attackers: attackers.clone(),
                 why,

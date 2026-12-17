@@ -10,6 +10,7 @@ pub mod cards;
 mod comprehensive_rules;
 pub mod counters;
 pub mod damage;
+pub mod declarations;
 pub mod effects;
 #[path = "../__restrictions__/mod.rs"]
 mod restrictions;

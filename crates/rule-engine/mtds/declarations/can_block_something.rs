@@ -7,19 +7,22 @@ use crate::players;
 use crate::rules;
 
 pub fn can_block_something(
-    answers: &rules::Rules,
-    solver: &datalog::Answers,
+    answers: &datalog::Answers,
     player: players::PlayerId,
     blocker: Entity,
     failure: &mut datalog::LegalityFailure,
 ) -> bool {
     let is_attacking = |attacker: Entity| {
-        answers.entities.get(attacker).is_ok_and(|entity| entity.contains::<cards::Attacking>())
+        answers
+            .rules
+            .entities
+            .get(attacker)
+            .is_ok_and(|entity| entity.contains::<cards::Attacking>())
     };
-    answers.entities.iter().any(|attacker| {
+    answers.rules.entities.iter().any(|attacker| {
         is_attacking(attacker.id())
             && datalog::Solver::legality_or_illegal(
-                solver,
+                answers,
                 &events::DeclareBlocker {
                     blocker,
                     attacker: attacker.id(),
@@ -35,10 +38,9 @@ pub fn can_block_something(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::datalog;
+    use crate::declarations;
     use crate::testing::*;
     use crate::turns;
-
-    use super::can_block_something;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -58,8 +60,7 @@ mod tests {
         ])?;
         game.read_rules(|answers, _| {
             let mut failure = datalog::LegalityFailure::default();
-            assert!(can_block_something(
-                &answers.rules,
+            assert!(declarations::Declarations::can_block_something(
                 answers,
                 p2.id,
                 *bears_2,

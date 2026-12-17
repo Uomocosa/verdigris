@@ -92,3 +92,18 @@
 
 ### Heads-up for other branches
 - `rules.legal(x)` is now `rust::Evaluator::legal(&rules, x)`; import `crate::rust`. Same for `legal_with_proposal` and `illegal_reasons` (board is the first argument; pass `&answers.rules` when holding `datalog::Answers`). No behaviour change.
+
+## 2026-12-17
+
+### Agreed with the user
+- P13 J7: new L2 domain `declarations` holds the four attack/block declaration checks (CR 508.1 / 509.1), which combine verdicts of both interpreters; they leave the L0 type `rules::Rules` (pure move, no behaviour change).
+
+### Changed
+- New `src/declarations/` (`declarations.rs`: unit struct `Declarations` with two `#[atomic_delegates]` blocks, pub then pub(crate), mirroring `datalog::Solver`; `mod.rs` re-exports it) and `pub mod declarations;` in `src/lib.rs`. Each of the four fns now takes ONE board argument, `answers: &datalog::Answers` (it carries `answers.rules`): L0 calls inside become `answers.rules.<x>(...)`, Datalog calls take `answers`, and the Rust interpreter is `rust::Evaluator::illegal_reasons(&answers.rules, ...)`.
+- Moved the bodies `mtds/rules/{validate_attackers,validate_blockers,can_block_something,push_assignment_whys}.rs` to `mtds/declarations/` (indexes regenerated with `just sync-methods`: `mtds/declarations/mod.rs`, `mtds/mod.rs`, `mtds/rules/mod.rs`), deleted the four shells from `src/rules/rules.rs` (plus its now-unused `Game`/`actions`/`datalog` imports), and rewired the callers in `__rules__/r508_1a_declare_attackers.rs`, `__rules__/r509_1a_declare_blockers.rs` and `src/testing/__app__/mock_game.rs`. Body tests moved with the bodies, calling `declarations::Declarations::<fn>(&answers, ..)`.
+
+### Touched outside the home area
+- `__rules__/r508_1a_declare_attackers.rs`, `__rules__/r509_1a_declare_blockers.rs`, `src/testing/__app__/mock_game.rs`, `src/lib.rs`, `src/rules/rules.rs` (caller/shell updates only). Remaining `crate::datalog` use under `src/rules/` + `mtds/rules/`: only `src/rules/prelude.rs:29-33` (`#[cfg(test)]` re-exports of the Datalog test helpers for the restriction tests) — left for J9.
+
+### Heads-up for other branches
+- `answers.validate_attackers(..)` is `declarations::Declarations::validate_attackers(&answers, ..)`; same for `validate_blockers`, and `push_assignment_whys` / `can_block_something` (now `pub(crate)` assoc fns on `Declarations`, one `&datalog::Answers` argument). No behaviour change.

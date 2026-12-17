@@ -11,8 +11,7 @@ use crate::rust;
 use crate::turns;
 
 pub fn validate_attackers(
-    answers: &rules::Rules,
-    solver: &datalog::Answers,
+    answers: &datalog::Answers,
     game: &Game,
     player: players::PlayerId,
     attackers: &[Entity],
@@ -29,7 +28,7 @@ pub fn validate_attackers(
         });
     }
     let is_controlled_creature = |attacker: Entity| {
-        answers.entities.get(attacker).is_ok_and(|entity| {
+        answers.rules.entities.get(attacker).is_ok_and(|entity| {
             entity.get::<cards::Creature>().is_some()
                 && entity
                     .get::<cards::Controller>()
@@ -46,7 +45,7 @@ pub fn validate_attackers(
     }
     for attacker in attackers {
         match datalog::Solver::legality_or_illegal(
-            solver,
+            answers,
             &events::Attack {
                 attacker: *attacker,
                 player,
@@ -71,12 +70,12 @@ pub fn validate_attackers(
             }
         }
     }
-    for candidate in answers.entities.iter() {
+    for candidate in answers.rules.entities.iter() {
         if candidate.get::<cards::Creature>().is_some()
             && candidate.get::<cards::Controller>().is_some_and(|controller| **controller == player)
-            && answers.required::<events::Attack>(candidate.id())
+            && answers.rules.required::<events::Attack>(candidate.id())
             && datalog::Solver::legality_or_illegal(
-                solver,
+                answers,
                 &events::Attack {
                     attacker: candidate.id(),
                     player,
@@ -95,7 +94,7 @@ pub fn validate_attackers(
     let declaration = events::DeclareAttackers {
         attackers: attackers.to_vec(),
     };
-    for why in rust::Evaluator::illegal_reasons(answers, &declaration, None) {
+    for why in rust::Evaluator::illegal_reasons(&answers.rules, &declaration, None) {
         if !whys.iter().any(|existing: &actions::DeclarationWhy| existing.why == why) {
             whys.push(actions::DeclarationWhy {
                 creature: None,
@@ -114,11 +113,10 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::Game;
     use crate::actions;
+    use crate::declarations;
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
-
-    use super::validate_attackers;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -132,11 +130,16 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: datalog::Answers, game: Game| {
                 assert_eq!(
-                    validate_attackers(&answers.rules, &answers, &game, p1.id, &[*bears]),
+                    declarations::Declarations::validate_attackers(
+                        &answers,
+                        &game,
+                        p1.id,
+                        &[*bears]
+                    ),
                     Ok(())
                 );
                 assert_eq!(
-                    validate_attackers(&answers.rules, &answers, &game, p2.id, &[]),
+                    declarations::Declarations::validate_attackers(&answers, &game, p2.id, &[]),
                     Err(vec![actions::DeclarationWhy {
                         creature: None,
                         why: rules::Why::WrongTiming,

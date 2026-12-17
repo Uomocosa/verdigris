@@ -4,6 +4,7 @@ use crate::Attempt;
 use crate::Game;
 use crate::actions;
 use crate::datalog;
+use crate::declarations;
 use crate::events;
 
 /// 509.1a The defending player chooses which creatures they control, if any, will block. The chosen
@@ -44,9 +45,12 @@ pub fn r509_1a_declare_blockers(
         let actions::Action::DeclareBlockers(assignments) = &action.action else {
             continue;
         };
-        if let Err(why) =
-            answers.rules.validate_blockers(&answers, &game, action.player, assignments)
-        {
+        if let Err(why) = declarations::Declarations::validate_blockers(
+            &answers,
+            &game,
+            action.player,
+            assignments,
+        ) {
             rejected.write(actions::Rejected::CannotBlock {
                 assignments: assignments.clone(),
                 why,

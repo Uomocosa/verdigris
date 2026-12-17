@@ -5,10 +5,7 @@ use bevy::ecs::resource::IsResource;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::{Entity, EntityRef, Query, Without};
 
-use crate::Game;
-use crate::actions;
 use crate::cards;
-use crate::datalog;
 use crate::effects;
 use crate::history;
 use crate::players;
@@ -96,26 +93,6 @@ impl Rules<'_, '_> {
 
     #[must_use]
     pub fn value<V: ValueRule>(&self, entity: Entity) -> rules::Limit {}
-
-    #[must_use]
-    pub fn validate_attackers(
-        &self,
-        solver: &datalog::Answers,
-        game: &Game,
-        player: players::PlayerId,
-        attackers: &[Entity],
-    ) -> Result<(), Vec<actions::DeclarationWhy>> {
-    }
-
-    #[must_use]
-    pub fn validate_blockers(
-        &self,
-        solver: &datalog::Answers,
-        game: &Game,
-        player: players::PlayerId,
-        assignments: &[actions::BlockAssignment],
-    ) -> Result<(), Vec<actions::DeclarationWhy>> {
-    }
 
     #[must_use]
     pub fn defines<D: vocabulary::logic::RoleSet, E: vocabulary::logic::event::Event>(
@@ -227,26 +204,6 @@ impl Rules<'_, '_> {
         &self,
         event: &E,
     ) -> Vec<(rules::ArgRef, Entity)> {
-    }
-
-    pub(crate) fn push_assignment_whys(
-        &self,
-        solver: &datalog::Answers,
-        player: players::PlayerId,
-        assignments: &[actions::BlockAssignment],
-        failure: &mut datalog::LegalityFailure,
-        whys: &mut Vec<actions::DeclarationWhy>,
-    ) {
-    }
-
-    #[must_use]
-    pub(crate) fn can_block_something(
-        &self,
-        solver: &datalog::Answers,
-        player: players::PlayerId,
-        blocker: Entity,
-        failure: &mut datalog::LegalityFailure,
-    ) -> bool {
     }
 
     pub(crate) fn eval_has(

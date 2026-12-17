@@ -10,6 +10,7 @@ use crate::actions;
 use crate::cards;
 use crate::damage;
 use crate::datalog;
+use crate::declarations;
 use crate::events;
 use crate::history;
 use crate::players;
@@ -258,14 +259,23 @@ impl MockGame {
                 .app
                 .world_mut()
                 .run_system_once(move |turn: Game, answers: datalog::Answers| {
-                    answers.rules.validate_attackers(&answers, &turn, holder, &attackers).is_ok()
+                    declarations::Declarations::validate_attackers(
+                        &answers, &turn, holder, &attackers,
+                    )
+                    .is_ok()
                 })
                 .is_ok_and(|outcome| outcome),
             actions::Action::DeclareBlockers(assignments) => self
                 .app
                 .world_mut()
                 .run_system_once(move |turn: Game, answers: datalog::Answers| {
-                    answers.rules.validate_blockers(&answers, &turn, holder, &assignments).is_ok()
+                    declarations::Declarations::validate_blockers(
+                        &answers,
+                        &turn,
+                        holder,
+                        &assignments,
+                    )
+                    .is_ok()
                 })
                 .is_ok_and(|outcome| outcome),
             actions::Action::ActivateAbility { .. }

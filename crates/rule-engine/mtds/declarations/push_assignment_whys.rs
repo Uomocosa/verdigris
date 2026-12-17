@@ -8,15 +8,14 @@ use crate::players;
 use crate::rules;
 
 pub fn push_assignment_whys(
-    answers: &rules::Rules,
-    solver: &datalog::Answers,
+    answers: &datalog::Answers,
     player: players::PlayerId,
     assignments: &[actions::BlockAssignment],
     failure: &mut datalog::LegalityFailure,
     whys: &mut Vec<actions::DeclarationWhy>,
 ) {
     let is_controlled_creature = |blocker: Entity| {
-        answers.entities.get(blocker).is_ok_and(|entity| {
+        answers.rules.entities.get(blocker).is_ok_and(|entity| {
             entity.get::<cards::Creature>().is_some()
                 && entity
                     .get::<cards::Controller>()
@@ -24,7 +23,11 @@ pub fn push_assignment_whys(
         })
     };
     let is_attacking = |attacker: Entity| {
-        answers.entities.get(attacker).is_ok_and(|entity| entity.contains::<cards::Attacking>())
+        answers
+            .rules
+            .entities
+            .get(attacker)
+            .is_ok_and(|entity| entity.contains::<cards::Attacking>())
     };
     for assignment in assignments {
         if !is_attacking(assignment.attacker) {
@@ -47,7 +50,7 @@ pub fn push_assignment_whys(
         }
         if let Some(rules::Legality::Illegal(reasons)) =
             datalog::Solver::legality_or_illegal_with_proposal(
-                solver,
+                answers,
                 &events::DeclareBlocker {
                     blocker: assignment.blocker,
                     attacker: assignment.attacker,
@@ -76,10 +79,9 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::actions;
     use crate::datalog;
+    use crate::declarations;
     use crate::testing::*;
     use crate::turns;
-
-    use super::push_assignment_whys;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -100,8 +102,7 @@ mod tests {
         game.read_rules(|answers, _| {
             let mut failure = datalog::LegalityFailure::default();
             let mut whys = Vec::new();
-            push_assignment_whys(
-                &answers.rules,
+            declarations::Declarations::push_assignment_whys(
                 answers,
                 p2.id,
                 &[actions::BlockAssignment {

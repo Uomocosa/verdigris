@@ -2,6 +2,7 @@ use crate::Game;
 use crate::actions;
 use crate::cards;
 use crate::datalog;
+use crate::declarations;
 use crate::events;
 use crate::players;
 use crate::rules;
@@ -9,8 +10,7 @@ use crate::rust;
 use crate::turns;
 
 pub fn validate_blockers(
-    answers: &rules::Rules,
-    solver: &datalog::Answers,
+    answers: &datalog::Answers,
     game: &Game,
     player: players::PlayerId,
     assignments: &[actions::BlockAssignment],
@@ -26,11 +26,17 @@ pub fn validate_blockers(
             why: rules::Why::WrongTiming,
         });
     }
-    answers.push_assignment_whys(solver, player, assignments, &mut failure, &mut whys);
+    declarations::Declarations::push_assignment_whys(
+        answers,
+        player,
+        assignments,
+        &mut failure,
+        &mut whys,
+    );
     let declaration = events::DeclareBlockers {
         blockers: assignments.iter().map(|a| a.blocker).collect(),
     };
-    for why in rust::Evaluator::illegal_reasons(answers, &declaration, None) {
+    for why in rust::Evaluator::illegal_reasons(&answers.rules, &declaration, None) {
         if !whys.iter().any(|existing: &actions::DeclarationWhy| existing.why == why) {
             whys.push(actions::DeclarationWhy {
                 creature: None,
@@ -40,7 +46,7 @@ pub fn validate_blockers(
     }
     for assignment in assignments {
         let count = assignments.iter().filter(|other| other.blocker == assignment.blocker).count();
-        if answers.value::<rules::BlocksPerCreature>(assignment.blocker).excess(count) > 0 {
+        if answers.rules.value::<rules::BlocksPerCreature>(assignment.blocker).excess(count) > 0 {
             let why = actions::DeclarationWhy {
                 creature: Some(assignment.blocker),
                 why: rules::Why::BlocksMoreThanOne,
@@ -50,12 +56,17 @@ pub fn validate_blockers(
             }
         }
     }
-    for candidate in answers.entities.iter() {
+    for candidate in answers.rules.entities.iter() {
         if candidate.get::<cards::Creature>().is_some()
             && candidate.get::<cards::Controller>().is_some_and(|controller| **controller == player)
-            && answers.required::<events::DeclareBlocker>(candidate.id())
+            && answers.rules.required::<events::DeclareBlocker>(candidate.id())
             && !assignments.iter().any(|assignment| assignment.blocker == candidate.id())
-            && answers.can_block_something(solver, player, candidate.id(), &mut failure)
+            && declarations::Declarations::can_block_something(
+                answers,
+                player,
+                candidate.id(),
+                &mut failure,
+            )
         {
             whys.push(actions::DeclarationWhy {
                 creature: Some(candidate.id()),
@@ -74,11 +85,10 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::Game;
     use crate::actions;
+    use crate::declarations;
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
-
-    use super::validate_blockers;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -100,8 +110,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: datalog::Answers, game: Game| {
                 assert_eq!(
-                    validate_blockers(
-                        &answers.rules,
+                    declarations::Declarations::validate_blockers(
                         &answers,
                         &game,
                         p2.id,
@@ -113,7 +122,7 @@ mod tests {
                     Ok(())
                 );
                 assert_eq!(
-                    validate_blockers(&answers.rules, &answers, &game, p1.id, &[]),
+                    declarations::Declarations::validate_blockers(&answers, &game, p1.id, &[]),
                     Err(vec![actions::DeclarationWhy {
                         creature: None,
                         why: rules::Why::WrongTiming,
