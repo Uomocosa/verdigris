@@ -122,3 +122,11 @@
 
 ### Heads-up for other branches
 - `rules::bevy_systems::{hook_cards,answer_may}` is now `hooks::bevy_systems::{hook_cards,answer_may}` (import `crate::hooks`). Test code that used `assert_datalog` / the Datalog relation fns / `translate_restrictions` via `crate::rules::prelude` must import them from `crate::datalog` instead. No behaviour change.
+
+## 2026-12-17 (P13-J9)
+### Changed
+- crates/rule-engine/lele.toml: three LELE033 boundaries enforce the layering — L0 `rules` (+ its types' mtds) cannot use
+  rule_interpreters/datalog/rust/declarations; the Datalog and Rust interpreters cannot use each other or declarations.
+### Heads-up for other branches
+- `src/rules/` and `mtds/rules/` may no longer import `crate::datalog`, `crate::rust` or `crate::declarations`
+  (lint error LELE033). Call those from `__rules__/`, `declarations/`, `hooks/` or other caller domains.

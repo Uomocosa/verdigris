@@ -14,6 +14,25 @@ why = "Rules read world state and write messages/choices/components; time, rando
 folders = ["src"]
 cannot_use = ["bevy::render", "bevy::ui", "bevy::window", "std::time", "rand", "std::fs"]
 require = "honest"
+
+[[boundary]]
+name = "L0 rules: facts and current rules"
+why = "Board queries and rule data decide nothing; they never depend on a rule interpreter or a declaration check."
+folders = ["src/rules", "mtds/rules", "mtds/any_event", "mtds/effect_context", "mtds/effect_output", "mtds/effect_performer", "mtds/hook_queue", "mtds/rule_registry"]
+cannot_use = ["crate::rule_interpreters", "crate::datalog", "crate::rust", "crate::declarations"]
+
+[[boundary]]
+name = "L1 datalog interpreter"
+why = "The Datalog and Rust interpreters evaluate the same Restriction values independently, so each can be checked against the other."
+folders = ["src/rule_interpreters/datalog", "mtds/solver", "mtds/candidate", "mtds/holders", "mtds/ruleset"]
+cannot_use = ["crate::rule_interpreters::rust", "crate::rust", "crate::declarations"]
+
+[[boundary]]
+name = "L1 rust interpreter"
+why = "The Datalog and Rust interpreters evaluate the same Restriction values independently, so each can be checked against the other."
+folders = ["src/rule_interpreters/rust", "mtds/evaluator"]
+cannot_use = ["crate::rule_interpreters::datalog", "crate::datalog", "crate::declarations"]
+
 [[flat_dir]]
 path = "__rules__"
 reason = "Holds only Comprehensive Rules Bevy systems, one file per rule; shared items live at the crate root."
