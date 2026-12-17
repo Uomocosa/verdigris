@@ -9,7 +9,7 @@ description: Use before writing or reviewing a `__rules__` file or a rule test i
 
 ## VRDG001 rule_file_name · ENFORCED
 
-Every `.rs` file directly inside `__rules__/` or `__keywords__/` (except `mod.rs`) is named `r<id>(_r<id>)*_<slug>.rs`. (AGENTS rule 1; rules-style §11.)
+Every `.rs` file directly inside `__rules__/`, `__keywords__/` or the configured `__restrictions__/` (except `mod.rs`) is named `r<id>(_r<id>)*_<slug>.rs`. (AGENTS rule 1; rules-style §11.)
 
 ## VRDG002 rule_one_system · ENFORCED
 

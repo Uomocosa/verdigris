@@ -137,3 +137,20 @@
 
 ### Heads-up for other branches
 - `[verdigris.lint] restrictions_dir` is optional: configs without it lint exactly as before. `__restrictions__/` files are now scanned by the LELE rules (comments and free fns exempted as in `__rules__/`); a wrong CR quote there is still not checked by VRDG003 (it scopes `__rules__/`/`__keywords__/` only) — that is a later job if wanted.
+
+## 2026-12-17
+
+### Agreed with the user
+- Agreed with the user (2026-12-17): VRDG001 (rule file names) also covers `__restrictions__/` via the `restrictions_dir` config field added by the previous job; the verdigris-lint logic change has the user's go.
+
+### Changed
+- `crates/verdigris-lint/mtds/rule_file_name/rule_check.rs`: VRDG001 now also checks every `.rs` file directly inside the configured `restrictions_dir` (except `mod.rs`, non-`.rs` ignored, absent config = no check), reusing the `Option<PathBuf>` field, parsing and root `lele.toml` line from the previous job. New test `badly_named_restriction_files_are_violations` (bad name reported, valid `r117_4_priority.rs` clean), red before the change (`left: 0, right: 1`), green after.
+- `crates/verdigris-lint/src/rules/rule_file_name.rs`: VRDG001 `summary`/`why` now name `__restrictions__/` alongside `__rules__/` and `__keywords__/`. Bad/good rule examples added under `crates/verdigris-lint/rule_examples/rule_file_name/{bad,good}/__restrictions__/`.
+- The `just lint` `--check` gate required regenerating the `# VRDG001 …` comment line in root `lele.toml` and the 11 crate `lele.toml` files (comment only, no config change; no new `lele.toml relaxes rules` banner lines).
+- `.opencode/skills/verdigris-linter-rules/SKILL.md`: VRDG001 entry now names the configured `__restrictions__/`.
+
+### Touched outside the home area
+- `crates/verdigris-lint/`, the generated `# VRDG001` comment lines in root and crate `lele.toml` files, and the linter-rules skill text are outside the datalog home area; all are this job's leash.
+
+### Heads-up for other branches
+- VRDG001 now scans `__restrictions__/` file names (the P14-E entry above said VRDG001 did not scan them; VRDG002/003/004/005/007 still do not). Every current `__restrictions__/` file already matches `r<id>(_r<id>)*_<slug>.rs`, so `just lint` stays clean. Configs without `restrictions_dir` are unchanged.

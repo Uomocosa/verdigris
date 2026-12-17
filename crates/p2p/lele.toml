@@ -216,7 +216,7 @@ workspace = true
 [rules.bevy.no_tests_in_systems]
 workspace = true
 
-# VRDG001 · Every `.rs` file directly inside `__rules__/` or `__keywords__/` (except `mod.rs`) is named…
+# VRDG001 · Every `.rs` file directly inside `__rules__/` or `__keywords__/` or `__restrictions__/` (except…
 [rules.verdigris.rule_file_name]
 workspace = true
 
