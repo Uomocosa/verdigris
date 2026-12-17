@@ -28,3 +28,18 @@
 
 ### Heads-up for other branches
 - `legality::DatalogLegality::ordered_activated_abilities(def)` is now `def.ordered_activated_abilities()` on `CardDefinition` (vocabulary). No behaviour change.
+
+## 2026-12-17
+
+### Agreed with the user
+- P13 J3: rename `__legality_rules__/` to `__restrictions__/` (pure rename, no behaviour change). Folder keeps dunder; Rust module becomes `crate::restrictions`. Docs updated to describe it as CR restrictions as values, read by both the Datalog and the Rust interpreter.
+
+### Changed
+- `git mv crates/rule-engine/__legality_rules__ crates/rule-engine/__restrictions__` (file names kept). Updated `crates/rule-engine/src/lib.rs` mount to `#[path = "../__restrictions__/mod.rs"] mod restrictions;` and renamed all `crate::legality_rules` / `legality_rules::` references to `crate::restrictions` / `restrictions::` (inside the moved folder and in callers: `mtds/rules/base_restrictions.rs`, `mtds/rules/base_hook_restrictions.rs`, `mtds/datalog_legality/registry_base.rs`, `__rules__/r508_1a_declare_attackers.rs`, `__rules__/r509_1a_declare_blockers.rs`, `src/legality/assert_datalog.rs`). Renamed the local `restrictions` list in `mtds/rules/base_restrictions.rs` to `list` to avoid shadowing the `restrictions` module.
+- Updated docs/ownership text: `docs/WORKFLOW.md`, `DATALOG.md`, `README.md`, `crates/rule-engine/README.md`, `crates/rule-engine/AGENTS.md`, `crates/rule-engine/__restrictions__/AGENTS.md`, `.opencode/skills/rule-engine-loop/SKILL.md`, `.local-run/orchestrator/2026-12-12-datalog-line/worker-env.md`.
+
+### Touched outside the home area
+- `docs/WORKFLOW.md`, `README.md`, `DATALOG.md`, `.opencode/skills/rule-engine-loop/SKILL.md` (shared/docs) to keep names and ownership description consistent with the rename.
+
+### Heads-up for other branches
+- Folder renamed: `crates/rule-engine/__legality_rules__/` -> `crates/rule-engine/__restrictions__/`; Rust path is now `crate::restrictions` (module `restrictions`, mounted from `__restrictions__`). No behaviour change.

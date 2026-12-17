@@ -41,8 +41,8 @@ mod tests {
     use crate::events;
     use crate::keywords;
     use crate::legality;
-    use crate::legality_rules;
     use crate::players;
+    use crate::restrictions;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -140,7 +140,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 4,
                 );
             assert!(
@@ -175,7 +175,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 4,
                 );
             assert!(
@@ -210,7 +210,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 4,
                 );
             assert!(
@@ -259,7 +259,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 4,
                 );
             assert!(
@@ -296,7 +296,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 4,
                 );
             assert!(

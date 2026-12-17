@@ -1,5 +1,6 @@
-# crates/rule-engine/__legality_rules__
+# crates/rule-engine/__restrictions__
 
+CR restrictions as values, read by both the Datalog and the Rust interpreter.
 Owned by branch `verdigris-datalog`, together with `src/legality/` and
 `mtds/datalog_legality/` (see `docs/WORKFLOW.md`). No other branch writes here.
 

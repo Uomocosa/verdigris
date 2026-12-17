@@ -32,9 +32,9 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::events;
     use crate::legality;
-    use crate::legality_rules;
     use crate::mana;
     use crate::players;
+    use crate::restrictions;
     use crate::testing::AZUSA_LOST_BUT_SEEKING;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
@@ -92,7 +92,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             assert!(
@@ -139,7 +139,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             assert!(
@@ -185,7 +185,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             for id in [
@@ -224,7 +224,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             for id in [events::play::NOT_IN_HAND.card, events::play::NOT_OWNED.card] {
@@ -270,7 +270,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             assert!(
@@ -316,7 +316,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             assert!(
@@ -353,7 +353,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             assert!(

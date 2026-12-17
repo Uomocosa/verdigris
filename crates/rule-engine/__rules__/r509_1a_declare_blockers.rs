@@ -69,8 +69,8 @@ mod tests {
     use crate::cards;
     use crate::events;
     use crate::keywords;
-    use crate::legality_rules;
     use crate::mana;
+    use crate::restrictions;
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
@@ -752,7 +752,7 @@ mod tests {
                 attacker: *rats,
                 player: p2.id,
             };
-            let restriction = legality_rules::r509_1a_declare_blockers::r509_1a_declare_blockers()
+            let restriction = restrictions::r509_1a_declare_blockers::r509_1a_declare_blockers()
                 .into_iter()
                 .find(|restriction| restriction.id == events::declare_blocker::NOT_CONTROLLED)
                 .unwrap();

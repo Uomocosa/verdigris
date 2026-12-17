@@ -7,7 +7,7 @@ use vocabulary::logic::event::Event;
 
 use crate::events;
 use crate::legality;
-use crate::legality_rules;
+use crate::restrictions;
 use crate::rules;
 
 pub fn registry_base<E: Event>() -> Vec<Rule> {
@@ -89,9 +89,9 @@ pub fn registry_base<E: Event>() -> Vec<Rule> {
             });
         }
     } else if E::ID == events::BecomeTarget::ID {
-        out.extend(legality_rules::r601_2c_become_target::r601_2c_become_target());
+        out.extend(restrictions::r601_2c_become_target::r601_2c_become_target());
     } else if E::ID == events::Discard::ID {
-        out.extend(legality_rules::r701_9a_discard::r701_9a_discard());
+        out.extend(restrictions::r701_9a_discard::r701_9a_discard());
     }
     out
 }

@@ -28,7 +28,7 @@ mod tests {
     use vocabulary::logic::event::Event;
 
     use crate::legality;
-    use crate::legality_rules;
+    use crate::restrictions;
 
     use crate::BATTLEFIELD;
     use crate::players;
@@ -90,7 +90,7 @@ mod tests {
                     source: *rats,
                     amount: 1,
                 };
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 1,
                 )
             };

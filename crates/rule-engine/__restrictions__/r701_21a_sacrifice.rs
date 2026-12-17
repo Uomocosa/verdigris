@@ -24,7 +24,7 @@ mod tests {
     use vocabulary::logic::event::Event;
 
     use crate::legality;
-    use crate::legality_rules;
+    use crate::restrictions;
 
     use crate::BATTLEFIELD;
     use crate::HAND;
@@ -76,7 +76,7 @@ mod tests {
                     player: viewer,
                     source: Entity::PLACEHOLDER,
                 };
-                legality_rules::assert_translation_matches::assert_old_translation_matches_new(
+                restrictions::assert_translation_matches::assert_old_translation_matches_new(
                     answers, &event, viewer, card, holder, 1,
                 )
             };

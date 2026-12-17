@@ -11,8 +11,8 @@ mod comprehensive_rules;
 pub mod counters;
 pub mod damage;
 pub mod effects;
-#[path = "../__legality_rules__/mod.rs"]
-mod legality_rules;
+#[path = "../__restrictions__/mod.rs"]
+mod restrictions;
 pub use vocabulary::events;
 mod game;
 mod game_mut;

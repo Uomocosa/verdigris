@@ -63,7 +63,7 @@ mod tests {
                 <- candidate(Play::ID, C, P), !active(P)
         ];
         assert_datalog!(
-            crate::legality_rules::r305_3_own_turn::r305_3_own_turn(),
+            crate::restrictions::r305_3_own_turn::r305_3_own_turn(),
             expected
         );
     }

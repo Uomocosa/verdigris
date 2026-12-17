@@ -4,49 +4,49 @@ use vocabulary::logic::hook_event::HookEvent;
 #[cfg(any(test, feature = "testing"))]
 use crate::cards;
 use crate::events;
-use crate::legality_rules;
+use crate::restrictions;
 use crate::rules;
 #[cfg(any(test, feature = "testing"))]
 use crate::testing;
 
 pub fn base_restrictions<E: Event>() -> Vec<rules::Restriction> {
     if E::ID == events::Attack::ID {
-        return legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers();
+        return restrictions::r508_1a_declare_attackers::r508_1a_declare_attackers();
     }
     if E::ID == events::Activate::ID {
-        let mut restrictions = legality_rules::r602_5a_activate_ability::r602_5a_activate_ability();
-        restrictions.extend(legality_rules::r117_1b_activate_ability::r117_1b_activate_ability());
-        restrictions.extend(legality_rules::r602_2_activate_ability::r602_2_activate_ability());
-        restrictions.extend(legality_rules::r602_5d_activate_ability::r602_5d_activate_ability());
-        restrictions.extend(
-            legality_rules::r107_5_r107_6_permanent_symbols::r107_5_r107_6_permanent_symbols(),
+        let mut list = restrictions::r602_5a_activate_ability::r602_5a_activate_ability();
+        list.extend(restrictions::r117_1b_activate_ability::r117_1b_activate_ability());
+        list.extend(restrictions::r602_2_activate_ability::r602_2_activate_ability());
+        list.extend(restrictions::r602_5d_activate_ability::r602_5d_activate_ability());
+        list.extend(
+            restrictions::r107_5_r107_6_permanent_symbols::r107_5_r107_6_permanent_symbols(),
         );
-        restrictions.extend(legality_rules::r602_5b_activate_ability::r602_5b_activate_ability());
-        return restrictions;
+        list.extend(restrictions::r602_5b_activate_ability::r602_5b_activate_ability());
+        return list;
     }
     if E::ID == events::Cast::ID {
-        return legality_rules::r601_2a_cast::r601_2a_cast();
+        return restrictions::r601_2a_cast::r601_2a_cast();
     }
     if E::ID == events::DeclareBlocker::ID {
-        return legality_rules::r509_1a_declare_blockers::r509_1a_declare_blockers();
+        return restrictions::r509_1a_declare_blockers::r509_1a_declare_blockers();
     }
     if E::ID == events::Play::ID {
-        let mut restrictions = legality_rules::r305_1_play::r305_1_play();
-        restrictions.extend(legality_rules::r305_3_own_turn::r305_3_own_turn());
-        restrictions.extend(legality_rules::r305_2_land_plays::r305_2_land_plays());
-        return restrictions;
+        let mut list = restrictions::r305_1_play::r305_1_play();
+        list.extend(restrictions::r305_3_own_turn::r305_3_own_turn());
+        list.extend(restrictions::r305_2_land_plays::r305_2_land_plays());
+        return list;
     }
     if E::ID == events::DealDamage::ID {
-        return legality_rules::r120_8_deal_damage::r120_8_deal_damage();
+        return restrictions::r120_8_deal_damage::r120_8_deal_damage();
     }
     if E::ID == events::AssignCombatDamage::ID {
-        return legality_rules::r510_1c_assign_combat_damage::r510_1c_assign_combat_damage();
+        return restrictions::r510_1c_assign_combat_damage::r510_1c_assign_combat_damage();
     }
     if E::ID == events::Sacrifice::ID {
-        return legality_rules::r701_21a_sacrifice::r701_21a_sacrifice();
+        return restrictions::r701_21a_sacrifice::r701_21a_sacrifice();
     }
     if E::ID == events::OpeningHandAction::ID {
-        return legality_rules::r103_6_opening_hand_action::r103_6_opening_hand_action();
+        return restrictions::r103_6_opening_hand_action::r103_6_opening_hand_action();
     }
     #[cfg(any(test, feature = "testing"))]
     if E::ID == testing::TestRule::ID {

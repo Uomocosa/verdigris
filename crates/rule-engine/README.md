@@ -15,7 +15,7 @@ the produced `LegalActions` against engine acceptance.
 
 The legality module is the legality answer for verdigris:
 "may this player do this, and if not, why?"
-Base restrictions are hand-written Datalog rules loaded as data (`__legality_rules__/`); card text
+Base restrictions are CR restrictions as values, read by both the Datalog and the Rust interpreter (`__restrictions__/`); card text
 (`Restrict`/`Allow`/`AsThough` changes) is still translated from the rule engine's own
 `rules::Condition`s. The end goal: the rule engine asks the legality module (through a
 `Legality` trait the rule engine defines) instead of its own one-step legality checks; the same
@@ -24,7 +24,7 @@ Ordering (the stack, replacement effects, triggers, layers) stays in the rule en
 
 ### Current layout
 
-- `crates/rule-engine/__legality_rules__/`: one CR rule per file, named `r<num>_<slug>.rs`;
+- `crates/rule-engine/__restrictions__/`: one CR rule per file, named `r<num>_<slug>.rs`;
   each `pub fn <stem>() -> Vec<frogmyr::Rule>` is built with `frogmyr::rules![...]`. Today:
   Play (305.1/305.2/305.3, 8 restrictions), Cast (601.2a, 5), Attack (508.1a, 4),
   DeclareBlocker (509.1a, 3), BecomeTarget (601.2c, no base restrictions: only the

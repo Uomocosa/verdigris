@@ -1,12 +1,12 @@
 use vocabulary::logic::hook_event::HookEvent;
 
 use crate::events;
-use crate::legality_rules;
+use crate::restrictions;
 use crate::rules;
 
 pub fn base_hook_restrictions<E: HookEvent>() -> Vec<rules::Restriction> {
     if E::ID == events::OpeningHandAction::ID {
-        return legality_rules::r103_6_opening_hand_action::r103_6_opening_hand_action();
+        return restrictions::r103_6_opening_hand_action::r103_6_opening_hand_action();
     }
     Vec::new()
 }

@@ -20,7 +20,7 @@ mod tests {
     use vocabulary::logic::event::Event;
 
     use crate::legality;
-    use crate::legality_rules;
+    use crate::restrictions;
 
     use crate::testing::FOREST;
     use crate::testing::MockGame;
@@ -66,7 +66,7 @@ mod tests {
                     hook: events::OpeningHandAction { card: card_id },
                     player: viewer,
                 };
-                legality_rules::assert_translation_matches::assert_old_translation_matches_new(
+                restrictions::assert_translation_matches::assert_old_translation_matches_new(
                     answers, &event, viewer, card, holder, 1,
                 )
             };

@@ -107,7 +107,7 @@ mod tests {
     use crate::actions;
     use crate::events;
     use crate::keywords;
-    use crate::legality_rules;
+    use crate::restrictions;
     use crate::rules;
     use crate::testing::*;
     use crate::turns;
@@ -149,11 +149,10 @@ mod tests {
                 attacker: *bears,
                 player: p2.id,
             };
-            let restriction =
-                legality_rules::r508_1a_declare_attackers::r508_1a_declare_attackers()
-                    .into_iter()
-                    .find(|restriction| restriction.id == events::attack::NOT_CONTROLLED)
-                    .unwrap();
+            let restriction = restrictions::r508_1a_declare_attackers::r508_1a_declare_attackers()
+                .into_iter()
+                .find(|restriction| restriction.id == events::attack::NOT_CONTROLLED)
+                .unwrap();
             assert!(
                 !answers.eval(&restriction.condition.bind(&event), &event, None),
                 "508.1a: the active player cannot declare an attacker they do not control"

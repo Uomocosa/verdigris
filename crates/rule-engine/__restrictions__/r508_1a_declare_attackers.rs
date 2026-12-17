@@ -52,9 +52,9 @@ mod tests {
     use crate::cards;
     use crate::events;
     use crate::legality;
-    use crate::legality_rules;
     use crate::mana;
     use crate::players;
+    use crate::restrictions;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -183,7 +183,7 @@ mod tests {
                 player: p2.id,
             };
             let verdicts =
-                legality_rules::assert_translation_matches::assert_new_translation_matches_old(
+                restrictions::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 5,
                 );
             assert!(
