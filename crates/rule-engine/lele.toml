@@ -22,6 +22,13 @@ folders = ["src/rules", "mtds/rules", "mtds/any_event", "mtds/effect_context", "
 cannot_use = ["crate::rule_interpreters", "crate::datalog", "crate::rust", "crate::declarations"]
 
 [[boundary]]
+name = "restrictions are rule values"
+why = "CR restrictions are values both interpreters read; only their colocated review tests compare them with the Datalog translation."
+folders = ["__restrictions__"]
+cannot_use = ["crate::rule_interpreters", "crate::datalog", "crate::rust", "crate::declarations", "crate::hooks"]
+allow_in_tests = ["crate::datalog"]
+
+[[boundary]]
 name = "L1 datalog interpreter"
 why = "The Datalog and Rust interpreters evaluate the same Restriction values independently, so each can be checked against the other."
 folders = ["src/rule_interpreters/datalog", "mtds/solver", "mtds/candidate", "mtds/holders", "mtds/ruleset"]

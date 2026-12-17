@@ -170,3 +170,19 @@
 
 ### Heads-up for other branches
 - VRDG003 now checks every `__restrictions__/` doc that starts with a CR rule number, exactly as it checks vocabulary quoted dirs. A rule-named quoted file may quote several implemented rules in sequence only when its file name lists each of them; vocabulary files keep the first-paragraph rule. Configs whose `quoted_dirs` do not include a rule-named dir are unchanged.
+
+## 2026-12-17
+
+### Agreed with the user
+- Agreed with the user (2026-12-17, job P14-B2): `__restrictions__/` gets its own LELE033 boundary in `crates/rule-engine/lele.toml` — no interpreter/declaration/hook use in production, `crate::datalog` allowed only in tests (`allow_in_tests`), so the colocated review tests can still compare against the Datalog translation.
+
+### Changed
+- `crates/rule-engine/lele.toml` (after the "L0 rules" boundary, lines 24-30): new `[[boundary]] "restrictions are rule values"` over `folders = ["__restrictions__"]` with `cannot_use = ["crate::rule_interpreters", "crate::datalog", "crate::rust", "crate::declarations", "crate::hooks"]` and `allow_in_tests = ["crate::datalog"]`. This is the one user-requested lele.toml change (trailer on the commit); no other config line changed and no new "lele.toml relaxes rules" banner line.
+- No code change needed: `just lint 2>&1` on the clean tree reported no LELE033 in `__restrictions__/` — every production use of a forbidden path was already gone, and the Datalog uses live in `#[cfg(test)]` modules (e.g. `r103_6_opening_hand_action.rs:19-20,25`).
+- Negative check (not committed): temporarily adding `use crate::datalog;` at `crates/rule-engine/__restrictions__/r103_6_opening_hand_action.rs:1` made `just lint 2>&1` report `error[LELE033]: \`crate::datalog\` is not allowed in boundary "restrictions are rule values" (__restrictions__)` at that line (exit 1); reverted, proving the boundary scans `__restrictions__/` although it sits outside `src/`. Gate after revert: `just lint 2>&1` and `just test 2>&1` green (see report-P14-B2.md).
+
+### Touched outside the home area
+- None beyond the brief's leash: `crates/rule-engine/lele.toml` (the block above) only; the temporary negative-check line was reverted and no `r*.rs` file is in the commit.
+
+### Heads-up for other branches
+- Production code in `__restrictions__/` may not use `crate::rule_interpreters`, `crate::datalog`, `crate::rust`, `crate::declarations` or `crate::hooks` (LELE033); `crate::datalog` remains usable inside `#[cfg(test)]` review tests in those files. No API or behaviour change.
