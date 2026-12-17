@@ -30,7 +30,7 @@ use vocabulary::logic::event::Event;
 /// object, that restriction applies only to that ability as acquired from that object. It doesn’t
 /// apply to other, identically worded abilities.
 ///
-/// 400.7 An object that moves from one zone to another becomes a new object with no memory of, or
+/// 400.7. An object that moves from one zone to another becomes a new object with no memory of, or
 /// relation to, its previous existence. This rule has the following exceptions.
 ///
 /// 702.142a A boast ability is a special kind of activated ability. “Boast — [Cost]: [Effect]”

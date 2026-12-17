@@ -1,6 +1,6 @@
 use crate::rules::prelude::*;
 
-/// 510.1c. A blocked creature assigns its combat damage to the creatures blocking it. If no
+/// 510.1c A blocked creature assigns its combat damage to the creatures blocking it. If no
 /// creatures are currently blocking it (if, for example, they were destroyed or removed from
 /// combat), it assigns no combat damage. If exactly one creature is blocking it, it assigns all
 /// its combat damage to that creature. If two or more creatures are blocking it, it assigns its

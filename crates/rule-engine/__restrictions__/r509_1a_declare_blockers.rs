@@ -17,7 +17,7 @@ use crate::rules::prelude::*;
 /// “Declare Blockers Step,” and rule 702.17, “Reach.”)
 ///
 /// 702.17b A creature with flying can’t be blocked except by creatures with flying and/or
-/// reach. (See rule 702.9, “Flying.”)
+/// reach. (See rule 509, “Declare Blockers Step,” and rule 702.9, “Flying.”)
 pub fn r509_1a_declare_blockers() -> Vec<rules::Restriction> {
     vec![
         forbid(!DeclareBlocker::BLOCKER.is::<cards::Creature>())

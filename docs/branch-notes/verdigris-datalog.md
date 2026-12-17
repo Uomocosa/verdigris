@@ -154,3 +154,19 @@
 
 ### Heads-up for other branches
 - VRDG001 now scans `__restrictions__/` file names (the P14-E entry above said VRDG001 did not scan them; VRDG002/003/004/005/007 still do not). Every current `__restrictions__/` file already matches `r<id>(_r<id>)*_<slug>.rs`, so `just lint` stays clean. Configs without `restrictions_dir` are unchanged.
+
+## 2026-12-17
+
+### Agreed with the user
+- Agreed with the user (2026-12-17, job P14-C): add `crates/rule-engine/__restrictions__` to `[verdigris.lint] quoted_dirs` in root `lele.toml` so VRDG003 checks its CR quotes; a file implementing two rules quotes both in file-name order, and VRDG003 accepts several quoted rules when the file name lists them.
+
+### Changed
+- Root `lele.toml`: `quoted_dirs` gains `crates/rule-engine/__restrictions__` (the one user-requested config line; trailer on the commit).
+- VRDG003 multi-rule quoted docs: `crates/verdigris-lint/mtds/rule_doc_text/quoted_file_violations.rs` now derives the allowed ids from a parsed rule file stem (`RuleFileStem`) when the doc implements at least one rule, and checks it with `doc_problems(texts, &file_ids, &doc)`; other quoted files keep `quoted_doc_problems` (first paragraph's id). New tests `file_name_ids_allow_several_quoted_rules` (red before: 1 violation, green after) and `quoted_rule_not_in_file_name_is_a_violation` (a second quoted rule not in the stem still fails).
+- Quote fixes in `__restrictions__/` copied verbatim from `docs/MagicCompRules-20250919.txt`: `r510_1c_assign_combat_damage.rs` (CR line 2386, no `.` after `510.1c`), `r701_21a_sacrifice.rs` (CR line 3432, curly ’ throughout), `r509_1a_declare_blockers.rs` (CR line 4018, full 702.17b see-rule list), `r602_5b_activate_ability.rs` (CR line 1945, `.` after `400.7`). `# Notes` sections untouched. Enforcement proved before the fixes: a deliberately wrong quote in `r305_3_own_turn.rs` was reported by VRDG003 (probe reverted), and the same run reported F1–F4 plus the 107.6 multi-rule finding.
+
+### Touched outside the home area
+- `crates/verdigris-lint/` (VRDG003 quoted-docs logic, in this job's leash) and root `lele.toml` (the one user-requested line) are outside the datalog home area.
+
+### Heads-up for other branches
+- VRDG003 now checks every `__restrictions__/` doc that starts with a CR rule number, exactly as it checks vocabulary quoted dirs. A rule-named quoted file may quote several implemented rules in sequence only when its file name lists each of them; vocabulary files keep the first-paragraph rule. Configs whose `quoted_dirs` do not include a rule-named dir are unchanged.

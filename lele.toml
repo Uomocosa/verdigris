@@ -197,5 +197,5 @@ comprehensive_rules = "docs/MagicCompRules-20250919.txt"
 keywords_dir = "crates/vocabulary/src/keywords"
 restrictions_dir = "crates/rule-engine/__restrictions__"
 rules_dir = "crates/rule-engine/__rules__"
-quoted_dirs = ["crates/vocabulary/src/terms", "crates/vocabulary/src/logic"]
+quoted_dirs = ["crates/vocabulary/src/terms", "crates/vocabulary/src/logic", "crates/rule-engine/__restrictions__"]
 
