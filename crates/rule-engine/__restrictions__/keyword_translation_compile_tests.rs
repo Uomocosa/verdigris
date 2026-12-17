@@ -2,7 +2,7 @@
 //!
 //! For each keyword sample from `vocabulary::for_each_keyword_sample!`, this suite builds a probe
 //! creature bearing that keyword and compiles it through
-//! `DatalogLegality::compile_card::<E>` for every event a keyword can change legality on. A
+//! `Solver::compile_card::<E>` for every event a keyword can change legality on. A
 //! keyword that changes legality must translate: `compile_card` returns
 //! `TranslationError::Untranslatable` instead of falling back to the Rust answer, and that error
 //! fails the keyword's test.
@@ -15,8 +15,8 @@
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
@@ -38,22 +38,18 @@ mod tests {
         .keyword(keyword);
         let (mut game, [_p1, _p2]) = MockGame::new([P1.battlefield([probe]), P2]);
         game.pass_priority()?;
-        let result: Result<(), legality::TranslationError> = game
+        let result: Result<(), datalog::TranslationError> = game
             .read_rules(|answers, _legal| {
                 let sources: Vec<_> = answers.entities.iter().map(|entity| entity.id()).collect();
                 for source in sources {
-                    legality::DatalogLegality::compile_card::<events::Activate>(answers, source)?;
-                    legality::DatalogLegality::compile_card::<events::Play>(answers, source)?;
-                    legality::DatalogLegality::compile_card::<events::Cast>(answers, source)?;
-                    legality::DatalogLegality::compile_card::<events::Attack>(answers, source)?;
-                    legality::DatalogLegality::compile_card::<events::DeclareBlocker>(
-                        answers, source,
-                    )?;
-                    legality::DatalogLegality::compile_card::<events::MoveToZone>(answers, source)?;
-                    legality::DatalogLegality::compile_card::<events::BecomeTarget>(
-                        answers, source,
-                    )?;
-                    legality::DatalogLegality::compile_card::<events::Destroy>(answers, source)?;
+                    datalog::Solver::compile_card::<events::Activate>(answers, source)?;
+                    datalog::Solver::compile_card::<events::Play>(answers, source)?;
+                    datalog::Solver::compile_card::<events::Cast>(answers, source)?;
+                    datalog::Solver::compile_card::<events::Attack>(answers, source)?;
+                    datalog::Solver::compile_card::<events::DeclareBlocker>(answers, source)?;
+                    datalog::Solver::compile_card::<events::MoveToZone>(answers, source)?;
+                    datalog::Solver::compile_card::<events::BecomeTarget>(answers, source)?;
+                    datalog::Solver::compile_card::<events::Destroy>(answers, source)?;
                 }
                 Ok(())
             })

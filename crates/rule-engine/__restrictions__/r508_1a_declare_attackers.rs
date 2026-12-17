@@ -1,4 +1,4 @@
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 508.1a The active player chooses which creatures that they control, if any, will attack.
 /// The chosen creatures must be untapped, they can’t also be battles, and each one must either
@@ -50,8 +50,8 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::cards;
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use crate::mana;
     use crate::players;
     use crate::restrictions;
@@ -188,7 +188,7 @@ mod tests {
                 );
             assert!(
                 verdicts.iter().any(|(rel, tuple)| {
-                    *rel == legality::DatalogLegality::VIOLATES
+                    *rel == datalog::Solver::VIOLATES
                         && tuple.last() == Some(&frogmyr::Value::from(attack::TAPPED))
                 }),
                 "a tapped creature cannot attack"

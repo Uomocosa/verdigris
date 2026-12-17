@@ -1,5 +1,5 @@
 use crate::HAND as HAND_ZONE;
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 305.1. A player who has priority may play a land card from their hand during a main
 /// phase of their turn when the stack is empty. Playing a land is a special action; it doesn’t
@@ -30,8 +30,8 @@ mod tests {
     use vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use crate::mana;
     use crate::players;
     use crate::restrictions;
@@ -97,7 +97,7 @@ mod tests {
                 );
             assert!(
                 !verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Play::ID),
                         Value::Entity(forest.to_bits()),
@@ -109,7 +109,7 @@ mod tests {
             );
             assert!(
                 !verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Play::ID),
                         Value::Entity(forest.to_bits()),
@@ -144,7 +144,7 @@ mod tests {
                 );
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Play::ID),
                         Value::Entity(forest.to_bits()),
@@ -156,7 +156,7 @@ mod tests {
             );
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Play::ID),
                         Value::Entity(forest.to_bits()),
@@ -195,7 +195,7 @@ mod tests {
             ] {
                 assert!(
                     verdicts.contains(&(
-                        legality::DatalogLegality::VIOLATES,
+                        datalog::Solver::VIOLATES,
                         vec![
                             Value::Sym(*events::Play::ID),
                             Value::Entity(bears.to_bits()),
@@ -230,7 +230,7 @@ mod tests {
             for id in [events::play::NOT_IN_HAND.card, events::play::NOT_OWNED.card] {
                 assert!(
                     verdicts.contains(&(
-                        legality::DatalogLegality::VIOLATES,
+                        datalog::Solver::VIOLATES,
                         vec![
                             Value::Sym(*events::Play::ID),
                             Value::Entity(theirs.to_bits()),
@@ -243,7 +243,7 @@ mod tests {
             }
             assert!(
                 !verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Play::ID),
                         Value::Entity(theirs.to_bits()),
@@ -276,7 +276,7 @@ mod tests {
             assert!(
                 verdicts.iter().any(|tuple| *tuple
                     == (
-                        legality::DatalogLegality::VIOLATES,
+                        datalog::Solver::VIOLATES,
                         vec![
                             Value::Sym(*events::Play::ID),
                             Value::Entity(land.to_bits()),
@@ -289,7 +289,7 @@ mod tests {
             assert!(
                 !verdicts.iter().any(|tuple| *tuple
                     == (
-                        legality::DatalogLegality::VIOLATES,
+                        datalog::Solver::VIOLATES,
                         vec![
                             Value::Sym(*events::Play::ID),
                             Value::Entity(land.to_bits()),
@@ -322,7 +322,7 @@ mod tests {
             assert!(
                 verdicts.iter().any(|tuple| *tuple
                     == (
-                        legality::DatalogLegality::VIOLATES,
+                        datalog::Solver::VIOLATES,
                         vec![
                             Value::Sym(*events::Play::ID),
                             Value::Entity(second.to_bits()),
@@ -359,7 +359,7 @@ mod tests {
             assert!(
                 !verdicts.iter().any(|tuple| *tuple
                     == (
-                        legality::DatalogLegality::VIOLATES,
+                        datalog::Solver::VIOLATES,
                         vec![
                             Value::Sym(*events::Play::ID),
                             Value::Entity(third.to_bits()),

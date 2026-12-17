@@ -1,0 +1,25 @@
+use vocabulary::logic::event::Event;
+
+use crate::datalog;
+use crate::rules;
+
+pub fn candidate_restriction_ids<E: Event>(
+    answers: &rules::Rules,
+    event: &E,
+) -> (Vec<rules::RestrictionId>, bool) {
+    let ids = rules::Rules::base_restrictions::<E>()
+        .into_iter()
+        .map(|restriction| restriction.id)
+        .chain(
+            datalog::Solver::holder_changes(answers, event, rules::Target::event::<E>())
+                .into_iter()
+                .filter_map(|change| match change {
+                    rules::Change::Restrict { restriction, .. } => Some(restriction.id),
+                    _ => None,
+                }),
+        )
+        .collect();
+    (ids, answers.performs(event))
+}
+
+// no test_usage necessary

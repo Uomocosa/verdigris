@@ -5,8 +5,8 @@ use crate::BATTLEFIELD;
 use crate::Did;
 use crate::actions;
 use crate::cards;
+use crate::datalog;
 use crate::events;
-use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -37,7 +37,7 @@ pub fn r305_1_r305_2_r305_3_play_land(
     mut entering: MessageWriter<Attempt<events::MoveToZone>>,
     mut plays: MessageWriter<Did<events::Play>>,
     mut commands: Commands,
-    mut failure: ResMut<legality::LegalityFailure>,
+    mut failure: ResMut<datalog::LegalityFailure>,
     state: Res<turns::TurnState>,
     answers: rules::Rules,
 ) {
@@ -47,7 +47,7 @@ pub fn r305_1_r305_2_r305_3_play_land(
             continue;
         };
         let card = *card;
-        let permission = legality::DatalogLegality::legality_or_illegal(
+        let permission = datalog::Solver::legality_or_illegal(
             &answers,
             &events::Play {
                 card,
@@ -102,8 +102,8 @@ mod tests {
 
     use crate::actions;
     use crate::cards;
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
@@ -182,9 +182,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let mut failure = legality::LegalityFailure::default();
+                let mut failure = datalog::LegalityFailure::default();
                 assert_eq!(
-                    legality::DatalogLegality::legality_or_illegal(
+                    datalog::Solver::legality_or_illegal(
                         &answers,
                         &events::Play {
                             card: forest_2.into(),

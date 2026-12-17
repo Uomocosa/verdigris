@@ -3,8 +3,8 @@ use bevy::prelude::Entity;
 use crate::Game;
 use crate::actions;
 use crate::cards;
+use crate::datalog;
 use crate::events;
-use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -15,7 +15,7 @@ pub fn validate_attackers(
     player: players::PlayerId,
     attackers: &[Entity],
 ) -> Result<(), Vec<actions::DeclarationWhy>> {
-    let mut failure = legality::LegalityFailure::default();
+    let mut failure = datalog::LegalityFailure::default();
     let mut whys: Vec<actions::DeclarationWhy> = Vec::new();
     if game.turn().step() != Some(turns::Step::DeclareAttackers)
         || game.priority_holder().is_none_or(|holder| holder.id != player)
@@ -43,7 +43,7 @@ pub fn validate_attackers(
         }
     }
     for attacker in attackers {
-        match legality::DatalogLegality::legality_or_illegal(
+        match datalog::Solver::legality_or_illegal(
             answers,
             &events::Attack {
                 attacker: *attacker,
@@ -73,7 +73,7 @@ pub fn validate_attackers(
         if candidate.get::<cards::Creature>().is_some()
             && candidate.get::<cards::Controller>().is_some_and(|controller| **controller == player)
             && answers.required::<events::Attack>(candidate.id())
-            && legality::DatalogLegality::legality_or_illegal(
+            && datalog::Solver::legality_or_illegal(
                 answers,
                 &events::Attack {
                     attacker: candidate.id(),

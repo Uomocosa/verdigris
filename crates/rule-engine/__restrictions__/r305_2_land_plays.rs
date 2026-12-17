@@ -1,4 +1,4 @@
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 305.2. A player can normally play one land during their turn; however, continuous effects
 /// may increase this number.

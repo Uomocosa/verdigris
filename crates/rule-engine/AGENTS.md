@@ -2,7 +2,7 @@
 
 Owned by branch `verdigris-rule-engine`, except the legality paths, which belong to
 `verdigris-datalog` (see `docs/WORKFLOW.md`):
-`__restrictions__/` (CR restrictions as values, read by both the Datalog and the Rust interpreter), `src/legality/`, `mtds/datalog_legality/`.
+`__restrictions__/` (CR restrictions as values, read by both the Datalog and the Rust interpreter), `src/rule_interpreters/datalog/`, `mtds/solver/`.
 
 - Rule systems live in `__rules__/`, one file per CR rule (AGENTS.md "Verdigris rules").
 - A legality bug found here is not fixed here: write the failing `MockGame` test in

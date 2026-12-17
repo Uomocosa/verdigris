@@ -5,9 +5,9 @@ use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, 
 use crate::Did;
 use crate::actions;
 use crate::cards;
+use crate::datalog;
 use crate::effects;
 use crate::events;
-use crate::legality;
 use crate::rules;
 use crate::stack;
 use crate::zones;
@@ -72,7 +72,7 @@ fn ask_for_targets(
     mut rejected: MessageWriter<actions::Rejected>,
     mut asks: MessageWriter<actions::Ask>,
     mut commands: Commands,
-    mut failure: ResMut<legality::LegalityFailure>,
+    mut failure: ResMut<datalog::LegalityFailure>,
     cards: AskedSpell<'_, '_>,
     moved: Query<&zones::LeftZone>,
     cast_from: Query<&stack::CastFromZone>,
@@ -133,16 +133,13 @@ fn ask_for_targets(
             count: actions::Count::exactly(target.count),
             ordered: false,
         };
-        let has_legal =
-            match legality::DatalogLegality::pick_candidates(&targeting, &choice, choice.player) {
-                Ok(listed) => {
-                    listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal)
-                }
-                Err(error) => {
-                    failure.push(error);
-                    false
-                }
-            };
+        let has_legal = match datalog::Solver::pick_candidates(&targeting, &choice, choice.player) {
+            Ok(listed) => listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal),
+            Err(error) => {
+                failure.push(error);
+                false
+            }
+        };
         if !has_legal {
             let destination =
                 cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone).or_else(|| {
@@ -233,10 +230,10 @@ mod tests {
 
     use crate::actions;
     use crate::cards;
+    use crate::datalog;
     use crate::effects;
     use crate::events;
     use crate::keywords;
-    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::stack;
@@ -271,8 +268,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let listed =
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
-                        .unwrap();
+                    datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 let spell = choice.source.unwrap();
                 assert!(listed.iter().any(|(entity, legality)| *entity == spell
                     && matches!(
@@ -342,8 +338,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let listed =
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
-                        .unwrap();
+                    datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *corpse_recoloured
                         && *legality == rules::Legality::Legal)
@@ -429,8 +424,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let listed =
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
-                        .unwrap();
+                    datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 let spell = choice.source.unwrap();
                 assert!(listed.iter().any(|(entity, legality)| *entity == spell
                     && matches!(
@@ -586,8 +580,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let listed =
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
-                        .unwrap();
+                    datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 assert!(listed.iter().any(|(entity, legality)| *entity == *bears
                     && matches!(
                         legality,
@@ -631,8 +624,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let listed =
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
-                        .unwrap();
+                    datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 assert!(listed.iter().any(|(entity, legality)| *entity == *knight
                     && matches!(
                         legality,
@@ -666,12 +658,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = legality::DatalogLegality::pick_candidates(
-                    &answers,
-                    &red_choice,
-                    red_choice.player,
-                )
-                .unwrap();
+                let listed =
+                    datalog::Solver::pick_candidates(&answers, &red_choice, red_choice.player)
+                        .unwrap();
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *knight
                         && *legality == rules::Legality::Legal),
@@ -712,8 +701,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let listed =
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
-                        .unwrap();
+                    datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *knight
                         && matches!(
@@ -783,12 +771,9 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = legality::DatalogLegality::pick_candidates(
-                    &answers,
-                    &first_choice,
-                    first_choice.player,
-                )
-                .unwrap();
+                let listed =
+                    datalog::Solver::pick_candidates(&answers, &first_choice, first_choice.player)
+                        .unwrap();
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *waiver_first
                         && *legality == rules::Legality::Legal)
@@ -829,7 +814,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let listed = legality::DatalogLegality::pick_candidates(
+                let listed = datalog::Solver::pick_candidates(
                     &answers,
                     &second_choice,
                     second_choice.player,
@@ -883,8 +868,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let listed =
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
-                        .unwrap();
+                    datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 assert!(
                     listed.iter().any(|(entity, legality)| *entity == *waiver
                         && *legality == rules::Legality::Legal)
@@ -930,8 +914,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let listed =
-                    legality::DatalogLegality::pick_candidates(&answers, &choice, choice.player)
-                        .unwrap();
+                    datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 assert!(listed.iter().any(
                     |(entity, legality)| *entity == *p1 && *legality == rules::Legality::Legal
                 ));

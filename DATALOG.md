@@ -4,7 +4,7 @@ Status: Level 3 Ruleset cache (2026-11-29) — card text (`Restrict`/`Allow`/`As
 changes) is compiled once per game into a cached `Ruleset` of source-bound Datalog
 fragments instead of being translated on every legality query; the Play/Cast/Attack/
 DeclareBlocker base restrictions live in
-`crates/rule-engine/__restrictions__/` as CR restrictions as values, read by both the Datalog and the Rust interpreter. `DatalogLegality::legality` answers through
+`crates/rule-engine/__restrictions__/` as CR restrictions as values, read by both the Datalog and the Rust interpreter. `datalog::Solver::legality` answers through
 the cached program plus `project_facts`, and the Datalog tests pin literal CR-cited
 answers (the Rust-vs-Datalog oracle is deleted). Player-facing permission
 (play/cast, attack/block declarations, picks) is answered from Datalog; the public

@@ -1,0 +1,119 @@
+use crate::datalog;
+use crate::rules;
+use frogmyr::Atom;
+use frogmyr::Literal;
+use frogmyr::Term;
+use frogmyr::Value;
+use vocabulary::terms;
+
+pub fn translate_characteristic_condition(
+    condition: &rules::Condition,
+    characteristic: rules::Characteristic,
+    comparison: &rules::Comparison,
+    holder: Option<rules::ArgRef>,
+    subject: &'static str,
+) -> Result<Vec<Literal>, datalog::TranslationError> {
+    let name = match characteristic {
+        rules::Characteristic::Power => "Power",
+        rules::Characteristic::Toughness => "Toughness",
+        rules::Characteristic::ManaValue => "ManaValue",
+    };
+    let term = Term::Var(subject);
+    let n = Term::Var("N");
+    let subject = Term::Val(Value::Sym(name));
+    let untranslatable = || datalog::TranslationError::Untranslatable(condition.clone());
+    match comparison {
+        rules::Comparison::Characteristic(operator, of) => {
+            let terms::Subject::One(reference) = of.subject else {
+                return Err(untranslatable());
+            };
+            if holder.is_none_or(|holder| reference != holder) {
+                return Err(untranslatable());
+            }
+            let other_name = match of.characteristic {
+                rules::Characteristic::Power => "Power",
+                rules::Characteristic::Toughness => "Toughness",
+                rules::Characteristic::ManaValue => "ManaValue",
+            };
+            let other = Term::Var("M");
+            Ok(vec![
+                Literal::Pos(Atom {
+                    rel: datalog::Solver::CHARACTERISTIC,
+                    terms: vec![term, subject, n],
+                }),
+                Literal::Pos(Atom {
+                    rel: datalog::Solver::CHARACTERISTIC,
+                    terms: vec![
+                        Term::Var(datalog::Solver::PLAYER_VAR),
+                        Term::Val(Value::Sym(other_name)),
+                        other,
+                    ],
+                }),
+                Literal::Cmp(n, *operator, other),
+            ])
+        }
+        fixed => {
+            let Some((operator, threshold)) = datalog::Solver::comparison_operator(fixed) else {
+                return Err(untranslatable());
+            };
+            Ok(vec![
+                Literal::Pos(Atom {
+                    rel: datalog::Solver::CHARACTERISTIC,
+                    terms: vec![term, subject, n],
+                }),
+                Literal::Cmp(n, operator, Term::Val(Value::Int(i64::from(threshold)))),
+            ])
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::datalog;
+    use crate::events;
+    use crate::rules;
+
+    use super::translate_characteristic_condition;
+
+    use frogmyr::Atom;
+    use frogmyr::Literal;
+    use frogmyr::Term;
+    use frogmyr::Value;
+
+    #[test]
+    fn test_usage() {
+        let attacker = rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER);
+        let stronger = rules::power().is(rules::greater_than(rules::power().of(attacker)));
+        let rules::Condition::Characteristic(characteristic, ref comparison) = stronger else {
+            panic!("power().is(..) is a characteristic condition");
+        };
+        assert_eq!(
+            translate_characteristic_condition(
+                &stronger,
+                characteristic,
+                comparison,
+                Some(attacker),
+                datalog::Solver::CARD_VAR
+            ),
+            Ok(vec![
+                Literal::Pos(Atom {
+                    rel: datalog::Solver::CHARACTERISTIC,
+                    terms: vec![
+                        Term::Var(datalog::Solver::CARD_VAR),
+                        Term::Val(Value::Sym("Power")),
+                        Term::Var("N"),
+                    ],
+                }),
+                Literal::Pos(Atom {
+                    rel: datalog::Solver::CHARACTERISTIC,
+                    terms: vec![
+                        Term::Var(datalog::Solver::PLAYER_VAR),
+                        Term::Val(Value::Sym("Power")),
+                        Term::Var("M"),
+                    ],
+                }),
+                Literal::Cmp(Term::Var("N"), frogmyr::CmpOp::Gt, Term::Var("M")),
+            ])
+        );
+    }
+}

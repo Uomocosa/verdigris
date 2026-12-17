@@ -2,8 +2,8 @@ use bevy::prelude::Entity;
 
 use crate::actions;
 use crate::cards;
+use crate::datalog;
 use crate::events;
-use crate::legality;
 use crate::players;
 use crate::rules;
 
@@ -11,7 +11,7 @@ pub fn push_assignment_whys(
     answers: &rules::Rules,
     player: players::PlayerId,
     assignments: &[actions::BlockAssignment],
-    failure: &mut legality::LegalityFailure,
+    failure: &mut datalog::LegalityFailure,
     whys: &mut Vec<actions::DeclarationWhy>,
 ) {
     let is_controlled_creature = |blocker: Entity| {
@@ -45,7 +45,7 @@ pub fn push_assignment_whys(
             }
         }
         if let Some(rules::Legality::Illegal(reasons)) =
-            legality::DatalogLegality::legality_or_illegal_with_proposal(
+            datalog::Solver::legality_or_illegal_with_proposal(
                 answers,
                 &events::DeclareBlocker {
                     blocker: assignment.blocker,
@@ -74,7 +74,7 @@ pub fn push_assignment_whys(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::actions;
-    use crate::legality;
+    use crate::datalog;
     use crate::testing::*;
     use crate::turns;
 
@@ -97,7 +97,7 @@ mod tests {
             p1.pass_priority(),
         ])?;
         game.read_rules(|answers, _| {
-            let mut failure = legality::LegalityFailure::default();
+            let mut failure = datalog::LegalityFailure::default();
             let mut whys = Vec::new();
             push_assignment_whys(
                 answers,

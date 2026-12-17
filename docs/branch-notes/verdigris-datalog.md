@@ -43,3 +43,20 @@
 
 ### Heads-up for other branches
 - Folder renamed: `crates/rule-engine/__legality_rules__/` -> `crates/rule-engine/__restrictions__/`; Rust path is now `crate::restrictions` (module `restrictions`, mounted from `__restrictions__`). No behaviour change.
+
+## 2026-12-17
+
+### Agreed with the user
+- P13 J4: `legality` becomes `rule_interpreters::datalog`, `DatalogLegality` becomes `Solver` (pure rename/move, no behaviour change).
+
+### Changed
+- Moved `crates/rule-engine/src/legality/` to `crates/rule-engine/src/rule_interpreters/datalog/` and added `src/rule_interpreters/mod.rs` (`pub mod datalog;`). Updated `lib.rs` to export `pub mod rule_interpreters;` instead of `pub mod legality;`.
+- Renamed type `DatalogLegality` -> `Solver` (`src/rule_interpreters/datalog/solver.rs`) and moved its bodies `mtds/datalog_legality/` -> `mtds/solver/` (mtds mod declarations updated). Updated call sites to `use crate::rule_interpreters;` / `rule_interpreters::datalog::Solver` (LELE016 domain import).
+- Moved the restriction DSL prelude from `src/legality/prelude.rs` to `src/rules/prelude.rs` (`pub mod prelude;` in `rules/mod.rs`) and updated restriction/test users to `crate::rules::prelude::*`.
+- Updated docs: `docs/WORKFLOW.md`, `crates/rule-engine/AGENTS.md`, `crates/rule-engine/README.md`, `crates/rule-engine/__restrictions__/AGENTS.md`, `DATALOG.md`, and the gitignored worker-env paths.
+
+### Touched outside the home area
+- `docs/WORKFLOW.md`, `DATALOG.md`, and rule/test call sites outside `src/rule_interpreters/datalog/` and `mtds/solver/` (import/path rename only).
+
+### Heads-up for other branches
+- `crate::legality` / `legality::DatalogLegality` moved/renamed: new paths `crate::rule_interpreters::datalog` (re-exported as `crate::datalog` from `lib.rs`; import `crate::datalog`), `datalog::Solver` (type `Solver`), and the restriction DSL prelude is now `crate::rules::prelude`. No behaviour change.

@@ -34,6 +34,8 @@ pub mod bevy_systems;
 mod basic;
 pub use basic::constants::MAX_SETTLE_PASSES;
 
+pub mod prelude;
+
 mod any_event;
 pub use any_event::AnyEvent;
 

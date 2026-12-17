@@ -8,9 +8,9 @@ use bevy::prelude::{Entity, EntityRef, Query, Without};
 use crate::Game;
 use crate::actions;
 use crate::cards;
+use crate::datalog;
 use crate::effects;
 use crate::history;
-use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -36,7 +36,7 @@ pub struct Rules<'w, 's> {
         ),
     >,
     pub history: Query<'w, 's, &'static history::GameHistory>,
-    pub rulesets: Query<'w, 's, &'static legality::Ruleset>,
+    pub rulesets: Query<'w, 's, &'static datalog::Ruleset>,
 }
 
 #[atomic_delegates]
@@ -246,7 +246,7 @@ impl Rules<'_, '_> {
         &self,
         player: players::PlayerId,
         assignments: &[actions::BlockAssignment],
-        failure: &mut legality::LegalityFailure,
+        failure: &mut datalog::LegalityFailure,
         whys: &mut Vec<actions::DeclarationWhy>,
     ) {
     }
@@ -256,7 +256,7 @@ impl Rules<'_, '_> {
         &self,
         player: players::PlayerId,
         blocker: Entity,
-        failure: &mut legality::LegalityFailure,
+        failure: &mut datalog::LegalityFailure,
     ) -> bool {
     }
 

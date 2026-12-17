@@ -1,15 +1,15 @@
 use frogmyr::Atom;
 use frogmyr::Term;
 
-use crate::legality;
+use crate::datalog;
 
 #[must_use]
 pub fn attack_candidate() -> Atom {
     Atom {
-        rel: legality::DatalogLegality::ATTACK_CANDIDATE,
+        rel: datalog::Solver::ATTACK_CANDIDATE,
         terms: vec![
-            Term::Var(legality::DatalogLegality::CARD_VAR),
-            Term::Var(legality::DatalogLegality::PLAYER_VAR),
+            Term::Var(datalog::Solver::CARD_VAR),
+            Term::Var(datalog::Solver::PLAYER_VAR),
         ],
     }
 }
@@ -20,17 +20,17 @@ mod tests {
     use frogmyr::Term;
 
     use super::attack_candidate;
-    use crate::legality;
+    use crate::datalog;
 
     #[test]
     fn test_usage() {
         assert_eq!(
             attack_candidate(),
             Atom {
-                rel: legality::DatalogLegality::ATTACK_CANDIDATE,
+                rel: datalog::Solver::ATTACK_CANDIDATE,
                 terms: vec![
-                    Term::Var(legality::DatalogLegality::CARD_VAR),
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::PLAYER_VAR),
                 ],
             }
         );

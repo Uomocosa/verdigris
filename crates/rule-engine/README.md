@@ -33,20 +33,20 @@ Ordering (the stack, replacement effects, triggers, layers) stays in the rule en
   the discard source is the affected player without an object fact).
   Keywords stay translated from `__keywords__/`; card text
   (Crucible, Leyline, must-attack/block grants) is compiled once into the `Ruleset`.
-- `legality::relations`: the one schema (`relations!`): state relations plus the unified
+- `datalog::relations`: the one schema (`relations!`): state relations plus the unified
   `candidate(Sym, Value, Value)` / `waived` / `added` / `violates` carriers, `holds_0..63`,
   and `source` / `controller` / `opponent`; `color(Entity, Sym)` carries one fact per
   color of an object (none for a colorless object, CR 105.2c).
-- `legality::Ruleset`: one compiled program per game, held as a component singleton.
+- `datalog::Ruleset`: one compiled program per game, held as a component singleton.
   The base (candidate rule, hand-written registry rules, card-side veto) is built once;
-  a `Cleanup` system (`legality::bevy_systems::compile_rules`) compiles every
+  a `Cleanup` system (`datalog::bevy_systems::compile_rules`) compiles every
   `Restrict`/`Allow`/`AsThough` change into source-bound fragments
-  (`legality::CompiledCardRules`, via `compile_card`) keyed by the carrying entity,
+  (`datalog::CompiledCardRules`, via `compile_card`) keyed by the carrying entity,
   with `holds_*` indices remapped per assembly. Each fragment binds its source as a
   constant, so one card's rule never fires for another card's pair.
-- `legality::Candidate`: one candidate tuple per event, built from `Event::args()`
+- `datalog::Candidate`: one candidate tuple per event, built from `Event::args()`
   (`from_event` / `into_event` / `values`); the event symbol in facts is `E::ID.0`.
-- `legality::DatalogLegality`: the one entry point. `project_facts(answers, viewer)`
+- `datalog::Solver`: the one entry point. `project_facts(answers, viewer)`
   projects the visible ECS state once (objects, zones, owners, controllers, card types
   after layers, players, priority, active player, step, empty stack, land plays, `has`
   facts, per-event waivers and card-side additions, `source` facts for compiled
@@ -71,16 +71,16 @@ per event, so either side drifts red.
 ### The oracle
 
 Tests replay the real `MockGame` scenarios and pin the literal `rules::Legality` answer
-with its CR citation (52 tests in `mtds/datalog_legality/legality.rs` across
+with its CR citation (52 tests in `mtds/solver/legality.rs` across
 Play/Cast/Attack/DeclareBlocker), plus sync tests pinning registry coverage.
 `assert_legal_actions_agree` still runs in the rule tests and compares the full
 `LegalActions` resource against engine acceptance; while a `Pick` is pending it compares
-the `Choose` previews against `DatalogLegality::pick_candidates` mapped the same way
+the `Choose` previews against `datalog::Solver::pick_candidates` mapped the same way
 (an untranslatable filter is an explicit `TranslationError` disagreement, never a skip).
 
 ### Next
 
-Pending `Pick` answers: `DatalogLegality::pick_candidates` answers `Candidates::Matching`
+Pending `Pick` answers: `datalog::Solver::pick_candidates` answers `Candidates::Matching`
 with `CandidateCheck::None` from one pick-program evaluation over `project_facts`
 (`pick_candidate` facts plus a `pick_match` filter rule and a `pick/not-matching`
 `violates` rule), `CandidateCheck::BecomeTarget` from the same evaluation plus the
@@ -144,6 +144,6 @@ What is still answered in Rust instead of Datalog:
   compiled, the cached program takes over and per-query translation stops.
 - Player-facing permission (play/cast permission, attack/block declarations,
   picks) is answered from Datalog. The rule engine defines no `Legality`
-  trait: `DatalogLegality` is called directly, and the deleted public
+  trait: `Solver` is called directly, and the deleted public
   `Rules::legality` is folded into the internal `Rules::legal` boolean probe
   above.

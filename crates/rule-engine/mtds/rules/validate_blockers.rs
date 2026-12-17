@@ -1,8 +1,8 @@
 use crate::Game;
 use crate::actions;
 use crate::cards;
+use crate::datalog;
 use crate::events;
-use crate::legality;
 use crate::players;
 use crate::rules;
 use crate::turns;
@@ -13,7 +13,7 @@ pub fn validate_blockers(
     player: players::PlayerId,
     assignments: &[actions::BlockAssignment],
 ) -> Result<(), Vec<actions::DeclarationWhy>> {
-    let mut failure = legality::LegalityFailure::default();
+    let mut failure = datalog::LegalityFailure::default();
     let mut whys: Vec<actions::DeclarationWhy> = Vec::new();
     if game.turn().step() != Some(turns::Step::DeclareBlockers)
         || game.priority_holder().is_none_or(|holder| holder.id != player)

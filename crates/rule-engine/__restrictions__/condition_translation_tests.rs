@@ -20,11 +20,11 @@ use crate::HAND;
 #[cfg(test)]
 use crate::cards;
 #[cfg(test)]
+use crate::datalog;
+#[cfg(test)]
 use crate::events;
 #[cfg(test)]
 use crate::keywords;
-#[cfg(test)]
-use crate::legality;
 #[cfg(test)]
 use crate::mana;
 #[cfg(test)]
@@ -139,22 +139,22 @@ pub fn datalog_derived<E: Event>(
     event: &E,
     viewer: players::PlayerId,
     condition: &rules::Condition,
-) -> Result<(Facts, Atom), legality::TranslationError> {
-    let (card, holder) = legality::DatalogLegality::event_refs::<E>()
-        .ok_or_else(|| legality::TranslationError::Untranslatable(condition.clone()))?;
-    let candidate = legality::DatalogLegality::candidate_for::<E>();
+) -> Result<(Facts, Atom), datalog::TranslationError> {
+    let (card, holder) = datalog::Solver::event_refs::<E>()
+        .ok_or_else(|| datalog::TranslationError::Untranslatable(condition.clone()))?;
+    let candidate = datalog::Solver::candidate_for::<E>();
     let mut holds = Vec::new();
     let mut next_hold = 0;
-    let root = legality::DatalogLegality::translate_holds(
+    let root = datalog::Solver::translate_holds(
         &condition.bind(event),
         &card,
         &holder,
-        legality::DatalogLegality::CARD_VAR,
+        datalog::Solver::CARD_VAR,
         &candidate.head,
         &mut holds,
         &mut next_hold,
     )?;
-    let mut facts = legality::DatalogLegality::project_facts(answers, viewer);
+    let mut facts = datalog::Solver::project_facts(answers, viewer);
     for id in E::args() {
         let value = match event.arg(*id) {
             Some(rules::ArgValue::Amount(found)) => Some(Value::Int(i64::from(found))),
@@ -178,17 +178,17 @@ pub fn datalog_derived<E: Event>(
 #[cfg(test)]
 pub fn translate_holds_unbound<E: Event>(
     condition: &rules::Condition,
-) -> Result<Atom, legality::TranslationError> {
-    let (card, holder) = legality::DatalogLegality::event_refs::<E>()
-        .ok_or_else(|| legality::TranslationError::Untranslatable(condition.clone()))?;
-    let candidate = legality::DatalogLegality::candidate_for::<E>();
+) -> Result<Atom, datalog::TranslationError> {
+    let (card, holder) = datalog::Solver::event_refs::<E>()
+        .ok_or_else(|| datalog::TranslationError::Untranslatable(condition.clone()))?;
+    let candidate = datalog::Solver::candidate_for::<E>();
     let mut holds = Vec::new();
     let mut next_hold = 0;
-    legality::DatalogLegality::translate_holds(
+    datalog::Solver::translate_holds(
         condition,
         &card,
         &holder,
-        legality::DatalogLegality::CARD_VAR,
+        datalog::Solver::CARD_VAR,
         &candidate.head,
         &mut holds,
         &mut next_hold,
@@ -452,9 +452,9 @@ mod tests {
     use crate::GRAVEYARD;
     use crate::HAND;
     use crate::cards;
+    use crate::datalog;
     use crate::events;
     use crate::keywords;
-    use crate::legality;
     use crate::mana;
     use crate::rules;
     use crate::testing::GRIZZLY_BEARS;
@@ -556,7 +556,7 @@ mod tests {
                             panic!("{name}: datalog translation failed: {error:?}")
                         }
                     };
-                    let datalog = derived.contains(
+                    let in_datalog = derived.contains(
                         &root.rel,
                         &[
                             Value::Entity(subject.to_bits()),
@@ -564,7 +564,7 @@ mod tests {
                         ],
                     );
                     assert_eq!(
-                        rust, datalog,
+                        rust, in_datalog,
                         "{name}: Rust and Datalog disagree for subject {subject:?} holder {holder:?}"
                     );
                     assert_eq!(
@@ -613,7 +613,7 @@ mod tests {
                     Ok(found) => found,
                     Err(error) => panic!("InZoneOf: datalog translation failed: {error:?}"),
                 };
-                let datalog = derived.contains(
+                let in_datalog = derived.contains(
                     &root.rel,
                     &[
                         Value::Entity(subject.to_bits()),
@@ -621,7 +621,7 @@ mod tests {
                     ],
                 );
                 assert_eq!(
-                    rust, datalog,
+                    rust, in_datalog,
                     "InZoneOf: Rust and Datalog disagree for subject {subject:?} holder {holder:?}"
                 );
                 assert_eq!(
@@ -654,8 +654,8 @@ mod tests {
                         Ok(found) => found,
                         Err(error) => panic!("{name}: datalog translation failed: {error:?}"),
                     };
-                    let datalog = derived.contains(&root.rel, &[Value::Entity(subject.to_bits()), Value::Entity(holder.to_bits())]);
-                    assert_eq!(rust, datalog, "{name}: Rust and Datalog disagree for subject {subject:?} holder {holder:?}");
+                    let in_datalog = derived.contains(&root.rel, &[Value::Entity(subject.to_bits()), Value::Entity(holder.to_bits())]);
+                    assert_eq!(rust, in_datalog, "{name}: Rust and Datalog disagree for subject {subject:?} holder {holder:?}");
                     assert_eq!(rust, *expected, "{name}: unexpected value for subject {subject:?} holder {holder:?}");
                 }
             }
@@ -686,8 +686,8 @@ mod tests {
                         Ok(found) => found,
                         Err(error) => panic!("{name}: datalog translation failed: {error:?}"),
                     };
-                    let datalog = derived.contains(&root.rel, &[Value::Entity(subject.to_bits()), Value::Entity(holder.to_bits())]);
-                    assert_eq!(rust, datalog, "{name}: Rust and Datalog disagree for subject {subject:?} holder {holder:?}");
+                    let in_datalog = derived.contains(&root.rel, &[Value::Entity(subject.to_bits()), Value::Entity(holder.to_bits())]);
+                    assert_eq!(rust, in_datalog, "{name}: Rust and Datalog disagree for subject {subject:?} holder {holder:?}");
                     assert_eq!(rust, *expected, "{name}: unexpected value for subject {subject:?} holder {holder:?}");
                 }
             }
@@ -722,8 +722,8 @@ mod tests {
                         Ok(found) => found,
                         Err(error) => panic!("{name}: datalog translation failed: {error:?}"),
                     };
-                    let datalog = derived.contains(&root.rel, &[Value::Entity(subject.to_bits()), Value::Entity(holder.to_bits())]);
-                    assert_eq!(rust, datalog, "{name}: Rust and Datalog disagree for subject {subject:?} holder {holder:?} permanent_symbols {permanent_symbols:?}");
+                    let in_datalog = derived.contains(&root.rel, &[Value::Entity(subject.to_bits()), Value::Entity(holder.to_bits())]);
+                    assert_eq!(rust, in_datalog, "{name}: Rust and Datalog disagree for subject {subject:?} holder {holder:?} permanent_symbols {permanent_symbols:?}");
                     assert_eq!(rust, *expected, "{name}: unexpected value for subject {subject:?} holder {holder:?} permanent_symbols {permanent_symbols:?}");
                 }
             }
@@ -745,8 +745,8 @@ mod tests {
                 Ok(found) => found,
                 Err(error) => panic!("ControllerIs: datalog translation failed: {error:?}"),
             };
-            let datalog = derived.contains(&root.rel, &[Value::Entity(hateflayer.to_bits()), Value::Entity(p1.id.to_bits())]);
-            assert_eq!(rust, datalog, "ControllerIs: Rust and Datalog disagree for hateflayer holder {:?}", p1.id);
+            let in_datalog = derived.contains(&root.rel, &[Value::Entity(hateflayer.to_bits()), Value::Entity(p1.id.to_bits())]);
+            assert_eq!(rust, in_datalog, "ControllerIs: Rust and Datalog disagree for hateflayer holder {:?}", p1.id);
             assert!(rust, "ControllerIs: unexpected value for hateflayer holder {:?}", p1.id);
         }).unwrap();
         Ok(())
@@ -766,8 +766,8 @@ mod tests {
                 Ok(found) => found,
                 Err(error) => panic!("ArgAmount: datalog translation failed: {error:?}"),
             };
-            let datalog = derived.contains(&root.rel, &[Value::Entity(hateflayer.to_bits()), Value::Entity(p1.id.to_bits())]);
-            assert_eq!(rust, datalog, "ArgAmount: Rust and Datalog disagree for hateflayer holder {:?}", p1.id);
+            let in_datalog = derived.contains(&root.rel, &[Value::Entity(hateflayer.to_bits()), Value::Entity(p1.id.to_bits())]);
+            assert_eq!(rust, in_datalog, "ArgAmount: Rust and Datalog disagree for hateflayer holder {:?}", p1.id);
             assert!(rust, "ArgAmount: unexpected value for hateflayer holder {:?}", p1.id);
         }).unwrap();
         Ok(())
@@ -809,7 +809,7 @@ mod tests {
                 EventKind::AssignCombatDamage => translate_holds_unbound::<events::AssignCombatDamage>(&gap.condition),
                 other => panic!("{name}: a gap sample must name a special event kind, found {other:?}"),
             };
-            assert!(matches!(translated, Err(legality::TranslationError::Untranslatable(_))), "{name}: the Datalog route must stay untranslatable while sample() marks it a gap, found {translated:?}");
+            assert!(matches!(translated, Err(datalog::TranslationError::Untranslatable(_))), "{name}: the Datalog route must stay untranslatable while sample() marks it a gap, found {translated:?}");
         }
         let condition_for = |name: &str| sampled.iter().find(|gap| gap.known_gap == Some(name)).unwrap().condition.clone();
         let SnapshotA { mut game, bears, wolf, p1, p2, .. } = snapshot_a()?;
@@ -876,8 +876,8 @@ mod tests {
                     Ok(found) => found,
                     Err(error) => panic!("ZoneIs: datalog translation failed: {error:?}"),
                 };
-                let datalog = derived.contains(&root.rel, &[Value::Entity(bears.to_bits()), Value::Entity(to.to_bits())]);
-                assert_eq!(rust, datalog, "ZoneIs: Rust and Datalog disagree for destination {to:?}");
+                let in_datalog = derived.contains(&root.rel, &[Value::Entity(bears.to_bits()), Value::Entity(to.to_bits())]);
+                assert_eq!(rust, in_datalog, "ZoneIs: Rust and Datalog disagree for destination {to:?}");
                 assert_eq!(rust, expected, "ZoneIs: unexpected value for destination {to:?}");
             }
         }).unwrap();
@@ -897,8 +897,8 @@ mod tests {
                     Ok(found) => found,
                     Err(error) => panic!("Blocking: datalog translation failed: {error:?}"),
                 };
-                let datalog = derived.contains(&root.rel, &[Value::Entity(target.to_bits()), Value::Entity(rats.to_bits())]);
-                assert_eq!(rust, datalog, "Blocking: Rust and Datalog disagree for target {target:?}");
+                let in_datalog = derived.contains(&root.rel, &[Value::Entity(target.to_bits()), Value::Entity(rats.to_bits())]);
+                assert_eq!(rust, in_datalog, "Blocking: Rust and Datalog disagree for target {target:?}");
                 assert_eq!(rust, expected, "Blocking: unexpected value for target {target:?}");
             }
         }).unwrap();

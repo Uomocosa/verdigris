@@ -1,4 +1,4 @@
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 509.1a The defending player chooses which creatures they control, if any, will block. The
 /// chosen creatures must be untapped and they can’t also be battles. For each of the chosen
@@ -38,9 +38,9 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::HAND;
+    use crate::datalog;
     use crate::events;
     use crate::keywords;
-    use crate::legality;
     use crate::players;
     use crate::restrictions;
     use crate::testing::FOREST;
@@ -145,7 +145,7 @@ mod tests {
                 );
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
@@ -180,7 +180,7 @@ mod tests {
                 );
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(land.to_bits()),
@@ -215,7 +215,7 @@ mod tests {
                 );
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
@@ -227,7 +227,7 @@ mod tests {
             );
             assert!(
                 !verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
@@ -264,7 +264,7 @@ mod tests {
                 );
             assert!(
                 !verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(sentry.to_bits()),
@@ -301,7 +301,7 @@ mod tests {
                 );
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::DeclareBlocker::ID),
                         Value::Entity(bears.to_bits()),
@@ -318,7 +318,7 @@ mod tests {
             ] {
                 assert!(
                     !verdicts.contains(&(
-                        legality::DatalogLegality::VIOLATES,
+                        datalog::Solver::VIOLATES,
                         vec![
                             Value::Sym(*events::DeclareBlocker::ID),
                             Value::Entity(bears.to_bits()),

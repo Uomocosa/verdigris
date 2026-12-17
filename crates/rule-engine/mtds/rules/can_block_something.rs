@@ -1,8 +1,8 @@
 use bevy::prelude::Entity;
 
 use crate::cards;
+use crate::datalog;
 use crate::events;
-use crate::legality;
 use crate::players;
 use crate::rules;
 
@@ -10,14 +10,14 @@ pub fn can_block_something(
     answers: &rules::Rules,
     player: players::PlayerId,
     blocker: Entity,
-    failure: &mut legality::LegalityFailure,
+    failure: &mut datalog::LegalityFailure,
 ) -> bool {
     let is_attacking = |attacker: Entity| {
         answers.entities.get(attacker).is_ok_and(|entity| entity.contains::<cards::Attacking>())
     };
     answers.entities.iter().any(|attacker| {
         is_attacking(attacker.id())
-            && legality::DatalogLegality::legality_or_illegal(
+            && datalog::Solver::legality_or_illegal(
                 answers,
                 &events::DeclareBlocker {
                     blocker,
@@ -33,7 +33,7 @@ pub fn can_block_something(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
-    use crate::legality;
+    use crate::datalog;
     use crate::testing::*;
     use crate::turns;
 
@@ -56,7 +56,7 @@ mod tests {
             p1.pass_priority(),
         ])?;
         game.read_rules(|answers, _| {
-            let mut failure = legality::LegalityFailure::default();
+            let mut failure = datalog::LegalityFailure::default();
             assert!(can_block_something(answers, p2.id, *bears_2, &mut failure));
         })
         .unwrap();

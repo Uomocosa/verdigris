@@ -1,6 +1,6 @@
 use vocabulary::terms;
 
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 602.5b If an activated ability has a restriction on its use (for example, “Activate only once
 /// each turn”), the restriction continues to apply to that object even if its controller changes.
@@ -59,7 +59,7 @@ mod tests {
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
-    use crate::legality::DatalogLegality;
+    use crate::datalog::Solver;
 
     use super::*;
 
@@ -69,15 +69,15 @@ mod tests {
     const ABILITY: Value = Value::Int(0);
 
     fn translated_rules() -> Vec<Rule> {
-        let candidate = DatalogLegality::candidate_for::<events::Activate>().head;
+        let candidate = Solver::candidate_for::<events::Activate>().head;
         let mut rules = Vec::new();
         let mut next = 0;
         for restriction in r602_5b_activate_ability() {
-            let root = DatalogLegality::translate_holds(
+            let root = Solver::translate_holds(
                 &restriction.condition,
                 &rules::ArgRef::Arg(Activate::PERMANENT),
                 &rules::ArgRef::Arg(Activate::PLAYER),
-                DatalogLegality::CARD_VAR,
+                Solver::CARD_VAR,
                 &candidate,
                 &mut rules,
                 &mut next,
@@ -85,12 +85,12 @@ mod tests {
             .unwrap();
             rules.push(Rule {
                 head: Atom {
-                    rel: DatalogLegality::VIOLATES,
+                    rel: Solver::VIOLATES,
                     terms: vec![
                         Term::Val(Value::Sym(*events::Activate::ID)),
-                        Term::Var(DatalogLegality::CARD_VAR),
-                        Term::Var(DatalogLegality::PLAYER_VAR),
-                        Term::Var(DatalogLegality::ABILITY_VAR),
+                        Term::Var(Solver::CARD_VAR),
+                        Term::Var(Solver::PLAYER_VAR),
+                        Term::Var(Solver::ABILITY_VAR),
                         Term::Val(Value::from(restriction.id)),
                     ],
                 },
@@ -98,11 +98,11 @@ mod tests {
                     Literal::Pos(candidate.clone()),
                     Literal::Neg(root),
                     Literal::Neg(Atom {
-                        rel: DatalogLegality::WAIVED_ACTIVATE,
+                        rel: Solver::WAIVED_ACTIVATE,
                         terms: vec![
-                            Term::Var(DatalogLegality::CARD_VAR),
-                            Term::Var(DatalogLegality::PLAYER_VAR),
-                            Term::Var(DatalogLegality::ABILITY_VAR),
+                            Term::Var(Solver::CARD_VAR),
+                            Term::Var(Solver::PLAYER_VAR),
+                            Term::Var(Solver::ABILITY_VAR),
                             Term::Val(Value::from(restriction.id)),
                         ],
                     }),
@@ -119,7 +119,7 @@ mod tests {
         .evaluate(facts)
         .unwrap()
         .contains(
-            &DatalogLegality::VIOLATES,
+            &Solver::VIOLATES,
             &[
                 Value::Sym(*events::Activate::ID),
                 CARD,
@@ -136,16 +136,16 @@ mod tests {
             frogmyr::Rel("candidate"),
             vec![Value::Sym(*events::Activate::ID), CARD, PLAYER, ABILITY],
         );
-        let _ = facts.add(DatalogLegality::TURN_NUMBER, vec![Value::Int(1)]);
+        let _ = facts.add(Solver::TURN_NUMBER, vec![Value::Int(1)]);
         if let Some(limit) = limit {
             let _ = facts.add(
-                DatalogLegality::ACTIVATION_LIMIT,
+                Solver::ACTIVATION_LIMIT,
                 vec![CARD, ABILITY, Value::Sym(limit)],
             );
         }
         if let Some((turn, activator)) = activation {
             let _ = facts.add(
-                DatalogLegality::DID_ACTIVATE,
+                Solver::DID_ACTIVATE,
                 vec![Value::Int(turn), Value::Int(0), CARD, activator, ABILITY],
             );
         }
@@ -171,9 +171,9 @@ mod tests {
     fn translation_matches_the_rule() {
         let translated = translated_rules();
         for relation in [
-            DatalogLegality::ACTIVATION_LIMIT,
-            DatalogLegality::DID_ACTIVATE,
-            DatalogLegality::TURN_NUMBER,
+            Solver::ACTIVATION_LIMIT,
+            Solver::DID_ACTIVATE,
+            Solver::TURN_NUMBER,
         ] {
             assert!(
                 translated.iter().any(|rule| rule.body.iter().any(|literal| match literal {

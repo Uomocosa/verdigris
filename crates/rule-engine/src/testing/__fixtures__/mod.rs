@@ -3,6 +3,7 @@ mod expected_targets;
 mod legality;
 mod pick;
 
+pub use self::legality::{attack_candidate, block_candidate, play_candidate};
 pub use cards::{
     ACT_OF_TREASON, AJANIS_PRIDEMATE, ALL_CARDS, ALWAYS_WATCHING, AMBUSH_VIPER, ARCBOUND_WORKER,
     AZUSA_LOST_BUT_SEEKING, BARBED_BATTERFIST, BATTLEGROWTH, BLADEBRAND, BLASTODERM, BLESSED_WIND,
@@ -43,5 +44,4 @@ pub use cards::{
     WOODLAND_CHANGELING, YOUNG_WOLF, ZHUR_TAA_GOBLIN,
 };
 pub use expected_targets::ExpectedTargets;
-pub use legality::{attack_candidate, block_candidate, play_candidate};
 pub use pick::pick;

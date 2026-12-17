@@ -1,10 +1,10 @@
 use frogmyr::Program;
 
+use crate::datalog;
 use crate::events;
-use crate::legality;
 use vocabulary::logic::event::Event;
 
-pub fn program_for_all(ruleset: &legality::Ruleset) -> Program {
+pub fn program_for_all(ruleset: &datalog::Ruleset) -> Program {
     let mut rules = Vec::new();
     let mut next_hold: usize = 0;
     for event in [
@@ -17,15 +17,15 @@ pub fn program_for_all(ruleset: &legality::Ruleset) -> Program {
         let base = ruleset.base.get(event).cloned().unwrap_or_default();
         let used: usize = base
             .iter()
-            .filter_map(|rule| legality::DatalogLegality::holds_index(rule.head.rel))
+            .filter_map(|rule| datalog::Solver::holds_index(rule.head.rel))
             .max()
             .map_or(0, |used| used.saturating_add(1));
-        rules.extend(legality::Ruleset::remap_fragment_rules(&base, next_hold));
+        rules.extend(datalog::Ruleset::remap_fragment_rules(&base, next_hold));
         next_hold = next_hold.saturating_add(used);
     }
     for fragments in ruleset.cards.values() {
         for fragment in fragments {
-            rules.extend(legality::Ruleset::remap_fragment_rules(
+            rules.extend(datalog::Ruleset::remap_fragment_rules(
                 &fragment.rules,
                 next_hold,
             ));

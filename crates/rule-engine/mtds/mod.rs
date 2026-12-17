@@ -12,7 +12,6 @@ pub mod cards_in_zone;
 pub mod characteristics;
 pub mod choice;
 pub mod combat_damage_choice;
-pub mod datalog_legality;
 pub mod effect_context;
 pub mod effect_output;
 pub mod effect_performer;
@@ -40,6 +39,7 @@ pub mod rule_registry;
 pub mod rules;
 pub mod rules_plugin;
 pub mod ruleset;
+pub mod solver;
 pub mod targeting;
 #[cfg(feature = "testing")]
 pub mod test_ability;

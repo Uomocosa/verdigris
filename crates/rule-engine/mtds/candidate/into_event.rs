@@ -1,8 +1,8 @@
 use vocabulary::logic::event::Event;
 
-use crate::legality;
+use crate::datalog;
 
-pub fn into_event<E: Event>(candidate: &legality::Candidate) -> Option<E> {
+pub fn into_event<E: Event>(candidate: &datalog::Candidate) -> Option<E> {
     if candidate.event != E::ID {
         return None;
     }
@@ -11,10 +11,11 @@ pub fn into_event<E: Event>(candidate: &legality::Candidate) -> Option<E> {
 
 #[cfg(test)]
 mod tests {
+
     use bevy::prelude::Entity;
 
+    use crate::datalog::Candidate;
     use crate::events;
-    use crate::legality::Candidate;
     use crate::players;
 
     use super::into_event;

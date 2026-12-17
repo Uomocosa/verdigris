@@ -1,6 +1,6 @@
 use vocabulary::terms;
 
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 602.5d Activated abilities that read “Activate only as a sorcery” mean the player must follow
 /// the timing rules for casting a sorcery spell, though the ability isn’t actually a sorcery. The
@@ -48,7 +48,7 @@ mod tests {
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
-    use crate::legality::DatalogLegality;
+    use crate::datalog::Solver;
 
     use super::*;
 
@@ -56,15 +56,15 @@ mod tests {
     const PLAYER: Value = Value::Entity(2);
 
     fn translated_rules() -> Vec<Rule> {
-        let candidate = DatalogLegality::candidate_for::<events::Activate>().head;
+        let candidate = Solver::candidate_for::<events::Activate>().head;
         let mut rules = Vec::new();
         let mut next = 0;
         for restriction in r602_5d_activate_ability() {
-            let root = DatalogLegality::translate_holds(
+            let root = Solver::translate_holds(
                 &restriction.condition,
                 &rules::ArgRef::Arg(Activate::PERMANENT),
                 &rules::ArgRef::Arg(Activate::PLAYER),
-                DatalogLegality::CARD_VAR,
+                Solver::CARD_VAR,
                 &candidate,
                 &mut rules,
                 &mut next,
@@ -72,12 +72,12 @@ mod tests {
             .unwrap();
             rules.push(Rule {
                 head: Atom {
-                    rel: DatalogLegality::VIOLATES,
+                    rel: Solver::VIOLATES,
                     terms: vec![
                         Term::Val(Value::Sym(*events::Activate::ID)),
-                        Term::Var(DatalogLegality::CARD_VAR),
-                        Term::Var(DatalogLegality::PLAYER_VAR),
-                        Term::Var(DatalogLegality::ABILITY_VAR),
+                        Term::Var(Solver::CARD_VAR),
+                        Term::Var(Solver::PLAYER_VAR),
+                        Term::Var(Solver::ABILITY_VAR),
                         Term::Val(Value::from(restriction.id)),
                     ],
                 },
@@ -85,11 +85,11 @@ mod tests {
                     Literal::Pos(candidate.clone()),
                     Literal::Neg(root),
                     Literal::Neg(Atom {
-                        rel: DatalogLegality::WAIVED_ACTIVATE,
+                        rel: Solver::WAIVED_ACTIVATE,
                         terms: vec![
-                            Term::Var(DatalogLegality::CARD_VAR),
-                            Term::Var(DatalogLegality::PLAYER_VAR),
-                            Term::Var(DatalogLegality::ABILITY_VAR),
+                            Term::Var(Solver::CARD_VAR),
+                            Term::Var(Solver::PLAYER_VAR),
+                            Term::Var(Solver::ABILITY_VAR),
                             Term::Val(Value::from(restriction.id)),
                         ],
                     }),
@@ -106,7 +106,7 @@ mod tests {
         .evaluate(facts)
         .unwrap()
         .contains(
-            &DatalogLegality::VIOLATES,
+            &Solver::VIOLATES,
             &[
                 Value::Sym(*events::Activate::ID),
                 CARD,
@@ -135,22 +135,22 @@ mod tests {
             ],
         );
         let _ = facts.add(
-            DatalogLegality::ACTIVATION_TIMING,
+            Solver::ACTIVATION_TIMING,
             vec![CARD, Value::Int(0), Value::Sym(timing)],
         );
         let _ = facts.add(frogmyr::Rel("step"), vec![Value::Sym(step)]);
         if step == PRECOMBAT_MAIN || step == POSTCOMBAT_MAIN {
-            let _ = facts.add(DatalogLegality::MAIN_STEP, vec![Value::Sym(step)]);
+            let _ = facts.add(Solver::MAIN_STEP, vec![Value::Sym(step)]);
         }
         if is_stack_empty {
             let _ = facts.add(frogmyr::Rel("stack_empty"), vec![PLAYER]);
         }
         if is_active {
-            let _ = facts.add(DatalogLegality::ACTIVE, vec![PLAYER]);
+            let _ = facts.add(Solver::ACTIVE, vec![PLAYER]);
         }
         if is_mana_ability {
             let _ = facts.add(
-                DatalogLegality::ACTIVATION_IS_MANA_ABILITY,
+                Solver::ACTIVATION_IS_MANA_ABILITY,
                 vec![CARD, Value::Int(0)],
             );
         }
@@ -174,10 +174,10 @@ mod tests {
     fn translation_matches_the_rule() {
         let translated = translated_rules();
         for relation in [
-            DatalogLegality::MAIN_STEP,
-            DatalogLegality::STACK_EMPTY,
-            DatalogLegality::ACTIVE,
-            DatalogLegality::ACTIVATION_TIMING,
+            Solver::MAIN_STEP,
+            Solver::STACK_EMPTY,
+            Solver::ACTIVE,
+            Solver::ACTIVATION_TIMING,
         ] {
             assert!(
                 translated.iter().any(|rule| rule.body.iter().any(|literal| match literal {

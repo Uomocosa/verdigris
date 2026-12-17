@@ -3,12 +3,12 @@ use bevy::prelude::{Res, ResMut};
 use crate::Game;
 use crate::ORDER_TRIGGERS;
 use crate::actions;
-use crate::legality;
+use crate::datalog;
 use crate::rules;
 
 pub fn refresh_legal_actions(
     mut legal: ResMut<actions::LegalActions>,
-    mut failure: ResMut<legality::LegalityFailure>,
+    mut failure: ResMut<datalog::LegalityFailure>,
     pending: Res<actions::PendingChoice>,
     game: Game,
     answers: rules::Rules,
@@ -25,7 +25,7 @@ pub fn refresh_legal_actions(
                 };
             }
             actions::Choice::Pick(pick) => {
-                match legality::DatalogLegality::pick_candidates(&answers, pick, pick.player) {
+                match datalog::Solver::pick_candidates(&answers, pick, pick.player) {
                     Ok(candidates) => {
                         *legal = actions::LegalActions {
                             player: Some(pick.player),
@@ -68,7 +68,7 @@ pub fn refresh_legal_actions(
         legal.blocks.clear();
         return;
     };
-    match legality::DatalogLegality::legal_actions(&answers, holder.id) {
+    match datalog::Solver::legal_actions(&answers, holder.id) {
         Ok(refreshed) => {
             *legal = refreshed;
         }

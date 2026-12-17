@@ -1,5 +1,5 @@
 use crate::HAND as HAND_ZONE;
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 601.2a To propose the casting of a spell, a player first moves that card (or that copy of a
 /// card) from where it is to the stack. It becomes the topmost object on the stack. It has all
@@ -47,8 +47,8 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use crate::mana;
     use crate::players;
     use crate::restrictions;
@@ -123,7 +123,7 @@ mod tests {
                     answers, &event, viewer, 7,
                 );
             assert!(
-                verdicts.iter().filter(|(rel, _)| *rel == legality::DatalogLegality::VIOLATES).all(
+                verdicts.iter().filter(|(rel, _)| *rel == datalog::Solver::VIOLATES).all(
                     |(_, tuple)| {
                         tuple[1] != Value::Entity(divination.to_bits())
                             || tuple[2] != Value::Entity(p1.to_bits())
@@ -155,7 +155,7 @@ mod tests {
                 );
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
@@ -189,7 +189,7 @@ mod tests {
             for id in [events::cast::NOT_IN_HAND.card, events::cast::NOT_OWNED.card] {
                 assert!(
                     verdicts.contains(&(
-                        legality::DatalogLegality::VIOLATES,
+                        datalog::Solver::VIOLATES,
                         vec![
                             Value::Sym(*events::Cast::ID),
                             Value::Entity(theirs.to_bits()),
@@ -222,7 +222,7 @@ mod tests {
                 );
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(bears.to_bits()),
@@ -234,7 +234,7 @@ mod tests {
             );
             assert!(
                 !verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(bears.to_bits()),
@@ -266,7 +266,7 @@ mod tests {
                 );
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(forest.to_bits()),
@@ -278,7 +278,7 @@ mod tests {
             );
             assert!(
                 !verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(forest.to_bits()),
@@ -312,7 +312,7 @@ mod tests {
                 );
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
@@ -347,7 +347,7 @@ mod tests {
                 );
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
@@ -384,7 +384,7 @@ mod tests {
                 );
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
@@ -417,7 +417,7 @@ mod tests {
                 );
             assert!(
                 !verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(bolt.to_bits()),
@@ -454,7 +454,7 @@ mod tests {
                 );
             assert!(
                 !verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(ambush_viper.to_bits()),
@@ -491,7 +491,7 @@ mod tests {
                 );
             assert!(
                 !verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(divination.to_bits()),
@@ -539,7 +539,7 @@ mod tests {
                         answers, &event, viewer, 7,
                     );
                 let has_not_in_hand = verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Cast::ID),
                         Value::Entity(spell.to_bits()),

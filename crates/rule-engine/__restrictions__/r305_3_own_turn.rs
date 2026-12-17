@@ -1,4 +1,4 @@
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 305.3. A player can’t play a land, for any reason, if it isn’t their turn. Ignore any part
 /// of an effect that instructs a player to do so.

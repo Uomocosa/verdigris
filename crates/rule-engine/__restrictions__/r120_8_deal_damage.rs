@@ -1,4 +1,4 @@
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 120.8. If a source would deal 0 damage, it does not deal damage at all. That means
 /// abilities that trigger on damage being dealt won’t trigger. It also means that

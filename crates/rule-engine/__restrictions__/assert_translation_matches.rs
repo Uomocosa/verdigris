@@ -6,13 +6,13 @@ use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
 #[cfg(test)]
-use crate::legality;
-#[cfg(test)]
-use crate::legality::prelude::translate_restrictions;
+use crate::datalog;
 #[cfg(test)]
 use crate::players;
 #[cfg(test)]
 use crate::rules;
+#[cfg(test)]
+use crate::rules::prelude::translate_restrictions;
 
 #[cfg(test)]
 pub fn assert_new_translation_matches_old<E: Event>(
@@ -21,12 +21,12 @@ pub fn assert_new_translation_matches_old<E: Event>(
     viewer: players::PlayerId,
     expected_violates: usize,
 ) -> Vec<(Rel, Vec<Value>)> {
-    let candidate = legality::DatalogLegality::candidate_for::<E>();
-    let (card, holder) = legality::DatalogLegality::event_refs::<E>().unwrap();
+    let candidate = datalog::Solver::candidate_for::<E>();
+    let (card, holder) = datalog::Solver::event_refs::<E>().unwrap();
     let mut translated = Vec::new();
     let mut next_hold = 0;
     assert!(
-        legality::DatalogLegality::registry_rules(
+        datalog::Solver::registry_rules(
             answers,
             event,
             &candidate.head,
@@ -44,7 +44,7 @@ pub fn assert_new_translation_matches_old<E: Event>(
         "one translated violates rule per restriction"
     );
     assert_eq!(
-        legality::DatalogLegality::compare_rule_sets(answers, event, viewer, translated, new_rules),
+        datalog::Solver::compare_rule_sets(answers, event, viewer, translated, new_rules),
         Ok(()),
         "the new translation must agree with the production translator"
     );
@@ -60,16 +60,16 @@ pub fn assert_old_translation_matches_new<E: Event>(
     holder: rules::ArgRef,
     expected_violates: usize,
 ) -> Vec<(Rel, Vec<Value>)> {
-    let candidate = legality::DatalogLegality::candidate_for::<E>();
+    let candidate = datalog::Solver::candidate_for::<E>();
     let mut old_rules = Vec::new();
     let mut next_hold = 0;
     for restriction in rules::Rules::base_restrictions::<E>() {
         let mut scratch = Vec::new();
-        let root = legality::DatalogLegality::translate_holds(
+        let root = datalog::Solver::translate_holds(
             &restriction.condition.bind(event),
             &card,
             &holder,
-            legality::DatalogLegality::CARD_VAR,
+            datalog::Solver::CARD_VAR,
             &candidate.head,
             &mut scratch,
             &mut next_hold,
@@ -82,22 +82,22 @@ pub fn assert_old_translation_matches_new<E: Event>(
         ];
         if !restriction.unwaivable {
             body.push(frogmyr::Literal::Neg(frogmyr::Atom {
-                rel: legality::DatalogLegality::WAIVED,
+                rel: datalog::Solver::WAIVED,
                 terms: vec![
                     frogmyr::Term::Val(Value::Sym(*E::ID)),
-                    frogmyr::Term::Var(legality::DatalogLegality::CARD_VAR),
-                    frogmyr::Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    frogmyr::Term::Var(datalog::Solver::CARD_VAR),
+                    frogmyr::Term::Var(datalog::Solver::PLAYER_VAR),
                     frogmyr::Term::Val(Value::Sym(restriction.id.card)),
                 ],
             }));
         }
         old_rules.push(frogmyr::Rule {
             head: frogmyr::Atom {
-                rel: legality::DatalogLegality::VIOLATES,
+                rel: datalog::Solver::VIOLATES,
                 terms: vec![
                     frogmyr::Term::Val(Value::Sym(*E::ID)),
-                    frogmyr::Term::Var(legality::DatalogLegality::CARD_VAR),
-                    frogmyr::Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    frogmyr::Term::Var(datalog::Solver::CARD_VAR),
+                    frogmyr::Term::Var(datalog::Solver::PLAYER_VAR),
                     frogmyr::Term::Val(Value::Sym(restriction.id.card)),
                 ],
             },
@@ -111,17 +111,11 @@ pub fn assert_old_translation_matches_new<E: Event>(
         "one translated violates rule per restriction"
     );
     assert_eq!(
-        legality::DatalogLegality::compare_rule_sets(
-            answers,
-            event,
-            viewer,
-            old_rules,
-            new_rules.clone(),
-        ),
+        datalog::Solver::compare_rule_sets(answers, event, viewer, old_rules, new_rules.clone(),),
         Ok(()),
         "the new translation must agree with the production translator"
     );
-    let facts = legality::DatalogLegality::project_facts(answers, viewer);
+    let facts = datalog::Solver::project_facts(answers, viewer);
     let mut program_rules = vec![candidate];
     program_rules.extend(new_rules);
     frogmyr::Program {
@@ -131,9 +125,7 @@ pub fn assert_old_translation_matches_new<E: Event>(
     .evaluate(&facts)
     .unwrap()
     .iter()
-    .filter(|(rel, _)| {
-        *rel == legality::DatalogLegality::VIOLATES || *rel == legality::DatalogLegality::WAIVED
-    })
+    .filter(|(rel, _)| *rel == datalog::Solver::VIOLATES || *rel == datalog::Solver::WAIVED)
     .map(|(rel, tuple)| (rel, tuple.to_vec()))
     .collect()
 }
@@ -144,14 +136,11 @@ fn assert_translation_matches_verdicts<E: Event>(
     event: &E,
     viewer: players::PlayerId,
 ) -> Vec<(Rel, Vec<Value>)> {
-    let program = legality::DatalogLegality::build_program(answers, event).unwrap();
-    let derived =
-        program.evaluate(&legality::DatalogLegality::project_facts(answers, viewer)).unwrap();
+    let program = datalog::Solver::build_program(answers, event).unwrap();
+    let derived = program.evaluate(&datalog::Solver::project_facts(answers, viewer)).unwrap();
     derived
         .iter()
-        .filter(|(rel, _)| {
-            *rel == legality::DatalogLegality::VIOLATES || *rel == legality::DatalogLegality::WAIVED
-        })
+        .filter(|(rel, _)| *rel == datalog::Solver::VIOLATES || *rel == datalog::Solver::WAIVED)
         .map(|(rel, tuple)| (rel, tuple.to_vec()))
         .collect()
 }
@@ -161,8 +150,8 @@ mod tests {
     use frogmyr::Value;
 
     use crate::BATTLEFIELD;
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use crate::players;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -186,7 +175,7 @@ mod tests {
             let verdicts = assert_new_translation_matches_old(answers, &event, viewer, 5);
             assert!(
                 verdicts.contains(&(
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::Attack::ID),
                         Value::Entity(bears.to_bits()),

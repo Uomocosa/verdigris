@@ -11,15 +11,15 @@ mod tests {
     use vocabulary::terms::Modification;
 
     use crate::BATTLEFIELD;
+    use crate::datalog;
+    use crate::datalog::bind_event_arguments;
     use crate::events;
     use crate::events::Attack;
     use crate::events::BecomeTarget;
     use crate::events::DeclareBlocker;
     use crate::events::Destroy;
-    use crate::legality;
-    use crate::legality::bind_event_arguments;
-    use crate::legality::prelude::*;
     use crate::players;
+    use crate::rules::prelude::*;
     use crate::testing::GIANT_SPIDER;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -173,7 +173,7 @@ mod tests {
         ])?;
         game.read_rules(|answers, _legal| {
             let viewer = players::PlayerId(*p2);
-            let facts = legality::DatalogLegality::project_facts(answers, viewer);
+            let facts = datalog::Solver::project_facts(answers, viewer);
             let mut scope = Scope::new(*events::DeclareBlocker::ID);
             bind_event_arguments::bind_event_arguments(*events::DeclareBlocker::ID, &mut scope);
             let translated: Vec<frogmyr::Rule> = flying::flying()
@@ -187,7 +187,7 @@ mod tests {
                     ToDatalog::to_datalog(&keyed, &mut scope).unwrap()
                 })
                 .collect();
-            let candidate = legality::DatalogLegality::candidate_for::<events::DeclareBlocker>();
+            let candidate = datalog::Solver::candidate_for::<events::DeclareBlocker>();
             let new_program = Program {
                 rules: std::iter::once(candidate).chain(translated).collect(),
             };
@@ -197,8 +197,7 @@ mod tests {
                     attacker: *drake,
                     player: viewer,
                 };
-                let old_program =
-                    legality::DatalogLegality::build_program(answers, &event).unwrap();
+                let old_program = datalog::Solver::build_program(answers, &event).unwrap();
                 [&old_program, program]
                     .into_iter()
                     .map(|candidate_program| {
@@ -206,7 +205,7 @@ mod tests {
                         derived
                             .iter()
                             .filter(|(rel, tuple)| {
-                                *rel == legality::DatalogLegality::VIOLATES
+                                *rel == datalog::Solver::VIOLATES
                                     && tuple.last() == Some(&Value::from(flying::BLOCKERS))
                             })
                             .map(|(_, tuple)| tuple[1])

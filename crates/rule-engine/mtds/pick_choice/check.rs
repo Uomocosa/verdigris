@@ -3,7 +3,7 @@ use std::collections::BTreeSet;
 use bevy::prelude::Entity;
 
 use crate::actions;
-use crate::legality;
+use crate::datalog;
 use crate::rules;
 
 pub fn check(
@@ -15,13 +15,12 @@ pub fn check(
     if distinct.len() != picked.len() {
         return Err(actions::ChoiceWhy::Duplicate);
     }
-    let legal: BTreeSet<Entity> =
-        legality::DatalogLegality::pick_candidates(answers, choice, choice.player)
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|(_, legality)| *legality == rules::Legality::Legal)
-            .map(|(entity, _)| entity)
-            .collect();
+    let legal: BTreeSet<Entity> = datalog::Solver::pick_candidates(answers, choice, choice.player)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|(_, legality)| *legality == rules::Legality::Legal)
+        .map(|(entity, _)| entity)
+        .collect();
     if let Some(offender) = picked.iter().find(|card| !legal.contains(card)) {
         return Err(actions::ChoiceWhy::NotAllowed(*offender));
     }

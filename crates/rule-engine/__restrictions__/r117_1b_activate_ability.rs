@@ -1,4 +1,4 @@
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 117.1b A player may activate an activated ability any time they have priority.
 ///
@@ -35,7 +35,7 @@ mod tests {
     use frogmyr::Literal;
     use frogmyr::Term;
 
-    use crate::legality;
+    use crate::datalog;
 
     use super::*;
 
@@ -53,17 +53,17 @@ mod tests {
 
     #[test]
     fn translation_matches_the_per_ability_facts() {
-        let candidate = legality::DatalogLegality::candidate_for::<events::Activate>().head;
+        let candidate = datalog::Solver::candidate_for::<events::Activate>().head;
         let card = rules::ArgRef::Arg(Activate::PERMANENT);
         let holder = rules::ArgRef::Arg(Activate::PLAYER);
         let mut holds = Vec::new();
         let mut next = 0;
         for restriction in r117_1b_activate_ability() {
-            let root = legality::DatalogLegality::translate_holds(
+            let root = datalog::Solver::translate_holds(
                 &restriction.condition,
                 &card,
                 &holder,
-                legality::DatalogLegality::CARD_VAR,
+                datalog::Solver::CARD_VAR,
                 &candidate,
                 &mut holds,
                 &mut next,
@@ -73,16 +73,16 @@ mod tests {
         }
         assert!(
             holds.iter().any(|rule| rule.body.contains(&Literal::Pos(Atom {
-                rel: legality::DatalogLegality::PRIORITY,
-                terms: vec![Term::Var(legality::DatalogLegality::PLAYER_VAR)],
+                rel: datalog::Solver::PRIORITY,
+                terms: vec![Term::Var(datalog::Solver::PLAYER_VAR)],
             })))
         );
         assert!(
             holds.iter().any(|rule| rule.body.contains(&Literal::Pos(Atom {
-                rel: legality::DatalogLegality::ACTIVATION_IS_MANA_ABILITY,
+                rel: datalog::Solver::ACTIVATION_IS_MANA_ABILITY,
                 terms: vec![
-                    Term::Var(legality::DatalogLegality::CARD_VAR),
-                    Term::Var(legality::DatalogLegality::ABILITY_VAR),
+                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::ABILITY_VAR),
                 ],
             })))
         );

@@ -1,11 +1,11 @@
 use bevy::prelude::Entity;
 
-use crate::legality;
+use crate::datalog;
 
 pub fn compile_source(
-    ruleset: &mut legality::Ruleset,
+    ruleset: &mut datalog::Ruleset,
     source: Entity,
-    compiled: legality::CompiledCardRules,
+    compiled: datalog::CompiledCardRules,
 ) {
     if compiled.rules.is_empty() {
         if let Some(fragments) = ruleset.cards.get_mut(&source.to_bits()) {
@@ -34,17 +34,17 @@ pub fn compile_source(
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use crate::events;
-    use crate::legality;
     use vocabulary::logic::event::Event;
 
     use super::compile_source;
 
     #[test]
     fn test_usage() {
-        let mut ruleset = legality::Ruleset::default();
+        let mut ruleset = datalog::Ruleset::default();
         assert_eq!(ruleset.revision, 0);
-        let compiled = legality::CompiledCardRules {
+        let compiled = datalog::CompiledCardRules {
             event: *events::Play::ID,
             rules: Vec::new(),
             holds_used: 0,
@@ -54,7 +54,7 @@ mod tests {
         assert_eq!(ruleset.revision, 0);
         assert_eq!(
             ruleset.cards,
-            std::collections::BTreeMap::<u64, Vec<legality::CompiledCardRules>>::new()
+            std::collections::BTreeMap::<u64, Vec<datalog::CompiledCardRules>>::new()
         );
     }
 }

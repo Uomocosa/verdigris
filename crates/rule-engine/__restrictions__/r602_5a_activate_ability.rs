@@ -1,4 +1,4 @@
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 602.5a A creature’s activated ability with the tap symbol ({T}) or the untap symbol ({Q}) in
 /// its activation cost can’t be activated unless the creature has been under its controller’s

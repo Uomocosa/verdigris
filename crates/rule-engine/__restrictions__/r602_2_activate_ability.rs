@@ -1,4 +1,4 @@
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 602.2. To activate an ability is to put it onto the stack and pay its costs, so that it will
 /// eventually resolve and have its effect. Only an object’s controller (or its owner, if it
@@ -49,7 +49,7 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::actions;
-    use crate::legality::DatalogLegality;
+    use crate::datalog::Solver;
     use crate::testing::DISOWNED_ANCESTOR;
     use crate::testing::MockGame;
     use crate::testing::P1;
@@ -63,15 +63,15 @@ mod tests {
     const OTHER: Value = Value::Entity(3);
 
     fn translated_rules() -> Vec<Rule> {
-        let candidate = DatalogLegality::candidate_for::<events::Activate>().head;
+        let candidate = Solver::candidate_for::<events::Activate>().head;
         let mut rules = Vec::new();
         let mut next = 0;
         for restriction in r602_2_activate_ability() {
-            let root = DatalogLegality::translate_holds(
+            let root = Solver::translate_holds(
                 &restriction.condition,
                 &rules::ArgRef::Arg(Activate::PERMANENT),
                 &rules::ArgRef::Arg(Activate::PLAYER),
-                DatalogLegality::CARD_VAR,
+                Solver::CARD_VAR,
                 &candidate,
                 &mut rules,
                 &mut next,
@@ -79,12 +79,12 @@ mod tests {
             .unwrap();
             rules.push(Rule {
                 head: Atom {
-                    rel: DatalogLegality::VIOLATES,
+                    rel: Solver::VIOLATES,
                     terms: vec![
                         Term::Val(Value::Sym(*events::Activate::ID)),
-                        Term::Var(DatalogLegality::CARD_VAR),
-                        Term::Var(DatalogLegality::PLAYER_VAR),
-                        Term::Var(DatalogLegality::ABILITY_VAR),
+                        Term::Var(Solver::CARD_VAR),
+                        Term::Var(Solver::PLAYER_VAR),
+                        Term::Var(Solver::ABILITY_VAR),
                         Term::Val(Value::from(restriction.id)),
                     ],
                 },
@@ -92,11 +92,11 @@ mod tests {
                     Literal::Pos(candidate.clone()),
                     Literal::Neg(root),
                     Literal::Neg(Atom {
-                        rel: DatalogLegality::WAIVED_ACTIVATE,
+                        rel: Solver::WAIVED_ACTIVATE,
                         terms: vec![
-                            Term::Var(DatalogLegality::CARD_VAR),
-                            Term::Var(DatalogLegality::PLAYER_VAR),
-                            Term::Var(DatalogLegality::ABILITY_VAR),
+                            Term::Var(Solver::CARD_VAR),
+                            Term::Var(Solver::PLAYER_VAR),
+                            Term::Var(Solver::ABILITY_VAR),
                             Term::Val(Value::from(restriction.id)),
                         ],
                     }),
@@ -113,7 +113,7 @@ mod tests {
         .evaluate(facts)
         .unwrap()
         .contains(
-            &DatalogLegality::VIOLATES,
+            &Solver::VIOLATES,
             &[
                 Value::Sym(*events::Activate::ID),
                 CARD,
@@ -136,13 +136,10 @@ mod tests {
             ],
         );
         if on_battlefield {
-            let _ = facts.add(
-                DatalogLegality::HAS,
-                vec![CARD, Value::Sym(DatalogLegality::ON_BATTLEFIELD)],
-            );
+            let _ = facts.add(Solver::HAS, vec![CARD, Value::Sym(Solver::ON_BATTLEFIELD)]);
         }
-        let _ = facts.add(DatalogLegality::CONTROLLER, vec![CARD, controller]);
-        let _ = facts.add(DatalogLegality::OWNER, vec![CARD, owner]);
+        let _ = facts.add(Solver::CONTROLLER, vec![CARD, controller]);
+        let _ = facts.add(Solver::OWNER, vec![CARD, owner]);
         facts
     }
 
@@ -163,11 +160,7 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let translated = translated_rules();
-        for relation in [
-            DatalogLegality::HAS,
-            DatalogLegality::CONTROLLER,
-            DatalogLegality::OWNER,
-        ] {
+        for relation in [Solver::HAS, Solver::CONTROLLER, Solver::OWNER] {
             assert!(
                 translated.iter().any(|rule| rule.body.iter().any(|literal| match literal {
                     Literal::Pos(atom) | Literal::Neg(atom) => atom.rel == relation,
@@ -214,7 +207,7 @@ mod tests {
                 permanent_symbols: 1,
                 ability: 0,
             };
-            DatalogLegality::legality(answers, &event, p1.id).unwrap()
+            Solver::legality(answers, &event, p1.id).unwrap()
         });
         assert!(
             matches!(

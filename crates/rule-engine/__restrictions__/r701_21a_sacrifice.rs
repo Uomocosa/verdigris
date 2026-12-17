@@ -1,4 +1,4 @@
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 701.21a To sacrifice a permanent, its controller moves it from the battlefield directly
 /// to its owner's graveyard. A player can't sacrifice something that isn't a permanent, or
@@ -23,7 +23,7 @@ mod tests {
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
-    use crate::legality;
+    use crate::datalog;
     use crate::restrictions;
 
     use crate::BATTLEFIELD;
@@ -83,7 +83,7 @@ mod tests {
             let violates = |verdicts: &[(frogmyr::Rel, Vec<Value>)],
                             entity: bevy::prelude::Entity| {
                 verdicts.iter().any(|(relation, tuple)| {
-                    *relation == legality::DatalogLegality::VIOLATES
+                    *relation == datalog::Solver::VIOLATES
                         && tuple.get(1) == Some(&Value::Entity(entity.to_bits()))
                         && tuple.last() == Some(&Value::Sym(sacrifice::NOT_A_PERMANENT.card))
                 })

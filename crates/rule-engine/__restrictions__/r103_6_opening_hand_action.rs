@@ -1,5 +1,5 @@
 use crate::HAND as HAND_ZONE;
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 103.6. Some cards allow a player to take actions with them from their opening hand. Once
 /// the mulligan process (see rule 103.5) is complete, the starting player may take any such
@@ -19,7 +19,7 @@ mod tests {
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
-    use crate::legality;
+    use crate::datalog;
     use crate::restrictions;
 
     use crate::testing::FOREST;
@@ -73,7 +73,7 @@ mod tests {
             let violates = |verdicts: &[(frogmyr::Rel, Vec<Value>)],
                             entity: bevy::prelude::Entity| {
                 verdicts.iter().any(|(relation, tuple)| {
-                    *relation == legality::DatalogLegality::VIOLATES
+                    *relation == datalog::Solver::VIOLATES
                         && tuple.get(1) == Some(&Value::Entity(entity.to_bits()))
                         && tuple.get(2) == Some(&Value::Entity(viewer.to_bits()))
                         && tuple.last()

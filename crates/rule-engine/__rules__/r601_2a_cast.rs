@@ -3,8 +3,8 @@ use bevy::prelude::{Commands, Has, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::actions;
 use crate::cards;
+use crate::datalog;
 use crate::events;
-use crate::legality;
 use crate::rules;
 use crate::stack;
 use crate::zones;
@@ -38,7 +38,7 @@ pub fn r601_2a_cast(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
-    mut failure: ResMut<legality::LegalityFailure>,
+    mut failure: ResMut<datalog::LegalityFailure>,
     answers: rules::Rules,
     spells: Query<(
         &cards::CardDefinition,
@@ -52,7 +52,7 @@ pub fn r601_2a_cast(
             continue;
         };
         let spell = *spell;
-        let permission = legality::DatalogLegality::legality_or_illegal(
+        let permission = datalog::Solver::legality_or_illegal(
             &answers,
             &events::Cast {
                 spell,

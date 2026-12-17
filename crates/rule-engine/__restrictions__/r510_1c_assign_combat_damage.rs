@@ -1,4 +1,4 @@
-use crate::legality::prelude::*;
+use crate::rules::prelude::*;
 
 /// 510.1c. A blocked creature assigns its combat damage to the creatures blocking it. If no
 /// creatures are currently blocking it (if, for example, they were destroyed or removed from
@@ -27,7 +27,7 @@ mod tests {
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
-    use crate::legality;
+    use crate::datalog;
     use crate::restrictions;
 
     use crate::BATTLEFIELD;
@@ -96,7 +96,7 @@ mod tests {
             };
             let violation = |target: bevy::prelude::Entity| {
                 (
-                    legality::DatalogLegality::VIOLATES,
+                    datalog::Solver::VIOLATES,
                     vec![
                         Value::Sym(*events::AssignCombatDamage::ID),
                         Value::Entity(target.to_bits()),

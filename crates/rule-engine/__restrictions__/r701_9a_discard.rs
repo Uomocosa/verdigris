@@ -1,10 +1,10 @@
 use frogmyr::rules;
 use vocabulary::logic::event::Event;
 
+use crate::datalog::relations::__frogmyr_relation_candidate;
+use crate::datalog::relations::__frogmyr_relation_object;
+use crate::datalog::relations::__frogmyr_relation_player;
 use crate::events;
-use crate::legality::relations::__frogmyr_relation_candidate;
-use crate::legality::relations::__frogmyr_relation_object;
-use crate::legality::relations::__frogmyr_relation_player;
 
 const DISCARD: &str = events::Discard::ID.0;
 

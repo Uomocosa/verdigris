@@ -3,8 +3,8 @@ use bevy::prelude::{Commands, MessageReader, MessageWriter, ParamSet, Query, Res
 use crate::abilities;
 use crate::actions;
 use crate::cards;
+use crate::datalog;
 use crate::events;
-use crate::legality;
 use crate::rules;
 use crate::stack;
 use crate::turns;
@@ -37,7 +37,7 @@ pub fn r605_3a_mana_abilities(
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     mut sets: ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>,
-    mut failure: ResMut<legality::LegalityFailure>,
+    mut failure: ResMut<datalog::LegalityFailure>,
     state: Res<turns::TurnState>,
     payment: Res<stack::ResolutionPayment>,
     permanents: TappablePermanent<'_, '_>,
@@ -73,7 +73,7 @@ pub fn r605_3a_mana_abilities(
             if cost.permanent != Some(abilities::PermanentActivation::Tap) {
                 continue;
             }
-            let permission = legality::DatalogLegality::legality_or_illegal(
+            let permission = datalog::Solver::legality_or_illegal(
                 &answers,
                 &events::Activate {
                     permanent,

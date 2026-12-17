@@ -26,7 +26,7 @@ macro_rules! measure_legality_case {
     ($label:expr, $answers:expr, $program:expr, $viewer:expr, $extend:expr) => {{
         use std::collections::BTreeSet;
 
-        use crate::legality::DatalogLegality as L;
+        use crate::datalog::Solver as L;
 
         let label = $label;
         let program = $program;
@@ -153,7 +153,7 @@ macro_rules! measure_legality_case {
 #[cfg(test)]
 macro_rules! measure_legality_board {
     ($label:expr, $answers:ident, $p1:expr, $p2:expr, $bears1:ident, $bears2:ident, $forest:ident, $bolt_stack:ident, $ancestor:ident) => {{
-        use crate::legality::DatalogLegality as L;
+        use crate::datalog::Solver as L;
 
         measure_legality_case!(
             format!("{}/legal_actions", $label),
@@ -345,6 +345,7 @@ macro_rules! measure_legality_board {
 
 #[cfg(test)]
 mod tests {
+
     use std::hint::black_box;
     use std::time::Instant;
 
@@ -418,7 +419,7 @@ mod tests {
             );
             // --- P11-J3: per-projector (order), legal_actions, activate_checks ---
             {
-                use crate::legality::DatalogLegality as L;
+                use crate::datalog::Solver as L;
                 use std::hint::black_box;
                 use std::time::Instant;
                 let viewer = p1.id;
@@ -561,7 +562,7 @@ mod tests {
                 ancestor
             );
             {
-                use crate::legality::DatalogLegality as L;
+                use crate::datalog::Solver as L;
                 use std::hint::black_box;
                 use std::time::Instant;
                 let viewer = p1.id;

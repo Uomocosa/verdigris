@@ -6,39 +6,39 @@ use frogmyr::Term;
 use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
-use crate::legality;
+use crate::datalog;
 
 pub fn base_rules<E: Event>() -> Vec<Rule> {
-    let candidate = legality::DatalogLegality::candidate_for::<E>();
+    let candidate = datalog::Solver::candidate_for::<E>();
     let candidate_head = candidate.head.clone();
     let mut rules = vec![candidate];
-    rules.extend(legality::DatalogLegality::registry_base::<E>());
+    rules.extend(datalog::Solver::registry_base::<E>());
     rules.push(Rule {
         head: Atom {
-            rel: legality::DatalogLegality::VIOLATES,
+            rel: datalog::Solver::VIOLATES,
             terms: vec![
                 Term::Val(Value::Sym(*E::ID)),
-                Term::Var(legality::DatalogLegality::CARD_VAR),
-                Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                Term::Var(datalog::Solver::CARD_VAR),
+                Term::Var(datalog::Solver::PLAYER_VAR),
                 Term::Var("I"),
             ],
         },
         body: vec![
             Literal::Pos(candidate_head),
             Literal::Pos(Atom {
-                rel: legality::DatalogLegality::ADDED,
+                rel: datalog::Solver::ADDED,
                 terms: vec![
-                    Term::Var(legality::DatalogLegality::CARD_VAR),
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::PLAYER_VAR),
                     Term::Var("I"),
                 ],
             }),
             Literal::Neg(Atom {
-                rel: legality::DatalogLegality::WAIVED,
+                rel: datalog::Solver::WAIVED,
                 terms: vec![
                     Term::Val(Value::Sym(*E::ID)),
-                    Term::Var(legality::DatalogLegality::CARD_VAR),
-                    Term::Var(legality::DatalogLegality::PLAYER_VAR),
+                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::PLAYER_VAR),
                     Term::Var("I"),
                 ],
             }),
