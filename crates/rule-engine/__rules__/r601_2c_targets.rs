@@ -8,6 +8,7 @@ use crate::cards;
 use crate::datalog;
 use crate::effects;
 use crate::events;
+use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::zones;
@@ -176,6 +177,7 @@ fn take_the_chosen_targets(
     mut became_target: MessageWriter<Did<events::BecomeTarget>>,
     definitions: Query<&cards::CardDefinition>,
     alternatives: Query<&stack::CastWithAlternativeCost>,
+    players: Query<(), With<players::Player>>,
 ) {
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
@@ -196,8 +198,13 @@ fn take_the_chosen_targets(
         let Ok(definition) = definitions.get(spell) else {
             continue;
         };
+        let target = if players.get(*first).is_ok() {
+            terms::ObjectOrPlayer::Player(terms::PlayerId(*first))
+        } else {
+            terms::ObjectOrPlayer::Object(*first)
+        };
         became_target.write(Did(events::BecomeTarget {
-            target: *first,
+            target,
             targeted_by: spell,
         }));
         let mana = alternatives.get(spell).map_or(definition.cost, |alternative| alternative.cost);

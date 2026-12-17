@@ -8,6 +8,7 @@ use crate::datalog;
 use crate::events;
 use crate::players;
 use crate::rules;
+use vocabulary::terms;
 
 pub fn pick_candidates(
     answers: &datalog::Answers,
@@ -18,6 +19,7 @@ pub fn pick_candidates(
         actions::Candidates::Fixed(_) => None,
         actions::Candidates::Matching { check, .. } => Some(check),
     };
+    let players = answers.rules.players_in_game(rules::Players::All, None);
     let program = datalog::Solver::build_pick_program(&answers.rules, pick)?;
     let mut facts = datalog::Solver::project_facts_for_program(answers, viewer, &program)?;
     datalog::Solver::pick_candidate_facts(&answers.rules, &mut facts, pick);
@@ -49,13 +51,18 @@ pub fn pick_candidates(
             reasons.push(rules::Why::NotMatching);
         }
         if matches!(check, Some(actions::CandidateCheck::BecomeTarget)) {
+            let target = if players.iter().any(|player| **player == Entity::from_bits(*candidate)) {
+                terms::ObjectOrPlayer::Player(terms::PlayerId(Entity::from_bits(*candidate)))
+            } else {
+                terms::ObjectOrPlayer::Object(Entity::from_bits(*candidate))
+            };
             reasons.extend(datalog::Solver::event_reasons(
                 &answers.rules,
                 &derived,
                 *candidate,
                 *source,
                 &events::BecomeTarget {
-                    target: Entity::from_bits(*candidate),
+                    target,
                     targeted_by: Entity::from_bits(*source),
                 },
             ));

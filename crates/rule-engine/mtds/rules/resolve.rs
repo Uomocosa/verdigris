@@ -54,6 +54,7 @@ pub fn resolve<E: EventArgs>(
     let fallback = (reference == rules::YOU).then_some(E::WOULD_BE_CONTROLLER).flatten();
     let entity = match event.arg(id).or_else(|| fallback.and_then(|arg| event.arg(arg)))? {
         rules::ArgValue::Entity(entity) => entity,
+        rules::ArgValue::ObjectOrPlayer(found) => found.entity(),
         rules::ArgValue::Player(player) => return Some(rules::ArgValue::Player(player)),
         rules::ArgValue::Entities(elements) => {
             let mut holders = elements.iter().filter_map(|element| {

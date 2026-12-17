@@ -7,6 +7,9 @@ macro_rules! add_event_args {
             };
             let value = match argument {
                 crate::rules::ArgValue::Entity(found) => frogmyr::Value::Entity(found.to_bits()),
+                crate::rules::ArgValue::ObjectOrPlayer(found) => {
+                    frogmyr::Value::Entity(found.entity().to_bits())
+                }
                 crate::rules::ArgValue::Player(found) => frogmyr::Value::Entity(found.to_bits()),
                 crate::rules::ArgValue::Amount(found) => frogmyr::Value::Int(i64::from(found)),
                 crate::rules::ArgValue::Event(found) => frogmyr::Value::Sym(*found),

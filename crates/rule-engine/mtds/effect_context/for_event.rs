@@ -18,12 +18,14 @@ pub fn for_event<'a, E: Event>(
         .map(|instance| instance.source)
         .or_else(|| match holder {
             Some(ArgValue::Entity(entity)) => Some(entity),
+            Some(ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
             Some(ArgValue::Player(player)) => Some(*player),
             _ => None,
         })
         .or_else(|| {
             E::args().iter().find_map(|id| match event.arg(*id) {
                 Some(ArgValue::Entity(entity)) => Some(entity),
+                Some(ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
                 _ => None,
             })
         })

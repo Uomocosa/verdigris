@@ -85,6 +85,7 @@ pub fn eval_player_value<E: EventArgs>(
             };
             let other = match answers.resolve(reference, event) {
                 Some(rules::ArgValue::Entity(entity)) => Some(entity),
+                Some(rules::ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
                 Some(rules::ArgValue::Player(player)) => Some(*player),
                 Some(rules::ArgValue::Entities(entities)) => entities.first().copied(),
                 Some(

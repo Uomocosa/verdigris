@@ -34,6 +34,7 @@ pub fn resolve_amount<E: Event>(
                     })
                     .and_then(|value| match value {
                         logic::ArgValue::Entity(entity) => Some(entity),
+                        logic::ArgValue::ObjectOrPlayer(found) => Some(found.entity()),
                         logic::ArgValue::Player(player) => Some(*player),
                         logic::ArgValue::Entities(entities) => entities.first().copied(),
                         logic::ArgValue::Amount(_)

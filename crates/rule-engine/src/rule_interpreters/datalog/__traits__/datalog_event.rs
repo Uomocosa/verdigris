@@ -258,6 +258,7 @@ mod tests {
     use crate::datalog::traits::datalog_event::DatalogEvent;
     use crate::events;
     use crate::rules;
+    use vocabulary::logic::EventArgs;
 
     #[test]
     fn test_usage() {
@@ -279,6 +280,16 @@ mod tests {
             events::BecomeTarget::X,
             datalog::Column::object_or_player(rules::ArgRef::Arg(events::BecomeTarget::TARGET)),
             "601.2c The player announces their choice of an appropriate object or player for each target the spell requires. A spell may require some targets only if an alternative or additional cost (such as a kicker cost) or a particular mode was chosen for it; otherwise, the spell is cast as though it did not require those targets. Similarly, a spell may require alternative targets only if an alternative or additional cost was chosen for it. If the spell has a variable number of targets, the player announces how many targets they will choose before they announce those targets. In some cases, the number of targets will be defined by the spell’s text. Once the number of targets the spell has is determined, that number doesn’t change, even if the information used to determine the number of targets does. The same target can’t be chosen multiple times for any one instance of the word “target” on the spell. However, if the spell uses the word “target” in multiple places, the same object or player can be chosen once for each instance of the word “target” (as long as it fits the targeting criteria). If any effects say that an object or player must be chosen as a target, the player chooses targets so that they obey the maximum possible number of such effects without violating any rules or effects that say that an object or player can’t be chosen as a target. The chosen objects and/or players each become a target of that spell. (Any abilities that trigger when those objects and/or players become the target of a spell trigger at this point; they’ll wait to be put on the stack until the spell has finished being cast.) 115.1 Some spells and abilities require their controller to choose one or more targets for them. The targets are object(s) and/or player(s) the spell or ability will affect."
+        );
+        assert_eq!(
+            events::BecomeTarget::X.kind,
+            datalog::ColumnKind::ObjectOrPlayer,
+            "115.1: BecomeTarget's TARGET column is the object-or-player column"
+        );
+        assert_eq!(
+            events::BecomeTarget::kinds()[0],
+            rules::ArgKind::ObjectOrPlayer,
+            "115.1: BecomeTarget's TARGET field kind is ObjectOrPlayer, matching its column"
         );
         assert_eq!(
             <events::Activate as DatalogEvent>::ABILITY,

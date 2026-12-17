@@ -12,6 +12,7 @@ pub fn eval_points_to<E: EventArgs>(
 ) -> bool {
     let wanteds: Vec<Entity> = match answers.resolve(reference, event) {
         Some(rules::ArgValue::Entity(found)) => vec![found],
+        Some(rules::ArgValue::ObjectOrPlayer(found)) => vec![found.entity()],
         Some(rules::ArgValue::Player(player)) => vec![*player],
         Some(rules::ArgValue::Entities(found)) => found,
         Some(

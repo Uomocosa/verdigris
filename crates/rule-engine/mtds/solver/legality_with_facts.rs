@@ -26,12 +26,14 @@ pub fn legality_with_facts<E: DatalogEvent>(
         let Some(argument) = event.arg(*id) else {
             continue;
         };
+        #[rustfmt::skip]
         let value = match argument {
-            rules::ArgValue::Entity(found) => {
-                if !visible.contains(&found) && answers.rules.zones.get(found).is_err() {
+            found @ (rules::ArgValue::Entity(_) | rules::ArgValue::ObjectOrPlayer(_)) => {
+                let Some(entity) = found.entity() else { return Ok(None) };
+                if !visible.contains(&entity) && answers.rules.zones.get(entity).is_err() {
                     return Ok(None);
                 }
-                Value::Entity(found.to_bits())
+                Value::Entity(entity.to_bits())
             }
             rules::ArgValue::Player(found) => {
                 if !in_game.contains(&found) {

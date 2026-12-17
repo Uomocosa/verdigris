@@ -16,6 +16,7 @@ pub fn show_may<E: Event>(
         if players.is_still_in_the_game(ask.chooser) {
             for candidate in E::args().iter().filter_map(|id| match ask.event.arg(*id) {
                 Some(rules::ArgValue::Entity(entity)) => Some(entity),
+                Some(rules::ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
                 _ => None,
             }) {
                 offered.write(actions::Ask(actions::Choice::Pick(

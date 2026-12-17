@@ -6,6 +6,7 @@ pub fn performs<E: Event>(answers: &rules::Rules, event: &E) -> bool {
     for id in E::args() {
         let Some(entity) = event.arg(*id).and_then(|value| match value {
             rules::ArgValue::Entity(entity) => Some(entity),
+            rules::ArgValue::ObjectOrPlayer(found) => Some(found.entity()),
             rules::ArgValue::Player(player) => Some(*player),
             _ => None,
         }) else {

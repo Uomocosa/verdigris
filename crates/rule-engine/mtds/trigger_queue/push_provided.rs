@@ -41,6 +41,7 @@ pub fn push_provided<E: Event>(
             for (_id, holder) in definition.events().into_iter().filter(|(id, _)| *id == E::ID) {
                 let Some(candidate) = (match answers.resolve(holder, event) {
                     Some(rules::ArgValue::Entity(found)) => Some(found),
+                    Some(rules::ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
                     Some(rules::ArgValue::Player(player)) => Some(*player),
                     _ => None,
                 }) else {

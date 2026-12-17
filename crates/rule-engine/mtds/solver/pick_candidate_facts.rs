@@ -8,6 +8,7 @@ use crate::datalog;
 use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;
 use crate::rules;
+use vocabulary::terms;
 
 pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &actions::PickChoice) {
     if let actions::Candidates::Fixed(set) = &pick.among {
@@ -52,7 +53,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
     let mut waived: Vec<&'static str> = Vec::new();
     for target in &listed {
         #[rustfmt::skip]
-        let event = events::BecomeTarget { target: *target, targeted_by: context.spell_or_ability };
+        let event = events::BecomeTarget { target: if answers.entities.get(*target).is_ok_and(|found| found.get::<terms::Player>().is_some()) { terms::ObjectOrPlayer::Player(terms::PlayerId(*target)) } else { terms::ObjectOrPlayer::Object(*target) }, targeted_by: context.spell_or_ability };
         for restriction in rules::Rules::base_restrictions::<events::BecomeTarget>() {
             if !restriction.unwaivable
                 && datalog::Solver::untranslated_waiver(

@@ -14,6 +14,7 @@ pub fn eval_in_zone<E: EventArgs>(
     let zone = zone.into();
     let holders: Vec<Entity> = match answers.resolve(reference, event) {
         Some(rules::ArgValue::Entity(found)) => vec![found],
+        Some(rules::ArgValue::ObjectOrPlayer(found)) => vec![found.entity()],
         Some(rules::ArgValue::Player(player)) => vec![*player],
         Some(rules::ArgValue::Entities(found)) => found,
         Some(

@@ -49,12 +49,8 @@ pub fn replacements<E: Event>(
                 _ => return None,
             };
             let affected = answers.resolve(holder, event).and_then(|value| match value {
-                rules::ArgValue::Entity(entity) => Some(entity),
                 rules::ArgValue::Player(player) => Some(*player),
-                rules::ArgValue::Entities(_)
-                | rules::ArgValue::Amount(_)
-                | rules::ArgValue::Event(_)
-                | rules::ArgValue::Counter(_) => None,
+                found => found.entity(),
             })?;
             let source = answers
                 .static_sources

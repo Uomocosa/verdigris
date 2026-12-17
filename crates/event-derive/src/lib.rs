@@ -190,6 +190,10 @@ impl EventArgsExpansion {
                 quote!(crate::terms::ArgKind::Player),
                 quote!(#value.player()?),
             )),
+            "ObjectOrPlayer" => Ok((
+                quote!(crate::terms::ArgKind::ObjectOrPlayer),
+                quote!(#value.object_or_player()?),
+            )),
             "u32" => Ok((
                 quote!(crate::terms::ArgKind::Amount),
                 quote!(#value.amount()?),
@@ -299,6 +303,19 @@ mod tests {
         assert!(expanded_all.contains("fn from_args"));
         assert!(expanded_all.contains(". entity ()"));
         assert!(expanded_all.contains(". player ()"));
+        let object_or_player_arg = quote! {
+            struct BecomeTarget {
+                #[arg]
+                pub target: ObjectOrPlayer,
+                #[arg]
+                pub targeted_by: Entity,
+            }
+        };
+        let expanded_object_or_player =
+            EventArgsExpansion::expanded(object_or_player_arg).unwrap().to_string();
+        assert!(expanded_object_or_player.contains("ArgKind :: ObjectOrPlayer"));
+        assert!(expanded_object_or_player.contains(". object_or_player ()"));
+        assert!(expanded_object_or_player.contains("fn from_args"));
         let mixed = quote! {
             struct AddPhase {
                 #[arg]

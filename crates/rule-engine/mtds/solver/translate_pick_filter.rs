@@ -20,6 +20,7 @@ pub fn translate_pick_filter(
     ) -> Result<Vec<Vec<Literal>>, datalog::TranslationError> {
         let ground = |reference: &rules::ArgRef| match answers.resolve(*reference, &context) {
             Some(rules::ArgValue::Entity(found)) => Some(found),
+            Some(rules::ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
             Some(rules::ArgValue::Player(player)) => Some(*player),
             _ => None,
         };

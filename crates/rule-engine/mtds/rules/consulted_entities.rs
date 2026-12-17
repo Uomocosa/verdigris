@@ -36,6 +36,7 @@ pub fn consulted_entities<E: Event>(
                 let Some(entity) =
                     answers.resolve(reference, event).and_then(|value| match value {
                         rules::ArgValue::Entity(entity) => Some(entity),
+                        rules::ArgValue::ObjectOrPlayer(found) => Some(found.entity()),
                         rules::ArgValue::Player(player) => Some(*player),
                         rules::ArgValue::Entities(_)
                         | rules::ArgValue::Amount(_)

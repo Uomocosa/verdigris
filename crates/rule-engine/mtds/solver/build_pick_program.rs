@@ -11,6 +11,7 @@ use crate::datalog;
 use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;
 use crate::rules;
+use vocabulary::terms;
 
 pub fn build_pick_program(
     answers: &rules::Rules,
@@ -55,11 +56,16 @@ pub fn build_pick_program(
     if *check == actions::CandidateCheck::BecomeTarget {
         rules.extend(datalog::Ruleset::base_rules::<events::BecomeTarget>());
         let (card, holder) = (events::BecomeTarget::X.arg, events::BecomeTarget::Y.arg);
+        let players = answers.players_in_game(rules::Players::All, None);
         datalog::Solver::pick_check_rules(
             answers,
             pick,
             |target| events::BecomeTarget {
-                target,
+                target: if players.iter().any(|player| **player == target) {
+                    terms::ObjectOrPlayer::Player(terms::PlayerId(target))
+                } else {
+                    terms::ObjectOrPlayer::Object(target)
+                },
                 targeted_by: context.spell_or_ability,
             },
             &card,

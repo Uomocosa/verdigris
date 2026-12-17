@@ -27,6 +27,7 @@ pub fn resolve_subject<E: Event>(
         match value {
             Some(ArgValue::Player(player)) => Some(player),
             Some(ArgValue::Entity(entity)) => Some(players::PlayerId(entity)),
+            Some(ArgValue::ObjectOrPlayer(found)) => Some(players::PlayerId(found.entity())),
             Some(ArgValue::Entities(entities)) => {
                 entities.first().map(|entity| players::PlayerId(*entity))
             }

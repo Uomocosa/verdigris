@@ -63,11 +63,12 @@ pub fn compare_rule_sets<E: DatalogEvent>(
                 continue;
             };
             let value = match argument {
-                rules::ArgValue::Entity(found) => {
-                    if !visible.contains(&found) && answers.rules.zones.get(found).is_err() {
+                found @ (rules::ArgValue::Entity(_) | rules::ArgValue::ObjectOrPlayer(_)) => {
+                    let entity = found.entity()?;
+                    if !visible.contains(&entity) && answers.rules.zones.get(entity).is_err() {
                         return None;
                     }
-                    Value::Entity(found.to_bits())
+                    Value::Entity(entity.to_bits())
                 }
                 rules::ArgValue::Player(found) => {
                     if !in_game.contains(&found) {

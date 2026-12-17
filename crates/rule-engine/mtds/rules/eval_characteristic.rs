@@ -61,6 +61,7 @@ pub fn eval_characteristic<E: EventArgs>(
             };
             let other = match answers.resolve(reference, event) {
                 Some(ArgValue::Entity(entity)) => Some(entity),
+                Some(ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
                 Some(ArgValue::Player(player)) => Some(*player),
                 Some(ArgValue::Entities(entities)) => entities.first().copied(),
                 Some(ArgValue::Amount(_) | ArgValue::Event(_) | ArgValue::Counter(_)) | None => {

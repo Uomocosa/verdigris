@@ -37,6 +37,11 @@ impl RecordedEvent {
                         all.extend(entities);
                         *found = logic::ArgValue::Entities(all);
                     }
+                    logic::ArgValue::ObjectOrPlayer(first) => {
+                        let mut all = vec![first.entity()];
+                        all.extend(entities);
+                        *found = logic::ArgValue::Entities(all);
+                    }
                     logic::ArgValue::Player(_)
                     | logic::ArgValue::Amount(_)
                     | logic::ArgValue::Event(_)
@@ -85,6 +90,7 @@ impl RecordedEvent {
     pub fn arg_entity(&self, answers: &rules::Rules, reference: terms::ArgRef) -> Option<Entity> {
         match answers.resolve(reference, self) {
             Some(logic::ArgValue::Entity(entity)) => Some(entity),
+            Some(logic::ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
             Some(logic::ArgValue::Player(player)) => Some(*player),
             _ => None,
         }

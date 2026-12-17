@@ -6,6 +6,7 @@ use crate::rules;
 pub fn values(candidate: &datalog::Candidate) -> Option<(Value, Value, Value)> {
     let value = |argument: &rules::ArgValue| match argument {
         rules::ArgValue::Entity(found) => Some(Value::Entity(found.to_bits())),
+        rules::ArgValue::ObjectOrPlayer(found) => Some(Value::Entity(found.entity().to_bits())),
         rules::ArgValue::Player(found) => Some(Value::Entity(found.to_bits())),
         rules::ArgValue::Amount(found) => Some(Value::Int(i64::from(*found))),
         rules::ArgValue::Event(found) => Some(Value::Sym(**found)),

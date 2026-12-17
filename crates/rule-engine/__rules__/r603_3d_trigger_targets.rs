@@ -1,6 +1,6 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Added, Commands, Entity, MessageReader, MessageWriter, Query, ResMut};
+use bevy::prelude::{Added, Commands, Entity, MessageReader, MessageWriter, Query, ResMut, With};
 
 use crate::Did;
 use crate::TARGET;
@@ -10,8 +10,10 @@ use crate::cards;
 use crate::datalog;
 use crate::effects;
 use crate::events;
+use crate::players;
 use crate::rules;
 use crate::stack;
+use vocabulary::terms;
 
 type NewTrigger<'w, 's> = Query<
     'w,
@@ -87,6 +89,7 @@ fn take_the_chosen_trigger_target(
     mut commands: Commands,
     mut became_target: MessageWriter<Did<events::BecomeTarget>>,
     instances: Query<&stack::AbilityOnStack>,
+    players: Query<(), With<players::Player>>,
 ) {
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
@@ -107,8 +110,13 @@ fn take_the_chosen_trigger_target(
         let Some(first) = targets.first() else {
             continue;
         };
+        let target = if players.get(*first).is_ok() {
+            terms::ObjectOrPlayer::Player(terms::PlayerId(*first))
+        } else {
+            terms::ObjectOrPlayer::Object(*first)
+        };
         became_target.write(Did(events::BecomeTarget {
-            target: *first,
+            target,
             targeted_by: instance,
         }));
         commands

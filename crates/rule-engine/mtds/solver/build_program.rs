@@ -616,7 +616,7 @@ mod tests {
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
         game.read_rules(|answers, _legal| {
             let event = events::BecomeTarget {
-                target: *forest,
+                target: vocabulary::terms::ObjectOrPlayer::Object(*forest),
                 targeted_by: *forest,
             };
             let program = build_program(answers, &event).unwrap();

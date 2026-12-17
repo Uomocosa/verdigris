@@ -186,3 +186,20 @@
 
 ### Heads-up for other branches
 - Production code in `__restrictions__/` may not use `crate::rule_interpreters`, `crate::datalog`, `crate::rust`, `crate::declarations` or `crate::hooks` (LELE033); `crate::datalog` remains usable inside `#[cfg(test)]` review tests in those files. No API or behaviour change.
+
+## 2026-12-17
+
+### Agreed with the user
+- Agreed with the user (job P14-X1, brief in `.local-run/orchestrator/2026-12-12-datalog-line/worker-env.md`): a `BecomeTarget` target is a vocabulary `ObjectOrPlayer` (CR 115.1), behaviour-preserving: every `ArgValue` match treats `ObjectOrPlayer(x)` exactly as it treated `Entity(x.entity())`, and `Event::affected()` keeps today's result (player targets were `Entity`, so still not included — noted as a possible later fix).
+
+### Changed
+- New `crates/vocabulary/src/terms/object_or_player.rs`: `ObjectOrPlayer::{Object(Entity), Player(PlayerId)}` with `entity()` (both cases) and `player()` accessors; re-exported in `terms/mod.rs` and the prelude. `ArgKind::ObjectOrPlayer`, `ArgValue::ObjectOrPlayer(..)` (+ `object_or_player()` accessor, `kind()` arm; `entity()` now also returns the underlying entity so `.entity()` callers see the same answer as before, `player()` unchanged); `BecomeTarget::target: terms::ObjectOrPlayer`; derive arm in `crates/event-derive/src/lib.rs` mirroring `PlayerId`.
+- All 8 construction sites classify player vs object from facts they already have (see report-P14-X1.md): `r601_2c_targets.rs` / `r603_3d_trigger_targets.rs` gained a `Query<(), With<players::Player>>`; `is_legal_target.rs` reads the `Player` component through its existing `Targeting` (Rules) access — no signature change; the three pick paths use `players_in_game` / the `Player` component.
+- Every exhaustive `ArgValue` match gained an `ObjectOrPlayer` arm mirroring the `Entity` arm (compiler-flagged list plus partial matches with an `Entity` arm found by audit: `eval_with_proposal`, `push_provided`, `defines`, `performs`, `eval_event_is`, `show_may`, `arg_entity`, `resolve_top_card_of_library`, `translate_pick_filter`, effect-context/effect-performer subject resolution). `resolve.rs` routes `ObjectOrPlayer` through the same entity lookup and Player-component check as `Entity` did. Five functions that my arms pushed over clippy's 100-line limit were compressed without `#[allow]` (combined `Entity|ObjectOrPlayer` arms via `entity()` in `legality_with_facts.rs`/`compare_rule_sets.rs`, accessor match in `replacements.rs`, one-line arm in `resolve.rs`, entities-check classification in `pick_candidate_facts.rs`).
+- Tests extended only where a type changed: `__cross_checks__/event_args_tests.rs` BecomeTarget row, `arg_value.rs` test_usage, event-derive kind test, and `datalog_event.rs` test_usage now asserts `BecomeTarget::X.kind == ColumnKind::ObjectOrPlayer` matches `kinds()[0] == ArgKind::ObjectOrPlayer`. No new tests, no expectation changed beyond the type wrapper.
+
+### Touched outside the home area
+- `crates/vocabulary/` (new term, `ArgKind`/`ArgValue`/`BecomeTarget` types) and `crates/event-derive/` (derive arm) are outside the datalog home area; both are this job's leash. `crates/rule-engine/` edits are the X0 §6 sites, compiler-flagged matches, the 8 constructions, and the partial-match sites above. No `lele.toml` change.
+
+### Heads-up for other branches
+- `BecomeTarget::target` is now `terms::ObjectOrPlayer`, `ArgValue` has a seventh variant, and `ArgValue::entity()` is no longer `const` (it calls `ObjectOrPlayer::entity()`, which derefs `PlayerId`). Any exhaustive `ArgValue` match outside this branch needs the new arm; treat it exactly as `Entity(x.entity())`. `Event::affected()` still excludes player targets (they were `Entity` before) — fixing that is a separate, behaviour-changing job.

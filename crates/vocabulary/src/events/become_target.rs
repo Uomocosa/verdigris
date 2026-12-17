@@ -7,7 +7,7 @@ use verdigris_event_derive::EventArgs;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
 pub struct BecomeTarget {
     #[arg]
-    pub target: Entity,
+    pub target: terms::ObjectOrPlayer,
     #[arg]
     pub targeted_by: Entity,
 }

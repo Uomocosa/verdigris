@@ -16,6 +16,9 @@ pub fn record(
                 entities.iter().map(|entity| frogmyr::Value::Entity(entity.to_bits())).collect()
             }
             rules::ArgValue::Player(player) => vec![frogmyr::Value::Entity(player.to_bits())],
+            rules::ArgValue::ObjectOrPlayer(found) => {
+                vec![frogmyr::Value::Entity(found.entity().to_bits())]
+            }
             rules::ArgValue::Amount(amount) => vec![frogmyr::Value::Int(i64::from(*amount))],
             rules::ArgValue::Event(id) => vec![frogmyr::Value::Sym(**id)],
             rules::ArgValue::Counter(kind) => vec![frogmyr::Value::Sym(**kind)],

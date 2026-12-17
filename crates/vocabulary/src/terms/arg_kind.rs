@@ -4,6 +4,7 @@ pub enum ArgKind {
     Entity,
     Entities,
     Player,
+    ObjectOrPlayer,
     Amount,
     Event,
     Counter,

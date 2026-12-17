@@ -17,6 +17,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
 ) -> bool {
     let entity = |reference: &rules::ArgRef| match answers.resolve(*reference, event) {
         Some(rules::ArgValue::Entity(found)) => Some(found),
+        Some(rules::ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
         Some(rules::ArgValue::Player(player)) => Some(*player),
         Some(_) | None => None,
     };
