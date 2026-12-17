@@ -16,10 +16,10 @@ use crate::rules;
 pub fn bind_event_arguments(event: &'static str, scope: &mut Scope) {
     let bind = |card: rules::ArgRef, holder: rules::ArgRef, scope: &mut Scope| {
         if let rules::ArgRef::Arg(id) = holder {
-            scope.bind(*id, Term::Var("Y"));
+            scope.bind(*id, Term::Var(datalog::Solver::Y_VAR));
         }
         if let rules::ArgRef::Arg(id) = card {
-            scope.bind(*id, Term::Var("X"));
+            scope.bind(*id, Term::Var(datalog::Solver::X_VAR));
         }
     };
     if event == *events::Attack::ID
@@ -68,6 +68,7 @@ pub fn bind_event_arguments(event: &'static str, scope: &mut Scope) {
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use frogmyr::Scope;
     use frogmyr::Term;
     use vocabulary::logic::event::Event;
@@ -81,67 +82,109 @@ mod tests {
     fn test_usage() {
         let mut scope = Scope::new(*events::Attack::ID);
         bind_event_arguments(*events::Attack::ID, &mut scope);
-        assert_eq!(scope.arg(*events::Attack::ATTACKER), Term::Var("X"));
+        assert_eq!(
+            scope.arg(*events::Attack::ATTACKER),
+            Term::Var(datalog::Solver::X_VAR)
+        );
 
         let mut scope = Scope::new(*events::Activate::ID);
         bind_event_arguments(*events::Activate::ID, &mut scope);
-        assert_eq!(scope.arg(*events::Activate::PERMANENT), Term::Var("X"));
-        assert_eq!(scope.arg(*events::Activate::PLAYER), Term::Var("Y"));
+        assert_eq!(
+            scope.arg(*events::Activate::PERMANENT),
+            Term::Var(datalog::Solver::X_VAR)
+        );
+        assert_eq!(
+            scope.arg(*events::Activate::PLAYER),
+            Term::Var(datalog::Solver::Y_VAR)
+        );
 
         let mut scope = Scope::new(*events::DeclareBlocker::ID);
         bind_event_arguments(*events::DeclareBlocker::ID, &mut scope);
-        assert_eq!(scope.arg(*events::DeclareBlocker::BLOCKER), Term::Var("X"));
-        assert_eq!(scope.arg(*events::DeclareBlocker::ATTACKER), Term::Var("Y"));
+        assert_eq!(
+            scope.arg(*events::DeclareBlocker::BLOCKER),
+            Term::Var(datalog::Solver::X_VAR)
+        );
+        assert_eq!(
+            scope.arg(*events::DeclareBlocker::ATTACKER),
+            Term::Var(datalog::Solver::Y_VAR)
+        );
 
         let mut scope = Scope::new(*events::Play::ID);
         bind_event_arguments(*events::Play::ID, &mut scope);
-        assert_eq!(scope.arg(*events::Play::CARD), Term::Var("X"));
-        assert_eq!(scope.arg(*events::Play::PLAYER), Term::Var("Y"));
+        assert_eq!(
+            scope.arg(*events::Play::CARD),
+            Term::Var(datalog::Solver::X_VAR)
+        );
+        assert_eq!(
+            scope.arg(*events::Play::PLAYER),
+            Term::Var(datalog::Solver::Y_VAR)
+        );
 
         let mut scope = Scope::new(*events::Cast::ID);
         bind_event_arguments(*events::Cast::ID, &mut scope);
-        assert_eq!(scope.arg(*events::Cast::SPELL), Term::Var("X"));
-        assert_eq!(scope.arg(*events::Cast::CASTER), Term::Var("Y"));
+        assert_eq!(
+            scope.arg(*events::Cast::SPELL),
+            Term::Var(datalog::Solver::X_VAR)
+        );
+        assert_eq!(
+            scope.arg(*events::Cast::CASTER),
+            Term::Var(datalog::Solver::Y_VAR)
+        );
 
         let mut scope = Scope::new(*events::AssignCombatDamage::ID);
         bind_event_arguments(*events::AssignCombatDamage::ID, &mut scope);
         assert_eq!(
             scope.arg(*events::AssignCombatDamage::TARGET),
-            Term::Var("X")
+            Term::Var(datalog::Solver::X_VAR)
         );
         assert_eq!(
             scope.arg(*events::AssignCombatDamage::SOURCE),
-            Term::Var("Y")
+            Term::Var(datalog::Solver::Y_VAR)
         );
 
         let mut scope = Scope::new(*events::Sacrifice::ID);
         bind_event_arguments(*events::Sacrifice::ID, &mut scope);
-        assert_eq!(scope.arg(*events::Sacrifice::PERMANENT), Term::Var("X"));
-        assert_eq!(scope.arg(*events::Sacrifice::CAUSE), Term::Var("Y"));
+        assert_eq!(
+            scope.arg(*events::Sacrifice::PERMANENT),
+            Term::Var(datalog::Solver::X_VAR)
+        );
+        assert_eq!(
+            scope.arg(*events::Sacrifice::CAUSE),
+            Term::Var(datalog::Solver::Y_VAR)
+        );
 
         let mut scope = Scope::new(*events::BecomeTarget::ID);
         bind_event_arguments(*events::BecomeTarget::ID, &mut scope);
-        assert_eq!(scope.arg(*events::BecomeTarget::TARGET), Term::Var("X"));
+        assert_eq!(
+            scope.arg(*events::BecomeTarget::TARGET),
+            Term::Var(datalog::Solver::X_VAR)
+        );
         assert_eq!(
             scope.arg(*events::BecomeTarget::TARGETED_BY),
-            Term::Var("Y")
+            Term::Var(datalog::Solver::Y_VAR)
         );
 
         let mut scope = Scope::new(*events::Destroy::ID);
         bind_event_arguments(*events::Destroy::ID, &mut scope);
-        assert_eq!(scope.arg(*events::Destroy::PERMANENT), Term::Var("X"));
-        assert_eq!(scope.arg(*events::Destroy::CAUSE), Term::Var("Y"));
+        assert_eq!(
+            scope.arg(*events::Destroy::PERMANENT),
+            Term::Var(datalog::Solver::X_VAR)
+        );
+        assert_eq!(
+            scope.arg(*events::Destroy::CAUSE),
+            Term::Var(datalog::Solver::Y_VAR)
+        );
 
         let event = *rules::Hooked::<events::OpeningHandAction>::ID;
         let mut scope = Scope::new(event);
         bind_event_arguments(event, &mut scope);
         assert_eq!(
             scope.arg(*rules::Hooked::<events::OpeningHandAction>::CARD),
-            Term::Var("X")
+            Term::Var(datalog::Solver::X_VAR)
         );
         assert_eq!(
             scope.arg(*rules::Hooked::<events::OpeningHandAction>::PLAYER),
-            Term::Var("Y")
+            Term::Var(datalog::Solver::Y_VAR)
         );
     }
 }

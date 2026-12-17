@@ -26,7 +26,7 @@ pub fn translate_pick_filter(
         let untranslatable = || datalog::TranslationError::Untranslatable(condition.clone());
         let cmp = |op: CmpOp, entity: bevy::prelude::Entity| {
             vec![vec![Literal::Cmp(
-                Term::Var("X"),
+                Term::Var(datalog::Solver::X_VAR),
                 op,
                 Term::Val(Value::Entity(entity.to_bits())),
             )]]
@@ -35,7 +35,7 @@ pub fn translate_pick_filter(
             vec![vec![Literal::Pos(Atom {
                 rel: datalog::Solver::IN_ZONE,
                 terms: vec![
-                    Term::Var("X"),
+                    Term::Var(datalog::Solver::X_VAR),
                     Term::Val(Value::Sym(datalog::Solver::zone_name(zone))),
                     Term::Val(Value::Entity(holder.to_bits())),
                 ],
@@ -88,11 +88,11 @@ pub fn translate_pick_filter(
             rules::Condition::Spell => Ok(vec![vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::ON_STACK,
-                    terms: vec![Term::Var("X")],
+                    terms: vec![Term::Var(datalog::Solver::X_VAR)],
                 }),
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CARD_TYPE,
-                    terms: vec![Term::Var("X"), Term::Var("T")],
+                    terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("T")],
                 }),
             ]]),
             rules::Condition::ControlledBy(set) => {
@@ -131,6 +131,8 @@ mod tests {
 
     use super::translate_pick_filter;
 
+    const SUBJECT: Term = Term::Var(datalog::Solver::X_VAR);
+
     #[test]
     fn test_usage() {
         let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
@@ -147,14 +149,14 @@ mod tests {
                     Literal::Pos(Atom {
                         rel: datalog::Solver::HAS,
                         terms: vec![
-                            Term::Var("X"),
+                            SUBJECT,
                             Term::Val(Value::Sym(datalog::Solver::ON_BATTLEFIELD)),
                         ],
                     }),
                     Literal::Pos(Atom {
                         rel: datalog::Solver::CARD_TYPE,
                         terms: vec![
-                            Term::Var("X"),
+                            SUBJECT,
                             Term::Val(Value::Sym(datalog::Solver::card_type_name(
                                 cards::CardType::Creature
                             ))),
@@ -172,17 +174,17 @@ mod tests {
                     vec![
                         Literal::Pos(Atom {
                             rel: datalog::Solver::PLAYER_FACT,
-                            terms: vec![Term::Var("X")],
+                            terms: vec![SUBJECT],
                         }),
                         Literal::Pos(Atom {
                             rel: datalog::Solver::OPPONENT,
-                            terms: vec![Term::Val(Value::Entity(p1.id.to_bits())), Term::Var("X"),],
+                            terms: vec![Term::Val(Value::Entity(p1.id.to_bits())), SUBJECT,],
                         }),
                     ],
                     vec![
                         Literal::Pos(Atom {
                             rel: datalog::Solver::CONTROLLER,
-                            terms: vec![Term::Var("X"), Term::Var("W")],
+                            terms: vec![SUBJECT, Term::Var("W")],
                         }),
                         Literal::Pos(Atom {
                             rel: datalog::Solver::OPPONENT,
@@ -196,11 +198,11 @@ mod tests {
                 Ok(vec![vec![
                     Literal::Pos(Atom {
                         rel: datalog::Solver::ON_STACK,
-                        terms: vec![Term::Var("X")],
+                        terms: vec![SUBJECT],
                     }),
                     Literal::Pos(Atom {
                         rel: datalog::Solver::CARD_TYPE,
-                        terms: vec![Term::Var("X"), Term::Var("T")],
+                        terms: vec![SUBJECT, Term::Var("T")],
                     }),
                 ]])
             );
@@ -213,7 +215,7 @@ mod tests {
                 Ok(vec![vec![Literal::Pos(Atom {
                     rel: datalog::Solver::IN_ZONE,
                     terms: vec![
-                        Term::Var("X"),
+                        SUBJECT,
                         Term::Val(Value::Sym("Hand")),
                         Term::Val(Value::Entity(p1.id.to_bits())),
                     ],
@@ -227,7 +229,7 @@ mod tests {
                     translate_pick_filter(&answers.rules, &filter, context),
                     Ok(vec![vec![Literal::Pos(Atom {
                         rel: datalog::Solver::HAS,
-                        terms: vec![Term::Var("X"), Term::Val(Value::Sym(name))],
+                        terms: vec![SUBJECT, Term::Val(Value::Sym(name))],
                     })]])
                 );
             }

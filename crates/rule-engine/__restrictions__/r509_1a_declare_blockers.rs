@@ -95,12 +95,21 @@ mod tests {
             vec![
                 frogmyr::Literal::Pos(atom(
                     "candidate",
-                    vec![event, frogmyr::Term::Var("X"), frogmyr::Term::Var("Y")],
+                    vec![
+                        event,
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    ],
                 )),
                 condition,
                 frogmyr::Literal::Neg(atom(
                     "waived",
-                    vec![event, frogmyr::Term::Var("X"), frogmyr::Term::Var("Y"), id],
+                    vec![
+                        event,
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                        id,
+                    ],
                 )),
             ]
         };
@@ -108,16 +117,24 @@ mod tests {
             frogmyr::Literal::Neg(atom(
                 "has",
                 vec![
-                    frogmyr::Term::Var("X"),
+                    frogmyr::Term::Var(datalog::Solver::X_VAR),
                     frogmyr::Term::Val(frogmyr::Value::Sym("on_battlefield")),
                 ],
             )),
-            frogmyr::Literal::Neg(atom("you_control", vec![frogmyr::Term::Var("X")])),
+            frogmyr::Literal::Neg(atom(
+                "you_control",
+                vec![frogmyr::Term::Var(datalog::Solver::X_VAR)],
+            )),
         ] {
             datalog_rules.push(frogmyr::Rule {
                 head: atom(
                     "violates",
-                    vec![event, frogmyr::Term::Var("X"), frogmyr::Term::Var("Y"), id],
+                    vec![
+                        event,
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                        id,
+                    ],
                 ),
                 body: body(condition),
             });

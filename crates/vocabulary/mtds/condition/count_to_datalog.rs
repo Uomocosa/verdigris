@@ -39,7 +39,7 @@ pub fn count_to_datalog(
                 }
             }
             Ok(vec![
-                positive(datalog::constants::CANDIDATE, vec![subject, Term::Var("Y")]),
+                positive(datalog::constants::CANDIDATE, vec![subject, scope.player()]),
                 Literal::Count { output: "N", body },
                 Literal::Cmp(
                     Term::Var("N"),
@@ -57,7 +57,6 @@ mod tests {
     use crate::card_text;
 
     use frogmyr::Scope;
-    use frogmyr::Term;
     use frogmyr::traits::to_datalog::ToDatalog;
 
     use super::count_to_datalog;
@@ -66,7 +65,7 @@ mod tests {
     fn test_usage() {
         let count = card_text::count(card_text::creature()).is(card_text::at_least(2));
         let mut scope = Scope::new("test/count");
-        let subject = Term::Var("X");
+        let subject = scope.subject();
         let literals = count_to_datalog(&count, &mut scope, subject).unwrap();
         assert_eq!(literals.len(), 3);
         let mut scope = Scope::new("test/count");

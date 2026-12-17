@@ -93,6 +93,7 @@ pub fn to_datalog(
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use crate::events;
     use crate::logic;
     use crate::logic::event::Event;
@@ -117,7 +118,10 @@ mod tests {
         };
         let keyed = logic::KeywordRuleChange::new(FLYING, change);
         let mut scope = Scope::new(*events::Attack::ID);
-        scope.bind(*events::Attack::ATTACKER, Term::Var("Y"));
+        scope.bind(
+            *events::Attack::ATTACKER,
+            Term::Var(datalog::constants::Y_VAR),
+        );
         assert_eq!(
             ToDatalog::to_datalog(&keyed, &mut scope),
             Err(EngineError::Untranslatable {

@@ -111,36 +111,58 @@ mod tests {
             vec![
                 frogmyr::Literal::Pos(atom(
                     "candidate",
-                    vec![event, frogmyr::Term::Var("X"), frogmyr::Term::Var("Y")],
+                    vec![
+                        event,
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    ],
                 )),
                 condition,
                 frogmyr::Literal::Neg(atom(
                     "waived",
-                    vec![event, frogmyr::Term::Var("X"), frogmyr::Term::Var("Y"), id],
+                    vec![
+                        event,
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                        id,
+                    ],
                 )),
             ]
         };
         datalog_rules.push(frogmyr::Rule {
             head: atom(
                 "violates",
-                vec![event, frogmyr::Term::Var("X"), frogmyr::Term::Var("Y"), id],
+                vec![
+                    event,
+                    frogmyr::Term::Var(datalog::Solver::X_VAR),
+                    frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    id,
+                ],
             ),
             body: body(frogmyr::Literal::Neg(atom(
                 "has",
                 vec![
-                    frogmyr::Term::Var("X"),
+                    frogmyr::Term::Var(datalog::Solver::X_VAR),
                     frogmyr::Term::Val(frogmyr::Value::Sym("on_battlefield")),
                 ],
             ))),
         });
         let holds = atom(
             "holds_0",
-            vec![frogmyr::Term::Var("X"), frogmyr::Term::Var("Y")],
+            vec![
+                frogmyr::Term::Var(datalog::Solver::X_VAR),
+                frogmyr::Term::Var(datalog::Solver::Y_VAR),
+            ],
         );
         datalog_rules.push(frogmyr::Rule {
             head: atom(
                 "violates",
-                vec![event, frogmyr::Term::Var("X"), frogmyr::Term::Var("Y"), id],
+                vec![
+                    event,
+                    frogmyr::Term::Var(datalog::Solver::X_VAR),
+                    frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    id,
+                ],
             ),
             body: body(frogmyr::Literal::Neg(holds.clone())),
         });
@@ -149,11 +171,18 @@ mod tests {
             body: vec![
                 frogmyr::Literal::Pos(atom(
                     "candidate",
-                    vec![event, frogmyr::Term::Var("X"), frogmyr::Term::Var("Y")],
+                    vec![
+                        event,
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    ],
                 )),
                 frogmyr::Literal::Pos(atom(
                     "controller",
-                    vec![frogmyr::Term::Var("X"), frogmyr::Term::Var("W")],
+                    vec![
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var("W"),
+                    ],
                 )),
                 frogmyr::Literal::Pos(atom("active", vec![frogmyr::Term::Var("W")])),
             ],

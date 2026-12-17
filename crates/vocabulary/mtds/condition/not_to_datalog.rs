@@ -77,6 +77,7 @@ pub fn not_to_datalog(
 #[cfg(test)]
 mod tests {
     use crate::card_text;
+    use crate::datalog;
     use crate::events;
     use crate::logic;
     use crate::terms;
@@ -93,8 +94,8 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut scope = Scope::new("305.1/play");
-        scope.bind(*events::Play::PLAYER, Term::Var("Y"));
-        let subject = Term::Var("X");
+        scope.bind(*events::Play::PLAYER, Term::Var(datalog::constants::Y_VAR));
+        let subject = scope.subject();
         let negated = not_to_datalog(
             &card_text::has_priority(events::Play::PLAYER),
             &mut scope,
@@ -105,7 +106,7 @@ mod tests {
             negated,
             vec![Literal::Neg(Atom {
                 rel: Rel("priority"),
-                terms: vec![Term::Var("Y")],
+                terms: vec![Term::Var(datalog::constants::Y_VAR)],
             })]
         );
     }
@@ -113,7 +114,7 @@ mod tests {
     #[test]
     fn negated_main_phase_is_two_step_literals() {
         let mut scope = Scope::new("305.1/play");
-        let subject = Term::Var("X");
+        let subject = scope.subject();
         let negated = not_to_datalog(&card_text::main_phase(), &mut scope, subject).unwrap();
         let step = |name: &'static str| {
             Literal::Neg(Atom {
@@ -135,7 +136,10 @@ mod tests {
             double,
             vec![Literal::Pos(Atom {
                 rel: Rel("card_type"),
-                terms: vec![Term::Var("X"), Term::Val(Value::Sym("Land"))],
+                terms: vec![
+                    Term::Var(datalog::constants::X_VAR),
+                    Term::Val(Value::Sym("Land"))
+                ],
             })]
         );
     }
@@ -143,7 +147,7 @@ mod tests {
     #[test]
     fn negated_compound_still_uses_a_helper_rule() {
         let mut scope = Scope::new("test/negated-compound");
-        let subject = Term::Var("X");
+        let subject = scope.subject();
         let compound = card_text::has::<terms::Creature>() & card_text::has::<terms::Tapped>();
         let literals = not_to_datalog(&compound, &mut scope, subject).unwrap();
         let rules = scope.take_rules();

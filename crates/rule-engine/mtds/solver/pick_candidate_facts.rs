@@ -113,6 +113,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use bevy::ecs::system::RunSystemOnce;
     use frogmyr::Facts;
     use frogmyr::Rel;
@@ -165,7 +166,11 @@ mod tests {
                 );
                 for row in facts.matching(
                     &Rel("pick_candidate"),
-                    &[Term::Var("CH"), Term::Var("X"), Term::Var("S")],
+                    &[
+                        Term::Var("CH"),
+                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var("S"),
+                    ],
                 ) {
                     assert_eq!(row.first(), Some(&Value::Sym("may")));
                 }

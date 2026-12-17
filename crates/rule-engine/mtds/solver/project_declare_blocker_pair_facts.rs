@@ -72,8 +72,8 @@ mod tests {
                 &datalog::Solver::WAIVED,
                 &[
                     Term::Var("E"),
-                    Term::Var("X"),
-                    Term::Var("Y"),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                     Term::Var("I"),
                 ],
             );

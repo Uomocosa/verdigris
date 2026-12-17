@@ -58,26 +58,32 @@ mod tests {
         };
         let keyed = KeywordRuleChange::new(FLYING, change);
         let mut scope = Scope::new(*events::Attack::ID);
-        scope.bind(*events::Attack::ATTACKER, Term::Var("Y"));
+        scope.bind(
+            *events::Attack::ATTACKER,
+            Term::Var(datalog::constants::Y_VAR),
+        );
         let translated = ToDatalog::to_datalog(&keyed, &mut scope);
         let event = Term::Val(Value::from(*events::Attack::ID));
         let card = Term::Val(Value::from(logic::RestrictionId::rule("702.3b/defender")));
         let candidate = Literal::Pos(Atom {
             rel: datalog::constants::CANDIDATE,
-            terms: vec![event, Term::Var("X"), Term::Var("Y")],
+            terms: vec![event, scope.subject(), scope.player()],
         });
         let guard = Literal::Pos(Atom {
             rel: datalog::constants::HAS_KEYWORD,
-            terms: vec![Term::Var("Y"), Term::Val(Value::Sym(*FLYING))],
+            terms: vec![
+                Term::Var(datalog::constants::Y_VAR),
+                Term::Val(Value::Sym(*FLYING)),
+            ],
         });
         let waived = Literal::Neg(Atom {
             rel: datalog::constants::WAIVED,
-            terms: vec![event, Term::Var("X"), Term::Var("Y"), card],
+            terms: vec![event, scope.subject(), scope.player(), card],
         });
         let rule = frogmyr::Rule {
             head: Atom {
                 rel: datalog::constants::VIOLATES,
-                terms: vec![event, Term::Var("X"), Term::Var("Y"), card],
+                terms: vec![event, scope.subject(), scope.player(), card],
             },
             body: vec![candidate, guard, waived],
         };

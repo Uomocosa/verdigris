@@ -13,7 +13,7 @@ pub fn to_datalog_holds(
 ) -> Result<Atom, EngineError> {
     let head = Atom {
         rel: scope.fresh_holds(),
-        terms: vec![Term::Var("X"), Term::Var("Y")],
+        terms: vec![scope.subject(), scope.player()],
     };
     let body = condition.to_datalog_as(scope, subject)?;
     scope.push_rule(Rule {
@@ -26,6 +26,7 @@ pub fn to_datalog_holds(
 #[cfg(test)]
 mod tests {
     use crate::card_text;
+    use crate::datalog;
     use crate::terms;
 
     use super::to_datalog_holds;
@@ -41,14 +42,17 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut scope = Scope::new("test/holds");
-        let subject = Term::Var("X");
+        let subject = scope.subject();
         let atom =
             to_datalog_holds(&card_text::has::<terms::Tapped>(), &mut scope, subject).unwrap();
         assert_eq!(
             atom,
             Atom {
                 rel: Rel("holds_0"),
-                terms: vec![Term::Var("X"), Term::Var("Y")],
+                terms: vec![
+                    Term::Var(datalog::constants::X_VAR),
+                    Term::Var(datalog::constants::Y_VAR)
+                ],
             }
         );
         assert_eq!(
@@ -57,7 +61,10 @@ mod tests {
                 head: atom,
                 body: vec![Literal::Pos(Atom {
                     rel: Rel("has"),
-                    terms: vec![Term::Var("X"), Term::Val(Value::Sym("tapped"))],
+                    terms: vec![
+                        Term::Var(datalog::constants::X_VAR),
+                        Term::Val(Value::Sym("tapped"))
+                    ],
                 })],
             }]
         );

@@ -3,13 +3,12 @@ use crate::logic;
 use frogmyr::EngineError;
 use frogmyr::Literal;
 use frogmyr::Scope;
-use frogmyr::Term;
 
 pub fn to_datalog(
     condition: &logic::Condition,
     scope: &mut Scope,
 ) -> Result<Vec<Literal>, EngineError> {
-    let subject = Term::Var("X");
+    let subject = scope.subject();
     condition.to_datalog_as(scope, subject)
 }
 

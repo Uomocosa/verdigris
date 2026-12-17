@@ -46,23 +46,23 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut scope = Scope::new(*events::Play::ID);
-        scope.bind(*events::Play::CARD, Term::Var("X"));
-        scope.bind(*events::Play::PLAYER, Term::Var("Y"));
+        scope.bind(*events::Play::CARD, Term::Var(datalog::constants::X_VAR));
+        scope.bind(*events::Play::PLAYER, Term::Var(datalog::constants::Y_VAR));
         let condition = logic::Condition::PointsTo(
             logic::ComponentRef::relation::<terms::Controller>(),
             terms::ArgRef::ControllerOf(events::Play::PLAYER),
         );
-        let subject = Term::Var("X");
+        let subject = scope.subject();
         assert_eq!(
             supported_points_to_controller_of(&condition, &mut scope, subject),
             Some(vec![
                 Literal::Pos(Atom {
                     rel: datalog::constants::CONTROLLER,
-                    terms: vec![Term::Var("X"), Term::Var("W")],
+                    terms: vec![Term::Var(datalog::constants::X_VAR), Term::Var("W")],
                 }),
                 Literal::Pos(Atom {
                     rel: datalog::constants::CONTROLLER,
-                    terms: vec![Term::Var("Y"), Term::Var("W")],
+                    terms: vec![Term::Var(datalog::constants::Y_VAR), Term::Var("W")],
                 }),
             ])
         );
