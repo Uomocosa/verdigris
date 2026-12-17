@@ -112,7 +112,7 @@ mod tests {
         let [frogmite] = game.player(p1).cards_in(HAND).exactly::<1>(FROGMITE)?;
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let thalia_definition = answers.definitions.get(*thalia).unwrap();
+            let thalia_definition = answers.rules.definitions.get(*thalia).unwrap();
             let thalia_changes = datalog::Solver::ordered_cost_changes(thalia_definition);
             let effects::Modification::Continuous(continuous) = &thalia_changes[0] else {
                 panic!("Thalia's cost change is a continuous ability");
@@ -121,17 +121,18 @@ mod tests {
                 panic!("Thalia's continuous ability is a rule change");
             };
             assert_eq!(
-                cost_change_count_branches(answers, &thalia_rule.change, *thalia).unwrap(),
+                cost_change_count_branches(&answers.rules, &thalia_rule.change, *thalia).unwrap(),
                 None,
                 "a cost increase counts nothing"
             );
-            let frogmite_definition = answers.definitions.get(*frogmite).unwrap();
+            let frogmite_definition = answers.rules.definitions.get(*frogmite).unwrap();
             let frogmite_changes = datalog::Solver::ordered_cost_changes(frogmite_definition);
             let effects::Modification::Rule(frogmite_rule) = &frogmite_changes[0] else {
                 panic!("Frogmite's affinity is a rule change");
             };
             let branches =
-                cost_change_count_branches(answers, &frogmite_rule.change, *frogmite).unwrap();
+                cost_change_count_branches(&answers.rules, &frogmite_rule.change, *frogmite)
+                    .unwrap();
             let branches = branches.expect("affinity counts matching artifacts");
             assert_eq!(branches.len(), 2);
             assert!(branches.iter().all(|branch| !branch.is_empty()));
@@ -145,7 +146,7 @@ mod tests {
                 },
             };
             let increase_branches =
-                cost_change_count_branches(answers, &counted_increase, *frogmite).unwrap();
+                cost_change_count_branches(&answers.rules, &counted_increase, *frogmite).unwrap();
             let increase_branches =
                 increase_branches.expect("an increase counts matching objects too");
             assert!(

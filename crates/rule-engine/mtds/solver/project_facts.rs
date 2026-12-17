@@ -1,11 +1,10 @@
 use crate::players;
-use crate::rules;
 use frogmyr::Facts;
 use frogmyr::Value;
 
 use crate::datalog;
 
-pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts {
+pub fn project_facts(answers: &datalog::Answers, viewer: players::PlayerId) -> Facts {
     use crate::datalog::Solver as L;
 
     let mut facts = Facts::default();

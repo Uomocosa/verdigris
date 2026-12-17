@@ -1,13 +1,22 @@
+use bevy::ecs::system::SystemParam;
+use bevy::prelude::Query;
 use frogmyr::Facts;
 use frogmyr::Rel;
 
+use crate::datalog;
 use crate::players;
 use crate::rules;
+
+#[derive(SystemParam, Clone, Copy)]
+pub struct Answers<'w, 's> {
+    pub rules: rules::Rules<'w, 's>,
+    pub rulesets: Query<'w, 's, &'static datalog::Ruleset>,
+}
 
 pub struct FactProjector {
     pub name: &'static str,
     pub produces: &'static [Rel],
-    pub run: fn(&rules::Rules, players::PlayerId, &mut Facts),
+    pub run: fn(&datalog::Answers, players::PlayerId, &mut Facts),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -6,7 +6,7 @@ use crate::players;
 use crate::rules;
 
 pub fn legality_with_proposal<E: Event>(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
     assignments: &[actions::BlockAssignment],

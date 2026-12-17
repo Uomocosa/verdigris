@@ -9,6 +9,7 @@ use crate::Game;
 use crate::actions;
 use crate::cards;
 use crate::damage;
+use crate::datalog;
 use crate::events;
 use crate::history;
 use crate::players;
@@ -187,7 +188,7 @@ impl MockGame {
     #[must_use]
     pub fn read_rules<R>(
         &mut self,
-        with: impl FnOnce(&rules::Rules, &actions::LegalActions) -> R,
+        with: impl FnOnce(&datalog::Answers, &actions::LegalActions) -> R,
     ) -> Option<R> {
     }
 
@@ -249,15 +250,15 @@ impl MockGame {
             actions::Action::DeclareAttackers(attackers) => self
                 .app
                 .world_mut()
-                .run_system_once(move |turn: Game, answers: rules::Rules| {
-                    answers.validate_attackers(&turn, holder, &attackers).is_ok()
+                .run_system_once(move |turn: Game, answers: datalog::Answers| {
+                    answers.rules.validate_attackers(&answers, &turn, holder, &attackers).is_ok()
                 })
                 .is_ok_and(|outcome| outcome),
             actions::Action::DeclareBlockers(assignments) => self
                 .app
                 .world_mut()
-                .run_system_once(move |turn: Game, answers: rules::Rules| {
-                    answers.validate_blockers(&turn, holder, &assignments).is_ok()
+                .run_system_once(move |turn: Game, answers: datalog::Answers| {
+                    answers.rules.validate_blockers(&answers, &turn, holder, &assignments).is_ok()
                 })
                 .is_ok_and(|outcome| outcome),
             actions::Action::ActivateAbility { .. }
@@ -279,7 +280,7 @@ impl MockGame {
         let picked = picked.to_vec();
         self.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| choice.check(&answers, &picked))
+            .run_system_once(move |answers: datalog::Answers| choice.check(&answers, &picked))
             .is_ok_and(|outcome| outcome.is_ok())
     }
 }

@@ -62,7 +62,7 @@ type LockingInTheTotalCost<'w, 's> = Query<
 pub fn r601_2f_total_cost(
     mut commands: Commands,
     mut failure: ResMut<datalog::LegalityFailure>,
-    answers: rules::Rules,
+    answers: datalog::Answers,
     objects: LockingInTheTotalCost<'_, '_>,
 ) {
     for (spell, unpaid) in objects.iter() {
@@ -74,8 +74,11 @@ pub fn r601_2f_total_cost(
             Ok(changes) => {
                 let mut every_answer_read_back = true;
                 for (source, ordinal, times) in changes {
-                    let entries =
-                        answers.definitions.get(source).map(datalog::Solver::ordered_cost_changes);
+                    let entries = answers
+                        .rules
+                        .definitions
+                        .get(source)
+                        .map(datalog::Solver::ordered_cost_changes);
                     let change = entries.ok().and_then(|entries| {
                         entries.get(ordinal).and_then(|entry| match entry {
                             effects::Modification::Continuous(continuous) => {

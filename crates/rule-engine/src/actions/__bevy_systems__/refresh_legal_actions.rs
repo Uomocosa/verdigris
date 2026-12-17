@@ -11,7 +11,7 @@ pub fn refresh_legal_actions(
     mut failure: ResMut<datalog::LegalityFailure>,
     pending: Res<actions::PendingChoice>,
     game: Game,
-    answers: rules::Rules,
+    answers: datalog::Answers,
 ) {
     let actions::PendingChoice(choice) = pending.into_inner();
     if let Some(choice) = choice.as_ref().filter(|_| !game.is_over()) {

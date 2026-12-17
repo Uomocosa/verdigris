@@ -44,7 +44,7 @@ mod tests {
         let [frogmite] = game.player(p1).cards_in(HAND).exactly::<1>(FROGMITE)?;
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let thalia_rules = compile_card_cost_changes(answers, *thalia).unwrap();
+            let thalia_rules = compile_card_cost_changes(&answers.rules, *thalia).unwrap();
             assert_eq!(thalia_rules.len(), 1);
             assert_eq!(*thalia_rules[0].head.rel, "cost_change");
             assert_eq!(
@@ -60,7 +60,7 @@ mod tests {
                 literal,
                 Literal::Pos(atom) if *atom.rel == *datalog::Solver::IN_ZONE
             )));
-            let frogmite_rules = compile_card_cost_changes(answers, *frogmite).unwrap();
+            let frogmite_rules = compile_card_cost_changes(&answers.rules, *frogmite).unwrap();
             assert_eq!(
                 frogmite_rules.len(),
                 2,

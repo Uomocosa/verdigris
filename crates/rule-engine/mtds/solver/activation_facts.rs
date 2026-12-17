@@ -129,7 +129,7 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            activation_facts(answers, &mut facts, *ancestor);
+            activation_facts(&answers.rules, &mut facts, *ancestor);
             let card = Value::Entity(ancestor.to_bits());
             let zero = Value::Int(0);
             assert!(facts.contains(&datalog::Solver::ACTIVATED_ABILITY, &[card, zero]));
@@ -173,7 +173,7 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            activation_facts(answers, &mut facts, *elf);
+            activation_facts(&answers.rules, &mut facts, *elf);
             assert!(facts.contains(
                 &datalog::Solver::ACTIVATION_IS_MANA_ABILITY,
                 &[Value::Entity(elf.to_bits()), Value::Int(0)]
@@ -185,7 +185,7 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            activation_facts(answers, &mut facts, *stance);
+            activation_facts(&answers.rules, &mut facts, *stance);
             assert!(facts.contains(
                 &datalog::Solver::ACTIVATION_LIMIT,
                 &[

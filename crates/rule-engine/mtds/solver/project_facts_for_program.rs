@@ -6,10 +6,9 @@ use frogmyr::Rel;
 
 use crate::datalog;
 use crate::players;
-use crate::rules;
 
 pub fn project_facts_for_program(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     viewer: players::PlayerId,
     program: &Program,
 ) -> Result<Facts, datalog::TranslationError> {

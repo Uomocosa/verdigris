@@ -5,7 +5,7 @@ use crate::players;
 use crate::rules;
 
 pub fn legality_or_illegal<E: Event>(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
     failure: &mut datalog::LegalityFailure,

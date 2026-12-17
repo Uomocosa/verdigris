@@ -53,7 +53,7 @@ mod tests {
         game.app.update();
         game.read_rules(|answers, _| {
             let derived = datalog::Solver::build_pick_program(
-                answers,
+                &answers.rules,
                 &actions::PickChoice {
                     id: actions::ChoiceId("may"),
                     player: p1.id,
@@ -79,7 +79,13 @@ mod tests {
                 cause: events::Discard::ID,
             };
             assert_eq!(
-                event_reasons(answers, &derived, bears.to_bits(), bears.to_bits(), &event),
+                event_reasons(
+                    &answers.rules,
+                    &derived,
+                    bears.to_bits(),
+                    bears.to_bits(),
+                    &event
+                ),
                 Vec::<rules::Why>::new()
             );
         })

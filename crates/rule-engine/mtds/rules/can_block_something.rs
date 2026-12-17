@@ -8,6 +8,7 @@ use crate::rules;
 
 pub fn can_block_something(
     answers: &rules::Rules,
+    solver: &datalog::Answers,
     player: players::PlayerId,
     blocker: Entity,
     failure: &mut datalog::LegalityFailure,
@@ -18,7 +19,7 @@ pub fn can_block_something(
     answers.entities.iter().any(|attacker| {
         is_attacking(attacker.id())
             && datalog::Solver::legality_or_illegal(
-                answers,
+                solver,
                 &events::DeclareBlocker {
                     blocker,
                     attacker: attacker.id(),
@@ -57,7 +58,13 @@ mod tests {
         ])?;
         game.read_rules(|answers, _| {
             let mut failure = datalog::LegalityFailure::default();
-            assert!(can_block_something(answers, p2.id, *bears_2, &mut failure));
+            assert!(can_block_something(
+                &answers.rules,
+                answers,
+                p2.id,
+                *bears_2,
+                &mut failure
+            ));
         })
         .unwrap();
         Ok(())

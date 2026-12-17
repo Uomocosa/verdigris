@@ -107,7 +107,7 @@ mod tests {
             let mut program_rules = datalog::Ruleset::base_rules::<events::Discard>();
             let mut next_hold = 0;
             pick_check_rules(
-                answers,
+                &answers.rules,
                 &matching,
                 |target| events::Discard {
                     cards: vec![target],

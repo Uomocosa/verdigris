@@ -52,7 +52,7 @@ fn ask_which_permanent(
     mut asks: MessageWriter<actions::Ask>,
     mut sacrifices: MessageWriter<Attempt<events::Sacrifice>>,
     players: players::Players,
-    answers: rules::Rules,
+    answers: datalog::Answers,
 ) {
     for request in requests.read() {
         let Some(affected) =
@@ -230,7 +230,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let legal: BTreeSet<Entity> =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player)
                         .unwrap_or_default()
@@ -316,7 +316,8 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(
-                move |answers: rules::Rules, abilities: Query<(Entity, &stack::AbilityOnStack)>| {
+                move |answers: datalog::Answers,
+                      abilities: Query<(Entity, &stack::AbilityOnStack)>| {
                     let (instance, _) = abilities.single().unwrap();
                     let choice = actions::PickChoice {
                         id: TARGET,

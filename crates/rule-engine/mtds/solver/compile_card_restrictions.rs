@@ -134,7 +134,7 @@ mod tests {
             let mut inputs = Vec::new();
             let mut restriction_ids = Vec::new();
             compile_card_restrictions::<events::DeclareBlocker>(
-                answers,
+                &answers.rules,
                 *drake,
                 &card,
                 &holder,

@@ -4,10 +4,9 @@ use frogmyr::Value;
 use crate::actions;
 use crate::datalog;
 use crate::players;
-use crate::rules;
 
 pub fn project_facts_with_blocking(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     viewer: players::PlayerId,
     assignments: &[actions::BlockAssignment],
 ) -> Facts {

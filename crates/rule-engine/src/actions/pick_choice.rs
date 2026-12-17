@@ -4,8 +4,8 @@ use bevy::prelude::Entity;
 use std::collections::BTreeSet;
 
 use crate::actions;
+use crate::datalog;
 use crate::players;
-use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PickChoice {
@@ -28,7 +28,7 @@ impl PickChoice {
     #[must_use]
     pub fn check(
         &self,
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         picked: &[Entity],
     ) -> Result<(), actions::ChoiceWhy> {
     }
@@ -46,13 +46,13 @@ impl PickChoice {
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use bevy::ecs::system::RunSystemOnce;
 
     use std::collections::BTreeSet;
 
     use crate::HAND;
     use crate::actions;
-    use crate::rules;
     use crate::testing::*;
 
     #[test]
@@ -69,7 +69,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert_eq!(choice.check(&answers, &[first]), Ok(()));
                 assert_eq!(
                     choice.check(&answers, &[]),

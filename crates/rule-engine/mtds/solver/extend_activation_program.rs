@@ -111,7 +111,7 @@ mod tests {
                 ability: 0,
             };
             assert_eq!(
-                extend_activation_program(answers, &mut program, &activate),
+                extend_activation_program(&answers.rules, &mut program, &activate),
                 Some(Value::Int(0))
             );
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "violates"));
@@ -133,7 +133,10 @@ mod tests {
                 card: *ancestor,
                 player: p1.id,
             };
-            assert_eq!(extend_activation_program(answers, &mut other, &play), None);
+            assert_eq!(
+                extend_activation_program(&answers.rules, &mut other, &play),
+                None
+            );
             assert_eq!(other.rules, Vec::new());
         })
         .unwrap();

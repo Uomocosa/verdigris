@@ -238,8 +238,8 @@ mod tests {
         let (burials, return_zone) = game
             .read_rules(|answers, _legal| {
                 let mut facts = Facts::default();
-                history_facts(answers, p1.id, &mut facts);
-                let history = answers.history.single().expect("the game has a history");
+                history_facts(&answers.rules, p1.id, &mut facts);
+                let history = answers.rules.history.single().expect("the game has a history");
                 let return_seq = history
                     .happened_rows
                     .iter()

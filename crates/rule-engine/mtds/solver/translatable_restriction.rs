@@ -240,7 +240,7 @@ mod tests {
                 "a blocked attacker assigning damage to a creature that is not blocking it violates ONLY_BLOCKERS"
             );
             assert!(
-                answers.legal(&events::AssignCombatDamage {
+                answers.rules.legal(&events::AssignCombatDamage {
                     target: *blocker,
                     source: *rats,
                     amount: 1,
@@ -248,7 +248,7 @@ mod tests {
                 "sanity: the eval path agrees the blocker is a legal target"
             );
             assert!(
-                !answers.legal(&events::AssignCombatDamage {
+                !answers.rules.legal(&events::AssignCombatDamage {
                     target: *p2,
                     source: *rats,
                     amount: 1,

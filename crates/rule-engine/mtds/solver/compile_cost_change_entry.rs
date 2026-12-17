@@ -115,10 +115,10 @@ mod tests {
         let [toll] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_GRAVEYARD_COST)?;
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let thalia_definition = answers.definitions.get(*thalia).unwrap();
+            let thalia_definition = answers.rules.definitions.get(*thalia).unwrap();
             let thalia_entries = datalog::Solver::ordered_cost_changes(thalia_definition);
             let thalia_rules =
-                compile_cost_change_entry(answers, *thalia, 0, &thalia_entries[0]).unwrap();
+                compile_cost_change_entry(&answers.rules, *thalia, 0, &thalia_entries[0]).unwrap();
             assert_eq!(thalia_rules.len(), 1);
             assert_eq!(
                 thalia_rules[0].head.terms,
@@ -129,10 +129,10 @@ mod tests {
                     Term::Val(Value::Int(1)),
                 ]
             );
-            let toll_definition = answers.definitions.get(*toll).unwrap();
+            let toll_definition = answers.rules.definitions.get(*toll).unwrap();
             let toll_entries = datalog::Solver::ordered_cost_changes(toll_definition);
             let toll_rules =
-                compile_cost_change_entry(answers, *toll, 0, &toll_entries[0]).unwrap();
+                compile_cost_change_entry(&answers.rules, *toll, 0, &toll_entries[0]).unwrap();
             assert_eq!(toll_rules.len(), 1);
             assert!(
                 toll_rules[0].body.iter().any(|literal| matches!(

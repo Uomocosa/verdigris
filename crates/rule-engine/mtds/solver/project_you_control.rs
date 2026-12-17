@@ -4,11 +4,15 @@ use frogmyr::Value;
 use crate::cards;
 use crate::datalog;
 use crate::players;
-use crate::rules;
 
-pub fn project_you_control(answers: &rules::Rules, viewer: players::PlayerId, facts: &mut Facts) {
-    for entity in datalog::Solver::visible_entities(answers, viewer) {
+pub fn project_you_control(
+    answers: &datalog::Answers,
+    viewer: players::PlayerId,
+    facts: &mut Facts,
+) {
+    for entity in datalog::Solver::visible_entities(&answers.rules, viewer) {
         let is_controlled_by_viewer = answers
+            .rules
             .entities
             .get(entity)
             .ok()

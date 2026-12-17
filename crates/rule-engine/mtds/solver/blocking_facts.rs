@@ -60,7 +60,7 @@ mod tests {
         game.play([p1.pass_priority(), p2.declare_blockers([(bears, rats)])])?;
         game.read_rules(|answers, _legal| {
             let mut blocker_facts = Facts::default();
-            blocking_facts(answers, &mut blocker_facts, *bears);
+            blocking_facts(&answers.rules, &mut blocker_facts, *bears);
             assert!(
                 blocker_facts.contains(
                     &datalog::Solver::BLOCKING,
@@ -72,7 +72,7 @@ mod tests {
                 "the blocker points at the attacker it blocks"
             );
             let mut attacker_facts = Facts::default();
-            blocking_facts(answers, &mut attacker_facts, *rats);
+            blocking_facts(&answers.rules, &mut attacker_facts, *rats);
             assert!(
                 !attacker_facts.contains(
                     &datalog::Solver::BLOCKING,

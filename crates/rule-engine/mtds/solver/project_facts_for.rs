@@ -5,10 +5,9 @@ use frogmyr::Rel;
 
 use crate::datalog;
 use crate::players;
-use crate::rules;
 
 pub fn project_facts_for(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     viewer: players::PlayerId,
     needed: &BTreeSet<Rel>,
 ) -> Result<Facts, datalog::TranslationError> {

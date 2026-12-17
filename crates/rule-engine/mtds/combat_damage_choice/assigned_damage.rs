@@ -131,7 +131,7 @@ mod tests {
         ];
 
         game.read_rules(|answers, _legal| {
-            assert!(assigned_damage(&choice, answers, &split).is_some());
+            assert!(assigned_damage(&choice, &answers.rules, &split).is_some());
         })
         .unwrap();
         Ok(())
@@ -203,10 +203,10 @@ mod tests {
             amount: 0,
         }];
         game.read_rules(|answers, _legal| {
-            assert!(assigned_damage(&choice, answers, &short).is_none());
-            assert!(assigned_damage(&choice, answers, &illegal).is_none());
-            assert!(assigned_damage(&choice, answers, &repeated).is_none());
-            assert!(assigned_damage(&choice, answers, &zero).is_none());
+            assert!(assigned_damage(&choice, &answers.rules, &short).is_none());
+            assert!(assigned_damage(&choice, &answers.rules, &illegal).is_none());
+            assert!(assigned_damage(&choice, &answers.rules, &repeated).is_none());
+            assert!(assigned_damage(&choice, &answers.rules, &zero).is_none());
         })
         .unwrap();
         Ok(())

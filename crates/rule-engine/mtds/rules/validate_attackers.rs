@@ -11,6 +11,7 @@ use crate::turns;
 
 pub fn validate_attackers(
     answers: &rules::Rules,
+    solver: &datalog::Answers,
     game: &Game,
     player: players::PlayerId,
     attackers: &[Entity],
@@ -44,7 +45,7 @@ pub fn validate_attackers(
     }
     for attacker in attackers {
         match datalog::Solver::legality_or_illegal(
-            answers,
+            solver,
             &events::Attack {
                 attacker: *attacker,
                 player,
@@ -74,7 +75,7 @@ pub fn validate_attackers(
             && candidate.get::<cards::Controller>().is_some_and(|controller| **controller == player)
             && answers.required::<events::Attack>(candidate.id())
             && datalog::Solver::legality_or_illegal(
-                answers,
+                solver,
                 &events::Attack {
                     attacker: candidate.id(),
                     player,
@@ -106,6 +107,7 @@ pub fn validate_attackers(
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
@@ -127,13 +129,13 @@ mod tests {
         ])?;
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules, game: Game| {
+            .run_system_once(move |answers: datalog::Answers, game: Game| {
                 assert_eq!(
-                    validate_attackers(&answers, &game, p1.id, &[*bears]),
+                    validate_attackers(&answers.rules, &answers, &game, p1.id, &[*bears]),
                     Ok(())
                 );
                 assert_eq!(
-                    validate_attackers(&answers, &game, p2.id, &[]),
+                    validate_attackers(&answers.rules, &answers, &game, p2.id, &[]),
                     Err(vec![actions::DeclarationWhy {
                         creature: None,
                         why: rules::Why::WrongTiming,

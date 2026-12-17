@@ -44,7 +44,7 @@ fn ask_for_trigger_targets(
     mut commands: Commands,
     mut failure: ResMut<datalog::LegalityFailure>,
     instances: NewTrigger<'_, '_>,
-    targeting: stack::Targeting,
+    answers: datalog::Answers,
 ) {
     for (instance, controller, ability) in &instances {
         let Some(target) = ability.effect.target.clone() else {
@@ -67,7 +67,7 @@ fn ask_for_trigger_targets(
             count: actions::Count::exactly(target.count),
             ordered: false,
         };
-        let has_legal = match datalog::Solver::pick_candidates(&targeting, &choice, choice.player) {
+        let has_legal = match datalog::Solver::pick_candidates(&answers, &choice, choice.player) {
             Ok(listed) => listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal),
             Err(error) => {
                 failure.push(error);

@@ -4,10 +4,10 @@ use crate::players;
 use crate::rules;
 
 pub fn legal_actions(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     viewer: players::PlayerId,
 ) -> Result<actions::LegalActions, datalog::TranslationError> {
-    let state = match answers.state.single().ok() {
+    let state = match answers.rules.state.single().ok() {
         None => {
             bevy::log::debug!(
                 target: "verdigris::datalog::legal_actions",
@@ -24,7 +24,7 @@ pub fn legal_actions(
         }
         Some(state) => state,
     };
-    let over = answers.entities.iter().any(|entity| {
+    let over = answers.rules.entities.iter().any(|entity| {
         entity.get::<players::Won>().is_some() || entity.get::<players::GameIsADraw>().is_some()
     });
     if over {
@@ -37,7 +37,7 @@ pub fn legal_actions(
     let facts = datalog::Solver::project_facts(answers, viewer);
     let derived = datalog::Solver::build_all_program(answers)?.evaluate(&facts)?;
     let active = state.turn.active == viewer
-        && answers.players_in_game(rules::Players::All, Some(viewer)).contains(&viewer);
+        && answers.rules.players_in_game(rules::Players::All, Some(viewer)).contains(&viewer);
     let mut legal = actions::LegalActions {
         player: Some(viewer),
         actions: vec![
@@ -48,7 +48,7 @@ pub fn legal_actions(
         blocks: Vec::new(),
     };
     datalog::Solver::push_three_term_actions(
-        answers,
+        &answers.rules,
         viewer,
         &derived,
         active,

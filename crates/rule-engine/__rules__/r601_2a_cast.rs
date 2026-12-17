@@ -39,7 +39,7 @@ pub fn r601_2a_cast(
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     mut failure: ResMut<datalog::LegalityFailure>,
-    answers: rules::Rules,
+    answers: datalog::Answers,
     spells: Query<(
         &cards::CardDefinition,
         &cards::Owner,
@@ -81,7 +81,7 @@ pub fn r601_2a_cast(
             rejected.write(actions::Rejected::CannotCast { spell });
             continue;
         }
-        let Some(stack) = answers.zones.find(STACK, None) else {
+        let Some(stack) = answers.rules.zones.find(STACK, None) else {
             rejected.write(actions::Rejected::CannotCast { spell });
             continue;
         };

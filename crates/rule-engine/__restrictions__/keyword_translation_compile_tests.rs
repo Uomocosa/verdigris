@@ -40,16 +40,20 @@ mod tests {
         game.pass_priority()?;
         let result: Result<(), datalog::TranslationError> = game
             .read_rules(|answers, _legal| {
-                let sources: Vec<_> = answers.entities.iter().map(|entity| entity.id()).collect();
+                let sources: Vec<_> =
+                    answers.rules.entities.iter().map(|entity| entity.id()).collect();
                 for source in sources {
-                    datalog::Solver::compile_card::<events::Activate>(answers, source)?;
-                    datalog::Solver::compile_card::<events::Play>(answers, source)?;
-                    datalog::Solver::compile_card::<events::Cast>(answers, source)?;
-                    datalog::Solver::compile_card::<events::Attack>(answers, source)?;
-                    datalog::Solver::compile_card::<events::DeclareBlocker>(answers, source)?;
-                    datalog::Solver::compile_card::<events::MoveToZone>(answers, source)?;
-                    datalog::Solver::compile_card::<events::BecomeTarget>(answers, source)?;
-                    datalog::Solver::compile_card::<events::Destroy>(answers, source)?;
+                    datalog::Solver::compile_card::<events::Activate>(&answers.rules, source)?;
+                    datalog::Solver::compile_card::<events::Play>(&answers.rules, source)?;
+                    datalog::Solver::compile_card::<events::Cast>(&answers.rules, source)?;
+                    datalog::Solver::compile_card::<events::Attack>(&answers.rules, source)?;
+                    datalog::Solver::compile_card::<events::DeclareBlocker>(
+                        &answers.rules,
+                        source,
+                    )?;
+                    datalog::Solver::compile_card::<events::MoveToZone>(&answers.rules, source)?;
+                    datalog::Solver::compile_card::<events::BecomeTarget>(&answers.rules, source)?;
+                    datalog::Solver::compile_card::<events::Destroy>(&answers.rules, source)?;
                 }
                 Ok(())
             })

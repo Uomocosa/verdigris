@@ -9,27 +9,30 @@ use crate::players;
 use crate::rules;
 
 pub fn cost_changes(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     spell: Entity,
 ) -> Result<Vec<(Entity, usize, u32)>, datalog::TranslationError> {
     let context = events::AbilityContext {
         spell_or_ability: spell,
     };
-    let viewer = match answers.resolve(rules::YOU, &context) {
+    let viewer = match answers.rules.resolve(rules::YOU, &context) {
         Some(rules::ArgValue::Player(player)) => Some(player),
         Some(rules::ArgValue::Entity(entity)) => Some(players::PlayerId(entity)),
-        _ => answers.players_in_game(rules::Players::All, None).into_iter().next(),
+        _ => answers.rules.players_in_game(rules::Players::All, None).into_iter().next(),
     };
     let Some(viewer) = viewer else {
         return Ok(Vec::new());
     };
     let mut compiled = Vec::new();
-    for entity in answers.entities.iter() {
+    for entity in answers.rules.entities.iter() {
         let id = entity.id();
-        if answers.definitions.get(id).is_err() {
+        if answers.rules.definitions.get(id).is_err() {
             continue;
         }
-        compiled.extend(datalog::Solver::compile_card_cost_changes(answers, id)?);
+        compiled.extend(datalog::Solver::compile_card_cost_changes(
+            &answers.rules,
+            id,
+        )?);
     }
     let program = Program { rules: compiled }.canonical();
     let facts = datalog::Solver::project_facts_for_program(answers, viewer, &program)?;
@@ -89,6 +92,7 @@ mod tests {
             let found = cost_changes(answers, *bolt_on_stack).unwrap();
             assert_eq!(found, vec![(*thalia, 0, 1)]);
             let rust_changes: Vec<rules::Change> = answers
+                .rules
                 .changes(*bolt_on_stack, rules::Target::event::<events::Cast>())
                 .into_iter()
                 .filter(|change| {
@@ -100,7 +104,7 @@ mod tests {
                 .collect();
             assert_eq!(rust_changes.len(), 1);
             for (source, ordinal, _times) in &found {
-                let definition = answers.definitions.get(*source).unwrap();
+                let definition = answers.rules.definitions.get(*source).unwrap();
                 let entries = datalog::Solver::ordered_cost_changes(definition);
                 let change = match &entries[*ordinal] {
                     effects::Modification::Continuous(continuous) => {
@@ -139,6 +143,7 @@ mod tests {
             assert_eq!(cost_changes(answers, *bears_on_stack).unwrap(), Vec::new());
             assert!(
                 !answers
+                    .rules
                     .changes(*bears_on_stack, rules::Target::event::<events::Cast>())
                     .into_iter()
                     .any(|change| matches!(
@@ -169,6 +174,7 @@ mod tests {
                 "two controlled Ornithopters count, the opponent's does not"
             );
             let rust_changes: Vec<rules::Change> = answers
+                .rules
                 .changes(*frogmite_on_stack, rules::Target::event::<events::Cast>())
                 .into_iter()
                 .filter(|change| {
@@ -207,6 +213,7 @@ mod tests {
             );
             assert_eq!(
                 answers
+                    .rules
                     .changes(*frogmite_on_stack, rules::Target::event::<events::Cast>())
                     .into_iter()
                     .filter(|change| matches!(change, rules::Change::CostReduction { .. }))
@@ -231,6 +238,7 @@ mod tests {
         let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
         game.read_rules(|answers, _legal| {
             let increases: Vec<rules::Change> = answers
+                .rules
                 .changes(*on_stack, rules::Target::event::<events::Cast>())
                 .into_iter()
                 .filter(|change| matches!(change, rules::Change::CostIncrease { .. }))
@@ -260,6 +268,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             assert_eq!(
                 answers
+                    .rules
                     .changes(*on_stack, rules::Target::event::<events::Cast>())
                     .into_iter()
                     .filter(|change| matches!(change, rules::Change::CostIncrease { .. }))

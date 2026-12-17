@@ -5,7 +5,7 @@ use crate::players;
 use crate::rules;
 
 pub fn legality<E: Event>(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
 ) -> Result<Option<rules::Legality>, datalog::TranslationError> {
@@ -106,7 +106,7 @@ mod tests {
             .id();
         let land_card = rules::Why::Restriction(events::play::NOT_A_LAND_CARD);
         app.world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 for (card, expected) in [
                     (forest, rules::Legality::Legal),
                     (bears, rules::Legality::Illegal(vec![land_card])),
@@ -217,7 +217,7 @@ mod tests {
                         rules::Why::Restriction(events::play::NO_LAND_PLAYS_LEFT),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE played-land candidates={candidates}");
@@ -305,7 +305,7 @@ mod tests {
                     ),
                     Ok(None)
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE second-land candidates={candidates}");
@@ -402,7 +402,7 @@ mod tests {
                     ),
                     Ok(None)
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE azusa candidates={candidates}");
@@ -447,7 +447,7 @@ mod tests {
                         events::play::NOT_OWN_TURN
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE opponent-turn candidates={candidates}");
@@ -531,7 +531,7 @@ mod tests {
                         rules::Why::Restriction(events::play::NOT_IN_HAND),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE crucible-graveyard candidates={candidates}");
@@ -599,7 +599,7 @@ mod tests {
                         rules::Why::Restriction(events::play::NOT_IN_HAND),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE graveyard-without-crucible candidates={candidates}");
@@ -685,7 +685,7 @@ mod tests {
                         rules::Why::Restriction(events::play::NOT_OWNED),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE opponent-graveyard candidates={candidates}");
@@ -779,7 +779,7 @@ mod tests {
                         rules::Why::Restriction(events::play::NOT_OWNED),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE crucible-opponent-turn candidates={candidates}");
@@ -809,7 +809,7 @@ mod tests {
             ))
             .id();
         app.world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert_eq!(
                     legality(
                         &answers,
@@ -865,7 +865,7 @@ mod tests {
                         events::cast::NOT_IN_HAND
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-instant candidates={candidates}");
@@ -910,7 +910,7 @@ mod tests {
                         events::cast::SORCERY_TIMING
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-opponent-turn candidates={candidates}");
@@ -984,7 +984,7 @@ mod tests {
                     ),
                     Ok(None)
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-stack-nonempty candidates={candidates}");
@@ -1027,7 +1027,7 @@ mod tests {
                         rules::Why::Restriction(events::cast::NOT_A_LAND),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-land candidates={candidates}");
@@ -1072,7 +1072,7 @@ mod tests {
                         rules::Why::Restriction(events::cast::SORCERY_TIMING),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-combat candidates={candidates}");
@@ -1138,7 +1138,7 @@ mod tests {
                         events::cast::NOT_IN_HAND
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-leyline-opponent-turn candidates={candidates}");
@@ -1203,7 +1203,7 @@ mod tests {
                         events::cast::NOT_IN_HAND
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-leyline-combat candidates={candidates}");
@@ -1290,7 +1290,7 @@ mod tests {
                         rules::Why::Restriction(events::cast::NOT_OWNED),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-leyline-stack candidates={candidates}");
@@ -1354,7 +1354,7 @@ mod tests {
                         events::cast::SORCERY_TIMING
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-leyline-opponent candidates={candidates}");
@@ -1415,7 +1415,7 @@ mod tests {
                         rules::Why::Restriction(events::cast::NOT_A_LAND),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, holder).len()
+                datalog::Solver::visible_entities(&answers.rules, holder).len()
             })
             .unwrap();
         eprintln!("ORACLE cast-land-leyline candidates={candidates}");
@@ -1532,7 +1532,7 @@ mod tests {
                         events::attack::NOT_CONTROLLED
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-opponent-creature candidates={candidates}");
@@ -1565,7 +1565,7 @@ mod tests {
                         events::attack::NOT_A_CREATURE
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-noncreature candidates={candidates}");
@@ -1616,7 +1616,7 @@ mod tests {
                         events::attack::NOT_CONTROLLED
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-tapped candidates={candidates}");
@@ -1653,7 +1653,7 @@ mod tests {
                         events::attack::SUMMONING_SICK
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-summoning-sick candidates={candidates}");
@@ -1686,7 +1686,7 @@ mod tests {
                         keywords::defender::CANT_ATTACK
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-defender candidates={candidates}");
@@ -1741,7 +1741,7 @@ mod tests {
                         events::attack::SUMMONING_SICK
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-haste candidates={candidates}");
@@ -1787,7 +1787,7 @@ mod tests {
                     .unwrap(),
                     Some(rules::Legality::Legal)
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-must-attack candidates={candidates}");
@@ -1840,7 +1840,7 @@ mod tests {
                     .unwrap(),
                     Some(rules::Legality::Legal)
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-hasty-banner candidates={candidates}");
@@ -1891,7 +1891,7 @@ mod tests {
                         rules::Why::Restriction(events::attack::NOT_CONTROLLED),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-defender-loss candidates={candidates}");
@@ -1944,7 +1944,7 @@ mod tests {
                     .unwrap(),
                     Some(rules::Legality::Legal)
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-as-though-haste candidates={candidates}");
@@ -1991,7 +1991,7 @@ mod tests {
                     .unwrap(),
                     Some(rules::Legality::Legal)
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-war-drums candidates={candidates}");
@@ -2041,7 +2041,7 @@ mod tests {
                         rules::Why::Restriction(events::attack::NOT_CONTROLLED),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-call-to-arms candidates={candidates}");
@@ -2074,7 +2074,7 @@ mod tests {
                     .unwrap(),
                     Some(rules::Legality::Legal)
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-restless-watcher candidates={candidates}");
@@ -2105,7 +2105,7 @@ mod tests {
                     .unwrap(),
                     Some(rules::Legality::Legal)
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-eager-wall candidates={candidates}");
@@ -2168,7 +2168,7 @@ mod tests {
                         events::attack::NOT_CONTROLLED
                     )]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-silent-arbiter candidates={candidates}");
@@ -2218,7 +2218,7 @@ mod tests {
                     .unwrap(),
                     Some(rules::Legality::Legal)
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-sickness-sick candidates={sick}");
@@ -2252,7 +2252,7 @@ mod tests {
                     .unwrap(),
                     Some(rules::Legality::Legal)
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE attack-sickness-lifted candidates={lifted}");
@@ -2408,7 +2408,7 @@ mod tests {
                         untapped,
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-tapped-blocker candidates={pairs}");
@@ -2469,7 +2469,7 @@ mod tests {
                         untapped,
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-tapped-sentry candidates={pairs}");
@@ -2545,7 +2545,7 @@ mod tests {
                         untapped,
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-non-attacking candidates={pairs}");
@@ -2606,7 +2606,7 @@ mod tests {
                         untapped,
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-flying candidates={pairs}");
@@ -2668,7 +2668,7 @@ mod tests {
                         untapped,
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-flying-reach candidates={pairs}");
@@ -2758,7 +2758,7 @@ mod tests {
                         blockers,
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-jump candidates={pairs}");
@@ -2818,7 +2818,7 @@ mod tests {
                         untapped,
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-must-block candidates={pairs}");
@@ -2897,7 +2897,7 @@ mod tests {
                         rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-taunting-field candidates={pairs}");
@@ -2976,7 +2976,7 @@ mod tests {
                         rules::Why::Restriction(events::declare_blocker::NOT_CONTROLLED),
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-lure-of-battle candidates={pairs}");
@@ -3052,7 +3052,7 @@ mod tests {
                     .unwrap(),
                     Some(rules::Legality::Illegal(vec![creature]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-grounding-mist candidates={pairs}");
@@ -3145,7 +3145,7 @@ mod tests {
                         timid,
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-timid-field candidates={pairs}");
@@ -3237,7 +3237,7 @@ mod tests {
                         untapped,
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-sky-court candidates={pairs}");
@@ -3298,7 +3298,7 @@ mod tests {
                         untapped,
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-low-skimmer candidates={pairs}");
@@ -3374,7 +3374,7 @@ mod tests {
                         untapped,
                     ]))
                 );
-                datalog::Solver::visible_entities(answers, viewer).len()
+                datalog::Solver::visible_entities(&answers.rules, viewer).len()
             })
             .unwrap();
         eprintln!("ORACLE block-not-yours candidates={pairs}");
@@ -3426,7 +3426,7 @@ mod tests {
                 legality(answers, &sick_without_tap, viewer).unwrap(),
                 Some(rules::Legality::Legal)
             );
-            assert!(!answers.legal(&sick_with_tap) && answers.legal(&sick_without_tap));
+            assert!(!answers.rules.legal(&sick_with_tap) && answers.rules.legal(&sick_without_tap));
         })
         .unwrap();
         Ok(())
@@ -3502,7 +3502,7 @@ mod tests {
         state.priority = turns::Priority::held_by(player);
         app.insert_resource(state);
         app.world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert!(answers.rulesets.is_empty());
                 let with_tap = events::Activate {
                     permanent: elf,

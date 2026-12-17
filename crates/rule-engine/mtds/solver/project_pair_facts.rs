@@ -5,19 +5,23 @@ use crate::events;
 use crate::players;
 use crate::rules;
 
-pub fn project_pair_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &mut Facts) {
-    let players_in_game = answers.players_in_game(rules::Players::All, Some(viewer));
-    let holders = datalog::Solver::legality_change_holders(answers);
+pub fn project_pair_facts(
+    answers: &datalog::Answers,
+    viewer: players::PlayerId,
+    facts: &mut Facts,
+) {
+    let players_in_game = answers.rules.players_in_game(rules::Players::All, Some(viewer));
+    let holders = datalog::Solver::legality_change_holders(&answers.rules);
     let play_holders = holders.for_event::<events::Play>();
     let cast_holders = holders.for_event::<events::Cast>();
     let attack_holders = holders.for_event::<events::Attack>();
     let activate_holders = holders.for_event::<events::Activate>();
     let mut pairs_run = 0_u64;
     let mut pairs_skipped = 0_u64;
-    for entity in datalog::Solver::visible_entities(answers, viewer) {
+    for entity in datalog::Solver::visible_entities(&answers.rules, viewer) {
         for player in &players_in_game {
             datalog::Solver::pair_facts(
-                answers,
+                &answers.rules,
                 facts,
                 entity,
                 *player,

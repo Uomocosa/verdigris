@@ -140,7 +140,7 @@ mod tests {
         game.pass_priority()?;
         let _ = game.read_rules(|answers, _legal| {
             let mut drake_facts = Facts::default();
-            entity_facts(answers, &mut drake_facts, *drake);
+            entity_facts(&answers.rules, &mut drake_facts, *drake);
             assert!(
                 drake_facts.contains(&datalog::Solver::OBJECT, &[Value::Entity(drake.to_bits())])
             );
@@ -184,7 +184,7 @@ mod tests {
                 ]
             ));
             let mut forest_facts = Facts::default();
-            entity_facts(answers, &mut forest_facts, *forest);
+            entity_facts(&answers.rules, &mut forest_facts, *forest);
             assert!(forest_facts.contains(
                 &datalog::Solver::CARD_TYPE,
                 &[Value::Entity(forest.to_bits()), Value::Sym("Land")]
@@ -211,7 +211,7 @@ mod tests {
                 Vec::<&Vec<Value>>::new()
             );
             let mut golem_facts = Facts::default();
-            entity_facts(answers, &mut golem_facts, *golem);
+            entity_facts(&answers.rules, &mut golem_facts, *golem);
             let (color_relation, _) = datalog::relations::color(golem.to_bits(), "Black");
             assert_eq!(
                 golem_facts.matching(

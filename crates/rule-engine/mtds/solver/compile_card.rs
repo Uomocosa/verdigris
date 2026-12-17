@@ -72,14 +72,14 @@ mod tests {
         let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE).unwrap();
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let blocking = compile_card::<events::DeclareBlocker>(answers, *drake).unwrap();
+            let blocking = compile_card::<events::DeclareBlocker>(&answers.rules, *drake).unwrap();
             assert_eq!(blocking.event, *events::DeclareBlocker::ID);
             assert!(
                 blocking.rules.iter().any(|rule| *rule.head.rel == "violates"),
                 "the drake's flying is the only card restriction on this pair"
             );
             assert!(blocking.holds_used > 0);
-            let play = compile_card::<events::Play>(answers, *drake).unwrap();
+            let play = compile_card::<events::Play>(&answers.rules, *drake).unwrap();
             assert_eq!(play.rules, Vec::<frogmyr::Rule>::new());
             assert_eq!(play.holds_used, 0);
         })
@@ -88,15 +88,16 @@ mod tests {
             let (mut game, _) = MockGame::new([P1.battlefield([*card]), P2]);
             game.pass_priority()?;
             game.read_rules(|answers, _legal| {
-                let sources: Vec<_> = answers.entities.iter().map(|entity| entity.id()).collect();
+                let sources: Vec<_> =
+                    answers.rules.entities.iter().map(|entity| entity.id()).collect();
                 for source in sources {
-                    compile_card::<events::Play>(answers, source)
+                    compile_card::<events::Play>(&answers.rules, source)
                         .unwrap_or_else(|error| panic!("card {} Play: {error:?}", card.name));
-                    compile_card::<events::Cast>(answers, source)
+                    compile_card::<events::Cast>(&answers.rules, source)
                         .unwrap_or_else(|error| panic!("card {} Cast: {error:?}", card.name));
-                    compile_card::<events::Attack>(answers, source)
+                    compile_card::<events::Attack>(&answers.rules, source)
                         .unwrap_or_else(|error| panic!("card {} Attack: {error:?}", card.name));
-                    compile_card::<events::DeclareBlocker>(answers, source).unwrap_or_else(
+                    compile_card::<events::DeclareBlocker>(&answers.rules, source).unwrap_or_else(
                         |error| panic!("card {} DeclareBlocker: {error:?}", card.name),
                     );
                 }

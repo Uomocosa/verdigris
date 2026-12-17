@@ -130,7 +130,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 let legal: BTreeSet<Entity> = listed
@@ -189,7 +189,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 for card in [*bears, *bolt, *murder] {

@@ -156,7 +156,7 @@ mod tests {
             let mut next_hold = 0;
             assert!(
                 registry_rules(
-                    answers,
+                    &answers.rules,
                     &event,
                     &candidate,
                     &rules::ArgRef::Arg(events::Play::CARD),

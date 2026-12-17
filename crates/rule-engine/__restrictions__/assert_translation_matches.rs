@@ -16,7 +16,7 @@ use crate::rules::prelude::translate_restrictions;
 
 #[cfg(test)]
 pub fn assert_new_translation_matches_old<E: Event>(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
     expected_violates: usize,
@@ -27,7 +27,7 @@ pub fn assert_new_translation_matches_old<E: Event>(
     let mut next_hold = 0;
     assert!(
         datalog::Solver::registry_rules(
-            answers,
+            &answers.rules,
             event,
             &candidate.head,
             &card,
@@ -53,7 +53,7 @@ pub fn assert_new_translation_matches_old<E: Event>(
 
 #[cfg(test)]
 pub fn assert_old_translation_matches_new<E: Event>(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
     card: rules::ArgRef,
@@ -132,7 +132,7 @@ pub fn assert_old_translation_matches_new<E: Event>(
 
 #[cfg(test)]
 fn assert_translation_matches_verdicts<E: Event>(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
 ) -> Vec<(Rel, Vec<Value>)> {

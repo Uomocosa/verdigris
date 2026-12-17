@@ -142,7 +142,7 @@ mod tests {
         };
         game.read_rules(|answers, _| {
             assert_eq!(
-                translate_pick_filter(answers, &effects::creature(), context),
+                translate_pick_filter(&answers.rules, &effects::creature(), context),
                 Ok(vec![vec![
                     Literal::Pos(Atom {
                         rel: datalog::Solver::HAS,
@@ -164,7 +164,7 @@ mod tests {
             );
             assert_eq!(
                 translate_pick_filter(
-                    answers,
+                    &answers.rules,
                     &effects::Filter::controlled_by(rules::Players::Opponents),
                     player_context
                 ),
@@ -192,7 +192,7 @@ mod tests {
                 ])
             );
             assert_eq!(
-                translate_pick_filter(answers, &effects::spell(), context),
+                translate_pick_filter(&answers.rules, &effects::spell(), context),
                 Ok(vec![vec![
                     Literal::Pos(Atom {
                         rel: datalog::Solver::ON_STACK,
@@ -206,7 +206,7 @@ mod tests {
             );
             assert_eq!(
                 translate_pick_filter(
-                    answers,
+                    &answers.rules,
                     &effects::Filter::from_in_zone(HAND.of(rules::YOU)),
                     player_context
                 ),
@@ -224,7 +224,7 @@ mod tests {
                 (effects::Filter::attacking(), "attacking"),
             ] {
                 assert_eq!(
-                    translate_pick_filter(answers, &filter, context),
+                    translate_pick_filter(&answers.rules, &filter, context),
                     Ok(vec![vec![Literal::Pos(Atom {
                         rel: datalog::Solver::HAS,
                         terms: vec![Term::Var("C"), Term::Val(Value::Sym(name))],
@@ -244,7 +244,7 @@ mod tests {
         game.read_rules(|answers, _| {
             let any_hand = effects::Filter::from_in_zone(HAND.of(vocabulary::ANY));
             assert_eq!(
-                translate_pick_filter(answers, &any_hand, player_context),
+                translate_pick_filter(&answers.rules, &any_hand, player_context),
                 Err(datalog::TranslationError::Untranslatable(
                     rules::Condition::InZoneOf(zones::ZoneName::Hand, rules::Players::All)
                 ))
@@ -260,7 +260,8 @@ mod tests {
             spell_or_ability: Entity::PLACEHOLDER,
         };
         game.read_rules(|answers, _| {
-            let bodies = translate_pick_filter(answers, &effects::any_target(), context).unwrap();
+            let bodies =
+                translate_pick_filter(&answers.rules, &effects::any_target(), context).unwrap();
             assert_eq!(bodies.len(), 2, "creatures and players match separately");
             assert!(
                 bodies.iter().any(|body| body.iter().any(|literal| matches!(
@@ -281,12 +282,12 @@ mod tests {
         };
         game.read_rules(|answers, _| {
             assert_eq!(
-                translate_pick_filter(answers, &effects::Filter::source(), context),
+                translate_pick_filter(&answers.rules, &effects::Filter::source(), context),
                 Ok(Vec::new()),
                 "nothing is the missing source entity"
             );
             assert_eq!(
-                translate_pick_filter(answers, &!effects::Filter::source(), context),
+                translate_pick_filter(&answers.rules, &!effects::Filter::source(), context),
                 Ok(vec![Vec::new()]),
                 "everything is not the missing source entity"
             );
@@ -304,7 +305,7 @@ mod tests {
         let lesser_power = effects::creature()
             & rules::power().is(rules::less_than(rules::power().of(vocabulary::THIS)));
         game.read_rules(|answers, _| {
-            let translated = translate_pick_filter(answers, &lesser_power, context);
+            let translated = translate_pick_filter(&answers.rules, &lesser_power, context);
             assert!(translated.is_ok(), "{translated:?}");
             let literals = &translated.unwrap()[0];
             assert!(literals.iter().any(|literal| {

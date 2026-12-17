@@ -77,7 +77,7 @@ fn ask_for_targets(
     moved: Query<&zones::LeftZone>,
     cast_from: Query<&stack::CastFromZone>,
     zones: zones::ZoneLookup,
-    targeting: stack::Targeting,
+    answers: datalog::Answers,
 ) {
     for action in actions.read() {
         let actions::Action::Cast(spell) = &action.action else {
@@ -133,7 +133,7 @@ fn ask_for_targets(
             count: actions::Count::exactly(target.count),
             ordered: false,
         };
-        let has_legal = match datalog::Solver::pick_candidates(&targeting, &choice, choice.player) {
+        let has_legal = match datalog::Solver::pick_candidates(&answers, &choice, choice.player) {
             Ok(listed) => listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal),
             Err(error) => {
                 failure.push(error);
@@ -266,7 +266,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 let spell = choice.source.unwrap();
@@ -336,7 +336,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 assert!(
@@ -422,7 +422,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 let spell = choice.source.unwrap();
@@ -578,7 +578,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 assert!(listed.iter().any(|(entity, legality)| *entity == *bears
@@ -622,7 +622,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 assert!(listed.iter().any(|(entity, legality)| *entity == *knight
@@ -657,7 +657,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &red_choice, red_choice.player)
                         .unwrap();
@@ -699,7 +699,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 assert!(
@@ -770,7 +770,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &first_choice, first_choice.player)
                         .unwrap();
@@ -813,7 +813,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed = datalog::Solver::pick_candidates(
                     &answers,
                     &second_choice,
@@ -866,7 +866,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 assert!(
@@ -912,7 +912,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 assert!(listed.iter().any(

@@ -40,7 +40,7 @@ fn ask_which_opponent(
     mut asks: MessageWriter<actions::Ask>,
     mut failure: ResMut<datalog::LegalityFailure>,
     game: Game,
-    answers: rules::Rules,
+    answers: datalog::Answers,
 ) {
     let Some(attacking_player) = game.active_player() else {
         return;
@@ -149,7 +149,7 @@ mod tests {
         assert_eq!(choice.player, p2.id);
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 let legal: BTreeSet<Entity> = listed
@@ -215,7 +215,7 @@ mod tests {
         assert_eq!(choice.player, p1.id);
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 let listed =
                     datalog::Solver::pick_candidates(&answers, &choice, choice.player).unwrap();
                 let legal: BTreeSet<Entity> = listed

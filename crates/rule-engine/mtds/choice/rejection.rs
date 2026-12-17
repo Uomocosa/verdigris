@@ -1,10 +1,10 @@
 use crate::actions;
+use crate::datalog;
 use crate::players;
-use crate::rules;
 
 pub fn rejection(
     choice: &actions::Choice,
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     player: players::PlayerId,
     answer: &actions::Action,
 ) -> Option<actions::Rejected> {
@@ -31,6 +31,7 @@ pub fn rejection(
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use std::collections::BTreeSet;
 
     use bevy::ecs::system::RunSystemOnce;
@@ -57,7 +58,7 @@ mod tests {
         });
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert_eq!(
                     rejection(
                         &choice,
@@ -95,7 +96,7 @@ mod tests {
         });
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert_eq!(
                     rejection(
                         &choice,

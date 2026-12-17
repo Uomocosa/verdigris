@@ -1,4 +1,3 @@
-use crate::rules;
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Program;
@@ -10,7 +9,7 @@ use vocabulary::logic::event::Event;
 use crate::datalog;
 
 pub fn build_program<E: Event>(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     event: &E,
 ) -> Result<Program, datalog::TranslationError> {
     let candidate = datalog::Solver::candidate_for::<E>().head;
@@ -29,7 +28,7 @@ pub fn build_program<E: Event>(
     let mut program_rules = datalog::Ruleset::base_rules::<E>();
     let mut next_hold = 0;
     let _known = datalog::Solver::registry_rules(
-        answers,
+        &answers.rules,
         event,
         &candidate,
         &card,
@@ -38,7 +37,7 @@ pub fn build_program<E: Event>(
         &mut next_hold,
     )?;
     datalog::Solver::card_restriction_rules(
-        answers,
+        &answers.rules,
         event,
         &candidate,
         &card,

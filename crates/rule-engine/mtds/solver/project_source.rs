@@ -3,9 +3,8 @@ use frogmyr::Value;
 
 use crate::datalog;
 use crate::players;
-use crate::rules;
 
-pub fn project_source(answers: &rules::Rules, _viewer: players::PlayerId, facts: &mut Facts) {
+pub fn project_source(answers: &datalog::Answers, _viewer: players::PlayerId, facts: &mut Facts) {
     if let Some(ruleset) = answers.rulesets.iter().next() {
         for source in ruleset.cards.keys() {
             #[rustfmt::skip]

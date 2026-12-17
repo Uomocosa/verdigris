@@ -7,7 +7,7 @@ use crate::players;
 use crate::rules;
 
 pub fn legality_with_facts<E: Event>(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
     facts: &frogmyr::Facts,
@@ -15,11 +15,11 @@ pub fn legality_with_facts<E: Event>(
     if datalog::Candidate::from_event(event).is_none() {
         return Ok(None);
     }
-    let in_game = answers.players_in_game(rules::Players::All, Some(viewer));
+    let in_game = answers.rules.players_in_game(rules::Players::All, Some(viewer));
     if !in_game.contains(&viewer) {
         return Ok(None);
     }
-    let visible = datalog::Solver::visible_entities(answers, viewer);
+    let visible = datalog::Solver::visible_entities(&answers.rules, viewer);
     let mut argued: Vec<Value> = Vec::new();
     let mut extended = facts.clone();
     for id in E::args() {
@@ -28,7 +28,7 @@ pub fn legality_with_facts<E: Event>(
         };
         let value = match argument {
             rules::ArgValue::Entity(found) => {
-                if !visible.contains(&found) && answers.zones.get(found).is_err() {
+                if !visible.contains(&found) && answers.rules.zones.get(found).is_err() {
                     return Ok(None);
                 }
                 Value::Entity(found.to_bits())
@@ -53,7 +53,7 @@ pub fn legality_with_facts<E: Event>(
         [] => return Ok(None),
     };
     let mut program = datalog::Solver::build_program(answers, event)?;
-    let ability = datalog::Solver::extend_activation_program(answers, &mut program, event);
+    let ability = datalog::Solver::extend_activation_program(&answers.rules, &mut program, event);
     let derived = program.evaluate(&extended)?;
     let violated = |id: rules::RestrictionId| {
         let mut key = vec![Value::Sym(*E::ID), card_value, holder_value];
@@ -62,7 +62,7 @@ pub fn legality_with_facts<E: Event>(
         derived.contains(&datalog::Solver::VIOLATES, &key)
     };
     let mut reasons: Vec<rules::Why> = Vec::new();
-    let added = datalog::Solver::holder_changes(answers, event, rules::Target::event::<E>())
+    let added = datalog::Solver::holder_changes(&answers.rules, event, rules::Target::event::<E>())
         .into_iter()
         .filter_map(|change| match change {
             rules::Change::Restrict { restriction, .. } => Some(restriction),
@@ -102,7 +102,7 @@ pub fn legality_with_facts<E: Event>(
         ?reasons,
         "datalog legality verdict"
     );
-    if !answers.performs(event) {
+    if !answers.rules.performs(event) {
         reasons.push(rules::Why::NotPerformable);
     }
     if reasons.is_empty() {
@@ -185,8 +185,8 @@ mod tests {
                 datalog::Solver::legality(answers, &burying, viewer).unwrap(),
                 Some(rules::Legality::Legal)
             );
-            assert!(!answers.legal(&entering));
-            assert!(answers.legal(&burying));
+            assert!(!answers.rules.legal(&entering));
+            assert!(answers.rules.legal(&burying));
         })
         .unwrap();
         Ok(())

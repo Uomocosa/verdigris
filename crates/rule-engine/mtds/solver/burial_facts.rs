@@ -109,7 +109,7 @@ mod tests {
         assert!(game.moved(bears).to(GRAVEYARD).of(p2));
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            burial_facts(answers, p1.id, &mut facts);
+            burial_facts(&answers.rules, p1.id, &mut facts);
             assert!(facts.contains(
                 &datalog::Solver::CARD_TYPE,
                 &[Value::Entity(bears.to_bits()), Value::Sym("Creature")],
@@ -130,7 +130,7 @@ mod tests {
         assert!(game.moved(bears).to(HAND).of(p1));
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            burial_facts(answers, p1.id, &mut facts);
+            burial_facts(&answers.rules, p1.id, &mut facts);
             assert!(
                 !facts.contains(
                     &datalog::Solver::CARD_TYPE,

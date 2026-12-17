@@ -21,7 +21,7 @@ pub fn target_choice(game: &mut testing::MockGame) -> Option<testing::ExpectedTa
             let matching = choice.clone();
             game.app
                 .world_mut()
-                .run_system_once(move |answers: rules::Rules| {
+                .run_system_once(move |answers: datalog::Answers| {
                     datalog::Solver::pick_candidates(&answers, &matching, matching.player)
                         .unwrap_or_default()
                         .into_iter()

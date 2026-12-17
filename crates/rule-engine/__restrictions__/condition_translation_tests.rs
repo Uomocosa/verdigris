@@ -135,7 +135,7 @@ pub const fn gap_sample(
 
 #[cfg(test)]
 pub fn datalog_derived<E: Event>(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
     condition: &rules::Condition,
@@ -544,9 +544,8 @@ mod tests {
                         card: *subject,
                         player: *holder,
                     };
-                    let rust = answers.eval(&sampled.condition, &event, Some(*subject));
-                    let (derived, root) = match datalog_derived::<events::Play>(
-                        answers,
+                    let rust = answers.rules.eval(&sampled.condition, &event, Some(*subject));
+                    let (derived, root) = match datalog_derived::<events::Play>(answers,
                         &event,
                         p1.id,
                         &sampled.condition,
@@ -603,7 +602,7 @@ mod tests {
                     card: subject,
                     player: holder,
                 };
-                let rust = answers.eval(&sampled.condition, &event, Some(subject));
+                let rust = answers.rules.eval(&sampled.condition, &event, Some(subject));
                 let (derived, root) = match datalog_derived::<events::Play>(
                     answers,
                     &event,
@@ -649,7 +648,7 @@ mod tests {
                 assert_eq!(sampled.known_gap, None, "{name}: this agree kind has no known gap");
                 for (subject, holder, expected) in subjects {
                     let event = events::Play { card: *subject, player: *holder };
-                    let rust = answers.eval(&sampled.condition, &event, Some(*subject));
+                    let rust = answers.rules.eval(&sampled.condition, &event, Some(*subject));
                     let (derived, root) = match datalog_derived::<events::Play>(answers, &event, p1.id, &sampled.condition) {
                         Ok(found) => found,
                         Err(error) => panic!("{name}: datalog translation failed: {error:?}"),
@@ -681,7 +680,7 @@ mod tests {
                 assert_eq!(sampled.known_gap, None, "{name}: this agree kind has no known gap");
                 for (subject, holder, expected) in subjects {
                     let event = events::Play { card: *subject, player: *holder };
-                    let rust = answers.eval(condition, &event, Some(*subject));
+                    let rust = answers.rules.eval(condition, &event, Some(*subject));
                     let (derived, root) = match datalog_derived::<events::Play>(answers, &event, p1.id, condition) {
                         Ok(found) => found,
                         Err(error) => panic!("{name}: datalog translation failed: {error:?}"),
@@ -717,7 +716,7 @@ mod tests {
                 assert_eq!(sampled.known_gap, None, "{name}: this agree kind has no known gap");
                 for (subject, holder, permanent_symbols, expected) in subjects {
                     let event = events::Activate { permanent: *subject, player: *holder, permanent_symbols: *permanent_symbols, ability: 0 };
-                    let rust = answers.eval(condition, &event, Some(*subject));
+                    let rust = answers.rules.eval(condition, &event, Some(*subject));
                     let (derived, root) = match datalog_derived::<events::Activate>(answers, &event, p1.id, condition) {
                         Ok(found) => found,
                         Err(error) => panic!("{name}: datalog translation failed: {error:?}"),
@@ -740,7 +739,7 @@ mod tests {
         assert_eq!(sampled.event, EventKind::Activate);
         game.read_rules(|answers, _legal| {
             let event = events::Activate { permanent: hateflayer, player: p1.id, permanent_symbols: 1, ability: 0 };
-            let rust = answers.eval(&condition, &event, Some(hateflayer));
+            let rust = answers.rules.eval(&condition, &event, Some(hateflayer));
             let (derived, root) = match datalog_derived::<events::Activate>(answers, &event, p1.id, &condition) {
                 Ok(found) => found,
                 Err(error) => panic!("ControllerIs: datalog translation failed: {error:?}"),
@@ -761,7 +760,7 @@ mod tests {
         assert_eq!(sampled.event, EventKind::Activate);
         game.read_rules(|answers, _legal| {
             let event = events::Activate { permanent: hateflayer, player: p1.id, permanent_symbols: 1, ability: 0 };
-            let rust = answers.eval(&condition, &event, Some(hateflayer));
+            let rust = answers.rules.eval(&condition, &event, Some(hateflayer));
             let (derived, root) = match datalog_derived::<events::Activate>(answers, &event, p1.id, &condition) {
                 Ok(found) => found,
                 Err(error) => panic!("ArgAmount: datalog translation failed: {error:?}"),
@@ -816,43 +815,43 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let play_bears = events::Play { card: bears, player: p1.id };
             let play_wolf = events::Play { card: wolf, player: p1.id };
-            assert!(!answers.eval(&condition_for("HasDesignation"), &play_bears, Some(bears)), "HasDesignation: Grizzly Bears are not renowned in snapshot A");
-            assert!(!answers.eval(&condition_for("Spell"), &play_bears, Some(bears)), "Spell: a battlefield permanent is not a spell in snapshot A");
+            assert!(!answers.rules.eval(&condition_for("HasDesignation"), &play_bears, Some(bears)), "HasDesignation: Grizzly Bears are not renowned in snapshot A");
+            assert!(!answers.rules.eval(&condition_for("Spell"), &play_bears, Some(bears)), "Spell: a battlefield permanent is not a spell in snapshot A");
             // 109.5: "you" on a play attempt is the attempting player (would-be controller).
-            assert!(answers.eval(&condition_for("ControlledBy"), &play_bears, Some(bears)), "ControlledBy(You): P1 attempts to play and controls Grizzly Bears");
-            assert!(!answers.eval(&condition_for("ControlledBy"), &play_wolf, Some(wolf)), "ControlledBy(You): P1 attempts to play but Watchwolf is controlled by P2");
-            assert!(answers.eval(&condition_for("OwnedBy"), &play_bears, Some(bears)), "OwnedBy(You): P1 attempts to play and owns Grizzly Bears");
-            assert!(!answers.eval(&condition_for("OwnedBy"), &play_wolf, Some(wolf)), "OwnedBy(You): P1 attempts to play but Watchwolf is owned by P2");
-            assert!(!answers.eval(&condition_for("Enchanted"), &play_bears, Some(bears)), "Enchanted: no aura source resolves on a Play event in snapshot A");
-            assert!(!answers.eval(&condition_for("PaidAlternativeCost"), &play_bears, Some(bears)), "PaidAlternativeCost: Grizzly Bears were not cast with flashback in snapshot A");
+            assert!(answers.rules.eval(&condition_for("ControlledBy"), &play_bears, Some(bears)), "ControlledBy(You): P1 attempts to play and controls Grizzly Bears");
+            assert!(!answers.rules.eval(&condition_for("ControlledBy"), &play_wolf, Some(wolf)), "ControlledBy(You): P1 attempts to play but Watchwolf is controlled by P2");
+            assert!(answers.rules.eval(&condition_for("OwnedBy"), &play_bears, Some(bears)), "OwnedBy(You): P1 attempts to play and owns Grizzly Bears");
+            assert!(!answers.rules.eval(&condition_for("OwnedBy"), &play_wolf, Some(wolf)), "OwnedBy(You): P1 attempts to play but Watchwolf is owned by P2");
+            assert!(!answers.rules.eval(&condition_for("Enchanted"), &play_bears, Some(bears)), "Enchanted: no aura source resolves on a Play event in snapshot A");
+            assert!(!answers.rules.eval(&condition_for("PaidAlternativeCost"), &play_bears, Some(bears)), "PaidAlternativeCost: Grizzly Bears were not cast with flashback in snapshot A");
             let bears_context = events::AbilityContext { spell_or_ability: bears };
             let wolf_context = events::AbilityContext { spell_or_ability: wolf };
-            assert!(answers.eval(&condition_for("Each"), &bears_context, Some(bears)), "Each(You): P1 has at least 20 life in snapshot A");
-            assert!(!answers.eval(&condition_for("Each"), &wolf_context, Some(wolf)), "Each(You): P2 has less than 20 life in snapshot A");
-            assert!(answers.eval(&condition_for("AnyPlayer"), &bears_context, Some(bears)), "AnyPlayer(All): some player has at least 20 life in snapshot A");
+            assert!(answers.rules.eval(&condition_for("Each"), &bears_context, Some(bears)), "Each(You): P1 has at least 20 life in snapshot A");
+            assert!(!answers.rules.eval(&condition_for("Each"), &wolf_context, Some(wolf)), "Each(You): P2 has less than 20 life in snapshot A");
+            assert!(answers.rules.eval(&condition_for("AnyPlayer"), &bears_context, Some(bears)), "AnyPlayer(All): some player has at least 20 life in snapshot A");
             let lethal = events::DealDamage { source: bears, recipient: wolf, amount: 3, cause: crate::RESOLUTION_CAUSE };
-            assert!(!answers.eval(&condition_for("ArgCounter"), &lethal, Some(bears)), "ArgCounter: DealDamage carries no kind counter argument");
-            assert!(answers.eval(&condition_for("ArgAtLeastRemainingToughness"), &lethal, Some(bears)), "ArgAtLeastRemainingToughness: 3 damage is at least Grizzly Bears remaining toughness 2");
-            assert!(!answers.eval(&condition_for("ArgAtLeastRemainingToughness"), &events::DealDamage { amount: 1, ..lethal }, Some(bears)), "ArgAtLeastRemainingToughness: 1 damage is below Grizzly Bears remaining toughness 2");
-            assert!(answers.eval(&condition_for("Count"), &lethal, Some(bears)), "Count: a DealDamage amount of 3 is at least 1");
-            assert!(!answers.eval(&condition_for("Count"), &events::DealDamage { amount: 0, ..lethal }, Some(bears)), "Count: a DealDamage amount of 0 is not at least 1");
-            assert!(answers.eval(&condition_for("CausedBy"), &lethal, Some(bears)), "CausedBy(RESOLUTION_CAUSE): this DealDamage was caused by resolution");
-            assert!(!answers.eval(&condition_for("CausedBy"), &events::DealDamage { cause: events::AssignCombatDamage::ID, ..lethal }, Some(bears)), "CausedBy(RESOLUTION_CAUSE): this DealDamage was caused by combat damage assignment");
+            assert!(!answers.rules.eval(&condition_for("ArgCounter"), &lethal, Some(bears)), "ArgCounter: DealDamage carries no kind counter argument");
+            assert!(answers.rules.eval(&condition_for("ArgAtLeastRemainingToughness"), &lethal, Some(bears)), "ArgAtLeastRemainingToughness: 3 damage is at least Grizzly Bears remaining toughness 2");
+            assert!(!answers.rules.eval(&condition_for("ArgAtLeastRemainingToughness"), &events::DealDamage { amount: 1, ..lethal }, Some(bears)), "ArgAtLeastRemainingToughness: 1 damage is below Grizzly Bears remaining toughness 2");
+            assert!(answers.rules.eval(&condition_for("Count"), &lethal, Some(bears)), "Count: a DealDamage amount of 3 is at least 1");
+            assert!(!answers.rules.eval(&condition_for("Count"), &events::DealDamage { amount: 0, ..lethal }, Some(bears)), "Count: a DealDamage amount of 0 is not at least 1");
+            assert!(answers.rules.eval(&condition_for("CausedBy"), &lethal, Some(bears)), "CausedBy(RESOLUTION_CAUSE): this DealDamage was caused by resolution");
+            assert!(!answers.rules.eval(&condition_for("CausedBy"), &events::DealDamage { cause: events::AssignCombatDamage::ID, ..lethal }, Some(bears)), "CausedBy(RESOLUTION_CAUSE): this DealDamage was caused by combat damage assignment");
             let attack = events::Attack { attacker: bears, player: p2.id };
-            assert!(answers.eval(&condition_for("EventIs"), &attack, Some(bears)), "EventIs(Attack, ATTACKER): Grizzly Bears are the attacker");
-            assert!(!answers.eval(&condition_for("EventIs"), &attack, Some(wolf)), "EventIs(Attack, ATTACKER): Watchwolf is not the attacker");
-            assert!(answers.eval(&condition_for("Defines"), &attack, Some(bears)), "Defines(ATTACK): Grizzly Bears attacking defines ATTACK");
-            assert!(!answers.eval(&condition_for("Defines"), &attack, Some(*p1.id)), "Defines(ATTACK): P1 is not the attacking creature");
+            assert!(answers.rules.eval(&condition_for("EventIs"), &attack, Some(bears)), "EventIs(Attack, ATTACKER): Grizzly Bears are the attacker");
+            assert!(!answers.rules.eval(&condition_for("EventIs"), &attack, Some(wolf)), "EventIs(Attack, ATTACKER): Watchwolf is not the attacker");
+            assert!(answers.rules.eval(&condition_for("Defines"), &attack, Some(bears)), "Defines(ATTACK): Grizzly Bears attacking defines ATTACK");
+            assert!(!answers.rules.eval(&condition_for("Defines"), &attack, Some(*p1.id)), "Defines(ATTACK): P1 is not the attacking creature");
         }).unwrap();
         let SnapshotB { mut game, bolt, bears, p1, .. } = snapshot_b()?;
         game.read_rules(|answers, _legal| {
-            assert!(answers.eval(&condition_for("Spell"), &events::Play { card: bolt, player: p1.id }, Some(bolt)), "Spell: Lightning Bolt on the stack is a spell");
-            assert!(!answers.eval(&condition_for("Spell"), &events::Play { card: bears, player: p1.id }, Some(bears)), "Spell: Grizzly Bears on the battlefield is not a spell");
+            assert!(answers.rules.eval(&condition_for("Spell"), &events::Play { card: bolt, player: p1.id }, Some(bolt)), "Spell: Lightning Bolt on the stack is a spell");
+            assert!(!answers.rules.eval(&condition_for("Spell"), &events::Play { card: bears, player: p1.id }, Some(bears)), "Spell: Grizzly Bears on the battlefield is not a spell");
         }).unwrap();
         let SnapshotCombat { mut game, rats, blocker, .. } = snapshot_combat()?;
         game.read_rules(|answers, _legal| {
             let assignment = events::AssignCombatDamage { target: blocker, source: rats, amount: 1 };
-            assert!(!answers.eval(&condition_for("EachAssigned"), &assignment, Some(blocker)), "EachAssigned: eval without a damage proposal is false in the combat snapshot");
+            assert!(!answers.rules.eval(&condition_for("EachAssigned"), &assignment, Some(blocker)), "EachAssigned: eval without a damage proposal is false in the combat snapshot");
         }).unwrap();
         Ok(())
     }
@@ -871,7 +870,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             for (to, expected) in [(battlefield_zone, true), (graveyard_zone, false), (hand_zone, false)] {
                 let event = events::MoveToZone { object: bears, to, from: Some(hand_zone), cause: crate::RESOLUTION_CAUSE, counters: vec![], is_entering_tapped: false, then: None };
-                let rust = answers.eval(&condition, &event, Some(bears));
+                let rust = answers.rules.eval(&condition, &event, Some(bears));
                 let (derived, root) = match datalog_derived::<events::MoveToZone>(answers, &event, p1.id, &condition) {
                     Ok(found) => found,
                     Err(error) => panic!("ZoneIs: datalog translation failed: {error:?}"),
@@ -892,7 +891,7 @@ mod tests {
         game.read_rules(|answers, _legal| {
             for (target, expected) in [(blocker, true), (bystander, false)] {
                 let event = events::AssignCombatDamage { target, source: rats, amount: 1 };
-                let rust = answers.eval(&condition, &event, Some(target));
+                let rust = answers.rules.eval(&condition, &event, Some(target));
                 let (derived, root) = match datalog_derived::<events::AssignCombatDamage>(answers, &event, p1.id, &condition) {
                     Ok(found) => found,
                     Err(error) => panic!("Blocking: datalog translation failed: {error:?}"),
@@ -913,9 +912,9 @@ mod tests {
         let event = events::AssignCombatDamage { target: blocker, source: rats, amount: 1 };
         game.read_rules(|answers, _legal| {
             let lethal = HashMap::from([(rats, 1), (blocker, 1), (bystander, 1)]);
-            assert!(answers.eval_with_proposal(&condition, &event, Some(blocker), Some(&lethal), false), "EachAssigned: 1 damage from Typhoid Rats is lethal to every permanent here");
+            assert!(answers.rules.eval_with_proposal(&condition, &event, Some(blocker), Some(&lethal), false), "EachAssigned: 1 damage from Typhoid Rats is lethal to every permanent here");
             let short = HashMap::from([(blocker, 1), (bystander, 1)]);
-            assert!(!answers.eval_with_proposal(&condition, &event, Some(blocker), Some(&short), false), "EachAssigned: Typhoid Rats taking no proposed damage is not lethal");
+            assert!(!answers.rules.eval_with_proposal(&condition, &event, Some(blocker), Some(&short), false), "EachAssigned: Typhoid Rats taking no proposed damage is not lethal");
         }).unwrap();
         Ok(())
     }
@@ -931,8 +930,8 @@ mod tests {
         let condition = sample(&rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback"))).condition;
         game.read_rules(|answers, _legal| {
             let event = events::Play { card: *on_stack, player: p1.id };
-            assert!(answers.eval(&condition, &event, Some(*on_stack)), "PaidAlternativeCost(flashback): Think Twice cast from the graveyard paid flashback");
-            assert!(!answers.eval(&condition, &event, Some(*bears)), "PaidAlternativeCost(flashback): Grizzly Bears paid no alternative cost");
+            assert!(answers.rules.eval(&condition, &event, Some(*on_stack)), "PaidAlternativeCost(flashback): Think Twice cast from the graveyard paid flashback");
+            assert!(!answers.rules.eval(&condition, &event, Some(*bears)), "PaidAlternativeCost(flashback): Grizzly Bears paid no alternative cost");
         }).unwrap();
         Ok(())
     }
@@ -947,8 +946,8 @@ mod tests {
         game.play([p1.pass_to(turns::Step::CombatDamage), p2.pass_to(turns::Step::CombatDamage), p1.pass_priority(), p2.pass_priority()])?;
         let condition = sample(&rules::Condition::HasDesignation(vocabulary::RENOWNED)).condition;
         game.read_rules(|answers, _legal| {
-            assert!(answers.eval(&condition, &events::Play { card: *freeblade, player: p1.id }, Some(*freeblade)), "HasDesignation(RENOWNED): Topan Freeblade became renowned");
-            assert!(!answers.eval(&condition, &events::Play { card: *bears, player: p1.id }, Some(*bears)), "HasDesignation(RENOWNED): Grizzly Bears did not become renowned");
+            assert!(answers.rules.eval(&condition, &events::Play { card: *freeblade, player: p1.id }, Some(*freeblade)), "HasDesignation(RENOWNED): Topan Freeblade became renowned");
+            assert!(!answers.rules.eval(&condition, &events::Play { card: *bears, player: p1.id }, Some(*bears)), "HasDesignation(RENOWNED): Grizzly Bears did not become renowned");
         }).unwrap();
         Ok(())
     }

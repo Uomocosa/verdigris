@@ -97,7 +97,7 @@ mod tests {
         assert!(game.is_attacking(bears));
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            history_facts(answers, p1.id, &mut facts);
+            history_facts(&answers.rules, p1.id, &mut facts);
             let happened = facts.matching(
                 &datalog::Solver::HAPPENED,
                 &[
@@ -134,7 +134,7 @@ mod tests {
         game.tick();
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            history_facts(answers, p1.id, &mut facts);
+            history_facts(&answers.rules, p1.id, &mut facts);
             let activations = facts.matching(
                 &datalog::Solver::DID_ACTIVATE,
                 &[
@@ -163,7 +163,7 @@ mod tests {
         assert!(game.moved(bears).to(GRAVEYARD).of(p2));
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            history_facts(answers, p1.id, &mut facts);
+            history_facts(&answers.rules, p1.id, &mut facts);
             let damage = facts.matching(
                 &datalog::Solver::HAPPENED,
                 &[
@@ -232,7 +232,7 @@ mod tests {
         for viewer in [p1.id, p2.id] {
             game.read_rules(|answers, _legal| {
                 let mut facts = Facts::default();
-                history_facts(answers, viewer, &mut facts);
+                history_facts(&answers.rules, viewer, &mut facts);
                 let attacks = facts.matching(
                     &datalog::Solver::DID_ATTACK,
                     &[

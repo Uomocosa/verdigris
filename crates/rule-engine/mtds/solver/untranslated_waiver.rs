@@ -88,7 +88,7 @@ mod tests {
                 player: players::PlayerId(*p1),
             };
             assert!(!untranslated_waiver(
-                answers,
+                &answers.rules,
                 &play,
                 events::play::NOT_IN_HAND,
                 &rules::ArgRef::Arg(events::Play::CARD),
@@ -103,7 +103,7 @@ mod tests {
             };
             let no_blockers = HashMap::new();
             assert!(!untranslated_waiver(
-                answers,
+                &answers.rules,
                 &strike,
                 events::assign_combat_damage::NOT_A_BLOCKER,
                 &rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE),
@@ -112,7 +112,7 @@ mod tests {
                 None,
             ));
             assert!(untranslated_waiver(
-                answers,
+                &answers.rules,
                 &strike,
                 events::assign_combat_damage::NOT_A_BLOCKER,
                 &rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE),

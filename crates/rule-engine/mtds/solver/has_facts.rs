@@ -100,7 +100,7 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            has_facts(answers, &mut facts, *bears);
+            has_facts(&answers.rules, &mut facts, *bears);
             assert!(facts.contains(
                 &datalog::Solver::HAS,
                 &[Value::Entity(bears.to_bits()), Value::Sym("creature")]
@@ -128,7 +128,7 @@ mod tests {
         ])?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            has_facts(answers, &mut facts, *bears);
+            has_facts(&answers.rules, &mut facts, *bears);
             assert!(facts.contains(
                 &datalog::Solver::HAS,
                 &[Value::Entity(bears.to_bits()), Value::Sym("attacking")]
@@ -142,7 +142,7 @@ mod tests {
         let [soldier, _] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(SOLDIER_TOKEN)?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            has_facts(answers, &mut facts, *soldier);
+            has_facts(&answers.rules, &mut facts, *soldier);
             assert!(facts.contains(
                 &datalog::Solver::HAS,
                 &[Value::Entity(soldier.to_bits()), Value::Sym("token")]
@@ -166,7 +166,7 @@ mod tests {
             game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WALKING_CORPSE).unwrap();
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            has_facts(answers, &mut facts, *corpse_on_battlefield);
+            has_facts(&answers.rules, &mut facts, *corpse_on_battlefield);
             assert!(facts.contains(
                 &datalog::Solver::HAS,
                 &[

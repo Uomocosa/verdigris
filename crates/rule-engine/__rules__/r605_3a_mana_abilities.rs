@@ -36,7 +36,7 @@ pub fn r605_3a_mana_abilities(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
-    mut sets: ParamSet<(rules::Rules, Query<&mut cards::ManaPool>)>,
+    mut sets: ParamSet<(datalog::Answers, Query<&mut cards::ManaPool>)>,
     mut failure: ResMut<datalog::LegalityFailure>,
     state: Res<turns::TurnState>,
     payment: Res<stack::ResolutionPayment>,

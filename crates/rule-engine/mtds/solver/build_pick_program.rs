@@ -134,7 +134,7 @@ mod tests {
         };
         game.app.update();
         game.read_rules(|answers, _| {
-            let program = build_pick_program(answers, &matching).unwrap();
+            let program = build_pick_program(&answers.rules, &matching).unwrap();
             assert_eq!(program.rules.len(), 2);
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "pick_match"));
             assert!(program.rules.iter().any(|rule| *rule.head.rel == *datalog::Solver::VIOLATES));
@@ -163,7 +163,7 @@ mod tests {
         };
         game.app.update();
         game.read_rules(|answers, _| {
-            let program = build_pick_program(answers, &targeted).unwrap();
+            let program = build_pick_program(&answers.rules, &targeted).unwrap();
             assert!(
                 program.rules.iter().any(|rule| *rule.head.rel == "candidate"),
                 "the BecomeTarget candidate rule covers players as well as objects"
@@ -220,16 +220,16 @@ mod tests {
         game.app.update();
         game.read_rules(|answers, _| {
             assert_eq!(
-                build_pick_program(answers, &fixed).unwrap().rules,
+                build_pick_program(&answers.rules, &fixed).unwrap().rules,
                 Vec::new()
             );
-            let token_program = build_pick_program(answers, &matching).unwrap();
+            let token_program = build_pick_program(&answers.rules, &matching).unwrap();
             assert!(
                 token_program.rules.iter().any(|rule| *rule.head.rel == "pick_match"),
                 "a token filter now answers through pick_match"
             );
             assert!(
-                build_pick_program(answers, &enchanted).is_err(),
+                build_pick_program(&answers.rules, &enchanted).is_err(),
                 "an untranslatable filter never answers silently"
             );
         })

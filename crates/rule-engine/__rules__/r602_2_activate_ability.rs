@@ -109,7 +109,7 @@ pub fn r602_2_activate_ability(
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     mut failure: ResMut<datalog::LegalityFailure>,
-    answers: rules::Rules,
+    answers: datalog::Answers,
     sources: ActivatedSource<'_, '_>,
     zones: zones::ZoneLookup,
 ) {
@@ -689,9 +689,9 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert!(
-                    !answers.eval(&has_keyword(flying().id).of(THIS), &context, None),
+                    !answers.rules.eval(&has_keyword(flying().id).of(THIS), &context, None),
                     "603.10: live evaluation must not read last-known keywords"
                 );
             })
@@ -1046,6 +1046,7 @@ mod tests {
                     ability: 0,
                 };
                 answers
+                    .rules
                     .illegal_reasons(&event, None)
                     .contains(&rules::Why::Restriction(events::activate::SORCERY_TIMING))
             })

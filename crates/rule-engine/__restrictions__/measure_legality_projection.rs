@@ -179,10 +179,10 @@ macro_rules! measure_legality_board {
         measure_legality_case!(
             format!("{}/pick_none", $label),
             $answers,
-            L::build_pick_program($answers, &pick_none).unwrap(),
+            L::build_pick_program(&$answers.rules, &pick_none).unwrap(),
             $p1,
             |facts: &mut frogmyr::Facts| {
-                L::pick_candidate_facts($answers, facts, &pick_none);
+                L::pick_candidate_facts(&$answers.rules, facts, &pick_none);
             }
         );
         let pick_targeted = actions::PickChoice {
@@ -202,10 +202,10 @@ macro_rules! measure_legality_board {
         measure_legality_case!(
             format!("{}/pick_become_target", $label),
             $answers,
-            L::build_pick_program($answers, &pick_targeted).unwrap(),
+            L::build_pick_program(&$answers.rules, &pick_targeted).unwrap(),
             $p1,
             |facts: &mut frogmyr::Facts| {
-                L::pick_candidate_facts($answers, facts, &pick_targeted);
+                L::pick_candidate_facts(&$answers.rules, facts, &pick_targeted);
             }
         );
         let pick_discard = actions::PickChoice {
@@ -227,20 +227,20 @@ macro_rules! measure_legality_board {
         measure_legality_case!(
             format!("{}/pick_discard", $label),
             $answers,
-            L::build_pick_program($answers, &pick_discard).unwrap(),
+            L::build_pick_program(&$answers.rules, &pick_discard).unwrap(),
             $p1,
             |facts: &mut frogmyr::Facts| {
-                L::pick_candidate_facts($answers, facts, &pick_discard);
+                L::pick_candidate_facts(&$answers.rules, facts, &pick_discard);
             }
         );
         let cost_program = {
             let mut compiled = Vec::new();
-            for entity in $answers.entities.iter() {
+            for entity in $answers.rules.entities.iter() {
                 let entity_id = entity.id();
-                if $answers.definitions.get(entity_id).is_err() {
+                if $answers.rules.definitions.get(entity_id).is_err() {
                     continue;
                 }
-                compiled.extend(L::compile_card_cost_changes($answers, entity_id).unwrap());
+                compiled.extend(L::compile_card_cost_changes(&$answers.rules, entity_id).unwrap());
             }
             frogmyr::Program { rules: compiled }.canonical()
         };
@@ -256,7 +256,7 @@ macro_rules! measure_legality_board {
             player: $p1,
         };
         let mut play_program = L::build_program($answers, &play_event).unwrap();
-        let _ = L::extend_activation_program($answers, &mut play_program, &play_event);
+        let _ = L::extend_activation_program(&$answers.rules, &mut play_program, &play_event);
         measure_legality_case!(
             format!("{}/legality_play", $label),
             $answers,
@@ -269,7 +269,7 @@ macro_rules! measure_legality_board {
             caster: $p1,
         };
         let mut cast_program = L::build_program($answers, &cast_event).unwrap();
-        let _ = L::extend_activation_program($answers, &mut cast_program, &cast_event);
+        let _ = L::extend_activation_program(&$answers.rules, &mut cast_program, &cast_event);
         measure_legality_case!(
             format!("{}/legality_cast", $label),
             $answers,
@@ -282,7 +282,7 @@ macro_rules! measure_legality_board {
             player: $p1,
         };
         let mut attack_program = L::build_program($answers, &attack_event).unwrap();
-        let _ = L::extend_activation_program($answers, &mut attack_program, &attack_event);
+        let _ = L::extend_activation_program(&$answers.rules, &mut attack_program, &attack_event);
         measure_legality_case!(
             format!("{}/legality_attack", $label),
             $answers,
@@ -296,7 +296,7 @@ macro_rules! measure_legality_board {
             player: $p2,
         };
         let mut block_program = L::build_program($answers, &block_event).unwrap();
-        let _ = L::extend_activation_program($answers, &mut block_program, &block_event);
+        let _ = L::extend_activation_program(&$answers.rules, &mut block_program, &block_event);
         let proposal_program = block_program.clone();
         measure_legality_case!(
             format!("{}/legality_declare_blocker", $label),
@@ -332,7 +332,8 @@ macro_rules! measure_legality_board {
             ability: 0,
         };
         let mut activate_program = L::build_program($answers, &activate_event).unwrap();
-        let _ = L::extend_activation_program($answers, &mut activate_program, &activate_event);
+        let _ =
+            L::extend_activation_program(&$answers.rules, &mut activate_program, &activate_event);
         measure_legality_case!(
             format!("{}/legality_activate", $label),
             $answers,
@@ -451,9 +452,9 @@ mod tests {
                 }
                 // (2) legal_actions median + activate_checks
                 let mut activate_checks: usize = 0;
-                for entity in answers.entities.iter() {
+                for entity in answers.rules.entities.iter() {
                     let source = entity.id();
-                    let Ok(found) = answers.entities.get(source) else { continue; };
+                    let Ok(found) = answers.rules.entities.get(source) else { continue; };
                     let Some(definition) = found.get::<cards::CardDefinition>() else { continue; };
                     let Some(in_zone) = found.get::<zones::InZone>() else { continue; };
                     for (index, ability) in definition.ordered_activated_abilities().iter().enumerate() {
@@ -461,7 +462,7 @@ mod tests {
                             abilities::ActivatedAbility::Mana { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), true),
                             abilities::ActivatedAbility::Effect { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), false),
                         };
-                        if is_mana || !answers.zones.contains(zone, **in_zone) { continue; }
+                        if is_mana || !answers.rules.zones.contains(zone, **in_zone) { continue; }
                         if u32::try_from(index).is_err() { continue; }
                         activate_checks += 1;
                     }
@@ -494,13 +495,13 @@ mod tests {
                     else if rel == L::ADDED_ACTIVATE { c_added_act += 1; }
                 }
                 eprintln!("  fallback_facts waived={c_waived} added={c_added} waived_activate={c_waived_act} added_activate={c_added_act}");
-                let visible = L::visible_entities(answers, viewer);
-                let players_in_game = answers.players_in_game(crate::rules::Players::All, Some(viewer));
+                let visible = L::visible_entities(&answers.rules, viewer);
+                let players_in_game = answers.rules.players_in_game(crate::rules::Players::All, Some(viewer));
                 let mut pair_calls: usize = 0;
                 for ent in &visible {
                     for _pl in &players_in_game {
                         pair_calls += 3;
-                        if let Ok(found) = answers.entities.get(*ent) {
+                        if let Ok(found) = answers.rules.entities.get(*ent) {
                             if let Some(def) = found.get::<cards::CardDefinition>() {
                                 if let Some(in_zone) = found.get::<zones::InZone>() {
                                     for ability in def.ordered_activated_abilities().iter() {
@@ -508,7 +509,7 @@ mod tests {
                                             abilities::ActivatedAbility::Mana { zone, .. } => *zone,
                                             abilities::ActivatedAbility::Effect { zone, .. } => *zone,
                                         };
-                                        if answers.zones.contains(ability_zone, **in_zone) {
+                                        if answers.rules.zones.contains(ability_zone, **in_zone) {
                                             pair_calls += 1;
                                         }
                                     }
@@ -585,9 +586,9 @@ mod tests {
                     eprintln!("  projector[{idx}] {} median={median:.1}us mean={mean:.1}us", projector.name);
                 }
                 let mut activate_checks: usize = 0;
-                for entity in answers.entities.iter() {
+                for entity in answers.rules.entities.iter() {
                     let source = entity.id();
-                    let Ok(found) = answers.entities.get(source) else { continue; };
+                    let Ok(found) = answers.rules.entities.get(source) else { continue; };
                     let Some(definition) = found.get::<cards::CardDefinition>() else { continue; };
                     let Some(in_zone) = found.get::<zones::InZone>() else { continue; };
                     for (index, ability) in definition.ordered_activated_abilities().iter().enumerate() {
@@ -595,12 +596,12 @@ mod tests {
                             abilities::ActivatedAbility::Mana { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), true),
                             abilities::ActivatedAbility::Effect { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), false),
                         };
-                        if is_mana || !answers.zones.contains(zone, **in_zone) { continue; }
+                        if is_mana || !answers.rules.zones.contains(zone, **in_zone) { continue; }
                         if u32::try_from(index).is_err() { continue; }
                         activate_checks += 1;
                     }
                 }
-                let busy_state = answers.state.single().ok();
+                let busy_state = answers.rules.state.single().ok();
                 eprintln!(
                     "  busy priority_holder={:?} step={:?} active={:?}",
                     busy_state.map(|state| state.priority.holder),
@@ -634,13 +635,13 @@ mod tests {
                     else if rel == L::ADDED_ACTIVATE { c_added_act += 1; }
                 }
                 eprintln!("  fallback_facts waived={c_waived} added={c_added} waived_activate={c_waived_act} added_activate={c_added_act}");
-                let visible = L::visible_entities(answers, viewer);
-                let players_in_game = answers.players_in_game(crate::rules::Players::All, Some(viewer));
+                let visible = L::visible_entities(&answers.rules, viewer);
+                let players_in_game = answers.rules.players_in_game(crate::rules::Players::All, Some(viewer));
                 let mut pair_calls: usize = 0;
                 for ent in &visible {
                     for _pl in &players_in_game {
                         pair_calls += 3;
-                        if let Ok(found) = answers.entities.get(*ent) {
+                        if let Ok(found) = answers.rules.entities.get(*ent) {
                             if let Some(def) = found.get::<cards::CardDefinition>() {
                                 if let Some(in_zone) = found.get::<zones::InZone>() {
                                     for ability in def.ordered_activated_abilities().iter() {
@@ -648,7 +649,7 @@ mod tests {
                                             abilities::ActivatedAbility::Mana { zone, .. } => *zone,
                                             abilities::ActivatedAbility::Effect { zone, .. } => *zone,
                                         };
-                                        if answers.zones.contains(ability_zone, **in_zone) {
+                                        if answers.rules.zones.contains(ability_zone, **in_zone) {
                                             pair_calls += 1;
                                         }
                                     }

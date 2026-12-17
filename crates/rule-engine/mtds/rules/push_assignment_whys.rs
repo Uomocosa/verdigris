@@ -9,6 +9,7 @@ use crate::rules;
 
 pub fn push_assignment_whys(
     answers: &rules::Rules,
+    solver: &datalog::Answers,
     player: players::PlayerId,
     assignments: &[actions::BlockAssignment],
     failure: &mut datalog::LegalityFailure,
@@ -46,7 +47,7 @@ pub fn push_assignment_whys(
         }
         if let Some(rules::Legality::Illegal(reasons)) =
             datalog::Solver::legality_or_illegal_with_proposal(
-                answers,
+                solver,
                 &events::DeclareBlocker {
                     blocker: assignment.blocker,
                     attacker: assignment.attacker,
@@ -100,6 +101,7 @@ mod tests {
             let mut failure = datalog::LegalityFailure::default();
             let mut whys = Vec::new();
             push_assignment_whys(
+                &answers.rules,
                 answers,
                 p2.id,
                 &[actions::BlockAssignment {

@@ -84,7 +84,7 @@ mod tests {
         };
         game.read_rules(|answers, _| {
             assert_eq!(
-                translate_pick_controlled_by(answers, rules::Players::Opponents, context),
+                translate_pick_controlled_by(&answers.rules, rules::Players::Opponents, context),
                 Ok(vec![
                     vec![
                         Literal::Pos(Atom {

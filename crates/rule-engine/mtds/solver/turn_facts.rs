@@ -55,7 +55,7 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            turn_facts(answers, &mut facts);
+            turn_facts(&answers.rules, &mut facts);
             assert!(facts.contains(&datalog::Solver::MAIN_STEP, &[Value::Sym("PrecombatMain")]));
             assert!(facts.contains(&datalog::Solver::STEP, &[Value::Sym("PrecombatMain")]));
             assert!(facts.contains(

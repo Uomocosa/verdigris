@@ -9,6 +9,7 @@ use crate::turns;
 
 pub fn validate_blockers(
     answers: &rules::Rules,
+    solver: &datalog::Answers,
     game: &Game,
     player: players::PlayerId,
     assignments: &[actions::BlockAssignment],
@@ -24,7 +25,7 @@ pub fn validate_blockers(
             why: rules::Why::WrongTiming,
         });
     }
-    answers.push_assignment_whys(player, assignments, &mut failure, &mut whys);
+    answers.push_assignment_whys(solver, player, assignments, &mut failure, &mut whys);
     let declaration = events::DeclareBlockers {
         blockers: assignments.iter().map(|a| a.blocker).collect(),
     };
@@ -53,7 +54,7 @@ pub fn validate_blockers(
             && candidate.get::<cards::Controller>().is_some_and(|controller| **controller == player)
             && answers.required::<events::DeclareBlocker>(candidate.id())
             && !assignments.iter().any(|assignment| assignment.blocker == candidate.id())
-            && answers.can_block_something(player, candidate.id(), &mut failure)
+            && answers.can_block_something(solver, player, candidate.id(), &mut failure)
         {
             whys.push(actions::DeclarationWhy {
                 creature: Some(candidate.id()),
@@ -66,6 +67,7 @@ pub fn validate_blockers(
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
@@ -95,9 +97,10 @@ mod tests {
         ])?;
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules, game: Game| {
+            .run_system_once(move |answers: datalog::Answers, game: Game| {
                 assert_eq!(
                     validate_blockers(
+                        &answers.rules,
                         &answers,
                         &game,
                         p2.id,
@@ -109,7 +112,7 @@ mod tests {
                     Ok(())
                 );
                 assert_eq!(
-                    validate_blockers(&answers, &game, p1.id, &[]),
+                    validate_blockers(&answers.rules, &answers, &game, p1.id, &[]),
                     Err(vec![actions::DeclarationWhy {
                         creature: None,
                         why: rules::Why::WrongTiming,

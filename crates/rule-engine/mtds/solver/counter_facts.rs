@@ -51,7 +51,7 @@ mod tests {
         let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SPIKE_FEEDER)?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            counter_facts(answers, &mut facts, *entered);
+            counter_facts(&answers.rules, &mut facts, *entered);
             assert!(facts.contains(
                 &datalog::Solver::COUNTERS,
                 &[
@@ -61,7 +61,7 @@ mod tests {
                 ]
             ));
             let mut no_facts = Facts::default();
-            counter_facts(answers, &mut no_facts, *p2);
+            counter_facts(&answers.rules, &mut no_facts, *p2);
             assert_eq!(
                 no_facts.matching(
                     &datalog::Solver::COUNTERS,

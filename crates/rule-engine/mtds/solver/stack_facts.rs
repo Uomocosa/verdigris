@@ -71,9 +71,9 @@ mod tests {
         let (mut game, [p1, _p2]) = MockGame::new([P1.hand([FOREST]), P2]);
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let players_in_game = answers.players_in_game(rules::Players::All, None);
+            let players_in_game = answers.rules.players_in_game(rules::Players::All, None);
             let mut facts = Facts::default();
-            stack_facts(answers, &mut facts, &players_in_game);
+            stack_facts(&answers.rules, &mut facts, &players_in_game);
             assert!(facts.contains(
                 &datalog::Solver::STACK_EMPTY,
                 &[Value::Entity(players::PlayerId(*p1).to_bits())]
@@ -94,9 +94,9 @@ mod tests {
         game.play([p1.cast(blade).targeting(bears)])?;
         let [blade_on_stack] = game.stack().exactly::<1>(DOOM_BLADE)?;
         game.read_rules(|answers, _legal| {
-            let players_in_game = answers.players_in_game(rules::Players::All, None);
+            let players_in_game = answers.rules.players_in_game(rules::Players::All, None);
             let mut facts = Facts::default();
-            stack_facts(answers, &mut facts, &players_in_game);
+            stack_facts(&answers.rules, &mut facts, &players_in_game);
             assert!(facts.contains(
                 &datalog::Solver::SOURCE_OF,
                 &[

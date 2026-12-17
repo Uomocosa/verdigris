@@ -60,3 +60,18 @@
 
 ### Heads-up for other branches
 - `crate::legality` / `legality::DatalogLegality` moved/renamed: new paths `crate::rule_interpreters::datalog` (re-exported as `crate::datalog` from `lib.rs`; import `crate::datalog`), `datalog::Solver` (type `Solver`), and the restriction DSL prelude is now `crate::rules::prelude`. No behaviour change.
+
+## 2026-12-17
+
+### Agreed with the user
+- P13 J5: `datalog::Answers` SystemParam carries the compiled rulesets; `rulesets` leaves `rules::Rules` (no behaviour change). The four declaration helpers (`validate_attackers`, `validate_blockers`, `can_block_something`, `push_assignment_whys`) temporarily take `&datalog::Answers` as an extra parameter until J7 moves them to `declarations`.
+
+### Changed
+- Added `datalog::Answers { rules: rules::Rules, rulesets: Query<&datalog::Ruleset> }` in `crates/rule-engine/src/rule_interpreters/datalog/__basic__/structs.rs` (re-exported as `crate::datalog::Answers`) and removed the `rulesets` field from `crates/rule-engine/src/rules/rules.rs`.
+- Solver entry points that read `rulesets` or transitively call one now take `&datalog::Answers` (`build_program`, `build_all_program`, `project_source`, `project_facts*`, `legality*`, `legal_actions`, `pick_candidates`, `cost_changes`, `compare_rule_sets`, `push_activate_actions`, projector fns via `FactProjector.run`); L0-only Solver helpers keep `&rules::Rules` and callers pass `&answers.rules`. `compile_rules` takes `datalog::Answers`; `MockGame::read_rules` now yields `&datalog::Answers`.
+
+### Touched outside the home area
+- Callers of the Solver set in `__rules__/`, `src/actions/`, `src/testing/__app__/mock_game.rs` and `mtds/rules/` (the four helpers above) plus test closures using `read_rules`, changed to `datalog::Answers` / `answers.rules.*` as needed (import/path/signature only).
+
+### Heads-up for other branches
+- Systems that call the Solver now take `datalog::Answers` as their system param (use `answers.rules.<field>` for L0 board queries); the 4 declaration helpers (`Rules::validate_attackers`/`validate_blockers`/`can_block_something`/`push_assignment_whys`) additionally take `solver: &datalog::Answers` until J7 moves them to `declarations`. No behaviour change.

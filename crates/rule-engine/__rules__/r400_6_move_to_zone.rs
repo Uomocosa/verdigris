@@ -246,7 +246,7 @@ mod tests {
             then: None,
         };
         let modifications =
-            game.read_rules(|answers, _legal| answers.replacements(&discarded)).unwrap();
+            game.read_rules(|answers, _legal| answers.rules.replacements(&discarded)).unwrap();
         assert!(
             modifications.is_empty(),
             "614.1c: the guildgate's enters-tapped replacement modifies entering the battlefield, not a discard"

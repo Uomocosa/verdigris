@@ -142,7 +142,7 @@ mod tests {
             let mut added = Vec::new();
             let mut next_hold = 0;
             waiver_rules(
-                answers,
+                &answers.rules,
                 &event,
                 events::attack::SUMMONING_SICK,
                 &testing::attack_candidate(),

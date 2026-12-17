@@ -3,6 +3,7 @@ use bevy::prelude::{Entity, MessageReader, MessageWriter, Query, With};
 use crate::Attempt;
 use crate::Game;
 use crate::actions;
+use crate::datalog;
 use crate::events;
 use crate::players;
 use crate::rules;
@@ -68,14 +69,16 @@ pub fn r508_1a_declare_attackers(
     mut rejected: MessageWriter<actions::Rejected>,
     mut declared: MessageWriter<Attempt<events::Attack>>,
     game: Game,
-    answers: rules::Rules,
+    answers: datalog::Answers,
     defending: Query<Entity, With<players::DefendingPlayer>>,
 ) {
     for action in actions.read() {
         let actions::Action::DeclareAttackers(attackers) = &action.action else {
             continue;
         };
-        if let Err(why) = answers.validate_attackers(&game, action.player, attackers) {
+        if let Err(why) =
+            answers.rules.validate_attackers(&answers, &game, action.player, attackers)
+        {
             rejected.write(actions::Rejected::CannotAttack {
                 attackers: attackers.clone(),
                 why,
@@ -105,6 +108,7 @@ pub fn r508_1a_declare_attackers(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::actions;
+    use crate::datalog;
     use crate::events;
     use crate::keywords;
     use crate::restrictions;
@@ -154,7 +158,7 @@ mod tests {
                 .find(|restriction| restriction.id == events::attack::NOT_CONTROLLED)
                 .unwrap();
             assert!(
-                !answers.eval(&restriction.condition.bind(&event), &event, None),
+                !answers.rules.eval(&restriction.condition.bind(&event), &event, None),
                 "508.1a: the active player cannot declare an attacker they do not control"
             );
         })
@@ -468,7 +472,6 @@ mod tests {
         use crate::HAND;
         use crate::keywords;
         use crate::mana;
-        use crate::rules;
 
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([TEST_BATTLE_FERVOR]).hand([WALKING_CORPSE]).mana_pool(mana![1, B]),
@@ -493,9 +496,10 @@ mod tests {
         assert_eq!(game.last_rejection(), None);
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert!(
                     !answers
+                        .rules
                         .characteristics(corpse_on_battlefield.into(), false)
                         .keywords
                         .contains(&keywords::haste())
@@ -566,8 +570,8 @@ mod tests {
         assert!(game.is_attacking(bears));
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
-                assert!(answers.required::<events::Attack>(bears.into()));
+            .run_system_once(move |answers: datalog::Answers| {
+                assert!(answers.rules.required::<events::Attack>(bears.into()));
             })
             .unwrap();
         Ok(())

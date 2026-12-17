@@ -1,7 +1,11 @@
 use crate::actions;
-use crate::rules;
+use crate::datalog;
 
-pub fn accepts(choice: &actions::Choice, answers: &rules::Rules, answer: &actions::Action) -> bool {
+pub fn accepts(
+    choice: &actions::Choice,
+    answers: &datalog::Answers,
+    answer: &actions::Action,
+) -> bool {
     match choice {
         actions::Choice::Pick(choice) => {
             let actions::Action::Choose(picked) = answer else {
@@ -13,7 +17,7 @@ pub fn accepts(choice: &actions::Choice, answers: &rules::Rules, answer: &action
             let actions::Action::AssignCombatDamage(assignments) = answer else {
                 return false;
             };
-            choice.assigned_damage(answers, assignments).is_some()
+            choice.assigned_damage(&answers.rules, assignments).is_some()
         }
         actions::Choice::Replacement(choice) => {
             let actions::Action::ChooseReplacement(index) = answer else {
@@ -26,6 +30,7 @@ pub fn accepts(choice: &actions::Choice, answers: &rules::Rules, answer: &action
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use std::collections::BTreeSet;
 
     use bevy::ecs::system::RunSystemOnce;
@@ -54,7 +59,7 @@ mod tests {
         });
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert!(accepts(
                     &choice,
                     &answers,
@@ -82,7 +87,7 @@ mod tests {
         });
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert!(accepts(
                     &choice,
                     &answers,
@@ -127,7 +132,7 @@ mod tests {
         };
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert!(!accepts(
                     &choice,
                     &answers,

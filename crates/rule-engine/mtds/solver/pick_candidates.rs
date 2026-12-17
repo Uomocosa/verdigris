@@ -10,7 +10,7 @@ use crate::players;
 use crate::rules;
 
 pub fn pick_candidates(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     pick: &actions::PickChoice,
     viewer: players::PlayerId,
 ) -> Result<Vec<(Entity, rules::Legality)>, datalog::TranslationError> {
@@ -18,9 +18,9 @@ pub fn pick_candidates(
         actions::Candidates::Fixed(_) => None,
         actions::Candidates::Matching { check, .. } => Some(check),
     };
-    let program = datalog::Solver::build_pick_program(answers, pick)?;
+    let program = datalog::Solver::build_pick_program(&answers.rules, pick)?;
     let mut facts = datalog::Solver::project_facts_for_program(answers, viewer, &program)?;
-    datalog::Solver::pick_candidate_facts(answers, &mut facts, pick);
+    datalog::Solver::pick_candidate_facts(&answers.rules, &mut facts, pick);
     let derived = program.evaluate(&facts)?;
     let mut listed = Vec::new();
     for row in derived.matching(
@@ -50,7 +50,7 @@ pub fn pick_candidates(
         }
         if matches!(check, Some(actions::CandidateCheck::BecomeTarget)) {
             reasons.extend(datalog::Solver::event_reasons(
-                answers,
+                &answers.rules,
                 &derived,
                 *candidate,
                 *source,
@@ -61,7 +61,7 @@ pub fn pick_candidates(
             ));
         } else if let Some(actions::CandidateCheck::Discard { cause }) = check {
             reasons.extend(datalog::Solver::event_reasons(
-                answers,
+                &answers.rules,
                 &derived,
                 *candidate,
                 *source,
@@ -72,7 +72,7 @@ pub fn pick_candidates(
             ));
         } else if let Some(actions::CandidateCheck::Sacrifice { cause }) = check {
             reasons.extend(datalog::Solver::event_reasons(
-                answers,
+                &answers.rules,
                 &derived,
                 *candidate,
                 *source,
@@ -97,6 +97,7 @@ pub fn pick_candidates(
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use std::collections::BTreeSet;
 
     use bevy::ecs::system::RunSystemOnce;
@@ -123,7 +124,7 @@ mod tests {
         game.app.update();
         game.app
             .world_mut()
-            .run_system_once(move |answers: rules::Rules| {
+            .run_system_once(move |answers: datalog::Answers| {
                 assert_eq!(
                     pick_candidates(&answers, &fixed, fixed.player),
                     Ok(vec![(*bears, rules::Legality::Legal)])

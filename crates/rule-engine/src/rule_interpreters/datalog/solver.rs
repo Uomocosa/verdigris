@@ -29,40 +29,40 @@ pub struct Solver;
 #[atomic_delegates]
 impl Solver {
     #[must_use]
-    pub fn project_facts(answers: &rules::Rules, viewer: players::PlayerId) -> Facts {}
+    pub fn project_facts(answers: &datalog::Answers, viewer: players::PlayerId) -> Facts {}
     pub fn project_facts_for(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         needed: &BTreeSet<Rel>,
     ) -> Result<Facts, datalog::TranslationError> {
     }
     pub fn project_facts_for_program(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         program: &Program,
     ) -> Result<Facts, datalog::TranslationError> {
     }
     #[must_use]
     pub fn project_facts_with_blocking(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         assignments: &[actions::BlockAssignment],
     ) -> Facts {
     }
     #[must_use]
     pub fn build_program<E: vocabulary::logic::event::Event>(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         event: &E,
     ) -> Result<Program, datalog::TranslationError> {
     }
     pub fn legality<E: vocabulary::logic::event::Event>(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
     ) -> Result<Option<rules::Legality>, datalog::TranslationError> {
     }
     pub fn legality_with_proposal<E: vocabulary::logic::event::Event>(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
         assignments: &[actions::BlockAssignment],
@@ -70,18 +70,18 @@ impl Solver {
     }
     #[must_use]
     pub fn legal_actions(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
     ) -> Result<actions::LegalActions, datalog::TranslationError> {
     }
     pub fn pick_candidates(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         pick: &actions::PickChoice,
         viewer: players::PlayerId,
     ) -> Result<Vec<(Entity, rules::Legality)>, datalog::TranslationError> {
     }
     pub fn cost_changes(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         spell: Entity,
     ) -> Result<Vec<(Entity, usize, u32)>, datalog::TranslationError> {
     }
@@ -93,7 +93,7 @@ impl Solver {
     ) -> cards::Cost {
     }
     pub fn compare_rule_sets<E: vocabulary::logic::event::Event>(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
         expected: Vec<frogmyr::Rule>,
@@ -114,7 +114,7 @@ impl Solver {
     ) {
     }
     pub(crate) fn push_activate_actions(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         legal: &mut actions::LegalActions,
         facts: &frogmyr::Facts,
@@ -138,14 +138,14 @@ impl Solver {
     ) -> Result<Vec<Literal>, datalog::TranslationError> {
     }
     pub(crate) fn legality_or_illegal<E: vocabulary::logic::event::Event>(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
         failure: &mut datalog::LegalityFailure,
     ) -> Option<rules::Legality> {
     }
     pub(crate) fn legality_or_illegal_with_proposal<E: vocabulary::logic::event::Event>(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
         failure: &mut datalog::LegalityFailure,
@@ -154,7 +154,7 @@ impl Solver {
     }
     #[must_use]
     pub(crate) fn build_all_program(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
     ) -> Result<frogmyr::Program, datalog::TranslationError> {
     }
     #[must_use]
@@ -187,13 +187,13 @@ impl Solver {
     ) -> Vec<Entity> {
     }
     pub(crate) fn project_source(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
     ) {
     }
     pub(crate) fn project_you_control(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
     ) {
@@ -327,13 +327,13 @@ impl Solver {
     ) {
     }
     pub(crate) fn project_pair_facts(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
     ) {
     }
     pub(crate) fn project_declare_blocker_pair_facts(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
     ) {
@@ -514,7 +514,7 @@ impl Solver {
     ) -> Result<frogmyr::Atom, datalog::TranslationError> {
     }
     pub(crate) fn legality_with_facts<E: vocabulary::logic::event::Event>(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         event: &E,
         viewer: players::PlayerId,
         facts: &frogmyr::Facts,
@@ -942,11 +942,11 @@ impl Solver {
 
 impl Solver {
     pub(crate) fn project_players(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
     ) {
-        let players_in_game = answers.players_in_game(rules::Players::All, Some(viewer));
+        let players_in_game = answers.rules.players_in_game(rules::Players::All, Some(viewer));
         for player in &players_in_game {
             let _ = facts.add(Self::PLAYER_FACT, vec![Value::Entity(player.to_bits())]);
         }
@@ -966,50 +966,50 @@ impl Solver {
     }
 
     pub(crate) fn project_entity_facts(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
     ) {
-        for entity in Self::visible_entities(answers, viewer) {
-            Self::entity_facts(answers, facts, entity);
+        for entity in Self::visible_entities(&answers.rules, viewer) {
+            Self::entity_facts(&answers.rules, facts, entity);
         }
     }
 
     pub(crate) fn project_has_facts(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
     ) {
-        for entity in Self::visible_entities(answers, viewer) {
-            Self::has_facts(answers, facts, entity);
+        for entity in Self::visible_entities(&answers.rules, viewer) {
+            Self::has_facts(&answers.rules, facts, entity);
         }
     }
 
     pub(crate) fn project_activation_facts(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
     ) {
-        for entity in Self::visible_entities(answers, viewer) {
-            Self::activation_facts(answers, facts, entity);
+        for entity in Self::visible_entities(&answers.rules, viewer) {
+            Self::activation_facts(&answers.rules, facts, entity);
         }
     }
 
     pub(crate) fn project_stack_facts(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         facts: &mut Facts,
     ) {
-        let players_in_game = answers.players_in_game(rules::Players::All, Some(viewer));
-        Self::stack_facts(answers, facts, &players_in_game);
+        let players_in_game = answers.rules.players_in_game(rules::Players::All, Some(viewer));
+        Self::stack_facts(&answers.rules, facts, &players_in_game);
     }
 
     pub(crate) fn project_zone_name(
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         _viewer: players::PlayerId,
         facts: &mut Facts,
     ) {
-        for (entity, zone, _owner) in answers.zones.iter() {
+        for (entity, zone, _owner) in answers.rules.zones.iter() {
             let _ = facts.add(
                 Self::ZONE_NAME,
                 vec![
@@ -1023,8 +1023,8 @@ impl Solver {
 
 #[rustfmt::skip]
 impl Solver {
-    pub(crate) fn project_turn_facts(answers: &rules::Rules, _viewer: players::PlayerId, facts: &mut Facts) { Self::turn_facts(answers, facts); }
-    pub(crate) fn project_history_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &mut Facts) { Self::history_facts(answers, viewer, facts); }
+    pub(crate) fn project_turn_facts(answers: &datalog::Answers, _viewer: players::PlayerId, facts: &mut Facts) { Self::turn_facts(&answers.rules, facts); }
+    pub(crate) fn project_history_facts(answers: &datalog::Answers, viewer: players::PlayerId, facts: &mut Facts) { Self::history_facts(&answers.rules, viewer, facts); }
 }
 
 #[cfg(test)]

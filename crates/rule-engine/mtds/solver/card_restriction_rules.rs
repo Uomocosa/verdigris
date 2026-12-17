@@ -141,7 +141,7 @@ mod tests {
             let mut added = Vec::new();
             let mut next_hold = 0;
             card_restriction_rules(
-                answers,
+                &answers.rules,
                 &event,
                 &testing::block_candidate(),
                 &rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER),

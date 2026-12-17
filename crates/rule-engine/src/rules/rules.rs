@@ -36,7 +36,6 @@ pub struct Rules<'w, 's> {
         ),
     >,
     pub history: Query<'w, 's, &'static history::GameHistory>,
-    pub rulesets: Query<'w, 's, &'static datalog::Ruleset>,
 }
 
 #[atomic_delegates]
@@ -101,6 +100,7 @@ impl Rules<'_, '_> {
     #[must_use]
     pub fn validate_attackers(
         &self,
+        solver: &datalog::Answers,
         game: &Game,
         player: players::PlayerId,
         attackers: &[Entity],
@@ -110,6 +110,7 @@ impl Rules<'_, '_> {
     #[must_use]
     pub fn validate_blockers(
         &self,
+        solver: &datalog::Answers,
         game: &Game,
         player: players::PlayerId,
         assignments: &[actions::BlockAssignment],
@@ -244,6 +245,7 @@ impl Rules<'_, '_> {
 
     pub(crate) fn push_assignment_whys(
         &self,
+        solver: &datalog::Answers,
         player: players::PlayerId,
         assignments: &[actions::BlockAssignment],
         failure: &mut datalog::LegalityFailure,
@@ -254,6 +256,7 @@ impl Rules<'_, '_> {
     #[must_use]
     pub(crate) fn can_block_something(
         &self,
+        solver: &datalog::Answers,
         player: players::PlayerId,
         blocker: Entity,
         failure: &mut datalog::LegalityFailure,

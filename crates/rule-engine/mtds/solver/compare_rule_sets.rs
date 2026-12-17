@@ -13,7 +13,7 @@ use crate::players;
 use crate::rules;
 
 pub fn compare_rule_sets<E: Event>(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
     expected: Vec<Rule>,
@@ -28,7 +28,7 @@ pub fn compare_rule_sets<E: Event>(
     for restriction in rules::Rules::base_restrictions::<E>() {
         if !restriction.unwaivable {
             datalog::Solver::waiver_rules(
-                answers,
+                &answers.rules,
                 event,
                 restriction.id,
                 &candidate.head,
@@ -41,7 +41,7 @@ pub fn compare_rule_sets<E: Event>(
         }
     }
     datalog::Solver::card_restriction_rules(
-        answers,
+        &answers.rules,
         event,
         &candidate.head,
         &card,
@@ -52,11 +52,11 @@ pub fn compare_rule_sets<E: Event>(
     )?;
     let projected = datalog::Solver::project_facts(answers, viewer);
     let extend = |facts: Facts| -> Option<Facts> {
-        let in_game = answers.players_in_game(rules::Players::All, Some(viewer));
+        let in_game = answers.rules.players_in_game(rules::Players::All, Some(viewer));
         if !in_game.contains(&viewer) {
             return None;
         }
-        let visible = datalog::Solver::visible_entities(answers, viewer);
+        let visible = datalog::Solver::visible_entities(&answers.rules, viewer);
         let mut extended = facts;
         for id in E::args() {
             let Some(argument) = event.arg(*id) else {
@@ -64,7 +64,7 @@ pub fn compare_rule_sets<E: Event>(
             };
             let value = match argument {
                 rules::ArgValue::Entity(found) => {
-                    if !visible.contains(&found) && answers.zones.get(found).is_err() {
+                    if !visible.contains(&found) && answers.rules.zones.get(found).is_err() {
                         return None;
                     }
                     Value::Entity(found.to_bits())
@@ -264,8 +264,7 @@ mod tests {
                 let mut first = Vec::new();
                 let mut first_hold = 0;
                 assert!(
-                    datalog::Solver::registry_rules(
-                        answers,
+                    datalog::Solver::registry_rules(&answers.rules,
                         &event,
                         &candidate.head,
                         &card,
@@ -278,8 +277,7 @@ mod tests {
                 let mut second = Vec::new();
                 let mut second_hold = 0;
                 assert!(
-                    datalog::Solver::registry_rules(
-                        answers,
+                    datalog::Solver::registry_rules(&answers.rules,
                         &event,
                         &candidate.head,
                         &card,
@@ -307,8 +305,7 @@ mod tests {
                     "both caller rule sets start at holds_0, colliding with the shared rules pre-fix"
                 );
                 assert_eq!(
-                    compare_rule_sets(
-                        answers,
+                    compare_rule_sets(answers,
                         &event,
                         viewer,
                         translate_restrictions(

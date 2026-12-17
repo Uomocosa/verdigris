@@ -4,8 +4,8 @@ use crate::LEGEND;
 use crate::MAY;
 use crate::TARGET;
 use crate::actions;
+use crate::datalog;
 use crate::players;
-use crate::rules;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Choice {
@@ -48,12 +48,12 @@ impl Choice {
 #[atomic_delegates]
 impl Choice {
     #[must_use]
-    pub fn accepts(&self, answers: &rules::Rules, answer: &actions::Action) -> bool {}
+    pub fn accepts(&self, answers: &datalog::Answers, answer: &actions::Action) -> bool {}
 
     #[must_use]
     pub fn rejection(
         &self,
-        answers: &rules::Rules,
+        answers: &datalog::Answers,
         player: players::PlayerId,
         answer: &actions::Action,
     ) -> Option<actions::Rejected> {

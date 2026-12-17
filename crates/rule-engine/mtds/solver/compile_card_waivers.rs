@@ -140,7 +140,7 @@ mod tests {
             let mut next_hold: usize = 0;
             let mut inputs = Vec::new();
             compile_card_waivers::<events::Attack>(
-                answers,
+                &answers.rules,
                 *bears,
                 &card,
                 &holder,

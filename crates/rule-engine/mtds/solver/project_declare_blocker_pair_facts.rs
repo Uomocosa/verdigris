@@ -7,12 +7,12 @@ use crate::rules;
 use vocabulary::logic::event::Event;
 
 pub fn project_declare_blocker_pair_facts(
-    answers: &rules::Rules,
+    answers: &datalog::Answers,
     viewer: players::PlayerId,
     facts: &mut Facts,
 ) {
-    let visible = datalog::Solver::visible_entities(answers, viewer);
-    let holders = datalog::Solver::legality_change_holders(answers);
+    let visible = datalog::Solver::visible_entities(&answers.rules, viewer);
+    let holders = datalog::Solver::legality_change_holders(&answers.rules);
     let declare_blocker_holders = holders.for_event::<events::DeclareBlocker>();
     let mut pairs_run = 0_u64;
     let mut pairs_skipped = 0_u64;
@@ -23,10 +23,10 @@ pub fn project_declare_blocker_pair_facts(
                 attacker: *attacker,
                 player: viewer,
             };
-            let consulted = answers.consulted_entities(&declare);
+            let consulted = answers.rules.consulted_entities(&declare);
             if consulted.iter().any(|(_, entity)| declare_blocker_holders.contains(entity)) {
                 datalog::Solver::pair_facts_for(
-                    answers,
+                    &answers.rules,
                     facts,
                     &declare,
                     *blocker,

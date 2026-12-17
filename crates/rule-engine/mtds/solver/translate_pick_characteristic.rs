@@ -78,7 +78,7 @@ mod tests {
         let lesser = rules::power().is(rules::less_than(rules::power().of(THIS)));
         game.read_rules(|answers, _| {
             assert_eq!(
-                translate_pick_characteristic(answers, &lesser, context),
+                translate_pick_characteristic(&answers.rules, &lesser, context),
                 Ok(vec![
                     Literal::Pos(Atom {
                         rel: datalog::Solver::CHARACTERISTIC,

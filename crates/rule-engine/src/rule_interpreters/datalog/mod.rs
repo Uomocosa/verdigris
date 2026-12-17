@@ -18,6 +18,7 @@ mod basic;
 
 pub use basic::enums::SourceScope;
 pub use basic::resources::LegalityFailure;
+pub use basic::structs::Answers;
 pub use basic::structs::CompiledCardRules;
 pub use basic::structs::FactProjector;
 pub use candidate::Candidate;
