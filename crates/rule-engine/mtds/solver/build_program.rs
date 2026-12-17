@@ -87,7 +87,18 @@ pub fn build_program<E: DatalogEvent>(
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog::bind_event_arguments;
+    use crate::testing::GIANT_SPIDER;
+    use crate::testing::WIND_DRAKE;
+    use crate::turns;
+    use frogmyr::Facts;
+    use frogmyr::Program;
+    use frogmyr::Scope;
+    use frogmyr::traits::to_datalog::ToDatalog;
     use std::collections::BTreeSet;
+    use vocabulary::keywords::flying;
+    use vocabulary::logic::KeywordRuleChange;
+    use vocabulary::terms::Modification;
 
     use super::build_program;
     use crate::BATTLEFIELD;
@@ -644,5 +655,84 @@ mod tests {
             );
         })
         .unwrap();
+    }
+
+    #[test]
+    fn flying_translation_verdicts_match_the_production_rule() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([WIND_DRAKE]),
+            P2.battlefield([GRIZZLY_BEARS, GIANT_SPIDER]),
+        ]);
+        let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [spider] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GIANT_SPIDER)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([drake]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+        ])?;
+        game.read_rules(|answers, _legal| {
+            let viewer = players::PlayerId(*p2);
+            let facts = datalog::Solver::project_facts(answers, viewer);
+            let mut scope = Scope::new(*events::DeclareBlocker::ID);
+            bind_event_arguments::bind_event_arguments(*events::DeclareBlocker::ID, &mut scope);
+            let translated: Vec<frogmyr::Rule> = flying::flying()
+                .abilities()
+                .into_iter()
+                .flat_map(|modification| {
+                    let Modification::Rule(change) = modification else {
+                        panic!("flying is a rule change");
+                    };
+                    let keyed = KeywordRuleChange::new(flying().id, change);
+                    ToDatalog::to_datalog(&keyed, &mut scope).unwrap()
+                })
+                .collect();
+            let candidate = datalog::Solver::candidate_for::<events::DeclareBlocker>();
+            let new_program = Program {
+                rules: candidate.into_iter().chain(translated).collect(),
+            };
+            let verdicts_for = |program: &Program, blocker| {
+                let event = events::DeclareBlocker {
+                    blocker,
+                    attacker: *drake,
+                    player: viewer,
+                };
+                let old_program = datalog::Solver::build_program(answers, &event).unwrap();
+                [&old_program, program]
+                    .into_iter()
+                    .map(|candidate_program| {
+                        let derived: Facts = candidate_program.evaluate(&facts).unwrap();
+                        derived
+                            .iter()
+                            .filter(|(rel, tuple)| {
+                                *rel == datalog::Solver::VIOLATES
+                                    && tuple.last() == Some(&Value::from(flying::BLOCKERS))
+                            })
+                            .map(|(_, tuple)| tuple[1])
+                            .collect::<Vec<_>>()
+                    })
+                    .collect::<Vec<_>>()
+            };
+            let mut observed = Vec::new();
+            for blocker in [*bears, *spider] {
+                let verdicts = verdicts_for(&new_program, blocker);
+                assert_eq!(verdicts[0], verdicts[1], "new and old verdicts must agree");
+                observed.push((
+                    blocker,
+                    verdicts[1].contains(&Value::Entity(blocker.to_bits())),
+                ));
+            }
+            assert_eq!(
+                observed,
+                vec![(*bears, true), (*spider, false)],
+                "a non-flyer cannot block a flyer; reach can"
+            );
+        })
+        .unwrap();
+        Ok(())
     }
 }

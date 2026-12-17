@@ -42,8 +42,9 @@ pub use fixtures::{
     SERRA_ASCENDANT, SICKLE_RIPPER, SIGN_IN_BLOOD, SILENT_SKIMMER, SILUMGAR_BUTCHER,
     SIMIC_INITIATE, SOLDIER_TOKEN, SOUL_WARDEN, SPHINX_OF_THE_SECOND_SUN, SPIKE_FEEDER,
     SPIRIT_OF_THE_LABYRINTH, SPIRIT_TOKEN, SPORE_CRAWLER, STEELING_STANCE, SUNHOME_STALWART,
-    TEST_ATTACK_ALONE, TEST_BATTLE_FERVOR, TEST_BLOODSCENT_HOUND, TEST_CALL_TO_ARMS,
-    TEST_CANT_DISCARD, TEST_CANT_LOSE_LIFE, TEST_COVER_OF_DUSK, TEST_DOUBLE_GIFT, TEST_EAGER_WALL,
+    SnapshotA, SnapshotAPrime, SnapshotB, SnapshotC, SnapshotCombat, TEST_ATTACK_ALONE,
+    TEST_BATTLE_FERVOR, TEST_BLOODSCENT_HOUND, TEST_CALL_TO_ARMS, TEST_CANT_DISCARD,
+    TEST_CANT_LOSE_LIFE, TEST_COVER_OF_DUSK, TEST_DOUBLE_GIFT, TEST_EAGER_WALL,
     TEST_FIRST_STRIKE_GRANT, TEST_FIRST_STRIKE_LORD, TEST_FLYING_REACH, TEST_FROZEN_RELIC,
     TEST_GRAVEYARD_COST, TEST_GROUNDING_MIST, TEST_HASTY_BANNER, TEST_HEXPROOF_COMPOUND_WAIVER,
     TEST_HEXPROOF_WAIVER, TEST_KALITAS, TEST_LAST_STAND, TEST_LOW_SKIMMER, TEST_LURE_OF_BATTLE,
@@ -60,7 +61,17 @@ pub use fixtures::{
     play_candidate,
 };
 
+pub use queries::{
+    ActivateCase, ActivateConditionRow, ConditionRow, EventKind, Sample, SubjectCase,
+};
+
 #[cfg(test)]
-pub(crate) use queries::{assert_new_translation_matches_old, assert_old_translation_matches_new};
+pub(crate) use fixtures::{snapshot_a, snapshot_a_prime, snapshot_b, snapshot_c, snapshot_combat};
+
+#[cfg(test)]
+pub(crate) use queries::{
+    assert_new_translation_matches_old, assert_old_translation_matches_new, datalog_derived,
+    sample, translate_holds_unbound,
+};
 
 pub(crate) use app::{ActiveAutoPass, PassBudget};

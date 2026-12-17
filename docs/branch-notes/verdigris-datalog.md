@@ -90,3 +90,56 @@
   `test_usage` sibling and no opt-out. The `lele.toml relaxes rules` banner now
   lists 7 exemptions for vocabulary (was 4).
 - `__cross_checks__/` lost 3 more files; 6 remain for P15 C3–C6.
+
+## 2026-12-17
+
+### Agreed with the user
+
+- P15 C3 first stopped (no commit): the brief's "`*_tests.rs` names are accepted
+  (LELETEST002)" is false — LELECORE004 flags any `*_tests.rs` file with test items under
+  `src/`. User then chose "Colocate" (no config change): tests inline into the `mtds` file
+  of the fn they exercise; shared helpers move to `src/testing/__queries__` /
+  `__fixtures__` following the C2 pattern.
+
+### Changed
+
+- `test(rule-engine): Datalog translation checks live next to the functions they test`
+  (this commit): the 4 `__cross_checks__` files are deleted (mount lines gone);
+  `src/rule_interpreters/cross_checks/` and the temporary `datalog/*_tests.rs` mounts are
+  gone too. Condition tests sit in `mtds/solver/translate_condition.rs` (7), with the
+  single-subject ones next to their fn: activate kinds + controller-is in
+  `translate_activation_condition.rs`, arg-amount in `translate_arg_amount.rs`,
+  `known_gaps` in `translate_holds.rs`, zone-is in `translate_zone_is.rs`, blocking in
+  `translate_points_to_subject.rs`. The 7 keyword `*_translation_matches_the_rule` tests
+  are in `mtds/solver/compile_card.rs`, `flying_translation_verdicts_…` in
+  `mtds/solver/build_program.rs`; the 82 macro-generated keyword-compile tests live in
+  `src/testing/__queries__/keyword_translation_compile.rs` because LELECORE009 forbids
+  macro items in a method file (2 violations when placed in `compile_card.rs`) and
+  LELETEST005 forbids the invocation inside `mod tests`. Interpreter-agreement tests are
+  in `mtds/declarations/validate_attackers.rs` (2) and `push_assignment_whys.rs` (1) —
+  outside both L1 boundary folder lists and already combining `Solver` legality with
+  `rust::Evaluator` in production. Helpers: snapshots (+ structs) in
+  `src/testing/__fixtures__/{snapshot_*.rs,__basic__/structs.rs}`,
+  `datalog_derived`/`translate_holds_unbound`/`sample` (+ `EventKind`/`Sample`/row aliases
+  in `__queries__/__basic__/`) in `src/testing/__queries__/`, re-exported `#[cfg(test)]`
+  `pub(crate)` from `src/testing/mod.rs` like C2; the condition `test_usage` moved with
+  `sample`. Proof: assert count 3946 unchanged, `just test` 2181 passed, `just lint`,
+  `just clippy` and `just fmt` clean; test names unchanged.
+
+### Touched outside the home area
+
+- `crates/rule-engine/src/testing/{mod.rs,__queries__/,__fixtures__/}`: new helper files
+  and mounts (snapshot structs and query types are `pub` under the `testing` feature,
+  the fns `#[cfg(test)] pub(crate)`; no type another crate reads changed shape).
+- `crates/rule-engine/mtds/declarations/{validate_attackers,push_assignment_whys}.rs`:
+  test modules only — outside the datalog legality paths, per the agreed colocate choice
+  (the L1 datalog boundary forbids `crate::rust` under `mtds/solver/` even in tests).
+
+### Heads-up for other branches
+
+- Helpers are now `crate::testing::{snapshot_a, snapshot_a_prime, snapshot_b, snapshot_c,
+  snapshot_combat, datalog_derived, sample, translate_holds_unbound}` (`#[cfg(test)]`,
+  crate-internal) plus `testing::{SnapshotA, …, EventKind, Sample, ConditionRow, …}`.
+- `__cross_checks__/` is down to 2 files (`event_restriction_ids_tests.rs` for C4,
+  `measure_legality_projection.rs` for C5). Test paths changed, e.g.
+  `mtds::solver::translate_holds::tests::known_gaps`.

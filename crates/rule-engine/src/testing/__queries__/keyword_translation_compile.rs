@@ -1,0 +1,67 @@
+macro_rules! keyword_translation_tests {
+    ($name:ident => $sample:expr $(, $($rest:tt)*)?) => {
+        #[test]
+        fn $name() -> Result<(), crate::datalog::TranslationError> {
+            let probe = vocabulary::card_text::cards::creature(
+                "Keyword Probe",
+                vocabulary::logic::Cost::default(),
+                vocabulary::terms::PowerToughness {
+                    power: 1,
+                    toughness: 1,
+                },
+            )
+            .keyword($sample);
+            let (mut game, [_p1, _p2]) = crate::testing::MockGame::new([
+                crate::testing::P1.battlefield([probe]),
+                crate::testing::P2,
+            ]);
+            game.pass_priority().unwrap();
+            game.read_rules(|answers, _legal| {
+                let sources: Vec<_> =
+                    answers.rules.entities.iter().map(|entity| entity.id()).collect();
+                for source in sources {
+                    crate::datalog::Solver::compile_card::<crate::events::Activate>(
+                        &answers.rules,
+                        source,
+                    )?;
+                    crate::datalog::Solver::compile_card::<crate::events::Play>(
+                        &answers.rules,
+                        source,
+                    )?;
+                    crate::datalog::Solver::compile_card::<crate::events::Cast>(
+                        &answers.rules,
+                        source,
+                    )?;
+                    crate::datalog::Solver::compile_card::<crate::events::Attack>(
+                        &answers.rules,
+                        source,
+                    )?;
+                    crate::datalog::Solver::compile_card::<crate::events::DeclareBlocker>(
+                        &answers.rules,
+                        source,
+                    )?;
+                    crate::datalog::Solver::compile_card::<crate::events::MoveToZone>(
+                        &answers.rules,
+                        source,
+                    )?;
+                    crate::datalog::Solver::compile_card::<crate::events::BecomeTarget>(
+                        &answers.rules,
+                        source,
+                    )?;
+                    crate::datalog::Solver::compile_card::<crate::events::Destroy>(
+                        &answers.rules,
+                        source,
+                    )?;
+                }
+                Ok(())
+            })
+            .unwrap()
+        }
+        $( keyword_translation_tests!($($rest)*); )?
+    };
+    () => {};
+}
+
+vocabulary::for_each_keyword_sample!(keyword_translation_tests);
+
+// no test_usage necessary

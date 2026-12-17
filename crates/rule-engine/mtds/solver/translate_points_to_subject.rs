@@ -49,14 +49,18 @@ pub fn translate_points_to_subject(
 
 #[cfg(test)]
 mod tests {
-    use frogmyr::Atom;
-    use frogmyr::Literal;
-    use frogmyr::Term;
-
     use crate::cards;
     use crate::datalog;
     use crate::events;
     use crate::rules;
+    use crate::testing::SnapshotCombat;
+    use crate::testing::TestResult;
+    use crate::testing::datalog_derived;
+    use crate::testing::snapshot_combat;
+    use frogmyr::Atom;
+    use frogmyr::Literal;
+    use frogmyr::Term;
+    use frogmyr::Value;
 
     use super::translate_points_to_subject;
 
@@ -134,5 +138,26 @@ mod tests {
             translate_points_to_subject(&rules::Condition::True, holder, datalog::Solver::X_VAR),
             None
         );
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn interpreters_agree_on_blocking_for_assign_combat_damage() -> TestResult {
+        let SnapshotCombat { mut game, rats, blocker, bystander, p1, .. } = snapshot_combat()?;
+        let condition = rules::points_to::<cards::Blocking>(events::AssignCombatDamage::SOURCE).of(events::AssignCombatDamage::TARGET);
+        game.read_rules(|answers, _legal| {
+            for (target, expected) in [(blocker, true), (bystander, false)] {
+                let event = events::AssignCombatDamage { target, source: rats, amount: 1 };
+                let rust = answers.rules.eval(&condition, &event, Some(target));
+                let (derived, root) = match datalog_derived::<events::AssignCombatDamage>(answers, &event, p1.id, &condition) {
+                    Ok(found) => found,
+                    Err(error) => panic!("Blocking: datalog translation failed: {error:?}"),
+                };
+                let in_datalog = derived.contains(&root.rel, &[Value::Entity(target.to_bits()), Value::Entity(rats.to_bits())]);
+                assert_eq!(rust, in_datalog, "Blocking: Rust and Datalog disagree for target {target:?}");
+                assert_eq!(rust, expected, "Blocking: unexpected value for target {target:?}");
+            }
+        }).unwrap();
+        Ok(())
     }
 }

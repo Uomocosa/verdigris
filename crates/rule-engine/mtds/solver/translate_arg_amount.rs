@@ -43,12 +43,18 @@ pub fn translate_arg_amount(
 #[cfg(test)]
 mod tests {
     use crate::events;
-
     use crate::rules;
+    use crate::testing::EventKind;
+    use crate::testing::SnapshotC;
+    use crate::testing::TestResult;
+    use crate::testing::datalog_derived;
+    use crate::testing::sample;
+    use crate::testing::snapshot_c;
+    use frogmyr::Value;
+
     use frogmyr::CmpOp;
     use frogmyr::Literal;
     use frogmyr::Term;
-    use frogmyr::Value;
     use vocabulary::datalog::constants::EVENT_ARG;
 
     use super::translate_arg_amount;
@@ -75,5 +81,26 @@ mod tests {
                 rules::Condition::True
             ))
         );
+    }
+
+    #[test]
+    #[rustfmt::skip]
+    fn arg_amount_on_activate() -> TestResult {
+        let SnapshotC { mut game, hateflayer, p1, .. } = snapshot_c()?;
+        let condition = events::Activate::PERMANENT_SYMBOLS.is_amount(rules::greater_than(0));
+        let sampled = sample(&condition);
+        assert_eq!(sampled.event, EventKind::Activate);
+        game.read_rules(|answers, _legal| {
+            let event = events::Activate { permanent: hateflayer, player: p1.id, permanent_symbols: 1, ability: 0 };
+            let rust = answers.rules.eval(&condition, &event, Some(hateflayer));
+            let (derived, root) = match datalog_derived::<events::Activate>(answers, &event, p1.id, &condition) {
+                Ok(found) => found,
+                Err(error) => panic!("ArgAmount: datalog translation failed: {error:?}"),
+            };
+            let in_datalog = derived.contains(&root.rel, &[Value::Entity(hateflayer.to_bits()), Value::Entity(p1.id.to_bits())]);
+            assert_eq!(rust, in_datalog, "ArgAmount: Rust and Datalog disagree for hateflayer holder {:?}", p1.id);
+            assert!(rust, "ArgAmount: unexpected value for hateflayer holder {:?}", p1.id);
+        }).unwrap();
+        Ok(())
     }
 }

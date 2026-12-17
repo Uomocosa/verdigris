@@ -2,8 +2,17 @@ mod candidates;
 mod cards;
 mod expected_targets;
 mod pick;
+mod snapshot_a;
+mod snapshot_a_prime;
+mod snapshot_b;
+mod snapshot_c;
+mod snapshot_combat;
+
+#[path = "__basic__/mod.rs"]
+mod basic;
 
 pub use self::candidates::{attack_candidate, block_candidate, play_candidate};
+pub use basic::structs::{SnapshotA, SnapshotAPrime, SnapshotB, SnapshotC, SnapshotCombat};
 pub use cards::{
     ACT_OF_TREASON, AJANIS_PRIDEMATE, ALL_CARDS, ALWAYS_WATCHING, AMBUSH_VIPER, ARCBOUND_WORKER,
     AZUSA_LOST_BUT_SEEKING, BARBED_BATTERFIST, BATTLEGROWTH, BLADEBRAND, BLASTODERM, BLESSED_WIND,
@@ -45,3 +54,13 @@ pub use cards::{
 };
 pub use expected_targets::ExpectedTargets;
 pub use pick::pick;
+#[cfg(test)]
+pub use snapshot_a::snapshot_a;
+#[cfg(test)]
+pub use snapshot_a_prime::snapshot_a_prime;
+#[cfg(test)]
+pub use snapshot_b::snapshot_b;
+#[cfg(test)]
+pub use snapshot_c::snapshot_c;
+#[cfg(test)]
+pub use snapshot_combat::snapshot_combat;

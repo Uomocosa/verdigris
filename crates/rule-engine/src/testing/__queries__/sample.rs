@@ -1,0 +1,114 @@
+#[cfg(test)]
+use crate::GRAVEYARD;
+#[cfg(test)]
+use crate::RESOLUTION_CAUSE;
+#[cfg(test)]
+use crate::cards;
+#[cfg(test)]
+use crate::events;
+#[cfg(test)]
+use crate::keywords;
+#[cfg(test)]
+use crate::rules;
+#[cfg(test)]
+use crate::testing;
+#[cfg(test)]
+use crate::turns;
+#[cfg(test)]
+use crate::zones;
+#[cfg(test)]
+use vocabulary::logic::event::Event;
+
+#[cfg(test)]
+const fn agreed_sample(event: testing::EventKind, condition: rules::Condition) -> testing::Sample {
+    testing::Sample {
+        event,
+        condition,
+        known_gap: None,
+    }
+}
+
+#[cfg(test)]
+const fn gap_sample(
+    event: testing::EventKind,
+    name: &'static str,
+    condition: rules::Condition,
+) -> testing::Sample {
+    testing::Sample {
+        event,
+        condition,
+        known_gap: Some(name),
+    }
+}
+
+#[cfg(test)]
+#[rustfmt::skip]
+pub fn sample(template: &rules::Condition) -> testing::Sample {
+    match template {
+        rules::Condition::Has(_) => agreed_sample(testing::EventKind::Play, rules::has::<cards::Tapped>().of(events::Play::CARD)),
+        rules::Condition::HasKeyword(_) => agreed_sample(testing::EventKind::Play, rules::has_keyword(keywords::flying().id).of(events::Play::CARD)),
+        rules::Condition::HasDesignation(_) => gap_sample(testing::EventKind::Play, "HasDesignation", rules::Condition::HasDesignation(vocabulary::RENOWNED).of(events::Play::CARD)),
+        rules::Condition::PointsTo(..) => agreed_sample(testing::EventKind::Play, rules::points_to::<cards::Owner>(events::Play::PLAYER).of(events::Play::CARD)),
+        rules::Condition::Is(_) => agreed_sample(testing::EventKind::Play, rules::is(events::Play::PLAYER.controller()).of(events::Play::CARD)),
+        rules::Condition::CardType(_) => agreed_sample(testing::EventKind::Play, rules::card_type(cards::CardType::Land).of(events::Play::CARD)),
+        rules::Condition::Color(_) => agreed_sample(testing::EventKind::Play, rules::color(cards::Color::Green)),
+        rules::Condition::Subtype(_) => agreed_sample(testing::EventKind::Play, rules::subtype(vocabulary::FOREST).of(events::Play::CARD)),
+        rules::Condition::Supertype(_) => agreed_sample(testing::EventKind::Play, rules::supertype(cards::Supertype::Legendary).of(events::Play::CARD)),
+        rules::Condition::Spell => gap_sample(testing::EventKind::Play, "Spell", rules::spell().of(events::Play::CARD)),
+        rules::Condition::ControlledBy(_) => gap_sample(testing::EventKind::Play, "ControlledBy", rules::controlled_by(rules::Players::You).of(events::Play::CARD)),
+        rules::Condition::OwnedBy(_) => gap_sample(testing::EventKind::Play, "OwnedBy", rules::owned_by(rules::Players::You).of(events::Play::CARD)),
+        rules::Condition::Enchanted => gap_sample(testing::EventKind::Play, "Enchanted", rules::enchanted().of(events::Play::CARD)),
+        rules::Condition::Characteristic(..) => agreed_sample(testing::EventKind::Play, rules::power().of(events::Play::CARD).is(rules::Value(3).or_more())),
+        rules::Condition::PlayerValue(..) => agreed_sample(testing::EventKind::Play, rules::counters(vocabulary::PLUS_ONE_PLUS_ONE).of(events::Play::CARD).is(rules::Value(1).or_more())),
+        rules::Condition::Of(..) => agreed_sample(testing::EventKind::Play, rules::color(cards::Color::Green).of(events::Play::CARD)),
+        rules::Condition::Each(..) => gap_sample(testing::EventKind::AbilityContext, "Each", rules::life().is(rules::Value(20).or_more()).of(rules::Players::You)),
+        rules::Condition::AnyPlayer(..) => gap_sample(testing::EventKind::AbilityContext, "AnyPlayer", rules::life().is(rules::Value(20).or_more()).of(rules::an(rules::Players::All))),
+        rules::Condition::All(_) => agreed_sample(testing::EventKind::Play, rules::card_type(cards::CardType::Creature) & rules::has::<cards::Tapped>()),
+        rules::Condition::Any(_) => agreed_sample(testing::EventKind::Play, rules::main_phase()),
+        rules::Condition::Not(_) => agreed_sample(testing::EventKind::Play, !rules::has::<cards::Tapped>().of(events::Play::CARD)),
+        rules::Condition::True => agreed_sample(testing::EventKind::Play, rules::Condition::True),
+        rules::Condition::InZone(..) => agreed_sample(testing::EventKind::Play, rules::in_zone(GRAVEYARD.of(events::Play::PLAYER)).of(events::Play::CARD)),
+        rules::Condition::ZoneIs(_) => agreed_sample(testing::EventKind::MoveToZone, rules::Condition::ZoneIs(zones::ZoneName::Battlefield).of(events::MoveToZone::TO)),
+        rules::Condition::InZoneOf(..) => agreed_sample(testing::EventKind::Play, rules::Condition::InZoneOf(zones::ZoneName::Battlefield, rules::Players::You)),
+        rules::Condition::StepIs(_) => agreed_sample(testing::EventKind::Play, rules::step_is(turns::Step::PrecombatMain)),
+        rules::Condition::StackEmpty => agreed_sample(testing::EventKind::Play, rules::stack_empty()),
+        rules::Condition::ActivePlayer(_) => agreed_sample(testing::EventKind::Play, rules::active_player(events::Play::PLAYER)),
+        rules::Condition::HasPriority(_) => agreed_sample(testing::EventKind::Play, rules::has_priority(events::Play::PLAYER)),
+        rules::Condition::ArgAmount(..) => agreed_sample(testing::EventKind::Activate, events::Activate::PERMANENT_SYMBOLS.is_amount(rules::greater_than(0))),
+        rules::Condition::ArgCounter(..) => gap_sample(testing::EventKind::DealDamage, "ArgCounter", rules::Condition::ArgCounter(rules::ArgId("kind"), vocabulary::TIME)),
+        rules::Condition::ArgAtLeastRemainingToughness(_) => gap_sample(testing::EventKind::DealDamage, "ArgAtLeastRemainingToughness", rules::Condition::ArgAtLeastRemainingToughness(events::DealDamage::AMOUNT)),
+        rules::Condition::Count(..) => gap_sample(testing::EventKind::DealDamage, "Count", rules::Condition::Count(events::DealDamage::AMOUNT, rules::Comparison::OrMore(1))),
+        rules::Condition::CountOf(..) => agreed_sample(testing::EventKind::Play, rules::Condition::CountOf(Box::new(rules::card_type(cards::CardType::Creature) & rules::has::<cards::OnBattlefield>()), rules::Comparison::OrMore(6))),
+        rules::Condition::CausedBy(_) => gap_sample(testing::EventKind::DealDamage, "CausedBy", rules::Condition::CausedBy(RESOLUTION_CAUSE)),
+        rules::Condition::Happened(..) => agreed_sample(testing::EventKind::Play, rules::Condition::Happened(rules::EventPattern::Cast { caster: rules::Players::You }, vocabulary::terms::Window::Ever)),
+        rules::Condition::LandPlayAvailable(_) => agreed_sample(testing::EventKind::Play, rules::land_play_available(events::Play::PLAYER)),
+        rules::Condition::EventIs(..) => gap_sample(testing::EventKind::Attack, "EventIs", rules::Condition::EventIs(events::Attack::ID, rules::ArgRef::Arg(events::Attack::ATTACKER))),
+        rules::Condition::Defines(_) => gap_sample(testing::EventKind::Attack, "Defines", rules::Condition::Defines(vocabulary::ATTACK.named().unwrap())),
+        rules::Condition::EachAssigned(..) => gap_sample(testing::EventKind::AssignCombatDamage, "EachAssigned", rules::Condition::EachAssigned(Box::new(vocabulary::logic::Filter::permanent()), vocabulary::LETHAL_DAMAGE.named().unwrap())),
+        rules::Condition::ControllerIs(_) => agreed_sample(testing::EventKind::Activate, rules::Condition::ControllerIs(rules::ArgRef::Arg(events::Activate::PLAYER))),
+        rules::Condition::ActivationIsManaAbility(_) => agreed_sample(testing::EventKind::Activate, rules::Condition::ActivationIsManaAbility(events::Activate::ABILITY)),
+        rules::Condition::ActivationTiming(..) => agreed_sample(testing::EventKind::Activate, rules::Condition::ActivationTiming(events::Activate::ABILITY, vocabulary::terms::Timing::Sorcery)),
+        rules::Condition::ActivationPermanentKind(..) => agreed_sample(testing::EventKind::Activate, rules::Condition::ActivationPermanentKind(events::Activate::ABILITY, vocabulary::terms::PermanentActivation::Untap)),
+        rules::Condition::ActivationLimitIs(..) => agreed_sample(testing::EventKind::Activate, rules::Condition::ActivationLimitIs(events::Activate::ABILITY, vocabulary::terms::ActivationLimit::Once)),
+        rules::Condition::ActivationWasUsed(..) => agreed_sample(testing::EventKind::Activate, rules::Condition::ActivationWasUsed(events::Activate::ABILITY, vocabulary::terms::Window::ThisTurn)),
+        rules::Condition::PaidAlternativeCost(_) => gap_sample(testing::EventKind::Play, "PaidAlternativeCost", rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback"))),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::rules;
+    use crate::testing::EventKind;
+
+    use super::sample;
+
+    #[test]
+    fn test_usage() {
+        let agreed = sample(&rules::Condition::True);
+        assert_eq!(agreed.event, EventKind::Play);
+        assert_eq!(agreed.known_gap, None);
+        assert_eq!(agreed.condition, rules::Condition::True);
+        let gap = sample(&rules::Condition::HasDesignation(vocabulary::RENOWNED));
+        assert_eq!(gap.known_gap, Some("HasDesignation"));
+    }
+}
