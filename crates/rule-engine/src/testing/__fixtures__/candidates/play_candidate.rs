@@ -8,8 +8,8 @@ pub fn play_candidate() -> Atom {
     Atom {
         rel: datalog::Solver::PLAY_CANDIDATE,
         terms: vec![
-            Term::Var(datalog::Solver::CARD_VAR),
-            Term::Var(datalog::Solver::PLAYER_VAR),
+            Term::Var(datalog::Solver::X_VAR),
+            Term::Var(datalog::Solver::Y_VAR),
         ],
     }
 }
@@ -29,8 +29,8 @@ mod tests {
             Atom {
                 rel: datalog::Solver::PLAY_CANDIDATE,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                 ],
             }
         );

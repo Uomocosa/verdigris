@@ -38,7 +38,7 @@ pub fn r507_1_choose_defending_player() -> ScheduleConfigs<ScheduleSystem> {
 
 fn ask_which_opponent(
     mut asks: MessageWriter<actions::Ask>,
-    mut failure: ResMut<datalog::LegalityFailure>,
+    mut failures: ResMut<datalog::TranslationFailures>,
     game: Game,
     answers: datalog::Answers,
 ) {
@@ -65,7 +65,7 @@ fn ask_which_opponent(
             listed.into_iter().filter(|(_, legality)| *legality == rules::Legality::Legal).count()
         }
         Err(error) => {
-            failure.push(error);
+            failures.push(error);
             0
         }
     };

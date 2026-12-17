@@ -20,7 +20,7 @@ pub fn push_three_term_actions(
     step: turns::Step,
     legal: &mut actions::LegalActions,
 ) {
-    for row in derived.matching(&frogmyr::Rel("candidate"), &[Term::Var("E"), Term::Var("C"), Term::Var("P")]) {
+    for row in derived.matching(&frogmyr::Rel("candidate"), &[Term::Var("E"), Term::Var(datalog::Solver::X_VAR), Term::Var(datalog::Solver::Y_VAR)]) {
         let (Some(Value::Sym(symbol)), Some(Value::Entity(card)), Some(Value::Entity(who))) = (row.first(), row.get(1), row.get(2)) else { continue; };
         let decide = |ids, performs| datalog::Solver::candidate_legality(derived, symbol, Value::Entity(*card), Value::Entity(*who), ids, performs);
         if *symbol == *events::Play::ID && *who == viewer.to_bits() {

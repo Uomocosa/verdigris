@@ -17,7 +17,7 @@ pub fn translatable_restriction<E: Event>(
         &restriction.condition.bind(event),
         card,
         holder,
-        datalog::Solver::CARD_VAR,
+        datalog::Solver::X_VAR,
         candidate,
         &mut scratch,
         &mut scratch_next,
@@ -64,7 +64,7 @@ mod tests {
         };
         let play_card = rules::ArgRef::Arg(events::Play::CARD);
         let play_holder = rules::ArgRef::Arg(events::Play::PLAYER);
-        let play_candidate = datalog::Solver::candidate_for::<events::Play>().head;
+        let play_candidate = datalog::Solver::candidate_for::<events::Play>()[0].head.clone();
         for restriction in rules::Rules::base_restrictions::<events::Play>() {
             assert!(
                 translatable_restriction(
@@ -88,7 +88,7 @@ mod tests {
         };
         let cast_card = rules::ArgRef::Arg(events::Cast::SPELL);
         let cast_holder = rules::ArgRef::Arg(events::Cast::CASTER);
-        let cast_candidate = datalog::Solver::candidate_for::<events::Cast>().head;
+        let cast_candidate = datalog::Solver::candidate_for::<events::Cast>()[0].head.clone();
         for restriction in rules::Rules::base_restrictions::<events::Cast>() {
             assert!(
                 translatable_restriction(
@@ -111,7 +111,7 @@ mod tests {
             player: players::PlayerId(Entity::PLACEHOLDER),
         };
         let attack_card = rules::ArgRef::Arg(events::Attack::ATTACKER);
-        let attack_candidate = datalog::Solver::candidate_for::<events::Attack>().head;
+        let attack_candidate = datalog::Solver::candidate_for::<events::Attack>()[0].head.clone();
         for restriction in rules::Rules::base_restrictions::<events::Attack>() {
             assert!(
                 translatable_restriction(
@@ -136,7 +136,8 @@ mod tests {
         };
         let blocker_card = rules::ArgRef::Arg(events::DeclareBlocker::BLOCKER);
         let blocker_holder = rules::ArgRef::Arg(events::DeclareBlocker::ATTACKER);
-        let blocker_candidate = datalog::Solver::candidate_for::<events::DeclareBlocker>().head;
+        let blocker_candidate =
+            datalog::Solver::candidate_for::<events::DeclareBlocker>()[0].head.clone();
         for restriction in rules::Rules::base_restrictions::<events::DeclareBlocker>() {
             assert!(
                 translatable_restriction(
@@ -162,7 +163,7 @@ mod tests {
         };
         let deal_card = rules::ArgRef::Arg(events::DealDamage::SOURCE);
         let deal_holder = rules::ArgRef::Arg(events::DealDamage::RECIPIENT);
-        let deal_candidate = datalog::Solver::candidate_for::<events::DealDamage>().head;
+        let deal_candidate = datalog::Solver::candidate_for::<events::DealDamage>()[0].head.clone();
         let through_lookup = rules::Rules::base_restrictions::<events::DealDamage>();
         let expected = [events::deal_damage::ZERO_DAMAGE
             .restriction(!events::DealDamage::AMOUNT.is_amount(rules::exactly(0)))];
@@ -196,7 +197,8 @@ mod tests {
             source: Entity::PLACEHOLDER,
         };
         let sacrifice_card = rules::ArgRef::Arg(events::Sacrifice::PERMANENT);
-        let sacrifice_candidate = datalog::Solver::candidate_for::<events::Sacrifice>().head;
+        let sacrifice_candidate =
+            datalog::Solver::candidate_for::<events::Sacrifice>()[0].head.clone();
         let through_lookup = rules::Rules::base_restrictions::<events::Sacrifice>();
         let expected = [events::sacrifice::NOT_A_PERMANENT
             .restriction(!!rules::has::<cards::OnBattlefield>().of(events::Sacrifice::PERMANENT))];
@@ -232,7 +234,9 @@ mod tests {
         let opening_card = rules::ArgRef::Arg(rules::Hooked::<events::OpeningHandAction>::CARD);
         let opening_holder = rules::ArgRef::Arg(rules::Hooked::<events::OpeningHandAction>::PLAYER);
         let opening_candidate =
-            datalog::Solver::candidate_for::<rules::Hooked<events::OpeningHandAction>>().head;
+            datalog::Solver::candidate_for::<rules::Hooked<events::OpeningHandAction>>()[0]
+                .head
+                .clone();
         let through_lookup = rules::Rules::base_hook_restrictions::<events::OpeningHandAction>();
         let expected = [
             events::opening_hand_action::NOT_IN_OPENING_HAND.restriction(

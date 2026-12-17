@@ -17,6 +17,7 @@ pub fn resolve_top_card_of_library<E: EventArgs>(
     let player = match value {
         logic::ArgValue::Player(player) => player,
         logic::ArgValue::Entity(entity) => players::PlayerId(entity),
+        logic::ArgValue::ObjectOrPlayer(found) => players::PlayerId(found.entity()),
         _ => return None,
     };
     let library = answers.zones.find(LIBRARY, Some(player))?;

@@ -50,13 +50,13 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::cards;
+    use crate::cross_checks;
     use crate::datalog;
     use crate::datalog::assert_datalog::assert_datalog;
     use crate::datalog::relations::*;
     use crate::events;
     use crate::mana;
     use crate::players;
-    use crate::restrictions;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -91,15 +91,15 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let mut datalog_rules = rules![
-            violates(Attack::ID, C, P, attack::NOT_A_CREATURE)
-                <- candidate(Attack::ID, C, P), !has(C, creature),
-                   !waived(Attack::ID, C, P, attack::NOT_A_CREATURE);
-            violates(Attack::ID, C, P, attack::TAPPED)
-                <- candidate(Attack::ID, C, P), has(C, tapped),
-                   !waived(Attack::ID, C, P, attack::TAPPED);
-            violates(Attack::ID, C, P, attack::SUMMONING_SICK)
-                <- candidate(Attack::ID, C, P), has(C, summoning_sick),
-                   !waived(Attack::ID, C, P, attack::SUMMONING_SICK)
+            violates(Attack::ID, X, Y, attack::NOT_A_CREATURE)
+                <- candidate(Attack::ID, X, Y), !has(X, creature),
+                   !waived(Attack::ID, X, Y, attack::NOT_A_CREATURE);
+            violates(Attack::ID, X, Y, attack::TAPPED)
+                <- candidate(Attack::ID, X, Y), has(X, tapped),
+                   !waived(Attack::ID, X, Y, attack::TAPPED);
+            violates(Attack::ID, X, Y, attack::SUMMONING_SICK)
+                <- candidate(Attack::ID, X, Y), has(X, summoning_sick),
+                   !waived(Attack::ID, X, Y, attack::SUMMONING_SICK)
         ];
         let atom = |rel: &'static str, terms: Vec<frogmyr::Term>| frogmyr::Atom {
             rel: frogmyr::Rel(rel),
@@ -111,36 +111,58 @@ mod tests {
             vec![
                 frogmyr::Literal::Pos(atom(
                     "candidate",
-                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P")],
+                    vec![
+                        event,
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    ],
                 )),
                 condition,
                 frogmyr::Literal::Neg(atom(
                     "waived",
-                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+                    vec![
+                        event,
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                        id,
+                    ],
                 )),
             ]
         };
         datalog_rules.push(frogmyr::Rule {
             head: atom(
                 "violates",
-                vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+                vec![
+                    event,
+                    frogmyr::Term::Var(datalog::Solver::X_VAR),
+                    frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    id,
+                ],
             ),
             body: body(frogmyr::Literal::Neg(atom(
                 "has",
                 vec![
-                    frogmyr::Term::Var("C"),
+                    frogmyr::Term::Var(datalog::Solver::X_VAR),
                     frogmyr::Term::Val(frogmyr::Value::Sym("on_battlefield")),
                 ],
             ))),
         });
         let holds = atom(
             "holds_0",
-            vec![frogmyr::Term::Var("C"), frogmyr::Term::Var("P")],
+            vec![
+                frogmyr::Term::Var(datalog::Solver::X_VAR),
+                frogmyr::Term::Var(datalog::Solver::Y_VAR),
+            ],
         );
         datalog_rules.push(frogmyr::Rule {
             head: atom(
                 "violates",
-                vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+                vec![
+                    event,
+                    frogmyr::Term::Var(datalog::Solver::X_VAR),
+                    frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    id,
+                ],
             ),
             body: body(frogmyr::Literal::Neg(holds.clone())),
         });
@@ -149,11 +171,18 @@ mod tests {
             body: vec![
                 frogmyr::Literal::Pos(atom(
                     "candidate",
-                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P")],
+                    vec![
+                        event,
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    ],
                 )),
                 frogmyr::Literal::Pos(atom(
                     "controller",
-                    vec![frogmyr::Term::Var("C"), frogmyr::Term::Var("W")],
+                    vec![
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var("W"),
+                    ],
                 )),
                 frogmyr::Literal::Pos(atom("active", vec![frogmyr::Term::Var("W")])),
             ],
@@ -185,7 +214,7 @@ mod tests {
                 player: p2.id,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 5,
                 );
             assert!(

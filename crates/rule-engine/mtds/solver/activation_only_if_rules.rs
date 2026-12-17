@@ -6,10 +6,11 @@ use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;
 use crate::rules;
 
-pub fn activation_only_if_rules<E: Event>(
+pub fn activation_only_if_rules<E: DatalogEvent>(
     condition: &rules::Condition,
     event: &E,
     next_hold: &mut usize,
@@ -17,7 +18,11 @@ pub fn activation_only_if_rules<E: Event>(
     if E::ID != events::Activate::ID {
         return Err(datalog::TranslationError::Untranslatable(condition.clone()));
     }
-    let candidate = datalog::Solver::candidate_for::<E>().head;
+    let Some(candidate) =
+        datalog::Solver::candidate_for::<E>().into_iter().next().map(|rule| rule.head)
+    else {
+        return Err(datalog::TranslationError::Untranslatable(condition.clone()));
+    };
     let card = rules::ArgRef::Arg(events::Activate::PERMANENT);
     let holder = rules::ArgRef::Arg(events::Activate::PLAYER);
     let bound = condition.bind(event);
@@ -26,7 +31,7 @@ pub fn activation_only_if_rules<E: Event>(
         &bound,
         &card,
         &holder,
-        datalog::Solver::CARD_VAR,
+        datalog::Solver::X_VAR,
         &candidate,
         &mut holds,
         next_hold,
@@ -36,8 +41,8 @@ pub fn activation_only_if_rules<E: Event>(
             rel: datalog::Solver::VIOLATES,
             terms: vec![
                 Term::Val(Value::Sym(*events::Activate::ID)),
-                Term::Var(datalog::Solver::CARD_VAR),
-                Term::Var(datalog::Solver::PLAYER_VAR),
+                Term::Var(datalog::Solver::X_VAR),
+                Term::Var(datalog::Solver::Y_VAR),
                 Term::Var(datalog::Solver::ABILITY_VAR),
                 Term::Val(Value::from(events::activate::ONLY_IF)),
             ],
@@ -48,8 +53,8 @@ pub fn activation_only_if_rules<E: Event>(
             Literal::Neg(Atom {
                 rel: datalog::Solver::WAIVED_ACTIVATE,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                     Term::Var(datalog::Solver::ABILITY_VAR),
                     Term::Val(Value::from(events::activate::ONLY_IF)),
                 ],
@@ -137,7 +142,7 @@ mod tests {
                 frogmyr::Term::Var("S"),
                 frogmyr::Term::Val(frogmyr::Value::Sym("508.1a/attack")),
                 frogmyr::Term::Val(frogmyr::Value::Sym("attacker")),
-                frogmyr::Term::Var(datalog::Solver::CARD_VAR),
+                frogmyr::Term::Var(datalog::Solver::X_VAR),
             ],
         };
         assert!(

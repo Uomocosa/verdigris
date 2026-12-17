@@ -14,8 +14,8 @@ pub struct RuleFileName;
     name = "rule_file_name",
     namespace = "verdigris",
     category = Layout,
-    summary = "Every `.rs` file directly inside `__rules__/` or `__keywords__/` (except `mod.rs`) is named `r<id>(_r<id>)*_<slug>.rs`.",
-    why = "The file name maps each file to the Comprehensive Rules sections it enforces; a shared grammar lets later checks tie the file name to its rule text and keeps the `__rules__/` and `__keywords__/` listings scannable.",
+    summary = "Every `.rs` file directly inside `__rules__/` or `__keywords__/` or `__restrictions__/` (except `mod.rs`) is named `r<id>(_r<id>)*_<slug>.rs`.",
+    why = "The file name maps each file to the Comprehensive Rules sections it enforces; a shared grammar lets later checks tie the file name to its rule text and keeps the `__rules__/`, `__keywords__/` and `__restrictions__/` listings scannable.",
     fix = "Rename the file to `r<id>(_r<id>)*_<slug>.rs`, where each `id` is `<digits>_<digits><lowercase letters>` (e.g. `117_4`, `608_2b`) and `slug` is snake_case that does not start with `r<digit>` (e.g. `r117_4_priority.rs`).",
 )]
 #[rustfmt::skip]

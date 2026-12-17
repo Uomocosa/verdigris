@@ -38,7 +38,7 @@ pub fn r601_2a_cast(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
-    mut failure: ResMut<datalog::LegalityFailure>,
+    mut failures: ResMut<datalog::TranslationFailures>,
     answers: datalog::Answers,
     spells: Query<(
         &cards::CardDefinition,
@@ -59,14 +59,14 @@ pub fn r601_2a_cast(
                 caster: action.player,
             },
             action.player,
-            &mut failure,
+            &mut failures,
         );
         bevy::log::trace!(
             target: "verdigris::601.2a",
             ?spell,
             player = ?action.player,
             ?permission,
-            ?failure,
+            ?failures,
             "cast permission"
         );
         if permission != Some(rules::Legality::Legal) {
@@ -75,7 +75,7 @@ pub fn r601_2a_cast(
                 ?spell,
                 player = ?action.player,
                 ?permission,
-                ?failure,
+                ?failures,
                 "cast rejected: no player has priority while a spell or ability resolves"
             );
             rejected.write(actions::Rejected::CannotCast { spell });

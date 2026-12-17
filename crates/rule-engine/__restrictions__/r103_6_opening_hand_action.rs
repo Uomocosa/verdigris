@@ -21,8 +21,9 @@ mod tests {
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
+    use crate::cross_checks;
     use crate::datalog;
-    use crate::restrictions;
+    use crate::players;
 
     use crate::testing::FOREST;
     use crate::testing::MockGame;
@@ -47,9 +48,9 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let datalog_rules = rules![
-            violates(rules::Hooked::<OpeningHandAction>::ID, C, P, opening_hand_action::NOT_IN_OPENING_HAND)
-                <- candidate(rules::Hooked::<OpeningHandAction>::ID, C, P), !in_zone(C, HAND, P),
-                   !waived(rules::Hooked::<OpeningHandAction>::ID, C, P, opening_hand_action::NOT_IN_OPENING_HAND)
+            violates(rules::Hooked::<OpeningHandAction>::ID, X, Y, opening_hand_action::NOT_IN_OPENING_HAND)
+                <- candidate(rules::Hooked::<OpeningHandAction>::ID, X, Y), !in_zone(X, HAND, Y),
+                   !waived(rules::Hooked::<OpeningHandAction>::ID, X, Y, opening_hand_action::NOT_IN_OPENING_HAND)
         ];
         assert_datalog!(r103_6_opening_hand_action(), datalog_rules);
     }
@@ -60,7 +61,7 @@ mod tests {
         let [in_hand] = game.player(p1).cards_in(HAND_ZONE).exactly::<1>(FOREST)?;
         game.tick();
         game.read_rules(|answers, _legal| {
-            let viewer = crate::players::PlayerId(*p1);
+            let viewer = players::PlayerId(*p1);
             let card = rules::ArgRef::Arg(rules::Hooked::<OpeningHandAction>::CARD);
             let holder = rules::ArgRef::Arg(rules::Hooked::<OpeningHandAction>::PLAYER);
             let verdicts = |card_id| {
@@ -68,7 +69,7 @@ mod tests {
                     hook: events::OpeningHandAction { card: card_id },
                     player: viewer,
                 };
-                restrictions::assert_translation_matches::assert_old_translation_matches_new(
+                cross_checks::assert_translation_matches::assert_old_translation_matches_new(
                     answers, &event, viewer, card, holder, 1,
                 )
             };

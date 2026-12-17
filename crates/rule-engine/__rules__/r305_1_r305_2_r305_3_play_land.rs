@@ -37,7 +37,7 @@ pub fn r305_1_r305_2_r305_3_play_land(
     mut entering: MessageWriter<Attempt<events::MoveToZone>>,
     mut plays: MessageWriter<Did<events::Play>>,
     mut commands: Commands,
-    mut failure: ResMut<datalog::LegalityFailure>,
+    mut failures: ResMut<datalog::TranslationFailures>,
     state: Res<turns::TurnState>,
     answers: datalog::Answers,
 ) {
@@ -54,7 +54,7 @@ pub fn r305_1_r305_2_r305_3_play_land(
                 player: action.player,
             },
             action.player,
-            &mut failure,
+            &mut failures,
         );
         if permission != Some(rules::Legality::Legal) {
             rejected.write(actions::Rejected::CannotPlay { card });
@@ -187,7 +187,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: datalog::Answers| {
-                let mut failure = datalog::LegalityFailure::default();
+                let mut failures = datalog::TranslationFailures::default();
                 assert_eq!(
                     datalog::Solver::legality_or_illegal(
                         &answers,
@@ -196,7 +196,7 @@ mod tests {
                             player: p1.id,
                         },
                         p1.id,
-                        &mut failure,
+                        &mut failures,
                     ),
                     Some(rules::Legality::Illegal(vec![rules::Why::Restriction(
                         events::play::NO_LAND_PLAYS_LEFT

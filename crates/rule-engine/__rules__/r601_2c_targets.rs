@@ -8,6 +8,7 @@ use crate::cards;
 use crate::datalog;
 use crate::effects;
 use crate::events;
+use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::zones;
@@ -72,7 +73,7 @@ fn ask_for_targets(
     mut rejected: MessageWriter<actions::Rejected>,
     mut asks: MessageWriter<actions::Ask>,
     mut commands: Commands,
-    mut failure: ResMut<datalog::LegalityFailure>,
+    mut failures: ResMut<datalog::TranslationFailures>,
     cards: AskedSpell<'_, '_>,
     moved: Query<&zones::LeftZone>,
     cast_from: Query<&stack::CastFromZone>,
@@ -136,7 +137,7 @@ fn ask_for_targets(
         let has_legal = match datalog::Solver::pick_candidates(&answers, &choice, choice.player) {
             Ok(listed) => listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal),
             Err(error) => {
-                failure.push(error);
+                failures.push(error);
                 false
             }
         };
@@ -176,6 +177,7 @@ fn take_the_chosen_targets(
     mut became_target: MessageWriter<Did<events::BecomeTarget>>,
     definitions: Query<&cards::CardDefinition>,
     alternatives: Query<&stack::CastWithAlternativeCost>,
+    players: Query<(), With<players::Player>>,
 ) {
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
@@ -196,8 +198,13 @@ fn take_the_chosen_targets(
         let Ok(definition) = definitions.get(spell) else {
             continue;
         };
+        let target = if players.get(*first).is_ok() {
+            terms::ObjectOrPlayer::Player(terms::PlayerId(*first))
+        } else {
+            terms::ObjectOrPlayer::Object(*first)
+        };
         became_target.write(Did(events::BecomeTarget {
-            target: *first,
+            target,
             targeted_by: spell,
         }));
         let mana = alternatives.get(spell).map_or(definition.cost, |alternative| alternative.cost);

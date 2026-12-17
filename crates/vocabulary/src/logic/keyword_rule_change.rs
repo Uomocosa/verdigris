@@ -58,7 +58,10 @@ mod tests {
         };
         let keyed = KeywordRuleChange::new(FLYING, change);
         let mut scope = Scope::new(*events::Attack::ID);
-        scope.bind(*events::Attack::ATTACKER, Term::Var("P"));
+        scope.bind(
+            *events::Attack::ATTACKER,
+            Term::Var(datalog::constants::Y_VAR),
+        );
         let translated = ToDatalog::to_datalog(&keyed, &mut scope);
         let event = Term::Val(Value::from(*events::Attack::ID));
         let card = Term::Val(Value::from(logic::RestrictionId::rule("702.3b/defender")));
@@ -68,7 +71,10 @@ mod tests {
         });
         let guard = Literal::Pos(Atom {
             rel: datalog::constants::HAS_KEYWORD,
-            terms: vec![Term::Var("P"), Term::Val(Value::Sym(*FLYING))],
+            terms: vec![
+                Term::Var(datalog::constants::Y_VAR),
+                Term::Val(Value::Sym(*FLYING)),
+            ],
         });
         let waived = Literal::Neg(Atom {
             rel: datalog::constants::WAIVED,

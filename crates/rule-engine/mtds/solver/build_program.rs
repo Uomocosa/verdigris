@@ -4,18 +4,20 @@ use frogmyr::Program;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
-use vocabulary::logic::event::Event;
 
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 
-pub fn build_program<E: Event>(
+pub fn build_program<E: DatalogEvent>(
     answers: &datalog::Answers,
     event: &E,
 ) -> Result<Program, datalog::TranslationError> {
-    let candidate = datalog::Solver::candidate_for::<E>().head;
-    let Some((card, holder)) = datalog::Solver::event_refs::<E>() else {
+    let Some(candidate) =
+        datalog::Solver::candidate_for::<E>().into_iter().next().map(|rule| rule.head)
+    else {
         return Ok(Program { rules: Vec::new() });
     };
+    let (card, holder) = (E::X.arg, E::Y.arg);
     let cached = answers
         .rulesets
         .iter()
@@ -51,8 +53,8 @@ pub fn build_program<E: Event>(
             rel: datalog::Solver::VIOLATES,
             terms: vec![
                 Term::Val(Value::Sym(*E::ID)),
-                Term::Var(datalog::Solver::CARD_VAR),
-                Term::Var(datalog::Solver::PLAYER_VAR),
+                Term::Var(datalog::Solver::X_VAR),
+                Term::Var(datalog::Solver::Y_VAR),
                 Term::Var("I"),
             ],
         },
@@ -61,8 +63,8 @@ pub fn build_program<E: Event>(
             Literal::Pos(Atom {
                 rel: datalog::Solver::ADDED,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                     Term::Var("I"),
                 ],
             }),
@@ -70,8 +72,8 @@ pub fn build_program<E: Event>(
                 rel: datalog::Solver::WAIVED,
                 terms: vec![
                     Term::Val(Value::Sym(*E::ID)),
-                    Term::Var(datalog::Solver::CARD_VAR),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                     Term::Var("I"),
                 ],
             }),
@@ -614,7 +616,7 @@ mod tests {
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST).unwrap();
         game.read_rules(|answers, _legal| {
             let event = events::BecomeTarget {
-                target: *forest,
+                target: vocabulary::terms::ObjectOrPlayer::Object(*forest),
                 targeted_by: *forest,
             };
             let program = build_program(answers, &event).unwrap();

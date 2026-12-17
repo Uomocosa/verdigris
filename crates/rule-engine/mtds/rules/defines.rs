@@ -8,6 +8,7 @@ pub fn defines<D: vocabulary::logic::RoleSet, E: Event>(
 ) -> bool {
     let holder = match answers.resolve(E::HOLDER, event) {
         Some(rules::ArgValue::Entity(found)) => Some(found),
+        Some(rules::ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
         Some(rules::ArgValue::Player(player)) => Some(*player),
         _ => None,
     };

@@ -26,6 +26,7 @@ pub fn to_datalog_holds(
 #[cfg(test)]
 mod tests {
     use crate::card_text;
+    use crate::datalog;
     use crate::terms;
 
     use super::to_datalog_holds;
@@ -48,7 +49,10 @@ mod tests {
             atom,
             Atom {
                 rel: Rel("holds_0"),
-                terms: vec![Term::Var("C"), Term::Var("P")],
+                terms: vec![
+                    Term::Var(datalog::constants::X_VAR),
+                    Term::Var(datalog::constants::Y_VAR)
+                ],
             }
         );
         assert_eq!(
@@ -57,7 +61,10 @@ mod tests {
                 head: atom,
                 body: vec![Literal::Pos(Atom {
                     rel: Rel("has"),
-                    terms: vec![Term::Var("C"), Term::Val(Value::Sym("tapped"))],
+                    terms: vec![
+                        Term::Var(datalog::constants::X_VAR),
+                        Term::Val(Value::Sym("tapped"))
+                    ],
                 })],
             }]
         );

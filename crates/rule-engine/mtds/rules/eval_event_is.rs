@@ -12,6 +12,7 @@ pub fn eval_event_is<E: Event>(
 ) -> bool {
     let held_by = match answers.resolve(holder, event) {
         Some(rules::ArgValue::Entity(found)) => Some(found),
+        Some(rules::ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
         Some(rules::ArgValue::Player(player)) => Some(*player),
         _ => None,
     };

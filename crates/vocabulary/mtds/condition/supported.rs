@@ -130,7 +130,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut scope = Scope::new("305.1/play");
-        scope.bind(*events::Play::PLAYER, Term::Var("P"));
+        scope.bind(*events::Play::PLAYER, Term::Var(datalog::constants::Y_VAR));
         let subject = scope.subject();
         let priority = supported(
             &card_text::has_priority(events::Play::PLAYER),
@@ -142,40 +142,53 @@ mod tests {
             priority,
             vec![Literal::Pos(Atom {
                 rel: Rel("priority"),
-                terms: vec![Term::Var("P")],
+                terms: vec![Term::Var(datalog::constants::Y_VAR)],
             })]
         );
         let card_type = supported(
             &card_text::card_type(terms::CardType::Land),
             &mut scope,
-            Term::Var("C"),
+            Term::Var(datalog::constants::X_VAR),
         )
         .unwrap();
         assert_eq!(
             card_type,
             vec![Literal::Pos(Atom {
                 rel: Rel("card_type"),
-                terms: vec![Term::Var("C"), Term::Val(Value::Sym("Land"))],
+                terms: vec![
+                    Term::Var(datalog::constants::X_VAR),
+                    Term::Val(Value::Sym("Land"))
+                ],
             })]
         );
-        let swamp = supported(&card_text::subtype(SWAMP), &mut scope, Term::Var("C"));
+        let swamp = supported(
+            &card_text::subtype(SWAMP),
+            &mut scope,
+            Term::Var(datalog::constants::X_VAR),
+        );
         assert_eq!(
             swamp,
             Some(vec![Literal::Pos(Atom {
                 rel: Rel("subtype"),
-                terms: vec![Term::Var("C"), Term::Val(Value::Sym("205.3i/swamp"))],
+                terms: vec![
+                    Term::Var(datalog::constants::X_VAR),
+                    Term::Val(Value::Sym("205.3i/swamp"))
+                ],
             })])
         );
         let basic = supported(
             &card_text::supertype(terms::Supertype::Basic),
             &mut scope,
-            Term::Var("C"),
+            Term::Var(datalog::constants::X_VAR),
         );
         assert_eq!(
             basic,
             Some(vec![Literal::Pos(Atom {
                 rel: Rel("supertype"),
-                terms: vec![Term::Var("C"), Term::Val(Value::Sym("Basic"))],
+                terms: vec![
+                    Term::Var(datalog::constants::X_VAR),
+                    Term::Val(Value::Sym("Basic"))
+                ],
             })])
         );
     }
@@ -183,7 +196,7 @@ mod tests {
     #[test]
     fn atoms_use_the_projected_relation_names() {
         let mut scope = Scope::new("305.1/play");
-        scope.bind(*events::Play::PLAYER, Term::Var("P"));
+        scope.bind(*events::Play::PLAYER, Term::Var(datalog::constants::Y_VAR));
         let subject = scope.subject();
         for (condition, relation) in [
             (card_text::stack_empty(), Rel("stack_empty")),
@@ -223,7 +236,10 @@ mod tests {
     #[test]
     fn controller_of_an_event_player_is_the_viewer_fact() {
         let mut scope = Scope::new("508.1a/attack");
-        scope.bind(*events::Attack::ATTACKER, Term::Var("C"));
+        scope.bind(
+            *events::Attack::ATTACKER,
+            Term::Var(datalog::constants::X_VAR),
+        );
         let subject = scope.subject();
         assert_eq!(
             supported(
@@ -233,7 +249,7 @@ mod tests {
             ),
             Some(vec![Literal::Pos(Atom {
                 rel: datalog::constants::YOU_CONTROL,
-                terms: vec![Term::Var("C")],
+                terms: vec![Term::Var(datalog::constants::X_VAR)],
             })])
         );
     }

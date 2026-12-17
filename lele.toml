@@ -162,7 +162,7 @@ members = ["crates/rule-engine", "crates/event-derive", "crates/parser", "crates
 # LELEBEVYTEST001 · No `#[cfg(test)]` in a file under a `__bevy_systems__/` (or `bevy_systems/`) folder, except a test…
 [workspace.rules.bevy.no_tests_in_systems]
 
-# VRDG001 · Every `.rs` file directly inside `__rules__/` or `__keywords__/` (except `mod.rs`) is named…
+# VRDG001 · Every `.rs` file directly inside `__rules__/` or `__keywords__/` or `__restrictions__/` (except…
 [workspace.rules.verdigris.rule_file_name]
 
 # VRDG002 · Every `__rules__/` file holds exactly one `pub fn` Bevy system named after the file stem.
@@ -195,6 +195,7 @@ declared_dishonest = ["std::time::SystemTime::now", "std::time::Instant::now", "
 [verdigris.lint]
 comprehensive_rules = "docs/MagicCompRules-20250919.txt"
 keywords_dir = "crates/vocabulary/src/keywords"
+restrictions_dir = "crates/rule-engine/__restrictions__"
 rules_dir = "crates/rule-engine/__rules__"
-quoted_dirs = ["crates/vocabulary/src/terms", "crates/vocabulary/src/logic"]
+quoted_dirs = ["crates/vocabulary/src/terms", "crates/vocabulary/src/logic", "crates/rule-engine/__restrictions__"]
 

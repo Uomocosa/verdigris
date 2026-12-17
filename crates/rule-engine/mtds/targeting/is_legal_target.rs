@@ -2,9 +2,11 @@ use bevy::prelude::Entity;
 
 use crate::effects;
 use crate::events;
+use crate::players;
 use crate::rust;
 use crate::stack;
 use vocabulary::logic::EventWithSource;
+use vocabulary::terms;
 
 pub fn is_legal_target(
     targeting: &stack::Targeting,
@@ -15,9 +17,18 @@ pub fn is_legal_target(
     if target == spell {
         return false;
     }
+    let chosen = if targeting
+        .entities
+        .get(target)
+        .is_ok_and(|found| found.get::<players::Player>().is_some())
+    {
+        terms::ObjectOrPlayer::Player(terms::PlayerId(target))
+    } else {
+        terms::ObjectOrPlayer::Object(target)
+    };
     let context = EventWithSource {
         event: events::BecomeTarget {
-            target,
+            target: chosen,
             targeted_by: spell,
         },
         source: spell,

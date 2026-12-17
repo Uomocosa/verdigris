@@ -60,7 +60,9 @@ impl Ruleset {
 #[atomic_delegates]
 impl Ruleset {
     #[must_use]
-    pub(crate) fn base_rules<E: Event>() -> Vec<frogmyr::Rule> {}
+    pub(crate) fn base_rules<E: datalog::traits::datalog_event::DatalogEvent>() -> Vec<frogmyr::Rule>
+    {
+    }
     #[must_use]
     pub(crate) fn program_for_all(&self) -> frogmyr::Program {}
     #[must_use]
@@ -119,7 +121,7 @@ mod tests {
         let mut stored = Ruleset::default();
         let compiled = datalog::CompiledCardRules {
             event: *events::Play::ID,
-            rules: vec![datalog::Solver::candidate_for::<events::Play>()],
+            rules: datalog::Solver::candidate_for::<events::Play>(),
             holds_used: 0,
             inputs: Vec::new(),
         };

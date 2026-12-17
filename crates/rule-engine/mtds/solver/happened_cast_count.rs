@@ -35,7 +35,7 @@ pub fn happened_cast_count(
                     Term::Var("T"),
                     Term::Var("S"),
                     Term::Var("DC"),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                 ],
             }],
         },

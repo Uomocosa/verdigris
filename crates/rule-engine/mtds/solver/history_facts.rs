@@ -185,7 +185,7 @@ mod tests {
                     Term::Val(Value::Int(1)),
                     Term::Var("S"),
                     Term::Val(Value::Entity(bears.to_bits())),
-                    Term::Var("C"),
+                    Term::Var(datalog::Solver::X_VAR),
                 ],
             );
             assert_eq!(burials.len(), 1);
@@ -262,7 +262,7 @@ mod tests {
                     &[
                         Term::Var("S"),
                         Term::Var("E"),
-                        Term::Var("C"),
+                        Term::Var(datalog::Solver::X_VAR),
                         Term::Var("V"),
                     ],
                 ) {

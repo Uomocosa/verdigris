@@ -1,12 +1,12 @@
 use bevy::prelude::Entity;
 use frogmyr::Rule;
-use vocabulary::logic::event::Event;
 
 use crate::actions;
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::rules;
 
-pub fn pick_check_rules<E: Event>(
+pub fn pick_check_rules<E: DatalogEvent>(
     answers: &rules::Rules,
     pick: &actions::PickChoice,
     build: impl Fn(Entity) -> E,
@@ -15,7 +15,11 @@ pub fn pick_check_rules<E: Event>(
     program_rules: &mut Vec<Rule>,
     next_hold: &mut usize,
 ) -> Result<(), datalog::TranslationError> {
-    let candidate = datalog::Solver::candidate_for::<E>().head;
+    let Some(candidate) =
+        datalog::Solver::candidate_for::<E>().into_iter().next().map(|rule| rule.head)
+    else {
+        return Ok(());
+    };
     let mut listed: Vec<Entity> = answers.visible_entities(pick.player);
     listed.extend(answers.players_in_game(rules::Players::All, None).iter().map(|player| **player));
     listed.sort();
@@ -74,9 +78,9 @@ mod tests {
     use crate::BATTLEFIELD;
     use crate::actions;
     use crate::datalog;
+    use crate::datalog::traits::datalog_event::DatalogEvent;
     use crate::effects;
     use crate::events;
-    use crate::rules;
     use crate::testing::*;
     use vocabulary::logic::event::Event;
 
@@ -113,8 +117,8 @@ mod tests {
                     cards: vec![target],
                     cause: events::Discard::ID,
                 },
-                &rules::ArgRef::Arg(events::Discard::CARDS),
-                &rules::ArgRef::Arg(events::Discard::CAUSE),
+                &events::Discard::X.arg,
+                &events::Discard::Y.arg,
                 &mut program_rules,
                 &mut next_hold,
             )

@@ -27,6 +27,7 @@ pub fn characteristic_amount<E: Event>(
         })
         .and_then(|value| match value {
             ArgValue::Entity(entity) => Some(entity),
+            ArgValue::ObjectOrPlayer(found) => Some(found.entity()),
             ArgValue::Player(player) => Some(*player),
             ArgValue::Entities(entities) => entities.first().copied(),
             ArgValue::Amount(_) | ArgValue::Event(_) | ArgValue::Counter(_) => None,

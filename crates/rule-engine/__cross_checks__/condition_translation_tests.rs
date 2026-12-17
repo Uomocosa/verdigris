@@ -22,6 +22,8 @@ use crate::cards;
 #[cfg(test)]
 use crate::datalog;
 #[cfg(test)]
+use crate::datalog::traits::datalog_event::DatalogEvent;
+#[cfg(test)]
 use crate::events;
 #[cfg(test)]
 use crate::keywords;
@@ -134,23 +136,23 @@ pub const fn gap_sample(
 }
 
 #[cfg(test)]
-pub fn datalog_derived<E: Event>(
+pub fn datalog_derived<E: DatalogEvent>(
     answers: &datalog::Answers,
     event: &E,
     viewer: players::PlayerId,
     condition: &rules::Condition,
 ) -> Result<(Facts, Atom), datalog::TranslationError> {
-    let (card, holder) = datalog::Solver::event_refs::<E>()
-        .ok_or_else(|| datalog::TranslationError::Untranslatable(condition.clone()))?;
-    let candidate = datalog::Solver::candidate_for::<E>();
+    let (card, holder) = (E::X.arg, E::Y.arg);
+    let mut candidate_rules = datalog::Solver::candidate_for::<E>();
+    let candidate_head = candidate_rules[0].head.clone();
     let mut holds = Vec::new();
     let mut next_hold = 0;
     let root = datalog::Solver::translate_holds(
         &condition.bind(event),
         &card,
         &holder,
-        datalog::Solver::CARD_VAR,
-        &candidate.head,
+        datalog::Solver::X_VAR,
+        &candidate_head,
         &mut holds,
         &mut next_hold,
     )?;
@@ -169,27 +171,26 @@ pub fn datalog_derived<E: Event>(
             );
         }
     }
-    let mut translated = vec![candidate];
+    let mut translated = std::mem::take(&mut candidate_rules);
     translated.extend(holds);
     let derived = Program { rules: translated }.evaluate(&facts)?;
     Ok((derived, root))
 }
 
 #[cfg(test)]
-pub fn translate_holds_unbound<E: Event>(
+pub fn translate_holds_unbound<E: DatalogEvent>(
     condition: &rules::Condition,
 ) -> Result<Atom, datalog::TranslationError> {
-    let (card, holder) = datalog::Solver::event_refs::<E>()
-        .ok_or_else(|| datalog::TranslationError::Untranslatable(condition.clone()))?;
-    let candidate = datalog::Solver::candidate_for::<E>();
+    let (card, holder) = (E::X.arg, E::Y.arg);
+    let candidate = datalog::Solver::candidate_for::<E>()[0].head.clone();
     let mut holds = Vec::new();
     let mut next_hold = 0;
     datalog::Solver::translate_holds(
         condition,
         &card,
         &holder,
-        datalog::Solver::CARD_VAR,
-        &candidate.head,
+        datalog::Solver::X_VAR,
+        &candidate,
         &mut holds,
         &mut next_hold,
     )

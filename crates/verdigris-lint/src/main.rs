@@ -62,7 +62,7 @@ fn main() -> ExitCode {
                 dir.join(lele_lint::config::CONFIG_FILENAME).as_path(),
             )
             .map_err(|error| lele_lint::Error::Prepare(Box::new(error)))?;
-            VerdigrisLinter::include_rules_root(project, config_dir)
+            VerdigrisLinter::include_rule_roots(project, config_dir)
                 .map_err(|error| lele_lint::Error::Prepare(Box::new(error)))
         },
         |_| None,

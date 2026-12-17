@@ -60,6 +60,7 @@ pub fn record_did<E: Event>(
         for (id, value) in &argued {
             let members: Vec<Entity> = match value {
                 rules::ArgValue::Entity(entity) => vec![*entity],
+                rules::ArgValue::ObjectOrPlayer(found) => vec![found.entity()],
                 rules::ArgValue::Entities(entities) => entities.clone(),
                 rules::ArgValue::Player(_)
                 | rules::ArgValue::Amount(_)

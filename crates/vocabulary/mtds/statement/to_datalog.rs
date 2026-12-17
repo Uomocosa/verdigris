@@ -112,6 +112,7 @@ pub fn to_datalog(
 #[cfg(test)]
 mod tests {
     use crate::card_text;
+    use crate::datalog;
     use crate::datalog::constants::CANDIDATE;
     use crate::datalog::constants::VIOLATES;
     use crate::datalog::constants::WAIVED;
@@ -143,12 +144,21 @@ mod tests {
             Ok(vec![Rule {
                 head: Atom {
                     rel: VIOLATES,
-                    terms: vec![event, Term::Var("C"), Term::Var("P"), card],
+                    terms: vec![
+                        event,
+                        Term::Var(datalog::constants::X_VAR),
+                        Term::Var(datalog::constants::Y_VAR),
+                        card
+                    ],
                 },
                 body: vec![
                     Literal::Pos(Atom {
                         rel: CANDIDATE,
-                        terms: vec![event, Term::Var("C"), Term::Var("P")],
+                        terms: vec![
+                            event,
+                            Term::Var(datalog::constants::X_VAR),
+                            Term::Var(datalog::constants::Y_VAR)
+                        ],
                     }),
                     Literal::Pos(Atom {
                         rel: Rel("event_arg"),
@@ -157,7 +167,12 @@ mod tests {
                     Literal::Cmp(Term::Var("V0"), CmpOp::Eq, Term::Val(Value::Int(0))),
                     Literal::Neg(Atom {
                         rel: WAIVED,
-                        terms: vec![event, Term::Var("C"), Term::Var("P"), card],
+                        terms: vec![
+                            event,
+                            Term::Var(datalog::constants::X_VAR),
+                            Term::Var(datalog::constants::Y_VAR),
+                            card
+                        ],
                     }),
                 ],
             }])
@@ -172,8 +187,8 @@ mod tests {
                 & events::Cast::CASTER.is_active());
         let restriction = card_text::forbid(condition).citing(events::cast::SORCERY_TIMING);
         let mut scope = Scope::new(*events::Cast::ID);
-        scope.bind(*events::Cast::SPELL, Term::Var("C"));
-        scope.bind(*events::Cast::CASTER, Term::Var("P"));
+        scope.bind(*events::Cast::SPELL, Term::Var(datalog::constants::X_VAR));
+        scope.bind(*events::Cast::CASTER, Term::Var(datalog::constants::Y_VAR));
         let event = Term::Val(Value::Sym(*events::Cast::ID));
         let card = Term::Val(Value::from(events::cast::SORCERY_TIMING));
         let translated = to_datalog(&restriction, &mut scope).unwrap();
@@ -198,7 +213,10 @@ mod tests {
         };
         let not_instant = negated(
             "card_type",
-            vec![Term::Var("C"), Term::Val(Value::Sym("Instant"))],
+            vec![
+                Term::Var(datalog::constants::X_VAR),
+                Term::Val(Value::Sym("Instant")),
+            ],
         );
         assert_eq!(
             translated[0].body,
@@ -212,19 +230,27 @@ mod tests {
             translated[1].body,
             body(vec![
                 not_instant.clone(),
-                negated("stack_empty", vec![Term::Var("P")]),
+                negated("stack_empty", vec![Term::Var(datalog::constants::Y_VAR)]),
             ])
         );
         assert_eq!(
             translated[2].body,
-            body(vec![not_instant, negated("active", vec![Term::Var("P")])])
+            body(vec![
+                not_instant,
+                negated("active", vec![Term::Var(datalog::constants::Y_VAR)])
+            ])
         );
         for rule in &translated {
             assert_eq!(
                 rule.head,
                 Atom {
                     rel: VIOLATES,
-                    terms: vec![event, Term::Var("C"), Term::Var("P"), card],
+                    terms: vec![
+                        event,
+                        Term::Var(datalog::constants::X_VAR),
+                        Term::Var(datalog::constants::Y_VAR),
+                        card
+                    ],
                 }
             );
         }

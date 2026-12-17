@@ -5,8 +5,10 @@ use vocabulary::logic::event::Event;
 
 use crate::actions;
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;
 use crate::rules;
+use vocabulary::terms;
 
 pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &actions::PickChoice) {
     if let actions::Candidates::Fixed(set) = &pick.among {
@@ -30,28 +32,28 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
     listed.sort();
     listed.dedup();
     for candidate in &listed {
+        #[rustfmt::skip]
+        let source = if let actions::CandidateCheck::Discard { cause } = check { answers.resolve(events::Discard::Y.arg, &events::Discard { cards: vec![*candidate], cause: *cause }).and_then(|value| value.player()).map_or(context.spell_or_ability, |owner| *owner) } else { context.spell_or_ability };
         let _ = facts.add(
             Rel("pick_candidate"),
             vec![
                 Value::Sym(*pick.id),
                 Value::Entity(candidate.to_bits()),
-                Value::Entity(context.spell_or_ability.to_bits()),
+                Value::Entity(source.to_bits()),
             ],
         );
     }
     if *check != actions::CandidateCheck::BecomeTarget {
         return;
     }
-    let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-    let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
-    let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>().head;
+    let (card, holder) = (events::BecomeTarget::X.arg, events::BecomeTarget::Y.arg);
+    #[rustfmt::skip]
+    let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>().into_iter().next().map_or_else(|| frogmyr::Atom { rel: Rel("candidate"), terms: Vec::new() }, |rule| rule.head);
     let is_debug_enabled = bevy::log::tracing::enabled!(target: "verdigris::datalog::fallback", bevy::log::Level::DEBUG);
     let mut waived: Vec<&'static str> = Vec::new();
     for target in &listed {
-        let event = events::BecomeTarget {
-            target: *target,
-            targeted_by: context.spell_or_ability,
-        };
+        #[rustfmt::skip]
+        let event = events::BecomeTarget { target: if answers.entities.get(*target).is_ok_and(|found| found.get::<terms::Player>().is_some()) { terms::ObjectOrPlayer::Player(terms::PlayerId(*target)) } else { terms::ObjectOrPlayer::Object(*target) }, targeted_by: context.spell_or_ability };
         for restriction in rules::Rules::base_restrictions::<events::BecomeTarget>() {
             if !restriction.unwaivable
                 && datalog::Solver::untranslated_waiver(
@@ -113,6 +115,7 @@ pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &ac
 
 #[cfg(test)]
 mod tests {
+    use crate::datalog;
     use bevy::ecs::system::RunSystemOnce;
     use frogmyr::Facts;
     use frogmyr::Rel;
@@ -165,7 +168,11 @@ mod tests {
                 );
                 for row in facts.matching(
                     &Rel("pick_candidate"),
-                    &[Term::Var("CH"), Term::Var("C"), Term::Var("S")],
+                    &[
+                        Term::Var("CH"),
+                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var("S"),
+                    ],
                 ) {
                     assert_eq!(row.first(), Some(&Value::Sym("may")));
                 }

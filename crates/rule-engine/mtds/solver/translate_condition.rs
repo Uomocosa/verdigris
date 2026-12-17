@@ -18,7 +18,7 @@ pub fn translate_condition(
     #[rustfmt::skip]
     let positive = |relation: frogmyr::Rel, terms: Vec<Term>| vec![Literal::Pos(Atom { rel: relation, terms })];
     #[rustfmt::skip]
-    let player_fact = |relation: frogmyr::Rel| positive(relation, vec![Term::Var(datalog::Solver::PLAYER_VAR)]);
+    let player_fact = |relation: frogmyr::Rel| positive(relation, vec![Term::Var(datalog::Solver::Y_VAR)]);
     if let Some(literals) =
         datalog::Solver::translate_subject_condition(condition, Some(*holder), subject)?
     {
@@ -40,7 +40,7 @@ pub fn translate_condition(
             vec![
                 Term::Var(subject),
                 Term::Val(Value::Sym(datalog::Solver::zone_name(zone))),
-                Term::Var(datalog::Solver::PLAYER_VAR),
+                Term::Var(datalog::Solver::Y_VAR),
             ],
         )
     };
@@ -66,11 +66,11 @@ pub fn translate_condition(
             Ok(player_fact(datalog::Solver::LAND_PLAY_AVAILABLE))
         }
         rules::Condition::Of(entity, inner) if *entity == *card => {
-            translate_condition(inner, card, holder, datalog::Solver::CARD_VAR)
+            translate_condition(inner, card, holder, datalog::Solver::X_VAR)
                 .map_err(|_| datalog::TranslationError::Untranslatable(condition.clone()))
         }
         rules::Condition::Of(entity, inner) if *entity == *holder => {
-            translate_condition(inner, card, holder, datalog::Solver::PLAYER_VAR)
+            translate_condition(inner, card, holder, datalog::Solver::Y_VAR)
                 .map_err(|_| datalog::TranslationError::Untranslatable(condition.clone()))
         }
         rules::Condition::Of(rules::ArgRef::ControllerOf(id), inner) => {
@@ -84,7 +84,7 @@ pub fn translate_condition(
             Ok(in_zone(*zone))
         }
         rules::Condition::InZoneOf(zone, rules::Players::You) => Ok(in_zone(*zone)),
-        rules::Condition::ZoneIs(zone) if subject == datalog::Solver::PLAYER_VAR => {
+        rules::Condition::ZoneIs(zone) if subject == datalog::Solver::Y_VAR => {
             Ok(datalog::Solver::translate_zone_is(*zone))
         }
         rules::Condition::PointsTo(component, owner)
@@ -131,11 +131,11 @@ mod tests {
                 &rules::has_priority(events::Play::PLAYER),
                 &card,
                 &holder,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::PRIORITY,
-                terms: vec![Term::Var(datalog::Solver::PLAYER_VAR)],
+                terms: vec![Term::Var(datalog::Solver::Y_VAR)],
             })])
         );
         assert_eq!(
@@ -143,20 +143,15 @@ mod tests {
                 &rules::stack_empty(),
                 &card,
                 &holder,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::STACK_EMPTY,
-                terms: vec![Term::Var(datalog::Solver::PLAYER_VAR)],
+                terms: vec![Term::Var(datalog::Solver::Y_VAR)],
             })])
         );
         assert_eq!(
-            translate_condition(
-                &rules::main_phase(),
-                &card,
-                &holder,
-                datalog::Solver::CARD_VAR
-            ),
+            translate_condition(&rules::main_phase(), &card, &holder, datalog::Solver::X_VAR),
             Ok(vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::STEP,
@@ -170,16 +165,16 @@ mod tests {
         );
         let always = rules::Condition::True;
         assert_eq!(
-            translate_condition(&always, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&always, &card, &holder, datalog::Solver::X_VAR),
             Ok(Vec::new())
         );
         let controlled = rules::Condition::True.of(events::Play::CARD.controller());
         assert_eq!(
-            translate_condition(&controlled, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&controlled, &card, &holder, datalog::Solver::X_VAR),
             Ok(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::CONTROLLER,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
                     Term::Var(datalog::Solver::CONTROLLER_VAR),
                 ],
             })])
@@ -193,9 +188,9 @@ mod tests {
         let expected = Ok(vec![Literal::Pos(Atom {
             rel: datalog::Solver::IN_ZONE,
             terms: vec![
-                Term::Var(datalog::Solver::CARD_VAR),
+                Term::Var(datalog::Solver::X_VAR),
                 Term::Val(Value::Sym("Graveyard")),
-                Term::Var(datalog::Solver::PLAYER_VAR),
+                Term::Var(datalog::Solver::Y_VAR),
             ],
         })]);
         for condition in [
@@ -204,14 +199,14 @@ mod tests {
             rules::Condition::InZoneOf(zones::ZoneName::Graveyard, rules::Players::You),
         ] {
             assert_eq!(
-                translate_condition(&condition, &card, &holder, datalog::Solver::CARD_VAR),
+                translate_condition(&condition, &card, &holder, datalog::Solver::X_VAR),
                 expected
             );
         }
         let in_zone_of_all =
             rules::Condition::InZoneOf(zones::ZoneName::Graveyard, rules::Players::All);
         assert_eq!(
-            translate_condition(&in_zone_of_all, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&in_zone_of_all, &card, &holder, datalog::Solver::X_VAR),
             Err(datalog::TranslationError::Untranslatable(in_zone_of_all))
         );
         let zone_of_holder =
@@ -221,12 +216,12 @@ mod tests {
                 &zone_of_holder,
                 &rules::ArgRef::Arg(events::MoveToZone::OBJECT),
                 &rules::ArgRef::Arg(events::MoveToZone::TO),
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::ZONE_NAME,
                 terms: vec![
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                     Term::Val(Value::Sym("Battlefield")),
                 ],
             })])
@@ -238,7 +233,7 @@ mod tests {
                 &zone_of_object,
                 &rules::ArgRef::Arg(events::MoveToZone::OBJECT),
                 &rules::ArgRef::Arg(events::MoveToZone::TO),
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Err(datalog::TranslationError::Untranslatable(zone_of_object))
         );
@@ -253,12 +248,12 @@ mod tests {
                 &rules::card_type(cards::CardType::Instant).of(events::Play::CARD),
                 &card,
                 &holder,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::CARD_TYPE,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
                     Term::Val(Value::Sym("Instant")),
                 ],
             })])
@@ -276,12 +271,12 @@ mod tests {
                     &condition.of(events::Play::CARD),
                     &card,
                     &holder,
-                    datalog::Solver::CARD_VAR
+                    datalog::Solver::X_VAR
                 ),
                 Ok(vec![Literal::Pos(Atom {
                     rel: frogmyr::Rel(relation),
                     terms: vec![
-                        Term::Var(datalog::Solver::CARD_VAR),
+                        Term::Var(datalog::Solver::X_VAR),
                         Term::Val(Value::Sym(name)),
                     ],
                 })])
@@ -295,11 +290,11 @@ mod tests {
         let holder = rules::ArgRef::Arg(events::Play::PLAYER);
         let attacking = rules::has::<cards::Attacking>().of(events::Play::CARD);
         assert_eq!(
-            translate_condition(&attacking, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&attacking, &card, &holder, datalog::Solver::X_VAR),
             Ok(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::HAS,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
                     Term::Val(Value::Sym("attacking")),
                 ],
             })]),
@@ -310,7 +305,7 @@ mod tests {
                 &rules::step_is(turns::Step::Upkeep),
                 &card,
                 &holder,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::STEP,
@@ -320,7 +315,7 @@ mod tests {
         );
         let blocked = rules::has::<cards::Blocked>().of(events::Play::CARD);
         assert_eq!(
-            translate_condition(&blocked, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&blocked, &card, &holder, datalog::Solver::X_VAR),
             Err(datalog::TranslationError::Untranslatable(blocked.clone()))
         );
     }
@@ -332,18 +327,18 @@ mod tests {
         let both =
             rules::has_priority(events::Play::PLAYER) & rules::active_player(events::Play::PLAYER);
         assert_eq!(
-            translate_condition(&both, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&both, &card, &holder, datalog::Solver::X_VAR),
             Err(datalog::TranslationError::Untranslatable(both.clone()))
         );
         let either =
             rules::has_priority(events::Play::PLAYER) | rules::active_player(events::Play::PLAYER);
         assert_eq!(
-            translate_condition(&either, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&either, &card, &holder, datalog::Solver::X_VAR),
             Err(datalog::TranslationError::Untranslatable(either.clone()))
         );
         let negated = !rules::has_priority(events::Play::PLAYER);
         assert_eq!(
-            translate_condition(&negated, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&negated, &card, &holder, datalog::Solver::X_VAR),
             Err(datalog::TranslationError::Untranslatable(negated.clone()))
         );
     }
@@ -354,7 +349,7 @@ mod tests {
         let holder = rules::ArgRef::Arg(events::Play::PLAYER);
         let foreign = rules::has_priority(rules::ArgId("other"));
         assert_eq!(
-            translate_condition(&foreign, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&foreign, &card, &holder, datalog::Solver::X_VAR),
             Err(datalog::TranslationError::Untranslatable(foreign.clone()))
         );
     }
@@ -366,7 +361,7 @@ mod tests {
         let foreign_card = rules::ArgRef::Arg(rules::ArgId("other"));
         let condition = rules::card_type(cards::CardType::Land).of(foreign_card);
         assert_eq!(
-            translate_condition(&condition, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&condition, &card, &holder, datalog::Solver::X_VAR),
             Err(datalog::TranslationError::Untranslatable(condition.clone()))
         );
     }
@@ -381,47 +376,47 @@ mod tests {
                 &rules::is(controller),
                 &card,
                 &holder,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::CONTROLLER,
                 terms: vec![
-                    Term::Var(datalog::Solver::PLAYER_VAR),
-                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
                 ],
             })])
         );
         let pointing_holder = rules::is(holder);
         assert_eq!(
-            translate_condition(&pointing_holder, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&pointing_holder, &card, &holder, datalog::Solver::X_VAR),
             Err(datalog::TranslationError::Untranslatable(
                 pointing_holder.clone()
             ))
         );
         let pointing = rules::points_to::<cards::Controller>(controller);
         assert_eq!(
-            translate_condition(&pointing, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&pointing, &card, &holder, datalog::Solver::X_VAR),
             Ok(vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CONTROLLER,
-                    terms: vec![Term::Var(datalog::Solver::CARD_VAR), Term::Var("W"),],
+                    terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("W"),],
                 }),
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CONTROLLER,
-                    terms: vec![Term::Var(datalog::Solver::PLAYER_VAR), Term::Var("W"),],
+                    terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("W"),],
                 }),
             ])
         );
         let pointing_holder = rules::points_to::<cards::Controller>(holder);
         assert_eq!(
-            translate_condition(&pointing_holder, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&pointing_holder, &card, &holder, datalog::Solver::X_VAR),
             Err(datalog::TranslationError::Untranslatable(
                 pointing_holder.clone()
             ))
         );
         let foreign = rules::is(rules::ArgRef::Arg(rules::ArgId("other")));
         assert_eq!(
-            translate_condition(&foreign, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&foreign, &card, &holder, datalog::Solver::X_VAR),
             Err(datalog::TranslationError::Untranslatable(foreign.clone()))
         );
     }
@@ -432,7 +427,7 @@ mod tests {
         let holder = rules::ArgRef::Arg(events::Activate::PLAYER);
         let amount = events::Activate::PERMANENT_SYMBOLS.is_amount(rules::greater_than(0));
         assert_eq!(
-            translate_condition(&amount, &card, &holder, datalog::Solver::CARD_VAR),
+            translate_condition(&amount, &card, &holder, datalog::Solver::X_VAR),
             Ok(vec![
                 Literal::Pos(Atom {
                     rel: vocabulary::datalog::constants::EVENT_ARG,
@@ -450,7 +445,7 @@ mod tests {
     fn activation_conditions_translate_to_projected_facts() {
         let card = rules::ArgRef::Arg(events::Activate::PERMANENT);
         let holder = rules::ArgRef::Arg(events::Activate::PLAYER);
-        let subject = datalog::Solver::CARD_VAR;
+        let subject = datalog::Solver::X_VAR;
         let entity = Term::Var(subject);
         let ability = Term::Var(datalog::Solver::ABILITY_VAR);
         let activation = |rel: frogmyr::Rel, extra: Vec<Term>| {
@@ -516,7 +511,7 @@ mod tests {
                 rules::Condition::ControllerIs(holder),
                 vec![Literal::Pos(Atom {
                     rel: datalog::Solver::CONTROLLER,
-                    terms: vec![entity, Term::Var(datalog::Solver::PLAYER_VAR)],
+                    terms: vec![entity, Term::Var(datalog::Solver::Y_VAR)],
                 })],
             ),
         ];

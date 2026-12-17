@@ -39,7 +39,7 @@ pub fn compile_card_restrictions<E: Event>(
             &datalog::Solver::bind_legality_shape(&restriction.condition),
             card,
             holder,
-            datalog::Solver::CARD_VAR,
+            datalog::Solver::X_VAR,
             candidate,
             &mut scratch,
             &mut scratch_next,
@@ -63,16 +63,16 @@ pub fn compile_card_restrictions<E: Event>(
                 },
                 terms: if is_activation {
                     vec![
-                        Term::Var(datalog::Solver::CARD_VAR),
-                        Term::Var(datalog::Solver::PLAYER_VAR),
+                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::Solver::Y_VAR),
                         Term::Var(datalog::Solver::ABILITY_VAR),
                         Term::Val(Value::Sym(restriction.id.card)),
                     ]
                 } else {
                     vec![
                         Term::Val(Value::Sym(*E::ID)),
-                        Term::Var(datalog::Solver::CARD_VAR),
-                        Term::Var(datalog::Solver::PLAYER_VAR),
+                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::Solver::Y_VAR),
                         Term::Val(Value::Sym(restriction.id.card)),
                     ]
                 },
@@ -80,8 +80,8 @@ pub fn compile_card_restrictions<E: Event>(
         }
         let mut head_terms = vec![
             Term::Val(Value::Sym(*E::ID)),
-            Term::Var(datalog::Solver::CARD_VAR),
-            Term::Var(datalog::Solver::PLAYER_VAR),
+            Term::Var(datalog::Solver::X_VAR),
+            Term::Var(datalog::Solver::Y_VAR),
         ];
         if is_activation {
             head_terms.push(Term::Var(datalog::Solver::ABILITY_VAR));
@@ -106,6 +106,7 @@ pub fn compile_card_restrictions<E: Event>(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::datalog;
+    use crate::datalog::traits::datalog_event::DatalogEvent;
     use crate::events;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -125,10 +126,9 @@ mod tests {
         let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE).unwrap();
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let candidate = datalog::Solver::candidate_for::<events::DeclareBlocker>();
-            let refs = datalog::Solver::event_refs::<events::DeclareBlocker>();
-            assert!(refs.is_some());
-            let (card, holder) = refs.unwrap();
+            let candidate =
+                datalog::Solver::candidate_for::<events::DeclareBlocker>()[0].head.clone();
+            let (card, holder) = (events::DeclareBlocker::X.arg, events::DeclareBlocker::Y.arg);
             let mut compiled = Vec::new();
             let mut next_hold: usize = 0;
             let mut inputs = Vec::new();
@@ -138,7 +138,7 @@ mod tests {
                 *drake,
                 &card,
                 &holder,
-                &candidate.head,
+                &candidate,
                 &mut compiled,
                 &mut next_hold,
                 &mut inputs,

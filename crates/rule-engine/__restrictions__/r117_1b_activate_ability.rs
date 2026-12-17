@@ -53,7 +53,7 @@ mod tests {
 
     #[test]
     fn translation_matches_the_per_ability_facts() {
-        let candidate = datalog::Solver::candidate_for::<events::Activate>().head;
+        let candidate = datalog::Solver::candidate_for::<events::Activate>()[0].head.clone();
         let card = rules::ArgRef::Arg(Activate::PERMANENT);
         let holder = rules::ArgRef::Arg(Activate::PLAYER);
         let mut holds = Vec::new();
@@ -63,7 +63,7 @@ mod tests {
                 &restriction.condition,
                 &card,
                 &holder,
-                datalog::Solver::CARD_VAR,
+                datalog::Solver::X_VAR,
                 &candidate,
                 &mut holds,
                 &mut next,
@@ -74,14 +74,14 @@ mod tests {
         assert!(
             holds.iter().any(|rule| rule.body.contains(&Literal::Pos(Atom {
                 rel: datalog::Solver::PRIORITY,
-                terms: vec![Term::Var(datalog::Solver::PLAYER_VAR)],
+                terms: vec![Term::Var(datalog::Solver::Y_VAR)],
             })))
         );
         assert!(
             holds.iter().any(|rule| rule.body.contains(&Literal::Pos(Atom {
                 rel: datalog::Solver::ACTIVATION_IS_MANA_ABILITY,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
                     Term::Var(datalog::Solver::ABILITY_VAR),
                 ],
             })))

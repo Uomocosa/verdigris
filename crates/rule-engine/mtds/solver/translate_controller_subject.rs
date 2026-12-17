@@ -13,9 +13,9 @@ pub fn translate_controller_subject(
     inner: &rules::Condition,
 ) -> Result<Vec<Literal>, datalog::TranslationError> {
     let entity = if rules::ArgRef::Arg(*id) == *card {
-        datalog::Solver::CARD_VAR
+        datalog::Solver::X_VAR
     } else if rules::ArgRef::Arg(*id) == *holder {
-        datalog::Solver::PLAYER_VAR
+        datalog::Solver::Y_VAR
     } else {
         return Err(datalog::TranslationError::Untranslatable(condition.clone()));
     };
@@ -41,6 +41,7 @@ mod tests {
     use frogmyr::Value;
 
     use crate::datalog;
+    use crate::datalog::traits::datalog_event::DatalogEvent;
     use crate::events;
     use crate::keywords;
     use crate::rules;
@@ -49,8 +50,7 @@ mod tests {
 
     #[test]
     fn test_usage() {
-        let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-        let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
+        let (card, holder) = (events::BecomeTarget::X.arg, events::BecomeTarget::Y.arg);
         let inner = rules::has_keyword(keywords::flying().id);
         let condition = inner.clone().of(events::BecomeTarget::TARGET.controller());
         assert_eq!(
@@ -65,7 +65,7 @@ mod tests {
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CONTROLLER,
                     terms: vec![
-                        Term::Var(datalog::Solver::CARD_VAR),
+                        Term::Var(datalog::Solver::X_VAR),
                         Term::Var(datalog::Solver::CONTROLLER_VAR),
                     ],
                 }),

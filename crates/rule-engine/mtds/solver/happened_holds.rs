@@ -141,7 +141,7 @@ mod tests {
                     Term::Var("T"),
                     Term::Var("S"),
                     Term::Var("DC"),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                 ],
             }],
         };
@@ -162,7 +162,7 @@ mod tests {
 
     #[test]
     fn happened_cast_count_includes_the_candidate_cast() {
-        let candidate = datalog::Solver::candidate_for::<events::Cast>().head;
+        let candidate = datalog::Solver::candidate_for::<events::Cast>()[0].head.clone();
         let mut holds = Vec::new();
         let mut next_hold = 0;
         let condition =
@@ -237,7 +237,7 @@ mod tests {
                 Term::Var("S"),
                 Term::Val(Value::Sym("508.1a/attack")),
                 Term::Val(Value::Sym("attacker")),
-                Term::Var(datalog::Solver::CARD_VAR),
+                Term::Var(datalog::Solver::X_VAR),
             ],
         })));
     }
@@ -263,7 +263,7 @@ mod tests {
                     Term::Var("T"),
                     Term::Var("S"),
                     Term::Var("DC"),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                 ],
             }],
         }));

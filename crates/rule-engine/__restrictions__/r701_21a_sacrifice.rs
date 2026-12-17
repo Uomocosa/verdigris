@@ -1,9 +1,9 @@
 use crate::rules::prelude::*;
 
 /// 701.21a To sacrifice a permanent, its controller moves it from the battlefield directly
-/// to its owner's graveyard. A player can't sacrifice something that isn't a permanent, or
-/// something that's a permanent they don't control. Sacrificing a permanent doesn't destroy
-/// it, so regeneration or other effects that replace destruction can't affect this action.
+/// to its owner’s graveyard. A player can’t sacrifice something that isn’t a permanent, or
+/// something that’s a permanent they don’t control. Sacrificing a permanent doesn’t destroy
+/// it, so regeneration or other effects that replace destruction can’t affect this action.
 ///
 /// # Notes
 ///
@@ -25,8 +25,8 @@ mod tests {
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
+    use crate::cross_checks;
     use crate::datalog;
-    use crate::restrictions;
 
     use crate::BATTLEFIELD;
     use crate::HAND;
@@ -53,9 +53,9 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let datalog_rules = rules![
-            violates(Sacrifice::ID, C, P, sacrifice::NOT_A_PERMANENT)
-                <- candidate(Sacrifice::ID, C, P), !has(C, on_battlefield),
-                   !waived(Sacrifice::ID, C, P, sacrifice::NOT_A_PERMANENT)
+            violates(Sacrifice::ID, X, Y, sacrifice::NOT_A_PERMANENT)
+                <- candidate(Sacrifice::ID, X, Y), !has(X, on_battlefield),
+                   !waived(Sacrifice::ID, X, Y, sacrifice::NOT_A_PERMANENT)
         ];
         assert_datalog!(r701_21a_sacrifice(), datalog_rules);
     }
@@ -78,7 +78,7 @@ mod tests {
                     player: viewer,
                     source: Entity::PLACEHOLDER,
                 };
-                restrictions::assert_translation_matches::assert_old_translation_matches_new(
+                cross_checks::assert_translation_matches::assert_old_translation_matches_new(
                     answers, &event, viewer, card, holder, 1,
                 )
             };

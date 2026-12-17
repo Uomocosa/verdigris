@@ -16,7 +16,7 @@ pub fn validate_attackers(
     player: players::PlayerId,
     attackers: &[Entity],
 ) -> Result<(), Vec<actions::DeclarationWhy>> {
-    let mut failure = datalog::LegalityFailure::default();
+    let mut failures = datalog::TranslationFailures::default();
     let mut whys: Vec<actions::DeclarationWhy> = Vec::new();
     if game.turn().step() != Some(turns::Step::DeclareAttackers)
         || game.priority_holder().is_none_or(|holder| holder.id != player)
@@ -51,7 +51,7 @@ pub fn validate_attackers(
                 player,
             },
             player,
-            &mut failure,
+            &mut failures,
         ) {
             Some(rules::Legality::Illegal(reasons)) => {
                 for why in reasons {
@@ -81,7 +81,7 @@ pub fn validate_attackers(
                     player,
                 },
                 player,
-                &mut failure,
+                &mut failures,
             ) == Some(rules::Legality::Legal)
             && !attackers.contains(&candidate.id())
         {

@@ -57,11 +57,11 @@ pub fn cost_change_count_branches(
                                     terms.push(Term::Val(*value));
                                 } else {
                                     let renamed = match name {
-                                        "C" => "K",
+                                        "X" => "K",
                                         "T" => "KT",
                                         "W" => "KW",
                                         "N" => "KN",
-                                        "P" => "KP",
+                                        "Y" => "KP",
                                         _ => {
                                             return Err(datalog::TranslationError::Untranslatable(
                                                 untranslatable,

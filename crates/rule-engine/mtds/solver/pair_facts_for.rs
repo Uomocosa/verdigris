@@ -9,8 +9,9 @@ use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 
-pub fn pair_facts_for<E: Event>(
+pub fn pair_facts_for<E: DatalogEvent>(
     answers: &rules::Rules,
     facts: &mut Facts,
     event: &E,
@@ -21,16 +22,20 @@ pub fn pair_facts_for<E: Event>(
     holder_ref: &rules::ArgRef,
 ) {
     let is_activation = E::ID == events::Activate::ID;
+    let play_candidate = Atom {
+        rel: datalog::Solver::PLAY_CANDIDATE,
+        terms: vec![
+            Term::Var(datalog::Solver::X_VAR),
+            Term::Var(datalog::Solver::Y_VAR),
+        ],
+    };
     let candidate = if is_activation {
-        datalog::Solver::candidate_for::<E>().head
+        datalog::Solver::candidate_for::<E>()
+            .into_iter()
+            .next()
+            .map_or(play_candidate, |rule| rule.head)
     } else {
-        Atom {
-            rel: datalog::Solver::PLAY_CANDIDATE,
-            terms: vec![
-                Term::Var(datalog::Solver::CARD_VAR),
-                Term::Var(datalog::Solver::PLAYER_VAR),
-            ],
-        }
+        play_candidate
     };
     let ability = match (is_activation, event.arg(events::Activate::ABILITY)) {
         (true, Some(rules::ArgValue::Amount(index))) => Some(Value::Int(i64::from(index))),

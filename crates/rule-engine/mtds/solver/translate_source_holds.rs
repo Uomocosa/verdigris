@@ -40,7 +40,7 @@ mod tests {
     fn test_usage() {
         let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
         let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
-        let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>().head;
+        let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>()[0].head.clone();
         let quality = rules::color(cards::Color::Black);
         let mut holds = Vec::new();
         let mut next_hold = 0;
@@ -57,7 +57,7 @@ mod tests {
         assert!(holds[1].body.contains(&Literal::Pos(frogmyr::Atom {
             rel: datalog::Solver::SOURCE_OF,
             terms: vec![
-                Term::Var(datalog::Solver::PLAYER_VAR),
+                Term::Var(datalog::Solver::Y_VAR),
                 Term::Var(datalog::Solver::SOURCE_VAR),
             ],
         })));

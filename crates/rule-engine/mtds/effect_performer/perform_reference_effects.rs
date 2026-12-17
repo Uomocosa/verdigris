@@ -18,6 +18,7 @@ pub fn perform_reference_effects<E: Event>(
                 match context.answers.resolve(*reference, context.event) {
                     Some(rules::ArgValue::Entities(found)) => found,
                     Some(rules::ArgValue::Entity(found)) => vec![found],
+                    Some(rules::ArgValue::ObjectOrPlayer(found)) => vec![found.entity()],
                     _ => Vec::new(),
                 }
             };
@@ -37,6 +38,7 @@ pub fn perform_reference_effects<E: Event>(
                 match context.answers.resolve(*objects, context.event) {
                     Some(rules::ArgValue::Entities(found)) => found,
                     Some(rules::ArgValue::Entity(found)) => vec![found],
+                    Some(rules::ArgValue::ObjectOrPlayer(found)) => vec![found.entity()],
                     _ => Vec::new(),
                 }
             };

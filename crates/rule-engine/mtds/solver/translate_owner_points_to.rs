@@ -7,7 +7,7 @@ use crate::datalog;
 pub fn translate_owner_points_to(subject: &'static str) -> Vec<Literal> {
     vec![Literal::Pos(Atom {
         rel: datalog::Solver::OWNER,
-        terms: vec![Term::Var(subject), Term::Var(datalog::Solver::PLAYER_VAR)],
+        terms: vec![Term::Var(subject), Term::Var(datalog::Solver::Y_VAR)],
     })]
 }
 
@@ -24,12 +24,12 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(
-            translate_owner_points_to(datalog::Solver::CARD_VAR),
+            translate_owner_points_to(datalog::Solver::X_VAR),
             vec![Literal::Pos(Atom {
                 rel: datalog::Solver::OWNER,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                 ],
             })]
         );

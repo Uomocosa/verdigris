@@ -37,7 +37,7 @@ pub fn r605_3a_mana_abilities(
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     mut sets: ParamSet<(datalog::Answers, Query<&mut cards::ManaPool>)>,
-    mut failure: ResMut<datalog::LegalityFailure>,
+    mut failures: ResMut<datalog::TranslationFailures>,
     state: Res<turns::TurnState>,
     payment: Res<stack::ResolutionPayment>,
     permanents: TappablePermanent<'_, '_>,
@@ -82,7 +82,7 @@ pub fn r605_3a_mana_abilities(
                     ability: u32::try_from(index).unwrap_or(0),
                 },
                 action.player,
-                &mut failure,
+                &mut failures,
             );
             bevy::log::trace!(target: "verdigris::605.3a", ?permanent, ?permission, "mana");
             let lacks_priority = state.priority.holder != Some(action.player)

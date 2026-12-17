@@ -199,12 +199,14 @@ mod tests {
         let target = Entity::PLACEHOLDER;
         let spell = Entity::from_raw_u32(1).unwrap();
         let event = BecomeTarget {
-            target,
+            target: terms::ObjectOrPlayer::Object(target),
             targeted_by: spell,
         };
         assert_eq!(
             event.arg(BecomeTarget::TARGET),
-            Some(logic::ArgValue::Entity(target))
+            Some(logic::ArgValue::ObjectOrPlayer(
+                terms::ObjectOrPlayer::Object(target)
+            ))
         );
         assert_eq!(
             event.arg(BecomeTarget::TARGETED_BY),
@@ -218,6 +220,10 @@ mod tests {
         assert_eq!(
             BecomeTarget::args(),
             &[BecomeTarget::TARGET, BecomeTarget::TARGETED_BY,]
+        );
+        assert_eq!(
+            BecomeTarget::kinds(),
+            &[terms::ArgKind::ObjectOrPlayer, terms::ArgKind::Entity,]
         );
     }
     #[test]

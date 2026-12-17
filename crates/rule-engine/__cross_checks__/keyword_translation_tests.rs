@@ -47,11 +47,11 @@ mod tests {
     #[test]
     fn hexproof_translation_matches_the_rule() {
         let expected = rules![
-            violates(BecomeTarget::ID, C, P, hexproof::CANT_BE_TARGETED)
-                <- candidate(BecomeTarget::ID, C, P), has_keyword(C, HEXPROOF),
-                   !holds_0(C, P), !controller(P, C),
-                   !waived(BecomeTarget::ID, C, P, hexproof::CANT_BE_TARGETED);
-            holds_0(C, P) <- controller(C, W), controller(P, W)
+            violates(BecomeTarget::ID, X, Y, hexproof::CANT_BE_TARGETED)
+                <- candidate(BecomeTarget::ID, X, Y), has_keyword(X, HEXPROOF),
+                   !holds_0(X, Y), !controller(Y, X),
+                   !waived(BecomeTarget::ID, X, Y, hexproof::CANT_BE_TARGETED);
+            holds_0(X, Y) <- controller(X, W), controller(Y, W)
         ];
         assert_datalog!(keyword: hexproof().id, hexproof::hexproof().abilities(), expected);
     }
@@ -59,9 +59,9 @@ mod tests {
     #[test]
     fn indestructible_translation_matches_the_rule() {
         let expected = rules![
-            violates(Destroy::ID, C, P, indestructible::CANT_BE_DESTROYED)
-                <- candidate(Destroy::ID, C, P), has_keyword(C, INDESTRUCTIBLE),
-                   !waived(Destroy::ID, C, P, indestructible::CANT_BE_DESTROYED)
+            violates(Destroy::ID, X, Y, indestructible::CANT_BE_DESTROYED)
+                <- candidate(Destroy::ID, X, Y), has_keyword(X, INDESTRUCTIBLE),
+                   !waived(Destroy::ID, X, Y, indestructible::CANT_BE_DESTROYED)
         ];
         assert_datalog!(
             keyword: indestructible().id,
@@ -73,9 +73,9 @@ mod tests {
     #[test]
     fn shroud_translation_matches_the_rule() {
         let expected = rules![
-            violates(BecomeTarget::ID, C, P, shroud::CANT_BE_TARGETED)
-                <- candidate(BecomeTarget::ID, C, P), has_keyword(C, SHROUD),
-                   !waived(BecomeTarget::ID, C, P, shroud::CANT_BE_TARGETED)
+            violates(BecomeTarget::ID, X, Y, shroud::CANT_BE_TARGETED)
+                <- candidate(BecomeTarget::ID, X, Y), has_keyword(X, SHROUD),
+                   !waived(BecomeTarget::ID, X, Y, shroud::CANT_BE_TARGETED)
         ];
         assert_datalog!(
             keyword: shroud().id,
@@ -87,14 +87,14 @@ mod tests {
     #[test]
     fn shadow_translation_matches_the_rule() {
         let expected = rules![
-            violates(DeclareBlocker::ID, C, P, shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW)
-                <- candidate(DeclareBlocker::ID, C, P), has_keyword(P, SHADOW),
-                   has(C, ON_BATTLEFIELD), card_type(C, CREATURE), !has_keyword(C, SHADOW),
-                   !waived(DeclareBlocker::ID, C, P, shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW);
-            violates(DeclareBlocker::ID, C, P, shadow::CANT_BLOCK_WITHOUT_SHADOW)
-                <- candidate(DeclareBlocker::ID, C, P), has_keyword(C, SHADOW),
-                   has(P, ON_BATTLEFIELD), card_type(P, CREATURE), !has_keyword(P, SHADOW),
-                   !waived(DeclareBlocker::ID, C, P, shadow::CANT_BLOCK_WITHOUT_SHADOW)
+            violates(DeclareBlocker::ID, X, Y, shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW)
+                <- candidate(DeclareBlocker::ID, X, Y), has_keyword(Y, SHADOW),
+                   has(X, ON_BATTLEFIELD), card_type(X, CREATURE), !has_keyword(X, SHADOW),
+                   !waived(DeclareBlocker::ID, X, Y, shadow::CANT_BE_BLOCKED_WITHOUT_SHADOW);
+            violates(DeclareBlocker::ID, X, Y, shadow::CANT_BLOCK_WITHOUT_SHADOW)
+                <- candidate(DeclareBlocker::ID, X, Y), has_keyword(X, SHADOW),
+                   has(Y, ON_BATTLEFIELD), card_type(Y, CREATURE), !has_keyword(Y, SHADOW),
+                   !waived(DeclareBlocker::ID, X, Y, shadow::CANT_BLOCK_WITHOUT_SHADOW)
         ];
         assert_datalog!(
             keyword: shadow().id,
@@ -106,9 +106,9 @@ mod tests {
     #[test]
     fn defender_translation_matches_the_rule() {
         let expected = rules![
-            violates(Attack::ID, C, P, defender::CANT_ATTACK)
-                <- candidate(Attack::ID, C, P), has_keyword(C, DEFENDER),
-                   !waived(Attack::ID, C, P, defender::CANT_ATTACK)
+            violates(Attack::ID, X, Y, defender::CANT_ATTACK)
+                <- candidate(Attack::ID, X, Y), has_keyword(X, DEFENDER),
+                   !waived(Attack::ID, X, Y, defender::CANT_ATTACK)
         ];
         assert_datalog!(
             keyword: defender().id,
@@ -120,18 +120,18 @@ mod tests {
     #[test]
     fn fear_translation_forbids_every_blocker_that_is_not_an_artifact_or_black_creature() {
         let expected = rules![
-            violates(DeclareBlocker::ID, C, P, fear::BLOCKERS)
-                <- candidate(DeclareBlocker::ID, C, P), has_keyword(P, FEAR),
-                   !has(C, ON_BATTLEFIELD),
-                   !waived(DeclareBlocker::ID, C, P, fear::BLOCKERS);
-            violates(DeclareBlocker::ID, C, P, fear::BLOCKERS)
-                <- candidate(DeclareBlocker::ID, C, P), has_keyword(P, FEAR),
-                   !card_type(C, CREATURE),
-                   !waived(DeclareBlocker::ID, C, P, fear::BLOCKERS);
-            violates(DeclareBlocker::ID, C, P, fear::BLOCKERS)
-                <- candidate(DeclareBlocker::ID, C, P), has_keyword(P, FEAR),
-                   !card_type(C, ARTIFACT), !color(C, BLACK),
-                   !waived(DeclareBlocker::ID, C, P, fear::BLOCKERS)
+            violates(DeclareBlocker::ID, X, Y, fear::BLOCKERS)
+                <- candidate(DeclareBlocker::ID, X, Y), has_keyword(Y, FEAR),
+                   !has(X, ON_BATTLEFIELD),
+                   !waived(DeclareBlocker::ID, X, Y, fear::BLOCKERS);
+            violates(DeclareBlocker::ID, X, Y, fear::BLOCKERS)
+                <- candidate(DeclareBlocker::ID, X, Y), has_keyword(Y, FEAR),
+                   !card_type(X, CREATURE),
+                   !waived(DeclareBlocker::ID, X, Y, fear::BLOCKERS);
+            violates(DeclareBlocker::ID, X, Y, fear::BLOCKERS)
+                <- candidate(DeclareBlocker::ID, X, Y), has_keyword(Y, FEAR),
+                   !card_type(X, ARTIFACT), !color(X, BLACK),
+                   !waived(DeclareBlocker::ID, X, Y, fear::BLOCKERS)
         ];
         assert_datalog!(keyword: fear().id, fear::fear().abilities(), expected);
     }
@@ -139,18 +139,18 @@ mod tests {
     #[test]
     fn flying_translation_matches_the_rule() {
         let expected = rules![
-            violates(DeclareBlocker::ID, C, P, flying::BLOCKERS)
-                <- candidate(DeclareBlocker::ID, C, P), has_keyword(P, FLYING),
-                   !has_keyword(C, FLYING), !has_keyword(C, REACH),
-                   !waived(DeclareBlocker::ID, C, P, flying::BLOCKERS);
-            violates(DeclareBlocker::ID, C, P, flying::BLOCKERS)
-                <- candidate(DeclareBlocker::ID, C, P), has_keyword(P, FLYING),
-                   !has(C, ON_BATTLEFIELD),
-                   !waived(DeclareBlocker::ID, C, P, flying::BLOCKERS);
-            violates(DeclareBlocker::ID, C, P, flying::BLOCKERS)
-                <- candidate(DeclareBlocker::ID, C, P), has_keyword(P, FLYING),
-                   !card_type(C, CREATURE),
-                   !waived(DeclareBlocker::ID, C, P, flying::BLOCKERS)
+            violates(DeclareBlocker::ID, X, Y, flying::BLOCKERS)
+                <- candidate(DeclareBlocker::ID, X, Y), has_keyword(Y, FLYING),
+                   !has_keyword(X, FLYING), !has_keyword(X, REACH),
+                   !waived(DeclareBlocker::ID, X, Y, flying::BLOCKERS);
+            violates(DeclareBlocker::ID, X, Y, flying::BLOCKERS)
+                <- candidate(DeclareBlocker::ID, X, Y), has_keyword(Y, FLYING),
+                   !has(X, ON_BATTLEFIELD),
+                   !waived(DeclareBlocker::ID, X, Y, flying::BLOCKERS);
+            violates(DeclareBlocker::ID, X, Y, flying::BLOCKERS)
+                <- candidate(DeclareBlocker::ID, X, Y), has_keyword(Y, FLYING),
+                   !card_type(X, CREATURE),
+                   !waived(DeclareBlocker::ID, X, Y, flying::BLOCKERS)
         ];
         assert_datalog!(keyword: flying().id, flying::flying().abilities(), expected);
     }
@@ -191,7 +191,7 @@ mod tests {
                 .collect();
             let candidate = datalog::Solver::candidate_for::<events::DeclareBlocker>();
             let new_program = Program {
-                rules: std::iter::once(candidate).chain(translated).collect(),
+                rules: candidate.into_iter().chain(translated).collect(),
             };
             let verdicts_for = |program: &Program, blocker| {
                 let event = events::DeclareBlocker {

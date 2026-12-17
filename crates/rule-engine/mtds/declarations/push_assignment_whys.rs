@@ -11,7 +11,7 @@ pub fn push_assignment_whys(
     answers: &datalog::Answers,
     player: players::PlayerId,
     assignments: &[actions::BlockAssignment],
-    failure: &mut datalog::LegalityFailure,
+    failures: &mut datalog::TranslationFailures,
     whys: &mut Vec<actions::DeclarationWhy>,
 ) {
     let is_controlled_creature = |blocker: Entity| {
@@ -57,7 +57,7 @@ pub fn push_assignment_whys(
                     player,
                 },
                 player,
-                failure,
+                failures,
                 assignments,
             )
         {
@@ -100,7 +100,7 @@ mod tests {
             p1.pass_priority(),
         ])?;
         game.read_rules(|answers, _| {
-            let mut failure = datalog::LegalityFailure::default();
+            let mut failures = datalog::TranslationFailures::default();
             let mut whys = Vec::new();
             declarations::Declarations::push_assignment_whys(
                 answers,
@@ -109,7 +109,7 @@ mod tests {
                     blocker: *bears_2,
                     attacker: *bears_1,
                 }],
-                &mut failure,
+                &mut failures,
                 &mut whys,
             );
             assert_eq!(whys, Vec::new());

@@ -47,7 +47,7 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// paid spell keeps no `UnpaidCost`, so no later cast of the same card ever sees the marker.
 ///
 /// When Datalog cannot translate a cost change, the error is pushed to
-/// `datalog::LegalityFailure`, traced at
+/// `datalog::TranslationFailures`, traced at
 /// `verdigris::datalog::fallback`, and the base cost is locked in unchanged; the
 /// gap is a translation gap, not a silent drop.
 ///
@@ -56,12 +56,12 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// a spell, so it does not yet answer “which changes apply to this ability object, and how many
 /// times”, and no card changes an activation cost yet. A cost pattern may now name activating
 /// (`activate()`, 602.2b) as data, but this rule still applies cost changes only to casting.
-/// A pattern narrowed by origin zone (`cast().from(..)`, 601.2a) is `Untranslatable` to Datalog
-/// (no cast-origin fact yet): the base cost locks in and the failure is recorded, while the
-/// Rust path (`Rules::changes`) already evaluates the origin zone.
+/// A pattern narrowed by origin zone (`cast().from(..)`, 601.2a) is answered through the
+/// `cast_from` fact: the Datalog side charges origin-gated cost changes matching that origin,
+/// and the Rust path (`Rules::changes`) evaluates the origin zone the same way.
 pub fn r601_2f_total_cost(
     mut commands: Commands,
-    mut failure: ResMut<datalog::LegalityFailure>,
+    mut failures: ResMut<datalog::TranslationFailures>,
     answers: datalog::Answers,
     objects: LockingInTheTotalCost<'_, '_>,
 ) {
@@ -124,7 +124,7 @@ pub fn r601_2f_total_cost(
                     ?error,
                     "cost changes are untranslatable; locking in the base cost"
                 );
-                failure.push(error);
+                failures.push(error);
             }
         }
         bevy::log::trace!(

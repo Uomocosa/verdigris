@@ -77,6 +77,7 @@ pub fn not_to_datalog(
 #[cfg(test)]
 mod tests {
     use crate::card_text;
+    use crate::datalog;
     use crate::events;
     use crate::logic;
     use crate::terms;
@@ -93,7 +94,7 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut scope = Scope::new("305.1/play");
-        scope.bind(*events::Play::PLAYER, Term::Var("P"));
+        scope.bind(*events::Play::PLAYER, Term::Var(datalog::constants::Y_VAR));
         let subject = scope.subject();
         let negated = not_to_datalog(
             &card_text::has_priority(events::Play::PLAYER),
@@ -105,7 +106,7 @@ mod tests {
             negated,
             vec![Literal::Neg(Atom {
                 rel: Rel("priority"),
-                terms: vec![Term::Var("P")],
+                terms: vec![Term::Var(datalog::constants::Y_VAR)],
             })]
         );
     }
@@ -135,7 +136,10 @@ mod tests {
             double,
             vec![Literal::Pos(Atom {
                 rel: Rel("card_type"),
-                terms: vec![Term::Var("C"), Term::Val(Value::Sym("Land"))],
+                terms: vec![
+                    Term::Var(datalog::constants::X_VAR),
+                    Term::Val(Value::Sym("Land"))
+                ],
             })]
         );
     }

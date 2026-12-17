@@ -52,9 +52,9 @@ impl Scope {
     #[must_use]
     pub const fn event(&self) -> &'static str { self.event }
     #[must_use]
-    pub const fn subject(&self) -> Term { Term::Var("C") }
+    pub const fn subject(&self) -> Term { Term::Var("X") }
     #[must_use]
-    pub const fn player(&self) -> Term { Term::Var("P") }
+    pub const fn player(&self) -> Term { Term::Var("Y") }
     pub fn bind(&mut self, id: &'static str, variable: Term) { self.args.insert(id, variable); }
     pub fn push_rule(&mut self, rule: Rule) { self.helper_rules.push(rule); }
     #[must_use]
@@ -83,9 +83,9 @@ mod tests {
     fn test_usage() {
         let mut scope = Scope::new("120.3/deal-damage");
         assert_eq!(scope.event(), "120.3/deal-damage");
-        assert_eq!(scope.subject(), Term::Var("C"));
+        assert_eq!(scope.subject(), Term::Var("X"));
         assert_ne!(scope.fresh_var(), scope.fresh_var());
-        assert_eq!(scope.player(), Term::Var("P"));
+        assert_eq!(scope.player(), Term::Var("Y"));
         let amount = scope.arg("amount");
         let again = scope.arg("amount");
         assert_eq!(amount, again);

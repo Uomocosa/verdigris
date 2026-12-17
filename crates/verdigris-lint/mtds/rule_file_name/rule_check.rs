@@ -18,6 +18,10 @@ pub fn rule_check(
     };
     let rules_dir = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir);
     let keywords_dir = VerdigrisLinter::configured_dir(project, &verdigris.keywords_dir);
+    let restrictions_dir = verdigris
+        .restrictions_dir
+        .as_ref()
+        .and_then(|dir| VerdigrisLinter::configured_dir(project, dir));
     let mut violations = Vec::new();
     let keyword_files = VerdigrisLinter::keyword_files(project);
     for entry in project.entries.iter().chain(keyword_files.iter()) {
@@ -27,6 +31,7 @@ pub fn rule_check(
         let parent = entry.relative_path.parent();
         if rules_dir.as_deref().is_none_or(|dir| parent != Some(dir))
             && keywords_dir.as_deref().is_none_or(|dir| parent != Some(dir))
+            && restrictions_dir.as_deref().is_none_or(|dir| parent != Some(dir))
         {
             continue;
         }
@@ -206,6 +211,40 @@ mod tests {
         let violations = rule_check(&rules::rule_file_name::RuleFileName, &project);
         assert_eq!(violations.len(), 1);
         assert!(violations[0].message.contains("flying"));
+    }
+
+    #[test]
+    fn badly_named_restriction_files_are_violations() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
+        )
+        .unwrap();
+        let project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
+            entries: vec![
+                Entry {
+                    relative_path: PathBuf::from("__restrictions__/helpers.rs"),
+                    absolute_path: PathBuf::from("/crate/__restrictions__/helpers.rs"),
+                    kind: EntryKind::File,
+                },
+                Entry {
+                    relative_path: PathBuf::from("__restrictions__/r117_4_priority.rs"),
+                    absolute_path: PathBuf::from("/crate/__restrictions__/r117_4_priority.rs"),
+                    kind: EntryKind::File,
+                },
+            ],
+            ..Project::default()
+        };
+        let violations = rule_check(&rules::rule_file_name::RuleFileName, &project);
+        assert_eq!(violations.len(), 1);
+        assert_eq!(
+            violations[0].code,
+            rules::rule_file_name::RuleFileName::CODE
+        );
+        assert!(violations[0].message.contains("helpers"));
     }
 
     #[test]

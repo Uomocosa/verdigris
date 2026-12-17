@@ -36,9 +36,9 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let datalog_rules = rules![
-            violates(Play::ID, C, P, play::NO_LAND_PLAYS_LEFT)
-                <- candidate(Play::ID, C, P), !land_play_available(P),
-                   !waived(Play::ID, C, P, play::NO_LAND_PLAYS_LEFT)
+            violates(Play::ID, X, Y, play::NO_LAND_PLAYS_LEFT)
+                <- candidate(Play::ID, X, Y), !land_play_available(Y),
+                   !waived(Play::ID, X, Y, play::NO_LAND_PLAYS_LEFT)
         ];
         assert_datalog!(r305_2_land_plays(), datalog_rules);
     }

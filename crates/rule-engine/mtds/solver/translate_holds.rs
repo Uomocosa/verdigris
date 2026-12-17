@@ -32,7 +32,7 @@ pub fn translate_holds(
             if subject != L::SOURCE_VAR {
                 return atom;
             }
-            let terms = [L::CARD_VAR, L::PLAYER_VAR, L::SOURCE_VAR];
+            let terms = [L::X_VAR, L::Y_VAR, L::SOURCE_VAR];
             Atom {
                 rel: atom.rel,
                 terms: terms.into_iter().map(Term::Var).collect(),
@@ -77,11 +77,7 @@ pub fn translate_holds(
                 Ok(head)
             }
             rules::Condition::Of(entity, inner) if *entity == *card || *entity == *holder => {
-                let subject = if *entity == *card {
-                    L::CARD_VAR
-                } else {
-                    L::PLAYER_VAR
-                };
+                let subject = if *entity == *card { L::X_VAR } else { L::Y_VAR };
                 recursion(inner, card, holder, subject, candidate, holds, next_hold)
             }
             rules::Condition::Of(rules::ArgRef::SourceOf(id), inner)
@@ -156,7 +152,7 @@ mod tests {
             &rules::has_priority(events::Play::PLAYER),
             &CARD,
             &HOLDER,
-            datalog::Solver::CARD_VAR,
+            datalog::Solver::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -172,7 +168,7 @@ mod tests {
                     Literal::Pos(candidate),
                     Literal::Pos(Atom {
                         rel: datalog::Solver::PRIORITY,
-                        terms: vec![Term::Var(datalog::Solver::PLAYER_VAR)],
+                        terms: vec![Term::Var(datalog::Solver::Y_VAR)],
                     }),
                 ],
             }]
@@ -189,7 +185,7 @@ mod tests {
             &sky_court,
             &blocker,
             &attacker,
-            datalog::Solver::CARD_VAR,
+            datalog::Solver::X_VAR,
             &candidate,
             &mut sky_holds,
             &mut sky_next,
@@ -200,7 +196,7 @@ mod tests {
             sky_holds.iter().any(|rule| rule.body.contains(&Literal::Pos(Atom {
                 rel: datalog::Solver::HAS_KEYWORD,
                 terms: vec![
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                     Term::Val(Value::Sym(*keywords::flying().id)),
                 ],
             }))),
@@ -234,7 +230,7 @@ mod tests {
     fn a_source_of_quality_joins_through_the_stack_objects_source() {
         let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
         let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
-        let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>().head;
+        let candidate = datalog::Solver::candidate_for::<events::BecomeTarget>()[0].head.clone();
         let quality = rules::color(cards::Color::Black)
             .of(rules::ArgRef::SourceOf(events::BecomeTarget::TARGETED_BY));
         let mut holds = Vec::new();
@@ -243,7 +239,7 @@ mod tests {
             &quality,
             &card,
             &holder,
-            datalog::Solver::CARD_VAR,
+            datalog::Solver::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -255,7 +251,7 @@ mod tests {
             holds[1].body.contains(&Literal::Pos(Atom {
                 rel: datalog::Solver::SOURCE_OF,
                 terms: vec![
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                     Term::Var(datalog::Solver::SOURCE_VAR),
                 ],
             })),
@@ -283,7 +279,7 @@ mod tests {
             &condition,
             &CARD,
             &HOLDER,
-            datalog::Solver::CARD_VAR,
+            datalog::Solver::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -316,7 +312,7 @@ mod tests {
             &condition,
             &CARD,
             &HOLDER,
-            datalog::Solver::CARD_VAR,
+            datalog::Solver::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -357,7 +353,7 @@ mod tests {
             &condition,
             &CARD,
             &HOLDER,
-            datalog::Solver::CARD_VAR,
+            datalog::Solver::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -388,7 +384,7 @@ mod tests {
             &condition,
             &CARD,
             &HOLDER,
-            datalog::Solver::CARD_VAR,
+            datalog::Solver::X_VAR,
             &candidate,
             &mut holds,
             &mut next_hold,
@@ -406,7 +402,7 @@ mod tests {
                     Literal::Pos(Atom {
                         rel: datalog::Solver::CARD_TYPE,
                         terms: vec![
-                            Term::Var(datalog::Solver::CARD_VAR),
+                            Term::Var(datalog::Solver::X_VAR),
                             Term::Val(Value::Sym(datalog::Solver::LAND)),
                         ],
                     }),
@@ -423,31 +419,31 @@ mod tests {
                 ],
             }
         );
-        let candidate = datalog::Solver::candidate_for::<events::Play>().head;
+        let candidate = datalog::Solver::candidate_for::<events::Play>()[0].head.clone();
         for (condition, expected) in [
             (
                 rules::has::<cards::Attacking>().of(events::Play::CARD),
-                rules![holds_0(C, P) <- candidate(PLAY, C, P), has(C, attacking)],
+                rules![holds_0(X, Y) <- candidate(PLAY, X, Y), has(X, attacking)],
             ),
             (
                 rules::main_phase(),
-                rules![holds_0(C, P) <- candidate(PLAY, C, P), step(S), main_step(S)],
+                rules![holds_0(X, Y) <- candidate(PLAY, X, Y), step(S), main_step(S)],
             ),
             (
                 rules::active_player(events::Play::PLAYER),
-                rules![holds_0(C, P) <- candidate(PLAY, C, P), active(P)],
+                rules![holds_0(X, Y) <- candidate(PLAY, X, Y), active(Y)],
             ),
             (
                 rules::in_zone(ZONE_GRAVEYARD.of(events::Play::PLAYER)).of(events::Play::CARD),
-                rules![holds_0(C, P) <- candidate(PLAY, C, P), in_zone(C, GRAVEYARD, P)],
+                rules![holds_0(X, Y) <- candidate(PLAY, X, Y), in_zone(X, GRAVEYARD, Y)],
             ),
             (
                 rules::points_to::<cards::Owner>(events::Play::PLAYER).of(events::Play::CARD),
-                rules![holds_0(C, P) <- candidate(PLAY, C, P), owner(C, P)],
+                rules![holds_0(X, Y) <- candidate(PLAY, X, Y), owner(X, Y)],
             ),
             (
                 rules::Condition::True.of(events::Play::CARD.controller()),
-                rules![holds_0(C, P) <- candidate(PLAY, C, P), controller(C, H)],
+                rules![holds_0(X, Y) <- candidate(PLAY, X, Y), controller(X, H)],
             ),
         ] {
             let mut golden = Vec::new();
@@ -456,7 +452,7 @@ mod tests {
                 &condition,
                 &CARD,
                 &HOLDER,
-                datalog::Solver::CARD_VAR,
+                datalog::Solver::X_VAR,
                 &candidate,
                 &mut golden,
                 &mut golden_next,
@@ -485,7 +481,7 @@ mod tests {
                 &condition,
                 &CARD,
                 &HOLDER,
-                datalog::Solver::CARD_VAR,
+                datalog::Solver::X_VAR,
                 &candidate,
                 &mut holds,
                 &mut next_hold,
@@ -533,7 +529,7 @@ mod tests {
                 &condition,
                 &CARD,
                 &HOLDER,
-                datalog::Solver::CARD_VAR,
+                datalog::Solver::X_VAR,
                 &candidate,
                 &mut holds,
                 &mut next_hold,
@@ -589,7 +585,7 @@ mod tests {
                     &condition,
                     &CARD,
                     &HOLDER,
-                    datalog::Solver::CARD_VAR,
+                    datalog::Solver::X_VAR,
                     &candidate,
                     &mut holds,
                     &mut next_hold,

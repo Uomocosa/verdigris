@@ -114,21 +114,21 @@ mod tests {
             })]
         };
         assert_eq!(
-            translate_subject_condition(&flying, None, datalog::Solver::CARD_VAR),
-            Ok(Some(flying_atom(datalog::Solver::CARD_VAR)))
+            translate_subject_condition(&flying, None, datalog::Solver::X_VAR),
+            Ok(Some(flying_atom(datalog::Solver::X_VAR)))
         );
         assert_eq!(
-            translate_subject_condition(&flying, None, datalog::Solver::PLAYER_VAR),
-            Ok(Some(flying_atom(datalog::Solver::PLAYER_VAR)))
+            translate_subject_condition(&flying, None, datalog::Solver::Y_VAR),
+            Ok(Some(flying_atom(datalog::Solver::Y_VAR)))
         );
         let power_check = rules::power().is(rules::Value(3).or_more());
         assert_eq!(
-            translate_subject_condition(&power_check, None, datalog::Solver::CARD_VAR),
+            translate_subject_condition(&power_check, None, datalog::Solver::X_VAR),
             Ok(Some(vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CHARACTERISTIC,
                     terms: vec![
-                        Term::Var(datalog::Solver::CARD_VAR),
+                        Term::Var(datalog::Solver::X_VAR),
                         Term::Val(Value::Sym("Power")),
                         Term::Var("N"),
                     ],
@@ -140,12 +140,12 @@ mod tests {
             translate_subject_condition(
                 &rules::card_type(cards::CardType::Land),
                 None,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(Some(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::CARD_TYPE,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
                     Term::Val(Value::Sym(datalog::Solver::LAND)),
                 ],
             })]))
@@ -155,12 +155,12 @@ mod tests {
             translate_subject_condition(
                 &rules::color(cards::Color::Black),
                 None,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(Some(vec![Literal::Pos(Atom {
                 rel: color_relation,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
                     Term::Val(Value::Sym("Black")),
                 ],
             })]))
@@ -169,12 +169,12 @@ mod tests {
             translate_subject_condition(
                 &rules::has::<cards::Creature>(),
                 None,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(Some(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::HAS,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
                     Term::Val(Value::Sym(datalog::Solver::CREATURE)),
                 ],
             })]))
@@ -183,11 +183,11 @@ mod tests {
             translate_subject_condition(
                 &rules::has::<players::Player>(),
                 None,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(Some(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::PLAYER_FACT,
-                terms: vec![Term::Var(datalog::Solver::CARD_VAR)],
+                terms: vec![Term::Var(datalog::Solver::X_VAR)],
             })]))
         );
         for condition in [
@@ -195,7 +195,7 @@ mod tests {
             rules::Condition::True,
         ] {
             assert_eq!(
-                translate_subject_condition(&condition, None, datalog::Solver::CARD_VAR),
+                translate_subject_condition(&condition, None, datalog::Solver::X_VAR),
                 Ok(None)
             );
         }
@@ -209,16 +209,16 @@ mod tests {
             translate_subject_condition(
                 &rules::points_to::<cards::Controller>(controller),
                 holder,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(Some(vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CONTROLLER,
-                    terms: vec![Term::Var(datalog::Solver::CARD_VAR), Term::Var("W"),],
+                    terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("W"),],
                 }),
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CONTROLLER,
-                    terms: vec![Term::Var(datalog::Solver::PLAYER_VAR), Term::Var("W"),],
+                    terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("W"),],
                 }),
             ]))
         );
@@ -226,7 +226,7 @@ mod tests {
             translate_subject_condition(
                 &rules::points_to::<cards::Controller>(controller),
                 None,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(None)
         );

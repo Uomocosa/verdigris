@@ -36,6 +36,7 @@ pub fn resolve_effect_inputs<E: Event>(
         match value {
             Some(ArgValue::Player(player)) => Some(player),
             Some(ArgValue::Entity(entity)) => Some(players::PlayerId(entity)),
+            Some(ArgValue::ObjectOrPlayer(found)) => Some(players::PlayerId(found.entity())),
             Some(ArgValue::Entities(entities)) => {
                 entities.first().map(|entity| players::PlayerId(*entity))
             }
@@ -45,6 +46,7 @@ pub fn resolve_effect_inputs<E: Event>(
     let as_entity = |value: Option<ArgValue>| -> Option<Entity> {
         match value {
             Some(ArgValue::Entity(entity)) => Some(entity),
+            Some(ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
             Some(ArgValue::Player(player)) => Some(*player),
             Some(ArgValue::Entities(entities)) => entities.first().copied(),
             _ => None,

@@ -8,8 +8,10 @@ use frogmyr::Value;
 
 use crate::actions;
 use crate::datalog;
+use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;
 use crate::rules;
+use vocabulary::terms;
 
 pub fn build_pick_program(
     answers: &rules::Rules,
@@ -25,7 +27,11 @@ pub fn build_pick_program(
     };
     let triple = |name: &'static str| Atom {
         rel: Rel(name),
-        terms: vec![Term::Var("CH"), Term::Var("C"), Term::Var("S")],
+        terms: vec![
+            Term::Var("CH"),
+            Term::Var(datalog::Solver::X_VAR),
+            Term::Var("S"),
+        ],
     };
     let mut rules = Vec::new();
     for body in datalog::Solver::translate_pick_filter(answers, filter, *context)? {
@@ -49,13 +55,17 @@ pub fn build_pick_program(
     let mut next_hold = 0;
     if *check == actions::CandidateCheck::BecomeTarget {
         rules.extend(datalog::Ruleset::base_rules::<events::BecomeTarget>());
-        let card = rules::ArgRef::Arg(events::BecomeTarget::TARGET);
-        let holder = rules::ArgRef::Arg(events::BecomeTarget::TARGETED_BY);
+        let (card, holder) = (events::BecomeTarget::X.arg, events::BecomeTarget::Y.arg);
+        let players = answers.players_in_game(rules::Players::All, None);
         datalog::Solver::pick_check_rules(
             answers,
             pick,
             |target| events::BecomeTarget {
-                target,
+                target: if players.iter().any(|player| **player == target) {
+                    terms::ObjectOrPlayer::Player(terms::PlayerId(target))
+                } else {
+                    terms::ObjectOrPlayer::Object(target)
+                },
                 targeted_by: context.spell_or_ability,
             },
             &card,
@@ -65,8 +75,7 @@ pub fn build_pick_program(
         )?;
     } else if let actions::CandidateCheck::Discard { cause } = check {
         rules.extend(datalog::Ruleset::base_rules::<events::Discard>());
-        let card = rules::ArgRef::Arg(events::Discard::CARDS);
-        let holder = rules::ArgRef::Arg(events::Discard::CAUSE);
+        let (card, holder) = (events::Discard::X.arg, events::Discard::Y.arg);
         datalog::Solver::pick_check_rules(
             answers,
             pick,

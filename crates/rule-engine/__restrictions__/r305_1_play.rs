@@ -9,7 +9,7 @@ use crate::rules::prelude::*;
 ///
 /// # Notes
 ///
-/// The `NOT_OWNED` restriction (`owner(C, P)`) is not in the 305.1 text quoted above, which says
+/// The `NOT_OWNED` restriction (`owner(X, Y)`) is not in the 305.1 text quoted above, which says
 /// only “a player … may play a land card from their hand”: a card in a player’s hand is not
 /// necessarily owned by that player. The restriction is kept for parity with the vocabulary
 /// copy and recorded here for a later decision.
@@ -32,11 +32,11 @@ mod tests {
     use vocabulary::logic::event::Event;
 
     use crate::BATTLEFIELD;
+    use crate::cross_checks;
     use crate::datalog;
     use crate::events;
     use crate::mana;
     use crate::players;
-    use crate::restrictions;
     use crate::testing::AZUSA_LOST_BUT_SEEKING;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
@@ -61,24 +61,24 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let datalog_rules = rules![
-            violates(Play::ID, C, P, play::NO_PRIORITY)
-                <- candidate(Play::ID, C, P), !priority(P),
-                   !waived(Play::ID, C, P, play::NO_PRIORITY);
-            violates(Play::ID, C, P, play::NOT_A_LAND_CARD)
-                <- candidate(Play::ID, C, P), !card_type(C, LAND),
-                   !waived(Play::ID, C, P, play::NOT_A_LAND_CARD);
-            violates(Play::ID, C, P, play::NOT_IN_HAND)
-                <- candidate(Play::ID, C, P), !in_zone(C, HAND, P),
-                   !waived(Play::ID, C, P, play::NOT_IN_HAND);
-            violates(Play::ID, C, P, play::NOT_MAIN_PHASE)
-                <- candidate(Play::ID, C, P), !step(PRECOMBAT_MAIN), !step(POSTCOMBAT_MAIN),
-                   !waived(Play::ID, C, P, play::NOT_MAIN_PHASE);
-            violates(Play::ID, C, P, play::STACK_NOT_EMPTY)
-                <- candidate(Play::ID, C, P), !stack_empty(P),
-                   !waived(Play::ID, C, P, play::STACK_NOT_EMPTY);
-            violates(Play::ID, C, P, play::NOT_OWNED)
-                <- candidate(Play::ID, C, P), !owner(C, P),
-                   !waived(Play::ID, C, P, play::NOT_OWNED)
+            violates(Play::ID, X, Y, play::NO_PRIORITY)
+                <- candidate(Play::ID, X, Y), !priority(Y),
+                   !waived(Play::ID, X, Y, play::NO_PRIORITY);
+            violates(Play::ID, X, Y, play::NOT_A_LAND_CARD)
+                <- candidate(Play::ID, X, Y), !card_type(X, LAND),
+                   !waived(Play::ID, X, Y, play::NOT_A_LAND_CARD);
+            violates(Play::ID, X, Y, play::NOT_IN_HAND)
+                <- candidate(Play::ID, X, Y), !in_zone(X, HAND, Y),
+                   !waived(Play::ID, X, Y, play::NOT_IN_HAND);
+            violates(Play::ID, X, Y, play::NOT_MAIN_PHASE)
+                <- candidate(Play::ID, X, Y), !step(PRECOMBAT_MAIN), !step(POSTCOMBAT_MAIN),
+                   !waived(Play::ID, X, Y, play::NOT_MAIN_PHASE);
+            violates(Play::ID, X, Y, play::STACK_NOT_EMPTY)
+                <- candidate(Play::ID, X, Y), !stack_empty(Y),
+                   !waived(Play::ID, X, Y, play::STACK_NOT_EMPTY);
+            violates(Play::ID, X, Y, play::NOT_OWNED)
+                <- candidate(Play::ID, X, Y), !owner(X, Y),
+                   !waived(Play::ID, X, Y, play::NOT_OWNED)
         ];
         assert_datalog!(r305_1_play(), datalog_rules);
     }
@@ -94,7 +94,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             assert!(
@@ -141,7 +141,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             assert!(
@@ -187,7 +187,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             for id in [
@@ -226,7 +226,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             for id in [events::play::NOT_IN_HAND.card, events::play::NOT_OWNED.card] {
@@ -272,7 +272,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             assert!(
@@ -318,7 +318,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             assert!(
@@ -355,7 +355,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 8,
                 );
             assert!(

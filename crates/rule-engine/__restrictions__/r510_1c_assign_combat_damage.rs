@@ -1,6 +1,6 @@
 use crate::rules::prelude::*;
 
-/// 510.1c. A blocked creature assigns its combat damage to the creatures blocking it. If no
+/// 510.1c A blocked creature assigns its combat damage to the creatures blocking it. If no
 /// creatures are currently blocking it (if, for example, they were destroyed or removed from
 /// combat), it assigns no combat damage. If exactly one creature is blocking it, it assigns all
 /// its combat damage to that creature. If two or more creatures are blocking it, it assigns its
@@ -29,8 +29,8 @@ mod tests {
     use frogmyr::Value;
     use vocabulary::logic::event::Event;
 
+    use crate::cross_checks;
     use crate::datalog;
-    use crate::restrictions;
 
     use crate::BATTLEFIELD;
     use crate::players;
@@ -58,9 +58,9 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let datalog_rules = rules![
-            violates(AssignCombatDamage::ID, C, P, assign_combat_damage::NOT_A_BLOCKER)
-                <- candidate(AssignCombatDamage::ID, C, P), !blocking(C, P),
-                   !waived(AssignCombatDamage::ID, C, P, assign_combat_damage::NOT_A_BLOCKER)
+            violates(AssignCombatDamage::ID, X, Y, assign_combat_damage::NOT_A_BLOCKER)
+                <- candidate(AssignCombatDamage::ID, X, Y), !blocking(X, Y),
+                   !waived(AssignCombatDamage::ID, X, Y, assign_combat_damage::NOT_A_BLOCKER)
         ];
         assert_datalog!(r510_1c_assign_combat_damage(), datalog_rules);
     }
@@ -92,7 +92,7 @@ mod tests {
                     source: *rats,
                     amount: 1,
                 };
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 1,
                 )
             };

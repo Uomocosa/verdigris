@@ -15,6 +15,7 @@ pub fn holder_changes<E: Event>(
         ] {
             let Some(entity) = answers.resolve(reference, event).and_then(|value| match value {
                 rules::ArgValue::Entity(found) => Some(found),
+                rules::ArgValue::ObjectOrPlayer(found) => Some(found.entity()),
                 rules::ArgValue::Player(found) => Some(*found),
                 rules::ArgValue::Entities(_)
                 | rules::ArgValue::Amount(_)

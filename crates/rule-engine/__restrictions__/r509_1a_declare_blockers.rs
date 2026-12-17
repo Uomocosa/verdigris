@@ -17,7 +17,7 @@ use crate::rules::prelude::*;
 /// “Declare Blockers Step,” and rule 702.17, “Reach.”)
 ///
 /// 702.17b A creature with flying can’t be blocked except by creatures with flying and/or
-/// reach. (See rule 702.9, “Flying.”)
+/// reach. (See rule 509, “Declare Blockers Step,” and rule 702.9, “Flying.”)
 pub fn r509_1a_declare_blockers() -> Vec<rules::Restriction> {
     vec![
         forbid(!DeclareBlocker::BLOCKER.is::<cards::Creature>())
@@ -40,11 +40,11 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::HAND;
+    use crate::cross_checks;
     use crate::datalog;
     use crate::events;
     use crate::keywords;
     use crate::players;
-    use crate::restrictions;
     use crate::testing::FOREST;
     use crate::testing::GRIZZLY_BEARS;
     use crate::testing::MockGame;
@@ -78,12 +78,12 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let mut datalog_rules = rules![
-            violates(DeclareBlocker::ID, C, P, declare_blocker::NOT_A_CREATURE)
-                <- candidate(DeclareBlocker::ID, C, P), !has(C, creature),
-                   !waived(DeclareBlocker::ID, C, P, declare_blocker::NOT_A_CREATURE);
-            violates(DeclareBlocker::ID, C, P, declare_blocker::TAPPED)
-                <- candidate(DeclareBlocker::ID, C, P), has(C, tapped),
-                   !waived(DeclareBlocker::ID, C, P, declare_blocker::TAPPED)
+            violates(DeclareBlocker::ID, X, Y, declare_blocker::NOT_A_CREATURE)
+                <- candidate(DeclareBlocker::ID, X, Y), !has(X, creature),
+                   !waived(DeclareBlocker::ID, X, Y, declare_blocker::NOT_A_CREATURE);
+            violates(DeclareBlocker::ID, X, Y, declare_blocker::TAPPED)
+                <- candidate(DeclareBlocker::ID, X, Y), has(X, tapped),
+                   !waived(DeclareBlocker::ID, X, Y, declare_blocker::TAPPED)
         ];
         let atom = |rel: &'static str, terms: Vec<frogmyr::Term>| frogmyr::Atom {
             rel: frogmyr::Rel(rel),
@@ -95,12 +95,21 @@ mod tests {
             vec![
                 frogmyr::Literal::Pos(atom(
                     "candidate",
-                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P")],
+                    vec![
+                        event,
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                    ],
                 )),
                 condition,
                 frogmyr::Literal::Neg(atom(
                     "waived",
-                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+                    vec![
+                        event,
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                        id,
+                    ],
                 )),
             ]
         };
@@ -108,16 +117,24 @@ mod tests {
             frogmyr::Literal::Neg(atom(
                 "has",
                 vec![
-                    frogmyr::Term::Var("C"),
+                    frogmyr::Term::Var(datalog::Solver::X_VAR),
                     frogmyr::Term::Val(frogmyr::Value::Sym("on_battlefield")),
                 ],
             )),
-            frogmyr::Literal::Neg(atom("you_control", vec![frogmyr::Term::Var("C")])),
+            frogmyr::Literal::Neg(atom(
+                "you_control",
+                vec![frogmyr::Term::Var(datalog::Solver::X_VAR)],
+            )),
         ] {
             datalog_rules.push(frogmyr::Rule {
                 head: atom(
                     "violates",
-                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+                    vec![
+                        event,
+                        frogmyr::Term::Var(datalog::Solver::X_VAR),
+                        frogmyr::Term::Var(datalog::Solver::Y_VAR),
+                        id,
+                    ],
                 ),
                 body: body(condition),
             });
@@ -142,7 +159,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 4,
                 );
             assert!(
@@ -177,7 +194,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 4,
                 );
             assert!(
@@ -212,7 +229,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 4,
                 );
             assert!(
@@ -261,7 +278,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 4,
                 );
             assert!(
@@ -298,7 +315,7 @@ mod tests {
                 player: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 4,
                 );
             assert!(

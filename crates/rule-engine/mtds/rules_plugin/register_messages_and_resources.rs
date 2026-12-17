@@ -71,7 +71,7 @@ pub fn register_messages_and_resources(app: &mut App) {
         .add_message::<turns::TurnStarted>();
     app.init_resource::<actions::PendingChoice>();
     app.world_mut().spawn(datalog::Ruleset::default());
-    app.init_resource::<datalog::LegalityFailure>();
+    app.init_resource::<datalog::TranslationFailures>();
     app.init_resource::<actions::LegalActions>();
     app.init_resource::<actions::AskQueue>();
     app.init_resource::<turns::CombatDamageParticipants>();
@@ -104,7 +104,7 @@ mod tests {
         assert!(app.world().get_resource::<actions::PendingChoice>().is_some());
         let mut singletons = app.world_mut().query::<&datalog::Ruleset>();
         assert_eq!(singletons.iter(app.world()).count(), 1);
-        assert!(app.world().get_resource::<datalog::LegalityFailure>().is_some());
+        assert!(app.world().get_resource::<datalog::TranslationFailures>().is_some());
         assert!(app.world().get_resource::<stack::ResolutionMayState>().is_some());
         assert!(app.world().get_resource::<stack::ResolutionPayment>().is_some());
     }

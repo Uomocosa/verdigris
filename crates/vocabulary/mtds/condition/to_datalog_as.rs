@@ -109,6 +109,7 @@ pub fn to_datalog_as(
 #[cfg(test)]
 mod tests {
     use crate::card_text;
+    use crate::datalog;
     use crate::events;
     use crate::logic;
     use crate::terms;
@@ -129,13 +130,19 @@ mod tests {
     fn test_usage() {
         let mut scope = Scope::new("508.1a/attack");
         let has = card_text::has::<terms::Tapped>().of(events::Attack::ATTACKER);
-        scope.bind(*events::Attack::ATTACKER, Term::Var("C"));
+        scope.bind(
+            *events::Attack::ATTACKER,
+            Term::Var(datalog::constants::X_VAR),
+        );
         let subject = scope.subject();
         assert_eq!(
             to_datalog_as(&has, &mut scope, subject),
             Ok(vec![Literal::Pos(Atom {
                 rel: Rel("has"),
-                terms: vec![Term::Var("C"), Term::Val(Value::Sym("tapped"))],
+                terms: vec![
+                    Term::Var(datalog::constants::X_VAR),
+                    Term::Val(Value::Sym("tapped"))
+                ],
             })])
         );
     }
@@ -158,7 +165,10 @@ mod tests {
     #[test]
     fn controlled_by_the_defending_player_joins_on_the_attacked_player() {
         let mut scope = Scope::new("509.1a/declare-blocker");
-        scope.bind(*events::DeclareBlocker::ATTACKER, Term::Var("P"));
+        scope.bind(
+            *events::DeclareBlocker::ATTACKER,
+            Term::Var(datalog::constants::Y_VAR),
+        );
         let subject = scope.subject();
         let attacker = events::DeclareBlocker::ATTACKER;
         let controlled =
@@ -168,11 +178,11 @@ mod tests {
             Ok(vec![
                 Literal::Pos(Atom {
                     rel: Rel("attacking_player"),
-                    terms: vec![Term::Var("P"), Term::Var("V1")],
+                    terms: vec![Term::Var(datalog::constants::Y_VAR), Term::Var("V1")],
                 }),
                 Literal::Pos(Atom {
                     rel: Rel("controller"),
-                    terms: vec![Term::Var("C"), Term::Var("V1")],
+                    terms: vec![Term::Var(datalog::constants::X_VAR), Term::Var("V1")],
                 }),
             ])
         );
@@ -181,14 +191,20 @@ mod tests {
     #[test]
     fn negated_component_and_of_flip_the_atom() {
         let mut scope = Scope::new("508.1a/attack");
-        scope.bind(*events::Attack::ATTACKER, Term::Var("C"));
+        scope.bind(
+            *events::Attack::ATTACKER,
+            Term::Var(datalog::constants::X_VAR),
+        );
         let subject = scope.subject();
         let negated = !card_text::has::<terms::Creature>().of(events::Attack::ATTACKER);
         assert_eq!(
             to_datalog_as(&negated, &mut scope, subject),
             Ok(vec![Literal::Neg(Atom {
                 rel: Rel("has"),
-                terms: vec![Term::Var("C"), Term::Val(Value::Sym("creature"))],
+                terms: vec![
+                    Term::Var(datalog::constants::X_VAR),
+                    Term::Val(Value::Sym("creature"))
+                ],
             })])
         );
         let flying = terms::KeywordId("702.9/flying");
@@ -197,7 +213,10 @@ mod tests {
             to_datalog_as(&keyword, &mut scope, subject),
             Ok(vec![Literal::Pos(Atom {
                 rel: Rel("has_keyword"),
-                terms: vec![Term::Var("C"), Term::Val(Value::Sym(*flying))],
+                terms: vec![
+                    Term::Var(datalog::constants::X_VAR),
+                    Term::Val(Value::Sym(*flying))
+                ],
             })])
         );
     }
@@ -216,7 +235,10 @@ mod tests {
         let rules = scope.take_rules();
         let head = |name| Atom {
             rel: Rel(name),
-            terms: vec![Term::Var("C"), Term::Var("P")],
+            terms: vec![
+                Term::Var(datalog::constants::X_VAR),
+                Term::Var(datalog::constants::Y_VAR),
+            ],
         };
         assert_eq!(literals, vec![Literal::Pos(head("holds_0"))]);
         assert_eq!(
@@ -230,7 +252,10 @@ mod tests {
                 head: head("holds_1"),
                 body: vec![Literal::Pos(Atom {
                     rel: Rel("has"),
-                    terms: vec![Term::Var("C"), Term::Val(Value::Sym("creature"))],
+                    terms: vec![
+                        Term::Var(datalog::constants::X_VAR),
+                        Term::Val(Value::Sym("creature"))
+                    ],
                 })],
             }
         );

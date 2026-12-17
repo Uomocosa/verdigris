@@ -60,8 +60,8 @@ mod tests {
     #[test]
     fn test_usage() {
         let expected = rules![
-            violates(Play::ID, C, P, play::NOT_OWN_TURN)
-                <- candidate(Play::ID, C, P), !active(P)
+            violates(Play::ID, X, Y, play::NOT_OWN_TURN)
+                <- candidate(Play::ID, X, Y), !active(Y)
         ];
         assert_datalog!(
             crate::restrictions::r305_3_own_turn::r305_3_own_turn(),

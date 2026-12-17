@@ -19,7 +19,7 @@ use crate::rules::prelude::*;
 ///
 /// # Notes
 ///
-/// The `NOT_OWNED` restriction (`owner(C, P)`) is not in the 601.2a text quoted above, which says
+/// The `NOT_OWNED` restriction (`owner(X, Y)`) is not in the 601.2a text quoted above, which says
 /// only that “a player first moves that card (or that copy of a card) from where it is to the
 /// stack”: a card in a player’s hand is not necessarily owned by that player. The restriction
 /// is kept for parity with the vocabulary copy and recorded here for a later decision.
@@ -49,11 +49,11 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
+    use crate::cross_checks;
     use crate::datalog;
     use crate::events;
     use crate::mana;
     use crate::players;
-    use crate::restrictions;
     use crate::testing::AMBUSH_VIPER;
     use crate::testing::DIVINATION;
     use crate::testing::FOREST;
@@ -86,26 +86,26 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let datalog_rules = rules![
-            violates(Cast::ID, C, P, cast::NO_PRIORITY)
-                <- candidate(Cast::ID, C, P), !priority(P),
-                   !waived(Cast::ID, C, P, cast::NO_PRIORITY);
-            violates(Cast::ID, C, P, cast::NOT_IN_HAND)
-                <- candidate(Cast::ID, C, P), !in_zone(C, HAND, P),
-                   !waived(Cast::ID, C, P, cast::NOT_IN_HAND);
-            violates(Cast::ID, C, P, cast::NOT_OWNED)
-                <- candidate(Cast::ID, C, P), !owner(C, P),
-                   !waived(Cast::ID, C, P, cast::NOT_OWNED);
-            violates(Cast::ID, C, P, cast::NOT_A_LAND)
-                <- candidate(Cast::ID, C, P), card_type(C, LAND);
-            violates(Cast::ID, C, P, cast::SORCERY_TIMING)
-                <- candidate(Cast::ID, C, P), !card_type(C, INSTANT), !step(PRECOMBAT_MAIN),
-                   !step(POSTCOMBAT_MAIN), !waived(Cast::ID, C, P, cast::SORCERY_TIMING);
-            violates(Cast::ID, C, P, cast::SORCERY_TIMING)
-                <- candidate(Cast::ID, C, P), !card_type(C, INSTANT), !stack_empty(P),
-                   !waived(Cast::ID, C, P, cast::SORCERY_TIMING);
-            violates(Cast::ID, C, P, cast::SORCERY_TIMING)
-                <- candidate(Cast::ID, C, P), !card_type(C, INSTANT), !active(P),
-                   !waived(Cast::ID, C, P, cast::SORCERY_TIMING)
+            violates(Cast::ID, X, Y, cast::NO_PRIORITY)
+                <- candidate(Cast::ID, X, Y), !priority(Y),
+                   !waived(Cast::ID, X, Y, cast::NO_PRIORITY);
+            violates(Cast::ID, X, Y, cast::NOT_IN_HAND)
+                <- candidate(Cast::ID, X, Y), !in_zone(X, HAND, Y),
+                   !waived(Cast::ID, X, Y, cast::NOT_IN_HAND);
+            violates(Cast::ID, X, Y, cast::NOT_OWNED)
+                <- candidate(Cast::ID, X, Y), !owner(X, Y),
+                   !waived(Cast::ID, X, Y, cast::NOT_OWNED);
+            violates(Cast::ID, X, Y, cast::NOT_A_LAND)
+                <- candidate(Cast::ID, X, Y), card_type(X, LAND);
+            violates(Cast::ID, X, Y, cast::SORCERY_TIMING)
+                <- candidate(Cast::ID, X, Y), !card_type(X, INSTANT), !step(PRECOMBAT_MAIN),
+                   !step(POSTCOMBAT_MAIN), !waived(Cast::ID, X, Y, cast::SORCERY_TIMING);
+            violates(Cast::ID, X, Y, cast::SORCERY_TIMING)
+                <- candidate(Cast::ID, X, Y), !card_type(X, INSTANT), !stack_empty(Y),
+                   !waived(Cast::ID, X, Y, cast::SORCERY_TIMING);
+            violates(Cast::ID, X, Y, cast::SORCERY_TIMING)
+                <- candidate(Cast::ID, X, Y), !card_type(X, INSTANT), !active(Y),
+                   !waived(Cast::ID, X, Y, cast::SORCERY_TIMING)
         ];
         assert_datalog!(r601_2a_cast(), datalog_rules);
     }
@@ -121,7 +121,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -152,7 +152,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -185,7 +185,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             for id in [events::cast::NOT_IN_HAND.card, events::cast::NOT_OWNED.card] {
@@ -219,7 +219,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -263,7 +263,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -309,7 +309,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -344,7 +344,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -381,7 +381,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -414,7 +414,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -451,7 +451,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -488,7 +488,7 @@ mod tests {
                 caster: viewer,
             };
             let verdicts =
-                restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                     answers, &event, viewer, 7,
                 );
             assert!(
@@ -537,7 +537,7 @@ mod tests {
                     caster: viewer,
                 };
                 let verdicts =
-                    restrictions::assert_translation_matches::assert_new_translation_matches_old(
+                    cross_checks::assert_translation_matches::assert_new_translation_matches_old(
                         answers, &event, viewer, 7,
                     );
                 let has_not_in_hand = verdicts.contains(&(

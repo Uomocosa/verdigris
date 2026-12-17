@@ -40,6 +40,10 @@ pub fn try_from_path(
                 key: "keywords_dir",
             },
         )?;
+    let restrictions_dir: Option<PathBuf> = section
+        .and_then(|section| section.get("restrictions_dir"))
+        .and_then(toml::Value::as_str)
+        .map(PathBuf::from);
     let rules_dir = PathBuf::from(rules_dir);
     let keywords_dir = PathBuf::from(keywords_dir);
     let quoted_dirs: Vec<PathBuf> = section
@@ -59,6 +63,17 @@ pub fn try_from_path(
             );
         }
     }
+    if let Some(dir) = &restrictions_dir
+        && (dir.is_absolute() || dir.file_name().is_none())
+    {
+        return Err(
+            rules::verdigris_config_error::VerdigrisConfigError::InvalidDir {
+                path: path.to_path_buf(),
+                key: "restrictions_dir",
+                dir: dir.display().to_string(),
+            },
+        );
+    }
     for dir in &quoted_dirs {
         if dir.is_absolute() || dir.file_name().is_none() {
             return Err(
@@ -73,6 +88,7 @@ pub fn try_from_path(
     Ok(rules::verdigris_config::VerdigrisConfig {
         rules_dir,
         keywords_dir,
+        restrictions_dir,
         quoted_dirs,
     })
 }
@@ -86,7 +102,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(
             dir.path().join("lele.toml"),
-            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\n",
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\nrestrictions_dir = \"crates/rule-engine/__restrictions__\"\n",
         )
         .unwrap();
         let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
@@ -98,6 +114,24 @@ mod tests {
             config.keywords_dir,
             std::path::PathBuf::from("crates/vocabulary/__keywords__")
         );
+        assert_eq!(
+            config.restrictions_dir,
+            Some(std::path::PathBuf::from(
+                "crates/rule-engine/__restrictions__"
+            ))
+        );
+    }
+
+    #[test]
+    fn restrictions_dir_defaults_to_none() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"crates/rule-engine/__rules__\"\nkeywords_dir = \"crates/vocabulary/__keywords__\"\n",
+        )
+        .unwrap();
+        let config = try_from_path(dir.path().join("lele.toml").as_path()).unwrap();
+        assert_eq!(config.restrictions_dir, None);
     }
 
     #[test]

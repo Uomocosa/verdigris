@@ -129,7 +129,8 @@ mod tests {
         };
         let assign_card = rules::ArgRef::Arg(events::AssignCombatDamage::TARGET);
         let assign_holder = rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE);
-        let assign_candidate = datalog::Solver::candidate_for::<events::AssignCombatDamage>().head;
+        let assign_candidate =
+            datalog::Solver::candidate_for::<events::AssignCombatDamage>()[0].head.clone();
         let through_lookup = rules::Rules::base_restrictions::<events::AssignCombatDamage>();
         let expected = [events::assign_combat_damage::NOT_A_BLOCKER.restriction(
             !!rules::points_to::<cards::Blocking>(events::AssignCombatDamage::SOURCE)
