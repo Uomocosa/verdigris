@@ -261,3 +261,11 @@
   registration order (default first), so process-global caches can carry into the
   busy build numbers (e.g. `busy/build_all_program` 31.7 µs vs `default` 611 µs);
   compare like-for-like under the same bench.
+
+## 2026-12-17 (P15-C6)
+
+### Changed
+- Removed the empty `crates/rule-engine/__cross_checks__/` folder and its `#[path]` mount in `src/lib.rs`: every former cross-check now lives next to what it tests (vocabulary events/keywords/terms, mtds solver/declarations test modules), helpers in `src/testing/__queries__` / `__fixtures__`, timings in `benches/legality.rs` (`just bench`).
+
+### Heads-up for other branches
+- `__cross_checks__/` is gone. Translation assert helpers: `crate::testing::assert_{new,old}_translation_matches_*`. Vocabulary `src/terms|events|keywords` may hold tests now (test_usage not required there).

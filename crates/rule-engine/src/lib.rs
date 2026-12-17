@@ -9,8 +9,6 @@ pub mod cards;
 #[path = "../__rules__/mod.rs"]
 mod comprehensive_rules;
 pub mod counters;
-#[path = "../__cross_checks__/mod.rs"]
-mod cross_checks;
 pub mod damage;
 pub mod declarations;
 pub mod effects;
