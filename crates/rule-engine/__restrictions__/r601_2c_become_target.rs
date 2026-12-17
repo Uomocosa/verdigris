@@ -37,7 +37,7 @@ const BECOME_TARGET: &str = events::BecomeTarget::ID.0;
 /// object source, a shape the generic `candidate_for` (and therefore no `Condition`) can express.
 pub fn r601_2c_become_target() -> Vec<frogmyr::Rule> {
     rules![
-        candidate(BECOME_TARGET, C, S) <- player(C), object(S)
+        candidate(BECOME_TARGET, X, Y) <- player(X), object(Y)
     ]
 }
 

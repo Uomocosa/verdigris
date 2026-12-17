@@ -64,7 +64,7 @@ mod tests {
                 &restriction.condition,
                 &rules::ArgRef::Arg(Activate::PERMANENT),
                 &rules::ArgRef::Arg(Activate::PLAYER),
-                Solver::CARD_VAR,
+                Solver::X_VAR,
                 &candidate,
                 &mut rules,
                 &mut next,
@@ -75,8 +75,8 @@ mod tests {
                     rel: Solver::VIOLATES,
                     terms: vec![
                         Term::Val(Value::Sym(*events::Activate::ID)),
-                        Term::Var(Solver::CARD_VAR),
-                        Term::Var(Solver::PLAYER_VAR),
+                        Term::Var(Solver::X_VAR),
+                        Term::Var(Solver::Y_VAR),
                         Term::Var(Solver::ABILITY_VAR),
                         Term::Val(Value::from(restriction.id)),
                     ],
@@ -87,8 +87,8 @@ mod tests {
                     Literal::Neg(Atom {
                         rel: Solver::WAIVED_ACTIVATE,
                         terms: vec![
-                            Term::Var(Solver::CARD_VAR),
-                            Term::Var(Solver::PLAYER_VAR),
+                            Term::Var(Solver::X_VAR),
+                            Term::Var(Solver::Y_VAR),
                             Term::Var(Solver::ABILITY_VAR),
                             Term::Val(Value::from(restriction.id)),
                         ],

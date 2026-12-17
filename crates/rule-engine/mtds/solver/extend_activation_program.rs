@@ -28,8 +28,8 @@ pub fn extend_activation_program<E: Event>(
     let keyed = |rel: Rel| Atom {
         rel,
         terms: vec![
-            Term::Var(datalog::Solver::CARD_VAR),
-            Term::Var(datalog::Solver::PLAYER_VAR),
+            Term::Var(datalog::Solver::X_VAR),
+            Term::Var(datalog::Solver::Y_VAR),
             Term::Var(datalog::Solver::ABILITY_VAR),
             Term::Var("I"),
         ],

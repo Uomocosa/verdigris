@@ -53,9 +53,9 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let datalog_rules = rules![
-            violates(Sacrifice::ID, C, P, sacrifice::NOT_A_PERMANENT)
-                <- candidate(Sacrifice::ID, C, P), !has(C, on_battlefield),
-                   !waived(Sacrifice::ID, C, P, sacrifice::NOT_A_PERMANENT)
+            violates(Sacrifice::ID, X, Y, sacrifice::NOT_A_PERMANENT)
+                <- candidate(Sacrifice::ID, X, Y), !has(X, on_battlefield),
+                   !waived(Sacrifice::ID, X, Y, sacrifice::NOT_A_PERMANENT)
         ];
         assert_datalog!(r701_21a_sacrifice(), datalog_rules);
     }

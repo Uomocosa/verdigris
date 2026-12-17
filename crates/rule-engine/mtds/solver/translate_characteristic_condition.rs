@@ -44,7 +44,7 @@ pub fn translate_characteristic_condition(
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CHARACTERISTIC,
                     terms: vec![
-                        Term::Var(datalog::Solver::PLAYER_VAR),
+                        Term::Var(datalog::Solver::Y_VAR),
                         Term::Val(Value::Sym(other_name)),
                         other,
                     ],
@@ -93,13 +93,13 @@ mod tests {
                 characteristic,
                 comparison,
                 Some(attacker),
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Ok(vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CHARACTERISTIC,
                     terms: vec![
-                        Term::Var(datalog::Solver::CARD_VAR),
+                        Term::Var(datalog::Solver::X_VAR),
                         Term::Val(Value::Sym("Power")),
                         Term::Var("N"),
                     ],
@@ -107,7 +107,7 @@ mod tests {
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CHARACTERISTIC,
                     terms: vec![
-                        Term::Var(datalog::Solver::PLAYER_VAR),
+                        Term::Var(datalog::Solver::Y_VAR),
                         Term::Val(Value::Sym("Power")),
                         Term::Var("M"),
                     ],

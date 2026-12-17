@@ -57,7 +57,7 @@ mod tests {
         assert!(holds[1].body.contains(&Literal::Pos(frogmyr::Atom {
             rel: datalog::Solver::SOURCE_OF,
             terms: vec![
-                Term::Var(datalog::Solver::PLAYER_VAR),
+                Term::Var(datalog::Solver::Y_VAR),
                 Term::Var(datalog::Solver::SOURCE_VAR),
             ],
         })));

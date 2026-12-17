@@ -34,14 +34,14 @@ pub fn translate_points_to_subject(
         })];
         joined.push(Literal::Pos(Atom {
             rel: datalog::Solver::CONTROLLER,
-            terms: vec![Term::Var(datalog::Solver::PLAYER_VAR), Term::Var("W")],
+            terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("W")],
         }));
         return Some(joined);
     }
     if *component == rules::ComponentRef::relation::<cards::Blocking>() && *reference == held {
         return Some(vec![Literal::Pos(Atom {
             rel: datalog::Solver::BLOCKING,
-            terms: vec![Term::Var(subject), Term::Var(datalog::Solver::PLAYER_VAR)],
+            terms: vec![Term::Var(subject), Term::Var(datalog::Solver::Y_VAR)],
         })]);
     }
     None
@@ -68,16 +68,16 @@ mod tests {
             translate_points_to_subject(
                 &rules::points_to::<cards::Controller>(controller),
                 holder,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Some(vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CONTROLLER,
-                    terms: vec![Term::Var(datalog::Solver::CARD_VAR), Term::Var("W"),],
+                    terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("W"),],
                 }),
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CONTROLLER,
-                    terms: vec![Term::Var(datalog::Solver::PLAYER_VAR), Term::Var("W"),],
+                    terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("W"),],
                 }),
             ])
         );
@@ -85,7 +85,7 @@ mod tests {
             translate_points_to_subject(
                 &rules::points_to::<cards::Controller>(controller),
                 None,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             None
         );
@@ -98,11 +98,11 @@ mod tests {
             translate_points_to_subject(
                 &rules::points_to::<cards::Controller>(events::Attack::PLAYER),
                 holder,
-                datalog::Solver::CARD_VAR
+                datalog::Solver::X_VAR
             ),
             Some(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::YOU_CONTROL,
-                terms: vec![Term::Var(datalog::Solver::CARD_VAR)],
+                terms: vec![Term::Var(datalog::Solver::X_VAR)],
             })])
         );
     }
@@ -112,26 +112,26 @@ mod tests {
         let holder = Some(rules::ArgRef::Arg(events::AssignCombatDamage::SOURCE));
         let blocking = rules::points_to::<cards::Blocking>(events::AssignCombatDamage::SOURCE);
         assert_eq!(
-            translate_points_to_subject(&blocking, holder, datalog::Solver::CARD_VAR),
+            translate_points_to_subject(&blocking, holder, datalog::Solver::X_VAR),
             Some(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::BLOCKING,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                 ],
             })])
         );
         let foreign = rules::points_to::<cards::Blocking>(events::AssignCombatDamage::TARGET);
         assert_eq!(
-            translate_points_to_subject(&foreign, holder, datalog::Solver::CARD_VAR),
+            translate_points_to_subject(&foreign, holder, datalog::Solver::X_VAR),
             None
         );
         assert_eq!(
-            translate_points_to_subject(&blocking, None, datalog::Solver::CARD_VAR),
+            translate_points_to_subject(&blocking, None, datalog::Solver::X_VAR),
             None
         );
         assert_eq!(
-            translate_points_to_subject(&rules::Condition::True, holder, datalog::Solver::CARD_VAR),
+            translate_points_to_subject(&rules::Condition::True, holder, datalog::Solver::X_VAR),
             None
         );
     }

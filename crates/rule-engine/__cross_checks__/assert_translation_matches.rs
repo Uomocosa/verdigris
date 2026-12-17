@@ -69,7 +69,7 @@ pub fn assert_old_translation_matches_new<E: Event>(
             &restriction.condition.bind(event),
             &card,
             &holder,
-            datalog::Solver::CARD_VAR,
+            datalog::Solver::X_VAR,
             &candidate.head,
             &mut scratch,
             &mut next_hold,
@@ -85,8 +85,8 @@ pub fn assert_old_translation_matches_new<E: Event>(
                 rel: datalog::Solver::WAIVED,
                 terms: vec![
                     frogmyr::Term::Val(Value::Sym(*E::ID)),
-                    frogmyr::Term::Var(datalog::Solver::CARD_VAR),
-                    frogmyr::Term::Var(datalog::Solver::PLAYER_VAR),
+                    frogmyr::Term::Var(datalog::Solver::X_VAR),
+                    frogmyr::Term::Var(datalog::Solver::Y_VAR),
                     frogmyr::Term::Val(Value::Sym(restriction.id.card)),
                 ],
             }));
@@ -96,8 +96,8 @@ pub fn assert_old_translation_matches_new<E: Event>(
                 rel: datalog::Solver::VIOLATES,
                 terms: vec![
                     frogmyr::Term::Val(Value::Sym(*E::ID)),
-                    frogmyr::Term::Var(datalog::Solver::CARD_VAR),
-                    frogmyr::Term::Var(datalog::Solver::PLAYER_VAR),
+                    frogmyr::Term::Var(datalog::Solver::X_VAR),
+                    frogmyr::Term::Var(datalog::Solver::Y_VAR),
                     frogmyr::Term::Val(Value::Sym(restriction.id.card)),
                 ],
             },

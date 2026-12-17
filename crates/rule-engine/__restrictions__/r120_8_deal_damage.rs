@@ -27,9 +27,9 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let datalog_rules = rules![
-            violates(DealDamage::ID, C, P, deal_damage::ZERO_DAMAGE)
-                <- candidate(DealDamage::ID, C, P), event_arg(amount, A), A == 0,
-                   !waived(DealDamage::ID, C, P, deal_damage::ZERO_DAMAGE);
+            violates(DealDamage::ID, X, Y, deal_damage::ZERO_DAMAGE)
+                <- candidate(DealDamage::ID, X, Y), event_arg(amount, A), A == 0,
+                   !waived(DealDamage::ID, X, Y, deal_damage::ZERO_DAMAGE);
         ];
         assert_datalog!(r120_8_deal_damage(), datalog_rules);
     }

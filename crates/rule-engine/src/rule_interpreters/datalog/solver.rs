@@ -630,8 +630,8 @@ impl Solver {
         }
     }
 
-    pub(crate) const CARD_VAR: &'static str = vocabulary::datalog::constants::CARD_VAR;
-    pub(crate) const PLAYER_VAR: &'static str = vocabulary::datalog::constants::PLAYER_VAR;
+    pub(crate) const X_VAR: &'static str = vocabulary::datalog::constants::X_VAR;
+    pub(crate) const Y_VAR: &'static str = vocabulary::datalog::constants::Y_VAR;
     pub(crate) const ABILITY_VAR: &'static str = "Ab";
     pub(crate) const CONTROLLER_VAR: &'static str = "H";
     pub(crate) const SOURCE_VAR: &'static str = "SOURCE";

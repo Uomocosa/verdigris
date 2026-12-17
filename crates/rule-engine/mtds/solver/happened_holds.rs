@@ -141,7 +141,7 @@ mod tests {
                     Term::Var("T"),
                     Term::Var("S"),
                     Term::Var("DC"),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                 ],
             }],
         };
@@ -237,7 +237,7 @@ mod tests {
                 Term::Var("S"),
                 Term::Val(Value::Sym("508.1a/attack")),
                 Term::Val(Value::Sym("attacker")),
-                Term::Var(datalog::Solver::CARD_VAR),
+                Term::Var(datalog::Solver::X_VAR),
             ],
         })));
     }
@@ -263,7 +263,7 @@ mod tests {
                     Term::Var("T"),
                     Term::Var("S"),
                     Term::Var("DC"),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                 ],
             }],
         }));

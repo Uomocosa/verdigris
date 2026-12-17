@@ -93,8 +93,8 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut scope = Scope::new("305.1/play");
-        scope.bind(*events::Play::PLAYER, Term::Var("P"));
-        let subject = scope.subject();
+        scope.bind(*events::Play::PLAYER, Term::Var("Y"));
+        let subject = Term::Var("X");
         let negated = not_to_datalog(
             &card_text::has_priority(events::Play::PLAYER),
             &mut scope,
@@ -105,7 +105,7 @@ mod tests {
             negated,
             vec![Literal::Neg(Atom {
                 rel: Rel("priority"),
-                terms: vec![Term::Var("P")],
+                terms: vec![Term::Var("Y")],
             })]
         );
     }
@@ -113,7 +113,7 @@ mod tests {
     #[test]
     fn negated_main_phase_is_two_step_literals() {
         let mut scope = Scope::new("305.1/play");
-        let subject = scope.subject();
+        let subject = Term::Var("X");
         let negated = not_to_datalog(&card_text::main_phase(), &mut scope, subject).unwrap();
         let step = |name: &'static str| {
             Literal::Neg(Atom {
@@ -135,7 +135,7 @@ mod tests {
             double,
             vec![Literal::Pos(Atom {
                 rel: Rel("card_type"),
-                terms: vec![Term::Var("C"), Term::Val(Value::Sym("Land"))],
+                terms: vec![Term::Var("X"), Term::Val(Value::Sym("Land"))],
             })]
         );
     }
@@ -143,7 +143,7 @@ mod tests {
     #[test]
     fn negated_compound_still_uses_a_helper_rule() {
         let mut scope = Scope::new("test/negated-compound");
-        let subject = scope.subject();
+        let subject = Term::Var("X");
         let compound = card_text::has::<terms::Creature>() & card_text::has::<terms::Tapped>();
         let literals = not_to_datalog(&compound, &mut scope, subject).unwrap();
         let rules = scope.take_rules();

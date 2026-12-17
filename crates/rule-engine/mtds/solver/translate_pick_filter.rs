@@ -26,7 +26,7 @@ pub fn translate_pick_filter(
         let untranslatable = || datalog::TranslationError::Untranslatable(condition.clone());
         let cmp = |op: CmpOp, entity: bevy::prelude::Entity| {
             vec![vec![Literal::Cmp(
-                Term::Var("C"),
+                Term::Var("X"),
                 op,
                 Term::Val(Value::Entity(entity.to_bits())),
             )]]
@@ -35,7 +35,7 @@ pub fn translate_pick_filter(
             vec![vec![Literal::Pos(Atom {
                 rel: datalog::Solver::IN_ZONE,
                 terms: vec![
-                    Term::Var("C"),
+                    Term::Var("X"),
                     Term::Val(Value::Sym(datalog::Solver::zone_name(zone))),
                     Term::Val(Value::Entity(holder.to_bits())),
                 ],
@@ -69,7 +69,7 @@ pub fn translate_pick_filter(
                     };
                     Ok(cmp(CmpOp::Ne, entity))
                 } else {
-                    match datalog::Solver::translate_subject_condition(inner, None, "C")?.as_deref()
+                    match datalog::Solver::translate_subject_condition(inner, None, "X")?.as_deref()
                     {
                         Some([Literal::Pos(atom)]) => Ok(vec![vec![Literal::Neg(atom.clone())]]),
                         _ => Err(untranslatable()),
@@ -88,11 +88,11 @@ pub fn translate_pick_filter(
             rules::Condition::Spell => Ok(vec![vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::ON_STACK,
-                    terms: vec![Term::Var("C")],
+                    terms: vec![Term::Var("X")],
                 }),
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CARD_TYPE,
-                    terms: vec![Term::Var("C"), Term::Var("T")],
+                    terms: vec![Term::Var("X"), Term::Var("T")],
                 }),
             ]]),
             rules::Condition::ControlledBy(set) => {
@@ -104,7 +104,7 @@ pub fn translate_pick_filter(
                 )?])
             }
             _ => Ok(vec![
-                datalog::Solver::translate_subject_condition(condition, None, "C")?
+                datalog::Solver::translate_subject_condition(condition, None, "X")?
                     .map_or_else(|| Err(untranslatable()), Ok)?,
             ]),
         }
@@ -147,14 +147,14 @@ mod tests {
                     Literal::Pos(Atom {
                         rel: datalog::Solver::HAS,
                         terms: vec![
-                            Term::Var("C"),
+                            Term::Var("X"),
                             Term::Val(Value::Sym(datalog::Solver::ON_BATTLEFIELD)),
                         ],
                     }),
                     Literal::Pos(Atom {
                         rel: datalog::Solver::CARD_TYPE,
                         terms: vec![
-                            Term::Var("C"),
+                            Term::Var("X"),
                             Term::Val(Value::Sym(datalog::Solver::card_type_name(
                                 cards::CardType::Creature
                             ))),
@@ -172,17 +172,17 @@ mod tests {
                     vec![
                         Literal::Pos(Atom {
                             rel: datalog::Solver::PLAYER_FACT,
-                            terms: vec![Term::Var("C")],
+                            terms: vec![Term::Var("X")],
                         }),
                         Literal::Pos(Atom {
                             rel: datalog::Solver::OPPONENT,
-                            terms: vec![Term::Val(Value::Entity(p1.id.to_bits())), Term::Var("C"),],
+                            terms: vec![Term::Val(Value::Entity(p1.id.to_bits())), Term::Var("X"),],
                         }),
                     ],
                     vec![
                         Literal::Pos(Atom {
                             rel: datalog::Solver::CONTROLLER,
-                            terms: vec![Term::Var("C"), Term::Var("W")],
+                            terms: vec![Term::Var("X"), Term::Var("W")],
                         }),
                         Literal::Pos(Atom {
                             rel: datalog::Solver::OPPONENT,
@@ -196,11 +196,11 @@ mod tests {
                 Ok(vec![vec![
                     Literal::Pos(Atom {
                         rel: datalog::Solver::ON_STACK,
-                        terms: vec![Term::Var("C")],
+                        terms: vec![Term::Var("X")],
                     }),
                     Literal::Pos(Atom {
                         rel: datalog::Solver::CARD_TYPE,
-                        terms: vec![Term::Var("C"), Term::Var("T")],
+                        terms: vec![Term::Var("X"), Term::Var("T")],
                     }),
                 ]])
             );
@@ -213,7 +213,7 @@ mod tests {
                 Ok(vec![vec![Literal::Pos(Atom {
                     rel: datalog::Solver::IN_ZONE,
                     terms: vec![
-                        Term::Var("C"),
+                        Term::Var("X"),
                         Term::Val(Value::Sym("Hand")),
                         Term::Val(Value::Entity(p1.id.to_bits())),
                     ],
@@ -227,7 +227,7 @@ mod tests {
                     translate_pick_filter(&answers.rules, &filter, context),
                     Ok(vec![vec![Literal::Pos(Atom {
                         rel: datalog::Solver::HAS,
-                        terms: vec![Term::Var("C"), Term::Val(Value::Sym(name))],
+                        terms: vec![Term::Var("X"), Term::Val(Value::Sym(name))],
                     })]])
                 );
             }

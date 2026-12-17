@@ -50,7 +50,7 @@ mod tests {
             assert_eq!(
                 thalia_rules[0].head.terms,
                 vec![
-                    Term::Var("C"),
+                    Term::Var("X"),
                     Term::Val(Value::Entity(thalia.to_bits())),
                     Term::Val(Value::Int(0)),
                     Term::Val(Value::Int(1)),

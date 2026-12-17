@@ -7,7 +7,7 @@ use crate::datalog;
 pub fn translate_controller_of_holder(subject: &'static str) -> Vec<Literal> {
     vec![Literal::Pos(Atom {
         rel: datalog::Solver::CONTROLLER,
-        terms: vec![Term::Var(datalog::Solver::PLAYER_VAR), Term::Var(subject)],
+        terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var(subject)],
     })]
 }
 
@@ -24,12 +24,12 @@ mod tests {
     #[test]
     fn test_usage() {
         assert_eq!(
-            translate_controller_of_holder(datalog::Solver::CARD_VAR),
+            translate_controller_of_holder(datalog::Solver::X_VAR),
             vec![Literal::Pos(Atom {
                 rel: datalog::Solver::CONTROLLER,
                 terms: vec![
-                    Term::Var(datalog::Solver::PLAYER_VAR),
-                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
                 ],
             })]
         );

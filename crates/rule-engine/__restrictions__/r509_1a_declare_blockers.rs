@@ -78,12 +78,12 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let mut datalog_rules = rules![
-            violates(DeclareBlocker::ID, C, P, declare_blocker::NOT_A_CREATURE)
-                <- candidate(DeclareBlocker::ID, C, P), !has(C, creature),
-                   !waived(DeclareBlocker::ID, C, P, declare_blocker::NOT_A_CREATURE);
-            violates(DeclareBlocker::ID, C, P, declare_blocker::TAPPED)
-                <- candidate(DeclareBlocker::ID, C, P), has(C, tapped),
-                   !waived(DeclareBlocker::ID, C, P, declare_blocker::TAPPED)
+            violates(DeclareBlocker::ID, X, Y, declare_blocker::NOT_A_CREATURE)
+                <- candidate(DeclareBlocker::ID, X, Y), !has(X, creature),
+                   !waived(DeclareBlocker::ID, X, Y, declare_blocker::NOT_A_CREATURE);
+            violates(DeclareBlocker::ID, X, Y, declare_blocker::TAPPED)
+                <- candidate(DeclareBlocker::ID, X, Y), has(X, tapped),
+                   !waived(DeclareBlocker::ID, X, Y, declare_blocker::TAPPED)
         ];
         let atom = |rel: &'static str, terms: Vec<frogmyr::Term>| frogmyr::Atom {
             rel: frogmyr::Rel(rel),
@@ -95,12 +95,12 @@ mod tests {
             vec![
                 frogmyr::Literal::Pos(atom(
                     "candidate",
-                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P")],
+                    vec![event, frogmyr::Term::Var("X"), frogmyr::Term::Var("Y")],
                 )),
                 condition,
                 frogmyr::Literal::Neg(atom(
                     "waived",
-                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+                    vec![event, frogmyr::Term::Var("X"), frogmyr::Term::Var("Y"), id],
                 )),
             ]
         };
@@ -108,16 +108,16 @@ mod tests {
             frogmyr::Literal::Neg(atom(
                 "has",
                 vec![
-                    frogmyr::Term::Var("C"),
+                    frogmyr::Term::Var("X"),
                     frogmyr::Term::Val(frogmyr::Value::Sym("on_battlefield")),
                 ],
             )),
-            frogmyr::Literal::Neg(atom("you_control", vec![frogmyr::Term::Var("C")])),
+            frogmyr::Literal::Neg(atom("you_control", vec![frogmyr::Term::Var("X")])),
         ] {
             datalog_rules.push(frogmyr::Rule {
                 head: atom(
                     "violates",
-                    vec![event, frogmyr::Term::Var("C"), frogmyr::Term::Var("P"), id],
+                    vec![event, frogmyr::Term::Var("X"), frogmyr::Term::Var("Y"), id],
                 ),
                 body: body(condition),
             });

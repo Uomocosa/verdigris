@@ -26,8 +26,8 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let datalog_rules = rules![
-            violates(Play::ID, C, P, play::NOT_OWN_TURN)
-                <- candidate(Play::ID, C, P), !active(P)
+            violates(Play::ID, X, Y, play::NOT_OWN_TURN)
+                <- candidate(Play::ID, X, Y), !active(Y)
         ];
         assert_datalog!(r305_3_own_turn(), datalog_rules);
     }

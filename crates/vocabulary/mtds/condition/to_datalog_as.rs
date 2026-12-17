@@ -58,7 +58,7 @@ pub fn to_datalog_as(
         logic::Condition::Any(children) => {
             let head = Atom {
                 rel: scope.fresh_holds(),
-                terms: vec![scope.subject(), scope.player()],
+                terms: vec![Term::Var("X"), Term::Var("Y")],
             };
             for child in children {
                 let child_head = child.to_datalog_holds(scope, subject)?;
@@ -129,13 +129,13 @@ mod tests {
     fn test_usage() {
         let mut scope = Scope::new("508.1a/attack");
         let has = card_text::has::<terms::Tapped>().of(events::Attack::ATTACKER);
-        scope.bind(*events::Attack::ATTACKER, Term::Var("C"));
-        let subject = scope.subject();
+        scope.bind(*events::Attack::ATTACKER, Term::Var("X"));
+        let subject = Term::Var("X");
         assert_eq!(
             to_datalog_as(&has, &mut scope, subject),
             Ok(vec![Literal::Pos(Atom {
                 rel: Rel("has"),
-                terms: vec![Term::Var("C"), Term::Val(Value::Sym("tapped"))],
+                terms: vec![Term::Var("X"), Term::Val(Value::Sym("tapped"))],
             })])
         );
     }
@@ -143,7 +143,7 @@ mod tests {
     #[test]
     fn at_least_one_matching_object_is_a_join_over_a_fresh_variable() {
         let mut scope = Scope::new("509.1a/declare-blocker");
-        let subject = scope.subject();
+        let subject = Term::Var("X");
         let swamp = card_text::count(logic::Filter::card_type(terms::CardType::Land))
             .is(terms::Value(1).or_more());
         assert_eq!(
@@ -158,8 +158,8 @@ mod tests {
     #[test]
     fn controlled_by_the_defending_player_joins_on_the_attacked_player() {
         let mut scope = Scope::new("509.1a/declare-blocker");
-        scope.bind(*events::DeclareBlocker::ATTACKER, Term::Var("P"));
-        let subject = scope.subject();
+        scope.bind(*events::DeclareBlocker::ATTACKER, Term::Var("Y"));
+        let subject = Term::Var("X");
         let attacker = events::DeclareBlocker::ATTACKER;
         let controlled =
             card_text::points_to::<terms::Controller>(terms::ArgRef::DefendingPlayerOf(attacker));
@@ -168,11 +168,11 @@ mod tests {
             Ok(vec![
                 Literal::Pos(Atom {
                     rel: Rel("attacking_player"),
-                    terms: vec![Term::Var("P"), Term::Var("V1")],
+                    terms: vec![Term::Var("Y"), Term::Var("V1")],
                 }),
                 Literal::Pos(Atom {
                     rel: Rel("controller"),
-                    terms: vec![Term::Var("C"), Term::Var("V1")],
+                    terms: vec![Term::Var("X"), Term::Var("V1")],
                 }),
             ])
         );
@@ -181,14 +181,14 @@ mod tests {
     #[test]
     fn negated_component_and_of_flip_the_atom() {
         let mut scope = Scope::new("508.1a/attack");
-        scope.bind(*events::Attack::ATTACKER, Term::Var("C"));
-        let subject = scope.subject();
+        scope.bind(*events::Attack::ATTACKER, Term::Var("X"));
+        let subject = Term::Var("X");
         let negated = !card_text::has::<terms::Creature>().of(events::Attack::ATTACKER);
         assert_eq!(
             to_datalog_as(&negated, &mut scope, subject),
             Ok(vec![Literal::Neg(Atom {
                 rel: Rel("has"),
-                terms: vec![Term::Var("C"), Term::Val(Value::Sym("creature"))],
+                terms: vec![Term::Var("X"), Term::Val(Value::Sym("creature"))],
             })])
         );
         let flying = terms::KeywordId("702.9/flying");
@@ -197,7 +197,7 @@ mod tests {
             to_datalog_as(&keyword, &mut scope, subject),
             Ok(vec![Literal::Pos(Atom {
                 rel: Rel("has_keyword"),
-                terms: vec![Term::Var("C"), Term::Val(Value::Sym(*flying))],
+                terms: vec![Term::Var("X"), Term::Val(Value::Sym(*flying))],
             })])
         );
     }
@@ -205,7 +205,7 @@ mod tests {
     #[test]
     fn all_concatenates_and_any_uses_a_fresh_holds_rule() {
         let mut scope = Scope::new("test/compounds");
-        let subject = scope.subject();
+        let subject = Term::Var("X");
         let both = card_text::has::<terms::Creature>() & card_text::has::<terms::Tapped>();
         let literals = to_datalog_as(&both, &mut scope, subject).unwrap();
         assert_eq!(literals.len(), 2);
@@ -216,7 +216,7 @@ mod tests {
         let rules = scope.take_rules();
         let head = |name| Atom {
             rel: Rel(name),
-            terms: vec![Term::Var("C"), Term::Var("P")],
+            terms: vec![Term::Var("X"), Term::Var("Y")],
         };
         assert_eq!(literals, vec![Literal::Pos(head("holds_0"))]);
         assert_eq!(
@@ -230,7 +230,7 @@ mod tests {
                 head: head("holds_1"),
                 body: vec![Literal::Pos(Atom {
                     rel: Rel("has"),
-                    terms: vec![Term::Var("C"), Term::Val(Value::Sym("creature"))],
+                    terms: vec![Term::Var("X"), Term::Val(Value::Sym("creature"))],
                 })],
             }
         );
@@ -243,7 +243,7 @@ mod tests {
     #[test]
     fn negated_compound_negates_its_holds_atom() {
         let mut scope = Scope::new("test/negated-compound");
-        let subject = scope.subject();
+        let subject = Term::Var("X");
         let compound = card_text::has::<terms::Creature>() & card_text::has::<terms::Tapped>();
         let literals = to_datalog_as(&!compound, &mut scope, subject).unwrap();
         let rules = scope.take_rules();
@@ -258,7 +258,7 @@ mod tests {
     #[test]
     fn unsupported_components_are_explicitly_untranslatable() {
         let mut scope = Scope::new("test/untranslatable");
-        let subject = scope.subject();
+        let subject = Term::Var("X");
         let condition = card_text::has::<terms::Owner>();
         assert_eq!(
             to_datalog_as(&condition, &mut scope, subject),

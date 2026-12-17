@@ -25,7 +25,7 @@ pub fn build_pick_program(
     };
     let triple = |name: &'static str| Atom {
         rel: Rel(name),
-        terms: vec![Term::Var("CH"), Term::Var("C"), Term::Var("S")],
+        terms: vec![Term::Var("CH"), Term::Var("X"), Term::Var("S")],
     };
     let mut rules = Vec::new();
     for body in datalog::Solver::translate_pick_filter(answers, filter, *context)? {

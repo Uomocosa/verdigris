@@ -212,8 +212,8 @@ mod tests {
                 cause: RESOLUTION_CAUSE,
             };
             let zero = frogmyr::rules![
-                violates(events::DealDamage::ID, C, P, events::deal_damage::ZERO_DAMAGE)
-                    <- candidate(events::DealDamage::ID, C, P), event_arg(amount, A), A == 0;
+                violates(events::DealDamage::ID, X, Y, events::deal_damage::ZERO_DAMAGE)
+                    <- candidate(events::DealDamage::ID, X, Y), event_arg(amount, A), A == 0;
             ];
             let zero_tuple = vec![
                 Value::Sym(*events::DealDamage::ID),

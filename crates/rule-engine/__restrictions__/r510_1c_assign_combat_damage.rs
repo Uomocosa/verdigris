@@ -58,9 +58,9 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let datalog_rules = rules![
-            violates(AssignCombatDamage::ID, C, P, assign_combat_damage::NOT_A_BLOCKER)
-                <- candidate(AssignCombatDamage::ID, C, P), !blocking(C, P),
-                   !waived(AssignCombatDamage::ID, C, P, assign_combat_damage::NOT_A_BLOCKER)
+            violates(AssignCombatDamage::ID, X, Y, assign_combat_damage::NOT_A_BLOCKER)
+                <- candidate(AssignCombatDamage::ID, X, Y), !blocking(X, Y),
+                   !waived(AssignCombatDamage::ID, X, Y, assign_combat_damage::NOT_A_BLOCKER)
         ];
         assert_datalog!(r510_1c_assign_combat_damage(), datalog_rules);
     }

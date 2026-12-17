@@ -48,3 +48,24 @@
 
 ### Heads-up for other branches
 - Cross-interpreter tests are now `crate::cross_checks::<file>::…` (e.g. `cross_checks::assert_translation_matches::assert_new_translation_matches_old`); `__restrictions__/` contains only CR rule files. The mount is unconditional but every item inside is `#[cfg(test)]`-gated, so production builds see empty modules.
+
+## 2026-12-17
+
+### Agreed with the user
+- Agreed with the user: P14-V — the two positions of the Datalog `candidate(E, X, Y)` row are renamed to neutral `X`/`Y` because they are not always a card and a player (BecomeTarget: first position may be a player, second is the spell; MoveToZone: second is a zone). Pure rename, no behaviour change.
+
+### Changed
+- `crates/vocabulary/src/datalog/constants.rs:11-12`: `CARD_VAR = "C"` -> `X_VAR = "X"`, `PLAYER_VAR = "P"` -> `Y_VAR = "Y"`; mirrors at `crates/rule-engine/src/rule_interpreters/datalog/solver.rs:633-634` renamed the same way, and every use of the consts (183 `CARD_VAR` + 105 `PLAYER_VAR` occurrences across `crates/rule-engine` and `crates/vocabulary`).
+- Every `Term::Var("C")`/`Term::Var("P")` literal (94 + 51) and the `C`/`P` variables inside 28 `rules![...]` blocks (head and body, consistently) became `X`/`Y`; in `__restrictions__/r601_2c_become_target.rs:40` and `__restrictions__/r701_9a_discard.rs:18` the candidate row's second position `S` became `Y` too (`candidate(..., X, Y)`). Docs showing the vars followed: the prolog example in `crates/rule-engine/README.md:62-64` and the `owner(C, P)`/`controller(C, P)` shorthands in the `# Notes` of `r305_1_play.rs`, `r601_2a_cast.rs` and `r602_2_activate_ability.rs`.
+- `crates/vocabulary` no longer calls `Scope::subject()`/`Scope::player()` (26 + 12 calls in `mtds/condition/*`, `mtds/statement/to_datalog.rs`, `src/logic/keyword_rule_change.rs`): those frogmyr defaults still emit `"C"`/`"P"` (`crates/frogmyr/src/scope.rs:55,57`) and frogmyr is outside this job's leash, so the calls became `Term::Var("X")`/`Term::Var("Y")` directly (plus the two `Term` imports that needed: production in `mtds/condition/to_datalog.rs`, test in `mtds/condition/count_to_datalog.rs`).
+- Supporting literal switches for the same variables: the pick subject name `"C"` -> `"X"` in `mtds/solver/translate_pick_filter.rs:72,107`, and the count-branch renamer inputs in `mtds/solver/cost_change_count_branches.rs:60,64` (`"X" => "K"`, `"Y" => "KP"`; the fresh output names `K`/`KP` are unchanged). No collision found before renaming: `crates/rule-engine` and `crates/vocabulary` had no `Var("X")`/`Var("Y")`, no `X`/`Y` variables in `rules![...]`, and no `"X"`/`"Y"` strings at all.
+- `#[test]` count in `crates/rule-engine` + `crates/vocabulary` unchanged (1465). `crates/frogmyr` untouched.
+
+### Touched outside the home area
+- `crates/vocabulary` (shared bottom layer, no branch owns it): the `X_VAR`/`Y_VAR` const rename/value change in `src/datalog/constants.rs` (a public name every crate reads) and the `Scope::subject()`/`Scope::player()` -> `Term::Var("X"/"Y")` replacements in `mtds/condition/{to_datalog,not_to_datalog,to_datalog_as,to_datalog_holds,count_to_datalog,supported,supported_points_to_controller_of,supported_active_player_of_controller}.rs`, `mtds/statement/to_datalog.rs` and `src/logic/keyword_rule_change.rs` (test expectations there followed the production rename).
+- Outside the datalog home area in `crates/rule-engine`: `__cross_checks__/` (expected `rules![...]` blocks and const uses), `__rules__/r603_6c_r700_4_leaves_the_battlefield.rs` (one `matching` wildcard), `src/rule_interpreters/datalog/bind_event_arguments.rs` (test-only helper), `src/testing/__fixtures__/candidates/` (const uses in expected candidate atoms), and `crates/rule-engine/README.md` (prolog example).
+
+### Heads-up for other branches
+- `vocabulary::datalog::constants::CARD_VAR`/`PLAYER_VAR` are now `X_VAR`/`Y_VAR` with values `"X"`/`"Y"` (and `datalog::Solver::X_VAR`/`Y_VAR` in the rule engine); any branch building or expecting Datalog rules with `Term::Var("C")`/`Term::Var("P")` or `candidate(..., C, P)` must switch to `X`/`Y`. Archived branch notes under `docs/branch-notes/archive/` keep the old names as history and were not edited.
+- `frogmyr::Scope::subject()`/`player()` still return `Term::Var("C")`/`Term::Var("P")` (frogmyr untouched): verdigris vocabulary no longer uses them, so do not mix `scope.subject()`/`scope.player()` into a rule whose other atoms use `X`/`Y` — spell the vars as `Term::Var("X")`/`Term::Var("Y")` (or the consts) instead.
+- Deliberately not renamed: `S` everywhere except the two candidate rules above (step variables in `translate_condition.rs`, sequence variables in `happened_*`/`history_facts.rs`, and the `pick_candidate` source variable in `build_pick_program.rs:28`/`pick_candidates.rs:31`/`pick_candidate_facts.rs:168`), plus `Ab`/`ABILITY_VAR`, `Z`, `I`, `A`, `CH`, `H`, `W`, `T`, `N` and the fresh count names `K`/`KT`/`KW`/`KN`/`KP`.

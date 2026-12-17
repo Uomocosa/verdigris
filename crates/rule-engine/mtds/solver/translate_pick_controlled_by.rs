@@ -25,11 +25,11 @@ pub fn translate_pick_controlled_by(
     let you = Term::Val(Value::Entity(you.to_bits()));
     let player = Literal::Pos(Atom {
         rel: datalog::Solver::PLAYER_FACT,
-        terms: vec![Term::Var("C")],
+        terms: vec![Term::Var("X")],
     });
     let controlled = Literal::Pos(Atom {
         rel: datalog::Solver::CONTROLLER,
-        terms: vec![Term::Var("C"), Term::Var("W")],
+        terms: vec![Term::Var("X"), Term::Var("W")],
     });
     let opposing = |subject: Term| {
         Literal::Pos(Atom {
@@ -39,14 +39,14 @@ pub fn translate_pick_controlled_by(
     };
     match set {
         rules::Players::You => Ok(vec![
-            vec![player, Literal::Cmp(Term::Var("C"), CmpOp::Eq, you)],
+            vec![player, Literal::Cmp(Term::Var("X"), CmpOp::Eq, you)],
             vec![Literal::Pos(Atom {
                 rel: datalog::Solver::CONTROLLER,
-                terms: vec![Term::Var("C"), you],
+                terms: vec![Term::Var("X"), you],
             })],
         ]),
         rules::Players::Opponents => Ok(vec![
-            vec![player, opposing(Term::Var("C"))],
+            vec![player, opposing(Term::Var("X"))],
             vec![controlled, opposing(Term::Var("W"))],
         ]),
         rules::Players::All => Ok(vec![
@@ -89,17 +89,17 @@ mod tests {
                     vec![
                         Literal::Pos(Atom {
                             rel: datalog::Solver::PLAYER_FACT,
-                            terms: vec![Term::Var("C")],
+                            terms: vec![Term::Var("X")],
                         }),
                         Literal::Pos(Atom {
                             rel: datalog::Solver::OPPONENT,
-                            terms: vec![Term::Val(Value::Entity(p1.id.to_bits())), Term::Var("C"),],
+                            terms: vec![Term::Val(Value::Entity(p1.id.to_bits())), Term::Var("X"),],
                         }),
                     ],
                     vec![
                         Literal::Pos(Atom {
                             rel: datalog::Solver::CONTROLLER,
-                            terms: vec![Term::Var("C"), Term::Var("W")],
+                            terms: vec![Term::Var("X"), Term::Var("W")],
                         }),
                         Literal::Pos(Atom {
                             rel: datalog::Solver::OPPONENT,

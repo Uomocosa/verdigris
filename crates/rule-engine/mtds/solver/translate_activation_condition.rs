@@ -17,7 +17,7 @@ pub fn translate_activation_condition(
             terms,
         })]
     };
-    let card = Term::Var(datalog::Solver::CARD_VAR);
+    let card = Term::Var(datalog::Solver::X_VAR);
     let ability = Term::Var(datalog::Solver::ABILITY_VAR);
     match condition {
         rules::Condition::ActivationIsManaAbility(_) => Ok(positive(
@@ -82,7 +82,7 @@ pub fn translate_activation_condition(
         }
         rules::Condition::ControllerIs(reference) if reference == holder => Ok(positive(
             datalog::Solver::CONTROLLER,
-            vec![card, Term::Var(datalog::Solver::PLAYER_VAR)],
+            vec![card, Term::Var(datalog::Solver::Y_VAR)],
         )),
         _ => Err(datalog::TranslationError::Untranslatable(condition.clone())),
     }
@@ -124,8 +124,8 @@ mod tests {
             Ok(vec![Literal::Pos(Atom {
                 rel: datalog::Solver::CONTROLLER,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                 ],
             })])
         );

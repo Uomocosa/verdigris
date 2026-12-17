@@ -51,8 +51,8 @@ pub fn build_program<E: Event>(
             rel: datalog::Solver::VIOLATES,
             terms: vec![
                 Term::Val(Value::Sym(*E::ID)),
-                Term::Var(datalog::Solver::CARD_VAR),
-                Term::Var(datalog::Solver::PLAYER_VAR),
+                Term::Var(datalog::Solver::X_VAR),
+                Term::Var(datalog::Solver::Y_VAR),
                 Term::Var("I"),
             ],
         },
@@ -61,8 +61,8 @@ pub fn build_program<E: Event>(
             Literal::Pos(Atom {
                 rel: datalog::Solver::ADDED,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                     Term::Var("I"),
                 ],
             }),
@@ -70,8 +70,8 @@ pub fn build_program<E: Event>(
                 rel: datalog::Solver::WAIVED,
                 terms: vec![
                     Term::Val(Value::Sym(*E::ID)),
-                    Term::Var(datalog::Solver::CARD_VAR),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                     Term::Var("I"),
                 ],
             }),

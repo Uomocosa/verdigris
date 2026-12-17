@@ -63,7 +63,7 @@ mod tests {
                 &restriction.condition,
                 &card,
                 &holder,
-                datalog::Solver::CARD_VAR,
+                datalog::Solver::X_VAR,
                 &candidate,
                 &mut holds,
                 &mut next,
@@ -74,14 +74,14 @@ mod tests {
         assert!(
             holds.iter().any(|rule| rule.body.contains(&Literal::Pos(Atom {
                 rel: datalog::Solver::PRIORITY,
-                terms: vec![Term::Var(datalog::Solver::PLAYER_VAR)],
+                terms: vec![Term::Var(datalog::Solver::Y_VAR)],
             })))
         );
         assert!(
             holds.iter().any(|rule| rule.body.contains(&Literal::Pos(Atom {
                 rel: datalog::Solver::ACTIVATION_IS_MANA_ABILITY,
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
                     Term::Var(datalog::Solver::ABILITY_VAR),
                 ],
             })))

@@ -27,8 +27,8 @@ pub fn pair_facts_for<E: Event>(
         Atom {
             rel: datalog::Solver::PLAY_CANDIDATE,
             terms: vec![
-                Term::Var(datalog::Solver::CARD_VAR),
-                Term::Var(datalog::Solver::PLAYER_VAR),
+                Term::Var(datalog::Solver::X_VAR),
+                Term::Var(datalog::Solver::Y_VAR),
             ],
         }
     };

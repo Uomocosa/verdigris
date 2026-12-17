@@ -47,9 +47,9 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let datalog_rules = rules![
-            violates(rules::Hooked::<OpeningHandAction>::ID, C, P, opening_hand_action::NOT_IN_OPENING_HAND)
-                <- candidate(rules::Hooked::<OpeningHandAction>::ID, C, P), !in_zone(C, HAND, P),
-                   !waived(rules::Hooked::<OpeningHandAction>::ID, C, P, opening_hand_action::NOT_IN_OPENING_HAND)
+            violates(rules::Hooked::<OpeningHandAction>::ID, X, Y, opening_hand_action::NOT_IN_OPENING_HAND)
+                <- candidate(rules::Hooked::<OpeningHandAction>::ID, X, Y), !in_zone(X, HAND, Y),
+                   !waived(rules::Hooked::<OpeningHandAction>::ID, X, Y, opening_hand_action::NOT_IN_OPENING_HAND)
         ];
         assert_datalog!(r103_6_opening_hand_action(), datalog_rules);
     }

@@ -13,9 +13,9 @@ pub fn translate_controller_subject(
     inner: &rules::Condition,
 ) -> Result<Vec<Literal>, datalog::TranslationError> {
     let entity = if rules::ArgRef::Arg(*id) == *card {
-        datalog::Solver::CARD_VAR
+        datalog::Solver::X_VAR
     } else if rules::ArgRef::Arg(*id) == *holder {
-        datalog::Solver::PLAYER_VAR
+        datalog::Solver::Y_VAR
     } else {
         return Err(datalog::TranslationError::Untranslatable(condition.clone()));
     };
@@ -65,7 +65,7 @@ mod tests {
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CONTROLLER,
                     terms: vec![
-                        Term::Var(datalog::Solver::CARD_VAR),
+                        Term::Var(datalog::Solver::X_VAR),
                         Term::Var(datalog::Solver::CONTROLLER_VAR),
                     ],
                 }),

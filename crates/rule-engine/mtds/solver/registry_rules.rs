@@ -34,7 +34,7 @@ pub fn registry_rules<E: Event>(
                 &shape,
                 card,
                 holder,
-                datalog::Solver::CARD_VAR,
+                datalog::Solver::X_VAR,
                 candidate,
                 &mut scratch,
                 &mut scratch_next,
@@ -51,16 +51,16 @@ pub fn registry_rules<E: Event>(
                     },
                     terms: if is_activation {
                         vec![
-                            Term::Var(datalog::Solver::CARD_VAR),
-                            Term::Var(datalog::Solver::PLAYER_VAR),
+                            Term::Var(datalog::Solver::X_VAR),
+                            Term::Var(datalog::Solver::Y_VAR),
                             Term::Var(datalog::Solver::ABILITY_VAR),
                             Term::Val(Value::Sym(restriction.id.card)),
                         ]
                     } else {
                         vec![
                             Term::Val(Value::Sym(*E::ID)),
-                            Term::Var(datalog::Solver::CARD_VAR),
-                            Term::Var(datalog::Solver::PLAYER_VAR),
+                            Term::Var(datalog::Solver::X_VAR),
+                            Term::Var(datalog::Solver::Y_VAR),
                             Term::Val(Value::Sym(restriction.id.card)),
                         ]
                     },
@@ -79,8 +79,8 @@ pub fn registry_rules<E: Event>(
             }
             let mut head_terms = vec![
                 Term::Val(Value::Sym(*E::ID)),
-                Term::Var(datalog::Solver::CARD_VAR),
-                Term::Var(datalog::Solver::PLAYER_VAR),
+                Term::Var(datalog::Solver::X_VAR),
+                Term::Var(datalog::Solver::Y_VAR),
             ];
             if is_activation {
                 head_terms.push(Term::Var(datalog::Solver::ABILITY_VAR));
@@ -148,8 +148,8 @@ mod tests {
             let candidate = Atom {
                 rel: Rel("candidate"),
                 terms: vec![
-                    Term::Var(datalog::Solver::CARD_VAR),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                 ],
             };
             let mut added = Vec::new();

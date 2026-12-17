@@ -19,7 +19,7 @@ pub fn supported_active_player_of_controller(
     };
     let head = Atom {
         rel: scope.fresh_holds(),
-        terms: vec![subject, scope.player()],
+        terms: vec![subject, Term::Var("Y")],
     };
     let controller = Term::Var("W");
     scope.push_rule(Rule {
@@ -30,7 +30,7 @@ pub fn supported_active_player_of_controller(
                 terms: vec![
                     Term::Val(Value::Sym(scope.event())),
                     subject,
-                    scope.player(),
+                    Term::Var("Y"),
                 ],
             }),
             Literal::Pos(Atom {
@@ -66,16 +66,16 @@ mod tests {
     #[test]
     fn test_usage() {
         let mut scope = Scope::new(*events::Attack::ID);
-        scope.bind(*events::Attack::ATTACKER, Term::Var("C"));
-        scope.bind(*events::Attack::PLAYER, Term::Var("P"));
+        scope.bind(*events::Attack::ATTACKER, Term::Var("X"));
+        scope.bind(*events::Attack::PLAYER, Term::Var("Y"));
         let condition = logic::Condition::ActivePlayer(events::Attack::ATTACKER.controller());
-        let subject = scope.subject();
+        let subject = Term::Var("X");
         let literals = supported_active_player_of_controller(&condition, &mut scope, subject);
         assert_eq!(
             literals,
             Some(vec![Literal::Pos(Atom {
                 rel: Rel("holds_0"),
-                terms: vec![Term::Var("C"), Term::Var("P")],
+                terms: vec![Term::Var("X"), Term::Var("Y")],
             })])
         );
         assert_eq!(
@@ -83,20 +83,20 @@ mod tests {
             vec![Rule {
                 head: Atom {
                     rel: Rel("holds_0"),
-                    terms: vec![Term::Var("C"), Term::Var("P")],
+                    terms: vec![Term::Var("X"), Term::Var("Y")],
                 },
                 body: vec![
                     Literal::Pos(Atom {
                         rel: Rel("candidate"),
                         terms: vec![
                             Term::Val(Value::Sym(*events::Attack::ID)),
-                            Term::Var("C"),
-                            Term::Var("P"),
+                            Term::Var("X"),
+                            Term::Var("Y"),
                         ],
                     }),
                     Literal::Pos(Atom {
                         rel: datalog::constants::CONTROLLER,
-                        terms: vec![Term::Var("C"), Term::Var("W")],
+                        terms: vec![Term::Var("X"), Term::Var("W")],
                     }),
                     Literal::Pos(Atom {
                         rel: datalog::constants::ACTIVE,

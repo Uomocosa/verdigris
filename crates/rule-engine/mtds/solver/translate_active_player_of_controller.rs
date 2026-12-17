@@ -43,12 +43,12 @@ mod tests {
     fn test_usage() {
         let condition = rules::active_player(events::Attack::ATTACKER.controller());
         assert_eq!(
-            translate_active_player_of_controller(&condition, datalog::Solver::CARD_VAR),
+            translate_active_player_of_controller(&condition, datalog::Solver::X_VAR),
             Ok(vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::CONTROLLER,
                     terms: vec![
-                        Term::Var(datalog::Solver::CARD_VAR),
+                        Term::Var(datalog::Solver::X_VAR),
                         Term::Var(datalog::Solver::CONTROLLER_VAR),
                     ],
                 }),
@@ -60,7 +60,7 @@ mod tests {
         );
         let other = rules::active_player(events::Attack::PLAYER);
         assert_eq!(
-            translate_active_player_of_controller(&other, datalog::Solver::CARD_VAR),
+            translate_active_player_of_controller(&other, datalog::Solver::X_VAR),
             Err(datalog::TranslationError::Untranslatable(other))
         );
     }

@@ -17,18 +17,18 @@ pub fn candidate_for<E: Event>() -> Rule {
                 rel: Rel("candidate"),
                 terms: vec![
                     Term::Val(Value::Sym(*E::ID)),
-                    Term::Var(datalog::Solver::CARD_VAR),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                 ],
             },
             body: vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::OBJECT,
-                    terms: vec![Term::Var(datalog::Solver::CARD_VAR)],
+                    terms: vec![Term::Var(datalog::Solver::X_VAR)],
                 }),
                 Literal::Pos(Atom {
                     rel: datalog::Solver::ZONE_NAME,
-                    terms: vec![Term::Var(datalog::Solver::PLAYER_VAR), Term::Var("Z")],
+                    terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("Z")],
                 }),
             ],
         };
@@ -39,24 +39,24 @@ pub fn candidate_for<E: Event>() -> Rule {
                 rel: Rel("candidate"),
                 terms: vec![
                     Term::Val(Value::Sym(*E::ID)),
-                    Term::Var(datalog::Solver::CARD_VAR),
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                     Term::Var(datalog::Solver::ABILITY_VAR),
                 ],
             },
             body: vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::OBJECT,
-                    terms: vec![Term::Var(datalog::Solver::CARD_VAR)],
+                    terms: vec![Term::Var(datalog::Solver::X_VAR)],
                 }),
                 Literal::Pos(Atom {
                     rel: datalog::Solver::PLAYER_FACT,
-                    terms: vec![Term::Var(datalog::Solver::PLAYER_VAR)],
+                    terms: vec![Term::Var(datalog::Solver::Y_VAR)],
                 }),
                 Literal::Pos(Atom {
                     rel: datalog::Solver::ACTIVATED_ABILITY,
                     terms: vec![
-                        Term::Var(datalog::Solver::CARD_VAR),
+                        Term::Var(datalog::Solver::X_VAR),
                         Term::Var(datalog::Solver::ABILITY_VAR),
                     ],
                 }),
@@ -74,18 +74,18 @@ pub fn candidate_for<E: Event>() -> Rule {
             rel: Rel("candidate"),
             terms: vec![
                 Term::Val(Value::Sym(*E::ID)),
-                Term::Var(datalog::Solver::CARD_VAR),
-                Term::Var(datalog::Solver::PLAYER_VAR),
+                Term::Var(datalog::Solver::X_VAR),
+                Term::Var(datalog::Solver::Y_VAR),
             ],
         },
         body: vec![
             Literal::Pos(Atom {
                 rel: datalog::Solver::OBJECT,
-                terms: vec![Term::Var(datalog::Solver::CARD_VAR)],
+                terms: vec![Term::Var(datalog::Solver::X_VAR)],
             }),
             Literal::Pos(Atom {
                 rel: holder_rel,
-                terms: vec![Term::Var(datalog::Solver::PLAYER_VAR)],
+                terms: vec![Term::Var(datalog::Solver::Y_VAR)],
             }),
         ],
     }
@@ -111,8 +111,8 @@ mod tests {
             play.head.terms,
             vec![
                 Term::Val(Value::Sym(*events::Play::ID)),
-                Term::Var(datalog::Solver::CARD_VAR),
-                Term::Var(datalog::Solver::PLAYER_VAR),
+                Term::Var(datalog::Solver::X_VAR),
+                Term::Var(datalog::Solver::Y_VAR),
             ]
         );
         let blocking = candidate_for::<events::DeclareBlocker>();
@@ -123,7 +123,7 @@ mod tests {
             activation.body[1],
             Literal::Pos(Atom {
                 rel: datalog::Solver::PLAYER_FACT,
-                terms: vec![Term::Var(datalog::Solver::PLAYER_VAR)],
+                terms: vec![Term::Var(datalog::Solver::Y_VAR)],
             }),
             "Activate's holder is its second (Player) argument, not an object"
         );
@@ -133,8 +133,8 @@ mod tests {
             moving.head.terms,
             vec![
                 Term::Val(Value::Sym(*events::MoveToZone::ID)),
-                Term::Var(datalog::Solver::CARD_VAR),
-                Term::Var(datalog::Solver::PLAYER_VAR),
+                Term::Var(datalog::Solver::X_VAR),
+                Term::Var(datalog::Solver::Y_VAR),
             ]
         );
         assert_eq!(
@@ -142,11 +142,11 @@ mod tests {
             vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::OBJECT,
-                    terms: vec![Term::Var(datalog::Solver::CARD_VAR)],
+                    terms: vec![Term::Var(datalog::Solver::X_VAR)],
                 }),
                 Literal::Pos(Atom {
                     rel: datalog::Solver::ZONE_NAME,
-                    terms: vec![Term::Var(datalog::Solver::PLAYER_VAR), Term::Var("Z"),],
+                    terms: vec![Term::Var(datalog::Solver::Y_VAR), Term::Var("Z"),],
                 }),
             ]
         );

@@ -15,7 +15,7 @@ const DISCARD: &str = events::Discard::ID.0;
 /// player source, a shape the generic `candidate_for` (and therefore no `Condition`) can express.
 pub fn r701_9a_discard() -> Vec<frogmyr::Rule> {
     rules![
-        candidate(DISCARD, C, S) <- object(C), player(S)
+        candidate(DISCARD, X, Y) <- object(X), player(Y)
     ]
 }
 

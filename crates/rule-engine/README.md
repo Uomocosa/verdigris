@@ -59,9 +59,9 @@ Ordering (the stack, replacement effects, triggers, layers) stays in the rule en
   `actions::LegalActions` (actions plus attacker/block previews).
 
 ```prolog
-violates("305.1/play", C, P, "305.1/land-card")
-    <- candidate("305.1/play", C, P), !card_type(C, "Land"),
-                                                   !waived("305.1/play", C, P, "305.1/land-card").
+violates("305.1/play", X, Y, "305.1/land-card")
+    <- candidate("305.1/play", X, Y), !card_type(X, "Land"),
+                                                   !waived("305.1/play", X, Y, "305.1/land-card").
 ```
 
 Restriction ids are per-file `&str` constants mirroring the `events::<event>::` ids; the

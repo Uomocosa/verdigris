@@ -27,7 +27,7 @@ pub fn pick_candidates(
         &Rel("pick_candidate"),
         &[
             Term::Val(Value::Sym(*pick.id)),
-            Term::Var("C"),
+            Term::Var("X"),
             Term::Var("S"),
         ],
     ) {

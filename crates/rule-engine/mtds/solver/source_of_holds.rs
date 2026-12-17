@@ -20,7 +20,7 @@ pub fn source_of_holds(
             Literal::Pos(Atom {
                 rel: datalog::Solver::SOURCE_OF,
                 terms: vec![
-                    Term::Var(datalog::Solver::PLAYER_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
                     Term::Var(datalog::Solver::SOURCE_VAR),
                 ],
             }),
@@ -44,11 +44,11 @@ mod tests {
     fn test_usage() {
         let candidate = Atom {
             rel: Rel("candidate"),
-            terms: vec![Term::Var("C"), Term::Var("P")],
+            terms: vec![Term::Var("X"), Term::Var("Y")],
         };
         let child = Atom {
             rel: Rel("holds_0"),
-            terms: vec![Term::Var("SOURCE"), Term::Var("P")],
+            terms: vec![Term::Var("SOURCE"), Term::Var("Y")],
         };
         let mut holds = Vec::new();
         let mut next_hold = 0;
@@ -63,7 +63,7 @@ mod tests {
                     frogmyr::Literal::Pos(candidate),
                     frogmyr::Literal::Pos(Atom {
                         rel: datalog::Solver::SOURCE_OF,
-                        terms: vec![Term::Var("P"), Term::Var("SOURCE")],
+                        terms: vec![Term::Var("Y"), Term::Var("SOURCE")],
                     }),
                     frogmyr::Literal::Pos(child),
                 ],

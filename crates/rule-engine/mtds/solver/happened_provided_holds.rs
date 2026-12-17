@@ -36,7 +36,7 @@ pub fn happened_provided_holds(
         _ => false,
     };
     let subject_var: Term = if subject_is_card {
-        Term::Var(datalog::Solver::CARD_VAR)
+        Term::Var(datalog::Solver::X_VAR)
     } else {
         Term::Var("SUBJ")
     };

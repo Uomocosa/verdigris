@@ -117,7 +117,7 @@ mod tests {
         };
         let keyed = logic::KeywordRuleChange::new(FLYING, change);
         let mut scope = Scope::new(*events::Attack::ID);
-        scope.bind(*events::Attack::ATTACKER, Term::Var("P"));
+        scope.bind(*events::Attack::ATTACKER, Term::Var("Y"));
         assert_eq!(
             ToDatalog::to_datalog(&keyed, &mut scope),
             Err(EngineError::Untranslatable {

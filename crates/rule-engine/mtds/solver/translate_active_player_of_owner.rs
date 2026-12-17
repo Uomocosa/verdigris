@@ -44,12 +44,12 @@ mod tests {
         let condition =
             rules::Condition::ActivePlayer(rules::ArgRef::OwnerOf(events::Activate::PERMANENT));
         assert_eq!(
-            translate_active_player_of_owner(&condition, datalog::Solver::CARD_VAR),
+            translate_active_player_of_owner(&condition, datalog::Solver::X_VAR),
             Ok(vec![
                 Literal::Pos(Atom {
                     rel: datalog::Solver::OWNER,
                     terms: vec![
-                        Term::Var(datalog::Solver::CARD_VAR),
+                        Term::Var(datalog::Solver::X_VAR),
                         Term::Var(datalog::Solver::CONTROLLER_VAR),
                     ],
                 }),

@@ -165,7 +165,7 @@ mod tests {
                 );
                 for row in facts.matching(
                     &Rel("pick_candidate"),
-                    &[Term::Var("CH"), Term::Var("C"), Term::Var("S")],
+                    &[Term::Var("CH"), Term::Var("X"), Term::Var("S")],
                 ) {
                     assert_eq!(row.first(), Some(&Value::Sym("may")));
                 }
