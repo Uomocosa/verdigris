@@ -370,7 +370,7 @@ impl Solver {
     ) -> Vec<rules::Change> {
     }
     #[must_use]
-    pub(crate) fn legality_change_holders(answers: &rules::Rules) -> datalog::Holders {}
+    pub(crate) fn rule_change_holders(answers: &rules::Rules) -> datalog::Holders {}
     pub(crate) fn pair_facts_for<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
         facts: &mut Facts,

@@ -12,7 +12,7 @@ pub fn project_declare_blocker_pair_facts(
     facts: &mut Facts,
 ) {
     let visible = datalog::Solver::visible_entities(&answers.rules, viewer);
-    let holders = datalog::Solver::legality_change_holders(&answers.rules);
+    let holders = datalog::Solver::rule_change_holders(&answers.rules);
     let declare_blocker_holders = holders.for_event::<events::DeclareBlocker>();
     let mut pairs_run = 0_u64;
     let mut pairs_skipped = 0_u64;

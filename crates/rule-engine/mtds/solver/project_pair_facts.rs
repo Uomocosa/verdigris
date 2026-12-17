@@ -11,7 +11,7 @@ pub fn project_pair_facts(
     facts: &mut Facts,
 ) {
     let players_in_game = answers.rules.players_in_game(rules::Players::All, Some(viewer));
-    let holders = datalog::Solver::legality_change_holders(&answers.rules);
+    let holders = datalog::Solver::rule_change_holders(&answers.rules);
     let play_holders = holders.for_event::<events::Play>();
     let cast_holders = holders.for_event::<events::Cast>();
     let attack_holders = holders.for_event::<events::Attack>();

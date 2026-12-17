@@ -99,7 +99,7 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            let holders = datalog::Solver::legality_change_holders(&answers.rules);
+            let holders = datalog::Solver::rule_change_holders(&answers.rules);
             let play_holders = holders.for_event::<events::Play>();
             let cast_holders = holders.for_event::<events::Cast>();
             let attack_holders = holders.for_event::<events::Attack>();
@@ -146,7 +146,7 @@ mod tests {
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
             let mut facts = Facts::default();
-            let holders = datalog::Solver::legality_change_holders(&answers.rules);
+            let holders = datalog::Solver::rule_change_holders(&answers.rules);
             let play_holders = holders.for_event::<events::Play>();
             let cast_holders = holders.for_event::<events::Cast>();
             let attack_holders = holders.for_event::<events::Attack>();

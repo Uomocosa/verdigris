@@ -2,7 +2,7 @@ use crate::datalog;
 use crate::effects;
 use crate::rules;
 
-pub fn legality_change_holders(answers: &rules::Rules) -> datalog::Holders {
+pub fn rule_change_holders(answers: &rules::Rules) -> datalog::Holders {
     let mut allows = Vec::new();
     let mut restricts = Vec::new();
     for found in answers.entities.iter() {
@@ -34,7 +34,7 @@ mod tests {
     use crate::rules;
     use crate::testing::*;
 
-    use super::legality_change_holders;
+    use super::rule_change_holders;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -46,7 +46,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let holders = legality_change_holders(&answers);
+                let holders = rule_change_holders(&answers);
                 let attack = holders.for_event::<events::Attack>();
                 assert!(attack.contains(&*wall));
                 assert!(!attack.contains(&*bears));
@@ -63,7 +63,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                let holders = legality_change_holders(&answers);
+                let holders = rule_change_holders(&answers);
                 let test_rule = holders.for_event::<TestRule>();
                 assert!(test_rule.contains(&*bears));
                 let attack = holders.for_event::<events::Attack>();

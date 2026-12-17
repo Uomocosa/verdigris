@@ -56,9 +56,9 @@ type LockingInTheTotalCost<'w, 's> = Query<
 /// a spell, so it does not yet answer “which changes apply to this ability object, and how many
 /// times”, and no card changes an activation cost yet. A cost pattern may now name activating
 /// (`activate()`, 602.2b) as data, but this rule still applies cost changes only to casting.
-/// A pattern narrowed by origin zone (`cast().from(..)`, 601.2a) is `Untranslatable` to Datalog
-/// (no cast-origin fact yet): the base cost locks in and the failure is recorded, while the
-/// Rust path (`Rules::changes`) already evaluates the origin zone.
+/// A pattern narrowed by origin zone (`cast().from(..)`, 601.2a) is answered through the
+/// `cast_from` fact: the Datalog side charges origin-gated cost changes matching that origin,
+/// and the Rust path (`Rules::changes`) evaluates the origin zone the same way.
 pub fn r601_2f_total_cost(
     mut commands: Commands,
     mut failure: ResMut<datalog::LegalityFailure>,
