@@ -119,3 +119,21 @@
 
 ### Heads-up for other branches
 - `registry_base::<Discard>()` is empty and `__restrictions__/r701_9a_discard.rs` no longer exists (the `__rules__/r701_9a_discard.rs` system is unchanged). Discard's candidate rule comes from `candidate_for` via `base_rules::<Discard>()`. In a Discard pick the source value written by `pick_candidate_facts` is the candidate's owner, not the pick context's `spell_or_ability`.
+
+## 2026-12-17
+
+### Agreed with the user
+- Agreed with the user (2026-12-17): lint `__restrictions__/` like `__rules__/` with a new `[verdigris.lint] restrictions_dir` config field; the verdigris-lint logic change has the user's go.
+
+### Changed
+- `crates/verdigris-lint/src/rules/verdigris_config.rs`: `VerdigrisConfig` gains `restrictions_dir: Option<PathBuf>` (absent = `None` = nothing injected, existing configs unchanged); parsed and validated in `crates/verdigris-lint/mtds/verdigris_config/try_from_path.rs`.
+- Injection renamed `include_rules_root` -> `include_rule_roots` (shell `crates/verdigris-lint/src/verdigris_linter.rs`, body `crates/verdigris-lint/mtds/verdigris_linter/include_rule_roots.rs`, caller `crates/verdigris-lint/src/main.rs`): the same walk/parse/extend now runs for `rules_dir` and for `restrictions_dir` when configured. Root `lele.toml` `[verdigris.lint]` gains `restrictions_dir = "crates/rule-engine/__restrictions__"`.
+- `VRDG006` (`crates/verdigris-lint/mtds/rule_placement/rule_check.rs`) treats the configured `restrictions_dir` as a legitimate home for rule-named files (a logic fix, not a lele.toml exemption): restriction files are not Bevy systems, so VRDG001/002/003/004/005/007 do not scan them.
+- New findings in `__restrictions__/` on first `just lint`: `LELECORE015` (doc quotes) and `LELECORE016` (free pub fn) ×16 files each — mirrored the `__rules__` exemptions in `crates/rule-engine/lele.toml` with restriction-specific reasons (no `replaced_by`: VRDG007/VRDG005 do not cover `__restrictions__/`); `LELE016` production glob `crate::rules::prelude::*` — added `[[glob_import]] module = "rules::prelude"` for `__restrictions__`, mirroring the card-fixtures entry in the same file. Exemptions whose rule did not fire (`flat_dir`, `helpers_are_methods`, `test_usage`, `bevy_folder`) were not copied.
+- Pure-move fixes in `__restrictions__/`: `r103_6_opening_hand_action.rs` test now imports `crate::players` instead of writing `crate::players::PlayerId` in the body; in `r107_5_r107_6_permanent_symbols.rs`, `r602_2_activate_ability.rs`, `r602_5b_activate_ability.rs`, `r602_5d_activate_ability.rs` the shared test helpers (`translated_rules`, `violates`, `facts`, `CARD`/`PLAYER` consts) moved from `mod tests` to file-level `#[cfg(test)]` items (the folder's documented `expected()` pattern), with `Solver::` qualified as `datalog::Solver::` (LELE016 domain import). r602_2's MockGame-only imports stay in its test module. No behaviour change; `#[test]` count unchanged.
+
+### Touched outside the home area
+- `crates/verdigris-lint/` (the linter itself), root `lele.toml` (one line), and `crates/rule-engine/lele.toml` (two mirrored exemptions + one glob_import) are outside the datalog home area; all are the brief's leash for this job.
+
+### Heads-up for other branches
+- `[verdigris.lint] restrictions_dir` is optional: configs without it lint exactly as before. `__restrictions__/` files are now scanned by the LELE rules (comments and free fns exempted as in `__rules__/`); a wrong CR quote there is still not checked by VRDG003 (it scopes `__rules__/`/`__keywords__/` only) — that is a later job if wanted.

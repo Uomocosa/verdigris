@@ -2,6 +2,25 @@ use vocabulary::terms;
 
 use crate::rules::prelude::*;
 
+#[cfg(test)]
+use crate::datalog;
+#[cfg(test)]
+use frogmyr::Atom;
+#[cfg(test)]
+use frogmyr::Facts;
+#[cfg(test)]
+use frogmyr::Literal;
+#[cfg(test)]
+use frogmyr::Program;
+#[cfg(test)]
+use frogmyr::Rule;
+#[cfg(test)]
+use frogmyr::Term;
+#[cfg(test)]
+use frogmyr::Value;
+#[cfg(test)]
+use vocabulary::logic::event::Event;
+
 /// 602.5d Activated abilities that read “Activate only as a sorcery” mean the player must follow
 /// the timing rules for casting a sorcery spell, though the ability isn’t actually a sorcery. The
 /// player doesn’t actually need to have a sorcery card that they could cast.
@@ -38,124 +57,118 @@ pub fn r602_5d_activate_ability() -> Vec<rules::Restriction> {
 }
 
 #[cfg(test)]
-mod tests {
-    use frogmyr::Atom;
-    use frogmyr::Facts;
-    use frogmyr::Literal;
-    use frogmyr::Program;
-    use frogmyr::Rule;
-    use frogmyr::Term;
-    use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+const CARD: Value = Value::Entity(1);
+#[cfg(test)]
+const PLAYER: Value = Value::Entity(2);
 
-    use crate::datalog::Solver;
-
-    use super::*;
-
-    const CARD: Value = Value::Entity(1);
-    const PLAYER: Value = Value::Entity(2);
-
-    fn translated_rules() -> Vec<Rule> {
-        let candidate = Solver::candidate_for::<events::Activate>()[0].head.clone();
-        let mut rules = Vec::new();
-        let mut next = 0;
-        for restriction in r602_5d_activate_ability() {
-            let root = Solver::translate_holds(
-                &restriction.condition,
-                &rules::ArgRef::Arg(Activate::PERMANENT),
-                &rules::ArgRef::Arg(Activate::PLAYER),
-                Solver::X_VAR,
-                &candidate,
-                &mut rules,
-                &mut next,
-            )
-            .unwrap();
-            rules.push(Rule {
-                head: Atom {
-                    rel: Solver::VIOLATES,
+#[cfg(test)]
+fn translated_rules() -> Vec<Rule> {
+    let candidate = datalog::Solver::candidate_for::<events::Activate>()[0].head.clone();
+    let mut rules = Vec::new();
+    let mut next = 0;
+    for restriction in r602_5d_activate_ability() {
+        let root = datalog::Solver::translate_holds(
+            &restriction.condition,
+            &rules::ArgRef::Arg(Activate::PERMANENT),
+            &rules::ArgRef::Arg(Activate::PLAYER),
+            datalog::Solver::X_VAR,
+            &candidate,
+            &mut rules,
+            &mut next,
+        )
+        .unwrap();
+        rules.push(Rule {
+            head: Atom {
+                rel: datalog::Solver::VIOLATES,
+                terms: vec![
+                    Term::Val(Value::Sym(*events::Activate::ID)),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::Solver::ABILITY_VAR),
+                    Term::Val(Value::from(restriction.id)),
+                ],
+            },
+            body: vec![
+                Literal::Pos(candidate.clone()),
+                Literal::Neg(root),
+                Literal::Neg(Atom {
+                    rel: datalog::Solver::WAIVED_ACTIVATE,
                     terms: vec![
-                        Term::Val(Value::Sym(*events::Activate::ID)),
-                        Term::Var(Solver::X_VAR),
-                        Term::Var(Solver::Y_VAR),
-                        Term::Var(Solver::ABILITY_VAR),
+                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::Solver::Y_VAR),
+                        Term::Var(datalog::Solver::ABILITY_VAR),
                         Term::Val(Value::from(restriction.id)),
                     ],
-                },
-                body: vec![
-                    Literal::Pos(candidate.clone()),
-                    Literal::Neg(root),
-                    Literal::Neg(Atom {
-                        rel: Solver::WAIVED_ACTIVATE,
-                        terms: vec![
-                            Term::Var(Solver::X_VAR),
-                            Term::Var(Solver::Y_VAR),
-                            Term::Var(Solver::ABILITY_VAR),
-                            Term::Val(Value::from(restriction.id)),
-                        ],
-                    }),
-                ],
-            });
-        }
-        rules
-    }
-
-    fn violates(facts: &Facts) -> bool {
-        Program {
-            rules: translated_rules(),
-        }
-        .evaluate(facts)
-        .unwrap()
-        .contains(
-            &Solver::VIOLATES,
-            &[
-                Value::Sym(*events::Activate::ID),
-                CARD,
-                PLAYER,
-                Value::Int(0),
-                Value::from(events::activate::SORCERY_TIMING),
+                }),
             ],
-        )
+        });
     }
+    rules
+}
 
-    fn facts(
-        timing: &'static str,
-        step: &'static str,
-        is_stack_empty: bool,
-        is_active: bool,
-        is_mana_ability: bool,
-    ) -> Facts {
-        let mut facts = Facts::default();
-        let _ = facts.add(
-            frogmyr::Rel("candidate"),
-            vec![
-                Value::Sym(*events::Activate::ID),
-                CARD,
-                PLAYER,
-                Value::Int(0),
-            ],
-        );
-        let _ = facts.add(
-            Solver::ACTIVATION_TIMING,
-            vec![CARD, Value::Int(0), Value::Sym(timing)],
-        );
-        let _ = facts.add(frogmyr::Rel("step"), vec![Value::Sym(step)]);
-        if step == PRECOMBAT_MAIN || step == POSTCOMBAT_MAIN {
-            let _ = facts.add(Solver::MAIN_STEP, vec![Value::Sym(step)]);
-        }
-        if is_stack_empty {
-            let _ = facts.add(frogmyr::Rel("stack_empty"), vec![PLAYER]);
-        }
-        if is_active {
-            let _ = facts.add(Solver::ACTIVE, vec![PLAYER]);
-        }
-        if is_mana_ability {
-            let _ = facts.add(
-                Solver::ACTIVATION_IS_MANA_ABILITY,
-                vec![CARD, Value::Int(0)],
-            );
-        }
-        facts
+#[cfg(test)]
+fn violates(facts: &Facts) -> bool {
+    Program {
+        rules: translated_rules(),
     }
+    .evaluate(facts)
+    .unwrap()
+    .contains(
+        &datalog::Solver::VIOLATES,
+        &[
+            Value::Sym(*events::Activate::ID),
+            CARD,
+            PLAYER,
+            Value::Int(0),
+            Value::from(events::activate::SORCERY_TIMING),
+        ],
+    )
+}
+
+#[cfg(test)]
+fn facts(
+    timing: &'static str,
+    step: &'static str,
+    is_stack_empty: bool,
+    is_active: bool,
+    is_mana_ability: bool,
+) -> Facts {
+    let mut facts = Facts::default();
+    let _ = facts.add(
+        frogmyr::Rel("candidate"),
+        vec![
+            Value::Sym(*events::Activate::ID),
+            CARD,
+            PLAYER,
+            Value::Int(0),
+        ],
+    );
+    let _ = facts.add(
+        datalog::Solver::ACTIVATION_TIMING,
+        vec![CARD, Value::Int(0), Value::Sym(timing)],
+    );
+    let _ = facts.add(frogmyr::Rel("step"), vec![Value::Sym(step)]);
+    if step == PRECOMBAT_MAIN || step == POSTCOMBAT_MAIN {
+        let _ = facts.add(datalog::Solver::MAIN_STEP, vec![Value::Sym(step)]);
+    }
+    if is_stack_empty {
+        let _ = facts.add(frogmyr::Rel("stack_empty"), vec![PLAYER]);
+    }
+    if is_active {
+        let _ = facts.add(datalog::Solver::ACTIVE, vec![PLAYER]);
+    }
+    if is_mana_ability {
+        let _ = facts.add(
+            datalog::Solver::ACTIVATION_IS_MANA_ABILITY,
+            vec![CARD, Value::Int(0)],
+        );
+    }
+    facts
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
 
     #[test]
     fn test_usage() {
@@ -174,10 +187,10 @@ mod tests {
     fn translation_matches_the_rule() {
         let translated = translated_rules();
         for relation in [
-            Solver::MAIN_STEP,
-            Solver::STACK_EMPTY,
-            Solver::ACTIVE,
-            Solver::ACTIVATION_TIMING,
+            datalog::Solver::MAIN_STEP,
+            datalog::Solver::STACK_EMPTY,
+            datalog::Solver::ACTIVE,
+            datalog::Solver::ACTIVATION_TIMING,
         ] {
             assert!(
                 translated.iter().any(|rule| rule.body.iter().any(|literal| match literal {

@@ -2,6 +2,25 @@ use vocabulary::terms;
 
 use crate::rules::prelude::*;
 
+#[cfg(test)]
+use crate::datalog;
+#[cfg(test)]
+use frogmyr::Atom;
+#[cfg(test)]
+use frogmyr::Facts;
+#[cfg(test)]
+use frogmyr::Literal;
+#[cfg(test)]
+use frogmyr::Program;
+#[cfg(test)]
+use frogmyr::Rule;
+#[cfg(test)]
+use frogmyr::Term;
+#[cfg(test)]
+use frogmyr::Value;
+#[cfg(test)]
+use vocabulary::logic::event::Event;
+
 /// 107.5. The tap symbol is {T}. The tap symbol in an activation cost means “Tap this permanent.”
 /// A permanent that’s already tapped can’t be tapped again to pay the cost. A creature’s activated
 /// ability with the tap symbol in its activation cost can’t be activated unless the creature has
@@ -60,118 +79,118 @@ pub fn r107_5_r107_6_permanent_symbols() -> Vec<rules::Restriction> {
 }
 
 #[cfg(test)]
-mod tests {
-    use frogmyr::Atom;
-    use frogmyr::Facts;
-    use frogmyr::Literal;
-    use frogmyr::Program;
-    use frogmyr::Rule;
-    use frogmyr::Term;
-    use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+const CARD: Value = Value::Entity(1);
+#[cfg(test)]
+const PLAYER: Value = Value::Entity(2);
 
-    use crate::datalog::Solver;
-
-    use super::*;
-
-    const CARD: Value = Value::Entity(1);
-    const PLAYER: Value = Value::Entity(2);
-
-    fn translated_rules() -> Vec<Rule> {
-        let candidate = Solver::candidate_for::<events::Activate>()[0].head.clone();
-        let mut rules = Vec::new();
-        let mut next = 0;
-        for restriction in r107_5_r107_6_permanent_symbols() {
-            let root = Solver::translate_holds(
-                &restriction.condition,
-                &rules::ArgRef::Arg(Activate::PERMANENT),
-                &rules::ArgRef::Arg(Activate::PLAYER),
-                Solver::X_VAR,
-                &candidate,
-                &mut rules,
-                &mut next,
-            )
-            .unwrap();
-            rules.push(Rule {
-                head: Atom {
-                    rel: Solver::VIOLATES,
+#[cfg(test)]
+fn translated_rules() -> Vec<Rule> {
+    let candidate = datalog::Solver::candidate_for::<events::Activate>()[0].head.clone();
+    let mut rules = Vec::new();
+    let mut next = 0;
+    for restriction in r107_5_r107_6_permanent_symbols() {
+        let root = datalog::Solver::translate_holds(
+            &restriction.condition,
+            &rules::ArgRef::Arg(Activate::PERMANENT),
+            &rules::ArgRef::Arg(Activate::PLAYER),
+            datalog::Solver::X_VAR,
+            &candidate,
+            &mut rules,
+            &mut next,
+        )
+        .unwrap();
+        rules.push(Rule {
+            head: Atom {
+                rel: datalog::Solver::VIOLATES,
+                terms: vec![
+                    Term::Val(Value::Sym(*events::Activate::ID)),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::Solver::ABILITY_VAR),
+                    Term::Val(Value::from(restriction.id)),
+                ],
+            },
+            body: vec![
+                Literal::Pos(candidate.clone()),
+                Literal::Neg(root),
+                Literal::Neg(Atom {
+                    rel: datalog::Solver::WAIVED_ACTIVATE,
                     terms: vec![
-                        Term::Val(Value::Sym(*events::Activate::ID)),
-                        Term::Var(Solver::X_VAR),
-                        Term::Var(Solver::Y_VAR),
-                        Term::Var(Solver::ABILITY_VAR),
+                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::Solver::Y_VAR),
+                        Term::Var(datalog::Solver::ABILITY_VAR),
                         Term::Val(Value::from(restriction.id)),
                     ],
-                },
-                body: vec![
-                    Literal::Pos(candidate.clone()),
-                    Literal::Neg(root),
-                    Literal::Neg(Atom {
-                        rel: Solver::WAIVED_ACTIVATE,
-                        terms: vec![
-                            Term::Var(Solver::X_VAR),
-                            Term::Var(Solver::Y_VAR),
-                            Term::Var(Solver::ABILITY_VAR),
-                            Term::Val(Value::from(restriction.id)),
-                        ],
-                    }),
-                ],
-            });
-        }
-        rules
-    }
-
-    fn violates(id: rules::RestrictionId, facts: &Facts) -> bool {
-        Program {
-            rules: translated_rules(),
-        }
-        .evaluate(facts)
-        .unwrap()
-        .contains(
-            &Solver::VIOLATES,
-            &[
-                Value::Sym(*events::Activate::ID),
-                CARD,
-                PLAYER,
-                Value::Int(0),
-                Value::from(id),
+                }),
             ],
-        )
+        });
     }
+    rules
+}
 
-    fn facts(kind: Option<&'static str>, is_tapped: bool, is_on_battlefield: bool) -> Facts {
-        let mut facts = Facts::default();
+#[cfg(test)]
+fn violates(id: rules::RestrictionId, facts: &Facts) -> bool {
+    Program {
+        rules: translated_rules(),
+    }
+    .evaluate(facts)
+    .unwrap()
+    .contains(
+        &datalog::Solver::VIOLATES,
+        &[
+            Value::Sym(*events::Activate::ID),
+            CARD,
+            PLAYER,
+            Value::Int(0),
+            Value::from(id),
+        ],
+    )
+}
+
+#[cfg(test)]
+fn facts(kind: Option<&'static str>, is_tapped: bool, is_on_battlefield: bool) -> Facts {
+    let mut facts = Facts::default();
+    let _ = facts.add(
+        frogmyr::Rel("candidate"),
+        vec![
+            Value::Sym(*events::Activate::ID),
+            CARD,
+            PLAYER,
+            Value::Int(0),
+        ],
+    );
+    if let Some(kind) = kind {
         let _ = facts.add(
-            frogmyr::Rel("candidate"),
-            vec![
-                Value::Sym(*events::Activate::ID),
-                CARD,
-                PLAYER,
-                Value::Int(0),
-            ],
+            datalog::Solver::ACTIVATION_PERMANENT_KIND,
+            vec![CARD, Value::Int(0), Value::Sym(kind)],
         );
-        if let Some(kind) = kind {
-            let _ = facts.add(
-                Solver::ACTIVATION_PERMANENT_KIND,
-                vec![CARD, Value::Int(0), Value::Sym(kind)],
-            );
-            let _ = facts.add(
-                Solver::ACTIVATION_PERMANENT_SYMBOLS,
-                vec![CARD, Value::Int(0), Value::Int(1)],
-            );
-            let _ = facts.add(
-                frogmyr::Rel("event_arg"),
-                vec![Value::Sym("permanent_symbols"), Value::Int(1)],
-            );
-        }
-        if is_tapped {
-            let _ = facts.add(Solver::HAS, vec![CARD, Value::Sym(Solver::TAPPED)]);
-        }
-        if is_on_battlefield {
-            let _ = facts.add(Solver::HAS, vec![CARD, Value::Sym(Solver::ON_BATTLEFIELD)]);
-        }
-        facts
+        let _ = facts.add(
+            datalog::Solver::ACTIVATION_PERMANENT_SYMBOLS,
+            vec![CARD, Value::Int(0), Value::Int(1)],
+        );
+        let _ = facts.add(
+            frogmyr::Rel("event_arg"),
+            vec![Value::Sym("permanent_symbols"), Value::Int(1)],
+        );
     }
+    if is_tapped {
+        let _ = facts.add(
+            datalog::Solver::HAS,
+            vec![CARD, Value::Sym(datalog::Solver::TAPPED)],
+        );
+    }
+    if is_on_battlefield {
+        let _ = facts.add(
+            datalog::Solver::HAS,
+            vec![CARD, Value::Sym(datalog::Solver::ON_BATTLEFIELD)],
+        );
+    }
+    facts
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
 
     #[test]
     fn test_usage() {
@@ -197,8 +216,8 @@ mod tests {
     fn translation_matches_the_rule() {
         let translated = translated_rules();
         for relation in [
-            Solver::ACTIVATION_PERMANENT_KIND,
-            Solver::HAS,
+            datalog::Solver::ACTIVATION_PERMANENT_KIND,
+            datalog::Solver::HAS,
             frogmyr::Rel("event_arg"),
         ] {
             assert!(

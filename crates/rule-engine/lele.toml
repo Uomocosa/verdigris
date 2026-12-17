@@ -40,6 +40,10 @@ reason = "Holds only Comprehensive Rules Bevy systems, one file per rule; shared
 module = "testing::prelude"
 folders = ["src/testing/__fixtures__/cards"]
 reason = "Card fixtures read like oracle text; DSL names are used bare."
+[[glob_import]]
+module = "rules::prelude"
+folders = ["__restrictions__"]
+reason = "Restriction files read like the CR sentences they state; the rules prelude names (forbid, exactly, DealDamage, ...) are used bare, as in card fixtures."
 [[prelude]]
 path = "src/prelude"
 reason = "Card DSL names in one place, for card fixtures."
@@ -112,6 +116,9 @@ workspace = true
 path = "__rules__"
 reason = "Every rule file starts with a doc comment quoting the Comprehensive Rules text it enforces; that quotation is the rule's specification next to its system, and VRDG007 enforces the stricter verdigris version (only the system fn's doc comment, checked word-for-word against the rule text), outside the single constants.rs comment exception."
 replaced_by = "rule_comments"
+[[rules.lint.no_comments.exempt]]
+path = "__restrictions__"
+reason = "Every restriction file starts with a doc comment quoting the Comprehensive Rules text it states, next to its pub fn returning Vec<rules::Restriction>; that quotation is the restriction's specification, as in __rules__/."
 
 # LELECORE016 · A `pub`/`pub(crate)` top-level `fn` in `src/` must be a method of a type: its owner is the first…
 [rules.lint.no_free_functions]
@@ -122,6 +129,9 @@ reason = "CR 400.7 zone-move primitive called by every zone-change rule; neither
 [[rules.lint.no_free_functions.exempt]]
 path = "__rules__"
 reason = "A rule file holds exactly one pub fn Bevy system named after the CR rule; the system takes Bevy system parameters and has no owner type to become a method of, so it stays a free function by convention."
+[[rules.lint.no_free_functions.exempt]]
+path = "__restrictions__"
+reason = "A restriction file holds exactly one pub fn named after the CR rule, returning Vec<rules::Restriction> and taking no arguments; there is no owner type to become a method of (the return is a foreign Vec), so it stays a free function by the one-rule-per-file convention, as in __rules__/."
 
 # LELECORE018 · A dunder folder or file (`__basic__/`) is declared `#[path = "__basic__/mod.rs"] mod basic;` under…
 [rules.lint.dunder_module_name]

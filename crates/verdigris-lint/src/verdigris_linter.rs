@@ -26,7 +26,7 @@ impl From<ErrorFormat> for VerdigrisLinter {
 
 #[atomic_delegates]
 impl VerdigrisLinter {
-    pub fn include_rules_root(project: &mut Project, config_dir: &Path) -> Result<(), Error> {}
+    pub fn include_rule_roots(project: &mut Project, config_dir: &Path) -> Result<(), Error> {}
 }
 
 #[atomic_delegates]

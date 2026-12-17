@@ -38,10 +38,16 @@ pub fn rule_check(
     }
     let rules_dir = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir);
     let keywords_dir = VerdigrisLinter::configured_dir(project, &verdigris.keywords_dir);
+    let restrictions_dir = verdigris
+        .restrictions_dir
+        .as_ref()
+        .and_then(|dir| VerdigrisLinter::configured_dir(project, dir));
     let mut violations = Vec::new();
     for (relative, absolute) in &sources {
-        let in_rule_dir =
-            [&rules_dir, &keywords_dir].into_iter().flatten().any(|dir| relative.starts_with(dir));
+        let in_rule_dir = [&rules_dir, &keywords_dir, &restrictions_dir]
+            .into_iter()
+            .flatten()
+            .any(|dir| relative.starts_with(dir));
         if in_rule_dir
             || relative.components().any(|component| {
                 matches!(
@@ -242,6 +248,32 @@ mod tests {
         project.parsed_files.insert(
             PathBuf::from("__keywords__/r702_9b_flying.rs"),
             syn::parse_str("pub fn r702_9b_flying() {}").unwrap(),
+        );
+        let violations = rule_check(&rules::rule_placement::RulePlacement, &project);
+        assert_eq!(violations.len(), 0);
+    }
+
+    #[test]
+    fn rule_named_file_inside_restrictions_is_clean() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
+        )
+        .unwrap();
+        let mut project = Project {
+            root: dir.path().to_path_buf(),
+            config_dir: dir.path().to_path_buf(),
+            entries: vec![Entry {
+                relative_path: PathBuf::from("__restrictions__/r117_4_priority.rs"),
+                absolute_path: PathBuf::from("/crate/__restrictions__/r117_4_priority.rs"),
+                kind: EntryKind::File,
+            }],
+            ..Project::default()
+        };
+        project.parsed_files.insert(
+            PathBuf::from("__restrictions__/r117_4_priority.rs"),
+            syn::parse_str("pub fn r117_4_priority() {}").unwrap(),
         );
         let violations = rule_check(&rules::rule_placement::RulePlacement, &project);
         assert_eq!(violations.len(), 0);

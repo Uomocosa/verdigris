@@ -1,5 +1,28 @@
 use crate::rules::prelude::*;
 
+#[cfg(test)]
+use crate::BATTLEFIELD;
+#[cfg(test)]
+use crate::actions;
+#[cfg(test)]
+use crate::datalog;
+#[cfg(test)]
+use frogmyr::Atom;
+#[cfg(test)]
+use frogmyr::Facts;
+#[cfg(test)]
+use frogmyr::Literal;
+#[cfg(test)]
+use frogmyr::Program;
+#[cfg(test)]
+use frogmyr::Rule;
+#[cfg(test)]
+use frogmyr::Term;
+#[cfg(test)]
+use frogmyr::Value;
+#[cfg(test)]
+use vocabulary::logic::event::Event;
+
 /// 602.2. To activate an ability is to put it onto the stack and pay its costs, so that it will
 /// eventually resolve and have its effect. Only an object’s controller (or its owner, if it
 /// doesn’t have a controller) can activate its activated ability unless the object specifically
@@ -37,19 +60,101 @@ pub fn r602_2_activate_ability() -> Vec<rules::Restriction> {
 }
 
 #[cfg(test)]
-mod tests {
-    use frogmyr::Atom;
-    use frogmyr::Facts;
-    use frogmyr::Literal;
-    use frogmyr::Program;
-    use frogmyr::Rule;
-    use frogmyr::Term;
-    use frogmyr::Value;
-    use vocabulary::logic::event::Event;
+const CARD: Value = Value::Entity(1);
+#[cfg(test)]
+const PLAYER: Value = Value::Entity(2);
+#[cfg(test)]
+const OTHER: Value = Value::Entity(3);
 
-    use crate::BATTLEFIELD;
-    use crate::actions;
-    use crate::datalog::Solver;
+#[cfg(test)]
+fn translated_rules() -> Vec<Rule> {
+    let candidate = datalog::Solver::candidate_for::<events::Activate>()[0].head.clone();
+    let mut rules = Vec::new();
+    let mut next = 0;
+    for restriction in r602_2_activate_ability() {
+        let root = datalog::Solver::translate_holds(
+            &restriction.condition,
+            &rules::ArgRef::Arg(Activate::PERMANENT),
+            &rules::ArgRef::Arg(Activate::PLAYER),
+            datalog::Solver::X_VAR,
+            &candidate,
+            &mut rules,
+            &mut next,
+        )
+        .unwrap();
+        rules.push(Rule {
+            head: Atom {
+                rel: datalog::Solver::VIOLATES,
+                terms: vec![
+                    Term::Val(Value::Sym(*events::Activate::ID)),
+                    Term::Var(datalog::Solver::X_VAR),
+                    Term::Var(datalog::Solver::Y_VAR),
+                    Term::Var(datalog::Solver::ABILITY_VAR),
+                    Term::Val(Value::from(restriction.id)),
+                ],
+            },
+            body: vec![
+                Literal::Pos(candidate.clone()),
+                Literal::Neg(root),
+                Literal::Neg(Atom {
+                    rel: datalog::Solver::WAIVED_ACTIVATE,
+                    terms: vec![
+                        Term::Var(datalog::Solver::X_VAR),
+                        Term::Var(datalog::Solver::Y_VAR),
+                        Term::Var(datalog::Solver::ABILITY_VAR),
+                        Term::Val(Value::from(restriction.id)),
+                    ],
+                }),
+            ],
+        });
+    }
+    rules
+}
+
+#[cfg(test)]
+fn violates(facts: &Facts) -> bool {
+    Program {
+        rules: translated_rules(),
+    }
+    .evaluate(facts)
+    .unwrap()
+    .contains(
+        &datalog::Solver::VIOLATES,
+        &[
+            Value::Sym(*events::Activate::ID),
+            CARD,
+            PLAYER,
+            Value::Int(0),
+            Value::from(events::activate::NOT_CONTROLLER),
+        ],
+    )
+}
+
+#[cfg(test)]
+fn facts(on_battlefield: bool, controller: Value, owner: Value) -> Facts {
+    let mut facts = Facts::default();
+    let _ = facts.add(
+        frogmyr::Rel("candidate"),
+        vec![
+            Value::Sym(*events::Activate::ID),
+            CARD,
+            PLAYER,
+            Value::Int(0),
+        ],
+    );
+    if on_battlefield {
+        let _ = facts.add(
+            datalog::Solver::HAS,
+            vec![CARD, Value::Sym(datalog::Solver::ON_BATTLEFIELD)],
+        );
+    }
+    let _ = facts.add(datalog::Solver::CONTROLLER, vec![CARD, controller]);
+    let _ = facts.add(datalog::Solver::OWNER, vec![CARD, owner]);
+    facts
+}
+
+#[cfg(test)]
+mod tests {
     use crate::testing::DISOWNED_ANCESTOR;
     use crate::testing::MockGame;
     use crate::testing::P1;
@@ -57,91 +162,6 @@ mod tests {
     use crate::testing::TestResult;
 
     use super::*;
-
-    const CARD: Value = Value::Entity(1);
-    const PLAYER: Value = Value::Entity(2);
-    const OTHER: Value = Value::Entity(3);
-
-    fn translated_rules() -> Vec<Rule> {
-        let candidate = Solver::candidate_for::<events::Activate>()[0].head.clone();
-        let mut rules = Vec::new();
-        let mut next = 0;
-        for restriction in r602_2_activate_ability() {
-            let root = Solver::translate_holds(
-                &restriction.condition,
-                &rules::ArgRef::Arg(Activate::PERMANENT),
-                &rules::ArgRef::Arg(Activate::PLAYER),
-                Solver::X_VAR,
-                &candidate,
-                &mut rules,
-                &mut next,
-            )
-            .unwrap();
-            rules.push(Rule {
-                head: Atom {
-                    rel: Solver::VIOLATES,
-                    terms: vec![
-                        Term::Val(Value::Sym(*events::Activate::ID)),
-                        Term::Var(Solver::X_VAR),
-                        Term::Var(Solver::Y_VAR),
-                        Term::Var(Solver::ABILITY_VAR),
-                        Term::Val(Value::from(restriction.id)),
-                    ],
-                },
-                body: vec![
-                    Literal::Pos(candidate.clone()),
-                    Literal::Neg(root),
-                    Literal::Neg(Atom {
-                        rel: Solver::WAIVED_ACTIVATE,
-                        terms: vec![
-                            Term::Var(Solver::X_VAR),
-                            Term::Var(Solver::Y_VAR),
-                            Term::Var(Solver::ABILITY_VAR),
-                            Term::Val(Value::from(restriction.id)),
-                        ],
-                    }),
-                ],
-            });
-        }
-        rules
-    }
-
-    fn violates(facts: &Facts) -> bool {
-        Program {
-            rules: translated_rules(),
-        }
-        .evaluate(facts)
-        .unwrap()
-        .contains(
-            &Solver::VIOLATES,
-            &[
-                Value::Sym(*events::Activate::ID),
-                CARD,
-                PLAYER,
-                Value::Int(0),
-                Value::from(events::activate::NOT_CONTROLLER),
-            ],
-        )
-    }
-
-    fn facts(on_battlefield: bool, controller: Value, owner: Value) -> Facts {
-        let mut facts = Facts::default();
-        let _ = facts.add(
-            frogmyr::Rel("candidate"),
-            vec![
-                Value::Sym(*events::Activate::ID),
-                CARD,
-                PLAYER,
-                Value::Int(0),
-            ],
-        );
-        if on_battlefield {
-            let _ = facts.add(Solver::HAS, vec![CARD, Value::Sym(Solver::ON_BATTLEFIELD)]);
-        }
-        let _ = facts.add(Solver::CONTROLLER, vec![CARD, controller]);
-        let _ = facts.add(Solver::OWNER, vec![CARD, owner]);
-        facts
-    }
 
     #[test]
     fn test_usage() {
@@ -160,7 +180,11 @@ mod tests {
     #[test]
     fn translation_matches_the_rule() {
         let translated = translated_rules();
-        for relation in [Solver::HAS, Solver::CONTROLLER, Solver::OWNER] {
+        for relation in [
+            datalog::Solver::HAS,
+            datalog::Solver::CONTROLLER,
+            datalog::Solver::OWNER,
+        ] {
             assert!(
                 translated.iter().any(|rule| rule.body.iter().any(|literal| match literal {
                     Literal::Pos(atom) | Literal::Neg(atom) => atom.rel == relation,
@@ -207,7 +231,7 @@ mod tests {
                 permanent_symbols: 1,
                 ability: 0,
             };
-            Solver::legality(answers, &event, p1.id).unwrap()
+            datalog::Solver::legality(answers, &event, p1.id).unwrap()
         });
         assert!(
             matches!(

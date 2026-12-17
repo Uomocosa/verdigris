@@ -7,7 +7,7 @@ use lele_lint::config;
 use crate::rules;
 use crate::verdigris_linter::VerdigrisLinter;
 
-pub fn include_rules_root(
+pub fn include_rule_roots(
     project: &mut Project,
     config_dir: &std::path::Path,
 ) -> Result<(), Error> {
@@ -15,29 +15,37 @@ pub fn include_rules_root(
     let lele_path = dir.join(config::CONFIG_FILENAME);
     let verdigris = rules::verdigris_config::VerdigrisConfig::try_from(lele_path.as_path())
         .map_err(|error| Error::Prepare(Box::new(error)))?;
-    let Some(prefix) = VerdigrisLinter::configured_dir(project, &verdigris.rules_dir) else {
-        return Ok(());
-    };
-    let source = dir.join(&verdigris.rules_dir);
-    if !source.is_dir() {
-        return Ok(());
+    for configured in [
+        Some(&verdigris.rules_dir),
+        verdigris.restrictions_dir.as_ref(),
+    ]
+    .into_iter()
+    .flatten()
+    {
+        let Some(prefix) = VerdigrisLinter::configured_dir(project, configured) else {
+            continue;
+        };
+        let source = dir.join(configured);
+        if !source.is_dir() {
+            continue;
+        }
+        let inner = Entry::walk(&source, &source)?;
+        let prefixed: Vec<Entry> = inner
+            .into_iter()
+            .map(|entry| Entry {
+                relative_path: prefix.join(&entry.relative_path),
+                absolute_path: entry.absolute_path,
+                kind: entry.kind,
+            })
+            .collect();
+        let modules = ModuleInfo::build(&prefixed);
+        let (parsed, failures) = Entry::parse_all(&prefixed);
+        project.extra_src_dirs.push(project.root.join(&prefix));
+        project.entries.extend(prefixed);
+        project.module_info.extend(modules);
+        project.parsed_files.extend(parsed);
+        project.parse_failures.extend(failures);
     }
-    let inner = Entry::walk(&source, &source)?;
-    let prefixed: Vec<Entry> = inner
-        .into_iter()
-        .map(|entry| Entry {
-            relative_path: prefix.join(&entry.relative_path),
-            absolute_path: entry.absolute_path,
-            kind: entry.kind,
-        })
-        .collect();
-    let modules = ModuleInfo::build(&prefixed);
-    let (parsed, failures) = Entry::parse_all(&prefixed);
-    project.extra_src_dirs.push(project.root.join(&prefix));
-    project.entries.extend(prefixed);
-    project.module_info.extend(modules);
-    project.parsed_files.extend(parsed);
-    project.parse_failures.extend(failures);
     Ok(())
 }
 
@@ -47,7 +55,7 @@ mod tests {
 
     use lele_lint::Project;
 
-    use super::include_rules_root;
+    use super::include_rule_roots;
 
     #[test]
     fn test_usage() {
@@ -67,9 +75,41 @@ mod tests {
             root: root.path().to_path_buf(),
             ..Project::default()
         };
-        include_rules_root(&mut project, root.path()).unwrap();
+        include_rule_roots(&mut project, root.path()).unwrap();
         assert!(project.parsed_files.contains_key(&PathBuf::from("__rules__/r100_1_probe.rs")));
         assert_eq!(project.extra_src_dirs.len(), 1);
+    }
+
+    #[test]
+    fn restrictions_dir_is_injected_like_rules_dir() {
+        let root = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(root.path().join("__rules__")).unwrap();
+        std::fs::write(
+            root.path().join("__rules__").join("r100_1_probe.rs"),
+            "pub fn r100_1_probe() {}\n",
+        )
+        .unwrap();
+        std::fs::create_dir_all(root.path().join("__restrictions__")).unwrap();
+        std::fs::write(
+            root.path().join("__restrictions__").join("r100_1_probe.rs"),
+            "pub fn r100_1_probe() {}\n",
+        )
+        .unwrap();
+        std::fs::write(
+            root.path().join("lele.toml"),
+            "[verdigris.lint]\nrules_dir = \"__rules__\"\nkeywords_dir = \"__keywords__\"\nrestrictions_dir = \"__restrictions__\"\n",
+        )
+        .unwrap();
+        let mut project = Project {
+            root: root.path().to_path_buf(),
+            ..Project::default()
+        };
+        include_rule_roots(&mut project, root.path()).unwrap();
+        assert!(project.parsed_files.contains_key(&PathBuf::from("__rules__/r100_1_probe.rs")));
+        assert!(
+            project.parsed_files.contains_key(&PathBuf::from("__restrictions__/r100_1_probe.rs"))
+        );
+        assert_eq!(project.extra_src_dirs.len(), 2);
     }
 
     #[test]
@@ -84,7 +124,7 @@ mod tests {
             root: root.path().to_path_buf(),
             ..Project::default()
         };
-        include_rules_root(&mut project, root.path()).unwrap();
+        include_rule_roots(&mut project, root.path()).unwrap();
         assert_eq!(project.parsed_files.len(), 0);
         assert_eq!(project.extra_src_dirs.len(), 0);
     }
@@ -107,7 +147,7 @@ mod tests {
             root: root.path().to_path_buf(),
             ..Project::default()
         };
-        include_rules_root(&mut project, root.path()).unwrap();
+        include_rule_roots(&mut project, root.path()).unwrap();
         assert!(project.parsed_files.contains_key(&PathBuf::from("custom_rules/r100_1_probe.rs")));
         assert_eq!(project.extra_src_dirs.len(), 1);
     }
@@ -132,7 +172,7 @@ mod tests {
             ..Project::default()
         };
         std::fs::create_dir_all(&project.root).unwrap();
-        include_rules_root(&mut project, root.path()).unwrap();
+        include_rule_roots(&mut project, root.path()).unwrap();
         assert_eq!(project.parsed_files.len(), 0);
         assert_eq!(project.extra_src_dirs.len(), 0);
     }
@@ -155,7 +195,7 @@ mod tests {
             root: root.path().to_path_buf(),
             ..Project::default()
         };
-        include_rules_root(&mut project, root.path()).unwrap();
+        include_rule_roots(&mut project, root.path()).unwrap();
         assert!(
             project
                 .parsed_files
@@ -185,7 +225,7 @@ mod tests {
             config_dir: member,
             ..Project::default()
         };
-        include_rules_root(&mut project, root.path()).unwrap();
+        include_rule_roots(&mut project, root.path()).unwrap();
         assert!(project.parsed_files.contains_key(&PathBuf::from("__rules__/r100_1_probe.rs")));
         assert_eq!(project.extra_src_dirs.len(), 1);
     }

@@ -23,6 +23,7 @@ mod tests {
 
     use crate::cross_checks;
     use crate::datalog;
+    use crate::players;
 
     use crate::testing::FOREST;
     use crate::testing::MockGame;
@@ -60,7 +61,7 @@ mod tests {
         let [in_hand] = game.player(p1).cards_in(HAND_ZONE).exactly::<1>(FOREST)?;
         game.tick();
         game.read_rules(|answers, _legal| {
-            let viewer = crate::players::PlayerId(*p1);
+            let viewer = players::PlayerId(*p1);
             let card = rules::ArgRef::Arg(rules::Hooked::<OpeningHandAction>::CARD);
             let holder = rules::ArgRef::Arg(rules::Hooked::<OpeningHandAction>::PLAYER);
             let verdicts = |card_id| {
