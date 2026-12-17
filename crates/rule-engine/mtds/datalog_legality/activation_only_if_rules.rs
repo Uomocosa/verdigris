@@ -163,16 +163,14 @@ mod tests {
             }),
             "CR 702.142a: boast only_if should translate to a happened(attack) history hold"
         );
-        let forecast_only_if =
-            legality::DatalogLegality::ordered_activated_abilities(&(STEELING_STANCE.definition)())
-                .into_iter()
-                .find_map(|ability| match ability {
-                    abilities::ActivatedAbility::Effect { instructions, .. } => {
-                        instructions.only_if
-                    }
-                    abilities::ActivatedAbility::Mana { .. } => None,
-                })
-                .unwrap();
+        let forecast_only_if = (STEELING_STANCE.definition)()
+            .ordered_activated_abilities()
+            .into_iter()
+            .find_map(|ability| match ability {
+                abilities::ActivatedAbility::Effect { instructions, .. } => instructions.only_if,
+                abilities::ActivatedAbility::Mana { .. } => None,
+            })
+            .unwrap();
         let forecast_rules =
             activation_only_if_rules(&forecast_only_if, &ACTIVATION, &mut next_hold).unwrap();
         let step_atom = frogmyr::Atom {

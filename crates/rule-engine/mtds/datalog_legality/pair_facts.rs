@@ -55,7 +55,7 @@ pub fn pair_facts(
     let Ok(found) = answers.entities.get(card) else { return; };
     let Some(definition) = found.get::<cards::CardDefinition>() else { return; };
     let Some(in_zone) = found.get::<zones::InZone>() else { return; };
-    for (index, ability) in legality::DatalogLegality::ordered_activated_abilities(definition).iter().enumerate() {
+    for (index, ability) in definition.ordered_activated_abilities().iter().enumerate() {
         let (activation_cost, ability_zone, only_if) = match ability {
             abilities::ActivatedAbility::Mana { cost, zone, .. } => (cost, *zone, None),
             abilities::ActivatedAbility::Effect { cost, zone, instructions, .. } => (cost, *zone, instructions.only_if.as_ref()),

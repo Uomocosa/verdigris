@@ -52,7 +52,8 @@ pub fn extend_activation_program<E: Event>(
             let found = answers.entities.get(permanent).ok()?;
             let definition = found.get::<cards::CardDefinition>()?;
             let in_zone = found.get::<zones::InZone>()?;
-            let ability = legality::DatalogLegality::ordered_activated_abilities(definition)
+            let ability = definition
+                .ordered_activated_abilities()
                 .get(usize::try_from(index).ok()?)
                 .cloned()?;
             match ability {

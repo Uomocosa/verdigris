@@ -19,9 +19,7 @@ pub fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entit
     let Some(in_zone) = found.get::<zones::InZone>() else {
         return;
     };
-    for (index, ability) in
-        legality::DatalogLegality::ordered_activated_abilities(definition).iter().enumerate()
-    {
+    for (index, ability) in definition.ordered_activated_abilities().iter().enumerate() {
         let (cost, zone, timing, is_mana_ability, limit) = match ability {
             abilities::ActivatedAbility::Mana {
                 cost, zone, timing, ..

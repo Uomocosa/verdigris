@@ -129,7 +129,7 @@ pub fn r602_2_activate_ability(
             rejected.write(reject());
             continue;
         };
-        let printed = legality::DatalogLegality::ordered_activated_abilities(definition);
+        let printed = definition.ordered_activated_abilities();
         let Some(ability) = printed.get(usize::try_from(**index).unwrap_or(usize::MAX)) else {
             rejected.write(reject());
             continue;

@@ -12,7 +12,6 @@ use frogmyr::Rel;
 use frogmyr::Term;
 use frogmyr::Value;
 
-use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::effects;
@@ -912,25 +911,6 @@ impl DatalogLegality {
 impl DatalogLegality {
     #[must_use]
     pub(crate) const fn zone_name(zone: zones::ZoneName) -> &'static str { vocabulary::datalog::Symbols::zone(zone) }
-}
-
-impl DatalogLegality {
-    #[must_use]
-    pub(crate) fn ordered_activated_abilities(
-        definition: &cards::CardDefinition,
-    ) -> Vec<abilities::ActivatedAbility> {
-        let mut abilities: Vec<abilities::ActivatedAbility> =
-            definition.activated_abilities().cloned().collect();
-        abilities.extend(
-            definition.keywords().flat_map(|keyword| keyword.abilities()).filter_map(
-                |modification| match modification {
-                    abilities::Modification::Activated(ability) => Some(*ability),
-                    _ => None,
-                },
-            ),
-        );
-        abilities
-    }
 }
 
 impl DatalogLegality {

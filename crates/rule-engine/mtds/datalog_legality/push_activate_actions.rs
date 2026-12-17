@@ -21,7 +21,7 @@ pub fn push_activate_actions(
         let Ok(found) = answers.entities.get(source) else { continue; };
         let Some(definition) = found.get::<cards::CardDefinition>() else { continue; };
         let Some(in_zone) = found.get::<zones::InZone>() else { continue; };
-        for (index, ability) in legality::DatalogLegality::ordered_activated_abilities(definition).iter().enumerate() {
+        for (index, ability) in definition.ordered_activated_abilities().iter().enumerate() {
             let (zone, permanent_symbols, is_mana) = match ability {
                 abilities::ActivatedAbility::Mana { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), true),
                 abilities::ActivatedAbility::Effect { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), false),

@@ -455,7 +455,7 @@ mod tests {
                     let Ok(found) = answers.entities.get(source) else { continue; };
                     let Some(definition) = found.get::<cards::CardDefinition>() else { continue; };
                     let Some(in_zone) = found.get::<zones::InZone>() else { continue; };
-                    for (index, ability) in L::ordered_activated_abilities(definition).iter().enumerate() {
+                    for (index, ability) in definition.ordered_activated_abilities().iter().enumerate() {
                         let (zone, _permanent_symbols, is_mana) = match ability {
                             abilities::ActivatedAbility::Mana { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), true),
                             abilities::ActivatedAbility::Effect { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), false),
@@ -502,7 +502,7 @@ mod tests {
                         if let Ok(found) = answers.entities.get(*ent) {
                             if let Some(def) = found.get::<cards::CardDefinition>() {
                                 if let Some(in_zone) = found.get::<zones::InZone>() {
-                                    for ability in L::ordered_activated_abilities(def).iter() {
+                                    for ability in def.ordered_activated_abilities().iter() {
                                         let ability_zone = match ability {
                                             abilities::ActivatedAbility::Mana { zone, .. } => *zone,
                                             abilities::ActivatedAbility::Effect { zone, .. } => *zone,
@@ -589,7 +589,7 @@ mod tests {
                     let Ok(found) = answers.entities.get(source) else { continue; };
                     let Some(definition) = found.get::<cards::CardDefinition>() else { continue; };
                     let Some(in_zone) = found.get::<zones::InZone>() else { continue; };
-                    for (index, ability) in L::ordered_activated_abilities(definition).iter().enumerate() {
+                    for (index, ability) in definition.ordered_activated_abilities().iter().enumerate() {
                         let (zone, _permanent_symbols, is_mana) = match ability {
                             abilities::ActivatedAbility::Mana { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), true),
                             abilities::ActivatedAbility::Effect { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), false),
@@ -642,7 +642,7 @@ mod tests {
                         if let Ok(found) = answers.entities.get(*ent) {
                             if let Some(def) = found.get::<cards::CardDefinition>() {
                                 if let Some(in_zone) = found.get::<zones::InZone>() {
-                                    for ability in L::ordered_activated_abilities(def).iter() {
+                                    for ability in def.ordered_activated_abilities().iter() {
                                         let ability_zone = match ability {
                                             abilities::ActivatedAbility::Mana { zone, .. } => *zone,
                                             abilities::ActivatedAbility::Effect { zone, .. } => *zone,
