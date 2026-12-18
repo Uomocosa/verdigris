@@ -514,6 +514,16 @@ pub const fn copy_spell(count: terms::SpellCopyCount) -> logic::Effect {
 }
 
 #[must_use]
+pub const fn cascade() -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::Cascade)
+}
+
+#[must_use]
+pub const fn ripple(amount: u32) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::Ripple(amount))
+}
+
+#[must_use]
 pub const fn copy_spell_for_chosen_opponent() -> logic::Effect {
     logic::Effect {
         kind: terms::EffectKind::CopySpell {

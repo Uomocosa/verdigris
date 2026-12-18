@@ -36,6 +36,12 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
         Attempt::<events::Shuffle>::resolved_by(
             comprehensive_rules::r701_24a_r701_24b_r701_24e_r701_24g_shuffle::r701_24a_r701_24b_r701_24e_r701_24g_shuffle,
         ),
+        Attempt::<events::Cascade>::resolved_by(
+            comprehensive_rules::r702_85a_cascade::r702_85a_cascade(),
+        ),
+        Attempt::<events::Ripple>::resolved_by(
+            comprehensive_rules::r702_60a_ripple::r702_60a_ripple(),
+        ),
         Attempt::<events::Regenerate>::resolved_by(
             comprehensive_rules::r701_19a_regenerate::r701_19a_regenerate,
         ),

@@ -45,6 +45,8 @@ pub enum AnyEvent {
     BeginTheGameOnTheBattlefield(events::BeginTheGameOnTheBattlefield),
     CopySpell(events::CopySpell),
     OpponentCopyRequest(events::OpponentCopyRequest),
+    Cascade(events::Cascade),
+    Ripple(events::Ripple),
 }
 
 #[rustfmt::skip]
@@ -153,6 +155,8 @@ impl AnyEvent {
             Self::OpponentCopyRequest(request) => {
                 commands.write_message(request);
             }
+            Self::Cascade(happened) => Self::announce_event(commands, &happened, applied),
+            Self::Ripple(happened) => Self::announce_event(commands, &happened, applied),
         }
     }
 }

@@ -28,11 +28,11 @@ pub use conditions::{
 };
 pub use effects::{
     CreatesCopyEffect, CreatesEffect, RESULT_OBJECTS, additional_phase, attach, attack_with,
-    become_color, becomes, begin_the_game_on_the_battlefield, copy_spell,
+    become_color, becomes, begin_the_game_on_the_battlefield, cascade, copy_spell,
     copy_spell_for_chosen_opponent, counter, creates, creates_copy_of, delayed, destroy,
     destroy_all, discard, double_power, draw, exile, gain, gain_control_of, gain_life, get,
     lose_life, lose_the_game, mill, monstrosity, pay, put, put_counters, regenerate,
-    regeneration_applied, remove_all_damage, remove_counters, sacrifice, sacrifice_object,
+    regeneration_applied, remove_all_damage, remove_counters, ripple, sacrifice, sacrifice_object,
     sacrifice_objects, search, set_life_total, shuffle, take_an_extra_turn, target, win_the_game,
 };
 pub use filters::{

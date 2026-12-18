@@ -150,3 +150,9 @@ mod become_unblocked;
 pub use become_unblocked::BecomeUnblocked;
 mod move_to_zone;
 pub use move_to_zone::{MoveToZone, MoveToZoneRoles};
+
+mod cascade;
+pub use cascade::Cascade;
+
+mod ripple;
+pub use ripple::{RIPPLE_CAST, Ripple};

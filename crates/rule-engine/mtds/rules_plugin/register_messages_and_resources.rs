@@ -40,6 +40,8 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::CopySpell::register(app);
     app.add_message::<events::OpponentCopyRequest>();
     events::Search::register(app);
+    events::Cascade::register(app);
+    events::Ripple::register(app);
     events::Shuffle::register(app);
     events::GainLife::register(app);
     events::PutCounters::register(app);
@@ -87,6 +89,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.init_resource::<EventsAnnounced>();
     app.init_resource::<effects::Timestamp>();
     app.init_resource::<stack::TriggerQueue>();
+    app.init_resource::<stack::PendingFreeCasts>();
     app.init_resource::<stack::ResolutionMayState>();
     app.init_resource::<stack::ResolutionPayment>();
 }

@@ -6,8 +6,10 @@ pub use basic::components::{
     AbilityOnStack, CastFromZone, CastWithAlternativeCost, CastingStage, ChosenTarget,
     DelayedTrigger, PendingTrigger, SpellCopy, TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost,
 };
+pub use basic::free_cast::FreeCast;
 pub use basic::messages::Resolution;
-pub use basic::resources::{ResolutionMayState, ResolutionPayment};
+pub use basic::pending_free_cast::PendingFreeCast;
+pub use basic::resources::{PendingFreeCasts, ResolutionMayState, ResolutionPayment};
 pub use basic::structs::{CostAnnouncer, ResolutionLookups};
 
 mod cost_payment;

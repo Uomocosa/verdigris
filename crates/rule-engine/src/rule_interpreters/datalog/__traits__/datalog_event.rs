@@ -222,6 +222,16 @@ impl DatalogEvent for events::RemoveCounters {
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::KIND));
 }
 
+impl DatalogEvent for events::Cascade {
+    const X: datalog::Column = datalog::Column::player(rules::ArgRef::Arg(Self::PLAYER));
+    const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::SOURCE));
+}
+
+impl DatalogEvent for events::Ripple {
+    const X: datalog::Column = datalog::Column::player(rules::ArgRef::Arg(Self::PLAYER));
+    const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::SOURCE));
+}
+
 impl DatalogEvent for events::RemoveDamage {
     const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::PERMANENT));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));

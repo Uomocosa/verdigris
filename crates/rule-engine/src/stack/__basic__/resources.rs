@@ -18,3 +18,6 @@ pub struct ResolutionMayState {
 
 #[derive(Resource, Debug, Clone, Copy, Default, Deref, DerefMut)]
 pub struct ResolutionPayment(pub Option<(Entity, players::PlayerId, cards::Cost)>);
+
+#[derive(Resource, Debug, Clone, Default, Deref, DerefMut)]
+pub struct PendingFreeCasts(pub Vec<stack::PendingFreeCast>);

@@ -35,6 +35,7 @@ pub mod move_announcer;
 pub mod move_destination;
 #[cfg(feature = "testing")]
 pub mod pass_budget;
+pub mod pending_free_cast;
 pub mod pick_choice;
 pub mod player_view;
 pub mod players;

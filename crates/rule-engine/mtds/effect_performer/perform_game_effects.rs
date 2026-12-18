@@ -48,6 +48,25 @@ pub fn perform_game_effects<E: Event>(
                 events::LoseGame { player },
             )));
         }
+        terms::EffectKind::Cascade => {
+            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Cascade(
+                events::Cascade {
+                    player: context.controller,
+                    cause,
+                    source: context.source,
+                },
+            )));
+        }
+        terms::EffectKind::Ripple(amount) => {
+            outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Ripple(
+                events::Ripple {
+                    player: context.controller,
+                    cause,
+                    source: context.source,
+                    amount: *amount,
+                },
+            )));
+        }
         _ => {}
     }
     outputs

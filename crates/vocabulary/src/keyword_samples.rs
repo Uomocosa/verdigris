@@ -125,6 +125,8 @@ macro_rules! for_each_keyword_sample {
             offspring => $crate::keywords::offspring($crate::cost![2]),
             provoke => $crate::keywords::provoke(),
             split_second => $crate::keywords::split_second(),
+            cascade => $crate::keywords::cascade(),
+            ripple => $crate::keywords::ripple(4),
         }
     };
 }
