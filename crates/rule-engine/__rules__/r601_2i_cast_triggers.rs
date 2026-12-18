@@ -1,4 +1,4 @@
-use bevy::prelude::{Entity, MessageWriter, Query, RemovedComponents, ResMut, With};
+use bevy::prelude::{Entity, MessageWriter, Query, RemovedComponents, ResMut, With, Without};
 
 use crate::Did;
 use crate::STACK;
@@ -12,11 +12,17 @@ use crate::zones;
 /// characteristics of the spell as it’s cast are applied, then the spell becomes cast. Any
 /// abilities that trigger when a spell is cast or put onto the stack trigger at this time. If
 /// the spell’s controller had priority before casting it, they get priority.
+///
+/// # Notes
+///
+/// The spell itself is also a source: abilities that function on the stack trigger on
+/// their own cast (702.40a, 702.69a, 702.144a). A copy of a spell finishing its
+/// new-target stage is not a cast (707.10: “a copy of a spell isn’t cast”).
 pub fn r601_2i_cast_triggers(
     mut did_casts: MessageWriter<Did<events::Cast>>,
     mut queue: ResMut<stack::TriggerQueue>,
     mut finished: RemovedComponents<stack::CastingStage>,
-    spells: Query<(&cards::Controller, &zones::InZone)>,
+    spells: Query<(&cards::Controller, &zones::InZone), Without<stack::SpellCopy>>,
     sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
     zones: zones::ZoneLookup,
@@ -33,7 +39,7 @@ pub fn r601_2i_cast_triggers(
         .collect();
     did_casts.write_batch(casts.iter().copied().map(Did));
     for cast in &casts {
-        queue.push_provided(cast, sources.iter(), &answers);
+        queue.push_provided(cast, sources.iter().chain([cast.spell]), &answers);
     }
 }
 

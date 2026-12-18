@@ -4,7 +4,7 @@ mod basic;
 pub use basic::cast_with_additional_costs::CastWithAdditionalCosts;
 pub use basic::components::{
     AbilityOnStack, CastFromZone, CastWithAlternativeCost, CastingStage, ChosenTarget,
-    DelayedTrigger, PendingTrigger, TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost,
+    DelayedTrigger, PendingTrigger, SpellCopy, TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost,
 };
 pub use basic::messages::Resolution;
 pub use basic::resources::{ResolutionMayState, ResolutionPayment};

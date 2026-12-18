@@ -32,3 +32,20 @@
 
 ### Heads-up for other branches
 - Follow-up: MockGame setup that puts 2+ cards in a graveyard raises a 404.3 graveyard-order prompt on the first tick (the Ox test answers it with `arrange_graveyard`); 404.3 is about "an effect or rule" putting cards there, so setup should not ask.
+
+## 2026-12-18 (storm / gravestorm / demonstrate)
+
+### Agreed with the user
+- Supervisor decision for the copy-spell engine: a real new stack object cloning the spell and its choices, with its own casting stage for "you may choose new targets"; copies are not cast (707.10).
+
+### Changed
+- this commit (feat: copy-a-spell engine + storm, gravestorm, demonstrate): new `events::CopySpell` performed by `r707_10_copy_spell` (spawns `stack::SpellCopy` stack objects with `CastingStage::AwaitingNewTargets`; new-target decision is a MAY pick then an exactly-1 target pick, 707.10c); storm counts casts before the spell this turn from history, gravestorm counts battlefield→graveyard moves this turn (both counted in `perform_special_effects` at resolution, 608.2h); demonstrate = `YOU.may(copy & copy-for-chosen-opponent)` with the opponent pick in r707_10. Test cards: Empty the Warrens (storm), Ominous Harvest (gravestorm), Replication Technique (demonstrate), Goblin Token. Four MockGame tests in `r707_10_copy_spell.rs` (written RED first).
+
+### Touched outside the home area
+- Shared rules: `r601_2i_cast_triggers` (a spell on the stack is a source for its own cast triggers; `SpellCopy` filtered out of `Did<Cast>`), `r601_2c_targets` (copy new-target answers are not casting), `r608_2n_graveyard` (a resolving copy ceases to exist, 707.10a).
+- Shared types other crates/readers see: `terms::EffectKind::CopySpell` + `SpellCopyCount`/`SpellCopyPlayer`, `events::CopySpell`/`OpponentCopyRequest`, `stack::SpellCopy`, `CastingStage::AwaitingNewTargets`, `AnyEvent::CopySpell`/`OpponentCopyRequest`.
+- `copied_definition`: a copy-token effect whose source is the resolving spell copies its battlefield target instead (Replication Technique); no chosen-target `ArgRef` exists yet.
+
+### Heads-up for other branches
+- System counts in `rules_plugin` tests change (new r707_10 systems).
+- Deviations recorded in `r707_10_copy_spell.rs` `# Notes`: copying abilities and permanent-spell copies becoming tokens (707.10f) not done; a countered copy goes to a graveyard instead of ceasing (707.10a); only the single stored chosen target is copied (modes/X/costs are not stored on spells anywhere yet).

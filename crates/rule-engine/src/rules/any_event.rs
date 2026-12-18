@@ -43,6 +43,8 @@ pub enum AnyEvent {
     Counter(events::Counter),
     DealDamage(events::DealDamage),
     BeginTheGameOnTheBattlefield(events::BeginTheGameOnTheBattlefield),
+    CopySpell(events::CopySpell),
+    OpponentCopyRequest(events::OpponentCopyRequest),
 }
 
 #[rustfmt::skip]
@@ -146,6 +148,10 @@ impl AnyEvent {
             Self::DealDamage(happened) => Self::announce_event(commands, &happened, applied),
             Self::BeginTheGameOnTheBattlefield(happened) => {
                 commands.write_message(Attempt(happened));
+            }
+            Self::CopySpell(happened) => Self::announce_event(commands, &happened, applied),
+            Self::OpponentCopyRequest(request) => {
+                commands.write_message(request);
             }
         }
     }

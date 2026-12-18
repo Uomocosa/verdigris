@@ -496,6 +496,40 @@ pub fn creates_copy_of(
     CreatesCopyEffect::of(count.into(), source.into())
 }
 
+#[must_use]
+pub const fn copy_spell(count: terms::SpellCopyCount) -> logic::Effect {
+    logic::Effect {
+        kind: terms::EffectKind::CopySpell {
+            count,
+            for_player: terms::SpellCopyPlayer::Controller,
+        },
+        follow_ups: [None, None, None, None],
+        then: None,
+        duration: terms::Duration::Instant,
+        target: None,
+        affected: None,
+        may: None,
+        object: None,
+    }
+}
+
+#[must_use]
+pub const fn copy_spell_for_chosen_opponent() -> logic::Effect {
+    logic::Effect {
+        kind: terms::EffectKind::CopySpell {
+            count: terms::SpellCopyCount::Once,
+            for_player: terms::SpellCopyPlayer::ChosenOpponent,
+        },
+        follow_ups: [None, None, None, None],
+        then: None,
+        duration: terms::Duration::Instant,
+        target: None,
+        affected: None,
+        may: None,
+        object: None,
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Conditional {
     when: logic::Condition,

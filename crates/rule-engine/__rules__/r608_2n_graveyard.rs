@@ -15,6 +15,7 @@ pub fn r608_2n_graveyard(
     mut graveyards: zones::MoveAnnouncer,
     mut commands: Commands,
     abilities: Query<&zones::InZone, With<stack::AbilityOnStack>>,
+    copies: Query<(), With<stack::SpellCopy>>,
     spells: Query<(&cards::CardDefinition, &zones::InZone)>,
     zones: zones::ZoneLookup,
     may: Res<stack::ResolutionMayState>,
@@ -37,6 +38,11 @@ pub fn r608_2n_graveyard(
             if zones.contains(STACK, **in_zone) {
                 commands.entity(spell).despawn();
             }
+            game.resume_priority();
+            continue;
+        }
+        if copies.get(spell).is_ok() {
+            commands.entity(spell).despawn();
             game.resume_priority();
             continue;
         }

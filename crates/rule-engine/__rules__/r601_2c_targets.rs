@@ -565,6 +565,7 @@ fn take_the_chosen_targets(
     alternatives: Query<&stack::CastWithAlternativeCost>,
     additionals: Query<&stack::CastWithAdditionalCosts>,
     players: Query<(), With<players::Player>>,
+    copies: Query<(), With<stack::SpellCopy>>,
 ) {
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
@@ -582,6 +583,9 @@ fn take_the_chosen_targets(
         let Some(spell) = choice.source else {
             continue;
         };
+        if copies.get(spell).is_ok() {
+            continue;
+        }
         let Ok(definition) = definitions.get(spell) else {
             continue;
         };

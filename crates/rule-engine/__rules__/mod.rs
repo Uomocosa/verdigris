@@ -118,4 +118,5 @@ pub mod r704_5k_world_rule;
 pub mod r704_5m_aura_illegal;
 pub mod r704_5n_equipment_illegal;
 pub mod r704_5q_counter_cancellation;
+pub mod r707_10_copy_spell;
 pub mod r800_4a_priority_of_a_player_who_left;

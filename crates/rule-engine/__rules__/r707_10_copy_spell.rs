@@ -1,0 +1,487 @@
+use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
+use bevy::ecs::system::ScheduleSystem;
+use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, Res, ResMut, With};
+
+use crate::Attempt;
+use crate::Did;
+use crate::MAY;
+use crate::RESOLUTION_CAUSE;
+use crate::Resolve;
+use crate::STACK;
+use crate::TARGET;
+use crate::actions;
+use crate::cards;
+use crate::datalog;
+use crate::effects;
+use crate::events;
+use crate::players;
+use crate::rules;
+use crate::stack;
+use crate::zones;
+use vocabulary::terms;
+
+/// 707.10. To copy a spell, activated ability, or triggered ability means to put a copy of it
+/// onto the stack; a copy of a spell isn’t cast and a copy of an activated ability isn’t
+/// activated. A copy of a spell or ability copies both the characteristics of the spell or
+/// ability and all decisions made for it, including modes, targets, the value of X, and
+/// additional or alternative costs. (See rule 601, “Casting Spells.”) Choices that are
+/// normally made on resolution are not copied. If an effect of the copy refers to objects
+/// used to pay its costs, it uses the objects used to pay the costs of the original spell or
+/// ability. A copy of a spell is owned by the player under whose control it was put on the
+/// stack. A copy of a spell or ability is controlled by the player under whose control it was
+/// put on the stack. A copy of a spell is itself a spell, even though it has no spell card
+/// associated with it. A copy of an ability is itself an ability.
+///
+/// # See also
+///
+/// 707.10c Some effects copy a spell or ability and state that its controller may choose new
+/// targets for the copy. The player may leave any number of the targets unchanged, even if
+/// those targets would be illegal. If the player chooses to change some or all of the
+/// targets, the new targets must be legal. Once the player has decided what the copy’s
+/// targets will be, the copy is put onto the stack with those targets.
+///
+/// # Notes
+///
+/// Only spells are copied here (storm, gravestorm, demonstrate). Copying an ability
+/// (“a copy of a spell isn’t cast and a copy of an activated ability isn’t activated”)
+/// and 707.10f (“As that copy resolves, it ceases being a copy of a spell and becomes a
+/// token permanent”) have no card yet: a copy of a permanent spell enters as the copy
+/// entity itself today. A countered copy is put into a graveyard by the counter move
+/// instead of ceasing to exist (707.10a “If a copy of a spell is in a zone other than the
+/// stack, it ceases to exist”). Decisions other than the spell’s single chosen target
+/// (modes, X, additional costs) are not stored on a spell entity anywhere in the engine,
+/// so a copy shares the original’s characteristics and that target (707.2 for an object
+/// on the stack); new targets are this rule’s own stage (707.10c).
+pub fn r707_10_copy_spell() -> ScheduleConfigs<ScheduleSystem> {
+    (
+        ask_which_opponent,
+        opponent_chosen,
+        perform_copies,
+        take_new_targets,
+        ask_for_new_targets,
+    )
+        .chain()
+}
+
+type CopiesOnStack<'w, 's> = Query<
+    'w,
+    's,
+    (
+        Entity,
+        &'static cards::CardDefinition,
+        &'static cards::Controller,
+        Option<&'static stack::CastingStage>,
+    ),
+    With<stack::SpellCopy>,
+>;
+
+fn ask_which_opponent(
+    mut requests: MessageReader<events::OpponentCopyRequest>,
+    mut asks: MessageWriter<actions::Ask>,
+    mut copies: MessageWriter<Attempt<events::CopySpell>>,
+    mut failures: ResMut<datalog::TranslationFailures>,
+    answers: datalog::Answers,
+) {
+    for request in requests.read() {
+        let choice = actions::PickChoice {
+            id: events::CHOOSE_OPPONENT,
+            player: request.chooser,
+            source: Some(request.spell),
+            among: actions::Candidates::Matching {
+                filter: effects::Filter::player()
+                    & effects::Filter::controlled_by(rules::Players::Opponents),
+                context: events::AbilityContext {
+                    spell_or_ability: *request.chooser,
+                },
+                check: actions::CandidateCheck::None,
+            },
+            count: actions::Count::exactly(1),
+            ordered: false,
+        };
+        let opponents: Vec<Entity> =
+            match datalog::Solver::pick_candidates(&answers, &choice, choice.player) {
+                Ok(listed) => listed
+                    .into_iter()
+                    .filter(|(_, legality)| *legality == rules::Legality::Legal)
+                    .map(|(entity, _)| entity)
+                    .collect(),
+                Err(error) => {
+                    failures.push(error);
+                    Vec::new()
+                }
+            };
+        bevy::log::debug!(
+            target: "verdigris::702.144a",
+            spell = ?request.spell,
+            chooser = ?request.chooser,
+            opponents = ?opponents,
+            "demonstrate: opponents who may copy"
+        );
+        if let [opponent] = opponents.as_slice() {
+            copies.write(Attempt(events::CopySpell {
+                spell: request.spell,
+                player: players::PlayerId(*opponent),
+                amount: 1,
+                cause: request.cause,
+            }));
+            continue;
+        }
+        if !opponents.is_empty() {
+            asks.write(actions::Ask(actions::Choice::Pick(choice)));
+        }
+    }
+}
+
+fn opponent_chosen(
+    mut answered: MessageReader<actions::Answered>,
+    mut copies: MessageWriter<Attempt<events::CopySpell>>,
+) {
+    for answer in answered.read() {
+        let actions::Choice::Pick(choice) = &answer.choice else {
+            continue;
+        };
+        if choice.id != events::CHOOSE_OPPONENT {
+            continue;
+        }
+        let actions::Action::Choose(chosen) = &answer.answer else {
+            continue;
+        };
+        let (Some(&opponent), Some(spell)) = (chosen.first(), choice.source) else {
+            continue;
+        };
+        copies.write(Attempt(events::CopySpell {
+            spell,
+            player: players::PlayerId(opponent),
+            amount: 1,
+            cause: RESOLUTION_CAUSE,
+        }));
+    }
+}
+
+fn perform_copies(
+    mut copies: MessageReader<Resolve<events::CopySpell>>,
+    mut did_copies: MessageWriter<Did<events::CopySpell>>,
+    mut commands: Commands,
+    spells: Query<(
+        &cards::CardDefinition,
+        &zones::InZone,
+        Option<&stack::ChosenTarget>,
+    )>,
+    zones: zones::ZoneLookup,
+) {
+    for copy in copies.read() {
+        let Ok((definition, in_zone, chosen_target)) = spells.get(copy.spell) else {
+            continue;
+        };
+        if !zones.contains(STACK, **in_zone) {
+            continue;
+        }
+        let Some(stack_zone) = zones.find(STACK, None) else {
+            continue;
+        };
+        let has_targets = definition
+            .spell_ability()
+            .and_then(|effect| effect.target.clone())
+            .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)))
+            .is_some();
+        bevy::log::debug!(
+            target: "verdigris::707.10",
+            spell = ?copy.spell,
+            player = ?copy.player,
+            amount = copy.amount,
+            has_targets,
+            "putting copies of a spell on the stack"
+        );
+        for _ in 0..copy.amount {
+            let mut bundle = commands.spawn((
+                definition.clone(),
+                cards::Owner(copy.player),
+                cards::Controller(copy.player),
+                zones::InZone(stack_zone),
+                stack::SpellCopy,
+            ));
+            if let Some(chosen) = chosen_target {
+                bundle.insert(*chosen);
+            }
+            if has_targets {
+                bundle.insert(stack::CastingStage::AwaitingNewTargets);
+            }
+        }
+        did_copies.write(Did(**copy));
+    }
+}
+
+fn take_new_targets(
+    mut answered: MessageReader<actions::Answered>,
+    mut became_target: MessageWriter<Did<events::BecomeTarget>>,
+    mut commands: Commands,
+    copies: CopiesOnStack,
+    stages: Query<&stack::CastingStage, With<stack::SpellCopy>>,
+    targeted_players: Query<(), With<players::Player>>,
+) {
+    for answer in answered.read() {
+        let actions::Choice::Pick(choice) = &answer.choice else {
+            continue;
+        };
+        let Some(copy) = choice.source else {
+            continue;
+        };
+        if copies.get(copy).is_err() {
+            continue;
+        }
+        let actions::Action::Choose(picked) = &answer.answer else {
+            continue;
+        };
+        if choice.id == MAY {
+            if stages.get(copy) != Ok(&stack::CastingStage::AwaitingNewTargets) {
+                continue;
+            }
+            if picked.is_empty() {
+                commands.entity(copy).remove::<stack::CastingStage>();
+            } else {
+                commands.entity(copy).insert(stack::CastingStage::AwaitingTargets);
+            }
+            bevy::log::debug!(
+                target: "verdigris::707.10c",
+                ?copy,
+                choose_new_targets = !picked.is_empty(),
+                "new-target decision for a copy"
+            );
+            continue;
+        }
+        if choice.id != TARGET {
+            continue;
+        }
+        if stages.get(copy) != Ok(&stack::CastingStage::AwaitingTargets) {
+            continue;
+        }
+        if let Some(&first) = picked.first() {
+            let target = if targeted_players.get(first).is_ok() {
+                terms::ObjectOrPlayer::Player(terms::PlayerId(first))
+            } else {
+                terms::ObjectOrPlayer::Object(first)
+            };
+            became_target.write(Did(events::BecomeTarget {
+                target,
+                targeted_by: copy,
+            }));
+            commands.entity(copy).insert(stack::ChosenTarget(first));
+        }
+        commands.entity(copy).remove::<stack::CastingStage>();
+        bevy::log::debug!(
+            target: "verdigris::707.10c",
+            ?copy,
+            targets = ?picked,
+            "new targets decided for a copy"
+        );
+    }
+}
+
+fn new_target_choice(
+    copy: Entity,
+    controller: players::PlayerId,
+    target: &effects::Target,
+) -> actions::PickChoice {
+    actions::PickChoice {
+        id: TARGET,
+        player: controller,
+        source: Some(copy),
+        among: actions::Candidates::Matching {
+            filter: target.filter.clone() & !effects::Filter::source(),
+            context: events::AbilityContext {
+                spell_or_ability: copy,
+            },
+            check: actions::CandidateCheck::BecomeTarget,
+        },
+        count: actions::Count::exactly(target.count),
+        ordered: false,
+    }
+}
+
+fn ask_for_new_targets(
+    mut asks: MessageWriter<actions::Ask>,
+    mut commands: Commands,
+    pending: Res<actions::PendingChoice>,
+    mut failures: ResMut<datalog::TranslationFailures>,
+    copies: CopiesOnStack,
+    answers: datalog::Answers,
+) {
+    if pending.into_inner().is_some() {
+        return;
+    }
+    for (copy, definition, controller, stage) in copies.iter() {
+        let Some(target) = definition
+            .spell_ability()
+            .and_then(|effect| effect.target.clone())
+            .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)))
+        else {
+            continue;
+        };
+        match stage {
+            Some(&stack::CastingStage::AwaitingNewTargets) => {
+                let choice = new_target_choice(copy, **controller, &target);
+                let has_legal =
+                    match datalog::Solver::pick_candidates(&answers, &choice, choice.player) {
+                        Ok(listed) => {
+                            listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal)
+                        }
+                        Err(error) => {
+                            failures.push(error);
+                            false
+                        }
+                    };
+                if !has_legal {
+                    commands.entity(copy).remove::<stack::CastingStage>();
+                    continue;
+                }
+                asks.write(actions::Ask(actions::Choice::Pick(
+                    actions::PickChoice::from_may(**controller, copy, Some(copy)),
+                )));
+                bevy::log::debug!(
+                    target: "verdigris::707.10c",
+                    ?copy,
+                    player = ?**controller,
+                    "asking whether to choose new targets for a copy"
+                );
+                return;
+            }
+            Some(&stack::CastingStage::AwaitingTargets) => {
+                asks.write(actions::Ask(actions::Choice::Pick(new_target_choice(
+                    copy,
+                    **controller,
+                    &target,
+                ))));
+                bevy::log::debug!(
+                    target: "verdigris::707.10c",
+                    ?copy,
+                    player = ?**controller,
+                    "asking for new targets for a copy"
+                );
+                return;
+            }
+            _ => {}
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::mana;
+    use crate::testing::*;
+    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+
+    #[test]
+    fn storm_copies_empty_the_warrens_for_each_spell_cast_before_it_this_turn() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LIGHTNING_BOLT, LIGHTNING_BOLT, EMPTY_THE_WARRENS])
+                .mana_pool(mana![R, R, 3, R]),
+            P2,
+        ]);
+        let [first, second] = game.player(p1).cards_in(HAND).exactly::<2>(LIGHTNING_BOLT)?;
+        let [warrens] = game.player(p1).cards_in(HAND).exactly::<1>(EMPTY_THE_WARRENS)?;
+        game.play([
+            p1.cast(first).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([
+            p1.cast(second).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.life(p2), 14);
+
+        game.play([p1.cast(warrens).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        let [_a, _b, _c, _d, _e, _f] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<6>(GOBLIN_TOKEN)?;
+        assert_eq!(game.life(p2), 14);
+        Ok(())
+    }
+
+    #[test]
+    fn gravestorm_copies_ominous_harvest_for_each_permanent_put_into_a_graveyard_this_turn()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([MURDER, MURDER, OMINOUS_HARVEST]).mana_pool(mana![1, B, B, 1, B, B, 2, B]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+        ]);
+        let [murder_one, murder_two] = game.player(p1).cards_in(HAND).exactly::<2>(MURDER)?;
+        let [harvest] = game.player(p1).cards_in(HAND).exactly::<1>(OMINOUS_HARVEST)?;
+        let [bears_one, bears_two] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+
+        game.play([
+            p1.cast(murder_one).targeting(bears_one).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([
+            p1.cast(murder_two).targeting(bears_two).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 2);
+
+        game.play([
+            p1.cast(harvest).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([p1.decline(), p1.decline()])?;
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        assert_eq!(game.life(p2), 17);
+        assert_eq!(game.player(p2).cards_in(HAND).count(), 3);
+        Ok(())
+    }
+
+    #[test]
+    fn demonstrate_makes_a_copy_for_you_and_a_copy_for_an_opponent() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([REPLICATION_TECHNIQUE]).mana_pool(mana![4, U]),
+            P2.battlefield([FOREST]),
+        ]);
+        let [technique] = game.player(p1).cards_in(HAND).exactly::<1>(REPLICATION_TECHNIQUE)?;
+        let [my_bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [their_forest] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+
+        game.play([
+            p1.cast(technique).targeting(my_bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([p1.accept()])?;
+        game.play([
+            p1.accept(),
+            TestPlayerActions::of(p1).targeting(my_bears),
+            p2.accept(),
+            TestPlayerActions::of(p2).targeting(their_forest),
+        ])?;
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        let [_one, _two, _three] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(GRIZZLY_BEARS)?;
+        let [_real, _token] = game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(FOREST)?;
+        Ok(())
+    }
+
+    #[test]
+    fn demonstrate_declined_copies_nothing() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([REPLICATION_TECHNIQUE]).mana_pool(mana![4, U]),
+            P2,
+        ]);
+        let [technique] = game.player(p1).cards_in(HAND).exactly::<1>(REPLICATION_TECHNIQUE)?;
+        let [my_bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([
+            p1.cast(technique).targeting(my_bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([p1.decline()])?;
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        let [_real, _token] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        Ok(())
+    }
+}

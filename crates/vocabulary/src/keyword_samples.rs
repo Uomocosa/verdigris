@@ -69,6 +69,9 @@ macro_rules! for_each_keyword_sample {
                 vec![$crate::terms::CastCostPart::exile_from_graveyard(8)]
             ),
             fear => $crate::keywords::fear(),
+            storm => $crate::keywords::storm(),
+            gravestorm => $crate::keywords::gravestorm(),
+            demonstrate => $crate::keywords::demonstrate(),
             defender => $crate::keywords::defender(),
             modular => $crate::keywords::modular(1),
             bushido => $crate::keywords::bushido(1),

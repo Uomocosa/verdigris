@@ -177,6 +177,24 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn spell_copy_count<E: Event>(
+        &self,
+        count: terms::SpellCopyCount,
+        context: &rules::EffectContext<'_, E>,
+    ) -> u32 {
+    }
+
+    #[must_use]
+    pub(crate) fn copy_spell_outputs<E: Event>(
+        &self,
+        count: terms::SpellCopyCount,
+        for_player: terms::SpellCopyPlayer,
+        context: &rules::EffectContext<'_, E>,
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn perform_special_effects<E: Event>(
         &self,
         kind: &terms::EffectKind,

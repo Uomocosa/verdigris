@@ -84,6 +84,18 @@ pub enum EffectKind {
         /// Keywords appended to the copied card text.
         keyword_grants: Vec<logic::Keyword>,
     },
+    /// 707.10. To copy a spell, activated ability, or triggered ability means to put a copy
+    /// of it onto the stack; a copy of a spell isn’t cast and a copy of an activated ability
+    /// isn’t activated.
+    ///
+    /// `count` says how many copies (“copy it for each …”, 702.40a/702.69a; once,
+    /// 702.144a). `for_player` says whose control the copies are put under (707.10): the
+    /// resolving spell’s controller, or an opponent chosen while the effect resolves
+    /// (702.144a “choose an opponent”).
+    CopySpell {
+        count: terms::SpellCopyCount,
+        for_player: terms::SpellCopyPlayer,
+    },
     Draw(terms::Amount),
     Mill(terms::Amount),
     LoseLife(terms::Amount),

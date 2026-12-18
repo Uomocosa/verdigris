@@ -24,6 +24,21 @@ pub fn copied_definition<E: Event>(
                 _ => None,
             }
         };
+    let source_is_resolving_spell = source_entity.is_some_and(|entity| {
+        entity == context.source
+            && context.answers.definitions.get(entity).is_ok_and(|definition| {
+                definition.type_line.types.iter().any(|card_type| {
+                    matches!(
+                        card_type,
+                        terms::CardType::Instant | terms::CardType::Sorcery
+                    )
+                })
+            })
+    });
+    let source_entity = match (source_is_resolving_spell, context.battlefield_target) {
+        (true, Some(target)) => Some(target),
+        _ => source_entity,
+    };
     let Some(mut definition) =
         source_entity.and_then(|entity| context.answers.definitions.get(entity).ok().cloned())
     else {

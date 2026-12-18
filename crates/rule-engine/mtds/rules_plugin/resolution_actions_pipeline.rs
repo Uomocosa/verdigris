@@ -40,6 +40,9 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
             comprehensive_rules::r701_19a_regenerate::r701_19a_regenerate,
         ),
         comprehensive_rules::r701_6a_counter::r701_6a_counter,
+        Attempt::<events::CopySpell>::resolved_by(
+            comprehensive_rules::r707_10_copy_spell::r707_10_copy_spell(),
+        ),
         comprehensive_rules::r510_3a_combat_damage_triggers::r510_3a_combat_damage_triggers,
         comprehensive_rules::r608_2n_graveyard::r608_2n_graveyard,
         comprehensive_rules::r608_3a_permanent_enters::r608_3a_permanent_enters,

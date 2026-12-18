@@ -37,7 +37,11 @@ pub enum CastingStage {
     AwaitingTargets,
     AwaitingCostChoice,
     AwaitingPayment,
+    AwaitingNewTargets,
 }
+
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SpellCopy;
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct AbilityOnStack {
