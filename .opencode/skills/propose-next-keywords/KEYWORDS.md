@@ -138,7 +138,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
   > 702.37a Morph is a static ability that functions in any zone from which you could play the card it’s on, and the morph effect works any time the card is face down. “Morph [cost]” means “You may cast this card as a 2/2 face-down creature with no text, no name, no subtypes, and no mana cost by paying {3} rather than paying its mana cost.” (See rule 708, “Face-Down Spells and Permanents.”)
   > 702.37b Megamorph is a variant of the morph ability. “Megamorph [cost]” means “You may cast this card as a 2/2 face-down creature with no text, no name, no subtypes, and no mana cost by paying {3} rather than paying its mana cost” and “As this permanent is turned face up, put a +1/+1 counter on it if its megamorph cost was paid to turn it face up.” A megamorph cost is a morph cost.
 
-- [ ] **702.38 Amplify**
+- [x] **702.38 Amplify**
   > 702.38a Amplify is a static ability. “Amplify N” means “As this object enters, reveal any number of cards from your hand that share a creature type with it. This permanent enters with N +1/+1 counters on it for each card revealed this way. You can’t reveal this card or any other cards that are entering the battlefield at the same time as this card.”
 
 - [ ] **702.39 Provoke**
@@ -275,7 +275,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.81 Retrace**
   > 702.81a Retrace is a static ability that functions while the card with retrace is in a player’s graveyard. “Retrace” means “You may cast this card from your graveyard by discarding a land card as an additional cost to cast it.” Casting a spell using its retrace ability follows the rules for paying additional costs in rules 601.2b and 601.2f–h.
 
-- [ ] **702.82 Devour**
+- [x] **702.82 Devour**
   > 702.82a Devour is a static ability. “Devour N” means “As this object enters, you may sacrifice any number of creatures. This permanent enters with N +1/+1 counters on it for each creature sacrificed this way.”
   > 702.82b Some objects have abilities that refer to the number of creatures the permanent devoured. “It devoured” means “sacrificed as a result of its devour ability as it entered the battlefield.”
 
@@ -344,7 +344,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.103 Bestow**
   > 702.103a Bestow represents a static ability that functions in any zone from which you could play the card it’s on. “Bestow [cost]” means “As you cast this spell, you may choose to cast it bestowed. If you do, you pay [cost] rather than its mana cost.” Casting a spell using its bestow ability follows the rules for paying alternative costs (see 601.2b and 601.2f–h).
 
-- [ ] **702.104 Tribute**
+- [x] **702.104 Tribute**
   > 702.104a Tribute is a static ability that functions as the creature with tribute is entering the battlefield. “Tribute N” means “As this creature enters, choose an opponent. That player may put an additional N +1/+1 counters on it as it enters.”
 
 - [x] **702.105 Dethrone**

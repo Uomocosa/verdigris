@@ -4,14 +4,33 @@ use crate::terms;
 /// 614.1c/d. What a replacement changes about how a permanent enters.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum EnteringModification {
-    /// 614.1c “enters tapped” (110.5b is the untapped default).
+    /// “enters tapped” (110.5b is the untapped default).
     EntersTapped,
     /// 614.1c/122.6 “enters with N counters”.
     EntersWithCounters(terms::CounterAmount),
+    /// 702.82a/c “As this object enters, you may sacrifice any number of [quality]. This permanent
+    /// enters with N +1/+1 counters on it for each permanent sacrificed this way.” 614.12a: the
+    /// choice is made before the permanent enters; the sacrificed permanents leave as part of it.
+    Devour {
+        per: terms::KeywordAmount,
+        quality: Box<logic::Filter>,
+    },
+    /// “As this object enters, reveal any number of cards from your hand that share a
+    /// creature type with it. This permanent enters with N +1/+1 counters on it for each card
+    /// revealed this way. You can’t reveal this card or any other cards that are entering the
+    /// battlefield at the same time as this card.”
+    ///
+    /// The choice is made before the permanent enters (614.12a).
+    Amplify { per: terms::KeywordAmount },
+    /// “As this creature enters, choose an opponent. That player may put an additional
+    /// N +1/+1 counters on it as it enters.”
+    ///
+    /// Both choices are made before it enters (614.12a).
+    Tribute { amount: terms::KeywordAmount },
     /// 614.12a: a modification the entering permanent's controller may choose before it enters.
     Optional {
         modification: Box<Self>,
-        /// 702.136a "If you don't, ...": a follow-up on the new object (400.7j, 611.2e).
+        /// "If you don't, ...": a follow-up on the new object (400.7j, 611.2e).
         otherwise: Option<Box<logic::Effect>>,
     },
     /// The declined branch, expanded by the pipeline; `otherwise` follows the move (400.7j).

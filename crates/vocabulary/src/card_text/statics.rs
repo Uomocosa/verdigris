@@ -62,6 +62,48 @@ pub fn enters_with(amount: terms::CounterAmount) -> terms::Replacement {
 }
 
 #[must_use]
+pub fn devouring(
+    per: terms::KeywordAmount,
+    quality: impl Into<logic::Filter>,
+) -> terms::Replacement {
+    terms::Replacement::Rule(Box::new(terms::RuleChange {
+        target: terms::Target::event::<events::MoveToZone>(),
+        change: terms::Change::Modify {
+            holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
+            when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
+            modification: terms::EnteringModification::Devour {
+                per,
+                quality: Box::new(quality.into()),
+            },
+        },
+    }))
+}
+
+#[must_use]
+pub fn amplifying(per: terms::KeywordAmount) -> terms::Replacement {
+    terms::Replacement::Rule(Box::new(terms::RuleChange {
+        target: terms::Target::event::<events::MoveToZone>(),
+        change: terms::Change::Modify {
+            holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
+            when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
+            modification: terms::EnteringModification::Amplify { per },
+        },
+    }))
+}
+
+#[must_use]
+pub fn tributing(amount: terms::KeywordAmount) -> terms::Replacement {
+    terms::Replacement::Rule(Box::new(terms::RuleChange {
+        target: terms::Target::event::<events::MoveToZone>(),
+        change: terms::Change::Modify {
+            holder: terms::ArgRef::Arg(events::MoveToZone::OBJECT),
+            when: card_text::zone_is(BATTLEFIELD).of(events::MoveToZone::TO),
+            modification: terms::EnteringModification::Tribute { amount },
+        },
+    }))
+}
+
+#[must_use]
 pub fn if_(filter: impl Into<logic::Filter>) -> terms::If {
     terms::If(all(filter))
 }

@@ -61,16 +61,16 @@ pub struct MoveToZone {
     /// second role, because the event moves the object to it.
     #[arg]
     pub to: Entity,
-    /// 400.7. None when 111.1 / 103.6a create the object there (no prior zone).
+    /// None when 111.1 / 103.6a create the object there (400.7, no prior zone).
     #[arg]
     pub from: Option<Entity>,
     #[arg]
     pub cause: terms::EventId,
     /// 122.6/614.1c counters already belonging to the move (effect instruction or Modify).
     pub counters: Vec<terms::CounterAmount>,
-    /// 614.1c "enters tapped"; 110.5b makes an entering permanent untapped by default.
+    /// "enters tapped" (614.1c); 110.5b makes an entering permanent untapped by default.
     pub is_entering_tapped: bool,
-    /// 400.7j. The parts of this effect that follow the move, performed on the new object.
+    /// The parts of this effect that follow the move, performed on the new object (400.7j).
     pub then: Option<Box<logic::Effect>>,
 }
 
@@ -91,6 +91,9 @@ impl Event for MoveToZone {
             terms::EnteringModification::Optional { modification, .. } => {
                 self.modified(modification)
             }
+            terms::EnteringModification::Devour { .. }
+            | terms::EnteringModification::Amplify { .. }
+            | terms::EnteringModification::Tribute { .. } => None,
             terms::EnteringModification::Declined(otherwise) => {
                 Some(self.with_follow_up_after_move(otherwise.clone()))
             }
@@ -115,7 +118,7 @@ impl From<MoveToZoneRoles> for terms::ArgRef {
 }
 
 impl MoveToZoneRoles {
-    /// 400.7e. The new object this move's object became in the destination zone (603.6c).
+    /// The new object this move's object became in the destination zone (400.7e, 603.6c).
     #[must_use]
     pub fn new_object(self) -> terms::ArgRef {
         self.into()

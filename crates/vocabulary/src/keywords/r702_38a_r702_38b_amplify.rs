@@ -1,0 +1,29 @@
+use crate::prelude::*;
+
+/// 702.38a
+///
+/// Amplify is a static ability. “Amplify N” means “As this object enters, reveal any
+/// number of cards from your hand that share a creature type with it. This permanent enters with
+/// N +1/+1 counters on it for each card revealed this way. You can’t reveal this card or any
+/// other cards that are entering the battlefield at the same time as this card.”
+///
+/// 702.38b If a creature has multiple instances of amplify, each one works separately.
+///
+/// # Notes
+///
+/// 614.12a: the reveal choice is made before the permanent enters (`r614_1a_r614_5_r616_1`);
+/// candidates are cards in the controller's hand sharing a creature type with the entering
+/// object, so this card (entering from the stack, not in hand) cannot be revealed. Cards
+/// entering at the same time are not in hand either, so the simultaneous-entry case needs no
+/// extra exclusion today. 702.38b: multiple instances on one permanent are not distinguished
+/// yet, as with riot (702.136b). Revealing changes no game state today (no revealed marker).
+#[must_use]
+pub fn amplify(n: i32) -> logic::Keyword {
+    logic::Keyword::from_params(ID, terms::KeywordAmount(n), |per| abilities(*per))
+}
+
+const ID: terms::KeywordId = terms::KeywordId("702.38/amplify");
+
+fn abilities(per: terms::KeywordAmount) -> Vec<terms::Modification> {
+    modifications![amplifying(per)]
+}

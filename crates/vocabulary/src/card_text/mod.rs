@@ -44,16 +44,16 @@ pub use filters::{
     white, with,
 };
 pub use keywords::{
-    absorb, afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido,
-    cumulative_upkeep, cycling, deathtouch, defender, dethrone, devoid, double_strike, echo,
-    embalm, enchant, encore, equip, eternalize, evolve, exalted, exhaust, exploit, fabricate,
-    fading, fear, first_strike, flanking, flash, flying, for_mirrodin, forecast, forestwalk,
-    fortify, frenzy, graft, haste, hexproof, hexproof_from, horsemanship, indestructible, infect,
-    intimidate, islandwalk, job_select, landwalk, level_up, lifelink, living_weapon, melee, menace,
-    mentor, modular, mountaincycling, mountainwalk, outlast, persist, plainswalk, poisonous,
-    protection, prowess, rampage, reach, reinforce, renown, riot, scavenge, shadow, shroud, skulk,
-    soulshift, surge, swampwalk, toxic, training, trample, transfigure, transmute, undying,
-    unleash, vanishing, vigilance, ward, wither,
+    absorb, afflict, afterlife, amplify, annihilator, battle_cry, bloodthirst, boast, bushido,
+    cumulative_upkeep, cycling, deathtouch, defender, dethrone, devoid, devour, devour_quality,
+    double_strike, echo, embalm, enchant, encore, equip, eternalize, evolve, exalted, exhaust,
+    exploit, fabricate, fading, fear, first_strike, flanking, flash, flying, for_mirrodin,
+    forecast, forestwalk, fortify, frenzy, graft, haste, hexproof, hexproof_from, horsemanship,
+    indestructible, infect, intimidate, islandwalk, job_select, landwalk, level_up, lifelink,
+    living_weapon, melee, menace, mentor, modular, mountaincycling, mountainwalk, outlast, persist,
+    plainswalk, poisonous, protection, prowess, rampage, reach, reinforce, renown, riot, scavenge,
+    shadow, shroud, skulk, soulshift, surge, swampwalk, toxic, training, trample, transfigure,
+    transmute, tribute, undying, unleash, vanishing, vigilance, ward, wither,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
@@ -67,7 +67,7 @@ pub use restrictions::{
 };
 pub use rules::may;
 pub use statics::{
-    all, each_opponent, enter_tapped, enters_with, if_, if_a, if_a_player, if_an_opponent, if_you,
-    this, you,
+    all, amplifying, devouring, each_opponent, enter_tapped, enters_with, if_, if_a, if_a_player,
+    if_an_opponent, if_you, this, tributing, you,
 };
 pub use turns::{beginning_of, the_next};

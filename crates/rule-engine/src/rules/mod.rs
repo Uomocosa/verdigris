@@ -49,7 +49,11 @@ mod effect_performer;
 pub use effect_performer::EffectPerformer;
 
 mod pending_replacement;
+pub use basic::structs::PendingEntering;
 pub use pending_replacement::PendingReplacement;
+
+mod replacement_state;
+pub use replacement_state::ReplacementState;
 
 mod hook_queue;
 pub use hook_queue::HookQueue;

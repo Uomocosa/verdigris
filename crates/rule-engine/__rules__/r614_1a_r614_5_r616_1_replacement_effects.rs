@@ -1,16 +1,354 @@
-use bevy::prelude::{Commands, Local, MessageReader, MessageWriter, ParamSet, ResMut};
+use bevy::prelude::{Commands, Entity, Local, MessageReader, MessageWriter, ParamSet, ResMut};
 
 use crate::Attempt;
 use crate::Game;
+use crate::MAY;
 use crate::May;
+use crate::PLUS_ONE_PLUS_ONE;
 use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::actions;
+use crate::cards;
+use crate::effects;
 use crate::events;
+use crate::players;
 use crate::rules;
 use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
 use crate::rust;
+use crate::zones;
 use vocabulary::logic::event::Event;
+
+const DEVOUR_PICK: vocabulary::terms::ChoiceId = vocabulary::terms::ChoiceId("702.82a/devour");
+const AMPLIFY_PICK: vocabulary::terms::ChoiceId = vocabulary::terms::ChoiceId("702.38a/reveal");
+const TRIBUTE_PICK: vocabulary::terms::ChoiceId = vocabulary::terms::ChoiceId("702.104a/tribute");
+const DEVOUR_CAUSE: rules::EventId = rules::EventId("702.82a/devour");
+
+fn entering_object<E: Event>(event: &E) -> Option<Entity> {
+    let id = match E::HOLDER {
+        rules::ArgRef::Arg(id)
+        | rules::ArgRef::ControllerOf(id)
+        | rules::ArgRef::OwnerOf(id)
+        | rules::ArgRef::SourceOf(id)
+        | rules::ArgRef::DefendingPlayerOf(id)
+        | rules::ArgRef::TriggerArg(id)
+        | rules::ArgRef::ControllerOfTriggerArg(id) => id,
+        rules::ArgRef::NewObjectIn { .. }
+        | rules::ArgRef::TopCardOfLibrary { .. }
+        | rules::ArgRef::Created => return None,
+    };
+    match event.arg(id) {
+        Some(vocabulary::logic::ArgValue::Entity(entity)) => Some(entity),
+        _ => None,
+    }
+}
+
+fn plus_one_counters(count: i32) -> Option<vocabulary::terms::CounterAmount> {
+    if count <= 0 {
+        return None;
+    }
+    Some(vocabulary::terms::CounterAmount {
+        count: vocabulary::terms::Amount::Fixed(u32::try_from(count).ok()?),
+        kind: PLUS_ONE_PLUS_ONE,
+    })
+}
+
+fn finish_entering<E: Event>(
+    pending: rules::PendingEntering<E>,
+    counters: Option<vocabulary::terms::CounterAmount>,
+    designation: Option<vocabulary::terms::Designation>,
+    commands: &mut Commands,
+) {
+    bevy::log::trace!(
+        target: "verdigris::614.12a",
+        ?counters,
+        ?designation,
+        "entering choice applied"
+    );
+    let mut modified_event = pending.event.clone();
+    if let Some(amount) = counters {
+        modified_event = modified_event
+            .modified(&vocabulary::terms::EnteringModification::EntersWithCounters(amount))
+            .unwrap_or(modified_event);
+    }
+    if let Some(designation) = designation {
+        let effect = vocabulary::card_text::becomes(designation)
+            .object_from(vocabulary::events::MoveToZoneRoles.new_object());
+        modified_event = modified_event
+            .modified(&vocabulary::terms::EnteringModification::Declined(Some(
+                Box::new(effect),
+            )))
+            .unwrap_or(modified_event);
+    }
+    let mut applied = pending.applied;
+    applied.push(pending.instance);
+    commands.write_message(rules::ReplacedAttempt {
+        event: modified_event,
+        applied,
+    });
+}
+
+fn fixed_entering_candidates(
+    answers_rules: &rules::Rules,
+    zone: vocabulary::terms::ZoneName,
+    controller: players::PlayerId,
+    exclude: Entity,
+    matches: impl Fn(Entity, &cards::Characteristics) -> bool,
+) -> std::collections::BTreeSet<Entity> {
+    let mut candidates = std::collections::BTreeSet::new();
+    for entity in answers_rules.entities.iter() {
+        let id = entity.id();
+        if id == exclude {
+            continue;
+        }
+        let Some(in_zone) = entity.get::<zones::InZone>() else {
+            continue;
+        };
+        let Ok((_, name, _)) = answers_rules.zones.get(**in_zone) else {
+            continue;
+        };
+        if *name != zone {
+            continue;
+        }
+        let belongs = if zone == vocabulary::terms::ZoneName::Battlefield {
+            entity.get::<cards::Controller>().is_some_and(|found| **found == controller)
+        } else {
+            entity.get::<cards::Owner>().is_some_and(|found| **found == controller)
+        };
+        if !belongs {
+            continue;
+        }
+        let characteristics = answers_rules.characteristics(id, false);
+        if matches(id, &characteristics) {
+            candidates.insert(id);
+        }
+    }
+    candidates
+}
+
+const fn entering_pick_id(
+    modification: &vocabulary::terms::EnteringModification,
+) -> Option<vocabulary::terms::ChoiceId> {
+    match modification {
+        vocabulary::terms::EnteringModification::Devour { .. } => Some(DEVOUR_PICK),
+        vocabulary::terms::EnteringModification::Amplify { .. } => Some(AMPLIFY_PICK),
+        vocabulary::terms::EnteringModification::Tribute { .. } => Some(TRIBUTE_PICK),
+        _ => None,
+    }
+}
+
+fn entering_already_asked<E: Event>(
+    entering: &[rules::PendingEntering<E>],
+    pick_id: vocabulary::terms::ChoiceId,
+    object: Entity,
+) -> bool {
+    entering.iter().any(|pending| {
+        matches!(&pending.choice, actions::Choice::Pick(asked) if asked.id == pick_id)
+            && entering_object(&pending.event) == Some(object)
+    })
+}
+
+fn ask_entering_choice<E: Event>(
+    instance: rules::ReplacementInstance,
+    modification: vocabulary::terms::EnteringModification,
+    event: &E,
+    applied: Vec<rules::ReplacementInstance>,
+    answers_rules: &rules::Rules,
+    commands: &mut Commands,
+    entering: &mut Vec<rules::PendingEntering<E>>,
+) {
+    let Some(controller) = answers_rules.affected_player(event) else {
+        return;
+    };
+    let Some(object) = entering_object(event) else {
+        return;
+    };
+    let context = events::AbilityContext {
+        spell_or_ability: *controller,
+    };
+    let Some(pick_id) = entering_pick_id(&modification) else {
+        return;
+    };
+    if entering_already_asked(entering, pick_id, object) {
+        return;
+    }
+    let (id, among, count) = match &modification {
+        vocabulary::terms::EnteringModification::Devour { quality, .. }
+            if **quality == effects::creature() =>
+        {
+            let candidates = fixed_entering_candidates(
+                answers_rules,
+                vocabulary::terms::ZoneName::Battlefield,
+                controller,
+                object,
+                |_, characteristics| {
+                    characteristics.types.contains(&vocabulary::terms::CardType::Creature)
+                },
+            );
+            (
+                DEVOUR_PICK,
+                actions::Candidates::Fixed(candidates),
+                actions::Count::up_to(u32::MAX),
+            )
+        }
+        vocabulary::terms::EnteringModification::Devour { quality, .. } => (
+            DEVOUR_PICK,
+            actions::Candidates::Matching {
+                filter: (**quality).clone() & effects::controlled_by(rules::You),
+                context,
+                check: actions::CandidateCheck::Sacrifice {
+                    cause: DEVOUR_CAUSE,
+                },
+            },
+            actions::Count::up_to(u32::MAX),
+        ),
+        vocabulary::terms::EnteringModification::Amplify { .. } => {
+            let subtypes: Vec<_> =
+                answers_rules.characteristics(object, false).subtypes.iter_known().collect();
+            let candidates = fixed_entering_candidates(
+                answers_rules,
+                vocabulary::terms::ZoneName::Hand,
+                controller,
+                object,
+                |_, characteristics| {
+                    subtypes.iter().any(|subtype| characteristics.subtypes.contains(*subtype))
+                },
+            );
+            (
+                AMPLIFY_PICK,
+                actions::Candidates::Fixed(candidates),
+                actions::Count::up_to(u32::MAX),
+            )
+        }
+        vocabulary::terms::EnteringModification::Tribute { .. } => (
+            TRIBUTE_PICK,
+            actions::Candidates::Matching {
+                filter: effects::Filter::player()
+                    & effects::controlled_by(vocabulary::logic::Players::Opponents),
+                context,
+                check: actions::CandidateCheck::None,
+            },
+            actions::Count::exactly(1),
+        ),
+        _ => return,
+    };
+    let choice = actions::Choice::Pick(actions::PickChoice {
+        id,
+        player: controller,
+        source: Some(object),
+        among,
+        count,
+        ordered: false,
+    });
+    bevy::log::trace!(
+        target: "verdigris::614.12a",
+        ?modification,
+        player = ?controller,
+        "ask entering choice"
+    );
+    commands.write_message(actions::Ask(choice.clone()));
+    entering.push(rules::PendingEntering {
+        choice,
+        event: event.clone(),
+        applied,
+        instance,
+        modification,
+    });
+}
+
+fn apply_entering_answers<E: Event>(
+    answers: &[actions::Answered],
+    entering: &mut Vec<rules::PendingEntering<E>>,
+    answers_rules: &rules::Rules,
+    commands: &mut Commands,
+) {
+    for answered in answers {
+        let Some(index) = entering.iter().position(|pending| {
+            let (actions::Choice::Pick(asked), actions::Choice::Pick(answered_pick)) =
+                (&pending.choice, &answered.choice)
+            else {
+                return false;
+            };
+            asked.id == answered_pick.id
+                && asked.player == answered_pick.player
+                && (answered_pick.source.is_none() || asked.source == answered_pick.source)
+        }) else {
+            continue;
+        };
+        let actions::Action::Choose(chosen) = &answered.answer else {
+            continue;
+        };
+        let pending = entering.remove(index);
+        match &pending.modification.clone() {
+            vocabulary::terms::EnteringModification::Devour { per, .. } => {
+                let controller = answers_rules.affected_player(&pending.event);
+                let object = entering_object(&pending.event);
+                if let (Some(player), Some(source)) = (controller, object) {
+                    for &permanent in chosen {
+                        commands.write_message(Attempt(events::Sacrifice {
+                            permanent,
+                            cause: DEVOUR_CAUSE,
+                            player,
+                            source,
+                        }));
+                    }
+                }
+                let count = (*per).saturating_mul(i32::try_from(chosen.len()).unwrap_or(i32::MAX));
+                let designation = (!chosen.is_empty())
+                    .then_some(vocabulary::keywords::r702_82a_r702_82b_r702_82c_devour::DEVOURED);
+                finish_entering(pending, plus_one_counters(count), designation, commands);
+            }
+            vocabulary::terms::EnteringModification::Amplify { per } => {
+                let count = (*per).saturating_mul(i32::try_from(chosen.len()).unwrap_or(i32::MAX));
+                finish_entering(pending, plus_one_counters(count), None, commands);
+            }
+            vocabulary::terms::EnteringModification::Tribute { amount } => {
+                let is_opponent_choice = matches!(
+                    &pending.choice,
+                    actions::Choice::Pick(choice) if choice.id == TRIBUTE_PICK
+                );
+                if is_opponent_choice {
+                    let Some(&opponent) = chosen.first() else {
+                        continue;
+                    };
+                    let Some(object) = entering_object(&pending.event) else {
+                        continue;
+                    };
+                    let may = actions::Choice::Pick(actions::PickChoice {
+                        id: MAY,
+                        player: players::PlayerId(opponent),
+                        source: Some(object),
+                        among: actions::Candidates::Fixed(std::collections::BTreeSet::from([
+                            object,
+                        ])),
+                        count: actions::Count::up_to(1),
+                        ordered: false,
+                    });
+                    bevy::log::trace!(
+                        target: "verdigris::614.12a",
+                        opponent = ?opponent,
+                        "ask tribute counters"
+                    );
+                    commands.write_message(actions::Ask(may.clone()));
+                    entering.push(rules::PendingEntering {
+                        choice: may,
+                        ..pending
+                    });
+                } else {
+                    let paid = !chosen.is_empty();
+                    let designation = paid
+                        .then_some(vocabulary::keywords::r702_104a_r702_104b_tribute::TRIBUTE_PAID);
+                    finish_entering(
+                        pending,
+                        paid.then(|| plus_one_counters(**amount)).flatten(),
+                        designation,
+                        commands,
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+}
 
 fn change_refers_to_amount(change: &rules::Change, amount: rules::ArgId) -> bool {
     match change {
@@ -183,6 +521,7 @@ fn apply_outcome<E: Event>(
     commands: &mut Commands,
     asks: &mut MessageWriter<May<E>>,
     performed: &mut StateBasedActionsPerformed,
+    entering: &mut Vec<rules::PendingEntering<E>>,
 ) {
     match outcome {
         rules::ReplacementOutcome::Replaced(then) => {
@@ -190,6 +529,23 @@ fn apply_outcome<E: Event>(
             then.announce_with_applied(event, answers_rules, commands, asks, performed, &applied);
         }
         rules::ReplacementOutcome::Modified(modification) => {
+            if matches!(
+                modification,
+                vocabulary::terms::EnteringModification::Devour { .. }
+                    | vocabulary::terms::EnteringModification::Amplify { .. }
+                    | vocabulary::terms::EnteringModification::Tribute { .. }
+            ) {
+                ask_entering_choice(
+                    instance,
+                    modification,
+                    event,
+                    applied,
+                    answers_rules,
+                    commands,
+                    entering,
+                );
+                return;
+            }
             let modified = event.modified(&modification);
             bevy::log::trace!(
                 target: "verdigris::614.1c",
@@ -250,14 +606,16 @@ fn apply_outcome<E: Event>(
 }
 
 fn apply_answers<E: Event>(
-    mut answers: MessageReader<actions::Answered>,
+    answers: &[actions::Answered],
     pending: &mut Vec<rules::PendingReplacement<E>>,
     answers_rules: &rules::Rules,
     commands: &mut Commands,
     asks: &mut MessageWriter<May<E>>,
     performed: &mut StateBasedActionsPerformed,
+    entering: &mut Vec<rules::PendingEntering<E>>,
 ) {
-    for answered in answers.read() {
+    apply_entering_answers(answers, entering, answers_rules, commands);
+    for answered in answers {
         let actions::Action::ChooseReplacement(index) = &answered.answer else {
             continue;
         };
@@ -281,8 +639,19 @@ fn apply_answers<E: Event>(
             commands,
             asks,
             performed,
+            entering,
         );
     }
+}
+
+fn replacement_rank<E: Event>(
+    entry: &rules::PendingReplacement<E>,
+    apnap_order: &[players::PlayerId],
+) -> usize {
+    let Some(actions::Choice::Replacement(replacement)) = entry.choice.as_ref() else {
+        return usize::MAX;
+    };
+    apnap_order.iter().position(|player| *player == replacement.player).unwrap_or(apnap_order.len())
 }
 
 /// 614.1a Effects that use the word “instead” are replacement effects. Most replacement effects use
@@ -329,6 +698,14 @@ fn apply_answers<E: Event>(
 /// 614.12a: an optional entering modification (riot 702.136a, unleash 702.98a) is asked as the
 /// ordinary replacement choice; the pipeline materializes its two branches so `ChooseReplacement`
 /// answers it, and 616.1e/616.1f order the rest.
+///
+/// 614.12a: a devour (702.82a/c), amplify (702.38a) or tribute (702.104a) modification asks its
+/// own pick before the permanent enters - any number of permanents to sacrifice (701.21a, cause
+/// 702.82a), any number of hand cards sharing a creature type with the entering object, or an
+/// opponent who then decides with the shared `MAY` pick (702.104a). The move is paused in
+/// `PendingEntering` until the pick is answered; only then are the sacrifices announced, the
+/// counters added to the move (614.1c, 122.6a) and, for devour/tribute, the new object marked
+/// (`DEVOURED`, `TRIBUTE_PAID`) through the move's 400.7j follow-up.
 ///
 /// With several applicable `Instead` effects, the affected object’s controller or affected player
 /// chooses one; the chosen `Then` reaches the performer through the same pipeline as a single
@@ -385,22 +762,24 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
     mut proceeds: MessageWriter<Resolve<E>>,
     mut asks: MessageWriter<May<E>>,
     mut choices: MessageWriter<actions::Ask>,
-    answers: MessageReader<actions::Answered>,
+    mut answers: MessageReader<actions::Answered>,
     mut commands: Commands,
     mut state_based_actions_performed: ResMut<StateBasedActionsPerformed>,
-    mut pending: Local<Vec<rules::PendingReplacement<E>>>,
+    mut state: Local<rules::ReplacementState<E>>,
     mut rules_and_game: ParamSet<(rules::Rules, Game)>,
 ) {
     let apnap_order = rules_and_game.p1().players_in_apnap_order();
     let answers_rules = rules_and_game.p0();
-    let pending = &mut *pending;
+    let state = &mut *state;
+    let answered_messages: Vec<actions::Answered> = answers.read().cloned().collect();
     apply_answers(
-        answers,
-        pending,
+        &answered_messages,
+        &mut state.pending,
         &answers_rules,
         &mut commands,
         &mut asks,
         &mut state_based_actions_performed,
+        &mut state.entering,
     );
     let mut choices_to_ask: Vec<rules::PendingReplacement<E>> = Vec::new();
     let attempts = incoming
@@ -431,6 +810,7 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
                     &mut commands,
                     &mut asks,
                     &mut state_based_actions_performed,
+                    &mut state.entering,
                 );
             }
             None if asked => {}
@@ -464,6 +844,7 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
                                 &mut commands,
                                 &mut asks,
                                 &mut state_based_actions_performed,
+                                &mut state.entering,
                             );
                         }
                         None if individual_asked => {}
@@ -475,21 +856,13 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
             }
         }
     }
-    choices_to_ask.sort_by_key(|entry| {
-        let Some(actions::Choice::Replacement(replacement)) = entry.choice.as_ref() else {
-            return usize::MAX;
-        };
-        apnap_order
-            .iter()
-            .position(|player| *player == replacement.player)
-            .unwrap_or(apnap_order.len())
-    });
+    choices_to_ask.sort_by_key(|entry| replacement_rank(entry, &apnap_order));
     for entry in choices_to_ask {
         let Some(choice) = entry.choice.clone() else {
             continue;
         };
         choices.write(actions::Ask(choice));
-        pending.push(entry);
+        state.pending.push(entry);
     }
 }
 
@@ -652,6 +1025,130 @@ mod tests {
             })
         );
         assert!(!game.is_attacking(entered));
+        Ok(())
+    }
+
+    #[test]
+    fn devour_sacrificing_a_creature_enters_with_a_counter_per_creature() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::GRAVEYARD;
+        use crate::HAND;
+        use crate::PLUS_ONE_PLUS_ONE;
+        use crate::counters;
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([GORGER_WURM]).mana_pool(mana![3, R, G]),
+            P2,
+        ]);
+        let [wurm] = game.player(p1).cards_in(HAND).exactly::<1>(GORGER_WURM)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(wurm).pass_priority(), p2.pass_priority()])?;
+
+        let Some(actions::Choice::Pick(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose creatures to devour");
+        };
+        assert_eq!(choice.player, p1.id);
+        assert_eq!(choice.id, actions::ChoiceId("702.82a/devour"));
+        game.play([p1.sacrifice([bears])])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GORGER_WURM)?;
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 1);
+        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn amplify_revealing_a_beast_enters_with_a_counter_per_card_revealed() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::HAND;
+        use crate::PLUS_ONE_PLUS_ONE;
+        use crate::counters;
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GLOWERING_ROGON, BLASTODERM, GRIZZLY_BEARS]).mana_pool(mana![5, G]),
+            P2,
+        ]);
+        let [rogon] = game.player(p1).cards_in(HAND).exactly::<1>(GLOWERING_ROGON)?;
+        let [blastoderm] = game.player(p1).cards_in(HAND).exactly::<1>(BLASTODERM)?;
+        game.play([p1.cast(rogon).pass_priority(), p2.pass_priority()])?;
+
+        let Some(actions::Choice::Pick(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose a Beast card to reveal");
+        };
+        assert_eq!(choice.player, p1.id);
+        assert_eq!(choice.id, actions::ChoiceId("702.38a/reveal"));
+        game.play([p1.reveal([blastoderm])])?;
+
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GLOWERING_ROGON)?;
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 1);
+        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
+        assert!(game.card(blastoderm).is_in(HAND).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn tribute_paid_by_the_chosen_opponent_enters_with_three_counters() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::HAND;
+        use crate::PLUS_ONE_PLUS_ONE;
+        use crate::counters;
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([SNAKE_OF_THE_GOLDEN_GROVE]).mana_pool(mana![4, G]),
+            P2,
+        ]);
+        let [snake] = game.player(p1).cards_in(HAND).exactly::<1>(SNAKE_OF_THE_GOLDEN_GROVE)?;
+        game.play([p1.cast(snake).pass_priority(), p2.pass_priority()])?;
+
+        let Some(actions::Choice::Pick(choice)) =
+            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
+        else {
+            panic!("expected P1 to choose an opponent for tribute");
+        };
+        assert_eq!(choice.player, p1.id);
+        game.play([p1.choose_defending_player(p2), p2.accept()])?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        game.tick();
+
+        let [entered] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SNAKE_OF_THE_GOLDEN_GROVE)?;
+        let mut expected = counters::Counters::default();
+        expected.add(PLUS_ONE_PLUS_ONE, 3);
+        assert_eq!(game.get::<counters::Counters>(entered), Some(expected));
+        assert_eq!(game.life(p1), 20);
+        Ok(())
+    }
+
+    #[test]
+    fn tribute_unpaid_enters_without_counters_and_you_gain_4_life() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::HAND;
+        use crate::counters;
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([SNAKE_OF_THE_GOLDEN_GROVE]).mana_pool(mana![4, G]),
+            P2,
+        ]);
+        let [snake] = game.player(p1).cards_in(HAND).exactly::<1>(SNAKE_OF_THE_GOLDEN_GROVE)?;
+        game.play([p1.cast(snake).pass_priority(), p2.pass_priority()])?;
+
+        game.play([p1.choose_defending_player(p2), p2.decline()])?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        game.tick();
+
+        let [entered] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SNAKE_OF_THE_GOLDEN_GROVE)?;
+        assert_eq!(game.get::<counters::Counters>(entered), None);
+        assert_eq!(game.life(p1), 24);
         Ok(())
     }
 
