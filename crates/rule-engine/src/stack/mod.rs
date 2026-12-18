@@ -9,6 +9,9 @@ pub use basic::messages::Resolution;
 pub use basic::resources::{ResolutionMayState, ResolutionPayment};
 pub use basic::structs::{CostAnnouncer, ResolutionLookups};
 
+mod cost_payment;
+pub use cost_payment::CostPayment;
+
 mod trigger_event_args;
 pub use trigger_event_args::TriggerEventArgs;
 

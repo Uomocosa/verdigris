@@ -1,22 +1,13 @@
-use crate::EXILE;
 use crate::HAND;
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, With, Without};
 
-use crate::Attempt;
-use crate::Did;
 use crate::abilities;
 use crate::actions;
 use crate::cards;
-use crate::events;
-use crate::players;
-use crate::rules;
 use crate::stack;
 use crate::zones;
-use vocabulary::terms;
-
-const CAUSE: rules::EventId = rules::EventId("601.2h/pay");
 
 const PAY_COST_CARDS: actions::ChoiceId = actions::ChoiceId("601.2h");
 
@@ -127,10 +118,10 @@ type PayingObject<'w, 's> = Query<
 /// A spell's non-mana cast-cost parts (escape's "Exile eight other cards", 702.138a) are taken
 /// here from the caster's answers (`UnpaidCastCostParts`, asked at 601.2e) and paid here too:
 /// exile parts move to exile (701.13a), discard parts
-/// are announced as one `Discard` (701.9a). Known difference: a mana ability activated at
-/// 601.2g pays the mana straight from the pool (`r601_2g_mana_abilities`) and clears the
-/// `UnpaidCost` before this rule runs, so those chosen cards would not move; casting with a
-/// non-mana part from a mana pool follows the CR, casting by tapping for mana is not [yet].
+/// are announced as one `Discard` (701.9a). A mana ability activated at 601.2g is followed
+/// by this same payment (`pay_total_cost` in `mtds/cost_payment`), so the non-mana parts
+/// and an ability's self cost are paid then too, before the spell or ability leaves the
+/// casting process.
 ///
 /// An activated ability's self cost is paid here: discarding the source card is announced as a
 /// `Discard` event, so the card reaches its owner's graveyard before the ability resolves. Exiling
@@ -155,13 +146,10 @@ pub fn r601_2h_pay() -> ScheduleConfigs<ScheduleSystem> {
 
 fn pay_the_total_cost(
     mut rejected: MessageWriter<actions::Rejected>,
-    mut announcer: stack::CostAnnouncer,
-    mut did_activations: MessageWriter<Did<events::Activate>>,
+    mut payer: stack::CostPayment<'_, '_>,
     mut commands: Commands,
     cards: PayingObject<'_, '_>,
-    mut pools: Query<&mut cards::ManaPool>,
     untapped_permanents: UntappedPermanents<'_, '_, '_, '_>,
-    in_zones: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
 ) {
     for (
@@ -176,33 +164,14 @@ fn pay_the_total_cost(
         has_token,
     ) in cards.iter()
     {
-        let Ok(mut pool) = pools.get_mut(***controller) else {
-            continue;
-        };
-        if pool.pay(unpaid.mana) {
-            commands.entity(object).remove::<stack::UnpaidCost>().remove::<stack::CastingStage>();
-            if let Some(ability) = ability {
-                pay_self_cost(
-                    ability,
-                    unpaid,
-                    **controller,
-                    &in_zones,
-                    &zones,
-                    &mut announcer,
-                );
-            } else if let Some(paid_parts) = paid_parts {
-                pay_cast_cost_parts(
-                    &mut commands,
-                    object,
-                    paid_parts,
-                    &in_zones,
-                    &zones,
-                    &mut announcer,
-                );
-            }
-            if let Some(activation) = ability.and_then(|ability| ability.activation) {
-                did_activations.write(Did(activation));
-            }
+        if payer.pay_total_cost(
+            &mut commands,
+            object,
+            unpaid,
+            **controller,
+            ability,
+            paid_parts,
+        ) {
             continue;
         }
         let does_controller_have_an_untapped_permanent_with_a_mana_ability =
@@ -251,94 +220,6 @@ fn pay_the_total_cost(
     }
 }
 
-fn pay_self_cost(
-    ability: &stack::AbilityOnStack,
-    unpaid: &stack::UnpaidCost,
-    player: players::PlayerId,
-    in_zones: &Query<&zones::InZone>,
-    zones: &zones::ZoneLookup,
-    announcer: &mut stack::CostAnnouncer,
-) {
-    match unpaid.self_cost {
-        Some(abilities::SelfCost::Discard) => {
-            announcer.discards.write(Attempt(events::Discard {
-                cards: vec![ability.source],
-                cause: CAUSE,
-            }));
-        }
-        Some(abilities::SelfCost::Exile) => {
-            if let (Ok(in_zone), Some(exile)) =
-                (in_zones.get(ability.source), zones.find(EXILE, None))
-            {
-                announcer.zone_moves.write(Attempt(events::MoveToZone {
-                    object: ability.source,
-                    from: Some(**in_zone),
-                    to: exile,
-                    cause: CAUSE,
-                    counters: Vec::new(),
-                    is_entering_tapped: false,
-                    then: None,
-                }));
-            }
-        }
-        Some(abilities::SelfCost::Sacrifice) => {
-            announcer.sacrifices.write(Attempt(events::Sacrifice {
-                permanent: ability.source,
-                cause: CAUSE,
-                player,
-                source: ability.source,
-            }));
-        }
-        Some(abilities::SelfCost::Reveal) => {
-            bevy::log::debug!(target: "verdigris::701.20a", source = ?ability.source, "revealed as a cost");
-        }
-        None => {}
-    }
-}
-
-fn pay_cast_cost_parts(
-    commands: &mut Commands,
-    object: Entity,
-    paid_parts: &stack::UnpaidCastCostParts,
-    in_zones: &Query<&zones::InZone>,
-    zones: &zones::ZoneLookup,
-    announcer: &mut stack::CostAnnouncer,
-) {
-    commands.entity(object).remove::<stack::UnpaidCastCostParts>();
-    let mut chosen = paid_parts.chosen.iter();
-    for part in &paid_parts.parts {
-        let count = usize::try_from(part.count()).unwrap_or(usize::MAX);
-        let part_cards: Vec<Entity> = chosen.by_ref().take(count).copied().collect();
-        match part {
-            terms::CastCostPart::Exile { .. } => {
-                if let Some(exile) = zones.find(EXILE, None) {
-                    for card in part_cards {
-                        if let Ok(in_zone) = in_zones.get(card) {
-                            announcer.zone_moves.write(Attempt(events::MoveToZone {
-                                object: card,
-                                from: Some(**in_zone),
-                                to: exile,
-                                cause: CAUSE,
-                                counters: Vec::new(),
-                                is_entering_tapped: false,
-                                then: None,
-                            }));
-                        }
-                    }
-                }
-            }
-            terms::CastCostPart::Discard { .. } => {
-                if !part_cards.is_empty() {
-                    announcer.discards.write(Attempt(events::Discard {
-                        cards: part_cards,
-                        cause: CAUSE,
-                    }));
-                }
-            }
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use crate::HAND;
@@ -382,7 +263,8 @@ mod tests {
     fn casting_ox_of_agonas_with_escape_exiles_eight_chosen_cards_and_enters_with_a_counter()
     -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
-            P1.hand([FOREST])
+            P1.battlefield([MOUNTAIN])
+                .hand([FOREST])
                 .graveyard([
                     OX_OF_AGONAS,
                     GRIZZLY_BEARS,
@@ -394,15 +276,18 @@ mod tests {
                     GRIZZLY_BEARS,
                     GRIZZLY_BEARS,
                 ])
-                .mana_pool(mana![R, R]),
+                .mana_pool(mana![R]),
             P2,
         ]);
         let [ox] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(OX_OF_AGONAS)?;
+        let [mountain] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MOUNTAIN)?;
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
         let bears = game.player(p1).cards_in(GRAVEYARD).exactly::<8>(GRIZZLY_BEARS)?;
 
         game.play([p1.cast(ox)])?;
         game.play([p1.exile(bears)])?;
+        game.play([p1.arrange_graveyard(bears)])?;
+        game.play([p1.activate_ability(mountain.ability())])?;
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         game.player(p1).cards_in(EXILE).exactly::<8>(GRIZZLY_BEARS)?;
         game.player(p1).cards_in(GRAVEYARD).exactly::<0>(GRIZZLY_BEARS)?;
@@ -415,7 +300,6 @@ mod tests {
             .expect("escaped cast should be marked with its alternative cost");
         assert_eq!(alternative.id, terms::KeywordId("702.138a/escape"));
 
-        game.play([p1.arrange_graveyard(bears)])?;
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(OX_OF_AGONAS)?;
         let mut expected = counters::Counters::default();

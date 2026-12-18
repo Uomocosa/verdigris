@@ -12,6 +12,7 @@ pub mod cards_in_zone;
 pub mod characteristics;
 pub mod choice;
 pub mod combat_damage_choice;
+pub mod cost_payment;
 pub mod declarations;
 pub mod effect_context;
 pub mod effect_output;

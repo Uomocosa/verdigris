@@ -18,3 +18,17 @@
 - verdigris-datalog: the solver hunks above were written by keyword workers; the holds_N fix and the Search-pick additions were not re-proved by a failing test (see the orchestrator's summary). Please review.
 - verdigris-ui: conditional alternative costs show as a generic "choose 1 (may)" (`crates/ui/mtds/board_view/choice_label.rs:18`); a label naming spectacle/surge is proposed.
 - Everyone: system-count asserts in `rules_plugin` (now 43 priority-action systems, 89 resolution) change with every new rule system.
+
+## 2026-12-18 (escape 601.2g)
+
+### Agreed with the user
+- Fix escape's 601.2g gap with one Delta child + one Pi worker (muse-ember); red first by extending the existing Ox of Agonas escape test with a Mountain mana-ability step.
+
+### Changed
+- this commit (fix(rule-engine): pay the whole total cost after a 601.2g mana ability): 601.2g no longer pays the mana alone; it and 601.2h both pay through one `stack::CostPayment::pay_total_cost` (mana, then an ability's self cost or a spell's chosen cast-cost parts, then `Did<Activate>`). Escape's chosen cards are now exiled when the mana comes from tapping a land during the cast; the same holds for an activated ability's self cost. The "Known difference" note in `r601_2h_pay.rs` is gone.
+
+### Touched outside the home area
+- None. New type `stack::CostPayment` (SystemParam, rule-engine only).
+
+### Heads-up for other branches
+- Follow-up: MockGame setup that puts 2+ cards in a graveyard raises a 404.3 graveyard-order prompt on the first tick (the Ox test answers it with `arrange_graveyard`); 404.3 is about "an effect or rule" putting cards there, so setup should not ask.

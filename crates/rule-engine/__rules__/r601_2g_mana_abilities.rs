@@ -18,6 +18,7 @@ type PayingObject<'w, 's> = Query<
         Option<&'static cards::CardDefinition>,
         Option<&'static stack::AbilityOnStack>,
         Option<&'static stack::CastFromZone>,
+        Option<&'static stack::UnpaidCastCostParts>,
         Has<cards::Token>,
     ),
 >;
@@ -25,12 +26,19 @@ type PayingObject<'w, 's> = Query<
 /// 601.2g If the total cost includes a mana payment, the player then has a chance to activate
 /// mana abilities (see rule 605, “Mana Abilities”). Mana abilities must be activated before
 /// costs are paid.
+///
+/// # Notes
+///
+/// This rule gives the player that chance; paying the total cost is 601.2h. A mana
+/// activation found here therefore pays through the same `pay_total_cost` helper as
+/// 601.2h (`mtds/cost_payment`): the mana and any non-mana parts of the total cost
+/// together, never the mana alone.
 pub fn r601_2g_mana_abilities(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     paying: PayingObject<'_, '_>,
-    mut pools: Query<&mut cards::ManaPool>,
+    mut payer: stack::CostPayment<'_, '_>,
     zones: zones::ZoneLookup,
 ) {
     for action in actions.read() {
@@ -40,22 +48,30 @@ pub fn r601_2g_mana_abilities(
         if !is_mana_activation && !is_pass {
             continue;
         }
-        for (object, unpaid, controller, owner, definition, ability, cast_from, has_token) in
-            paying.iter()
+        for (
+            object,
+            unpaid,
+            controller,
+            owner,
+            definition,
+            ability,
+            cast_from,
+            paid_parts,
+            has_token,
+        ) in paying.iter()
         {
             if **controller != action.player {
                 continue;
             }
             if is_mana_activation {
-                let Ok(mut pool) = pools.get_mut(*action.player) else {
-                    continue;
-                };
-                if pool.pay(unpaid.mana) {
-                    commands
-                        .entity(object)
-                        .remove::<stack::UnpaidCost>()
-                        .remove::<stack::CastingStage>();
-                }
+                payer.pay_total_cost(
+                    &mut commands,
+                    object,
+                    unpaid,
+                    action.player,
+                    ability,
+                    paid_parts,
+                );
             } else if let Some(ability) = ability {
                 commands.entity(object).despawn();
                 if unpaid.permanent == Some(abilities::PermanentActivation::Untap) {
