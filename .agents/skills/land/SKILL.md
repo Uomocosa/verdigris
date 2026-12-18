@@ -1,33 +1,45 @@
 ---
 name: land
-description: Land the merged work of a Delta run in verdigris-delta - full gate once in the parent checkout, one conventional commit with a Delta-Thread trailer. Run by the orchestrator after every worker child is merged into its thread.
+description: Land one finished effort from a delta-orch slot - refresh on origin/delta, full gate on the exact commit, push to delta, leave the slot at origin/delta. Run by the orchestrator after every worker child of the effort is merged into its thread.
 disable-model-invocation: true
 metadata:
   delta-action: land
 ---
 
-# land (verdigris-delta) - DRAFT
+# land (verdigris, Delta slots)
 
-Run only when the supervisor allowed landing this change, and only in the PARENT checkout
-(`/home/uomocosa/Syncthing/[R] Rust/verdigris-delta`), after every child is merged
-(`delta --json thread merge --into <parent> <child>` with a non-empty `worktrees` list; every `text_conflicts` resolved and logged).
+The orchestrator works in a **slot**: its own isolated Delta copy (`~/.local/share/delta-orch/verdigris-<slot>`,
+local branch `orch/<slot>`). Several slots run in parallel; `origin/delta` is where they meet.
+Run only when the supervisor allowed landing this effort.
 
 Shell prefix for every command:
 `export PATH="/home/uomocosa/Syncthing/[R] Rust/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"`
-Never pipe `just` into tail/head/grep; append `2>&1`. Never `--no-verify`.
+Never pipe `just` into tail/head/grep; append `2>&1`. Never `--no-verify`, never force-push.
+Run builds at low priority: `systemd-run --user --scope --quiet -p MemoryHigh=3G -p CPUWeight=1 -p IOWeight=1 nice -n 19 <cmd>`.
+
+## Before starting new work in a slot (also the end state of every landing)
+
+`git status --porcelain` is empty, then `git fetch origin delta && git rebase origin/delta`. A dirty slot means an
+unfinished effort: finish or hand it back first.
 
 ## Steps
 
-1. `git status --short` and `git diff --stat`: every changed file belongs to a merged child; anything else → stop and report.
-   `git diff -- Cargo.toml` is empty. No `<<<<<<<` left (`grep -rl '^<<<<<<<' crates`).
-   Every directory a merge listed under `untracked_directories` exists on disk with its files (Delta does not merge them).
-1b. CR quotes: `python3 .local-run/orchestrator/<run>/check-quotes.py docs/MagicCompRules-20250919.txt $( (git diff --name-only --diff-filter=d; git ls-files -o --exclude-standard) | grep '\.rs$')` must print `mismatches: 0`
-   (it checks every `/// NNN.Nx text` doc paragraph outside `# Notes` verbatim against the CR). A mismatch → fix the quote in a new child, never reword the CR.
-2. Gate, once, in the foreground, at low priority:
-   `systemd-run --user --scope --quiet -p MemoryHigh=3G -p CPUWeight=1 -p IOWeight=1 nice -n 19 just fmt 2>&1`, then the same for `just clippy`, `just lint`, `just test-all`.
-   A red step: find the culprit child with `delta blame <file>` (kind/thread_name/tool_call_id), fix it in a NEW child (brief a worker) or report; never weaken a test or a lint rule.
-3. Commit: one conventional commit per batch (`feat(vocabulary): <keywords>`), body = one line per keyword with its CR rule, then the trailers:
-   `Delta-Thread: <parent thread link>` and one `Delta-Worker: <child thread name>` per child.
-   No Co-Authored-By or other AI trailer.
-4. Push: EXPERIMENT RULE - do NOT push. `origin` of verdigris-delta is the real verdigris repo. Report the commit hash; the supervisor decides when and where it goes.
-5. Report: hash, gate result per step with times, tests over 60 s, deviations.
+1. Checks on the slot checkout:
+   - every changed file belongs to a merged child (`delta --json thread merge` listed non-empty `worktrees`; every
+     `text_conflicts` resolved and logged); copy in any `untracked_directories` (Delta does not merge them);
+   - `git diff origin/delta -- Cargo.toml` is empty unless the effort is about dependencies;
+   - no `<<<<<<<` (`grep -rl '^<<<<<<<' crates`);
+   - CR quotes: `python3 scripts/check-quotes.py docs/MagicCompRules-20250919.txt $( (git diff --name-only --diff-filter=d origin/delta; git ls-files -o --exclude-standard) | grep '\.rs$')`
+     prints `mismatches: 0`. A mismatch → fix the quote (new child), never reword the CR.
+2. Commit the effort: conventional commit(s), small (one keyword or one fix each when they stand alone),
+   body = one line per keyword/fix with its CR rule, trailers `Delta-Thread: <this thread link>` and one
+   `Delta-Worker: <child thread name>` per child. No Co-Authored-By or other AI trailer. Hooks run fmt/clippy/lint.
+3. Refresh: `git fetch origin delta && git rebase origin/delta`. A conflict → resolve it (another slot landed
+   first), log it, re-run step 1.
+4. Gate on the exact commit, once, foreground: `just fmt`, `just clippy`, `just lint`, `just test-all`.
+   Red → `delta blame <file>` names the culprit child; fix in a NEW child or report. Never weaken a test or a rule.
+5. Push: `git push origin HEAD:delta` (the pre-push hook re-runs the suite). Rejected because `delta` moved →
+   back to step 3. Never `--force`.
+6. End state: `git status --porcelain` empty and `git log origin/delta..HEAD` empty: the slot is at origin/delta,
+   ready for the next effort.
+7. Report: pushed hash(es), gate per step with times, tests over 60 s, conflicts, deviations, follow-ups.
