@@ -418,6 +418,7 @@ impl CreatesCopyEffect {
                 power_toughness: None,
                 no_mana_cost: false,
                 keyword_grants: Vec::new(),
+                enters_tapped: false,
             },
             follow_ups: [None, None, None, None],
             then: None,
@@ -434,6 +435,15 @@ impl CreatesCopyEffect {
         let Self(effect) = &mut self;
         if let terms::EffectKind::CreateCopyTokens { colors, .. } = &mut effect.kind {
             *colors = Some(vec![color]);
+        }
+        self
+    }
+
+    #[must_use]
+    pub const fn enters_tapped(mut self) -> Self {
+        let Self(effect) = &mut self;
+        if let terms::EffectKind::CreateCopyTokens { enters_tapped, .. } = &mut effect.kind {
+            *enters_tapped = true;
         }
         self
     }
@@ -486,6 +496,11 @@ impl CreatesCopyEffect {
 #[rustfmt::skip]
 impl From<CreatesCopyEffect> for logic::Effect {
     fn from(effect: CreatesCopyEffect) -> Self { (*effect).clone() }
+}
+
+#[must_use]
+pub fn exile_objects(reference: impl Into<terms::ArgRef>) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::ExileObjects(reference.into()))
 }
 
 #[must_use]

@@ -381,7 +381,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [x] **702.115 Ingest**
   > 702.115a Ingest is a triggered ability. “Ingest” means “Whenever this creature deals combat damage to a player, that player exiles the top card of their library.”
 
-- [ ] **702.116 Myriad**
+- [x] **702.116 Myriad**
   > 702.116a Myriad is a triggered ability that may also create a delayed triggered ability. “Myriad” means “Whenever this creature attacks, for each opponent other than defending player, you may create a token that’s a copy of this creature that’s tapped and attacking that player or a planeswalker they control. If one or more tokens are created this way, exile the tokens at end of combat.”
 
 - [ ] **702.117 Surge**
@@ -508,7 +508,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.153 Casualty**
   > 702.153a Casualty is a keyword that represents two abilities. The first is a static ability that functions while the spell with casualty is on the stack. The second is a triggered ability that functions while the spell with casualty is on the stack. Casualty N means “As an additional cost to cast this spell, you may sacrifice a creature with power N or greater,” and “When you cast this spell, if a casualty cost was paid for it, copy it. If the spell has any targets, you may choose new targets for the copy.” Paying a spell’s casualty cost follows the rules for paying additional costs in rules 601.2b and 601.2f–h.
 
-- [ ] **702.154 Enlist**
+- [x] **702.154 Enlist**
   > 702.154a Enlist represents a static ability and a triggered ability. Enlist means “As this creature attacks, you may tap up to one untapped creature you control that you didn’t choose to attack with and that either has haste or has been under your control continuously since this turn began. When you do, this creature gets +X/+0 until end of turn, where X is the tapped creature’s power.”
 
 - [ ] **702.155 Read Ahead**

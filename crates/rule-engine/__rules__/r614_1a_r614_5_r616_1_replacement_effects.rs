@@ -35,7 +35,8 @@ fn entering_object<E: Event>(event: &E) -> Option<Entity> {
         rules::ArgRef::Entity(entity) => return Some(entity),
         rules::ArgRef::NewObjectIn { .. }
         | rules::ArgRef::TopCardOfLibrary { .. }
-        | rules::ArgRef::Created => return None,
+        | rules::ArgRef::Created
+        | rules::ArgRef::OtherOpponents => return None,
     };
     match event.arg(id) {
         Some(vocabulary::logic::ArgValue::Entity(entity)) => Some(entity),

@@ -13,6 +13,7 @@ pub fn copied_definition<E: Event>(
     power_toughness: Option<&terms::PowerToughness>,
     no_mana_cost: bool,
     keyword_grants: &[logic::Keyword],
+    enters_tapped: bool,
 ) -> Option<logic::CardDefinition> {
     let source_entity =
         if *source == terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY) {
@@ -72,6 +73,9 @@ pub fn copied_definition<E: Event>(
         definition.power_toughness = Some(*power_toughness);
     }
     definition.text.extend(keyword_grants.iter().cloned().map(logic::Ability::from));
+    if enters_tapped {
+        definition = definition.with_enter_tapped();
+    }
     Some(definition)
 }
 
@@ -108,6 +112,7 @@ mod tests {
                     None,
                     true,
                     &[],
+                    false,
                 );
                 assert!(copied.is_none());
             })

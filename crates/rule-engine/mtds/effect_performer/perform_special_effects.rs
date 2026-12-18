@@ -32,6 +32,7 @@ pub fn perform_special_effects<E: Event>(
             power_toughness,
             no_mana_cost,
             keyword_grants,
+            enters_tapped,
         } => {
             if let Some(definition) = performer.copied_definition(
                 context,
@@ -41,6 +42,7 @@ pub fn perform_special_effects<E: Event>(
                 power_toughness.as_ref(),
                 *no_mana_cost,
                 keyword_grants,
+                *enters_tapped,
             ) {
                 outputs.push(rules::EffectOutput::CreateCopyTokens {
                     count: performer.resolve_amount(count, context),

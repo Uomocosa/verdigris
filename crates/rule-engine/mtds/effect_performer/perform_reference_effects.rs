@@ -4,7 +4,7 @@ use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 pub fn perform_reference_effects<E: Event>(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
     context: &rules::EffectContext<'_, E>,
     cause: rules::EventId,
@@ -12,16 +12,7 @@ pub fn perform_reference_effects<E: Event>(
     let mut outputs = Vec::new();
     match kind {
         terms::EffectKind::SacrificeObjects(reference) => {
-            let objects = if *reference == terms::ArgRef::Created {
-                context.created.clone()
-            } else {
-                match context.answers.resolve(*reference, context.event) {
-                    Some(rules::ArgValue::Entities(found)) => found,
-                    Some(rules::ArgValue::Entity(found)) => vec![found],
-                    Some(rules::ArgValue::ObjectOrPlayer(found)) => vec![found.entity()],
-                    _ => Vec::new(),
-                }
-            };
+            let objects = performer.referenced_objects(context, reference);
             bevy::log::trace!(target: "verdigris::701.23", reference = ?reference, created = ?context.created, objects = ?objects, source = ?context.source, controller = ?context.controller, "sacrifice objects:");
             outputs.extend(objects.into_iter().map(|permanent| {
                 rules::EffectOutput::Event(rules::AnyEvent::Sacrifice(events::Sacrifice {
@@ -32,18 +23,20 @@ pub fn perform_reference_effects<E: Event>(
                 }))
             }));
         }
+        terms::EffectKind::ExileObjects(reference) => {
+            outputs.extend(performer.exile_objects(context, reference, cause));
+        }
         terms::EffectKind::BecomeAttacking { objects, player } => {
-            let tokens = if *objects == rules::ArgRef::Created {
-                context.created.clone()
-            } else {
-                match context.answers.resolve(*objects, context.event) {
-                    Some(rules::ArgValue::Entities(found)) => found,
-                    Some(rules::ArgValue::Entity(found)) => vec![found],
-                    Some(rules::ArgValue::ObjectOrPlayer(found)) => vec![found.entity()],
-                    _ => Vec::new(),
+            let tokens = performer.referenced_objects(context, objects);
+            if *player == rules::ArgRef::OtherOpponents {
+                for (token, opponent) in tokens.into_iter().zip(performer.other_opponents(context))
+                {
+                    outputs.push(rules::EffectOutput::BecomeAttacking {
+                        tokens: vec![token],
+                        player: opponent,
+                    });
                 }
-            };
-            if let Some(player) =
+            } else if let Some(player) =
                 context.answers.resolve(*player, context.event).and_then(|value| value.player())
             {
                 outputs.push(rules::EffectOutput::BecomeAttacking { tokens, player });

@@ -14,6 +14,8 @@ macro_rules! for_each_keyword_sample {
             renown => $crate::keywords::renown(1),
             devoid => $crate::keywords::devoid(),
             ingest => $crate::keywords::ingest(),
+            myriad => $crate::keywords::myriad(),
+            enlist => $crate::keywords::enlist(),
             skulk => $crate::keywords::skulk(),
             hexproof => $crate::keywords::hexproof(),
             hexproof_from => $crate::keywords::hexproof_from($crate::card_text::black()),

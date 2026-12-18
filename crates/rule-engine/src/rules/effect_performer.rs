@@ -119,6 +119,41 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn referenced_objects<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        reference: &terms::ArgRef,
+    ) -> Vec<Entity> {
+    }
+
+    #[must_use]
+    pub(crate) fn exile_objects<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        reference: &terms::ArgRef,
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn other_opponents<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+    ) -> Vec<players::PlayerId> {
+    }
+
+    #[must_use]
+    pub(crate) fn search_outputs<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        affected: &[players::PlayerId],
+        kind: &terms::EffectKind,
+        cause: rules::EventId,
+        amount: impl Fn(terms::Amount) -> u32,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn perform_game_effects<E: Event>(
         &self,
         kind: &terms::EffectKind,
@@ -160,6 +195,7 @@ impl EffectPerformer {
         power_toughness: Option<&terms::PowerToughness>,
         no_mana_cost: bool,
         keyword_grants: &[logic::Keyword],
+        enters_tapped: bool,
     ) -> Option<logic::CardDefinition> {
     }
 

@@ -42,7 +42,8 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::NewObjectIn { .. }
         | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::Entity(_)
-        | rules::ArgRef::Created => return None,
+        | rules::ArgRef::Created
+        | rules::ArgRef::OtherOpponents => return None,
     };
     let fallback = (reference == rules::YOU).then_some(E::WOULD_BE_CONTROLLER).flatten();
     let entity = match event.arg(id).or_else(|| fallback.and_then(|arg| event.arg(arg)))? {
@@ -69,7 +70,8 @@ pub fn resolve<E: EventArgs>(
                     | rules::ArgRef::TriggerArg(_)
                     | rules::ArgRef::ControllerOfTriggerArg(_)
                     | rules::ArgRef::Entity(_)
-                    | rules::ArgRef::Created => None,
+                    | rules::ArgRef::Created
+                    | rules::ArgRef::OtherOpponents => None,
                 }
             });
             let first = holders.next()?;
@@ -102,7 +104,8 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::TriggerArg(_)
         | rules::ArgRef::ControllerOfTriggerArg(_)
         | rules::ArgRef::Entity(_)
-        | rules::ArgRef::Created => None,
+        | rules::ArgRef::Created
+        | rules::ArgRef::OtherOpponents => None,
     }
 }
 

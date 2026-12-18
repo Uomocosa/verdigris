@@ -27,6 +27,11 @@ pub enum ArgRef {
     },
     /// The objects created by the effect whose result is being applied.
     Created,
+    /// Each opponent of the ability's controller other than the defending player (702.116a:
+    /// “for each opponent other than defending player”). A set of players, not one: only an
+    /// effect that applies per opponent (702.116a's tapped-and-attacking token copies) reads
+    /// it, pairing objects with those opponents in turn order.
+    OtherOpponents,
     /// One concrete object, substituted by the effect performer when a symbolic
     /// reference (the applying ability's source) becomes a lasting requirement
     /// naming that object (702.39a: block _this_ creature).
@@ -158,7 +163,8 @@ impl ArgRef {
             | Self::TopCardOfLibrary { .. }
             | Self::ControllerOfTriggerArg(_)
             | Self::Entity(_)
-            | Self::Created => self,
+            | Self::Created
+            | Self::OtherOpponents => self,
         }
     }
 

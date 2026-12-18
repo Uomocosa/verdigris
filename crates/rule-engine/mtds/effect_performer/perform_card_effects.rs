@@ -52,27 +52,8 @@ pub fn perform_card_effects<E: Event>(
                 )));
             }
         }
-        terms::EffectKind::Search {
-            count,
-            zone,
-            filter,
-            destination,
-        } => {
-            let source = context.source;
-            for player in affected {
-                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Search(
-                    events::Search {
-                        player: *player,
-                        cause,
-                        source,
-                        count: amount(count.clone()),
-                        filter: filter.clone(),
-                        zone: *zone,
-                        destination: *destination,
-                        found: Vec::new(),
-                    },
-                )));
-            }
+        terms::EffectKind::Search { .. } => {
+            outputs.extend(performer.search_outputs(context, affected, kind, cause, amount));
         }
         terms::EffectKind::Shuffle { zone } => {
             outputs.extend(performer.perform_shuffle_effects(context, affected, cause, zone));
@@ -102,7 +83,9 @@ pub fn perform_card_effects<E: Event>(
                 )));
             }
         }
-        terms::EffectKind::SacrificeObjects(_) | terms::EffectKind::BecomeAttacking { .. } => {
+        terms::EffectKind::SacrificeObjects(_)
+        | terms::EffectKind::ExileObjects(_)
+        | terms::EffectKind::BecomeAttacking { .. } => {
             outputs.extend(performer.perform_reference_effects(kind, context, cause));
         }
         terms::EffectKind::CreateDelayedTrigger(ability) => {

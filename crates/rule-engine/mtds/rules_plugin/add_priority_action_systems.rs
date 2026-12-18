@@ -18,7 +18,7 @@ pub fn add_priority_action_systems(app: &mut App) {
                 comprehensive_rules::r601_2h_pay::r601_2h_pay(),
             )
                 .chain(),
-            comprehensive_rules::r508_1a_declare_attackers::r508_1a_declare_attackers,
+            comprehensive_rules::r508_1a_declare_attackers::r508_1a_declare_attackers(),
             Attempt::<events::Attack>::resolved_by(
                 comprehensive_rules::r508_1k_becomes_attacking::r508_1k_becomes_attacking,
             ),
@@ -77,8 +77,8 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(45),
-            "43 + take_the_chosen_delve_cards (702.66a) in the 601.2h chain; take_the_additional_cost_answer announcing additional costs (601.2b) in the 601.2c chain; r601_2e_legality checks and asks for cast-cost cards (601.2e); take_the_chosen_cost_cards moves from the 601.2c chain into the 601.2h chain"
+            Some(47),
+            "44 + take_the_chosen_delve_cards (702.66a) in the 601.2h chain; take_the_additional_cost_answer announcing additional costs (601.2b) in the 601.2c chain; r601_2e_legality checks and asks for cast-cost cards (601.2e); take_the_chosen_cost_cards moves from the 601.2c chain into the 601.2h chain; +2 enlist ask/pay in the r508_1a chain (508.1g)"
         );
     }
 }

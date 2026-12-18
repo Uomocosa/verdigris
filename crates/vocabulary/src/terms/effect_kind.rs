@@ -83,6 +83,9 @@ pub enum EffectKind {
         no_mana_cost: bool,
         /// Keywords appended to the copied card text.
         keyword_grants: Vec<logic::Keyword>,
+        /// The tokens enter tapped (702.116a copy tokens are “tapped”): the copied
+        /// definition gains the enters-tapped static (614.1c) as it is copied.
+        enters_tapped: bool,
     },
     /// 707.10. To copy a spell, activated ability, or triggered ability means to put a copy
     /// of it onto the stack; a copy of a spell isn’t cast and a copy of an activated ability
@@ -177,6 +180,9 @@ pub enum EffectKind {
     SacrificeObject,
     /// Sacrifice every object a reference names, even several of them (701.21a, 603.7c).
     SacrificeObjects(terms::ArgRef),
+    /// Exile every object a reference names, even several of them (701.13a, 603.7c: myriad's
+    /// tokens leave at end of combat, 702.116a).
+    ExileObjects(terms::ArgRef),
     /// 603.7. An effect may create a delayed triggered ability that can do something at a later
     /// time. A delayed triggered ability will contain “when,” “whenever,” or “at,” although that
     /// word won’t usually begin the ability.

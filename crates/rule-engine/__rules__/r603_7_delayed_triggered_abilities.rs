@@ -109,7 +109,7 @@ mod tests {
     use crate::stack;
     use crate::testing::*;
     use crate::turns;
-    use vocabulary::{OX, RED, WARRIOR};
+    use vocabulary::{HUMAN, OX, RED, SOLDIER, WARRIOR};
 
     #[test]
     fn a_decayed_attacker_is_sacrificed_when_the_end_of_combat_step_begins() -> TestResult {
@@ -151,6 +151,76 @@ mod tests {
         );
         let after = game.with_query::<&stack::DelayedTrigger, _>(|found| found.iter().count());
         assert_eq!(after, 0);
+        Ok(())
+    }
+
+    #[test]
+    fn myriad_creates_a_tapped_and_attacking_copy_for_each_other_opponent_exiled_at_end_of_combat()
+    -> TestResult {
+        const WYRMS_CROSSING_PATROL: Card = Card {
+            name: TestCardName("Wyrm's Crossing Patrol"),
+            definition: || {
+                cards::creature("Wyrm's Crossing Patrol", cost![W], pt!(1, 1))
+                    .subtype(HUMAN)
+                    .subtype(SOLDIER)
+                    .keyword(myriad())
+            },
+        };
+        let (mut game, [p1, p2, p3]) =
+            MockGame::new([P1.battlefield([WYRMS_CROSSING_PATROL]), P2, P3]);
+        let [patrol] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WYRMS_CROSSING_PATROL)?;
+        game.play([
+            p1.pass_to(turns::Step::BeginningOfCombat),
+            p2.pass_to(turns::Step::BeginningOfCombat),
+            p3.pass_to(turns::Step::BeginningOfCombat),
+        ])?;
+        game.play([p1.choose_defending_player(p2)])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p3.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([patrol]),
+        ])?;
+        game.play([
+            p1.pass_priority(),
+            p2.pass_priority(),
+            p3.pass_priority(),
+            p1.accept(),
+            p1.pass_priority(),
+            p2.pass_priority(),
+            p3.pass_priority(),
+        ])?;
+        let copies = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(WYRMS_CROSSING_PATROL)?;
+        let token = copies
+            .iter()
+            .find(|copy| game.has::<cards::Token>(**copy))
+            .copied()
+            .expect("one of the copies is the myriad token");
+        assert!(game.is_tapped(token), "702.116a: the token is tapped");
+        assert!(game.is_attacking(token), "702.116a: the token is attacking");
+        assert_eq!(
+            game.get::<cards::Attacking>(token).map(|attacking| *attacking),
+            Some(p3.id),
+            "702.116a: the token attacks the opponent other than the defending player"
+        );
+        assert_eq!(
+            game.get::<cards::Attacking>(patrol).map(|attacking| *attacking),
+            Some(p2.id),
+            "the declared attacker attacks the defending player"
+        );
+        game.play([
+            p1.pass_to(turns::Step::EndOfCombat),
+            p2.pass_to(turns::Step::EndOfCombat),
+            p3.pass_to(turns::Step::EndOfCombat),
+        ])?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        let surviving =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WYRMS_CROSSING_PATROL)?;
+        assert_eq!(
+            surviving[0], patrol,
+            "702.116a: the token is exiled at end of combat"
+        );
         Ok(())
     }
 
