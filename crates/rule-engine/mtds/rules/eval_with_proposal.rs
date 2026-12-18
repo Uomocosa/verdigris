@@ -106,6 +106,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
             answers.eval_each_assigned(filter, *definition, event, proposal)
         }
         rules::Condition::PaidAlternativeCost(id) => viewpoint.is_some_and(|subject| answers.entities.get(subject).is_ok_and(|e| e.get::<stack::CastWithAlternativeCost>().is_some_and(|m| m.id == *id))),
+        rules::Condition::PaidAdditionalCost(id) => answers.paid_additional_cost(*id, viewpoint),
         #[rustfmt::skip]
         c @ (rules::Condition::ActivationIsManaAbility(_)
         | rules::Condition::ActivationTiming(_, _)

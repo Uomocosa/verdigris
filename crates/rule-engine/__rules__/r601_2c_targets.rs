@@ -124,6 +124,11 @@ type AskedSpell<'w, 's> = Query<
 /// not hold now is not available; the spell is cast for its mana cost. A conditional alternative
 /// cost whose condition holds now (spectacle: “you may pay”, 702.137a) is put to the caster as
 /// the shared yes/no pick (`MAY`) before targets are asked; declining casts for the mana cost.
+/// Additional costs are announced the same way (601.2b: “the player announces their intentions
+/// to pay any or all of those costs”): each is put to the caster as a `MAY` pick before targets
+/// are asked, a repeatable one (multikicker, 702.33c; squad, 702.157a) is asked again after
+/// each payment until declined, and accepted mana and parts are added to the spell's total
+/// (601.2f) and paid marker (`stack::CastWithAdditionalCosts`, 702.33d).
 ///
 /// # See also
 ///
@@ -136,6 +141,7 @@ pub fn r601_2c_targets() -> ScheduleConfigs<ScheduleSystem> {
     (
         ask_for_targets,
         take_the_alternative_cost_answer,
+        take_the_additional_cost_answer,
         take_the_chosen_targets,
         become_target_triggers,
     )
@@ -166,6 +172,7 @@ type AlternativeCostSpell<'w, 's> = Query<
         Has<cards::Token>,
         Option<&'static stack::CastingStage>,
         Option<&'static stack::CastWithAlternativeCost>,
+        Option<&'static stack::CastWithAdditionalCosts>,
     ),
 >;
 
@@ -193,7 +200,9 @@ fn take_the_alternative_cost_answer(
         let Some(spell) = choice.source else {
             continue;
         };
-        let Ok((definition, controller, owner, has_token, stage, marker)) = cards.get(spell) else {
+        let Ok((definition, controller, owner, has_token, stage, marker, additional_marker)) =
+            cards.get(spell)
+        else {
             continue;
         };
         if stage != Some(&stack::CastingStage::AwaitingAlternativeCostChoice) {
@@ -213,6 +222,17 @@ fn take_the_alternative_cost_answer(
         let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
         if let Some(alternative) = alternative {
             commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
+        }
+        if additional_marker.is_none()
+            && offer_additional_costs(
+                &mut asks,
+                &mut commands,
+                spell,
+                controller,
+                &definition.additional_cast_costs(),
+            )
+        {
+            continue;
         }
         if let Some(parts) = cost_parts.as_ref().filter(|parts| !parts.is_empty()) {
             commands.entity(spell).insert(stack::UnpaidCastCostParts {
@@ -294,6 +314,148 @@ fn offer_conditional_alternative_cost(
     true
 }
 
+fn offer_additional_costs(
+    asks: &mut MessageWriter<actions::Ask>,
+    commands: &mut Commands,
+    spell: Entity,
+    controller: players::PlayerId,
+    costs: &[terms::AdditionalCost],
+) -> bool {
+    if costs.is_empty() {
+        return false;
+    }
+    commands.entity(spell).insert((
+        stack::CastWithAdditionalCosts {
+            paid: Vec::new(),
+            mana: cards::Cost::default(),
+            parts: Vec::new(),
+            pending: costs.to_vec(),
+        },
+        stack::CastingStage::AwaitingAdditionalCostChoice,
+    ));
+    asks.write(actions::Ask(actions::Choice::Pick(
+        actions::PickChoice::from_may(controller, spell, Some(spell)),
+    )));
+    true
+}
+
+type AdditionalCostSpell<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static cards::CardDefinition,
+        &'static cards::Controller,
+        &'static cards::Owner,
+        Has<cards::Token>,
+        Option<&'static stack::CastingStage>,
+        Option<&'static stack::CastWithAlternativeCost>,
+        &'static stack::CastWithAdditionalCosts,
+    ),
+>;
+
+fn take_the_additional_cost_answer(
+    mut answered: MessageReader<actions::Answered>,
+    mut rejected: MessageWriter<actions::Rejected>,
+    mut asks: MessageWriter<actions::Ask>,
+    mut commands: Commands,
+    mut failures: ResMut<datalog::TranslationFailures>,
+    cards: AdditionalCostSpell<'_, '_>,
+    cast_from: Query<&stack::CastFromZone>,
+    zones: zones::ZoneLookup,
+    answers: datalog::Answers,
+) {
+    for answer in answered.read() {
+        let actions::Choice::Pick(choice) = &answer.choice else {
+            continue;
+        };
+        if choice.id != MAY {
+            continue;
+        }
+        let actions::Action::Choose(picked) = &answer.answer else {
+            continue;
+        };
+        let Some(spell) = choice.source else {
+            continue;
+        };
+        let Ok((definition, controller, owner, has_token, stage, alternative, additional)) =
+            cards.get(spell)
+        else {
+            continue;
+        };
+        if stage != Some(&stack::CastingStage::AwaitingAdditionalCostChoice) {
+            continue;
+        }
+        let controller = **controller;
+        let mut additional = additional.clone();
+        let Some(current) = additional.pending.first().cloned() else {
+            continue;
+        };
+        additional.pending.remove(0);
+        if !picked.is_empty() {
+            additional.paid.push(current.id);
+            additional.mana = additional.mana.increased_by(current.mana);
+            additional.parts.extend(current.parts.iter().cloned());
+            if current.repeatable {
+                additional.pending.insert(0, current);
+            }
+        }
+        if !additional.pending.is_empty() {
+            commands.entity(spell).insert(additional);
+            asks.write(actions::Ask(actions::Choice::Pick(
+                actions::PickChoice::from_may(controller, spell, Some(spell)),
+            )));
+            continue;
+        }
+        let base_mana = alternative.map_or(definition.cost, |alternative| alternative.mana);
+        let mana = base_mana.increased_by(additional.mana);
+        let mut parts: Vec<terms::CastCostPart> =
+            alternative.map_or_else(Vec::new, |alternative| alternative.parts.clone());
+        parts.extend(additional.parts.iter().cloned());
+        commands.entity(spell).insert(additional);
+        if !parts.is_empty() {
+            commands.entity(spell).insert(stack::UnpaidCastCostParts {
+                parts,
+                chosen: Vec::new(),
+            });
+            commands.entity(spell).remove::<stack::CastingStage>();
+            continue;
+        }
+        let target = definition
+            .spell_ability()
+            .and_then(|effect| effect.target.clone())
+            .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
+        let Some(target) = target else {
+            commands.entity(spell).insert((
+                stack::CastingStage::AwaitingPayment,
+                stack::UnpaidCost {
+                    mana,
+                    permanent: None,
+                    self_cost: None,
+                },
+            ));
+            continue;
+        };
+        let choice = target_choice(spell, controller, &target);
+        let has_legal = has_a_legal_target(&answers, &mut failures, &choice);
+        if !has_legal {
+            return_to_before_the_cast(
+                &mut commands,
+                &mut rejected,
+                &cast_from,
+                &zones,
+                spell,
+                definition,
+                *owner,
+                has_token,
+                |spell| actions::Rejected::NoLegalTargets { spell },
+            );
+            continue;
+        }
+        asks.write(actions::Ask(actions::Choice::Pick(choice)));
+        commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
+    }
+}
+
 fn ask_for_targets(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -347,6 +509,15 @@ fn ask_for_targets(
         if let Some(alternative) = alternative {
             commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
         }
+        if offer_additional_costs(
+            &mut asks,
+            &mut commands,
+            spell,
+            controller,
+            &definition.additional_cast_costs(),
+        ) {
+            continue;
+        }
         if let Some(parts) = cost_parts.as_ref().filter(|parts| !parts.is_empty()) {
             commands.entity(spell).insert(stack::UnpaidCastCostParts {
                 parts: parts.clone(),
@@ -392,6 +563,7 @@ fn take_the_chosen_targets(
     mut became_target: MessageWriter<Did<events::BecomeTarget>>,
     definitions: Query<&cards::CardDefinition>,
     alternatives: Query<&stack::CastWithAlternativeCost>,
+    additionals: Query<&stack::CastWithAdditionalCosts>,
     players: Query<(), With<players::Player>>,
 ) {
     for answered in answers.read() {
@@ -422,16 +594,25 @@ fn take_the_chosen_targets(
             target,
             targeted_by: spell,
         }));
-        let mana = alternatives.get(spell).map_or(definition.cost, |alternative| alternative.mana);
-        if let Ok(alternative) = alternatives.get(spell)
-            && !alternative.parts.is_empty()
-        {
+        let base_mana =
+            alternatives.get(spell).map_or(definition.cost, |alternative| alternative.mana);
+        let additional_mana = additionals
+            .get(spell)
+            .map_or_else(|_| cards::Cost::default(), |additional| additional.mana);
+        let mana = base_mana.increased_by(additional_mana);
+        let mut cost_parts: Vec<terms::CastCostPart> = alternatives
+            .get(spell)
+            .map_or_else(|_| Vec::new(), |alternative| alternative.parts.clone());
+        if let Ok(additional) = additionals.get(spell) {
+            cost_parts.extend(additional.parts.iter().cloned());
+        }
+        if !cost_parts.is_empty() {
             commands
                 .entity(spell)
                 .insert((
                     stack::ChosenTarget(*first),
                     stack::UnpaidCastCostParts {
-                        parts: alternative.parts.clone(),
+                        parts: cost_parts,
                         chosen: Vec::new(),
                     },
                 ))

@@ -1,0 +1,68 @@
+use crate::logic;
+use crate::terms;
+
+/// 601.2f
+///
+/// The player determines the total cost of the spell. Usually this is just the mana cost. Some
+/// spells have additional or alternative costs. Some effects may increase or reduce the cost to
+/// pay, or may provide other alternative costs. Costs may include paying mana, tapping
+/// permanents, sacrificing permanents, discarding cards, and so on. The total cost is the mana
+/// cost or alternative cost (as determined in rule 601.2b), plus all additional costs and cost
+/// increases, and minus all cost reductions. If multiple cost reductions apply, the player may
+/// apply them in any order. If the mana component of the total cost is reduced to nothing by cost
+/// reduction effects, it is considered to be {0}. It can’t be reduced to less than {0}. Once the
+/// total cost is determined, any effects that directly affect the total cost are applied. Then the
+/// resulting total cost becomes “locked in.” If effects would change the total cost after this
+/// time, they have no effect.
+///
+/// # Notes
+///
+/// Carries both halves of paying it: the mana (`mana`, locked in at 601.2f like any mana cost)
+/// and the non-mana parts (`parts`, chosen and paid at 601.2h), plus `repeatable` for a cost
+/// that may be paid any number of times (multikicker, 702.33c; squad, 702.157a). Whether it
+/// was paid is read back from the spell's paid marker by `Condition::PaidAdditionalCost`
+/// (702.33d: “If a spell’s controller declares the intention to pay any of that spell’s kicker
+/// costs, that spell has been “kicked.””).
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct AdditionalCost {
+    /// The keyword that grants this cost (702.33a kicker, 702.27a buyback), read back by
+    /// `Condition::PaidAdditionalCost`.
+    pub id: terms::KeywordId,
+    pub mana: logic::Cost,
+    pub parts: Vec<terms::CastCostPart>,
+    /// “Any number of times” (702.33c multikicker, 702.157a squad): the caster is asked again
+    /// after each payment until they decline.
+    pub repeatable: bool,
+}
+
+impl AdditionalCost {
+    /// A mana-only additional cost with no non-mana parts: kicker's shape (702.33a).
+    #[must_use]
+    pub const fn mana_only(id: terms::KeywordId, mana: logic::Cost, repeatable: bool) -> Self {
+        Self {
+            id,
+            mana,
+            parts: Vec::new(),
+            repeatable,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::terms;
+
+    use super::AdditionalCost;
+
+    #[test]
+    fn test_usage() {
+        let kicker = AdditionalCost::mana_only(
+            terms::KeywordId("702.33a/kicker"),
+            logic::Cost::default(),
+            false,
+        );
+        assert_eq!(kicker.parts, Vec::<terms::CastCostPart>::new());
+        assert!(!kicker.repeatable);
+    }
+}

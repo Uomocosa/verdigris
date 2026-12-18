@@ -8,15 +8,16 @@ use crate::logic;
 
 pub use crate::keywords::{
     absorb, affinity_for, afflict, afterlife, amplify, annihilator, battle_cry, bloodthirst, boast,
-    bushido, cumulative_upkeep, cycling, deathtouch, defender, dethrone, devoid, devour,
+    bushido, buyback, cumulative_upkeep, cycling, deathtouch, defender, dethrone, devoid, devour,
     devour_quality, double_strike, echo, embalm, enchant, encore, equip, escape, escapes_with,
     eternalize, evolve, exalted, exhaust, exploit, fabricate, fading, fear, first_strike, flanking,
     flash, flying, for_mirrodin, forecast, fortify, frenzy, graft, haste, hexproof, hexproof_from,
-    horsemanship, indestructible, infect, ingest, intimidate, job_select, landwalk, level_up,
-    lifelink, living_weapon, melee, menace, mentor, mobilize, modular, outlast, persist, poisonous,
-    protection, prowess, rampage, reach, reinforce, renown, riot, scavenge, shadow, shroud, skulk,
-    soulshift, surge, toxic, training, trample, transfigure, transmute, tribute, typecycling,
-    undying, unleash, vanishing, vigilance, ward, wither,
+    horsemanship, indestructible, infect, ingest, intimidate, job_select, kicker, landwalk,
+    level_up, lifelink, living_weapon, melee, menace, mentor, mobilize, modular, multikicker,
+    offspring, outlast, persist, poisonous, protection, prowess, rampage, reach, reinforce, renown,
+    riot, scavenge, shadow, shroud, skulk, soulshift, squad, surge, toxic, training, trample,
+    transfigure, transmute, tribute, typecycling, undying, unleash, vanishing, vigilance, ward,
+    wither,
 };
 
 #[must_use]

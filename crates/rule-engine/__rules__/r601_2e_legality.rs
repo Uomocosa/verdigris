@@ -201,9 +201,11 @@ pub fn r601_2e_legality(
         let choice = cost_part_choice(spell, **controller, &part);
         let needed = usize::try_from(part.count()).unwrap_or(usize::MAX);
         if legal_cost_cards(&answers, &mut failures, &choice) < needed {
-            commands
-                .entity(spell)
-                .remove::<(stack::CastWithAlternativeCost, stack::UnpaidCastCostParts)>();
+            commands.entity(spell).remove::<(
+                stack::CastWithAlternativeCost,
+                stack::CastWithAdditionalCosts,
+                stack::UnpaidCastCostParts,
+            )>();
             return_to_before_the_cast(
                 &mut commands,
                 &mut rejected,
@@ -227,9 +229,11 @@ pub fn r601_2e_legality(
         {
             let targets_to_ask = target_choice(spell, **controller, &target);
             if !has_a_legal_target(&answers, &mut failures, &targets_to_ask) {
-                commands
-                    .entity(spell)
-                    .remove::<(stack::CastWithAlternativeCost, stack::UnpaidCastCostParts)>();
+                commands.entity(spell).remove::<(
+                    stack::CastWithAlternativeCost,
+                    stack::CastWithAdditionalCosts,
+                    stack::UnpaidCastCostParts,
+                )>();
                 return_to_before_the_cast(
                     &mut commands,
                     &mut rejected,

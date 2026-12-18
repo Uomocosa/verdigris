@@ -72,6 +72,7 @@ mod tests {
                         | terms::Amount::Count(_)
                         | terms::Amount::Minus(..)
                         | terms::Amount::Times(..)
+                        | terms::Amount::PaidAdditionalCost { .. }
                         | terms::Amount::Counters { .. } => 0,
                     },
                 );

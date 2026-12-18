@@ -84,6 +84,8 @@ pub enum Condition {
     ActivationWasUsed(terms::ArgId, terms::Window),
     /// The subject was cast with the named alternative cost (CR 118.9, 702.34a).
     PaidAlternativeCost(terms::KeywordId),
+    /// The subject was cast paying the named additional cost at least once (CR 702.33d).
+    PaidAdditionalCost(terms::KeywordId),
 }
 
 #[rustfmt::skip]

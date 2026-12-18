@@ -1,6 +1,7 @@
 #[path = "__basic__/mod.rs"]
 mod basic;
 
+pub use basic::cast_with_additional_costs::CastWithAdditionalCosts;
 pub use basic::components::{
     AbilityOnStack, CastFromZone, CastWithAlternativeCost, CastingStage, ChosenTarget,
     DelayedTrigger, PendingTrigger, TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost,

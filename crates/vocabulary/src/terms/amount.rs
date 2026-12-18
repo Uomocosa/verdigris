@@ -32,6 +32,12 @@ pub enum Amount {
     Minus(Box<Self>, u32),
     /// A keyword amount multiplied by another quantity.
     Times(terms::KeywordAmount, Box<Self>),
+    /// How many times the named additional cost was paid for this object (702.157a squad:
+    /// “create a token … for each time its squad cost was paid”).
+    PaidAdditionalCost {
+        id: terms::KeywordId,
+        of: terms::ArgRef,
+    },
 }
 
 impl From<terms::KeywordAmount> for Amount {

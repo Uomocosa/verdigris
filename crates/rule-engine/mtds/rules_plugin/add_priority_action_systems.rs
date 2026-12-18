@@ -77,8 +77,8 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(43),
-            "42 + r601_2e_legality checking and asking for cast-cost cards (601.2e); take_the_chosen_cost_cards moves from the 601.2c chain into the 601.2h chain"
+            Some(44),
+            "43 + take_the_additional_cost_answer announcing additional costs (601.2b) in the 601.2c chain; r601_2e_legality checks and asks for cast-cost cards (601.2e); take_the_chosen_cost_cards moves from the 601.2c chain into the 601.2h chain"
         );
     }
 }

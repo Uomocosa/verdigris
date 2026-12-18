@@ -196,6 +196,15 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn paid_additional_count<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        id: terms::KeywordId,
+        of: terms::ArgRef,
+    ) -> u32 {
+    }
+
+    #[must_use]
     pub(crate) fn perform_continuous_effects(
         &self,
         kind: &terms::EffectKind,

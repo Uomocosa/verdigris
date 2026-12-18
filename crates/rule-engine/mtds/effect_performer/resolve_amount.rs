@@ -76,6 +76,9 @@ pub fn resolve_amount<E: Event>(
             }
             terms::Amount::Times(factor, inner) => recursion(inner, context)
                 .saturating_mul(u32::try_from(**factor).unwrap_or_default()),
+            terms::Amount::PaidAdditionalCost { id, of } => {
+                rules::EffectPerformer.paid_additional_count(context, *id, *of)
+            }
         }
     }
 

@@ -181,6 +181,14 @@ impl Rules<'_, '_> {
 #[atomic_delegates]
 impl Rules<'_, '_> {
     #[must_use]
+    pub(crate) fn paid_additional_cost(
+        &self,
+        id: terms::KeywordId,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
+    #[must_use]
     pub(crate) fn visible_entities(&self, viewer: players::PlayerId) -> Vec<Entity> {}
 
     pub(crate) fn base_restrictions<E: vocabulary::logic::event::Event>() -> Vec<rules::Restriction>

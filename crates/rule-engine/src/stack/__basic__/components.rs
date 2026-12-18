@@ -33,6 +33,7 @@ pub struct DelayedTrigger {
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CastingStage {
     AwaitingAlternativeCostChoice,
+    AwaitingAdditionalCostChoice,
     AwaitingTargets,
     AwaitingCostChoice,
     AwaitingPayment,

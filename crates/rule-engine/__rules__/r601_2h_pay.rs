@@ -31,6 +31,7 @@ fn take_the_chosen_cost_cards(
     extras: Query<(
         Option<&stack::UnpaidCastCostParts>,
         Option<&stack::CastWithAlternativeCost>,
+        Option<&stack::CastWithAdditionalCosts>,
     )>,
 ) {
     for answered in answers.read() {
@@ -46,7 +47,7 @@ fn take_the_chosen_cost_cards(
         let Some(spell) = choice.source else {
             continue;
         };
-        let Ok((Some(unpaid_parts), alternative)) = extras.get(spell) else {
+        let Ok((Some(unpaid_parts), alternative, additional)) = extras.get(spell) else {
             continue;
         };
         let parts = unpaid_parts.parts.clone();
@@ -71,7 +72,10 @@ fn take_the_chosen_cost_cards(
         let Ok((_, definition, _, _, _, _)) = cards.get(spell) else {
             continue;
         };
-        let mana = alternative.map_or(definition.cost, |alternative| alternative.mana);
+        let base_mana = alternative.map_or(definition.cost, |alternative| alternative.mana);
+        let mana = base_mana.increased_by(
+            additional.map_or_else(cards::Cost::default, |additional| additional.mana),
+        );
         commands.entity(spell).insert((
             stack::CastingStage::AwaitingPayment,
             stack::UnpaidCost {
@@ -485,6 +489,123 @@ mod tests {
         game.play([p1.cast(freerunner).pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.last_rejection(), None);
         game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOBLIN_FREERUNNER)?;
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn casting_burst_lightning_kicked_deals_four_damage() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([BURST_LIGHTNING]).mana_pool(mana![4, R]), P2]);
+        let [burst] = game.player(p1).cards_in(HAND).exactly::<1>(BURST_LIGHTNING)?;
+        game.play([p1.cast(burst).accept()])?;
+        game.play([
+            TestPlayerActions::of(p1).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.life(p2), 16);
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn casting_burst_lightning_without_kicker_deals_two_damage() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([BURST_LIGHTNING]).mana_pool(mana![4, R]), P2]);
+        let [burst] = game.player(p1).cards_in(HAND).exactly::<1>(BURST_LIGHTNING)?;
+        game.play([p1.cast(burst).decline()])?;
+        game.play([
+            TestPlayerActions::of(p1).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.life(p2), 18);
+        assert_eq!(game.mana_pool(p1), mana![4]);
+        Ok(())
+    }
+
+    #[test]
+    fn casting_capsize_with_buyback_returns_it_to_hand_as_it_resolves() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CAPSIZE]).mana_pool(mana![4, U, U]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [capsize] = game.player(p1).cards_in(HAND).exactly::<1>(CAPSIZE)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(capsize).accept()])?;
+        game.play([
+            TestPlayerActions::of(p1).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(HAND).of(p2));
+        assert!(game.moved(capsize).to(HAND).of(p1));
+        assert!(!game.card(capsize).is_in(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_capsize_without_buyback_goes_to_the_graveyard() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CAPSIZE]).mana_pool(mana![4, U, U]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [capsize] = game.player(p1).cards_in(HAND).exactly::<1>(CAPSIZE)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(capsize).decline()])?;
+        game.play([
+            TestPlayerActions::of(p1).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(HAND).of(p2));
+        assert!(game.moved(capsize).to(GRAVEYARD).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![3]);
+        Ok(())
+    }
+
+    #[test]
+    fn casting_lightkeeper_of_emeria_kicked_twice_gains_four_life() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LIGHTKEEPER_OF_EMERIA]).mana_pool(mana![3, W, W, W]),
+            P2,
+        ]);
+        let [keeper] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTKEEPER_OF_EMERIA)?;
+        game.play([p1.cast(keeper).accept()])?;
+        game.play([p1.accept()])?;
+        game.play([p1.decline()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LIGHTKEEPER_OF_EMERIA)?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.life(p1), 24);
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn casting_gary_clone_with_squad_paid_twice_creates_two_copy_tokens() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([GARY_CLONE]).mana_pool(mana![5, W]), P2]);
+        let [gary] = game.player(p1).cards_in(HAND).exactly::<1>(GARY_CLONE)?;
+        game.play([p1.cast(gary).accept()])?;
+        game.play([p1.accept()])?;
+        game.play([p1.decline()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GARY_CLONE)?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<3>(GARY_CLONE)?;
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn casting_flowerfoot_swordmaster_with_offspring_paid_creates_a_one_one_copy() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([FLOWERFOOT_SWORDMASTER]).mana_pool(mana![2, W]), P2]);
+        let [swordmaster] = game.player(p1).cards_in(HAND).exactly::<1>(FLOWERFOOT_SWORDMASTER)?;
+        game.play([p1.cast(swordmaster).accept()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FLOWERFOOT_SWORDMASTER)?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let copies = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(FLOWERFOOT_SWORDMASTER)?;
+        assert!(copies.iter().any(|copy| game.pt(*copy) == Some(crate::pt!(1, 1))));
         assert_eq!(game.mana_pool(p1), mana![]);
         Ok(())
     }

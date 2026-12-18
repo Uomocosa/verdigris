@@ -653,13 +653,14 @@ mod tests {
             rules::Condition::Defines(vocabulary::ATTACK.named().unwrap()),
             rules::Condition::EachAssigned(Box::new(vocabulary::logic::Filter::permanent()), vocabulary::LETHAL_DAMAGE.named().unwrap()),
             rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback")),
+            rules::Condition::PaidAdditionalCost(vocabulary::terms::KeywordId("702.33a/kicker")),
         ];
         let sampled: Vec<Sample> = templates.iter().map(sample).collect();
-        assert_eq!(sampled.len(), 15, "known_gaps: one template per gap variant");
+        assert_eq!(sampled.len(), 16, "known_gaps: one template per gap variant");
         let mut names: Vec<&str> = sampled.iter().filter_map(|gap| gap.known_gap).collect();
         assert_eq!(names.len(), sampled.len(), "known_gaps: every template must sample to a known gap");
         names.sort_unstable();
-        assert_eq!(names, ["AnyPlayer", "ArgAtLeastRemainingToughness", "ArgCounter", "CausedBy", "ControlledBy", "Count", "Defines", "Each", "EachAssigned", "Enchanted", "EventIs", "HasDesignation", "OwnedBy", "PaidAlternativeCost", "Spell"]);
+        assert_eq!(names, ["AnyPlayer", "ArgAtLeastRemainingToughness", "ArgCounter", "CausedBy", "ControlledBy", "Count", "Defines", "Each", "EachAssigned", "Enchanted", "EventIs", "HasDesignation", "OwnedBy", "PaidAdditionalCost", "PaidAlternativeCost", "Spell"]);
         for gap in &sampled {
             let name = gap.known_gap.unwrap();
             let translated = match gap.event {
@@ -685,6 +686,7 @@ mod tests {
             assert!(!answers.rules.eval(&condition_for("OwnedBy"), &play_wolf, Some(wolf)), "OwnedBy(You): P1 attempts to play but Watchwolf is owned by P2");
             assert!(!answers.rules.eval(&condition_for("Enchanted"), &play_bears, Some(bears)), "Enchanted: no aura source resolves on a Play event in snapshot A");
             assert!(!answers.rules.eval(&condition_for("PaidAlternativeCost"), &play_bears, Some(bears)), "PaidAlternativeCost: Grizzly Bears were not cast with flashback in snapshot A");
+            assert!(!answers.rules.eval(&condition_for("PaidAdditionalCost"), &play_bears, Some(bears)), "PaidAdditionalCost: Grizzly Bears were not cast with kicker in snapshot A");
             let bears_context = events::AbilityContext { spell_or_ability: bears };
             let wolf_context = events::AbilityContext { spell_or_ability: wolf };
             assert!(answers.rules.eval(&condition_for("Each"), &bears_context, Some(bears)), "Each(You): P1 has at least 20 life in snapshot A");

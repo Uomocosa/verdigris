@@ -112,6 +112,11 @@ macro_rules! for_each_keyword_sample {
             amplify => $crate::keywords::amplify(1),
             devour => $crate::keywords::devour(1),
             tribute => $crate::keywords::tribute(1),
+            buyback => $crate::keywords::buyback($crate::cost![3]),
+            kicker => $crate::keywords::kicker($crate::cost![4]),
+            multikicker => $crate::keywords::multikicker($crate::cost![W]),
+            squad => $crate::keywords::squad($crate::cost![2]),
+            offspring => $crate::keywords::offspring($crate::cost![2]),
         }
     };
 }

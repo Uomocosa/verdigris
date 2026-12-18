@@ -86,6 +86,10 @@ impl CardDefinition {
     ) -> Option<terms::AlternativeCost> {
     }
 
+    /// Every additional cost this card's keywords grant, in printed order (702.33a kicker).
+    #[must_use]
+    pub fn additional_cast_costs(&self) -> Vec<terms::AdditionalCost> {}
+
     #[must_use]
     pub fn has_mana_ability(&self) -> bool {}
 
