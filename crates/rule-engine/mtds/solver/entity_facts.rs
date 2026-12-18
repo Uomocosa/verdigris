@@ -47,11 +47,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 datalog::relations::color(entity.to_bits(), L::color_name(*color));
             add(relation, terms);
         }
-        let effective_subtypes = found.get::<cards::EffectiveSubtypes>();
-        for subtype in found.get::<zones::LastKnown>().map_or_else(
-            || effective_subtypes.map_or_else(Vec::new, |e| e.iter_known().collect()),
-            |last_known| last_known.subtypes.iter_known().collect(),
-        ) {
+        for subtype in L::known_subtypes(answers, entity, &found) {
             let (relation, terms) = datalog::relations::subtype(entity.to_bits(), *subtype);
             add(relation, terms);
         }

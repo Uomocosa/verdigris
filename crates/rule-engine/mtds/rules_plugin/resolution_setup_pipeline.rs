@@ -20,7 +20,7 @@ pub fn resolution_setup_pipeline() -> ScheduleConfigs<ScheduleSystem> {
                 comprehensive_rules::r701_10a_r701_10b_double_power::r701_10a_r701_10b_double_power,
                 comprehensive_rules::r511_2_at_end_of_combat_triggers::r511_2_at_end_of_combat_triggers,
                 comprehensive_rules::r119_5_set_life_total::r119_5_set_life_total,
-                comprehensive_rules::r611_2a_continuous_effects::r611_2a_continuous_effects,
+                comprehensive_rules::r611_2a_continuous_effects::r611_2a_continuous_effects(),
             )
                 .chain(),
         )
@@ -50,6 +50,9 @@ pub fn resolution_setup_pipeline() -> ScheduleConfigs<ScheduleSystem> {
                 >,
                 comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
                     events::GainKeyword,
+                >,
+                comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
+                    events::ApplyModification,
                 >,
                 comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
                     events::BecomeColor,

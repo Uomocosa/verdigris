@@ -77,6 +77,16 @@ pub fn pick_candidates(
                     cause: *cause,
                 },
             ));
+        } else if let Some(actions::CandidateCheck::Search(search)) = check {
+            let found = vec![Entity::from_bits(*candidate)];
+            let source_entity = pick.source.unwrap_or(Entity::PLACEHOLDER);
+            reasons.extend(datalog::Solver::event_reasons(
+                &answers.rules,
+                &derived,
+                *candidate,
+                *source,
+                &search.synthetic(pick.player, source_entity, found),
+            ));
         } else if let Some(actions::CandidateCheck::Sacrifice { cause }) = check {
             reasons.extend(datalog::Solver::event_reasons(
                 &answers.rules,
@@ -94,7 +104,7 @@ pub fn pick_candidates(
         let legality = if reasons.is_empty() {
             rules::Legality::Legal
         } else {
-            rules::Legality::Illegal(reasons)
+            rules::Legality::Illegal(reasons.clone())
         };
         listed.push((Entity::from_bits(*candidate), legality));
     }

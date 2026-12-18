@@ -26,22 +26,16 @@ pub fn registry_rules<E: DatalogEvent>(
         || E::ID == events::AssignCombatDamage::ID
     {
         let is_activation = E::ID == events::Activate::ID;
-        for restriction in rules::Rules::base_restrictions::<E>() {
-            let mut scratch = Vec::new();
-            let mut scratch_next = *next_hold;
-            #[rustfmt::skip]
-            let shape = if is_activation { restriction.condition.clone() } else { restriction.condition.bind(event) };
-            let root = datalog::Solver::translate_holds(
-                &shape,
-                card,
-                holder,
-                datalog::Solver::X_VAR,
-                candidate,
-                &mut scratch,
-                &mut scratch_next,
-            )?;
+        let (compiled, base_next) = datalog::Solver::compile_base_restrictions::<E>(
+            event,
+            candidate,
+            card,
+            holder,
+            is_activation,
+        )?;
+        let mut waiver_next = base_next;
+        for (restriction, mut scratch, root) in compiled {
             program_rules.append(&mut scratch);
-            *next_hold = scratch_next;
             let mut body = vec![Literal::Pos(candidate.clone()), Literal::Neg(root)];
             if !restriction.unwaivable {
                 body.push(Literal::Neg(Atom {
@@ -75,7 +69,7 @@ pub fn registry_rules<E: DatalogEvent>(
                     holder,
                     *E::ID,
                     program_rules,
-                    next_hold,
+                    &mut waiver_next,
                 )?;
             }
             let mut head_terms = vec![
@@ -95,6 +89,7 @@ pub fn registry_rules<E: DatalogEvent>(
                 body,
             });
         }
+        *next_hold = waiver_next;
         return Ok(true);
     }
     let base = datalog::Solver::registry_base::<E>();
@@ -102,6 +97,7 @@ pub fn registry_rules<E: DatalogEvent>(
         return Ok(false);
     }
     program_rules.extend(base);
+    *next_hold = (*next_hold).max(datalog::Solver::holds_ceiling(program_rules));
     for restriction in rules::Rules::base_restrictions::<E>() {
         if !restriction.unwaivable {
             datalog::Solver::waiver_rules(

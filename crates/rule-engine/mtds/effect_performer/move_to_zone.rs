@@ -1,0 +1,92 @@
+use bevy::prelude::Entity;
+
+use crate::cards;
+use crate::events;
+use crate::rules;
+use vocabulary::logic;
+use vocabulary::logic::event::Event;
+use vocabulary::terms;
+
+pub fn move_to_zone<E: Event>(
+    _performer: &rules::EffectPerformer,
+    context: &rules::EffectContext<'_, E>,
+    permanent_target: Option<Entity>,
+    zone: &terms::Zone,
+    counters: &[terms::CounterAmount],
+    from: Option<&terms::ZoneName>,
+    cause: rules::EventId,
+    then: Option<&logic::Effect>,
+) -> Option<rules::EffectOutput> {
+    let object = context.chosen_target.or(permanent_target)?;
+    let owner = context
+        .answers
+        .entities
+        .get(object)
+        .ok()
+        .and_then(|entity| entity.get::<cards::Owner>())
+        .map(|owner| **owner)?;
+    let from_entity = context.answers.in_zone.get(object).ok().map(|in_zone| **in_zone)?;
+    if let Some(name) = from
+        && !context.answers.zones.contains(*name, from_entity)
+    {
+        return None;
+    }
+    let to_entity = (match *zone {
+        terms::Zone::Battlefield { .. } => {
+            context.answers.zones.find(terms::ZoneName::Battlefield, Some(owner))
+        }
+        _ => context.answers.zone_entity(*zone, context.event, owner),
+    })?;
+    Some(rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(
+        events::MoveToZone {
+            object,
+            from: Some(from_entity),
+            to: to_entity,
+            cause,
+            counters: counters.to_owned(),
+            is_entering_tapped: false,
+            then: then.map(|follow_up| Box::new(follow_up.clone())),
+        },
+    )))
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::prelude::Entity;
+
+    use crate::events;
+    use crate::rules;
+    use crate::testing::*;
+    use vocabulary::terms;
+
+    use super::move_to_zone;
+
+    #[test]
+    fn test_usage() {
+        let (mut game, [p1, _]) = MockGame::new([P1, P2]);
+        let player = p1.id;
+        let event = events::Draw {
+            player,
+            amount: 1,
+            cause: rules::EventId("121.1/draw"),
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
+                let output = move_to_zone(
+                    &rules::EffectPerformer,
+                    &context,
+                    Some(Entity::from_raw_u32(1).unwrap()),
+                    &terms::Zone::Exile,
+                    &[],
+                    None,
+                    rules::EventId("608.2/resolve"),
+                    None,
+                );
+                assert!(output.is_none());
+            })
+            .unwrap();
+    }
+}

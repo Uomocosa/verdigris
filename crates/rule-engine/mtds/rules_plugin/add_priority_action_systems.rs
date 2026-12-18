@@ -12,9 +12,10 @@ pub fn add_priority_action_systems(app: &mut App) {
             (
                 comprehensive_rules::r601_2a_cast::r601_2a_cast,
                 comprehensive_rules::r601_2c_targets::r601_2c_targets(),
+                comprehensive_rules::r601_2e_legality::r601_2e_legality,
                 comprehensive_rules::r601_2f_total_cost::r601_2f_total_cost,
                 comprehensive_rules::r119_4_r119_8_pay_life::r119_4_r119_8_pay_life,
-                comprehensive_rules::r601_2h_pay::r601_2h_pay,
+                comprehensive_rules::r601_2h_pay::r601_2h_pay(),
             )
                 .chain(),
             comprehensive_rules::r508_1a_declare_attackers::r508_1a_declare_attackers,
@@ -76,7 +77,8 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(40)
+            Some(43),
+            "42 + r601_2e_legality checking and asking for cast-cost cards (601.2e); take_the_chosen_cost_cards moves from the 601.2c chain into the 601.2h chain"
         );
     }
 }

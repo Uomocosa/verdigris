@@ -32,7 +32,9 @@ pub struct DelayedTrigger {
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CastingStage {
+    AwaitingAlternativeCostChoice,
     AwaitingTargets,
+    AwaitingCostChoice,
     AwaitingPayment,
 }
 
@@ -56,8 +58,14 @@ pub struct UnpaidCost {
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct CastFromZone(pub Entity);
 
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
+#[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
 pub struct CastWithAlternativeCost(pub terms::AlternativeCost);
+
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct UnpaidCastCostParts {
+    pub parts: Vec<terms::CastCostPart>,
+    pub chosen: Vec<Entity>,
+}
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct TotalCostLockedIn;

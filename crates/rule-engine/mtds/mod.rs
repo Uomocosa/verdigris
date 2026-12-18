@@ -21,6 +21,7 @@ pub mod evaluator;
 pub mod expected_targets;
 pub mod game_history;
 pub mod game_mut;
+pub mod game_rng;
 pub mod holders;
 pub mod hook_queue;
 pub mod mana_pool;
@@ -41,6 +42,7 @@ pub mod rule_registry;
 pub mod rules;
 pub mod rules_plugin;
 pub mod ruleset;
+pub mod search_check;
 pub mod solver;
 pub mod targeting;
 #[cfg(feature = "testing")]

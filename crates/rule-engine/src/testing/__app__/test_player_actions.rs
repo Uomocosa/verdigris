@@ -36,6 +36,9 @@ impl TestPlayerActions {
     pub fn discard<const N: usize>(self, cards: [testing::TestCard; N]) -> Self {}
 
     #[must_use]
+    pub fn exile<const N: usize>(self, cards: [testing::TestCard; N]) -> Self {}
+
+    #[must_use]
     pub fn sacrifice<const N: usize>(self, cards: [testing::TestCard; N]) -> Self {}
 
     #[must_use]

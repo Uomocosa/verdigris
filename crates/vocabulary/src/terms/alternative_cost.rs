@@ -1,10 +1,61 @@
 use crate::logic;
 use crate::terms;
 
-/// An alternative cost a spell may be cast for (CR 118.9), available from a specific zone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// 118.9.
+///
+/// Some spells have alternative costs. An alternative cost is a cost listed in a spell’s text, or
+/// applied to it from another effect, that its controller may pay rather than paying the spell’s
+/// mana cost. Alternative costs are usually phrased, “You may [action] rather than pay [this
+/// object’s] mana cost,” or “You may cast [this object] without paying its mana cost.” Note that
+/// some alternative costs are listed in keywords; see rule 702.
+///
+/// # Notes
+///
+/// Carries both halves of paying it: the mana (`mana`, locked in at 601.2f like any mana cost) and
+/// the non-mana parts (`parts`, chosen and paid at 601.2h), plus the `condition` that must hold for
+/// this cost to be available at all (spectacle and surge, later; `None` is always available).
+/// `condition` and the parts' filters are not `Copy`, so neither is this struct: a keyword's
+/// parameters are cloned out of the definition instead of copied.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AlternativeCost {
+    /// The keyword that grants this cost (702.34a flashback, 702.138a escape), read back by
+    /// `Condition::PaidAlternativeCost` (702.138b: a spell "escaped" if it was cast with escape).
     pub id: terms::KeywordId,
-    pub cost: logic::Cost,
+    pub mana: logic::Cost,
+    pub parts: Vec<terms::CastCostPart>,
+    pub condition: Option<logic::Condition>,
     pub from: terms::ZoneName,
+}
+
+impl AlternativeCost {
+    /// A mana-only alternative cost: flashback's shape (702.34a), no parts, no condition.
+    #[must_use]
+    pub const fn mana_only(id: terms::KeywordId, mana: logic::Cost, from: terms::ZoneName) -> Self {
+        Self {
+            id,
+            mana,
+            parts: Vec::new(),
+            condition: None,
+            from,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::terms;
+
+    use super::AlternativeCost;
+
+    #[test]
+    fn test_usage() {
+        let flashback = AlternativeCost::mana_only(
+            terms::KeywordId("702.34a/flashback"),
+            logic::Cost::default(),
+            terms::ZoneName::Graveyard,
+        );
+        assert_eq!(flashback.parts, Vec::<terms::CastCostPart>::new());
+        assert_eq!(flashback.condition, None);
+    }
 }

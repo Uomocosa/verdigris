@@ -27,7 +27,7 @@ pub enum EffectKind {
     PutIntoZone {
         zone: terms::Zone,
         counters: Vec<terms::CounterAmount>,
-        /// 400.7. The zone the object must be in when the move resolves; otherwise nothing moves.
+        /// The zone the object must be in when the move resolves; otherwise nothing moves (400.7).
         from: Option<terms::ZoneName>,
     },
     Counter,
@@ -37,10 +37,52 @@ pub enum EffectKind {
     /// physically touching the permanent. An Aura, Equipment, or Fortification can’t be
     /// attached to an object or player it couldn’t enchant, equip, or fortify, respectively.
     Attach,
-    /// 701.7a. The number of tokens is read when the effect resolves (608.2h).
+    /// 701.7a To create one or more tokens with certain characteristics, put the specified
+    /// number of tokens with the specified characteristics onto the battlefield.
+    ///
+    /// The number of tokens is read when the effect resolves (608.2h).
     CreateTokens {
         count: terms::Amount,
         definition: TokenDefinition,
+    },
+    /// 707.2. When copying an object, the copy acquires the copiable values of the original
+    /// object’s characteristics and, for an object on the stack, choices made when casting or
+    /// activating it (mode, targets, the value of X, whether it was kicked, how it will affect
+    /// multiple targets, and so on). The copiable values are the values derived from the text
+    /// printed on the object (that text being name, mana cost, color indicator, card type,
+    /// subtype, supertype, rules text, power, toughness, and/or loyalty), as modified by other
+    /// copy effects, by its face-down status, and by “as . . . enters” and “as . . . is turned
+    /// face up” abilities that set power and toughness (and may also set additional
+    /// characteristics). Other effects (including type-changing and text-changing effects),
+    /// status, counters, and stickers are not copied.
+    ///
+    /// A copy effect may modify a characteristic as part of the copying process (707.9b),
+    /// and the final set of values for that characteristic becomes part of the copiable values
+    /// of the copy. Create tokens that are copies of
+    /// the named object, read when the effect resolves (608.2h: information from a specific
+    /// object is determined once, when the effect is applied), with the stated exceptions
+    /// to its copiable values. A copy of an instant or sorcery spell creates no token
+    /// (111.5), and a copy of an object that no longer exists creates no token (111.12).
+    ///
+    /// # Notes
+    ///
+    /// "except it's [color]" with the copied mana cost kept cannot be expressed yet: a
+    /// card's colors are computed as its cost symbols plus its stated colors, so replacing
+    /// the colors while keeping a colored mana cost would union the two. No card here
+    /// needs that combination.
+    CreateCopyTokens {
+        count: terms::Amount,
+        source: terms::ArgRef,
+        /// The token's colors, replacing the copied colors when set (707.9b).
+        colors: Option<Vec<terms::Color>>,
+        /// Subtypes the token has in addition to the copied types.
+        additional_subtypes: Vec<terms::SubtypeId>,
+        /// The token's power and toughness, replacing the copied values when set.
+        power_toughness: Option<terms::PowerToughness>,
+        /// The token has no mana cost (702.128a).
+        no_mana_cost: bool,
+        /// Keywords appended to the copied card text.
+        keyword_grants: Vec<logic::Keyword>,
     },
     Draw(terms::Amount),
     Mill(terms::Amount),
@@ -53,7 +95,7 @@ pub enum EffectKind {
         kind: terms::CounterId,
         amount: terms::Amount,
     },
-    /// 122.1. Counters with the same name or description are interchangeable.
+    /// Counters with the same name or description are interchangeable (122.1).
     RemoveCounters {
         kind: terms::CounterId,
         amount: terms::Amount,
@@ -85,20 +127,43 @@ pub enum EffectKind {
     GainLife(terms::Amount),
     SetLifeTotal(u32),
     Discard(terms::Amount),
-    /// 701.21a. A player can’t sacrifice something that isn’t a permanent, or something that’s a
-    /// permanent they don’t control. The filter says which permanents the effect may sacrifice.
+    /// 701.23a To search for a card in a zone, look at all cards in that zone (even if it’s a
+    /// hidden zone) and find a card that matches the given description.
+    ///
+    /// 701.23b If a player is searching a hidden zone for cards with a stated quality, such as a
+    /// card with a certain card type or color, that player isn’t required to find some or all of
+    /// those cards even if they’re present in that zone.
+    Search {
+        count: terms::Amount,
+        zone: terms::Zone,
+        filter: logic::Filter,
+        destination: terms::Zone,
+    },
+    /// 701.24a To shuffle a library or a face-down pile of cards, randomize the cards within it
+    /// so that no player knows their order.
+    Shuffle {
+        zone: terms::Zone,
+    },
+    /// 701.21a To sacrifice a permanent, its controller moves it from the battlefield directly
+    /// to its owner’s graveyard. A player can’t sacrifice something that isn’t a permanent, or
+    /// something that’s a permanent they don’t control. Sacrificing a permanent doesn’t destroy
+    /// it, so regeneration or other effects that replace destruction can’t affect this action.
+    ///
+    /// The filter says which permanents the effect may sacrifice.
     Sacrifice {
         count: terms::Amount,
         filter: logic::Filter,
     },
-    /// 701.21a. Sacrifice one named permanent rather than choosing permanents matching a filter.
+    /// Sacrifice one named permanent rather than choosing permanents matching a filter (701.21a).
     SacrificeObject,
-    /// 701.21a / 603.7c. Sacrifice every object a reference names, even several of them.
+    /// Sacrifice every object a reference names, even several of them (701.21a, 603.7c).
     SacrificeObjects(terms::ArgRef),
-    /// 603.7. An effect creates a delayed triggered ability that can do something at a later time.
+    /// 603.7. An effect may create a delayed triggered ability that can do something at a later
+    /// time. A delayed triggered ability will contain “when,” “whenever,” or “at,” although that
+    /// word won’t usually begin the ability.
     CreateDelayedTrigger(Box<terms::TriggeredAbility>),
-    /// 508.4. A creature put onto the battlefield attacking is attacking without being declared,
-    /// so “attacks” abilities do not trigger for it (508.3a).
+    /// A creature put onto the battlefield attacking is attacking without being declared, so
+    /// “attacks” abilities do not trigger for it (508.4, 508.3a).
     ///
     /// `player` is the player being attacked (508.1b, 508.4), not the controller of the objects:
     /// mobilize passes the defending player from the `Attack` event.
@@ -117,8 +182,13 @@ pub enum EffectKind {
     },
     DoublePower,
     GainKeyword(Keyword),
-    /// 613.1b Layer 2: Control-changing effects are applied. The new controller is resolved when
-    /// the effect is created (608.2h), not when the layer applies it.
+    /// Apply the stated modification to the object for the effect's duration (611.2a): the
+    /// generic lasting transport for a `Modification::Rule` a spell or ability creates.
+    ApplyModification(terms::Modification),
+    /// 613.1b Layer 2: Control-changing effects are applied.
+    ///
+    /// The new controller is resolved when the effect is created (608.2h), not when the layer
+    /// applies it.
     GainControl,
     /// 701.26b To untap a permanent, rotate it back to the upright position from a sideways
     /// position. Only tapped permanents can be untapped.
@@ -169,8 +239,8 @@ pub enum EffectKind {
         then: Box<logic::Effect>,
         otherwise: Box<logic::Effect>,
     },
-    /// 118.12. "[A player] may [do something]. If [that player] [does, doesn't, or can't],
-    /// [effect]": the action is a cost, paid when the spell or ability resolves. `cost` is paid
+    /// "[A player] may [do something]. If [that player] [does, doesn't, or can't], [effect]":
+    /// the action is a cost, paid when the spell or ability resolves (118.12). `cost` is paid
     /// `times` times, counted at resolution (608.2h, 702.24b); the whole set is paid or none of it
     /// (702.24a "Partial payments aren't allowed").
     Pay(terms::ScaledCost),

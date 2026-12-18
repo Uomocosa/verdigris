@@ -76,6 +76,11 @@ pub const fn reveal_this() -> terms::SelfCost {
 }
 
 #[must_use]
+pub const fn sacrifice_this() -> terms::SelfCost {
+    terms::SelfCost::Sacrifice
+}
+
+#[must_use]
 pub fn activated(
     cost: impl Into<terms::ActivationCost>,
     effect: logic::Effect,

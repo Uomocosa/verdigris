@@ -1,7 +1,9 @@
 use bevy::ecs::system::SystemParam;
-use bevy::prelude::{Entity, Query};
+use bevy::prelude::{Entity, MessageWriter, Query};
 
+use crate::Attempt;
 use crate::cards;
+use crate::events;
 use crate::players;
 use crate::stack;
 use crate::zones;
@@ -15,4 +17,11 @@ pub struct ResolutionLookups<'w, 's> {
     pub controllers: Query<'w, 's, &'static cards::Controller>,
     pub chosen_targets: Query<'w, 's, &'static stack::ChosenTarget>,
     pub lives: Query<'w, 's, (Entity, &'static players::Life)>,
+}
+
+#[derive(SystemParam)]
+pub struct CostAnnouncer<'w> {
+    pub discards: MessageWriter<'w, Attempt<events::Discard>>,
+    pub sacrifices: MessageWriter<'w, Attempt<events::Sacrifice>>,
+    pub zone_moves: MessageWriter<'w, Attempt<events::MoveToZone>>,
 }

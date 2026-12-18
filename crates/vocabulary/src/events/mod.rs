@@ -58,6 +58,9 @@ pub use draw::Draw;
 mod gain_keyword;
 pub use gain_keyword::GainKeyword;
 
+mod apply_modification;
+pub use apply_modification::ApplyModification;
+
 mod gain_control;
 pub use gain_control::GainControl;
 
@@ -122,6 +125,12 @@ pub mod sacrifice;
 pub use sacrifice::Sacrifice;
 
 pub mod sacrifice_request;
+
+pub mod search;
+pub use search::Search;
+
+pub mod shuffle;
+pub use shuffle::Shuffle;
 
 mod set_life_total;
 pub use set_life_total::SetLifeTotal;

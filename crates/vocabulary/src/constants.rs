@@ -108,8 +108,10 @@ pub const LAND: terms::CardType = terms::CardType::Land;
 pub const PLANESWALKER: terms::CardType = terms::CardType::Planeswalker;
 pub const SORCERY: terms::CardType = terms::CardType::Sorcery;
 
+pub const ALLY: terms::SubtypeId = terms::SubtypeId("205.3m/ally");
 pub const ANGEL: terms::SubtypeId = terms::SubtypeId("205.3m/angel");
 pub const ARTIFICER: terms::SubtypeId = terms::SubtypeId("205.3m/artificer");
+pub const ASSASSIN: terms::SubtypeId = terms::SubtypeId("205.3m/assassin");
 pub const BEAR: terms::SubtypeId = terms::SubtypeId("205.3m/bear");
 pub const BEAST: terms::SubtypeId = terms::SubtypeId("205.3m/beast");
 pub const AURA: terms::SubtypeId = terms::SubtypeId("205.3h/aura");
@@ -130,6 +132,7 @@ pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
 pub const GERM: terms::SubtypeId = terms::SubtypeId("205.3m/germ");
 pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");
 pub const HERO: terms::SubtypeId = terms::SubtypeId("205.3m/hero");
+pub const HORROR: terms::SubtypeId = terms::SubtypeId("205.3m/horror");
 pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
 pub const INSECT: terms::SubtypeId = terms::SubtypeId("205.3m/insect");
 pub const WALL: terms::SubtypeId = terms::SubtypeId("205.3m/wall");
@@ -165,8 +168,10 @@ pub const ZOMBIE: terms::SubtypeId = terms::SubtypeId("205.3m/zombie");
 
 /// Every creature type named by a 205.3m subtype constant, for "is every creature type" facts.
 pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
+    ALLY,
     ANGEL,
     ARTIFICER,
+    ASSASSIN,
     BEAR,
     BEAST,
     BIRD,
@@ -183,6 +188,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     GERM,
     GOBLIN,
     HERO,
+    HORROR,
     HUMAN,
     INSECT,
     JACKAL,

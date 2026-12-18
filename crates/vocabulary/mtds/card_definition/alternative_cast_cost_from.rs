@@ -7,7 +7,7 @@ pub fn alternative_cast_cost_from(
 ) -> Option<terms::AlternativeCost> {
     definition
         .keywords()
-        .filter_map(|keyword| keyword.params::<terms::AlternativeCost>().copied())
+        .filter_map(|keyword| keyword.params::<terms::AlternativeCost>().cloned())
         .find(|alternative| alternative.from == zone)
 }
 
@@ -26,11 +26,11 @@ mod tests {
             .keyword(keywords::flashback(logic::Cost::default()));
         assert_eq!(
             alternative_cast_cost_from(&definition, terms::ZoneName::Graveyard),
-            Some(terms::AlternativeCost {
-                id: terms::KeywordId("702.34a/flashback"),
-                cost: logic::Cost::default(),
-                from: terms::ZoneName::Graveyard,
-            })
+            Some(terms::AlternativeCost::mana_only(
+                terms::KeywordId("702.34a/flashback"),
+                logic::Cost::default(),
+                terms::ZoneName::Graveyard,
+            ))
         );
         assert_eq!(
             alternative_cast_cost_from(&definition, terms::ZoneName::Hand),

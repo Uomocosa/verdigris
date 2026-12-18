@@ -22,6 +22,7 @@ pub fn perform_reference_effects<E: Event>(
                     _ => Vec::new(),
                 }
             };
+            bevy::log::trace!(target: "verdigris::701.23", reference = ?reference, created = ?context.created, objects = ?objects, source = ?context.source, controller = ?context.controller, "sacrifice objects:");
             outputs.extend(objects.into_iter().map(|permanent| {
                 rules::EffectOutput::Event(rules::AnyEvent::Sacrifice(events::Sacrifice {
                     permanent,

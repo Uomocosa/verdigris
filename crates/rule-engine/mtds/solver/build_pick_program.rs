@@ -1,7 +1,5 @@
 use bevy::prelude::Entity;
-use frogmyr::Atom;
 use frogmyr::Literal;
-use frogmyr::Rel;
 use frogmyr::Rule;
 use frogmyr::Term;
 use frogmyr::Value;
@@ -25,31 +23,23 @@ pub fn build_pick_program(
     else {
         return Ok(frogmyr::Program { rules: Vec::new() });
     };
-    let triple = |name: &'static str| Atom {
-        rel: Rel(name),
-        terms: vec![
-            Term::Var("CH"),
-            Term::Var(datalog::Solver::X_VAR),
-            Term::Var("S"),
-        ],
-    };
     let mut rules = Vec::new();
     for body in datalog::Solver::translate_pick_filter(answers, filter, *context)? {
-        let mut match_body = vec![Literal::Pos(triple("pick_candidate"))];
+        let mut match_body = vec![Literal::Pos(datalog::Solver::triple("pick_candidate"))];
         match_body.extend(body);
         rules.push(Rule {
-            head: triple("pick_match"),
+            head: datalog::Solver::triple("pick_match"),
             body: match_body,
         });
     }
-    let mut unmatched = triple("pick_candidate");
+    let mut unmatched = datalog::Solver::triple("pick_candidate");
     unmatched.rel = datalog::Solver::VIOLATES;
     unmatched.terms.push(Term::Val(Value::Sym("pick/not-matching")));
     rules.push(Rule {
         head: unmatched,
         body: vec![
-            Literal::Pos(triple("pick_candidate")),
-            Literal::Neg(triple("pick_match")),
+            Literal::Pos(datalog::Solver::triple("pick_candidate")),
+            Literal::Neg(datalog::Solver::triple("pick_match")),
         ],
     });
     let mut next_hold = 0;
@@ -83,6 +73,20 @@ pub fn build_pick_program(
                 cards: vec![target],
                 cause: *cause,
             },
+            &card,
+            &holder,
+            &mut rules,
+            &mut next_hold,
+        )?;
+    } else if let actions::CandidateCheck::Search(search) = check {
+        rules.extend(datalog::Ruleset::base_rules::<events::Search>());
+        let card = rules::ArgRef::Arg(events::Search::FOUND);
+        let holder = rules::ArgRef::Arg(events::Search::CAUSE);
+        let source = pick.source.unwrap_or(Entity::PLACEHOLDER);
+        datalog::Solver::pick_check_rules(
+            answers,
+            pick,
+            |target| search.synthetic(pick.player, source, vec![target]),
             &card,
             &holder,
             &mut rules,

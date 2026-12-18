@@ -26,6 +26,7 @@ pub use basic::resources::TranslationFailures;
 pub use basic::structs::Answers;
 pub use basic::structs::CompiledCardRules;
 pub use basic::structs::FactProjector;
+pub use basic::type_aliases::CompiledRestrictions;
 pub use candidate::Candidate;
 pub use column::Column;
 pub(crate) use holders::Holders;

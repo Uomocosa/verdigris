@@ -1,0 +1,80 @@
+use crate::logic;
+use crate::logic::event::Event;
+use crate::terms;
+
+use bevy::prelude::Entity;
+use verdigris_event_derive::EventArgs;
+
+/// Choice id for choosing which cards a search finds (CR 701.23a).
+pub const SEARCH: terms::ChoiceId = terms::ChoiceId("701.23/search");
+
+/// The CR 701.23 search action. An `Attempt` announces the search; the `Did` carries the cards
+/// the search found in `found` (empty while the search is only announced).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]
+pub struct Search {
+    #[arg]
+    pub player: terms::PlayerId,
+    #[arg]
+    pub cause: terms::EventId,
+    /// The source of the spell or ability whose resolution performs the search.
+    #[arg]
+    pub source: Entity,
+    pub count: u32,
+    pub filter: logic::Filter,
+    /// The zone being searched, as the effect names it (for example 702.29e “your library”).
+    pub zone: terms::Zone,
+    /// Where the found cards are put (for example 702.29e “into your hand”).
+    pub destination: terms::Zone,
+    #[arg]
+    pub found: Vec<Entity>,
+}
+
+impl Event for Search {
+    const ID: terms::EventId = terms::EventId("701.23/search");
+    const HOLDER: terms::ArgRef = terms::ArgRef::Arg(Self::PLAYER);
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::card_text;
+    use crate::logic;
+    use crate::logic::event::Event;
+    use crate::logic::event_args::EventArgs;
+    use crate::terms;
+    use crate::{HAND, LIBRARY};
+
+    use bevy::prelude::Entity;
+
+    use super::Search;
+
+    #[test]
+    fn search_args_are_bound() {
+        let player = terms::PlayerId(Entity::PLACEHOLDER);
+        let found_card = Entity::from_raw_u32(1).unwrap();
+        let event = Search {
+            player,
+            cause: terms::EventId("608.2/resolve"),
+            source: Entity::PLACEHOLDER,
+            count: 1,
+            filter: card_text::card(),
+            zone: LIBRARY.of(terms::arg_ref::YOU),
+            destination: HAND.of(terms::arg_ref::YOU),
+            found: vec![found_card],
+        };
+        assert_eq!(
+            event.arg(Search::PLAYER),
+            Some(logic::ArgValue::Player(player))
+        );
+        assert_eq!(
+            event.arg(Search::CAUSE),
+            Some(logic::ArgValue::Event(terms::EventId("608.2/resolve")))
+        );
+        assert_eq!(
+            event.arg(Search::FOUND),
+            Some(logic::ArgValue::Entities(vec![found_card]))
+        );
+        assert_eq!(Search::ID, terms::EventId("701.23/search"));
+        assert_eq!(Search::HOLDER, terms::ArgRef::Arg(Search::PLAYER));
+        assert_eq!(super::SEARCH, terms::ChoiceId("701.23/search"));
+    }
+}

@@ -152,6 +152,11 @@ impl DatalogEvent for events::GainKeyword {
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));
 }
 
+impl DatalogEvent for events::ApplyModification {
+    const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::TARGET));
+    const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));
+}
+
 impl DatalogEvent for events::GainLife {
     const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::PLAYER));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::AMOUNT));
@@ -224,6 +229,16 @@ impl DatalogEvent for events::RemoveDamage {
 
 impl DatalogEvent for events::Sacrifice {
     const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::PERMANENT));
+    const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));
+}
+
+impl DatalogEvent for events::Shuffle {
+    const X: datalog::Column = datalog::Column::player(rules::ArgRef::Arg(Self::PLAYER));
+    const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));
+}
+
+impl DatalogEvent for events::Search {
+    const X: datalog::Column = datalog::Column::player(rules::ArgRef::Arg(Self::PLAYER));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));
 }
 

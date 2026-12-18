@@ -209,6 +209,9 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::prelude::*;
+    use vocabulary::ASSASSIN;
+    use vocabulary::CAT;
+    use vocabulary::ELF;
     use vocabulary::ZOMBIE;
     use vocabulary::card_text::activated;
     use vocabulary::keywords::unearth;
@@ -811,6 +814,269 @@ mod tests {
     }
 
     #[test]
+    fn mountaincycling_discards_itself_and_puts_a_mountain_from_the_library_into_hand() -> TestResult
+    {
+        let (mut game, [p1, p2]) = MockGame::builder().seed(7).players([
+            P1.hand([BEDHEAD_BEASTIE])
+                .library([MOUNTAIN, MOUNTAIN, GRIZZLY_BEARS])
+                .mana_pool(mana![2]),
+            P2,
+        ]);
+        let [beastie] = game.player(p1).cards_in(HAND).exactly::<1>(BEDHEAD_BEASTIE)?;
+        let [chosen, other_mountain] = game.player(p1).cards_in(LIBRARY).exactly::<2>(MOUNTAIN)?;
+        let [bears] = game.player(p1).cards_in(LIBRARY).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.activate_ability(beastie.activated_ability())])?;
+        game.tick();
+        assert!(game.moved(beastie).to(GRAVEYARD).of(p1));
+        assert!(game.stack().has_trigger(BEDHEAD_BEASTIE.trigger()));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.tick();
+
+        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
+        assert!(
+            game.last_rejection().is_some(),
+            "a non-Mountain cannot be found: {:?}",
+            game.last_rejection()
+        );
+        game.act(p1, actions::Action::Choose(vec![chosen.into()]))?;
+        game.tick();
+        game.tick();
+
+        assert!(game.moved(chosen).to(HAND).of(p1));
+        assert!(game.card(other_mountain).is_in(LIBRARY).of(p1));
+        assert!(game.card(bears).is_in(LIBRARY).of(p1));
+        assert!(game.moved(beastie).to(GRAVEYARD).of(p1));
+
+        assert!(
+            !game.did_rows::<events::Shuffle>().is_empty(),
+            "701.24: a shuffle happened"
+        );
+        let library = game.zone_entity(p1, LIBRARY).expect("p1 library");
+        let order = game.with_query::<&zones::ZoneContents, Vec<Entity>>(|contents| {
+            contents.get(library).map_or_default(|cards| cards.iter().copied().collect())
+        });
+        let mut expected = vec![Entity::from(other_mountain), Entity::from(bears)];
+        let mut rng = rules::GameRng::seeded(7);
+        for i in (1..expected.len()).rev() {
+            let j = rng.next_below(i + 1);
+            expected.swap(i, j);
+        }
+        assert_eq!(order, expected, "701.24a: the order is what the seed gives");
+
+        let (mut game2, [p1b, p2b]) = MockGame::builder().seed(7).players([
+            P1.hand([BEDHEAD_BEASTIE])
+                .library([MOUNTAIN, MOUNTAIN, GRIZZLY_BEARS])
+                .mana_pool(mana![2]),
+            P2,
+        ]);
+        let [beastieb] = game2.player(p1b).cards_in(HAND).exactly::<1>(BEDHEAD_BEASTIE)?;
+        let [chosenb, otherb] = game2.player(p1b).cards_in(LIBRARY).exactly::<2>(MOUNTAIN)?;
+        let [bearsb] = game2.player(p1b).cards_in(LIBRARY).exactly::<1>(GRIZZLY_BEARS)?;
+        game2.play([p1b.activate_ability(beastieb.activated_ability())])?;
+        game2.tick();
+        game2.play([p1b.pass_priority(), p2b.pass_priority()])?;
+        game2.tick();
+        game2.tick();
+        game2.act(p1b, actions::Action::Choose(vec![chosenb.into()]))?;
+        game2.tick();
+        game2.tick();
+        let libraryb = game2.zone_entity(p1b, LIBRARY).expect("p1 library");
+        let orderb = game2.with_query::<&zones::ZoneContents, Vec<Entity>>(|contents| {
+            contents.get(libraryb).map_or_default(|cards| cards.iter().copied().collect())
+        });
+        let tags = |order: Vec<Entity>, mountain: Entity, bear: Entity| -> Vec<&'static str> {
+            order
+                .iter()
+                .map(|e| {
+                    if *e == mountain {
+                        "mountain"
+                    } else if *e == bear {
+                        "bears"
+                    } else {
+                        "other"
+                    }
+                })
+                .collect()
+        };
+        assert_eq!(
+            tags(orderb, Entity::from(otherb), Entity::from(bearsb)),
+            tags(order, Entity::from(other_mountain), Entity::from(bears)),
+            "the same seed gives the same shuffle in a second game"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn mountaincycling_may_find_nothing_even_though_a_mountain_is_in_the_library() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([BEDHEAD_BEASTIE]).library([MOUNTAIN]).mana_pool(mana![2]),
+            P2,
+        ]);
+        let [beastie] = game.player(p1).cards_in(HAND).exactly::<1>(BEDHEAD_BEASTIE)?;
+        let [mountain] = game.player(p1).cards_in(LIBRARY).exactly::<1>(MOUNTAIN)?;
+
+        game.play([p1.activate_ability(beastie.activated_ability())])?;
+        game.tick();
+        assert!(game.moved(beastie).to(GRAVEYARD).of(p1));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.tick();
+        game.act(p1, actions::Action::Choose(Vec::new()))?;
+        game.tick();
+        game.tick();
+
+        assert!(game.card(mountain).is_in(LIBRARY).of(p1));
+        assert!(!game.card(mountain).is_in(HAND).of(p1));
+        assert!(game.moved(beastie).to(GRAVEYARD).of(p1));
+        assert!(game.stack().is_empty());
+        assert!(
+            !game.did_rows::<events::Shuffle>().is_empty(),
+            "701.24e: a shuffle of a one-card library still happens"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn transmute_discards_itself_searches_for_the_same_mana_value_and_shuffles() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([DIMIR_INFILTRATOR])
+                .library([MOUNTAIN, GRIZZLY_BEARS, MOUNTAIN])
+                .mana_pool(mana![1, U, B]),
+            P2,
+        ]);
+        let [infiltrator] = game.player(p1).cards_in(HAND).exactly::<1>(DIMIR_INFILTRATOR)?;
+        let [mountain_a, mountain_b] = game.player(p1).cards_in(LIBRARY).exactly::<2>(MOUNTAIN)?;
+        let [bears] = game.player(p1).cards_in(LIBRARY).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.activate_ability(infiltrator.activated_ability())])?;
+        game.tick();
+        assert!(game.moved(infiltrator).to(GRAVEYARD).of(p1));
+        assert!(game.stack().has_trigger(DIMIR_INFILTRATOR.trigger()));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.tick();
+
+        game.act(p1, actions::Action::Choose(vec![mountain_a.into()]))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::InvalidChoice {
+                player: p1.id,
+                why: actions::ChoiceWhy::NotAllowed(mountain_a.into()),
+            }),
+            "a card with a different mana value cannot be found: {:?}",
+            game.last_rejection()
+        );
+        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
+        game.tick();
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "the Grizzly Bears (mana value 2, same as the discarded card) can be found: {:?}",
+            game.last_rejection()
+        );
+        game.tick();
+        game.tick();
+
+        assert!(game.moved(bears).to(HAND).of(p1));
+        assert!(game.card(mountain_a).is_in(LIBRARY).of(p1));
+        assert!(game.card(mountain_b).is_in(LIBRARY).of(p1));
+        assert!(game.moved(infiltrator).to(GRAVEYARD).of(p1));
+        assert!(
+            !game.did_rows::<events::Shuffle>().is_empty(),
+            "701.24: a shuffle happened"
+        );
+
+        let (mut upkeep, [p1, _p2]) = MockGame::builder().turn(1, turns::Step::Upkeep).players([
+            P1.hand([DIMIR_INFILTRATOR]).library([GRIZZLY_BEARS]).mana_pool(mana![1, U, B]),
+            P2,
+        ]);
+        let [infiltrator] = upkeep.player(p1).cards_in(HAND).exactly::<1>(DIMIR_INFILTRATOR)?;
+        upkeep.act(
+            p1,
+            actions::Action::ActivateAbility {
+                source: infiltrator.into(),
+                ability: terms::AbilityIndex(0),
+            },
+        )?;
+        assert_eq!(
+            upkeep.last_rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: infiltrator.into()
+            }),
+            "702.53a: transmute only as a sorcery, not in the upkeep"
+        );
+        assert!(upkeep.stack().is_empty());
+        assert!(upkeep.card(infiltrator).is_in(HAND).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn transfigure_sacrifices_itself_searches_for_a_creature_of_the_same_mana_value_and_shuffles()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([FLESHWRITHER])
+                .library([LEYLINE_OF_THE_VOID, MURK_DWELLERS, GRIZZLY_BEARS])
+                .mana_pool(mana![1, B, B]),
+            P2,
+        ]);
+        let [writher] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FLESHWRITHER)?;
+        let [leyline] = game.player(p1).cards_in(LIBRARY).exactly::<1>(LEYLINE_OF_THE_VOID)?;
+        let [dwellers] = game.player(p1).cards_in(LIBRARY).exactly::<1>(MURK_DWELLERS)?;
+        let [bears] = game.player(p1).cards_in(LIBRARY).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.activate_ability(writher.activated_ability())])?;
+        game.tick();
+        assert!(game.moved(writher).to(GRAVEYARD).of(p1));
+        assert!(game.stack().has_trigger(FLESHWRITHER.trigger()));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.tick();
+
+        game.act(p1, actions::Action::Choose(vec![leyline.into()]))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::InvalidChoice {
+                player: p1.id,
+                why: actions::ChoiceWhy::NotAllowed(leyline.into()),
+            }),
+            "a non-creature card cannot be found: {:?}",
+            game.last_rejection()
+        );
+        game.act(p1, actions::Action::Choose(vec![bears.into()]))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::InvalidChoice {
+                player: p1.id,
+                why: actions::ChoiceWhy::NotAllowed(bears.into()),
+            }),
+            "a creature with a different mana value cannot be found: {:?}",
+            game.last_rejection()
+        );
+        game.act(p1, actions::Action::Choose(vec![dwellers.into()]))?;
+        game.tick();
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "the Murk Dwellers (mana value 4, same as the sacrificed permanent) can be found: {:?}",
+            game.last_rejection()
+        );
+        game.tick();
+        game.tick();
+
+        assert!(game.moved(dwellers).to(BATTLEFIELD).of(p1));
+        assert!(game.card(leyline).is_in(LIBRARY).of(p1));
+        assert!(game.card(bears).is_in(LIBRARY).of(p1));
+        assert!(game.moved(writher).to(GRAVEYARD).of(p1));
+        assert!(
+            !game.did_rows::<events::Shuffle>().is_empty(),
+            "701.24: a shuffle happened"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn steeling_stance_forecasts_only_during_its_owners_upkeep_once() -> TestResult {
         let (mut main_phase, [p1, _p2]) = MockGame::new([
             P1.hand([STEELING_STANCE]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![W]),
@@ -1052,6 +1318,174 @@ mod tests {
             .unwrap_or(false),
             "the timing rejection is also the Rust-path 602.5d restriction"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn embalm_exiles_the_cat_and_creates_a_white_zombie_cat_token_with_lifelink_and_no_mana_cost()
+    -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.graveyard([SACRED_CAT]).mana_pool(mana![W]), P2]);
+        let [cat] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(SACRED_CAT)?;
+
+        game.play([p1.activate_ability(cat.activated_ability())])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        assert!(game.moved(cat).to(EXILE).of(p1));
+        assert!(game.player(p1).cards_in(GRAVEYARD).has_no(SACRED_CAT));
+        let [token] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SACRED_CAT)?;
+        assert!(game.has::<cards::Token>(token));
+        let definition = game.get::<cards::CardDefinition>(token).unwrap();
+        assert_eq!(definition.name, "Sacred Cat".into());
+        assert_eq!(definition.cost, cards::Cost::default());
+        assert_eq!(
+            game.get::<cards::EffectiveColors>(token).unwrap().to_vec(),
+            vec![cards::Color::White]
+        );
+        assert!(definition.type_line.subtypes.contains(&CAT));
+        assert!(definition.type_line.subtypes.contains(&ZOMBIE));
+        assert_eq!(
+            game.pt(token),
+            Some(cards::PowerToughness {
+                power: 1,
+                toughness: 1,
+            })
+        );
+        assert!(
+            definition.keywords().any(|keyword| keyword == vocabulary::keywords::lifelink()),
+            "the token is a copy, so it keeps lifelink"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn eternalize_exiles_the_pouncer_and_creates_a_black_4_4_zombie_cat_token_with_double_strike_and_no_mana_cost()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.graveyard([ADORNED_POUNCER]).mana_pool(mana![3, W, W]),
+            P2,
+        ]);
+        let [pouncer] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ADORNED_POUNCER)?;
+
+        game.play([p1.activate_ability(pouncer.activated_ability())])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+
+        assert!(game.moved(pouncer).to(EXILE).of(p1));
+        assert!(game.player(p1).cards_in(GRAVEYARD).has_no(ADORNED_POUNCER));
+        let [token] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ADORNED_POUNCER)?;
+        assert!(game.has::<cards::Token>(token));
+        let definition = game.get::<cards::CardDefinition>(token).unwrap();
+        assert_eq!(definition.name, "Adorned Pouncer".into());
+        assert_eq!(definition.cost, cards::Cost::default());
+        assert_eq!(
+            game.get::<cards::EffectiveColors>(token).unwrap().to_vec(),
+            vec![cards::Color::Black]
+        );
+        assert!(definition.type_line.subtypes.contains(&CAT));
+        assert!(definition.type_line.subtypes.contains(&ZOMBIE));
+        assert_eq!(
+            game.pt(token),
+            Some(cards::PowerToughness {
+                power: 4,
+                toughness: 4,
+            })
+        );
+        assert!(
+            definition.keywords().any(|keyword| keyword == vocabulary::keywords::double_strike()),
+            "the token is a copy, so it keeps double strike"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn encore_exiles_the_adept_and_creates_a_hasty_copy_per_opponent_that_must_attack_and_is_sacrificed_at_the_next_end_step()
+    -> TestResult {
+        use crate::events;
+
+        let (mut game, [p1, p2, p3]) = MockGame::new([
+            P1.graveyard([BRIARBLADE_ADEPT]).mana_pool(mana![3, B]),
+            P2,
+            P3,
+        ]);
+        let [adept] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(BRIARBLADE_ADEPT)?;
+
+        game.play([p1.activate_ability(adept.activated_ability())])?;
+        game.play([p1.pass_priority(), p2.pass_priority(), p3.pass_priority()])?;
+
+        assert!(game.moved(adept).to(EXILE).of(p1));
+        assert!(game.player(p1).cards_in(GRAVEYARD).has_no(BRIARBLADE_ADEPT));
+        let [token_a, token_b] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(BRIARBLADE_ADEPT)?;
+        for token in [token_a, token_b] {
+            assert!(game.has::<cards::Token>(token));
+            let definition = game.get::<cards::CardDefinition>(token).unwrap();
+            assert_eq!(definition.name, "Briarblade Adept".into());
+            assert_eq!(
+                game.get::<cards::EffectiveColors>(token).unwrap().to_vec(),
+                vec![cards::Color::Black]
+            );
+            assert!(definition.type_line.subtypes.contains(&ELF));
+            assert!(definition.type_line.subtypes.contains(&ASSASSIN));
+            assert_eq!(
+                game.pt(token),
+                Some(cards::PowerToughness {
+                    power: 3,
+                    toughness: 4,
+                })
+            );
+        }
+        game.pass_priority()?;
+        game.read_rules(|answers, _legal| {
+            for token in [token_a, token_b] {
+                assert!(
+                    answers
+                        .rules
+                        .characteristics(token.into(), true)
+                        .keywords
+                        .contains(&vocabulary::keywords::haste()),
+                    "encore copies gain haste"
+                );
+                assert!(
+                    answers.rules.required::<events::Attack>(token.into()),
+                    "encore copies must attack this turn"
+                );
+            }
+        })
+        .unwrap();
+
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p3.pass_to(turns::Step::DeclareAttackers),
+        ])?;
+        game.play([p1.choose_defending_player(p2)])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p3.pass_to(turns::Step::DeclareAttackers),
+        ])?;
+        game.act(p1, actions::Action::DeclareAttackers(vec![]))?;
+        let Some(actions::Rejected::CannotAttack { why, .. }) = game.last_rejection() else {
+            panic!("declaring no attackers is illegal while the tokens can attack");
+        };
+        for token in [token_a, token_b] {
+            assert!(
+                why.contains(&actions::DeclarationWhy {
+                    creature: Some(token.into()),
+                    why: rules::Why::Required,
+                }),
+                "leaving a token out disobeys its attack requirement"
+            );
+            assert!(!game.is_attacking(token));
+        }
+        game.play([
+            p1.pass_to(turns::Step::End),
+            p2.pass_to(turns::Step::End),
+            p3.pass_to(turns::Step::End),
+        ])?;
+        game.pass_priority()?;
+        game.pass_priority_all()?;
+        assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(BRIARBLADE_ADEPT));
         Ok(())
     }
 

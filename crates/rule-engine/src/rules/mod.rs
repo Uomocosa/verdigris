@@ -54,6 +54,9 @@ pub use pending_replacement::PendingReplacement;
 mod hook_queue;
 pub use hook_queue::HookQueue;
 
+mod game_rng;
+pub use game_rng::GameRng;
+
 pub use vocabulary::logic::Hooked;
 
 pub use vocabulary::terms::Statement;

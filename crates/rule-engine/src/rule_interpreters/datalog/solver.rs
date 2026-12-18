@@ -206,6 +206,13 @@ impl Solver {
         entity: bevy::prelude::Entity,
     ) {
     }
+    #[must_use]
+    pub(crate) fn known_subtypes(
+        answers: &rules::Rules,
+        entity: Entity,
+        found: &bevy::ecs::world::EntityRef<'_>,
+    ) -> Vec<vocabulary::terms::SubtypeId> {
+    }
     pub(crate) fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     pub(crate) fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     pub(crate) fn counter_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
@@ -358,6 +365,15 @@ impl Solver {
     pub(crate) fn registry_base<E: datalog::traits::datalog_event::DatalogEvent>()
     -> Vec<frogmyr::Rule> {
     }
+    pub(crate) fn compile_base_restrictions<E: datalog::traits::datalog_event::DatalogEvent>(
+        event: &E,
+        candidate: &Atom,
+        card: &rules::ArgRef,
+        holder: &rules::ArgRef,
+        is_activation: bool,
+    ) -> Result<(datalog::CompiledRestrictions, usize), datalog::TranslationError> {
+    }
+    pub(crate) fn holds_ceiling(rules: &[frogmyr::Rule]) -> usize {}
     pub(crate) fn registry_rules<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &rules::Rules,
         event: &E,
@@ -574,10 +590,27 @@ impl Solver {
         pick: &actions::PickChoice,
     ) -> Result<frogmyr::Program, datalog::TranslationError> {
     }
+    #[must_use]
+    pub(crate) fn triple(name: &'static str) -> frogmyr::Atom {}
     pub(crate) fn pick_candidate_facts(
         answers: &rules::Rules,
         facts: &mut Facts,
         pick: &actions::PickChoice,
+    ) {
+    }
+    #[must_use]
+    pub(crate) fn searched_zone_cards(
+        answers: &rules::Rules,
+        facts: &mut Facts,
+        zone: vocabulary::terms::Zone,
+        player: players::PlayerId,
+    ) -> Vec<Entity> {
+    }
+    pub(crate) fn waive_untranslated_restrictions(
+        answers: &rules::Rules,
+        facts: &mut Facts,
+        source: Entity,
+        listed: &[Entity],
     ) {
     }
     #[must_use]

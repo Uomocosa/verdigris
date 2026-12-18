@@ -12,6 +12,7 @@ pub use ask_queue::AskQueue;
 pub use basic::enums::{CandidateCheck, Candidates, ChoiceWhy};
 pub use basic::messages::{Answered, Ask, DiscardRequest, PlayerAction, Rejected};
 pub use basic::resources::{AcceptedMays, LegalActions, PendingMayAsks};
+pub use basic::search_check::SearchCheck;
 pub use basic::structs::{
     BlockAssignment, DamageAssignment, DeclarationWhy, ReplacementChoice, RequiredCombatDamage,
 };

@@ -7,6 +7,7 @@ use crate::GRAVEYARD;
 use crate::cards;
 use crate::damage;
 use crate::players;
+use crate::rules;
 use crate::testing;
 use crate::turns;
 use crate::zones;
@@ -14,6 +15,7 @@ use crate::zones;
 pub struct MockGameBuilder {
     pub(crate) turn_number: u32,
     pub(crate) step: turns::Step,
+    pub(crate) seed: u64,
 }
 
 impl Default for MockGameBuilder {
@@ -21,11 +23,18 @@ impl Default for MockGameBuilder {
         Self {
             turn_number: 1,
             step: turns::Step::PrecombatMain,
+            seed: 0,
         }
     }
 }
 
 impl MockGameBuilder {
+    #[must_use]
+    pub const fn seed(mut self, seed: u64) -> Self {
+        self.seed = seed;
+        self
+    }
+
     #[must_use]
     pub const fn turn(mut self, number: u32, step: turns::Step) -> Self {
         self.turn_number = number;
@@ -38,12 +47,16 @@ impl MockGameBuilder {
         self,
         players: [testing::PlayerSetup; N],
     ) -> (testing::MockGame, [testing::TestPlayer; N]) {
-        let (game, entities) = self.spawn_game(&Vec::from(players));
-        let spawned = std::array::from_fn(|index| {
-            let seat = testing::PlayerSeat(index.saturating_add(1));
-            let id = entities.get(index).copied().unwrap_or(players::PlayerId(Entity::PLACEHOLDER));
-            testing::TestPlayer::from_entity_and_seat(*id, seat)
-        });
+        let (mut game, entities) = self.spawn_game(&Vec::from(players));
+        let spawned = {
+            game.app.insert_resource(rules::GameRng::seeded(self.seed));
+            std::array::from_fn(|index| {
+                let seat = testing::PlayerSeat(index.saturating_add(1));
+                let id =
+                    entities.get(index).copied().unwrap_or(players::PlayerId(Entity::PLACEHOLDER));
+                testing::TestPlayer::from_entity_and_seat(*id, seat)
+            })
+        };
         (game, spawned)
     }
 }

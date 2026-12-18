@@ -13,6 +13,7 @@ pub fn r500_1_steps_proceed_in_order(
     mut game: GameMut,
 ) {
     for next in next_step.read() {
+        bevy::log::trace!(target: "verdigris::500.1", step = ?**next, "step started");
         game.begin_step(**next);
         game.give_priority_to_active_player();
         step_started.write(turns::StepStarted(**next));

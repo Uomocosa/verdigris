@@ -9,7 +9,15 @@ pub fn first_queued(queue: &actions::AskQueue) -> Option<actions::Choice> {
     let actions::Choice::Pick(first) = first else {
         return Some(first.clone());
     };
-    if first.count.min != 0 {
+    if first.count.min != 0
+        || matches!(
+            &first.among,
+            actions::Candidates::Matching {
+                check: actions::CandidateCheck::Search(_),
+                ..
+            }
+        )
+    {
         return Some(actions::Choice::Pick(first.clone()));
     }
     let options: BTreeSet<Entity> = queue
@@ -27,10 +35,25 @@ pub fn first_queued(queue: &actions::AskQueue) -> Option<actions::Choice> {
         .copied()
         .collect();
     let count = actions::Count::up_to(u32::try_from(options.len()).unwrap_or(u32::MAX));
+    let mut source = first.source;
+    for ask in queue.iter() {
+        let asked: &actions::Choice = ask;
+        let actions::Choice::Pick(next) = asked else {
+            continue;
+        };
+        if next.player == first.player
+            && next.id == first.id
+            && next.count.min == 0
+            && next.source != first.source
+        {
+            source = None;
+            break;
+        }
+    }
     Some(actions::Choice::Pick(actions::PickChoice {
         player: first.player,
         id: first.id,
-        source: None,
+        source,
         among: actions::Candidates::Fixed(options),
         count,
         ordered: false,

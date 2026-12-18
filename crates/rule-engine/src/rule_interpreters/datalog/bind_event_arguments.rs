@@ -46,6 +46,10 @@ pub fn bind_event_arguments(event: &'static str, scope: &mut Scope) {
         );
     } else if event == *events::Sacrifice::ID {
         bind(events::Sacrifice::X.arg, events::Sacrifice::Y.arg, scope);
+    } else if event == *events::Search::ID {
+        bind(events::Search::X.arg, events::Search::Y.arg, scope);
+    } else if event == *events::Shuffle::ID {
+        bind(events::Shuffle::X.arg, events::Shuffle::Y.arg, scope);
     } else if event == *events::BecomeTarget::ID {
         bind(
             events::BecomeTarget::X.arg,

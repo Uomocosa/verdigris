@@ -12,8 +12,72 @@ use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use crate::{GRAVEYARD, HAND, STACK, TARGET};
+use crate::{GRAVEYARD, HAND, MAY, STACK, TARGET};
 use vocabulary::terms;
+
+fn alternative_cast_cost(
+    answers: &datalog::Answers,
+    definition: &cards::CardDefinition,
+    spell: Entity,
+    controller: players::PlayerId,
+    origin: Option<Entity>,
+    hand: Option<Entity>,
+    graveyard: Option<Entity>,
+) -> Option<terms::AlternativeCost> {
+    let zone = if origin.is_some() && origin == hand {
+        Some(terms::ZoneName::Hand)
+    } else if origin.is_some() && origin == graveyard {
+        Some(terms::ZoneName::Graveyard)
+    } else {
+        None
+    };
+    zone.and_then(|zone| definition.alternative_cast_cost_from(zone)).filter(|alternative| {
+        alternative.condition.as_ref().is_none_or(|condition| {
+            answers.rules.eval(
+                condition,
+                &events::Cast {
+                    spell,
+                    caster: controller,
+                },
+                Some(spell),
+            )
+        })
+    })
+}
+
+fn return_to_before_the_cast(
+    commands: &mut Commands,
+    rejected: &mut MessageWriter<actions::Rejected>,
+    cast_from: &Query<&stack::CastFromZone>,
+    zones: &zones::ZoneLookup,
+    spell: Entity,
+    definition: &cards::CardDefinition,
+    owner: cards::Owner,
+    has_token: bool,
+    rejection: fn(Entity) -> actions::Rejected,
+) {
+    let destination = cast_from.get(spell).ok().map(|zone| **zone).or_else(|| {
+        bevy::log::warn!(
+            target: "verdigris::732.1",
+            ?spell,
+            "missing CastFromZone on illegally cast spell; falling back to hand"
+        );
+        zones.find(HAND, Some(*owner))
+    });
+    if let Some(destination) = destination {
+        let moved = zones::move_object(
+            commands,
+            spell,
+            definition.clone(),
+            owner,
+            has_token.then_some(cards::Token),
+            destination,
+        );
+        rejected.write(rejection(moved));
+    } else {
+        rejected.write(rejection(spell));
+    }
+}
 
 type AskedSpell<'w, 's> = Query<
     'w,
@@ -52,6 +116,15 @@ type AskedSpell<'w, 's> = Query<
 /// Activated abilities choose no targets through a separate path yet; when one exists it must write
 /// the same `Did<events::BecomeTarget>` event as the spell and triggered-ability target choices.
 ///
+/// A non-mana part of an alternative/additional cast cost (601.2f, e.g. escape's "Exile eight
+/// other cards", 702.138a) is recorded here (`UnpaidCastCostParts`, flattened in part order),
+/// with the targets at 601.2c and before 601.2f locks the total cost in; whether the part can be
+/// paid, and returning an illegal spell to the moment before it was proposed (732.1), is
+/// 601.2e, and choosing and paying the cards is 601.2h. An alternative cost whose condition does
+/// not hold now is not available; the spell is cast for its mana cost. A conditional alternative
+/// cost whose condition holds now (spectacle: “you may pay”, 702.137a) is put to the caster as
+/// the shared yes/no pick (`MAY`) before targets are asked; declining casts for the mana cost.
+///
 /// # See also
 ///
 /// 702.11b “Hexproof” on a permanent means “This permanent can’t be the target of spells or
@@ -62,10 +135,163 @@ type AskedSpell<'w, 's> = Query<
 pub fn r601_2c_targets() -> ScheduleConfigs<ScheduleSystem> {
     (
         ask_for_targets,
+        take_the_alternative_cost_answer,
         take_the_chosen_targets,
         become_target_triggers,
     )
         .chain()
+}
+
+fn has_a_legal_target(
+    answers: &datalog::Answers,
+    failures: &mut datalog::TranslationFailures,
+    choice: &actions::PickChoice,
+) -> bool {
+    match datalog::Solver::pick_candidates(answers, choice, choice.player) {
+        Ok(listed) => listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal),
+        Err(error) => {
+            failures.push(error);
+            false
+        }
+    }
+}
+
+type AlternativeCostSpell<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static cards::CardDefinition,
+        &'static cards::Controller,
+        &'static cards::Owner,
+        Has<cards::Token>,
+        Option<&'static stack::CastingStage>,
+        Option<&'static stack::CastWithAlternativeCost>,
+    ),
+>;
+
+fn take_the_alternative_cost_answer(
+    mut answered: MessageReader<actions::Answered>,
+    mut rejected: MessageWriter<actions::Rejected>,
+    mut asks: MessageWriter<actions::Ask>,
+    mut commands: Commands,
+    mut failures: ResMut<datalog::TranslationFailures>,
+    cards: AlternativeCostSpell<'_, '_>,
+    cast_from: Query<&stack::CastFromZone>,
+    zones: zones::ZoneLookup,
+    answers: datalog::Answers,
+) {
+    for answer in answered.read() {
+        let actions::Choice::Pick(choice) = &answer.choice else {
+            continue;
+        };
+        if choice.id != MAY {
+            continue;
+        }
+        let actions::Action::Choose(picked) = &answer.answer else {
+            continue;
+        };
+        let Some(spell) = choice.source else {
+            continue;
+        };
+        let Ok((definition, controller, owner, has_token, stage, marker)) = cards.get(spell) else {
+            continue;
+        };
+        if stage != Some(&stack::CastingStage::AwaitingAlternativeCostChoice) {
+            continue;
+        }
+        let controller = **controller;
+        let alternative = marker
+            .cloned()
+            .filter(|_| !picked.is_empty())
+            .map(|stack::CastWithAlternativeCost(alternative)| alternative);
+        commands.entity(spell).remove::<stack::CastWithAlternativeCost>();
+        let target = definition
+            .spell_ability()
+            .and_then(|effect| effect.target.clone())
+            .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
+        let mana = alternative.as_ref().map_or(definition.cost, |alternative| alternative.mana);
+        let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
+        if let Some(alternative) = alternative {
+            commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
+        }
+        if let Some(parts) = cost_parts.as_ref().filter(|parts| !parts.is_empty()) {
+            commands.entity(spell).insert(stack::UnpaidCastCostParts {
+                parts: parts.clone(),
+                chosen: Vec::new(),
+            });
+            continue;
+        }
+        let Some(target) = target else {
+            commands.entity(spell).insert((
+                stack::CastingStage::AwaitingPayment,
+                stack::UnpaidCost {
+                    mana,
+                    permanent: None,
+                    self_cost: None,
+                },
+            ));
+            continue;
+        };
+        let choice = target_choice(spell, controller, &target);
+        let has_legal = has_a_legal_target(&answers, &mut failures, &choice);
+        if !has_legal {
+            return_to_before_the_cast(
+                &mut commands,
+                &mut rejected,
+                &cast_from,
+                &zones,
+                spell,
+                definition,
+                *owner,
+                has_token,
+                |spell| actions::Rejected::NoLegalTargets { spell },
+            );
+            continue;
+        }
+        asks.write(actions::Ask(actions::Choice::Pick(choice)));
+        commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
+    }
+}
+
+fn target_choice(
+    spell: Entity,
+    controller: players::PlayerId,
+    target: &effects::Target,
+) -> actions::PickChoice {
+    actions::PickChoice {
+        id: TARGET,
+        player: controller,
+        source: Some(spell),
+        among: actions::Candidates::Matching {
+            filter: target.filter.clone() & !effects::Filter::source(),
+            context: events::AbilityContext {
+                spell_or_ability: spell,
+            },
+            check: actions::CandidateCheck::BecomeTarget,
+        },
+        count: actions::Count::exactly(target.count),
+        ordered: false,
+    }
+}
+
+fn offer_conditional_alternative_cost(
+    asks: &mut MessageWriter<actions::Ask>,
+    commands: &mut Commands,
+    spell: Entity,
+    controller: players::PlayerId,
+    alternative: &terms::AlternativeCost,
+) -> bool {
+    if alternative.condition.is_none() {
+        return false;
+    }
+    commands.entity(spell).insert((
+        stack::CastWithAlternativeCost(alternative.clone()),
+        stack::CastingStage::AwaitingAlternativeCostChoice,
+    ));
+    asks.write(actions::Ask(actions::Choice::Pick(
+        actions::PickChoice::from_may(controller, spell, Some(spell)),
+    )));
+    true
 }
 
 fn ask_for_targets(
@@ -100,14 +326,33 @@ fn ask_for_targets(
             .and_then(|effect| effect.target.clone())
             .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
         let origin = cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
+        let hand = zones.find(HAND, Some(**owner));
         let graveyard = zones.find(GRAVEYARD, Some(**owner));
-        let alternative = origin
-            .zip(graveyard)
-            .filter(|(origin, graveyard)| origin == graveyard)
-            .and_then(|_| definition.alternative_cast_cost_from(terms::ZoneName::Graveyard));
-        let mana = alternative.map_or(definition.cost, |alternative| alternative.cost);
+        let alternative = alternative_cast_cost(
+            &answers, definition, spell, controller, origin, hand, graveyard,
+        );
+        if alternative.as_ref().is_some_and(|alternative| {
+            offer_conditional_alternative_cost(
+                &mut asks,
+                &mut commands,
+                spell,
+                controller,
+                alternative,
+            )
+        }) {
+            continue;
+        }
+        let mana = alternative.as_ref().map_or(definition.cost, |alternative| alternative.mana);
+        let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
         if let Some(alternative) = alternative {
             commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
+        }
+        if let Some(parts) = cost_parts.as_ref().filter(|parts| !parts.is_empty()) {
+            commands.entity(spell).insert(stack::UnpaidCastCostParts {
+                parts: parts.clone(),
+                chosen: Vec::new(),
+            });
+            continue;
         }
         let Some(target) = target else {
             commands.entity(spell).insert((
@@ -120,50 +365,20 @@ fn ask_for_targets(
             ));
             continue;
         };
-        let choice = actions::PickChoice {
-            id: TARGET,
-            player: controller,
-            source: Some(spell),
-            among: actions::Candidates::Matching {
-                filter: target.filter.clone() & !effects::Filter::source(),
-                context: events::AbilityContext {
-                    spell_or_ability: spell,
-                },
-                check: actions::CandidateCheck::BecomeTarget,
-            },
-            count: actions::Count::exactly(target.count),
-            ordered: false,
-        };
-        let has_legal = match datalog::Solver::pick_candidates(&answers, &choice, choice.player) {
-            Ok(listed) => listed.iter().any(|(_, legality)| *legality == rules::Legality::Legal),
-            Err(error) => {
-                failures.push(error);
-                false
-            }
-        };
+        let choice = target_choice(spell, controller, &target);
+        let has_legal = has_a_legal_target(&answers, &mut failures, &choice);
         if !has_legal {
-            let destination =
-                cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone).or_else(|| {
-                    bevy::log::warn!(
-                        target: "verdigris::732.1",
-                        ?spell,
-                        "missing CastFromZone on illegally cast spell; falling back to hand"
-                    );
-                    zones.find(HAND, Some(**owner))
-                });
-            if let Some(destination) = destination {
-                let moved = zones::move_object(
-                    &mut commands,
-                    spell,
-                    definition.clone(),
-                    *owner,
-                    has_token.then_some(cards::Token),
-                    destination,
-                );
-                rejected.write(actions::Rejected::NoLegalTargets { spell: moved });
-            } else {
-                rejected.write(actions::Rejected::NoLegalTargets { spell });
-            }
+            return_to_before_the_cast(
+                &mut commands,
+                &mut rejected,
+                &cast_from,
+                &zones,
+                spell,
+                definition,
+                *owner,
+                has_token,
+                |spell| actions::Rejected::NoLegalTargets { spell },
+            );
             continue;
         }
         asks.write(actions::Ask(actions::Choice::Pick(choice)));
@@ -207,7 +422,22 @@ fn take_the_chosen_targets(
             target,
             targeted_by: spell,
         }));
-        let mana = alternatives.get(spell).map_or(definition.cost, |alternative| alternative.cost);
+        let mana = alternatives.get(spell).map_or(definition.cost, |alternative| alternative.mana);
+        if let Ok(alternative) = alternatives.get(spell)
+            && !alternative.parts.is_empty()
+        {
+            commands
+                .entity(spell)
+                .insert((
+                    stack::ChosenTarget(*first),
+                    stack::UnpaidCastCostParts {
+                        parts: alternative.parts.clone(),
+                        chosen: Vec::new(),
+                    },
+                ))
+                .remove::<stack::CastingStage>();
+            continue;
+        }
         commands.entity(spell).insert((
             stack::ChosenTarget(*first),
             stack::CastingStage::AwaitingPayment,
@@ -1064,7 +1294,7 @@ mod tests {
             .app
             .world()
             .get::<stack::CastWithAlternativeCost>(*on_stack)
-            .copied()
+            .cloned()
             .expect("flashback cast should be marked with its alternative cost");
         assert_eq!(alternative.id, terms::KeywordId("702.34a/flashback"));
         assert_eq!(alternative.from, terms::ZoneName::Graveyard);

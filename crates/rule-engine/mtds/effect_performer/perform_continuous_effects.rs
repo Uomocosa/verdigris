@@ -56,6 +56,18 @@ pub fn perform_continuous_effects(
                 )));
             }
         }
+        terms::EffectKind::ApplyModification(modification) => {
+            if let Some(target) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(
+                    rules::AnyEvent::ApplyModification(events::ApplyModification {
+                        target,
+                        modification: modification.clone(),
+                        duration: effect.duration,
+                        cause,
+                    }),
+                ));
+            }
+        }
         terms::EffectKind::BecomeColor(colors) => {
             if let Some(target) = permanent_target {
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::BecomeColor(

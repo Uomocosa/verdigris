@@ -27,8 +27,8 @@ mod tests {
         resolution_pipeline(&mut app);
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(78),
-            "400.6 performs in the settle chain; the 701.21a sacrifice-trigger detector and the GainControl replacement system are added systems"
+            Some(89),
+            "400.6 performs in the settle chain; the 701.21a sacrifice-trigger detector, the GainControl and ApplyModification replacement systems, the two 611.2a systems, the 701.23 search systems and the 701.24 shuffle systems are added systems"
         );
     }
 }

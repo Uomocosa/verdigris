@@ -102,17 +102,10 @@ mod tests {
         #[rustfmt::skip]
         let no_verdict_head = |rules: &[Rule]| rules.iter().all(|rule| *rule.head.rel != "violates" && *rule.head.rel != "waived");
         macro_rules! check {
-            ($event:ty, object_object) => {{
+            ($event:ty, $x_rel:expr, $y_rel:expr) => {{
                 assert_eq!(
                     candidate_for::<$event>(),
-                    vec![rule(*<$event as Event>::ID, o, o)]
-                );
-                assert!(no_verdict_head(&<$event as DatalogEvent>::extra_rules()));
-            }};
-            ($event:ty, object_player) => {{
-                assert_eq!(
-                    candidate_for::<$event>(),
-                    vec![rule(*<$event as Event>::ID, o, p)]
+                    vec![rule(*<$event as Event>::ID, $x_rel, $y_rel)]
                 );
                 assert!(no_verdict_head(&<$event as DatalogEvent>::extra_rules()));
             }};
@@ -141,55 +134,56 @@ mod tests {
                 assert!(no_verdict_head(&<$event as DatalogEvent>::extra_rules()));
             }};
         }
-        check!(events::AbilityContext, object_player);
+        check!(events::AbilityContext, o, p);
         check!(events::Activate, activated);
-        check!(events::AddPhase, object_player);
-        check!(events::AddTurn, object_object);
-        check!(events::AssignCombatDamage, object_object);
-        check!(events::Attach, object_object);
-        check!(events::Attack, object_player);
-        check!(events::BecomeBlocked, object_object);
-        check!(events::BecomeBlocking, object_object);
-        check!(events::BecomeColor, object_object);
-        check!(events::BecomeDesignation, object_object);
+        check!(events::AddPhase, o, p);
+        check!(events::AddTurn, o, o);
+        check!(events::AssignCombatDamage, o, o);
+        check!(events::Attach, o, o);
+        check!(events::Attack, o, p);
+        check!(events::BecomeBlocked, o, o);
+        check!(events::BecomeBlocking, o, o);
+        check!(events::BecomeColor, o, o);
+        check!(events::BecomeDesignation, o, o);
         check!(events::BecomeTarget, become_target);
-        check!(events::BecomeUnblocked, object_object);
-        check!(events::BeginTheGameOnTheBattlefield, object_player);
-        check!(events::Cast, object_player);
-        check!(events::Counter, object_object);
-        check!(events::Create, object_player);
-        check!(events::DealDamage, object_object);
-        check!(events::DeclareAttackers, object_player);
-        check!(events::DeclareBlocker, object_object);
-        check!(events::DeclareBlockers, object_player);
-        check!(events::Destroy, object_object);
-        check!(events::Discard, object_player);
-        check!(events::Draw, object_object);
-        check!(events::DrawFromEmptyLibrary, object_player);
-        check!(events::GainControl, object_player);
-        check!(events::GainKeyword, object_object);
-        check!(events::GainLife, object_object);
-        check!(events::JoinCombatDamageStep, object_player);
-        check!(events::LoseGame, object_player);
-        check!(events::LoseLife, object_object);
-        check!(events::LoseUnspentMana, object_player);
-        check!(events::Mill, object_object);
-        check!(events::ModifyPowerToughness, object_object);
+        check!(events::BecomeUnblocked, o, o);
+        check!(events::BeginTheGameOnTheBattlefield, o, p);
+        check!(events::Cast, o, p);
+        check!(events::Counter, o, o);
+        check!(events::Create, o, p);
+        check!(events::DealDamage, o, o);
+        check!(events::DeclareAttackers, o, p);
+        check!(events::DeclareBlocker, o, o);
+        check!(events::DeclareBlockers, o, p);
+        check!(events::Destroy, o, o);
+        check!(events::Discard, o, p);
+        check!(events::Draw, o, o);
+        check!(events::DrawFromEmptyLibrary, o, p);
+        check!(events::GainControl, o, p);
+        check!(events::GainKeyword, o, o);
+        check!(events::ApplyModification, o, o);
+        check!(events::GainLife, o, o);
+        check!(events::JoinCombatDamageStep, o, p);
+        check!(events::LoseGame, o, p);
+        check!(events::LoseLife, o, o);
+        check!(events::LoseUnspentMana, o, p);
+        check!(events::Mill, o, o);
+        check!(events::ModifyPowerToughness, o, o);
         check!(events::MoveToZone, zone);
         assert_eq!(
             candidate_for::<events::Play>(),
             vec![rule(*events::Play::ID, o, p)]
         );
-        check!(events::PutCounters, object_object);
-        check!(events::Regenerate, object_object);
-        check!(events::RegenerationApplied, object_object);
-        check!(events::RemoveCounters, object_object);
-        check!(events::RemoveDamage, object_object);
-        check!(events::Sacrifice, object_object);
-        check!(events::SetLifeTotal, object_object);
-        check!(events::Tap, object_object);
-        check!(events::Untap, object_object);
-        check!(events::WinGame, object_player);
-        check!(rules::Hooked<events::OpeningHandAction>, object_object);
+        check!(events::PutCounters, o, o);
+        check!(events::Regenerate, o, o);
+        check!(events::RegenerationApplied, o, o);
+        check!(events::RemoveCounters, o, o);
+        check!(events::RemoveDamage, o, o);
+        check!(events::Sacrifice, o, o);
+        check!(events::SetLifeTotal, o, o);
+        check!(events::Tap, o, o);
+        check!(events::Untap, o, o);
+        check!(events::WinGame, o, p);
+        check!(rules::Hooked<events::OpeningHandAction>, o, o);
     }
 }

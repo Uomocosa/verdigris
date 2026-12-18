@@ -16,7 +16,7 @@ pub enum ArgRef {
     TriggerArg(terms::ArgId),
     /// The controller of an object named by the trigger event (“that player”, 702.21a).
     ControllerOfTriggerArg(terms::ArgId),
-    /// 400.7e. The new object an event's object became, in the zone it moved to.
+    /// The new object an event's object became, in the zone it moved to (400.7e).
     NewObjectIn {
         object: terms::ArgId,
         zone: terms::ArgId,
@@ -95,6 +95,12 @@ impl ArgRef {
     /// This player controls at least one permanent matching the filter (CR 108.4).
     #[must_use]
     pub fn control(self, filter: logic::Filter) -> logic::Condition {}
+
+    /// Apply the modification to this object for a stated duration (611.2a).
+    pub fn apply(self, modification: terms::Modification) -> logic::Lasting {}
+
+    /// This object attacks this turn if able (508.1d).
+    pub fn must_attack(self) -> logic::Lasting {}
 }
 
 #[rustfmt::skip]

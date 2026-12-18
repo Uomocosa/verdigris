@@ -513,6 +513,7 @@ fn effect_context<'a, E: Event>(
             _ => None,
         })
         .unwrap_or_default();
+    bevy::log::trace!(target: "verdigris::608.2c", spell = ?spell, source = ?source, controller = ?controller, initial_created = ?initial_created, is_first = is_first, effect_kind = ?effect.kind, "resolution effect context");
     rules::EffectContext {
         source,
         controller,

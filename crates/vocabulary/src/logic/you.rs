@@ -1,3 +1,4 @@
+use crate::LIBRARY;
 use crate::card_text;
 use crate::events;
 use crate::logic;
@@ -24,6 +25,10 @@ impl You {
     pub fn pay(self, cost: impl Into<terms::ScaledCost>) -> logic::Effect { self.do_(card_text::pay(cost)) }
     #[must_use]
     pub fn sacrifice(self, count: impl Into<terms::Amount>, filter: impl Into<logic::Filter>) -> logic::Effect { self.do_(card_text::sacrifice(count, filter)) }
+    #[must_use]
+    pub fn search(self, count: impl Into<terms::Amount>, zone: terms::Zone, filter: impl Into<logic::Filter>, destination: terms::Zone) -> logic::Effect { self.do_(card_text::search(count, zone, filter).into(destination)) }
+    #[must_use]
+    pub fn shuffle(self) -> logic::Effect { self.do_(card_text::shuffle(LIBRARY.of(self))) }
     /// "Whenever you [definition]": `YOU.provided(GAIN_LIFE)`.
     #[must_use]
     pub fn provided<E: logic::RoleSet>(

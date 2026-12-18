@@ -88,6 +88,16 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn perform_shuffle_effects<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        affected: &[players::PlayerId],
+        cause: rules::EventId,
+        zone: &terms::Zone,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn perform_counter_effects<E: Event>(
         &self,
         kind: &terms::EffectKind,
@@ -141,6 +151,32 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn copied_definition<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        source: &terms::ArgRef,
+        colors: Option<&Vec<terms::Color>>,
+        additional_subtypes: &[terms::SubtypeId],
+        power_toughness: Option<&terms::PowerToughness>,
+        no_mana_cost: bool,
+        keyword_grants: &[logic::Keyword],
+    ) -> Option<logic::CardDefinition> {
+    }
+
+    #[must_use]
+    pub(crate) fn move_to_zone<E: Event>(
+        &self,
+        context: &rules::EffectContext<'_, E>,
+        permanent_target: Option<Entity>,
+        zone: &terms::Zone,
+        counters: &[terms::CounterAmount],
+        from: Option<&terms::ZoneName>,
+        cause: rules::EventId,
+        then: Option<&logic::Effect>,
+    ) -> Option<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn perform_special_effects<E: Event>(
         &self,
         kind: &terms::EffectKind,
@@ -169,6 +205,16 @@ impl EffectPerformer {
         amount: impl Fn(terms::Amount) -> u32,
         controller: terms::PlayerId,
     ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
+    pub(crate) fn lasting_targets_for_created_objects<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        effect: &logic::Effect,
+        context: &rules::EffectContext<'_, E>,
+        permanent_target: Option<Entity>,
+    ) -> Vec<Option<Entity>> {
     }
 
     #[must_use]

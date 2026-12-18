@@ -23,16 +23,13 @@ use crate::prelude::*;
 /// v1 infers the flashback cost whenever the card is cast from a graveyard; 601.2b
 /// “announces their intentions to pay ... alternative cost” needs an explicit alternative-cost
 /// field on `Action::Cast` (planned follow-up, it touches the UI branch). A card with two
-/// alternative costs usable from one zone (flashback + escape) would be mis-modelled until then.
+/// alternative costs usable from one zone (flashback + escape, 702.138a) would be mis-modelled
+/// until then: `alternative_cast_cost_from` takes the first match.
 #[must_use]
 pub fn flashback(cost: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(
         ID,
-        terms::AlternativeCost {
-            id: ID,
-            cost,
-            from: terms::ZoneName::Graveyard,
-        },
+        terms::AlternativeCost::mana_only(ID, cost, terms::ZoneName::Graveyard),
         |_alternative_cost| abilities(),
     )
 }

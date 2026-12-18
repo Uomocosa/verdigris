@@ -1,3 +1,5 @@
+use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
+use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, MessageReader, MessageWriter, ResMut};
 
 use crate::Did;
@@ -33,14 +35,21 @@ use crate::events;
 /// 514.2. Second, the following actions happen simultaneously: all damage marked on permanents
 /// (including phased-out permanents) is removed and all “until end of turn” and “this turn” effects
 /// end. This turn-based action doesn’t use the stack.
-pub fn r611_2a_continuous_effects(
-    mut modifications: MessageReader<Resolve<events::ModifyPowerToughness>>,
-    mut grants: MessageReader<Resolve<events::GainKeyword>>,
-    mut gains: MessageReader<Resolve<events::GainControl>>,
-    mut recolors: MessageReader<Resolve<events::BecomeColor>>,
-    mut did_modifications: MessageWriter<Did<events::ModifyPowerToughness>>,
-    mut did_grants: MessageWriter<Did<events::GainKeyword>>,
-    mut did_recolors: MessageWriter<Did<events::BecomeColor>>,
+pub fn r611_2a_continuous_effects() -> ScheduleConfigs<ScheduleSystem> {
+    (
+        apply_continuous_effect_events,
+        apply_color_and_control_continuous_effects,
+    )
+        .chain()
+}
+
+fn apply_continuous_effect_events(
+    mut modifications: MessageReader<'_, '_, Resolve<events::ModifyPowerToughness>>,
+    mut grants: MessageReader<'_, '_, Resolve<events::GainKeyword>>,
+    mut applications: MessageReader<'_, '_, Resolve<events::ApplyModification>>,
+    mut did_modifications: MessageWriter<'_, Did<events::ModifyPowerToughness>>,
+    mut did_grants: MessageWriter<'_, Did<events::GainKeyword>>,
+    mut did_applications: MessageWriter<'_, Did<events::ApplyModification>>,
     mut commands: Commands,
     mut timestamp: ResMut<effects::Timestamp>,
 ) {
@@ -76,6 +85,25 @@ pub fn r611_2a_continuous_effects(
         });
         did_grants.write(Did(Clone::clone(&**grant)));
     }
+    for application in applications.read() {
+        commands.spawn(effects::ContinuousEffect {
+            affected: application.target,
+            source: None,
+            modification: application.modification.clone(),
+            until: application.duration,
+            timestamp: timestamp.advance(),
+        });
+        did_applications.write(Did(Clone::clone(&**application)));
+    }
+}
+
+fn apply_color_and_control_continuous_effects(
+    mut gains: MessageReader<'_, '_, Resolve<events::GainControl>>,
+    mut recolors: MessageReader<'_, '_, Resolve<events::BecomeColor>>,
+    mut did_recolors: MessageWriter<'_, Did<events::BecomeColor>>,
+    mut commands: Commands,
+    mut timestamp: ResMut<effects::Timestamp>,
+) {
     for recolor in recolors.read() {
         commands.spawn(effects::ContinuousEffect {
             affected: recolor.target,

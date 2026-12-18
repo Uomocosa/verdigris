@@ -1,8 +1,6 @@
 use bevy::prelude::Commands;
 
 use crate::cards;
-use crate::damage;
-use crate::events;
 use crate::rules;
 use crate::stack;
 
@@ -27,37 +25,29 @@ pub fn write(
         } => {
             let mut created = Vec::new();
             for _ in 0..count {
-                let mut token_definition = definition.definition();
-                if token_definition.name.is_empty() {
-                    let subtype_names: Vec<String> = token_definition
-                        .type_line
-                        .subtypes
-                        .iter()
-                        .map(|subtype| {
-                            let raw: &str = subtype;
-                            let raw = raw.rsplit('/').next().unwrap_or(raw);
-                            let mut chars = raw.chars();
-                            chars.next().map_or_else(String::new, |first| {
-                                first.to_uppercase().collect::<String>() + chars.as_str()
-                            })
-                        })
-                        .collect();
-                    if !subtype_names.is_empty() {
-                        token_definition.name = format!("{} Token", subtype_names.join(" ")).into();
-                    }
-                }
-                let token = commands
-                    .spawn((
-                        token_definition,
-                        cards::Owner(owner),
-                        cards::Controller(owner),
-                        damage::Damage(0),
-                        cards::Token,
-                    ))
-                    .id();
-                rules::AnyEvent::Create(events::Create { token })
-                    .announce_with_applied(commands, applied);
-                created.push(token);
+                created.push(rules::EffectOutput::spawn_token(
+                    commands,
+                    definition.definition(),
+                    owner,
+                    applied,
+                ));
+            }
+            (created, then.map(|effect| *effect))
+        }
+        rules::EffectOutput::CreateCopyTokens {
+            count,
+            definition,
+            owner,
+            then,
+        } => {
+            let mut created = Vec::new();
+            for _ in 0..count {
+                created.push(rules::EffectOutput::spawn_token(
+                    commands,
+                    definition.clone(),
+                    owner,
+                    applied,
+                ));
             }
             (created, then.map(|effect| *effect))
         }
@@ -67,6 +57,7 @@ pub fn write(
             ability,
             created,
         } => {
+            bevy::log::trace!(target: "verdigris::603.7", source = ?source, controller = ?controller, objects = ?created, effect = ?ability.effect.kind, "creating delayed trigger");
             commands.spawn(stack::DelayedTrigger {
                 source,
                 controller,

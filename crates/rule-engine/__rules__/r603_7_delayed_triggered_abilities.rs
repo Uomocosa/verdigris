@@ -56,19 +56,27 @@ pub fn r603_7_delayed_triggered_abilities(
     answers: rules::Rules,
 ) {
     let state = state.into_inner();
-    for step in steps.read() {
+    let started: Vec<turns::Step> = steps.read().map(|step| **step).collect();
+    if !started.is_empty() || !delayed.is_empty() {
+        bevy::log::trace!(target: "verdigris::603.7", started = ?started, delayed_count = delayed.iter().count(), current_step = ?state.turn.step, active = ?state.turn.active, "delayed trigger system run");
+    }
+    for step in &started {
+        for (entity, trigger) in delayed.iter() {
+            bevy::log::trace!(target: "verdigris::603.7", entity = ?entity, source = ?trigger.source, controller = ?trigger.controller, objects = ?trigger.objects, step = ?*step, active = ?state.turn.active, event = ?trigger.ability.event, effect = ?trigger.ability.effect.kind, "delayed trigger considered at step");
+        }
         let ready: Vec<(Entity, stack::DelayedTrigger)> = delayed
             .iter()
             .filter(|(_, trigger)| {
                 matches!(
                     &trigger.ability.event,
                     abilities::TriggerEvent::BeginningOfNext(expected)
-                        if **step == *expected && state.turn.active == trigger.controller
+                        if *step == *expected && state.turn.active == trigger.controller
                 )
             })
             .map(|(entity, trigger)| (entity, trigger.clone()))
             .collect();
         for (entity, trigger) in ready {
+            bevy::log::trace!(target: "verdigris::603.7", entity = ?entity, source = ?trigger.source, controller = ?trigger.controller, objects = ?trigger.objects, "delayed trigger ready, queueing on stack");
             commands.entity(entity).despawn();
             let event_args = stack::TriggerEventArgs {
                 args: vec![(

@@ -35,7 +35,7 @@ pub fn translate_pick_characteristic(
         rules::Characteristic::Toughness => "Toughness",
         rules::Characteristic::ManaValue => "ManaValue",
     };
-    Ok(vec![
+    let translated = vec![
         Literal::Pos(Atom {
             rel: datalog::Solver::CHARACTERISTIC,
             terms: vec![
@@ -53,7 +53,8 @@ pub fn translate_pick_characteristic(
             ],
         }),
         Literal::Cmp(Term::Var("N"), *operator, Term::Var("M")),
-    ])
+    ];
+    Ok(translated)
 }
 
 #[cfg(test)]

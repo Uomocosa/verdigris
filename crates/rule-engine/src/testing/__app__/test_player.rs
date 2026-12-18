@@ -59,6 +59,9 @@ impl TestPlayer {
     pub fn discard<const N: usize>(self, cards: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).discard(cards) }
 
     #[must_use]
+    pub fn exile<const N: usize>(self, cards: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).exile(cards) }
+
+    #[must_use]
     pub fn sacrifice<const N: usize>(self, cards: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).sacrifice(cards) }
 
     #[must_use]

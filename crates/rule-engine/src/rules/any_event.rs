@@ -24,6 +24,7 @@ pub enum AnyEvent {
     RemoveCounters(events::RemoveCounters),
     ModifyPowerToughness(events::ModifyPowerToughness),
     GainKeyword(events::GainKeyword),
+    ApplyModification(events::ApplyModification),
     GainControl(events::GainControl),
     Untap(events::Untap),
     BecomeDesignation(events::BecomeDesignation),
@@ -37,6 +38,8 @@ pub enum AnyEvent {
     RemoveDamage(events::RemoveDamage),
     Sacrifice(events::Sacrifice),
     RequestSacrifice(events::sacrifice::SacrificeRequest),
+    Search(events::Search),
+    Shuffle(events::Shuffle),
     Counter(events::Counter),
     DealDamage(events::DealDamage),
     BeginTheGameOnTheBattlefield(events::BeginTheGameOnTheBattlefield),
@@ -94,6 +97,9 @@ impl AnyEvent {
             Self::GainKeyword(happened) => {
                 commands.write_message(Attempt(happened));
             }
+            Self::ApplyModification(happened) => {
+                commands.write_message(Attempt(happened));
+            }
             Self::GainControl(happened) => {
                 commands.write_message(Attempt(happened));
             }
@@ -129,6 +135,12 @@ impl AnyEvent {
             }
             Self::RequestSacrifice(requested) => {
                 commands.write_message(requested);
+            }
+            Self::Search(happened) => {
+                commands.write_message(Attempt(happened));
+            }
+            Self::Shuffle(happened) => {
+                commands.write_message(Attempt(happened));
             }
             Self::Counter(happened) => Self::announce_event(commands, &happened, applied),
             Self::DealDamage(happened) => Self::announce_event(commands, &happened, applied),

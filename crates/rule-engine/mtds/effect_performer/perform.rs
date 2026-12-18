@@ -59,7 +59,15 @@ pub fn perform<E: Event>(
                     );
                     continue;
                 }
-                kind => (kind, vec![permanent_target]),
+                kind => (
+                    kind.clone(),
+                    performer.lasting_targets_for_created_objects(
+                        &kind,
+                        effect,
+                        context,
+                        permanent_target,
+                    ),
+                ),
             };
         let cause = context.cause;
         for target in targets {

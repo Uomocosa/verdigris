@@ -17,7 +17,7 @@ pub mod turns;
 
 pub use abilities::{
     activated, at, begin_the_game_with_it_on_the_battlefield, discard_this, exile_this,
-    opening_hand_action, reveal_this, tap_add, tap_this, untap, when, whenever,
+    opening_hand_action, reveal_this, sacrifice_this, tap_add, tap_this, untap, when, whenever,
 };
 pub use arg_refs::top_card_of;
 pub use conditions::{
@@ -27,12 +27,13 @@ pub use conditions::{
     main_phase, mana_value, never, points_to, power, stack_empty, step_is, toughness, zone_is,
 };
 pub use effects::{
-    CreatesEffect, RESULT_OBJECTS, additional_phase, attach, attack_with, become_color, becomes,
-    begin_the_game_on_the_battlefield, counter, creates, delayed, destroy, destroy_all, discard,
-    double_power, draw, exile, gain, gain_control_of, gain_life, get, lose_life, lose_the_game,
-    mill, monstrosity, pay, put, put_counters, regenerate, regeneration_applied, remove_all_damage,
-    remove_counters, sacrifice, sacrifice_object, sacrifice_objects, set_life_total,
-    take_an_extra_turn, target, win_the_game,
+    CreatesCopyEffect, CreatesEffect, RESULT_OBJECTS, additional_phase, attach, attack_with,
+    become_color, becomes, begin_the_game_on_the_battlefield, counter, creates, creates_copy_of,
+    delayed, destroy, destroy_all, discard, double_power, draw, exile, gain, gain_control_of,
+    gain_life, get, lose_life, lose_the_game, mill, monstrosity, pay, put, put_counters,
+    regenerate, regeneration_applied, remove_all_damage, remove_counters, sacrifice,
+    sacrifice_object, sacrifice_objects, search, set_life_total, shuffle, take_an_extra_turn,
+    target, win_the_game,
 };
 pub use filters::{
     another_creature, any_source, any_target, artifact, attacking, aura, black,
@@ -45,13 +46,14 @@ pub use filters::{
 pub use keywords::{
     absorb, afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido,
     cumulative_upkeep, cycling, deathtouch, defender, dethrone, devoid, double_strike, echo,
-    enchant, equip, evolve, exalted, exhaust, exploit, fabricate, fading, fear, first_strike,
-    flanking, flash, flying, for_mirrodin, forecast, forestwalk, fortify, frenzy, graft, haste,
-    hexproof, hexproof_from, horsemanship, indestructible, infect, intimidate, islandwalk,
-    job_select, landwalk, level_up, lifelink, living_weapon, melee, menace, mentor, modular,
-    mountainwalk, outlast, persist, plainswalk, poisonous, protection, prowess, rampage, reach,
-    reinforce, renown, riot, scavenge, shadow, shroud, skulk, soulshift, swampwalk, toxic,
-    training, trample, undying, unleash, vanishing, vigilance, ward, wither,
+    embalm, enchant, encore, equip, eternalize, evolve, exalted, exhaust, exploit, fabricate,
+    fading, fear, first_strike, flanking, flash, flying, for_mirrodin, forecast, forestwalk,
+    fortify, frenzy, graft, haste, hexproof, hexproof_from, horsemanship, indestructible, infect,
+    intimidate, islandwalk, job_select, landwalk, level_up, lifelink, living_weapon, melee, menace,
+    mentor, modular, mountaincycling, mountainwalk, outlast, persist, plainswalk, poisonous,
+    protection, prowess, rampage, reach, reinforce, renown, riot, scavenge, shadow, shroud, skulk,
+    soulshift, surge, swampwalk, toxic, training, trample, transfigure, transmute, undying,
+    unleash, vanishing, vigilance, ward, wither,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};

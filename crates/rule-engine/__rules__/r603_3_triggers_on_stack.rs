@@ -56,6 +56,7 @@ pub fn r603_3_triggers_on_stack(world: &mut World) {
     if !pending.is_empty() {
         let mut controllers = world.query::<&cards::Controller>();
         for trigger in pending {
+            bevy::log::trace!(target: "verdigris::603.3", source = ?trigger.source, controller = ?trigger.controller, event_args = ?trigger.event_args, effect = ?trigger.ability.effect.kind, "pending trigger taken from queue");
             let Some(controller) = trigger.controller.or_else(|| {
                 controllers.get(world, trigger.source).ok().map(|controller| **controller)
             }) else {
@@ -134,6 +135,7 @@ fn put_on_stack(world: &mut World, instance: Entity) {
     let Some(trigger) = held.get::<stack::PendingTrigger>().cloned() else {
         return;
     };
+    bevy::log::trace!(target: "verdigris::603.3", instance = ?instance, source = ?trigger.source, event_args = ?trigger.event_args, "putting trigger on stack");
     held.remove::<stack::PendingTrigger>();
     held.insert((
         zones::InZone(stack),

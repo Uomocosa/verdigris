@@ -7,6 +7,7 @@ use crate::datalog;
 use crate::effects;
 use crate::events;
 use crate::history;
+use crate::rules;
 use crate::rules::traits::event_registration_ext::EventRegistrationExt;
 use crate::rules::traits::hook_event_registration_ext::HookEventRegistrationExt;
 use crate::stack;
@@ -36,10 +37,13 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::RemoveDamage::register(app);
     events::Sacrifice::register(app);
     app.add_message::<events::sacrifice::SacrificeRequest>();
+    events::Search::register(app);
+    events::Shuffle::register(app);
     events::GainLife::register(app);
     events::PutCounters::register(app);
     events::ModifyPowerToughness::register(app);
     events::GainKeyword::register(app);
+    events::ApplyModification::register(app);
     events::GainControl::register(app);
     events::BecomeColor::register(app);
     events::BecomeDesignation::register(app);
@@ -70,6 +74,7 @@ pub fn register_messages_and_resources(app: &mut App) {
         .add_message::<turns::MulligansComplete>()
         .add_message::<turns::TurnStarted>();
     app.init_resource::<actions::PendingChoice>();
+    app.init_resource::<rules::GameRng>();
     app.world_mut().spawn(datalog::Ruleset::default());
     app.init_resource::<datalog::TranslationFailures>();
     app.init_resource::<actions::LegalActions>();

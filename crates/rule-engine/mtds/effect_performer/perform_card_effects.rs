@@ -52,6 +52,31 @@ pub fn perform_card_effects<E: Event>(
                 )));
             }
         }
+        terms::EffectKind::Search {
+            count,
+            zone,
+            filter,
+            destination,
+        } => {
+            let source = context.source;
+            for player in affected {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Search(
+                    events::Search {
+                        player: *player,
+                        cause,
+                        source,
+                        count: amount(count.clone()),
+                        filter: filter.clone(),
+                        zone: *zone,
+                        destination: *destination,
+                        found: Vec::new(),
+                    },
+                )));
+            }
+        }
+        terms::EffectKind::Shuffle { zone } => {
+            outputs.extend(performer.perform_shuffle_effects(context, affected, cause, zone));
+        }
         terms::EffectKind::Sacrifice { count, filter } => {
             for player in affected {
                 outputs.push(rules::EffectOutput::Event(

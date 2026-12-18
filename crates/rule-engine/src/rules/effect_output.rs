@@ -15,6 +15,12 @@ pub enum EffectOutput {
         owner: players::PlayerId,
         then: Option<Box<logic::Effect>>,
     },
+    CreateCopyTokens {
+        count: u32,
+        definition: logic::CardDefinition,
+        owner: players::PlayerId,
+        then: Option<Box<logic::Effect>>,
+    },
     CreateDelayedTrigger {
         source: Entity,
         controller: players::PlayerId,
@@ -34,6 +40,17 @@ impl EffectOutput {
         commands: &mut Commands,
         applied: &[rules::ReplacementInstance],
     ) -> (Vec<bevy::prelude::Entity>, Option<logic::Effect>) {
+    }
+}
+
+#[atomic_delegates]
+impl EffectOutput {
+    pub(crate) fn spawn_token(
+        commands: &mut Commands,
+        token_definition: logic::CardDefinition,
+        owner: players::PlayerId,
+        applied: &[rules::ReplacementInstance],
+    ) -> Entity {
     }
 }
 

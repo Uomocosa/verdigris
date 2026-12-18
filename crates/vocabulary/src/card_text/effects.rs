@@ -403,6 +403,99 @@ pub fn creates(
     CreatesEffect::of(count.into(), logic::TokenDefinition::from(token))
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
+pub struct CreatesCopyEffect(logic::Effect);
+
+impl CreatesCopyEffect {
+    #[must_use]
+    pub const fn of(count: terms::Amount, source: terms::ArgRef) -> Self {
+        Self(logic::Effect {
+            kind: terms::EffectKind::CreateCopyTokens {
+                count,
+                source,
+                colors: None,
+                additional_subtypes: Vec::new(),
+                power_toughness: None,
+                no_mana_cost: false,
+                keyword_grants: Vec::new(),
+            },
+            follow_ups: [None, None, None, None],
+            then: None,
+            duration: terms::Duration::Instant,
+            target: None,
+            affected: None,
+            may: None,
+            object: None,
+        })
+    }
+
+    #[must_use]
+    pub fn except_color(mut self, color: terms::Color) -> Self {
+        let Self(effect) = &mut self;
+        if let terms::EffectKind::CreateCopyTokens { colors, .. } = &mut effect.kind {
+            *colors = Some(vec![color]);
+        }
+        self
+    }
+
+    #[must_use]
+    pub const fn no_mana_cost(mut self) -> Self {
+        let Self(effect) = &mut self;
+        if let terms::EffectKind::CreateCopyTokens { no_mana_cost, .. } = &mut effect.kind {
+            *no_mana_cost = true;
+        }
+        self
+    }
+
+    #[must_use]
+    pub fn in_addition_to_types(mut self, subtype: terms::SubtypeId) -> Self {
+        let Self(effect) = &mut self;
+        if let terms::EffectKind::CreateCopyTokens {
+            additional_subtypes,
+            ..
+        } = &mut effect.kind
+        {
+            additional_subtypes.push(subtype);
+        }
+        self
+    }
+
+    #[must_use]
+    pub const fn except_power_toughness(mut self, power_toughness: terms::PowerToughness) -> Self {
+        let Self(effect) = &mut self;
+        if let terms::EffectKind::CreateCopyTokens {
+            power_toughness: copied,
+            ..
+        } = &mut effect.kind
+        {
+            *copied = Some(power_toughness);
+        }
+        self
+    }
+
+    #[must_use]
+    pub fn then(self, follow_up: impl FnOnce(logic::Created) -> logic::Effect) -> logic::Effect {
+        let effect = (*self).clone();
+        logic::Effect {
+            then: Some(Box::new(follow_up(logic::Created))),
+            ..effect
+        }
+    }
+}
+
+#[rustfmt::skip]
+impl From<CreatesCopyEffect> for logic::Effect {
+    fn from(effect: CreatesCopyEffect) -> Self { (*effect).clone() }
+}
+
+#[must_use]
+pub fn creates_copy_of(
+    count: impl Into<terms::Amount>,
+    source: impl Into<terms::ArgRef>,
+) -> CreatesCopyEffect {
+    CreatesCopyEffect::of(count.into(), source.into())
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Conditional {
     when: logic::Condition,
@@ -450,4 +543,59 @@ pub fn monstrosity(n: i32) -> logic::Effect {
             otherwise: Box::new(terms::EffectKind::Nothing),
         })
         .object_from(THIS)
+}
+
+#[must_use]
+pub fn search(
+    count: impl Into<terms::Amount>,
+    zone: terms::Zone,
+    filter: impl Into<logic::Filter>,
+) -> SearchEffect {
+    SearchEffect {
+        count: count.into(),
+        zone,
+        filter: filter.into(),
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct SearchEffect {
+    pub count: terms::Amount,
+    pub zone: terms::Zone,
+    pub filter: logic::Filter,
+}
+
+#[must_use]
+pub const fn shuffle(zone: terms::Zone) -> logic::Effect {
+    logic::Effect {
+        kind: terms::EffectKind::Shuffle { zone },
+        follow_ups: [None, None, None, None],
+        then: None,
+        duration: terms::Duration::Instant,
+        target: None,
+        affected: None,
+        may: None,
+        object: None,
+    }
+}
+
+impl SearchEffect {
+    #[must_use]
+    pub fn into(self, destination: terms::Zone) -> logic::Effect {
+        logic::Effect {
+            kind: terms::EffectKind::Search {
+                count: self.count,
+                zone: self.zone,
+                filter: self.filter,
+                destination,
+            },
+            follow_ups: [None, None, None, None],
+            then: None,
+            duration: terms::Duration::Instant,
+            target: None,
+            affected: None,
+            may: None,
+            object: None,
+        }
+    }
 }

@@ -9,12 +9,13 @@ use crate::logic;
 pub use crate::keywords::{
     absorb, affinity_for, afflict, afterlife, annihilator, battle_cry, bloodthirst, boast, bushido,
     cumulative_upkeep, cycling, deathtouch, defender, dethrone, devoid, double_strike, echo,
-    enchant, equip, evolve, exalted, exhaust, exploit, fabricate, fading, fear, first_strike,
-    flanking, flash, flying, for_mirrodin, forecast, fortify, frenzy, graft, haste, hexproof,
-    hexproof_from, horsemanship, indestructible, infect, ingest, intimidate, job_select, landwalk,
-    level_up, lifelink, living_weapon, melee, menace, mentor, mobilize, modular, outlast, persist,
-    poisonous, protection, prowess, rampage, reach, reinforce, renown, riot, scavenge, shadow,
-    shroud, skulk, soulshift, toxic, training, trample, undying, unleash, vanishing, vigilance,
+    embalm, enchant, encore, equip, escape, escapes_with, eternalize, evolve, exalted, exhaust,
+    exploit, fabricate, fading, fear, first_strike, flanking, flash, flying, for_mirrodin,
+    forecast, fortify, frenzy, graft, haste, hexproof, hexproof_from, horsemanship, indestructible,
+    infect, ingest, intimidate, job_select, landwalk, level_up, lifelink, living_weapon, melee,
+    menace, mentor, mobilize, modular, outlast, persist, poisonous, protection, prowess, rampage,
+    reach, reinforce, renown, riot, scavenge, shadow, shroud, skulk, soulshift, surge, toxic,
+    training, trample, transfigure, transmute, typecycling, undying, unleash, vanishing, vigilance,
     ward, wither,
 };
 
@@ -36,6 +37,11 @@ pub fn forestwalk() -> logic::Keyword {
 #[must_use]
 pub fn mountainwalk() -> logic::Keyword {
     landwalk(card_text::land() & card_text::subtype(MOUNTAIN))
+}
+
+#[must_use]
+pub fn mountaincycling(cost: logic::Cost) -> logic::Keyword {
+    typecycling(card_text::subtype(MOUNTAIN), cost)
 }
 
 #[must_use]

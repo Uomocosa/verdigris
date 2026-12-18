@@ -3,11 +3,11 @@ mod basic;
 
 pub use basic::components::{
     AbilityOnStack, CastFromZone, CastWithAlternativeCost, CastingStage, ChosenTarget,
-    DelayedTrigger, PendingTrigger, TotalCostLockedIn, UnpaidCost,
+    DelayedTrigger, PendingTrigger, TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost,
 };
 pub use basic::messages::Resolution;
 pub use basic::resources::{ResolutionMayState, ResolutionPayment};
-pub use basic::structs::ResolutionLookups;
+pub use basic::structs::{CostAnnouncer, ResolutionLookups};
 
 mod trigger_event_args;
 pub use trigger_event_args::TriggerEventArgs;
