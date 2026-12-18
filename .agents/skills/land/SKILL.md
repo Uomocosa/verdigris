@@ -42,6 +42,8 @@ unfinished effort: finish or hand it back first.
    back to step 3. Never `--force`.
 6. Close the effort's workers: `/quit` each worker's Pi (after its mount checkout has every file), then
    `tmux kill-session -t mount-<job>` for each of its mounts. Nothing of this effort may keep running.
+   Delete the workers' build folders: `rm -rf ~/.cache/cargo-target/verdigris-<slot>-*` (each ~6–11 GB; the
+   slot's own `verdigris-<slot>` stays warm for the next effort).
    End state: `git status --porcelain` empty and `git log origin/delta..HEAD` empty: the slot is at origin/delta,
    ready for the next effort.
 7. Report: pushed hash(es), gate per step with times, tests over 60 s, conflicts, deviations, follow-ups.
