@@ -63,6 +63,9 @@ macro_rules! for_each_keyword_sample {
             jump_start => $crate::keywords::jump_start($crate::cost![1, U]),
             retrace => $crate::keywords::retrace($crate::cost![B]),
             spectacle => $crate::keywords::spectacle($crate::cost![R]),
+            evoke => $crate::keywords::evoke($crate::cost![2, U]),
+            dash => $crate::keywords::dash($crate::cost![2, B]),
+            blitz => $crate::keywords::blitz($crate::cost![3, G]),
             surge => $crate::keywords::surge($crate::cost![1, R]),
             escape => $crate::keywords::escape(
                 $crate::cost![R, R],

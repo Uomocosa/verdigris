@@ -74,21 +74,28 @@ pub fn r611_3a_static_effects(
         }
         let still_applies = source_definition
             .continuous_abilities()
-            .any(|ability| ability_still_applies(ability, effect, source, &answers));
+            .cloned()
+            .chain(source_definition.keyword_continuous_abilities())
+            .any(|ability| ability_still_applies(&ability, effect, source, &answers));
         if !still_applies {
             commands.entity(entity).despawn();
         }
     }
     for (source, definition, controller, in_zone, enchanting) in sources.iter() {
         let _ = (controller, enchanting);
-        if definition.continuous_abilities().next().is_none() {
+        let statics: Vec<abilities::Continuous> = definition
+            .continuous_abilities()
+            .cloned()
+            .chain(definition.keyword_continuous_abilities())
+            .collect();
+        if statics.is_empty() {
             continue;
         }
         if !zones.contains(BATTLEFIELD, **in_zone) {
             continue;
         }
         let stamp = stamp_for(source, &mut commands, &stamped, &mut timestamp);
-        for ability in definition.continuous_abilities() {
+        for ability in &statics {
             if matches!(&ability.modification, effects::Modification::Rule(_)) {
                 continue;
             }

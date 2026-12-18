@@ -124,6 +124,8 @@ type AskedSpell<'w, 's> = Query<
 /// not hold now is not available; the spell is cast for its mana cost. A conditional alternative
 /// cost whose condition holds now (spectacle: “you may pay”, 702.137a) is put to the caster as
 /// the shared yes/no pick (`MAY`) before targets are asked; declining casts for the mana cost.
+/// An unconditional alternative cost usable from hand (702.74a/702.109a/702.152a) is put the
+/// same way; an unconditional cost from another zone (702.34a) is inferred from the origin zone.
 /// Additional costs are announced the same way (601.2b: “the player announces their intentions
 /// to pay any or all of those costs”): each is put to the caster as a `MAY` pick before targets
 /// are asked, a repeatable one (multikicker, 702.33c; squad, 702.157a) is asked again after
@@ -294,14 +296,14 @@ fn target_choice(
     }
 }
 
-fn offer_conditional_alternative_cost(
+fn offer_alternative_cost(
     asks: &mut MessageWriter<actions::Ask>,
     commands: &mut Commands,
     spell: Entity,
     controller: players::PlayerId,
     alternative: &terms::AlternativeCost,
 ) -> bool {
-    if alternative.condition.is_none() {
+    if alternative.condition.is_none() && alternative.from != terms::ZoneName::Hand {
         return false;
     }
     commands.entity(spell).insert((
@@ -494,13 +496,7 @@ fn ask_for_targets(
             &answers, definition, spell, controller, origin, hand, graveyard,
         );
         if alternative.as_ref().is_some_and(|alternative| {
-            offer_conditional_alternative_cost(
-                &mut asks,
-                &mut commands,
-                spell,
-                controller,
-                alternative,
-            )
+            offer_alternative_cost(&mut asks, &mut commands, spell, controller, alternative)
         }) {
             continue;
         }
