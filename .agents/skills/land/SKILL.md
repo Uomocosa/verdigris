@@ -36,7 +36,10 @@ unfinished effort: finish or hand it back first.
    `Delta-Worker: <child thread name>` per child. No Co-Authored-By or other AI trailer. Hooks run fmt/clippy/lint.
 3. Refresh: `git fetch origin delta && git rebase origin/delta`. A conflict → resolve it (another slot landed
    first), log it, re-run step 1.
-4. Gate on the exact commit, once, foreground: `just fmt`, `just clippy`, `just lint`, `just test-all`.
+4. Gate on the exact commit, once, foreground: `just fmt`, `just clippy`, `just lint`. The test gate is the pre-push
+   hook (`just test-all`) in step 5; don't run it twice. How many jobs go in one push (one, or several merged and
+   verified jobs) is the orchestrator's call: bigger groups when jobs are small and independent and much work is
+   left, one job when it is risky or touches shared code.
    Red → `delta blame <file>` names the culprit child; fix in a NEW child or report. Never weaken a test or a rule.
 5. Push: `git push origin HEAD:delta` (the pre-push hook re-runs the suite). Rejected because `delta` moved →
    back to step 3. Never `--force`.
