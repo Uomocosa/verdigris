@@ -40,6 +40,8 @@ unfinished effort: finish or hand it back first.
    Red → `delta blame <file>` names the culprit child; fix in a NEW child or report. Never weaken a test or a rule.
 5. Push: `git push origin HEAD:delta` (the pre-push hook re-runs the suite). Rejected because `delta` moved →
    back to step 3. Never `--force`.
-6. End state: `git status --porcelain` empty and `git log origin/delta..HEAD` empty: the slot is at origin/delta,
+6. Close the effort's workers: `/quit` each worker's Pi (after its mount checkout has every file), then
+   `tmux kill-session -t mount-<job>` for each of its mounts. Nothing of this effort may keep running.
+   End state: `git status --porcelain` empty and `git log origin/delta..HEAD` empty: the slot is at origin/delta,
    ready for the next effort.
 7. Report: pushed hash(es), gate per step with times, tests over 60 s, conflicts, deviations, follow-ups.
