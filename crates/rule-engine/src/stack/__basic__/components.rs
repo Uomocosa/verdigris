@@ -36,6 +36,7 @@ pub enum CastingStage {
     AwaitingAdditionalCostChoice,
     AwaitingTargets,
     AwaitingCostChoice,
+    AwaitingDelveChoice,
     AwaitingPayment,
     AwaitingNewTargets,
 }

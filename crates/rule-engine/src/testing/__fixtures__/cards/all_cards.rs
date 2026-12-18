@@ -140,6 +140,8 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::SILENT_SKIMMER,
     testing::SILUMGAR_BUTCHER,
     testing::SKEWER_THE_CRITICS,
+    testing::SUBLIME_EXHALATION,
+    testing::TREASURE_CRUISE,
     testing::SIMIC_INITIATE,
     testing::SOUL_WARDEN,
     testing::SPHINX_OF_THE_SECOND_SUN,

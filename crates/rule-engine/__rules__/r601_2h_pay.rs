@@ -10,6 +10,56 @@ use crate::stack;
 use crate::zones;
 
 const PAY_COST_CARDS: actions::ChoiceId = actions::ChoiceId("601.2h");
+const DELVE_CARDS: actions::ChoiceId = actions::ChoiceId("702.66a/delve");
+
+fn take_the_chosen_delve_cards(
+    mut answers: MessageReader<actions::Answered>,
+    mut commands: Commands,
+    spells: Query<(
+        &'static stack::UnpaidCost,
+        Option<&'static stack::UnpaidCastCostParts>,
+    )>,
+) {
+    for answered in answers.read() {
+        let actions::Choice::Pick(choice) = &answered.choice else {
+            continue;
+        };
+        if choice.id != DELVE_CARDS {
+            continue;
+        }
+        let actions::Action::Choose(chosen_cards) = &answered.answer else {
+            continue;
+        };
+        let Some(spell) = choice.source else {
+            continue;
+        };
+        let Ok((unpaid, existing_parts)) = spells.get(spell) else {
+            continue;
+        };
+        let pays = usize::try_from(unpaid.mana.generic).unwrap_or(usize::MAX);
+        let chosen_delve: Vec<Entity> = chosen_cards.iter().copied().take(pays).collect();
+        let exiled = u32::try_from(chosen_delve.len()).unwrap_or(u32::MAX);
+        let mut mana = unpaid.mana;
+        mana.generic = mana.generic.saturating_sub(exiled);
+        let (mut parts, mut chosen) = existing_parts.map_or_else(
+            || (Vec::new(), Vec::new()),
+            |existing| (existing.parts.clone(), existing.chosen.clone()),
+        );
+        if !chosen_delve.is_empty() {
+            parts.push(vocabulary::terms::CastCostPart::exile_from_graveyard(
+                exiled,
+            ));
+            chosen.extend(chosen_delve.iter().copied());
+        }
+        commands.entity(spell).insert((
+            stack::UnpaidCost { mana, ..*unpaid },
+            stack::CastingStage::AwaitingPayment,
+        ));
+        if !parts.is_empty() {
+            commands.entity(spell).insert(stack::UnpaidCastCostParts { parts, chosen });
+        }
+    }
+}
 
 type AskedSpell<'w, 's> = Query<
     'w,
@@ -110,6 +160,7 @@ type PayingObject<'w, 's> = Query<
         Option<&'static stack::CastFromZone>,
         Option<&'static stack::UnpaidCastCostParts>,
         Has<cards::Token>,
+        Option<&'static stack::CastingStage>,
     ),
 >;
 
@@ -125,7 +176,12 @@ type PayingObject<'w, 's> = Query<
 /// are announced as one `Discard` (701.9a). A mana ability activated at 601.2g is followed
 /// by this same payment (`pay_total_cost` in `mtds/cost_payment`), so the non-mana parts
 /// and an ability's self cost are paid then too, before the spell or ability leaves the
-/// casting process.
+/// casting process. A delve spell's graveyard exiles (702.66a) are paid here too: the caster's
+/// choice at lock-in (601.2f) lowers the generic mana of the locked-in total, and the chosen
+/// cards move to exile as a cast-cost part when the rest is paid, so a cast that cannot be
+/// paid after delving exiles nothing. 702.66a says only "you may exile a card from your
+/// graveyard rather than pay that mana"; whether exiled cards return when the remaining costs
+/// prove unpayable (732) is not modelled.
 ///
 /// An activated ability's self cost is paid here: discarding the source card is announced as a
 /// `Discard` event, so the card reaches its owner's graveyard before the ability resolves. Exiling
@@ -145,7 +201,12 @@ type PayingObject<'w, 's> = Query<
 /// ability this turn. Such an effect allows that action only if you haven’t begun to activate an
 /// exhaust ability this turn." No card here asks that question yet.
 pub fn r601_2h_pay() -> ScheduleConfigs<ScheduleSystem> {
-    (take_the_chosen_cost_cards, pay_the_total_cost).chain()
+    (
+        take_the_chosen_cost_cards,
+        take_the_chosen_delve_cards,
+        pay_the_total_cost,
+    )
+        .chain()
 }
 
 fn pay_the_total_cost(
@@ -166,8 +227,12 @@ fn pay_the_total_cost(
         cast_from,
         paid_parts,
         has_token,
+        stage,
     ) in cards.iter()
     {
+        if stage == Some(&stack::CastingStage::AwaitingDelveChoice) {
+            continue;
+        }
         if payer.pay_total_cost(
             &mut commands,
             object,
@@ -315,6 +380,59 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         game.play([p1.discard([forest])])?;
         game.player(p1).cards_in(HAND).exactly::<3>(GRIZZLY_BEARS)?;
+        Ok(())
+    }
+
+    #[test]
+    fn casting_treasure_cruise_exiling_seven_cards_pays_only_its_blue_mana() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([TREASURE_CRUISE])
+                .graveyard([
+                    GRIZZLY_BEARS,
+                    GRIZZLY_BEARS,
+                    GRIZZLY_BEARS,
+                    GRIZZLY_BEARS,
+                    GRIZZLY_BEARS,
+                    GRIZZLY_BEARS,
+                    GRIZZLY_BEARS,
+                ])
+                .mana_pool(mana![U]),
+            P2,
+        ]);
+        let [cruise] = game.player(p1).cards_in(HAND).exactly::<1>(TREASURE_CRUISE)?;
+        let bears = game.player(p1).cards_in(GRAVEYARD).exactly::<7>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(cruise)])?;
+        game.play([p1.exile(bears)])?;
+        game.play([p1.arrange_graveyard(bears)])?;
+        assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
+        game.player(p1).cards_in(EXILE).exactly::<7>(GRIZZLY_BEARS)?;
+        game.player(p1).cards_in(GRAVEYARD).exactly::<0>(GRIZZLY_BEARS)?;
+        assert!(game.stack().has(TREASURE_CRUISE));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.player(p1).cards_in(HAND).exactly::<3>(GRIZZLY_BEARS)?;
+        Ok(())
+    }
+
+    #[test]
+    fn casting_treasure_cruise_with_too_few_cards_to_exile_cannot_pay() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.hand([TREASURE_CRUISE])
+                .graveyard([GRIZZLY_BEARS, GRIZZLY_BEARS, GRIZZLY_BEARS])
+                .mana_pool(mana![U]),
+            P2,
+        ]);
+        let [cruise] = game.player(p1).cards_in(HAND).exactly::<1>(TREASURE_CRUISE)?;
+        let bears = game.player(p1).cards_in(GRAVEYARD).exactly::<3>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(cruise)])?;
+        let err = game.play([p1.exile(bears)]).unwrap_err();
+        let [cruise_back] = game.player(p1).cards_in(HAND).exactly::<1>(TREASURE_CRUISE)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay {
+                spell: cruise_back.into()
+            })
+        );
+        assert_eq!(game.mana_pool(p1), mana![U]);
         Ok(())
     }
 

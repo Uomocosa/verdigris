@@ -20,6 +20,7 @@ type PayingObject<'w, 's> = Query<
         Option<&'static stack::CastFromZone>,
         Option<&'static stack::UnpaidCastCostParts>,
         Has<cards::Token>,
+        Option<&'static stack::CastingStage>,
     ),
 >;
 
@@ -58,8 +59,12 @@ pub fn r601_2g_mana_abilities(
             cast_from,
             paid_parts,
             has_token,
+            stage,
         ) in paying.iter()
         {
+            if stage == Some(&stack::CastingStage::AwaitingDelveChoice) {
+                continue;
+            }
             if **controller != action.player {
                 continue;
             }

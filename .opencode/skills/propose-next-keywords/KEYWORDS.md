@@ -226,7 +226,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.65 Aura Swap**
   > 702.65a Aura swap is an activated ability of some Aura cards. “Aura swap [cost]” means “[Cost]: You may exchange this permanent with an Aura card in your hand.”
 
-- [ ] **702.66 Delve**
+- [x] **702.66 Delve**
   > 702.66a Delve is a static ability that functions while the spell with delve is on the stack. “Delve” means “For each generic mana in this spell’s total cost, you may exile a card from your graveyard rather than pay that mana.”
 
 - [x] **702.67 Fortify**
@@ -413,7 +413,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
   > 702.124h “Partner” means “You may designate two legendary creature cards as your commander rather than one if each of them has partner.”
   > 702.124i “Partner with [name]” represents two abilities. It means “You may designate two legendary creature cards as your commander rather than one if each has a ‘partner with [name]’ ability with the other’s name” and “When this permanent enters, target player may search their library for a card named [name], reveal it, put it into their hand, then shuffle.”
 
-- [ ] **702.125 Undaunted**
+- [x] **702.125 Undaunted**
   > 702.125a Undaunted is a static ability that functions while the spell with undaunted is on the stack. Undaunted means “This spell costs {1} less to cast for each opponent you have.”
 
 - [ ] **702.126 Improvise**

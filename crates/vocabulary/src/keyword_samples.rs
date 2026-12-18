@@ -127,6 +127,8 @@ macro_rules! for_each_keyword_sample {
             split_second => $crate::keywords::split_second(),
             cascade => $crate::keywords::cascade(),
             ripple => $crate::keywords::ripple(4),
+            delve => $crate::keywords::delve(),
+            undaunted => $crate::keywords::undaunted(),
         }
     };
 }

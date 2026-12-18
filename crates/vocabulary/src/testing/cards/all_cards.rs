@@ -114,6 +114,8 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::SUNHOME_STALWART,
     testing::SURGING_FLAME,
     testing::SPORE_CRAWLER,
+    testing::SUBLIME_EXHALATION,
+    testing::TREASURE_CRUISE,
     testing::THOUGHT_REFLECTION,
     testing::TIME_WARP,
     testing::TOPAN_FREEBLADE,
