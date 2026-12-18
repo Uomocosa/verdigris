@@ -34,6 +34,13 @@ use crate::zones;
 /// have an unpayable cost if its cost is based on the mana cost of an object with no mana cost.
 /// Attempting to cast a spell or activate an ability that has an unpayable cost is a legal
 /// action. However, attempting to pay an unpayable cost is an illegal action.
+///
+/// # Notes
+///
+/// 702.61a (split second) is checked here, before the Datalog verdict: while a spell with
+/// split second is on the stack, "players can’t cast other spells" (702.61a). The
+/// proposed spell is not on the stack yet, so a split-second spell found is always another
+/// spell. Mana abilities and special actions (702.61b) are not casts and are unaffected.
 pub fn r601_2a_cast(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -52,6 +59,18 @@ pub fn r601_2a_cast(
             continue;
         };
         let spell = *spell;
+        if let Some(split_second_spell) = answers.rules.stack_has_split_second() {
+            bevy::log::trace!(
+                target: "verdigris::702.61a",
+                ?spell,
+                player = ?action.player,
+                ?split_second_spell,
+                restriction = ?vocabulary::keywords::split_second::SPLIT_SECOND,
+                "702.61a: cannot cast another spell while a spell with split second is on the stack"
+            );
+            rejected.write(actions::Rejected::CannotCast { spell });
+            continue;
+        }
         let permission = datalog::Solver::legality_or_illegal(
             &answers,
             &events::Cast {
@@ -105,6 +124,8 @@ pub fn r601_2a_cast(
 }
 #[cfg(test)]
 mod tests {
+    use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
     use crate::HAND;
     use crate::actions;
     use crate::mana;
@@ -310,6 +331,33 @@ mod tests {
         );
         assert!(game.card(forest).is_in(HAND).of(p1));
         assert!(!game.card(forest).is_on_the_stack());
+        Ok(())
+    }
+
+    #[test]
+    fn a_spell_with_split_second_prevents_other_spells_being_cast() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([KROSAN_GRIP, LIGHTNING_BOLT]).mana_pool(mana![2, G, R]),
+            P2.battlefield([RULE_OF_LAW]).hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+        ]);
+        let [grip] = game.player(p1).cards_in(HAND).exactly::<1>(KROSAN_GRIP)?;
+        let [rule] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(RULE_OF_LAW)?;
+        let [bolt_p2] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+
+        game.play([p1.cast(grip).targeting(rule).pass_priority()])?;
+        assert!(game.stack().has(KROSAN_GRIP));
+
+        let err = game.play([p2.cast(bolt_p2).targeting(p1)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotCast {
+                spell: bolt_p2.into()
+            })
+        );
+        assert!(game.card(bolt_p2).is_in(HAND).of(p2));
+
+        game.play([p2.pass_priority(), p1.pass_priority()])?;
+        assert!(game.moved(rule).to(GRAVEYARD).of(p2));
         Ok(())
     }
 }

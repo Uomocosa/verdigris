@@ -16,6 +16,11 @@ pub enum Change {
         restriction: Restriction,
     },
     Must,
+    /// The carrying creature must block the named attacker this combat if able
+    /// (509.1c, 702.39a; a requirement naming one creature, unlike `Must`).
+    MustBlock {
+        attacker: ArgRef,
+    },
     Skip {
         when: logic::Condition,
     },
@@ -26,21 +31,13 @@ pub enum Change {
     Increase(u32),
     Decrease(u32),
     NoMaximum,
-    /// 601.2f. A cost increase: add mana to the total cost of casting or activating, once, or
-    /// once per matching object when the amount counts.
-    ///
-    /// 601.2f “... The total cost is the mana cost or alternative cost ..., plus all additional
-    /// costs and cost increases, and minus all cost reductions. ...”
+    /// A cost increase: add mana to the total cost of casting or activating, once, or once
+    /// per matching object when the amount counts (601.2f).
     CostIncrease {
         amount: CostAmount,
     },
-    /// 601.2f, 118.7, 702.41a. A cost reduction: subtract mana from the total cost, once, or once
-    /// per matching object when the amount counts.
-    ///
-    /// 601.2f “... minus all cost reductions. If multiple cost reductions apply, the player may
-    /// apply them in any order. ... It can’t be reduced to less than {0}. ...”
-    /// 702.41a “Affinity for [text]” means “This spell costs {1} less to cast for each [text] you
-    /// control.”
+    /// A cost reduction: subtract mana from the total cost, once, or once per matching
+    /// object when the amount counts (601.2f, 118.7, 702.41a affinity).
     CostReduction {
         amount: CostAmount,
     },

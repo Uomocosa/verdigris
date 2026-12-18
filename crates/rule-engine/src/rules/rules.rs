@@ -7,11 +7,15 @@ use bevy::prelude::{Entity, EntityRef, Query, Without};
 
 use crate::cards;
 use crate::effects;
+use crate::events;
 use crate::history;
+use crate::keywords;
 use crate::players;
 use crate::rules;
+use crate::stack;
 use crate::turns;
 use crate::zones;
+use vocabulary::logic::event_args::EventArgs;
 use vocabulary::logic::value_rule::ValueRule;
 use vocabulary::terms;
 
@@ -148,9 +152,31 @@ impl Rules<'_, '_> {
     pub fn required<E: vocabulary::logic::event::Event>(&self, entity: Entity) -> bool {
         self.changes(entity, rules::Target::event::<E>()).contains(&rules::Change::Must)
     }
+
 }
 
 impl Rules<'_, '_> {
+    #[must_use]
+    pub fn must_block_attacker(&self, entity: Entity) -> Option<Entity> {
+        let changes = self.changes(entity, rules::Target::event::<events::DeclareBlocker>());
+        changes.into_iter().find_map(|change| match change {
+            rules::Change::MustBlock {
+                attacker: rules::ArgRef::Entity(attacker),
+            } => Some(attacker),
+            _ => None,
+        })
+    }
+
+    #[must_use]
+    pub fn stack_has_split_second(&self) -> Option<Entity> {
+        let split_second = keywords::split_second();
+        self.static_sources.iter().find_map(|(entity, definition, in_zone)| {
+            let (_, zone, _) = self.zones.get(**in_zone).ok()?;
+            (*zone == zones::ZoneName::Stack && definition.has_keyword(&split_second))
+                .then_some(entity)
+        })
+    }
+
     #[must_use]
     pub fn zone_entity<E: vocabulary::logic::event_args::EventArgs>(
         &self,
@@ -166,6 +192,34 @@ impl Rules<'_, '_> {
             terms::Zone::Exile => self.zones.find(terms::ZoneName::Exile, None),
             terms::Zone::Stack => self.zones.find(terms::ZoneName::from(zone), None),
         }
+    }
+
+    pub(crate) fn resolve_entity_value(&self, entity: Entity) -> rules::ArgValue {
+        let is_player =
+            self.entities.get(entity).is_ok_and(|found| found.get::<players::Player>().is_some());
+        if is_player {
+            rules::ArgValue::Player(players::PlayerId(entity))
+        } else {
+            rules::ArgValue::Entity(entity)
+        }
+    }
+
+    pub(crate) fn resolve_trigger_arg<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        id: terms::ArgId,
+        event: &E,
+    ) -> Option<rules::ArgValue> {
+        let from_snapshot = || {
+            event
+                .arg(events::AbilityContext::SPELL_OR_ABILITY)
+                .and_then(|value| value.entity())
+                .and_then(|ability| self.entities.get(ability).ok())
+                .and_then(|ability| ability.get::<stack::AbilityOnStack>()?.event_args.arg(id))
+        };
+        (E::args() == events::AbilityContext::args()).then(from_snapshot).map_or_else(
+            || event.arg(id).or_else(from_snapshot),
+            |value| value.or_else(|| event.arg(id)),
+        )
     }
 }
 

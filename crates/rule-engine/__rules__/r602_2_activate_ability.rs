@@ -104,6 +104,11 @@ type ActivatedSource<'w, 's> =
 /// ability. A completed activation is recorded as `Did<Activate>` only after 601.2h pays, so
 /// 702.177b's "begun to activate" is not modelled: an unpaid activation and a mana ability never
 /// leave a history row.
+///
+/// 702.61a (split second) is also checked here, before the Datalog verdict: while a spell
+/// with split second is on the stack, players can’t activate abilities that aren’t mana
+/// abilities. Mana abilities never reach this system (605.3a, a separate action), so every
+/// activation proposed here is refused while such a spell is on the stack.
 pub fn r602_2_activate_ability(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -144,6 +149,17 @@ pub fn r602_2_activate_ability(
                 continue;
             }
         };
+        if let Some(split_second_spell) = answers.rules.stack_has_split_second() {
+            bevy::log::trace!(
+                target: "verdigris::702.61a",
+                ?permanent,
+                ?split_second_spell,
+                restriction = ?vocabulary::keywords::split_second::SPLIT_SECOND,
+                "702.61a: cannot activate a non-mana ability while a spell with split second is on the stack"
+            );
+            rejected.write(reject());
+            continue;
+        }
         let uses_tap_symbol = cost.permanent.is_some();
         let activate = events::Activate {
             permanent,
@@ -1891,6 +1907,37 @@ mod tests {
             })
         );
         assert!(game.stack().is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn split_second_prevents_non_mana_activations_but_allows_mana_abilities() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([KROSAN_GRIP]).battlefield([TUNDRA]).mana_pool(mana![2, G]),
+            P2.battlefield([RULE_OF_LAW, DISOWNED_ANCESTOR]).mana_pool(mana![1, B]),
+        ]);
+        let [grip] = game.player(p1).cards_in(HAND).exactly::<1>(KROSAN_GRIP)?;
+        let [rule] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(RULE_OF_LAW)?;
+        let [ancestor] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(DISOWNED_ANCESTOR)?;
+        let [tundra] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TUNDRA)?;
+
+        game.play([p1.cast(grip).targeting(rule).pass_priority()])?;
+        assert!(game.stack().has(KROSAN_GRIP));
+
+        let err = game.play([p2.activate_ability(ancestor.activated_ability())]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotActivateAbility {
+                permanent: ancestor.into()
+            })
+        );
+
+        game.play([
+            p2.pass_priority(),
+            p1.activate_ability(tundra.mana_ability(cards::ManaType::from(cards::Color::Blue))),
+        ])?;
+        assert!(game.last_rejection().is_none());
+        assert_eq!(game.mana_pool(p1), mana![U]);
         Ok(())
     }
 }

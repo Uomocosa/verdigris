@@ -13,6 +13,7 @@ pub fn perform_continuous_effects(
     cause: rules::EventId,
     amount: impl Fn(terms::Amount) -> u32,
     controller: terms::PlayerId,
+    source: Entity,
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
     match kind {
@@ -58,10 +59,20 @@ pub fn perform_continuous_effects(
         }
         terms::EffectKind::ApplyModification(modification) => {
             if let Some(target) = permanent_target {
+                let mut modification = modification.clone();
+                if let terms::Modification::Rule(terms::RuleChange {
+                    change: terms::Change::MustBlock { attacker },
+                    ..
+                }) = &mut modification
+                    && *attacker
+                        == terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY)
+                {
+                    *attacker = terms::ArgRef::Entity(source);
+                }
                 outputs.push(rules::EffectOutput::Event(
                     rules::AnyEvent::ApplyModification(events::ApplyModification {
                         target,
-                        modification: modification.clone(),
+                        modification,
                         duration: effect.duration,
                         cause,
                     }),
@@ -153,6 +164,7 @@ mod tests {
                         _ => 0,
                     },
                     player,
+                    permanent,
                 );
                 assert_eq!(outputs.len(), 1);
                 let rules::EffectOutput::Event(rules::AnyEvent::GainControl(gained)) = &outputs[0]
@@ -174,6 +186,7 @@ mod tests {
                         _ => 0,
                     },
                     player,
+                    permanent,
                 );
                 assert_eq!(outputs.len(), 1);
                 let rules::EffectOutput::Event(rules::AnyEvent::Untap(untapped)) = &outputs[0]
@@ -225,6 +238,7 @@ mod tests {
                         _ => 0,
                     },
                     player,
+                    bevy::prelude::Entity::PLACEHOLDER,
                 );
                 assert!(outputs.is_empty());
             })

@@ -57,6 +57,36 @@ pub fn validate_blockers(
         }
     }
     for candidate in answers.rules.entities.iter() {
+        let candidate_id = candidate.id();
+        let blocks_required_attacker =
+            answers.rules.must_block_attacker(candidate_id).is_some_and(|attacker| {
+                assignments.iter().any(|assignment| {
+                    assignment.blocker == candidate_id && assignment.attacker == attacker
+                })
+            });
+        if candidate.get::<cards::Creature>().is_some()
+            && candidate.get::<cards::Controller>().is_some_and(|controller| **controller == player)
+            && answers.rules.must_block_attacker(candidate_id).is_some_and(|attacker| {
+                !blocks_required_attacker
+                    && datalog::Solver::legality_or_illegal(
+                        answers,
+                        &events::DeclareBlocker {
+                            blocker: candidate_id,
+                            attacker,
+                            player,
+                        },
+                        player,
+                        &mut failures,
+                    ) == Some(rules::Legality::Legal)
+            })
+        {
+            whys.push(actions::DeclarationWhy {
+                creature: Some(candidate_id),
+                why: rules::Why::Required,
+            });
+        }
+    }
+    for candidate in answers.rules.entities.iter() {
         if candidate.get::<cards::Creature>().is_some()
             && candidate.get::<cards::Controller>().is_some_and(|controller| **controller == player)
             && answers.rules.required::<events::DeclareBlocker>(candidate.id())

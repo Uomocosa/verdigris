@@ -32,6 +32,7 @@ fn entering_object<E: Event>(event: &E) -> Option<Entity> {
         | rules::ArgRef::DefendingPlayerOf(id)
         | rules::ArgRef::TriggerArg(id)
         | rules::ArgRef::ControllerOfTriggerArg(id) => id,
+        rules::ArgRef::Entity(entity) => return Some(entity),
         rules::ArgRef::NewObjectIn { .. }
         | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::Created => return None,

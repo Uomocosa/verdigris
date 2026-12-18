@@ -49,6 +49,9 @@ pub fn to_datalog(
         terms::Change::Allow { .. } => Err(EngineError::Untranslatable {
             what: "Change::Allow",
         }),
+        terms::Change::MustBlock { .. } => Err(EngineError::Untranslatable {
+            what: "Change::MustBlock",
+        }),
         terms::Change::Must => Err(EngineError::Untranslatable {
             what: "Change::Must",
         }),

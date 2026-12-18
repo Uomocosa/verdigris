@@ -27,6 +27,10 @@ pub enum ArgRef {
     },
     /// The objects created by the effect whose result is being applied.
     Created,
+    /// One concrete object, substituted by the effect performer when a symbolic
+    /// reference (the applying ability's source) becomes a lasting requirement
+    /// naming that object (702.39a: block _this_ creature).
+    Entity(bevy::prelude::Entity),
 }
 
 /// The controller of the spell or ability being written.
@@ -153,6 +157,7 @@ impl ArgRef {
             | Self::NewObjectIn { .. }
             | Self::TopCardOfLibrary { .. }
             | Self::ControllerOfTriggerArg(_)
+            | Self::Entity(_)
             | Self::Created => self,
         }
     }

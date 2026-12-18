@@ -1,5 +1,6 @@
 use crate::card_text;
 use crate::creature;
+use crate::events;
 use crate::logic;
 use crate::terms;
 
@@ -58,6 +59,29 @@ impl Target {
 }
 
 impl Target {
+    /// This creature must block if able (509.1c, the `Must` requirement on `DeclareBlocker`).
+    pub fn must_block(self) -> logic::Lasting {
+        let modification = terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<events::DeclareBlocker>(),
+            change: terms::Change::Must,
+        });
+        let kind = terms::EffectKind::ApplyModification(modification);
+        logic::Lasting::from(self.do_(logic::Effect::from_kind(kind)))
+    }
+
+    /// This creature must block the named attacker this combat if able
+    /// (702.39a, 509.1c; a `MustBlock` requirement naming that attacker).
+    pub fn must_block_this(self, attacker: impl Into<terms::ArgRef>) -> logic::Lasting {
+        let modification = terms::Modification::Rule(terms::RuleChange {
+            target: terms::Target::event::<events::DeclareBlocker>(),
+            change: terms::Change::MustBlock {
+                attacker: attacker.into(),
+            },
+        });
+        let kind = terms::EffectKind::ApplyModification(modification);
+        logic::Lasting::from(self.do_(logic::Effect::from_kind(kind)))
+    }
+
     #[must_use]
     pub fn do_(self, effect: logic::Effect) -> logic::Effect {
         if effect.target.is_some() {

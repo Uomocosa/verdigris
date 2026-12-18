@@ -22,6 +22,7 @@ pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
         | terms::ArgRef::ControllerOfTriggerArg(id) => id,
         terms::ArgRef::NewObjectIn { .. }
         | terms::ArgRef::TopCardOfLibrary { .. }
+        | terms::ArgRef::Entity(_)
         | terms::ArgRef::Created => return terms::ArgRef::Created,
     };
     terms::ArgRef::TopCardOfLibrary { player }

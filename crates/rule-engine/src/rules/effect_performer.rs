@@ -213,6 +213,7 @@ impl EffectPerformer {
         cause: rules::EventId,
         amount: impl Fn(terms::Amount) -> u32,
         controller: terms::PlayerId,
+        source: Entity,
     ) -> Vec<rules::EffectOutput> {
     }
 

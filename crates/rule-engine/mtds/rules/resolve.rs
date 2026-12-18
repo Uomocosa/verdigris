@@ -1,5 +1,4 @@
 use crate::cards;
-use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -12,18 +11,11 @@ pub fn resolve<E: EventArgs>(
 ) -> Option<rules::ArgValue> {
     #[rustfmt::skip]
     let defending_player = || answers.entities.iter().find_map(|e| e.get::<players::DefendingPlayer>().map(|_| e.id()));
+    if let rules::ArgRef::Entity(entity) = reference {
+        return Some(answers.resolve_entity_value(entity));
+    }
     if let rules::ArgRef::TriggerArg(id) = reference {
-        let from_snapshot = || {
-            event
-                .arg(events::AbilityContext::SPELL_OR_ABILITY)
-                .and_then(|value| value.entity())
-                .and_then(|ability| answers.entities.get(ability).ok())
-                .and_then(|ability| ability.get::<stack::AbilityOnStack>()?.event_args.arg(id))
-        };
-        return (E::args() == events::AbilityContext::args()).then(from_snapshot).map_or_else(
-            || event.arg(id).or_else(from_snapshot),
-            |value| value.or_else(|| event.arg(id)),
-        );
+        return answers.resolve_trigger_arg(id, event);
     }
     if let rules::ArgRef::ControllerOfTriggerArg(id) = reference {
         let object = resolve(answers, rules::ArgRef::TriggerArg(id), event)?.entity()?;
@@ -49,6 +41,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::ControllerOfTriggerArg(_)
         | rules::ArgRef::NewObjectIn { .. }
         | rules::ArgRef::TopCardOfLibrary { .. }
+        | rules::ArgRef::Entity(_)
         | rules::ArgRef::Created => return None,
     };
     let fallback = (reference == rules::YOU).then_some(E::WOULD_BE_CONTROLLER).flatten();
@@ -75,6 +68,7 @@ pub fn resolve<E: EventArgs>(
                     | rules::ArgRef::TopCardOfLibrary { .. }
                     | rules::ArgRef::TriggerArg(_)
                     | rules::ArgRef::ControllerOfTriggerArg(_)
+                    | rules::ArgRef::Entity(_)
                     | rules::ArgRef::Created => None,
                 }
             });
@@ -107,6 +101,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::TriggerArg(_)
         | rules::ArgRef::ControllerOfTriggerArg(_)
+        | rules::ArgRef::Entity(_)
         | rules::ArgRef::Created => None,
     }
 }
