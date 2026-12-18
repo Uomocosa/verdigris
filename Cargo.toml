@@ -47,14 +47,14 @@ usvg = "=0.49.0"
 winnow = { version = "=1.0.5" }
 frogmyr-macros = { path = "crates/frogmyr-macros" }
 verdigris-event-derive = { path = "crates/event-derive" }
-atomic-delegate-macros = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.18" }
+atomic-delegate-macros = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.19" }
 freenet-libp2p-bevy-core = { default-features = false , git = "https://github.com/Uomocosa/freenet-libp2p-bevy-plugin", rev = "a1399d649df876bf5c44e01f1b8d08acc168c814" }
-lele-bevy-lint = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.18" }
-lele-gpui-lint = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.18" }
-lele-gpui-preview = { git = "https://github.com/Uomocosa/telegram-bot-helper", tag = "v0.0.20" }
-lele-lint = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.18" }
-lele-preview-core = { git = "https://github.com/Uomocosa/telegram-bot-helper", tag = "v0.0.20" }
-rule-examples-macro = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.18" }
+lele-bevy-lint = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.19" }
+lele-gpui-lint = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.19" }
+lele-gpui-preview = { git = "https://github.com/Uomocosa/telegram-bot-helper", tag = "v0.0.21" }
+lele-lint = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.19" }
+lele-preview-core = { git = "https://github.com/Uomocosa/telegram-bot-helper", tag = "v0.0.21" }
+rule-examples-macro = { git = "https://github.com/Uomocosa/lele-rust-linter", tag = "v0.0.19" }
 
 [workspace.lints.clippy]
 pedantic = { level = "deny", priority = -1 }
