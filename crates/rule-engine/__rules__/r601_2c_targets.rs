@@ -155,7 +155,12 @@ type AskedSpell<'w, 's> = Query<
 /// written `only_if` a condition (702.113b's awaken land, 702.33g's kicked target)
 /// is asked only when the condition holds at 601.2c
 /// (`Rules::target_required`); otherwise the spell is cast as though it
-/// did not require that target and goes straight to payment.
+/// did not require that target and goes straight to payment. `requirement_holds` reads such a
+/// paid condition by stripping its `Of(..)` subject and checking the bare paid condition at
+/// the spell: it assumes the subject is the spell itself (`Paid…of(THIS)`, as every existing
+/// paid `only_if` target has). A paid condition on a non-spell subject would be silently
+/// reinterpreted as the spell's own payment; no card has one today, and one landing must
+/// rework those arms rather than rely on them.
 ///
 /// # See also
 ///

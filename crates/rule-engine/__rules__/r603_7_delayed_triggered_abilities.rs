@@ -110,6 +110,7 @@ mod tests {
     use crate::stack;
     use crate::testing::*;
     use crate::turns;
+    use crate::zones;
     use vocabulary::{HUMAN, OX, RED, SOLDIER, WARRIOR};
 
     #[test]
@@ -139,7 +140,20 @@ mod tests {
         assert!(game.trigger_sources().contains(&zombie.into()));
         game.play([p2.pass_priority(), p1.pass_priority()])?;
 
-        assert!(game.moved(zombie).to(GRAVEYARD).of(p1));
+        let rows = game.did_rows::<events::Sacrifice>();
+        assert!(
+            rows.iter().any(|row| row.arg == *events::Sacrifice::PERMANENT
+                && row.value == frogmyr::Value::Entity((*zombie).to_bits())),
+            "the decayed attacker was sacrificed when the end of combat step began"
+        );
+        assert!(
+            !game.card(zombie).is_in(BATTLEFIELD).of(p1)
+                && !game.card(zombie).is_in(GRAVEYARD).of(p1)
+                && !game.card(zombie).is_in(HAND).of(p1)
+                && !game.card(zombie).is_in(EXILE).of(p1)
+                && !game.has::<zones::InZone>(zombie),
+            "704.5d: a sacrificed token ceases to exist, so it is in no zone"
+        );
         let rows = game.did_rows::<events::Sacrifice>();
         let sequences: std::collections::BTreeSet<u32> = rows.iter().map(|row| row.seq).collect();
         assert_eq!(sequences.len(), 1);

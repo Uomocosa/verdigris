@@ -208,6 +208,23 @@
 ### Heads-up for other branches
 - Gap recorded in `# Notes`: multiple replicate instances share the one keyword id, so each trigger reads the total payments (702.56b). Copies made from an original that left the stack now use its definition and chosen target as last known information; readers of `stack::ChosenTarget` are unaffected because the old entity has no `InZone` (see report-replicate.md in the orchestrator folder for the per-reader list).
 
+## 2026-12-19 (bargain)
+
+### Agreed with the user
+- Bargain (702.166) from the approved B2 plan, without Casualty (its own later job): sacrificing a permanent as an additional casting cost, carried as a new `CastCostPart::Sacrifice`, with bargained-only targets (702.166d) through the shared awaken `only_if(was_bargained())` shape. A spell becomes cast once, after 601.2a-h are completed (601.2i), so cast triggers wait until every cost part is paid.
+
+### Changed
+- feat: `r702_166a_bargain` keyword (`702.166a/bargain`, `was_bargained()` read back from the paid marker, 702.166b/c/d); `CastCostPart::Sacrifice` and `AdditionalCost::sacrifice`, asked at 601.2e (`CandidateCheck::Sacrifice`, controlled permanents only) and paid at 601.2h as a `Sacrifice` attempt (701.21a), so it cannot be responded to and dies triggers wait for the spell to become cast. Tests: Candy Grapple bargained by an artifact, by a token, and unbargained; Perilous Myr dies-ordering; Brave the Wilds bargained-only land target (702.166d).
+- fix (601.2i): `FullyPaidSpells` excludes spells still carrying `UnpaidCastCostParts`, so retrace/jump-start cast triggers no longer fire mid-casting; the retrace test gained Monastery Swiftspear.
+- fix (bargain r2): MockGame battlefield spawn marks token definitions (empty name from `cards::token()`, or a name ending " Token") with `cards::Token`, as real token creation does, so `token()` matches setup tokens in every cost part; one permanent can no longer be chosen for two parts of one spell (601.2h) — already-chosen cards are excluded at 601.2e and dropped by the taker at 601.2h, for sacrifice, exile, discard and tap parts alike (no current card has two such parts, so no MockGame case reaches it).
+- fix: `requirement_holds` InWorld paid arms evaluate the bare paid condition at the spell viewpoint instead of the full `Of(THIS, Paid…)` against a bare `Cast` event, where THIS cannot resolve.
+
+### Touched outside the home area
+- Shared types other crates read: `terms::CastCostPart::Sacrifice`, `terms::AdditionalCost::sacrifice`, the `bargain`/`was_bargained` card-text words, both card registries (Candy Grapple, Brave the Wilds), `keyword_samples`, and MockGame spawn marking setup tokens.
+
+### Heads-up for other branches
+- Gap recorded in `requirement_holds.rs` `# Notes`: the paid arms assume the `Of(..)` subject is the spell itself (`Paid…of(THIS)`); a non-spell paid subject would be silently reinterpreted. No card has one today.
+
 ## 2026-12-19 (reconfigure)
 
 ### Agreed with the user
@@ -264,3 +281,4 @@
   host returned to hand (Unsummon), two reconfigure Equipments on one host, Equipment destroyed by
   Krosan Grip ends its effect, and Holy Strength on a Rabbit that stops being a creature goes to
   the graveyard.
+

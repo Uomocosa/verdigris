@@ -6,7 +6,6 @@ use bevy::prelude::{App, Entity};
 use crate::GRAVEYARD;
 use crate::LIBRARY;
 use crate::cards;
-use crate::damage;
 use crate::players;
 use crate::rules;
 use crate::testing;
@@ -76,28 +75,26 @@ impl MockGameBuilder {
         players: &[testing::PlayerSetup],
     ) -> Vec<players::PlayerId> {
     }
-}
 
-impl MockGameBuilder {
+    pub(crate) fn spawn_battlefield(
+        app: &mut App,
+        player: players::PlayerId,
+        setup: &testing::PlayerSetup,
+        battlefield: Entity,
+        entities: &[players::PlayerId],
+    ) {
+    }
+
     pub(crate) fn spawn_tapped_battlefield(
         app: &mut App,
         player: players::PlayerId,
         setup: &testing::PlayerSetup,
         battlefield: Entity,
     ) {
-        for definition in setup.tapped_battlefield.iter().cloned() {
-            let _ = app.world_mut().spawn((
-                definition,
-                zones::InZone(battlefield),
-                cards::Owner(player),
-                cards::Controller(player),
-                cards::EnteredUnder(player),
-                damage::Damage(0),
-                cards::Tapped,
-            ));
-        }
     }
+}
 
+impl MockGameBuilder {
     pub(crate) fn spawn_exile(
         app: &mut App,
         player: players::PlayerId,

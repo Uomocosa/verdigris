@@ -82,7 +82,7 @@ pub fn pay_total_cost(
             None => {}
         }
     } else if let Some(paid_parts) = paid_parts {
-        payment.pay_cast_cost_parts(commands, object, paid_parts, cause);
+        payment.pay_cast_cost_parts(commands, object, player, paid_parts, cause);
     }
     if let Some(activation) = ability.and_then(|ability| ability.activation) {
         payment.did_activations.write(Did(activation));

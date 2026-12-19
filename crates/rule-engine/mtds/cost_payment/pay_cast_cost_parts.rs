@@ -4,6 +4,7 @@ use crate::Attempt;
 use crate::EXILE;
 use crate::cards;
 use crate::events;
+use crate::players;
 use crate::rules;
 use crate::stack;
 use vocabulary::terms;
@@ -12,6 +13,7 @@ pub fn pay_cast_cost_parts(
     payment: &mut stack::CostPayment<'_, '_>,
     commands: &mut Commands,
     object: Entity,
+    player: players::PlayerId,
     paid_parts: &stack::UnpaidCastCostParts,
     cause: rules::EventId,
 ) {
@@ -51,6 +53,16 @@ pub fn pay_cast_cost_parts(
                     commands.entity(card).insert(cards::Tapped);
                 }
             }
+            terms::CastCostPart::Sacrifice { .. } => {
+                payment.announcer.sacrifices.write_batch(part_cards.into_iter().map(|permanent| {
+                    Attempt(events::Sacrifice {
+                        permanent,
+                        cause,
+                        player,
+                        source: object,
+                    })
+                }));
+            }
         }
     }
 }
@@ -86,6 +98,7 @@ mod tests {
                         &mut payment,
                         &mut commands,
                         object,
+                        p1.id,
                         &paid_parts,
                         rules::EventId("601.2h/pay"),
                     );

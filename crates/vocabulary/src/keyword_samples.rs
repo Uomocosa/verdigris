@@ -71,6 +71,7 @@ macro_rules! for_each_keyword_sample {
             freerunning => $crate::keywords::freerunning($crate::cost![3, B]),
             harmonize => $crate::keywords::harmonize($crate::cost![5, R, R]),
             mayhem => $crate::keywords::mayhem($crate::cost![1, R]),
+            bargain => $crate::keywords::bargain(),
             rebound => $crate::keywords::rebound(),
             warp => $crate::keywords::warp($crate::cost![3]),
             awaken => $crate::keywords::awaken($crate::cost![5, U]),

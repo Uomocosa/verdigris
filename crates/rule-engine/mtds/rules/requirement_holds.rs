@@ -26,15 +26,19 @@ pub fn requirement_holds(
         _ => match stack::Paid::of(condition) {
             Some(stack::Paid::Alternative(id)) => match paid_alternative {
                 stack::PaidAlternative::Settled(paid) => paid == Some(id),
-                stack::PaidAlternative::InWorld => {
-                    answers.eval(condition, &events::Cast { spell, caster }, Some(spell))
-                }
+                stack::PaidAlternative::InWorld => answers.eval(
+                    &rules::Condition::PaidAlternativeCost(id),
+                    &events::Cast { spell, caster },
+                    Some(spell),
+                ),
             },
             Some(stack::Paid::Additional(id)) => match paid_additional {
                 stack::PaidAdditional::Settled(paid) => paid.contains(&id),
-                stack::PaidAdditional::InWorld => {
-                    answers.eval(condition, &events::Cast { spell, caster }, Some(spell))
-                }
+                stack::PaidAdditional::InWorld => answers.eval(
+                    &rules::Condition::PaidAdditionalCost(id),
+                    &events::Cast { spell, caster },
+                    Some(spell),
+                ),
             },
             None => answers.eval(condition, &events::Cast { spell, caster }, Some(spell)),
         },
@@ -56,7 +60,7 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let awake = terms::KeywordId("702.113a/awaken");
         let paid = rules::Condition::PaidAlternativeCost(awake).of(THIS);
@@ -87,6 +91,18 @@ mod tests {
                     PaidAlternative::Settled(Some(awake)),
                     PaidAdditional::InWorld,
                 ));
+                assert!(
+                    requirement_holds(
+                        &answers,
+                        &rules::Condition::PaidAlternativeCost(awake)
+                            .of(terms::ArgRef::Arg(terms::ArgId("someone_else"))),
+                        *bears,
+                        p1.id,
+                        PaidAlternative::Settled(Some(awake)),
+                        PaidAdditional::InWorld,
+                    ),
+                    "the Of subject is assumed to be the spell itself: a paid condition on another subject is read as the spell's payment"
+                );
             })
             .unwrap();
         Ok(())

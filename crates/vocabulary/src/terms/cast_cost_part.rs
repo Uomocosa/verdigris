@@ -46,6 +46,9 @@ pub enum CastCostPart {
     /// "tapping up to one untapped creature you control"). Optional: choosing none is legal
     /// (`min_count` is 0), so the engine asks once and a decline simply taps nothing.
     TapCreature { filter: logic::Filter },
+    /// Sacrifice `count` permanents matching `filter` that the caster controls (701.21a
+    /// sacrifice, 702.166a bargain).
+    Sacrifice { count: u32, filter: logic::Filter },
 }
 
 impl CastCostPart {
@@ -103,7 +106,9 @@ impl CastCostPart {
     #[must_use]
     pub const fn count(&self) -> u32 {
         match self {
-            Self::Exile { count, .. } | Self::Discard { count, .. } => *count,
+            Self::Exile { count, .. }
+            | Self::Discard { count, .. }
+            | Self::Sacrifice { count, .. } => *count,
             Self::TapCreature { .. } => 1,
         }
     }
@@ -114,7 +119,9 @@ impl CastCostPart {
     pub const fn min_count(&self) -> u32 {
         match self {
             Self::TapCreature { .. } => 0,
-            Self::Exile { count, .. } | Self::Discard { count, .. } => *count,
+            Self::Exile { count, .. }
+            | Self::Discard { count, .. }
+            | Self::Sacrifice { count, .. } => *count,
         }
     }
 
@@ -123,7 +130,7 @@ impl CastCostPart {
         match self {
             Self::Exile { from, .. } => *from,
             Self::Discard { .. } => terms::ZoneName::Hand,
-            Self::TapCreature { .. } => terms::ZoneName::Battlefield,
+            Self::TapCreature { .. } | Self::Sacrifice { .. } => terms::ZoneName::Battlefield,
         }
     }
 
@@ -132,6 +139,7 @@ impl CastCostPart {
         match self {
             Self::Exile { filter, .. }
             | Self::Discard { filter, .. }
+            | Self::Sacrifice { filter, .. }
             | Self::TapCreature { filter } => filter,
         }
     }
@@ -169,5 +177,13 @@ mod tests {
             retrace_part.filter(),
             &crate::logic::Filter::card_type(terms::CardType::Land)
         );
+        let sacrifice_part = CastCostPart::Sacrifice {
+            count: 1,
+            filter: escape_part.filter().clone(),
+        };
+        assert_eq!(sacrifice_part.count(), 1);
+        assert_eq!(sacrifice_part.min_count(), 1);
+        assert_eq!(sacrifice_part.from_zone(), terms::ZoneName::Battlefield);
+        assert_eq!(sacrifice_part.filter(), escape_part.filter());
     }
 }

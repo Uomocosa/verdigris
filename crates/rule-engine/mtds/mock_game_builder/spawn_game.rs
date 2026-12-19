@@ -4,7 +4,6 @@ use bevy::prelude::{App, Entity};
 
 use crate::RulesPlugin;
 use crate::cards;
-use crate::damage;
 use crate::players;
 use crate::testing;
 use crate::turns;
@@ -67,27 +66,13 @@ pub fn spawn_game(
         }
 
         let battlefield = player_zones.get(&*BATTLEFIELD).copied().unwrap_or(Entity::PLACEHOLDER);
-        for definition in setup.battlefield.iter().cloned() {
-            let _ = app.world_mut().spawn((
-                definition,
-                zones::InZone(battlefield),
-                cards::Owner(*player),
-                cards::Controller(*player),
-                cards::EnteredUnder(*player),
-                damage::Damage(0),
-            ));
-        }
-        for (owner_seat, definition) in setup.battlefield_owned_by.iter().cloned() {
-            let owner = entities.get(owner_seat.saturating_sub(1)).copied().unwrap_or(*player);
-            let _ = app.world_mut().spawn((
-                definition,
-                zones::InZone(battlefield),
-                cards::Owner(owner),
-                cards::Controller(*player),
-                cards::EnteredUnder(*player),
-                damage::Damage(0),
-            ));
-        }
+        testing::MockGameBuilder::spawn_battlefield(
+            &mut app,
+            *player,
+            setup,
+            battlefield,
+            &entities,
+        );
         testing::MockGameBuilder::spawn_tapped_battlefield(&mut app, *player, setup, battlefield);
 
         testing::MockGameBuilder::spawn_graveyard(&mut app, *player, setup, player_zones);

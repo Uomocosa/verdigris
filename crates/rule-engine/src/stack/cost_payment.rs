@@ -26,6 +26,7 @@ impl CostPayment<'_, '_> {
         &mut self,
         commands: &mut Commands,
         object: Entity,
+        player: players::PlayerId,
         paid_parts: &stack::UnpaidCastCostParts,
         cause: rules::EventId,
     ) {

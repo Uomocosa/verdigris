@@ -35,6 +35,9 @@ fn cost_part_choice(
         terms::CastCostPart::Exile { .. } | terms::CastCostPart::TapCreature { .. } => {
             actions::CandidateCheck::None
         }
+        terms::CastCostPart::Sacrifice { .. } => actions::CandidateCheck::Sacrifice {
+            cause: rules::EventId("601.2h/pay-cost"),
+        },
         terms::CastCostPart::Discard { .. } => actions::CandidateCheck::Discard {
             cause: rules::EventId("601.2h/pay-cost"),
         },
@@ -44,7 +47,7 @@ fn cost_part_choice(
         _ => actions::Count::exactly(part.count()),
     };
     let filter = match part {
-        terms::CastCostPart::TapCreature { .. } => {
+        terms::CastCostPart::TapCreature { .. } | terms::CastCostPart::Sacrifice { .. } => {
             part.filter().clone()
                 & effects::Filter::controlled_by(rules::Players::You)
                 & !effects::Filter::source()
@@ -183,7 +186,10 @@ type ProposedSpell<'w, 's> = Query<
 /// (fewer legal cards than the part needs) makes the cast illegal and returns the spell to where
 /// it was proposed from, with no choice of that cast left pending. Once the part can be paid,
 /// the spell's targets (if it has not chosen them yet) and then the part's cards are asked
-/// here; the chosen cards are taken and paid at 601.2h.
+/// here; the chosen cards are taken and paid at 601.2h. A card already chosen for an earlier
+/// part of the same spell is no candidate for a later part (601.2h: “Partial payments are not
+/// allowed”): it stays where it was until 601.2h pays it, so without the exclusion one card
+/// could be chosen for two parts.
 pub fn r601_2e_legality(
     mut rejected: MessageWriter<actions::Rejected>,
     mut asks: MessageWriter<actions::Ask>,
@@ -216,7 +222,8 @@ pub fn r601_2e_legality(
         };
         let choice = cost_part_choice(spell, **controller, &part);
         let needed = usize::try_from(part.min_count()).unwrap_or(usize::MAX);
-        let legal = legal_cost_cards(&answers, &mut failures, &choice);
+        let mut legal = legal_cost_cards(&answers, &mut failures, &choice);
+        legal.retain(|candidate| !unpaid_parts.chosen.contains(candidate));
         if legal.len() < needed {
             commands.entity(spell).remove::<(
                 stack::CastWithAlternativeCost,
@@ -283,7 +290,11 @@ pub fn r601_2e_legality(
                 among: actions::Candidates::Fixed(legal.into_iter().collect()),
                 ..choice
             },
-            _ => choice,
+            _ if unpaid_parts.chosen.is_empty() => choice,
+            _ => actions::PickChoice {
+                among: actions::Candidates::Fixed(legal.into_iter().collect()),
+                ..choice
+            },
         };
         asks.write(actions::Ask(actions::Choice::Pick(choice)));
         commands.entity(spell).insert(stack::CastingStage::AwaitingCostChoice);

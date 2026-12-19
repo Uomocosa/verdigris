@@ -46,6 +46,19 @@ impl AdditionalCost {
             repeatable,
         }
     }
+
+    /// An optional “you may sacrifice a [filter]” with no mana part (702.166a bargain:
+    /// “As an additional cost to cast this spell, you may sacrifice an artifact,
+    /// enchantment, or token”).
+    #[must_use]
+    pub fn sacrifice(id: terms::KeywordId, filter: logic::Filter) -> Self {
+        Self {
+            id,
+            mana: logic::Cost::default(),
+            parts: vec![terms::CastCostPart::Sacrifice { count: 1, filter }],
+            repeatable: false,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -64,5 +77,18 @@ mod tests {
         );
         assert_eq!(kicker.parts, Vec::<terms::CastCostPart>::new());
         assert!(!kicker.repeatable);
+        let bargain_cost = AdditionalCost::sacrifice(
+            terms::KeywordId("702.166a/bargain"),
+            logic::Filter::from_condition(logic::Condition::True),
+        );
+        assert_eq!(bargain_cost.mana, logic::Cost::default());
+        assert_eq!(
+            bargain_cost.parts,
+            vec![terms::CastCostPart::Sacrifice {
+                count: 1,
+                filter: logic::Filter::from_condition(logic::Condition::True),
+            }]
+        );
+        assert!(!bargain_cost.repeatable);
     }
 }

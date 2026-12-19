@@ -8,6 +8,16 @@ use crate::rules;
 use crate::stack;
 use crate::zones;
 
+type FullyPaidSpells<'w, 's> = Query<
+    'w,
+    's,
+    (&'static cards::Controller, &'static zones::InZone),
+    (
+        Without<stack::SpellCopy>,
+        Without<stack::UnpaidCastCostParts>,
+    ),
+>;
+
 /// 601.2i Once the steps described in 601.2a–h are completed, effects that modify the
 /// characteristics of the spell as it’s cast are applied, then the spell becomes cast. Any
 /// abilities that trigger when a spell is cast or put onto the stack trigger at this time. If
@@ -17,12 +27,15 @@ use crate::zones;
 ///
 /// The spell itself is also a source: abilities that function on the stack trigger on
 /// their own cast (702.40a, 702.69a, 702.144a). A copy of a spell finishing its
-/// new-target stage is not a cast (707.10: “a copy of a spell isn’t cast”).
+/// new-target stage is not a cast (707.10: “a copy of a spell isn’t cast”). A spell still
+/// carrying `UnpaidCastCostParts` has not completed 601.2a–h however often its
+/// `CastingStage` comes and goes while a part is chosen, so those removals are not becoming
+/// cast; only the removal after the parts are paid is.
 pub fn r601_2i_cast_triggers(
     mut did_casts: MessageWriter<Did<events::Cast>>,
     mut queue: ResMut<stack::TriggerQueue>,
     mut finished: RemovedComponents<stack::CastingStage>,
-    spells: Query<(&cards::Controller, &zones::InZone), Without<stack::SpellCopy>>,
+    spells: FullyPaidSpells<'_, '_>,
     sources: Query<Entity, (With<cards::CardDefinition>, With<cards::OnBattlefield>)>,
     answers: rules::Rules,
     zones: zones::ZoneLookup,

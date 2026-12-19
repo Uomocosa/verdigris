@@ -7,12 +7,12 @@ use crate::card_text;
 use crate::logic;
 
 pub use crate::keywords::{
-    absorb, affinity_for, afflict, afterlife, amplify, annihilator, battle_cry, blitz, bloodthirst,
-    boast, bushido, buyback, cumulative_upkeep, cycling, dash, deathtouch, defender, dethrone,
-    devoid, devour, devour_quality, double_strike, echo, embalm, enchant, encore, equip, escape,
-    escapes_with, eternalize, evoke, evolve, exalted, exhaust, exploit, fabricate, fading, fear,
-    first_strike, flanking, flash, flying, for_mirrodin, forecast, fortify, freerunning, frenzy,
-    graft, haste, hexproof, hexproof_from, horsemanship, indestructible, infect, ingest,
+    absorb, affinity_for, afflict, afterlife, amplify, annihilator, bargain, battle_cry, blitz,
+    bloodthirst, boast, bushido, buyback, cumulative_upkeep, cycling, dash, deathtouch, defender,
+    dethrone, devoid, devour, devour_quality, double_strike, echo, embalm, enchant, encore, equip,
+    escape, escapes_with, eternalize, evoke, evolve, exalted, exhaust, exploit, fabricate, fading,
+    fear, first_strike, flanking, flash, flying, for_mirrodin, forecast, fortify, freerunning,
+    frenzy, graft, haste, hexproof, hexproof_from, horsemanship, indestructible, infect, ingest,
     intimidate, job_select, kicker, landwalk, level_up, lifelink, living_weapon, melee, menace,
     mentor, mobilize, modular, multikicker, offspring, outlast, persist, poisonous, protection,
     prowess, prowl, rampage, reach, reconfigure, reinforce, renown, replicate, riot, saddle,
