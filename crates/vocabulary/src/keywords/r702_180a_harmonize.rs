@@ -21,10 +21,10 @@ use crate::prelude::*;
 ///
 /// The graveyard permission is a waiver on `events::cast::NOT_IN_HAND` while the spell is in its
 /// caster's graveyard (the escape shape, 702.138a). The cost is carried as keyword data
-/// (`terms::AlternativeCost` from the graveyard) with one `CastCostPart::TapCreature` part: the
-/// creature is chosen at 601.2e and tapped at 601.2h payment, and taking the chosen creature
-/// lowers the spell's generic mana by its current power when the cost is taken at 601.2h. The
-/// third static ability is the flashback stack replacement (702.34a): if the harmonize cost was
+/// (`terms::AlternativeCost` from the graveyard) with one `CastCostPart::Tap` part: the
+/// creature is chosen and tapped at 601.2e, before the 601.2g mana window, and taking the chosen
+/// creature lowers the spell's generic mana by its current power when the cost is taken at 601.2h.
+/// The third static ability is the flashback stack replacement (702.34a): if the harmonize cost was
 /// paid, the spell is exiled instead of being put anywhere else when it would leave the stack.
 #[must_use]
 pub fn harmonize(mana: logic::Cost) -> logic::Keyword {
@@ -33,7 +33,7 @@ pub fn harmonize(mana: logic::Cost) -> logic::Keyword {
         terms::AlternativeCost {
             id: ID,
             mana,
-            parts: vec![terms::CastCostPart::tap_creature()],
+            parts: vec![terms::CastCostPart::tap_up_to(1, creature())],
             condition: None,
             from: terms::ZoneName::Graveyard,
         },

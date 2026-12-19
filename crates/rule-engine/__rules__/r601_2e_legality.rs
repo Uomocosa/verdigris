@@ -32,7 +32,7 @@ fn cost_part_choice(
         terms::ZoneName::Stack => terms::Zone::Stack,
     };
     let check = match part {
-        terms::CastCostPart::Exile { .. } | terms::CastCostPart::TapCreature { .. } => {
+        terms::CastCostPart::Exile { .. } | terms::CastCostPart::Tap { .. } => {
             actions::CandidateCheck::None
         }
         terms::CastCostPart::Sacrifice { .. } => actions::CandidateCheck::Sacrifice {
@@ -43,11 +43,17 @@ fn cost_part_choice(
         },
     };
     let count = match part {
-        terms::CastCostPart::TapCreature { .. } => actions::Count::up_to(part.count()),
+        terms::CastCostPart::Tap { .. } => actions::Count::up_to(part.count()),
         _ => actions::Count::exactly(part.count()),
     };
     let filter = match part {
-        terms::CastCostPart::TapCreature { .. } | terms::CastCostPart::Sacrifice { .. } => {
+        terms::CastCostPart::Tap { .. } => {
+            part.filter().clone()
+                & effects::Filter::controlled_by(rules::Players::You)
+                & effects::Filter::from(!rules::has::<cards::Tapped>())
+                & !effects::Filter::source()
+        }
+        terms::CastCostPart::Sacrifice { .. } => {
             part.filter().clone()
                 & effects::Filter::controlled_by(rules::Players::You)
                 & !effects::Filter::source()
@@ -70,6 +76,18 @@ fn cost_part_choice(
         count,
         ordered: false,
     }
+}
+
+fn tap_answer_count(
+    part: &terms::CastCostPart,
+    chosen_for_part: u32,
+    legal: usize,
+) -> actions::Count {
+    let needed = part.min_count().saturating_sub(chosen_for_part);
+    let min = u32::from(needed != 0);
+    let max =
+        part.count().saturating_sub(chosen_for_part).min(u32::try_from(legal).unwrap_or(u32::MAX));
+    actions::Count { min, max }
 }
 
 fn legal_cost_cards(
@@ -122,6 +140,37 @@ fn target_choice(
         },
         count: actions::Count::exactly(target.count),
         ordered: false,
+    }
+}
+
+fn next_unpaid_part(
+    parts: &[stack::UnpaidCastCostPart],
+    chosen_len: usize,
+) -> Option<(stack::UnpaidCastCostPart, usize)> {
+    let mut remaining = chosen_len;
+    for entry in parts {
+        let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
+        if remaining >= count {
+            remaining = remaining.saturating_sub(count);
+        } else {
+            return Some((entry.clone(), remaining));
+        }
+    }
+    None
+}
+
+fn untap_the_chosen_tap_cards(
+    commands: &mut bevy::prelude::Commands,
+    parts: &stack::UnpaidCastCostParts,
+) {
+    let mut chosen = parts.chosen.iter();
+    for entry in &parts.parts {
+        let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
+        for card in chosen.by_ref().take(count) {
+            if matches!(entry.part, terms::CastCostPart::Tap { .. }) {
+                commands.entity(*card).remove::<cards::Tapped>();
+            }
+        }
     }
 }
 
@@ -189,7 +238,11 @@ type ProposedSpell<'w, 's> = Query<
 /// here; the chosen cards are taken and paid at 601.2h. A card already chosen for an earlier
 /// part of the same spell is no candidate for a later part (601.2h: “Partial payments are not
 /// allowed”): it stays where it was until 601.2h pays it, so without the exclusion one card
-/// could be chosen for two parts.
+/// could be chosen for two parts. The same exclusion applies within a part answered in
+/// several picks (conspire's tap, 702.78a): a card chosen in an earlier answer to that part
+/// is no candidate in the next, and one answer may tap fewer than the part still needs but
+/// never none while it needs some; harmonize's tap needs none (`minimum` 0), so its answer
+/// may still be empty.
 pub fn r601_2e_legality(
     mut rejected: MessageWriter<actions::Rejected>,
     mut asks: MessageWriter<actions::Ask>,
@@ -206,22 +259,16 @@ pub fn r601_2e_legality(
         if stage.is_some() {
             continue;
         }
-        let mut remaining = unpaid_parts.chosen.len();
-        let mut next_part = None;
-        for part in &unpaid_parts.parts {
-            let count = usize::try_from(part.count()).unwrap_or(usize::MAX);
-            if remaining >= count {
-                remaining = remaining.saturating_sub(count);
-            } else {
-                next_part = Some(part.clone());
-                break;
-            }
-        }
-        let Some(part) = next_part else {
+        let Some((entry, remaining)) =
+            next_unpaid_part(&unpaid_parts.parts, unpaid_parts.chosen.len())
+        else {
             continue;
         };
-        let choice = cost_part_choice(spell, **controller, &part);
-        let needed = usize::try_from(part.min_count()).unwrap_or(usize::MAX);
+        let part = &entry.part;
+        let choice = cost_part_choice(spell, **controller, part);
+        let chosen_for_part = u32::try_from(remaining).unwrap_or(u32::MAX);
+        let needed =
+            usize::try_from(part.min_count().saturating_sub(chosen_for_part)).unwrap_or(usize::MAX);
         let mut legal = legal_cost_cards(&answers, &mut failures, &choice);
         legal.retain(|candidate| !unpaid_parts.chosen.contains(candidate));
         if legal.len() < needed {
@@ -230,6 +277,7 @@ pub fn r601_2e_legality(
                 stack::CastWithAdditionalCosts,
                 stack::UnpaidCastCostParts,
             )>();
+            untap_the_chosen_tap_cards(&mut commands, unpaid_parts);
             return_to_before_the_cast(
                 &mut commands,
                 &mut rejected,
@@ -265,6 +313,7 @@ pub fn r601_2e_legality(
                     stack::CastWithAdditionalCosts,
                     stack::UnpaidCastCostParts,
                 )>();
+                untap_the_chosen_tap_cards(&mut commands, unpaid_parts);
                 return_to_before_the_cast(
                     &mut commands,
                     &mut rejected,
@@ -283,10 +332,8 @@ pub fn r601_2e_legality(
             continue;
         }
         let choice = match &part {
-            terms::CastCostPart::TapCreature { .. } => actions::PickChoice {
-                count: actions::Count::up_to(
-                    part.count().min(u32::try_from(legal.len()).unwrap_or(u32::MAX)),
-                ),
+            terms::CastCostPart::Tap { .. } => actions::PickChoice {
+                count: tap_answer_count(part, chosen_for_part, legal.len()),
                 among: actions::Candidates::Fixed(legal.into_iter().collect()),
                 ..choice
             },

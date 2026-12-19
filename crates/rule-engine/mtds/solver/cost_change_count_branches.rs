@@ -27,7 +27,7 @@ pub fn cost_change_count_branches(
             let context = events::AbilityContext {
                 spell_or_ability: source,
             };
-            for branch in datalog::Solver::translate_pick_filter(answers, per_filter, context)? {
+            for branch in datalog::Solver::translate_pick_condition(answers, per_filter, context)? {
                 let mut substitutions: Vec<(&'static str, Value)> = Vec::new();
                 for literal in &branch {
                     match literal {

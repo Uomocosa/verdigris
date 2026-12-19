@@ -502,6 +502,19 @@ impl Solver {
         subject: &'static str,
     ) -> Result<Option<Vec<frogmyr::Literal>>, datalog::TranslationError> {
     }
+    pub(crate) fn translate_pick_condition(
+        answers: &rules::Rules,
+        condition: &rules::Condition,
+        context: events::AbilityContext,
+    ) -> Result<Vec<Vec<frogmyr::Literal>>, datalog::TranslationError> {
+    }
+    pub(crate) fn grounded_holder(
+        answers: &rules::Rules,
+        reference: rules::ArgRef,
+        inner: &rules::Condition,
+        context: events::AbilityContext,
+    ) -> Result<Vec<frogmyr::Literal>, datalog::TranslationError> {
+    }
     pub(crate) fn translate_characteristic_condition(
         condition: &rules::Condition,
         characteristic: rules::Characteristic,
@@ -675,13 +688,6 @@ impl Solver {
         condition: &rules::Condition,
         context: events::AbilityContext,
     ) -> Result<Vec<frogmyr::Literal>, datalog::TranslationError> {
-    }
-    #[must_use]
-    pub(crate) fn translate_pick_filter(
-        answers: &rules::Rules,
-        filter: &effects::Filter,
-        context: events::AbilityContext,
-    ) -> Result<Vec<Vec<frogmyr::Literal>>, datalog::TranslationError> {
     }
     pub(crate) fn pick_check_rules<E: datalog::traits::datalog_event::DatalogEvent>(
         answers: &rules::Rules,

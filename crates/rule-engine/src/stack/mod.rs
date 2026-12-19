@@ -7,7 +7,7 @@ pub use basic::components::{
     DelayedTrigger, PendingTrigger, SpellCopy, TapOthersChosen, TotalCostLockedIn,
     UnpaidCastCostParts, UnpaidCost, UnpaidPaymentChoices,
 };
-pub use basic::enums::PaymentChoice;
+pub use basic::enums::{CastCostOrigin, PaymentChoice};
 pub use basic::free_cast::FreeCast;
 pub use basic::messages::Resolution;
 pub use basic::paid::Paid;
@@ -15,7 +15,7 @@ pub use basic::paid_additional::PaidAdditional;
 pub use basic::paid_alternative::PaidAlternative;
 pub use basic::pending_free_cast::PendingFreeCast;
 pub use basic::resources::{PendingFreeCasts, ResolutionMayState, ResolutionPayment};
-pub use basic::structs::{CostAnnouncer, ResolutionLookups};
+pub use basic::structs::{CostAnnouncer, ResolutionLookups, UnpaidCastCostPart};
 
 mod cost_payment;
 pub use cost_payment::CostPayment;

@@ -137,6 +137,7 @@ macro_rules! for_each_keyword_sample {
             squad => $crate::keywords::squad($crate::cost![2]),
             replicate => $crate::keywords::replicate($crate::cost![1, U]),
             casualty => $crate::keywords::casualty(2),
+            conspire => $crate::keywords::conspire(),
             reconfigure => $crate::keywords::reconfigure($crate::cost![R]),
             offspring => $crate::keywords::offspring($crate::cost![2]),
             provoke => $crate::keywords::provoke(),

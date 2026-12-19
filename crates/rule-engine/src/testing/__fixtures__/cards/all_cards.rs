@@ -72,6 +72,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::GARRUKS_COMPANION,
     testing::GARY_CLONE,
     testing::GIANT_GROWTH,
+    testing::GLEEFUL_SABOTAGE,
     testing::GIANT_SPIDER,
     testing::GLADECOVER_SCOUT,
     testing::GLINT_SLEEVE_ARTISAN,

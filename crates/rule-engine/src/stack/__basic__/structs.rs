@@ -7,6 +7,7 @@ use crate::events;
 use crate::players;
 use crate::stack;
 use crate::zones;
+use vocabulary::terms;
 
 #[derive(SystemParam, Clone, Copy)]
 pub struct ResolutionLookups<'w, 's> {
@@ -24,4 +25,10 @@ pub struct CostAnnouncer<'w> {
     pub discards: MessageWriter<'w, Attempt<events::Discard>>,
     pub sacrifices: MessageWriter<'w, Attempt<events::Sacrifice>>,
     pub zone_moves: MessageWriter<'w, Attempt<events::MoveToZone>>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnpaidCastCostPart {
+    pub part: terms::CastCostPart,
+    pub origin: stack::CastCostOrigin,
 }

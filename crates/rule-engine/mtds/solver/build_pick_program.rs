@@ -24,7 +24,7 @@ pub fn build_pick_program(
         return Ok(frogmyr::Program { rules: Vec::new() });
     };
     let mut rules = Vec::new();
-    for body in datalog::Solver::translate_pick_filter(answers, filter, *context)? {
+    for body in datalog::Solver::translate_pick_condition(answers, filter, *context)? {
         let mut match_body = vec![Literal::Pos(datalog::Solver::triple("pick_candidate"))];
         match_body.extend(body);
         rules.push(Rule {

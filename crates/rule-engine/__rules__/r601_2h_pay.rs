@@ -21,7 +21,7 @@ fn apply_payment_choice(
     kind: stack::PaymentChoice,
     chosen_cards: &[Entity],
     mana: &mut cards::Cost,
-    parts: &mut Vec<terms::CastCostPart>,
+    parts: &mut Vec<stack::UnpaidCastCostPart>,
     chosen: &mut Vec<Entity>,
     tapped: &mut Vec<Entity>,
 ) {
@@ -43,9 +43,10 @@ fn apply_payment_choice(
             let exiled = u32::try_from(chosen_delve.len()).unwrap_or(u32::MAX);
             mana.generic = mana.generic.saturating_sub(exiled);
             if !chosen_delve.is_empty() {
-                parts.push(vocabulary::terms::CastCostPart::exile_from_graveyard(
-                    exiled,
-                ));
+                parts.push(stack::UnpaidCastCostPart {
+                    part: vocabulary::terms::CastCostPart::exile_from_graveyard(exiled),
+                    origin: stack::CastCostOrigin::Base,
+                });
                 chosen.extend(chosen_delve.iter().copied());
             }
         }
@@ -208,6 +209,23 @@ type AskedSpell<'w, 's> = Query<
     ),
 >;
 
+fn harmonize_tapped_creature(
+    parts: &[stack::UnpaidCastCostPart],
+    chosen: &[Entity],
+) -> Option<Entity> {
+    let mut segments = chosen.iter();
+    for entry in parts {
+        let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
+        let segment: Vec<Entity> = segments.by_ref().take(count).copied().collect();
+        if entry.origin == stack::CastCostOrigin::Alternative
+            && matches!(entry.part, terms::CastCostPart::Tap { .. })
+        {
+            return segment.first().copied();
+        }
+    }
+    None
+}
+
 fn take_the_chosen_cost_cards(
     mut answers: MessageReader<actions::Answered>,
     mut commands: Commands,
@@ -239,8 +257,8 @@ fn take_the_chosen_cost_cards(
         let mut chosen = unpaid_parts.chosen.clone();
         let mut remaining_before = chosen.len();
         let mut answered_part = None;
-        for (index, part) in parts.iter().enumerate() {
-            let count = usize::try_from(part.count()).unwrap_or(usize::MAX);
+        for (index, entry) in parts.iter().enumerate() {
+            let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
             if remaining_before >= count {
                 remaining_before = remaining_before.saturating_sub(count);
             } else {
@@ -250,24 +268,32 @@ fn take_the_chosen_cost_cards(
         }
         if chosen_cards.is_empty()
             && let Some(index) = answered_part
-            && matches!(
-                parts.get(index),
-                Some(terms::CastCostPart::TapCreature { .. })
-            )
+            && parts.get(index).is_some_and(|entry| {
+                matches!(entry.part, terms::CastCostPart::Tap { .. }) && entry.part.min_count() == 0
+            })
         {
             parts.remove(index);
         }
         let fresh: Vec<Entity> =
             chosen_cards.iter().copied().filter(|card| !chosen.contains(card)).collect();
+        if let Some(index) = answered_part
+            && parts
+                .get(index)
+                .is_some_and(|entry| matches!(entry.part, terms::CastCostPart::Tap { .. }))
+        {
+            for card in &fresh {
+                commands.entity(*card).insert(cards::Tapped);
+            }
+        }
         chosen.extend(fresh);
         let mut remaining = chosen.len();
         let mut next_part = None;
-        for part in &parts {
-            let count = usize::try_from(part.count()).unwrap_or(usize::MAX);
+        for entry in &parts {
+            let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
             if remaining >= count {
                 remaining = remaining.saturating_sub(count);
             } else {
-                next_part = Some(part.clone());
+                next_part = Some(entry.clone());
                 break;
             }
         }
@@ -286,20 +312,11 @@ fn take_the_chosen_cost_cards(
         let mut mana = base_mana.increased_by(
             additional.map_or_else(cards::Cost::default, |additional| additional.mana),
         );
+        if let Some(tapped) = harmonize_tapped_creature(&parts, &chosen)
+            && let Ok(effective) = permanents.get(tapped)
         {
-            let mut segments = chosen.iter();
-            for part in &parts {
-                let count = usize::try_from(part.count()).unwrap_or(usize::MAX);
-                let segment: Vec<Entity> = segments.by_ref().take(count).copied().collect();
-                if matches!(part, terms::CastCostPart::TapCreature { .. })
-                    && let Some(tapped) = segment.first()
-                    && let Ok(effective) = permanents.get(*tapped)
-                {
-                    let power = effective.map_or(0, |effective| effective.power).max(0);
-                    mana.generic =
-                        mana.generic.saturating_sub(u32::try_from(power).unwrap_or(u32::MAX));
-                }
-            }
+            let power = effective.map_or(0, |effective| effective.power).max(0);
+            mana.generic = mana.generic.saturating_sub(u32::try_from(power).unwrap_or(u32::MAX));
         }
         commands.entity(spell).insert((
             stack::CastingStage::AwaitingPayment,
@@ -351,13 +368,34 @@ type PayingObject<'w, 's> = Query<
 /// A spell's non-mana cast-cost parts (escape's "Exile eight other cards", 702.138a) are taken
 /// here from the caster's answers (`UnpaidCastCostParts`, asked at 601.2e) and paid here too:
 /// exile parts move to exile (701.13a), discard parts
-/// are announced as one `Discard` (701.9a), and a tap part (harmonize, 702.180a) taps the
-/// chosen creature: the untapped-creature choice lowers the spell's generic mana by that
-/// creature's current power (`cards::EffectivePT`) when the answer is taken here, before 601.2f
-/// locks the total in. A mana ability activated at 601.2g is followed
-/// by this same payment (`pay_total_cost` in `mtds/cost_payment`), so the non-mana parts
-/// and an ability's self cost are paid then too, before the spell or ability leaves the
-/// casting process. A delve spell's graveyard exiles (702.66a) are paid here too: the caster's
+/// are announced as one `Discard` (701.9a), and a tap part taps the chosen creatures when
+/// the answer is taken. The
+/// generic-mana reduction by the tapped creature's current power (`cards::EffectivePT`) is
+/// harmonize's own sentence (702.180a), applied only to the alternative cost's tap part when
+/// the answer is taken here, before 601.2f locks the total in; an additional cost's tap part
+/// (conspire, 702.78a) reduces nothing. Which cost a part came from is recorded on the part
+/// itself (`UnpaidCastCostPart.origin`: `Alternative`, `Additional` or `Base`) when the parts
+/// are flattened, and the record goes with an answered-empty part when it is removed, so a
+/// later additional tap part cannot slide into the removed part's place and reduce by its power.
+///
+/// Tap parts are taken when picked, the way convoke's creatures are taken below: each
+/// creature chosen for a tap part is tapped here, before the 601.2g mana window, so it cannot
+/// also make mana for this spell (701.26a: “Only untapped permanents can be tapped”; 605.3a
+/// refuses a tapped permanent's mana ability). This engine asks for a cast cost's objects at
+/// 601.2e, before 601.2g (the ordering recorded at 601.2f), so a tap part is settled by taking
+/// the creature rather than by rechecking it at payment; 702.180b's “tap that creature as you
+/// pay the total cost” is honoured in effect, not in moment. If the cast is then returned,
+/// every creature tapped for a tap part is untapped again here, at 601.2g and at 601.2e
+/// (732.1: “the entire action is reversed and any payments already made are canceled”), and
+/// payment does not tap it a second time. Sacrifice, exile and discard parts are not taken
+/// early: a creature chosen for a sacrifice part keeps its mana ability at 601.2g and may tap
+/// for mana before it is sacrificed here. A permanent chosen for a sacrifice part and
+/// sacrificed to its own mana ability at 601.2g could not pay twice (“Partial payments are
+/// not allowed”, 601.2h); no card in the pool has a sacrifice mana ability (605.3a handles
+/// only tap-cost mana abilities), so that case is not modelled. A mana ability activated at
+/// 601.2g is followed by this same payment (`pay_total_cost` in `mtds/cost_payment`), so the
+/// non-mana parts and an ability's self cost are paid then too, before the spell or ability leaves
+/// the casting process. A delve spell's graveyard exiles (702.66a) are paid here too: the caster's
 /// choice at lock-in (601.2f) lowers the generic mana of the locked-in total, and the chosen
 /// cards move to exile as a cast-cost part when the rest is paid, so a cast that cannot be
 /// paid after delving exiles nothing. 702.66a says only "you may exile a card from your
@@ -473,6 +511,17 @@ fn pay_the_total_cost(
             for tapped_card in payment_choices.map_or(&[][..], |choices| &choices.tapped) {
                 commands.entity(*tapped_card).remove::<cards::Tapped>();
             }
+            if let Some(paid_parts) = paid_parts {
+                let mut chosen = paid_parts.chosen.iter();
+                for entry in &paid_parts.parts {
+                    let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
+                    for card in chosen.by_ref().take(count) {
+                        if matches!(entry.part, terms::CastCostPart::Tap { .. }) {
+                            commands.entity(*card).remove::<cards::Tapped>();
+                        }
+                    }
+                }
+            }
             if let Some(destination) = destination {
                 let moved = zones::move_object(
                     &mut commands,
@@ -494,6 +543,7 @@ fn pay_the_total_cost(
 
 #[cfg(test)]
 mod tests {
+    use super::harmonize_tapped_creature;
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::HAND;
@@ -2184,6 +2234,517 @@ mod tests {
         assert!(
             game.moved(target_two).to(GRAVEYARD).of(p2),
             "707.10c: the copy dealt 2 damage to its new target"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn conspire_taps_two_creatures_sharing_a_color_and_copies_with_a_new_target() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS])
+                .hand([GLEEFUL_SABOTAGE, GRIZZLY_BEARS])
+                .mana_pool(mana![1, G, 1, G]),
+            P2.battlefield([CAPRICHROME, ENCHANTRESS_PRESENCE]),
+        ]);
+        let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+        let [bear_in_hand] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bear_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [artifact] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(CAPRICHROME)?;
+        let [enchantment] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(ENCHANTRESS_PRESENCE)?;
+        game.play([p1.cast(bear_in_hand).pass_priority(), p2.pass_priority()])?;
+        let _ = bear_on_battlefield;
+        let [bear_one, bear_two] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        let bears = [bear_one, bear_two];
+        let sick_bears =
+            bears.iter().filter(|card| game.has::<cards::SummoningSick>(**card)).count();
+        assert_eq!(
+            sick_bears, 1,
+            "302.6: the creature cast this turn is summoning sick"
+        );
+        game.play([p1.cast(gleeful).accept()])?;
+        game.play([TestPlayerActions::of(p1).targeting(artifact)])?;
+        game.play([p1.tap(bears)])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "702.78a: conspire taps two creatures"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "702.78a: no harmonize-style generic reduction for a tapped creature"
+        );
+        for bear in &bears {
+            assert!(
+                game.is_tapped(*bear),
+                "702.78a: each creature tapped for conspire"
+            );
+        }
+        assert_eq!(
+            bears.iter().filter(|card| game.has::<cards::SummoningSick>(**card)).count(),
+            1,
+            "302.6: the creature tapped for conspire is still summoning sick"
+        );
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        game.play([TestPlayerActions::of(p1).targeting(enchantment)])?;
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        game.tick();
+        game.tick();
+        assert!(
+            game.moved(artifact).to(GRAVEYARD).of(p2),
+            "702.78a: the original spell destroys its target"
+        );
+        assert!(
+            game.moved(enchantment).to(GRAVEYARD).of(p2),
+            "707.10c: the copy destroys its new target"
+        );
+        assert!(game.moved(gleeful).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn conspire_cannot_be_paid_twice_with_the_same_creature() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS])
+                .hand([GLEEFUL_SABOTAGE])
+                .mana_pool(mana![1, G]),
+            P2.battlefield([CAPRICHROME]),
+        ]);
+        let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+        let [bear_one, bear_two] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        let [artifact] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(CAPRICHROME)?;
+        game.play([p1.cast(gleeful).accept()])?;
+        game.play([TestPlayerActions::of(p1).targeting(artifact)])?;
+        game.play([p1.tap([bear_one])])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "702.78a: the first creature is tapped"
+        );
+        game.tick();
+        game.tick();
+        game.act(p1, actions::Action::Choose(vec![bear_one.into()]))?;
+        assert!(
+            game.last_rejection().is_some(),
+            "702.78a: the same creature cannot be tapped twice for one conspire payment: {:?}",
+            game.last_rejection()
+        );
+        game.play([p1.tap([bear_two])])?;
+        assert!(game.is_tapped(bear_one));
+        assert!(game.is_tapped(bear_two));
+        assert_eq!(game.mana_pool(p1), mana![]);
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.decline()])?;
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        game.tick();
+        game.tick();
+        assert!(game.moved(artifact).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn conspire_with_one_creature_sharing_a_color_cannot_be_paid() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS, GOBLIN_ARSONIST])
+                .hand([GLEEFUL_SABOTAGE])
+                .mana_pool(mana![1, G]),
+            P2.battlefield([CAPRICHROME]),
+        ]);
+        let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [arsonist] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOBLIN_ARSONIST)?;
+        let err = game.play([p1.cast(gleeful).accept()]).unwrap_err();
+        let [gleeful_back] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay {
+                spell: gleeful_back.into()
+            }),
+            "601.2h: an unpayable conspire cost returns the spell to before the cast"
+        );
+        assert!(game.card(gleeful_back).is_in(HAND).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![1, G]);
+        assert!(!game.is_tapped(bears));
+        assert!(!game.is_tapped(arsonist));
+        Ok(())
+    }
+
+    #[test]
+    fn a_creature_tapped_for_conspire_gives_no_mana_for_the_same_spell() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([LLANOWAR_ELVES, GRIZZLY_BEARS, FOREST])
+                .hand([GLEEFUL_SABOTAGE])
+                .mana_pool(mana![1]),
+            P2.battlefield([CAPRICHROME]),
+        ]);
+        let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+        let [elves] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [artifact] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(CAPRICHROME)?;
+        game.play([p1.cast(gleeful).accept()])?;
+        game.play([TestPlayerActions::of(p1).targeting(artifact)])?;
+        game.play([p1.tap([elves, bears])])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "702.78a: both creatures chosen"
+        );
+        assert!(
+            game.is_tapped(elves),
+            "702.78a: a creature is tapped when picked for the cost, before the 601.2g mana window"
+        );
+        game.act(
+            p1,
+            actions::Action::ActivateManaAbility {
+                source: elves.into(),
+                produces: cards::ManaType::from(cards::Color::Green),
+            },
+        )?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateManaAbility {
+                permanent: elves.into()
+            }),
+            "601.2g: a creature tapped for conspire gives no mana for this spell"
+        );
+        assert_eq!(game.mana_pool(p1), mana![1]);
+        game.play([p1.activate_ability(forest.ability())])?;
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "the Forest's mana pays the green mana"
+        );
+        assert!(game.is_tapped(bears));
+        assert!(game.stack().has(GLEEFUL_SABOTAGE));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.decline()])?;
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        game.tick();
+        game.tick();
+        assert!(game.moved(artifact).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn a_creature_tapped_for_harmonize_gives_no_mana_for_the_same_spell() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([LLANOWAR_ELVES, FOREST])
+                .graveyard([CHANNELED_DRAGONFIRE])
+                .mana_pool(mana![3, R, R]),
+            P2,
+        ]);
+        let [dragonfire] =
+            game.player(p1).cards_in(GRAVEYARD).exactly::<1>(CHANNELED_DRAGONFIRE)?;
+        let [elves] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+        game.play([p1.cast(dragonfire)])?;
+        game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+        game.play([p1.tap([elves])])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "702.180a: the Elves are chosen"
+        );
+        assert!(
+            game.is_tapped(elves),
+            "702.180a: the creature is tapped when picked for the cost, before the 601.2g mana window"
+        );
+        game.act(
+            p1,
+            actions::Action::ActivateManaAbility {
+                source: elves.into(),
+                produces: cards::ManaType::from(cards::Color::Green),
+            },
+        )?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotActivateManaAbility {
+                permanent: elves.into()
+            }),
+            "601.2g: a creature tapped for harmonize gives no mana for this spell"
+        );
+        assert_eq!(game.mana_pool(p1), mana![3, R, R]);
+        let err = game.play([p1.pass_priority()]).unwrap_err();
+        let [back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(CHANNELED_DRAGONFIRE)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay { spell: back.into() }),
+            "732.1: passing abandons the cast"
+        );
+        assert!(
+            !game.is_tapped(elves),
+            "732.1: the creature tapped for the cost is untapped again when the cast is returned"
+        );
+        assert_eq!(game.mana_pool(p1), mana![3, R, R]);
+        Ok(())
+    }
+
+    #[test]
+    fn conspire_creature_is_untapped_when_the_cast_is_returned_for_want_of_mana() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([LLANOWAR_ELVES, GRIZZLY_BEARS])
+                .hand([GLEEFUL_SABOTAGE])
+                .mana_pool(mana![1]),
+            P2.battlefield([CAPRICHROME]),
+        ]);
+        let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+        let [elves] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [artifact] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(CAPRICHROME)?;
+        game.play([p1.cast(gleeful).accept()])?;
+        game.play([TestPlayerActions::of(p1).targeting(artifact)])?;
+        let err = game.play([p1.tap([elves, bears])]).unwrap_err();
+        let [gleeful_back] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay {
+                spell: gleeful_back.into()
+            }),
+            "601.2h: with no untapped mana source left the cast is returned"
+        );
+        assert!(
+            !game.is_tapped(elves),
+            "732.1: the creature tapped for the cost is untapped again"
+        );
+        assert!(
+            !game.is_tapped(bears),
+            "732.1: the creature tapped for the cost is untapped again"
+        );
+        assert_eq!(game.mana_pool(p1), mana![1]);
+        Ok(())
+    }
+
+    #[test]
+    fn a_creature_chosen_for_a_sacrifice_cost_can_still_tap_for_mana_at_601_2g() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([LLANOWAR_ELVES, MOUNTAIN])
+                .hand([LIGHT_EM_UP, GIANT_GROWTH])
+                .mana_pool(mana![1, G]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [light] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHT_EM_UP)?;
+        let [growth] = game.player(p1).cards_in(HAND).exactly::<1>(GIANT_GROWTH)?;
+        let [elves] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
+        let [mountain] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(MOUNTAIN)?;
+        let [target] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(growth).targeting(elves),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert_eq!(
+            game.pt(elves),
+            Some(crate::pt!(4, 4)),
+            "702.153a: casualty 2 needs a creature with power 2 or greater"
+        );
+        game.play([p1.cast(light).accept()])?;
+        game.play([TestPlayerActions::of(p1).targeting(target)])?;
+        game.play([p1.sacrifice([elves])])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "702.153a: the Elves are chosen for casualty"
+        );
+        game.act(
+            p1,
+            actions::Action::ActivateManaAbility {
+                source: elves.into(),
+                produces: cards::ManaType::from(cards::Color::Green),
+            },
+        )?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "601.2g: a creature chosen for a sacrifice cost keeps its mana ability"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![1, G],
+            "the Elves' mana is still waiting for the red mana"
+        );
+        game.act(
+            p1,
+            actions::Action::ActivateManaAbility {
+                source: mountain.into(),
+                produces: cards::ManaType::from(cards::Color::Red),
+            },
+        )?;
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![G],
+            "the Mountain's red mana pays, the Elves' green mana is left over"
+        );
+        assert!(
+            game.moved(elves).to(GRAVEYARD).of(p1),
+            "701.21a: the chosen creature is sacrificed to pay"
+        );
+        assert!(game.stack().has(LIGHT_EM_UP));
+        Ok(())
+    }
+
+    #[test]
+    fn conspire_multicoloured_creature_shares_a_colour_with_the_spell() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([WATCHWOLF, GRIZZLY_BEARS])
+                .hand([GLEEFUL_SABOTAGE])
+                .mana_pool(mana![1, G]),
+            P2.battlefield([CAPRICHROME]),
+        ]);
+        let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+        let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [artifact] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(CAPRICHROME)?;
+        game.play([p1.cast(gleeful).accept()])?;
+        game.play([TestPlayerActions::of(p1).targeting(artifact)])?;
+        game.play([p1.tap([wolf, bears])])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "105.2b: the green/white Watchwolf shares green with Gleeful Sabotage"
+        );
+        assert!(game.is_tapped(wolf));
+        assert!(game.is_tapped(bears));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.decline()])?;
+        for _ in 0..6 {
+            game.pass_priority_all()?;
+        }
+        game.tick();
+        assert!(game.moved(artifact).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn conspire_colourless_creature_shares_no_colour_with_the_spell() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([WATCHWOLF, ORNITHOPTER])
+                .hand([GLEEFUL_SABOTAGE])
+                .mana_pool(mana![1, G]),
+            P2.battlefield([CAPRICHROME]),
+        ]);
+        let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+        let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+        let [thopter] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ORNITHOPTER)?;
+        let err = game.play([p1.cast(gleeful).accept()]).unwrap_err();
+        let [gleeful_back] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay {
+                spell: gleeful_back.into()
+            }),
+            "105.2c: the colourless Ornithopter shares no colour, so only one creature can pay"
+        );
+        assert!(!game.is_tapped(wolf));
+        assert!(!game.is_tapped(thopter));
+        assert_eq!(game.mana_pool(p1), mana![1, G]);
+        Ok(())
+    }
+
+    #[test]
+    fn harmonize_reduction_comes_from_the_alternative_costs_tapped_creature_only() {
+        let entry = |part, origin| stack::UnpaidCastCostPart { part, origin };
+        let harmonize = entry(
+            terms::CastCostPart::tap_up_to(1, vocabulary::card_text::creature()),
+            stack::CastCostOrigin::Alternative,
+        );
+        let bears = bevy::prelude::Entity::from_bits(1);
+        let creature_a = bevy::prelude::Entity::from_bits(2);
+        let creature_b = bevy::prelude::Entity::from_bits(3);
+        assert_eq!(
+            harmonize_tapped_creature(std::slice::from_ref(&harmonize), &[bears]),
+            Some(bears),
+            "702.180a: the alternative tap creature reduces"
+        );
+        assert_eq!(
+            harmonize_tapped_creature(
+                &[entry(
+                    terms::CastCostPart::tap_exactly(2, vocabulary::card_text::creature()),
+                    stack::CastCostOrigin::Additional,
+                )],
+                &[creature_a, creature_b],
+            ),
+            None,
+            "702.78a: an additional tap part reduces nothing, even after the alternative part was removed"
+        );
+        assert_eq!(
+            harmonize_tapped_creature(
+                &[
+                    harmonize,
+                    entry(
+                        terms::CastCostPart::tap_exactly(2, vocabulary::card_text::creature()),
+                        stack::CastCostOrigin::Additional,
+                    )
+                ],
+                &[bears, creature_a, creature_b],
+            ),
+            Some(bears)
+        );
+    }
+
+    #[test]
+    fn casualty_copy_fizzles_when_its_only_target_becomes_illegal_but_the_original_resolves()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([LIGHT_EM_UP]).mana_pool(mana![1, R]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS])
+                .hand([LIGHTNING_BOLT])
+                .mana_pool(mana![R]),
+        ]);
+        let [light] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHT_EM_UP)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [target_one, target_two] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        let [bolt] = game.player(p2).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([p1.cast(light).accept()])?;
+        game.play([TestPlayerActions::of(p1).targeting(target_one)])?;
+        game.play([p1.sacrifice([bears])])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        game.play([TestPlayerActions::of(p1).targeting(target_two)])?;
+        game.play([
+            p1.pass_priority(),
+            p2.cast(bolt).targeting(target_two).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        let [bolt_buried] = game.player(p2).cards_in(GRAVEYARD).exactly::<1>(LIGHTNING_BOLT)?;
+        let [bear_buried] = game.player(p2).cards_in(GRAVEYARD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p2.arrange_graveyard([bolt_buried, bear_buried])])?;
+        for _ in 0..8 {
+            game.pass_priority_all()?;
+        }
+        game.tick();
+        game.tick();
+        game.tick();
+        assert!(
+            game.moved(target_two).to(GRAVEYARD).of(p2),
+            "608.2b: Lightning Bolt removes the copy's only target"
+        );
+        assert!(
+            game.moved(target_one).to(GRAVEYARD).of(p2),
+            "608.2b: the original, with a legal target, resolves and deals 2 damage"
+        );
+        assert!(game.moved(light).to(GRAVEYARD).of(p1));
+        game.player(p1).cards_in(GRAVEYARD).exactly::<1>(LIGHT_EM_UP)?;
+        game.player(p1).cards_in(HAND).exactly::<0>(LIGHT_EM_UP)?;
+        game.player(p1).cards_in(BATTLEFIELD).exactly::<0>(LIGHT_EM_UP)?;
+        assert!(
+            game.stack().exactly::<0>(LIGHT_EM_UP).is_ok(),
+            "704.5e: the fizzled copy is in no zone afterwards"
         );
         Ok(())
     }

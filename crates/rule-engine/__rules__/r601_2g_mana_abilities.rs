@@ -108,6 +108,17 @@ pub fn r601_2g_mana_abilities(
                 for tapped_card in payment_choices.map_or(&[][..], |choices| &choices.tapped) {
                     commands.entity(*tapped_card).remove::<cards::Tapped>();
                 }
+                if let Some(paid_parts) = paid_parts {
+                    let mut chosen = paid_parts.chosen.iter();
+                    for entry in &paid_parts.parts {
+                        let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
+                        for card in chosen.by_ref().take(count) {
+                            if matches!(entry.part, vocabulary::terms::CastCostPart::Tap { .. }) {
+                                commands.entity(*card).remove::<cards::Tapped>();
+                            }
+                        }
+                    }
+                }
                 if let Some(destination) = destination {
                     let moved = zones::move_object(
                         &mut commands,

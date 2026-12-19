@@ -1,5 +1,4 @@
 use crate::datalog;
-use crate::effects;
 use crate::events;
 use crate::rules;
 use frogmyr::Atom;
@@ -8,109 +7,106 @@ use frogmyr::Literal;
 use frogmyr::Term;
 use frogmyr::Value;
 
-pub fn translate_pick_filter(
+pub fn translate_pick_condition(
     answers: &rules::Rules,
-    filter: &effects::Filter,
+    condition: &rules::Condition,
     context: events::AbilityContext,
 ) -> Result<Vec<Vec<Literal>>, datalog::TranslationError> {
-    fn recursion(
-        answers: &rules::Rules,
-        condition: &rules::Condition,
-        context: events::AbilityContext,
-    ) -> Result<Vec<Vec<Literal>>, datalog::TranslationError> {
-        let ground = |reference: &rules::ArgRef| match answers.resolve(*reference, &context) {
-            Some(rules::ArgValue::Entity(found)) => Some(found),
-            Some(rules::ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
-            Some(rules::ArgValue::Player(player)) => Some(*player),
-            _ => None,
-        };
-        let untranslatable = || datalog::TranslationError::Untranslatable(condition.clone());
-        let cmp = |op: CmpOp, entity: bevy::prelude::Entity| {
-            vec![vec![Literal::Cmp(
+    let ground = |reference: &rules::ArgRef| match answers.resolve(*reference, &context) {
+        Some(rules::ArgValue::Entity(found)) => Some(found),
+        Some(rules::ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
+        Some(rules::ArgValue::Player(player)) => Some(*player),
+        _ => None,
+    };
+    let untranslatable = || datalog::TranslationError::Untranslatable(condition.clone());
+    let cmp = |op: CmpOp, entity: bevy::prelude::Entity| {
+        vec![vec![Literal::Cmp(
+            Term::Var(datalog::Solver::X_VAR),
+            op,
+            Term::Val(Value::Entity(entity.to_bits())),
+        )]]
+    };
+    let in_zone = |zone: vocabulary::terms::ZoneName, holder: bevy::prelude::Entity| {
+        vec![vec![Literal::Pos(Atom {
+            rel: datalog::Solver::IN_ZONE,
+            terms: vec![
                 Term::Var(datalog::Solver::X_VAR),
-                op,
-                Term::Val(Value::Entity(entity.to_bits())),
-            )]]
-        };
-        let in_zone = |zone: vocabulary::terms::ZoneName, holder: bevy::prelude::Entity| {
-            vec![vec![Literal::Pos(Atom {
-                rel: datalog::Solver::IN_ZONE,
-                terms: vec![
-                    Term::Var(datalog::Solver::X_VAR),
-                    Term::Val(Value::Sym(datalog::Solver::zone_name(zone))),
-                    Term::Val(Value::Entity(holder.to_bits())),
-                ],
-            })]]
-        };
-        match condition {
-            rules::Condition::All(children) => {
-                let mut bodies = vec![Vec::new()];
-                for child in children {
-                    let mut grown = Vec::new();
-                    for prefix in &bodies {
-                        for suffix in recursion(answers, child, context)? {
-                            grown.push(prefix.iter().chain(&suffix).cloned().collect());
-                        }
-                    }
-                    bodies = grown;
-                }
-                Ok(bodies)
-            }
-            rules::Condition::Any(children) => {
-                let mut bodies = Vec::new();
-                for child in children {
-                    bodies.extend(recursion(answers, child, context)?);
-                }
-                Ok(bodies)
-            }
-            rules::Condition::Not(inner) => {
-                if let rules::Condition::Is(reference) = inner.as_ref() {
-                    let Some(entity) = ground(reference) else {
-                        return Ok(vec![Vec::new()]);
-                    };
-                    Ok(cmp(CmpOp::Ne, entity))
-                } else {
-                    match datalog::Solver::translate_subject_condition(inner, None, "X")?.as_deref()
+                Term::Val(Value::Sym(datalog::Solver::zone_name(zone))),
+                Term::Val(Value::Entity(holder.to_bits())),
+            ],
+        })]]
+    };
+    match condition {
+        rules::Condition::All(children) => {
+            let mut bodies = vec![Vec::new()];
+            for child in children {
+                let mut grown = Vec::new();
+                for prefix in &bodies {
+                    for suffix in
+                        datalog::Solver::translate_pick_condition(answers, child, context)?
                     {
-                        Some([Literal::Pos(atom)]) => Ok(vec![vec![Literal::Neg(atom.clone())]]),
-                        _ => Err(untranslatable()),
+                        grown.push(prefix.iter().chain(&suffix).cloned().collect());
                     }
                 }
+                bodies = grown;
             }
-            rules::Condition::Is(reference) => {
-                Ok(ground(reference).map_or_default(|entity| cmp(CmpOp::Eq, entity)))
-            }
-            rules::Condition::InZone(zone, reference) => ground(reference).map_or_else(
-                || Err(untranslatable()),
-                |holder| Ok(in_zone(*zone, holder)),
-            ),
-            rules::Condition::InZoneOf(_, _) => Err(untranslatable()),
-            rules::Condition::True => Ok(vec![Vec::new()]),
-            rules::Condition::Spell => Ok(vec![vec![
-                Literal::Pos(Atom {
-                    rel: datalog::Solver::ON_STACK,
-                    terms: vec![Term::Var(datalog::Solver::X_VAR)],
-                }),
-                Literal::Pos(Atom {
-                    rel: datalog::Solver::CARD_TYPE,
-                    terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("T")],
-                }),
-            ]]),
-            rules::Condition::ControlledBy(set) => {
-                datalog::Solver::translate_pick_controlled_by(answers, *set, context)
-            }
-            rules::Condition::Characteristic(_, rules::Comparison::Characteristic(..)) => {
-                Ok(vec![datalog::Solver::translate_pick_characteristic(
-                    answers, condition, context,
-                )?])
-            }
-            _ => Ok(vec![
-                datalog::Solver::translate_subject_condition(condition, None, "X")?
-                    .map_or_else(|| Err(untranslatable()), Ok)?,
-            ]),
+            Ok(bodies)
         }
+        rules::Condition::Any(children) => Ok(children
+            .iter()
+            .map(|child| datalog::Solver::translate_pick_condition(answers, child, context))
+            .collect::<Result<Vec<_>, _>>()?
+            .into_iter()
+            .flatten()
+            .collect()),
+        rules::Condition::Not(inner) => {
+            if let rules::Condition::Is(reference) = inner.as_ref() {
+                let Some(entity) = ground(reference) else {
+                    return Ok(vec![Vec::new()]);
+                };
+                Ok(cmp(CmpOp::Ne, entity))
+            } else {
+                match datalog::Solver::translate_subject_condition(inner, None, "X")?.as_deref() {
+                    Some([Literal::Pos(atom)]) => Ok(vec![vec![Literal::Neg(atom.clone())]]),
+                    _ => Err(untranslatable()),
+                }
+            }
+        }
+        rules::Condition::Is(reference) => {
+            Ok(ground(reference).map_or_default(|entity| cmp(CmpOp::Eq, entity)))
+        }
+        rules::Condition::InZone(zone, reference) => ground(reference).map_or_else(
+            || Err(untranslatable()),
+            |holder| Ok(in_zone(*zone, holder)),
+        ),
+        rules::Condition::InZoneOf(_, _) => Err(untranslatable()),
+        rules::Condition::True => Ok(vec![Vec::new()]),
+        rules::Condition::Spell => Ok(vec![vec![
+            Literal::Pos(Atom {
+                rel: datalog::Solver::ON_STACK,
+                terms: vec![Term::Var(datalog::Solver::X_VAR)],
+            }),
+            Literal::Pos(Atom {
+                rel: datalog::Solver::CARD_TYPE,
+                terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("T")],
+            }),
+        ]]),
+        rules::Condition::ControlledBy(set) => {
+            datalog::Solver::translate_pick_controlled_by(answers, *set, context)
+        }
+        rules::Condition::Characteristic(_, rules::Comparison::Characteristic(..)) => {
+            Ok(vec![datalog::Solver::translate_pick_characteristic(
+                answers, condition, context,
+            )?])
+        }
+        rules::Condition::Of(reference, inner) => Ok(vec![datalog::Solver::grounded_holder(
+            answers, *reference, inner, context,
+        )?]),
+        _ => Ok(vec![
+            datalog::Solver::translate_subject_condition(condition, None, "X")?
+                .map_or_else(|| Err(untranslatable()), Ok)?,
+        ]),
     }
-    recursion(answers, filter, context)
 }
 
 #[cfg(test)]
@@ -130,7 +126,7 @@ mod tests {
     use frogmyr::Term;
     use frogmyr::Value;
 
-    use super::translate_pick_filter;
+    use super::translate_pick_condition;
 
     const SUBJECT: Term = Term::Var(datalog::Solver::X_VAR);
 
@@ -145,7 +141,7 @@ mod tests {
         };
         game.read_rules(|answers, _| {
             assert_eq!(
-                translate_pick_filter(&answers.rules, &effects::creature(), context),
+                translate_pick_condition(&answers.rules, &effects::creature(), context),
                 Ok(vec![vec![
                     Literal::Pos(Atom {
                         rel: datalog::Solver::HAS,
@@ -166,7 +162,7 @@ mod tests {
                 ]])
             );
             assert_eq!(
-                translate_pick_filter(
+                translate_pick_condition(
                     &answers.rules,
                     &effects::Filter::controlled_by(rules::Players::Opponents),
                     player_context
@@ -195,7 +191,7 @@ mod tests {
                 ])
             );
             assert_eq!(
-                translate_pick_filter(&answers.rules, &effects::spell(), context),
+                translate_pick_condition(&answers.rules, &effects::spell(), context),
                 Ok(vec![vec![
                     Literal::Pos(Atom {
                         rel: datalog::Solver::ON_STACK,
@@ -208,7 +204,7 @@ mod tests {
                 ]])
             );
             assert_eq!(
-                translate_pick_filter(
+                translate_pick_condition(
                     &answers.rules,
                     &effects::Filter::from_in_zone(HAND.of(rules::YOU)),
                     player_context
@@ -227,13 +223,39 @@ mod tests {
                 (effects::Filter::attacking(), "attacking"),
             ] {
                 assert_eq!(
-                    translate_pick_filter(&answers.rules, &filter, context),
+                    translate_pick_condition(&answers.rules, &filter, context),
                     Ok(vec![vec![Literal::Pos(Atom {
                         rel: datalog::Solver::HAS,
                         terms: vec![SUBJECT, Term::Val(Value::Sym(name))],
                     })]])
                 );
             }
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn of_holder_grounds_to_the_holder_entity() {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS).unwrap();
+        let context = events::AbilityContext {
+            spell_or_ability: *bears,
+        };
+        game.read_rules(|answers, _| {
+            assert_eq!(
+                translate_pick_condition(
+                    &answers.rules,
+                    &effects::Filter::from(rules::color(cards::Color::Green).of(vocabulary::THIS)),
+                    context,
+                ),
+                Ok(vec![vec![Literal::Pos(Atom {
+                    rel: frogmyr::Rel("color"),
+                    terms: vec![
+                        Term::Val(Value::Entity((*bears).to_bits())),
+                        Term::Val(Value::Sym(datalog::Solver::color_name(cards::Color::Green))),
+                    ],
+                })]])
+            );
         })
         .unwrap();
     }
@@ -247,7 +269,7 @@ mod tests {
         game.read_rules(|answers, _| {
             let any_hand = effects::Filter::from_in_zone(HAND.of(vocabulary::ANY));
             assert_eq!(
-                translate_pick_filter(&answers.rules, &any_hand, player_context),
+                translate_pick_condition(&answers.rules, &any_hand, player_context),
                 Err(datalog::TranslationError::Untranslatable(
                     rules::Condition::InZoneOf(zones::ZoneName::Hand, rules::Players::All)
                 ))
@@ -264,7 +286,7 @@ mod tests {
         };
         game.read_rules(|answers, _| {
             let bodies =
-                translate_pick_filter(&answers.rules, &effects::any_target(), context).unwrap();
+                translate_pick_condition(&answers.rules, &effects::any_target(), context).unwrap();
             assert_eq!(bodies.len(), 2, "creatures and players match separately");
             assert!(
                 bodies.iter().any(|body| body.iter().any(|literal| matches!(
@@ -285,12 +307,12 @@ mod tests {
         };
         game.read_rules(|answers, _| {
             assert_eq!(
-                translate_pick_filter(&answers.rules, &effects::Filter::source(), context),
+                translate_pick_condition(&answers.rules, &effects::Filter::source(), context),
                 Ok(Vec::new()),
                 "nothing is the missing source entity"
             );
             assert_eq!(
-                translate_pick_filter(&answers.rules, &!effects::Filter::source(), context),
+                translate_pick_condition(&answers.rules, &!effects::Filter::source(), context),
                 Ok(vec![Vec::new()]),
                 "everything is not the missing source entity"
             );
@@ -308,7 +330,7 @@ mod tests {
         let lesser_power = effects::creature()
             & rules::power().is(rules::less_than(rules::power().of(vocabulary::THIS)));
         game.read_rules(|answers, _| {
-            let translated = translate_pick_filter(&answers.rules, &lesser_power, context);
+            let translated = translate_pick_condition(&answers.rules, &lesser_power, context);
             assert!(translated.is_ok(), "{translated:?}");
             let literals = &translated.unwrap()[0];
             assert!(literals.iter().any(|literal| {

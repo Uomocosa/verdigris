@@ -47,7 +47,7 @@ pub fn compile_cost_change_entry(
             let context = events::AbilityContext {
                 spell_or_ability: source,
             };
-            datalog::Solver::translate_pick_filter(answers, filter, context)?
+            datalog::Solver::translate_pick_condition(answers, filter, context)?
         }
         None => vec![Vec::new()],
     };

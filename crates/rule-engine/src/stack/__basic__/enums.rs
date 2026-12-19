@@ -7,3 +7,10 @@ pub enum PaymentChoice {
     ConvokeGeneric,
     Improvise,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CastCostOrigin {
+    Alternative,
+    Additional,
+    Base,
+}

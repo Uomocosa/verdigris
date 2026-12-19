@@ -42,10 +42,14 @@ pub enum CastCostPart {
     /// Discard `count` cards matching `filter` from the caster's hand (701.9a names the hand, so no
     /// zone is carried). Jump-start and retrace will pay this as an additional cost (702.133a).
     Discard { count: u32, filter: logic::Filter },
-    /// Tap up to one permanent matching `filter` on the battlefield (702.180a harmonize:
-    /// "tapping up to one untapped creature you control"). Optional: choosing none is legal
-    /// (`min_count` is 0), so the engine asks once and a decline simply taps nothing.
-    TapCreature { filter: logic::Filter },
+    /// Tap `count` permanents matching `filter` on the battlefield (701.26a: only untapped
+    /// permanents can be tapped). `minimum` is how many must be tapped: harmonize taps up to
+    /// one (702.180a), conspire taps exactly two (702.78a).
+    Tap {
+        count: u32,
+        minimum: u32,
+        filter: logic::Filter,
+    },
     /// Sacrifice `count` permanents matching `filter` that the caster controls (701.21a
     /// sacrifice, 702.166a bargain).
     Sacrifice { count: u32, filter: logic::Filter },
@@ -89,17 +93,24 @@ impl CastCostPart {
         }
     }
 
-    /// Harmonize's part (702.180a): tap up to one untapped creature you control (701.26a:
-    /// "Only untapped permanents can be tapped"). The filter is the usual permanent-creature
-    /// composition plus not tapped; the engine adds the caster's control when it asks.
+    /// Tap up to `count` permanents matching `filter` (harmonize, 702.180a). Choosing none
+    /// is legal (`minimum` is 0).
     #[must_use]
-    pub fn tap_creature() -> Self {
-        Self::TapCreature {
-            filter: logic::Filter::permanent()
-                & logic::Filter::card_type(terms::CardType::Creature)
-                & !logic::Filter::from_condition(logic::Condition::Has(logic::ComponentRef::of::<
-                    terms::Tapped,
-                >())),
+    pub const fn tap_up_to(count: u32, filter: logic::Filter) -> Self {
+        Self::Tap {
+            count,
+            minimum: 0,
+            filter,
+        }
+    }
+
+    /// Tap exactly `count` permanents matching `filter` (conspire, 702.78a).
+    #[must_use]
+    pub const fn tap_exactly(count: u32, filter: logic::Filter) -> Self {
+        Self::Tap {
+            count,
+            minimum: count,
+            filter,
         }
     }
 
@@ -108,8 +119,8 @@ impl CastCostPart {
         match self {
             Self::Exile { count, .. }
             | Self::Discard { count, .. }
-            | Self::Sacrifice { count, .. } => *count,
-            Self::TapCreature { .. } => 1,
+            | Self::Sacrifice { count, .. }
+            | Self::Tap { count, .. } => *count,
         }
     }
 
@@ -118,7 +129,7 @@ impl CastCostPart {
     #[must_use]
     pub const fn min_count(&self) -> u32 {
         match self {
-            Self::TapCreature { .. } => 0,
+            Self::Tap { minimum, .. } => *minimum,
             Self::Exile { count, .. }
             | Self::Discard { count, .. }
             | Self::Sacrifice { count, .. } => *count,
@@ -130,7 +141,7 @@ impl CastCostPart {
         match self {
             Self::Exile { from, .. } => *from,
             Self::Discard { .. } => terms::ZoneName::Hand,
-            Self::TapCreature { .. } | Self::Sacrifice { .. } => terms::ZoneName::Battlefield,
+            Self::Tap { .. } | Self::Sacrifice { .. } => terms::ZoneName::Battlefield,
         }
     }
 
@@ -140,7 +151,7 @@ impl CastCostPart {
             Self::Exile { filter, .. }
             | Self::Discard { filter, .. }
             | Self::Sacrifice { filter, .. }
-            | Self::TapCreature { filter } => filter,
+            | Self::Tap { filter, .. } => filter,
         }
     }
 }
@@ -166,10 +177,13 @@ mod tests {
         assert_eq!(jump_start_part.count(), 1);
         assert_eq!(jump_start_part.from_zone(), terms::ZoneName::Hand);
         assert_eq!(jump_start_part.filter(), discard.filter());
-        let tap_part = CastCostPart::tap_creature();
+        let tap_part = CastCostPart::tap_up_to(1, escape_part.filter().clone());
         assert_eq!(tap_part.count(), 1);
         assert_eq!(tap_part.min_count(), 0);
         assert_eq!(tap_part.from_zone(), terms::ZoneName::Battlefield);
+        let exact_tap_part = CastCostPart::tap_exactly(2, escape_part.filter().clone());
+        assert_eq!(exact_tap_part.count(), 2);
+        assert_eq!(exact_tap_part.min_count(), 2);
         let retrace_part = CastCostPart::discard_land_from_hand(1);
         assert_eq!(retrace_part.count(), 1);
         assert_eq!(retrace_part.from_zone(), terms::ZoneName::Hand);

@@ -15,6 +15,13 @@ use crate::zones;
 use crate::{EXILE, GRAVEYARD, HAND, MAY, STACK, TARGET};
 use vocabulary::terms;
 
+fn unpaid_cast_cost_parts(
+    parts: &[terms::CastCostPart],
+    origin: stack::CastCostOrigin,
+) -> Vec<stack::UnpaidCastCostPart> {
+    parts.iter().cloned().map(|part| stack::UnpaidCastCostPart { part, origin }).collect()
+}
+
 fn alternative_cast_costs(
     answers: &datalog::Answers,
     definition: &cards::CardDefinition,
@@ -281,7 +288,7 @@ fn take_the_alternative_cost_answer(
         }
         if let Some(parts) = cost_parts.as_ref().filter(|parts| !parts.is_empty()) {
             commands.entity(spell).insert(stack::UnpaidCastCostParts {
-                parts: parts.clone(),
+                parts: unpaid_cast_cost_parts(parts, stack::CastCostOrigin::Alternative),
                 chosen: Vec::new(),
             });
             continue;
@@ -566,9 +573,14 @@ fn take_the_additional_cost_answer(
         let paid_additional = additional.paid.clone();
         let base_mana = alternative.map_or(definition.cost, |alternative| alternative.mana);
         let mana = base_mana.increased_by(additional.mana);
-        let mut parts: Vec<terms::CastCostPart> =
-            alternative.map_or_else(Vec::new, |alternative| alternative.parts.clone());
-        parts.extend(additional.parts.iter().cloned());
+        let mut parts: Vec<stack::UnpaidCastCostPart> =
+            alternative.as_ref().map_or_else(Vec::new, |alternative| {
+                unpaid_cast_cost_parts(&alternative.parts, stack::CastCostOrigin::Alternative)
+            });
+        parts.extend(unpaid_cast_cost_parts(
+            &additional.parts,
+            stack::CastCostOrigin::Additional,
+        ));
         commands.entity(spell).insert(additional);
         if !parts.is_empty() {
             commands.entity(spell).insert(stack::UnpaidCastCostParts {
@@ -686,7 +698,7 @@ fn ask_for_targets(
         }
         if let Some(parts) = cost_parts.as_ref().filter(|parts| !parts.is_empty()) {
             commands.entity(spell).insert(stack::UnpaidCastCostParts {
-                parts: parts.clone(),
+                parts: unpaid_cast_cost_parts(parts, stack::CastCostOrigin::Alternative),
                 chosen: Vec::new(),
             });
             continue;
@@ -777,11 +789,17 @@ fn take_the_chosen_targets(
             .get(spell)
             .map_or_else(|_| cards::Cost::default(), |additional| additional.mana);
         let mana = base_mana.increased_by(additional_mana);
-        let mut cost_parts: Vec<terms::CastCostPart> = alternatives
-            .get(spell)
-            .map_or_else(|_| Vec::new(), |alternative| alternative.parts.clone());
+        let mut cost_parts: Vec<stack::UnpaidCastCostPart> = alternatives.get(spell).map_or_else(
+            |_| Vec::new(),
+            |alternative| {
+                unpaid_cast_cost_parts(&alternative.parts, stack::CastCostOrigin::Alternative)
+            },
+        );
         if let Ok(additional) = additionals.get(spell) {
-            cost_parts.extend(additional.parts.iter().cloned());
+            cost_parts.extend(unpaid_cast_cost_parts(
+                &additional.parts,
+                stack::CastCostOrigin::Additional,
+            ));
         }
         if !cost_parts.is_empty() {
             commands

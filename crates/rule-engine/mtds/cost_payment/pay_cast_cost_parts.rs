@@ -2,7 +2,6 @@ use bevy::prelude::{Commands, Entity};
 
 use crate::Attempt;
 use crate::EXILE;
-use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
@@ -19,7 +18,8 @@ pub fn pay_cast_cost_parts(
 ) {
     commands.entity(object).remove::<stack::UnpaidCastCostParts>();
     let mut chosen = paid_parts.chosen.iter();
-    for part in &paid_parts.parts {
+    for entry in &paid_parts.parts {
+        let part = &entry.part;
         let count = usize::try_from(part.count()).unwrap_or(usize::MAX);
         let part_cards: Vec<Entity> = chosen.by_ref().take(count).copied().collect();
         match part {
@@ -48,11 +48,7 @@ pub fn pay_cast_cost_parts(
                     }));
                 }
             }
-            terms::CastCostPart::TapCreature { .. } => {
-                for card in part_cards {
-                    commands.entity(card).insert(cards::Tapped);
-                }
-            }
+            terms::CastCostPart::Tap { .. } => {}
             terms::CastCostPart::Sacrifice { .. } => {
                 payment.announcer.sacrifices.write_batch(part_cards.into_iter().map(|permanent| {
                     Attempt(events::Sacrifice {
@@ -83,11 +79,14 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield_tapped([GRIZZLY_BEARS]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let object = *bears;
         let paid_parts = stack::UnpaidCastCostParts {
-            parts: vec![terms::CastCostPart::tap_creature()],
+            parts: vec![stack::UnpaidCastCostPart {
+                part: terms::CastCostPart::tap_up_to(1, vocabulary::card_text::creature()),
+                origin: stack::CastCostOrigin::Alternative,
+            }],
             chosen: vec![object],
         };
         game.app
@@ -107,7 +106,7 @@ mod tests {
             .unwrap();
         assert!(
             game.has::<cards::Tapped>(object),
-            "702.180a: the chosen creature is tapped to pay"
+            "702.180a: the creature was tapped when picked for the cost; paying does not tap it again"
         );
         Ok(())
     }

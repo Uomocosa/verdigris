@@ -405,6 +405,94 @@
   sees a copy transiently between its move and the next SBA check.
 
 
+## 2026-12-19 (counted tap cost, then Conspire 702.78)
+
+### Agreed with the user
+- "Tap N untapped creatures you control" as a casting cost part (`CastCostPart::Tap` with
+  `count`/`minimum`, `tap_up_to`/`tap_exactly`), replacing `TapCreature`; harmonize is
+  `tap_up_to(1, creature())` and its power reduction (702.180a) is scoped to the alternative
+  cost's parts, so an additional cost's tap part (conspire) reduces nothing. Behaviour
+  unchanged for harmonize.
+- Conspire (702.78a/b) on top, played through Gleeful Sabotage: exactly two different
+  creatures, each sharing a current colour with the spell (105.1/105.2), may have summoning
+  sickness (302.6 is about the tap symbol in an activated cost).
+
+### Changed
+- feat: `r702_78a_conspire` keyword (`702.78a/conspire`): `AdditionalCost` with one
+  `tap_exactly(2, creature() & sharing_a_color_with(THIS))` part, plus the replicate-shaped
+  cast trigger (intervening-if on the paid marker, `SpellCopyCount::Once`); 702.78b under
+  `# Restates` with the shared-id deviation in `# Notes`. Fixture `GLEEFUL_SABOTAGE` in both
+  testing registries; `keyword_samples` gains `conspire`.
+- feat: 601.2e asks a tap part for the rest only: cards already chosen (earlier part, or an
+  earlier answer to the same part) are excluded, the legality check needs only the
+  remaining minimum, and one answer may tap fewer than still needed but never none while
+  some are needed (harmonize may still answer empty). Tests in `r601_2h_pay`: Gleeful
+  Sabotage taps two green creatures (one cast this turn, still summoning sick) and copies
+  with a new target, no generic reduction; the same creature twice is refused; one
+  colour-sharing creature makes the cast `CannotPay` with the card back in hand.
+- feat: the owed casualty copy test: a copy whose only target Bolt removes in response
+  fizzles (608.2b) and is in no zone afterwards (704.5e), while the original resolves.
+- fix (engine): `translate_pick_filter` grounds `Condition::Of(holder, inner)` to the
+  holder entity's terms, so a pick filter can say `Color(c).of(THIS)` (conspire's "share a
+  colour with it"); previously untranslatable, the candidates list came back empty.
+
+### Touched outside the home area
+- `cast_cost_part.rs` (vocabulary), `pay_cast_cost_parts.rs`, `r601_2h_pay.rs`,
+  `translate_pick_filter.rs`, both testing fixture registries, `keyword_samples.rs`.
+
+### Heads-up for other branches
+- `TapCreature`/`tap_creature()` are gone; use `tap_up_to`/`tap_exactly`. The engine adds
+  "you control" and "untapped" (701.26a) to every tap part's filter at 601.2e. Multiple
+  conspire instances share the one keyword id (the 702.78b deviation), as with replicate,
+  casualty and squad.
+
+## 2026-12-19 (Conspire round 2: grounded Y, harmonize origin, payment recheck)
+
+### Agreed with the user
+
+- Review findings 1–3 are fixed as far as they could be verified in this
+  round; finding 3's MockGame tests are still red (see report-conspire-r2.md).
+
+### Changed
+
+- `grounded_holder` grounds `Y_VAR` as well as `X_VAR` and errors if a
+  `Y_VAR` survives; unit test with a relative power condition under
+  `.of(THIS)`.
+- `UnpaidCastCostParts.from_alternative` records each part's origin at
+  flatten time (alternative before additional); removal of an
+  answered-empty part removes its record, and the harmonize reduction
+  (`harmonize_tapped_creature`) selects by origin, not list position.
+- `cast_cost_parts_still_payable` rechecks every chosen card at payment in
+  `pay_total_cost` (mirroring convoke): tap cards untapped/controlled/on
+  the battlefield (plus pending `ActivateManaAbility` sources), sacrifice
+  cards controlled on the battlefield, exile cards in the part's zone,
+  discard cards in hand; failing returns the cast before mana is spent.
+- Tests: multicoloured conspire creature (Watchwolf) and colourless
+  creature (Ornithopter) cases in `r601_2h_pay.rs`.
+
+## 2026-12-19 (Conspire round 3: tap parts taken when picked, like convoke)
+
+### Agreed with the user
+- No payment-time recheck for tap parts: creatures picked for tap parts (conspire 702.78a,
+  harmonize 702.180a) are tapped when picked, before 601.2g, like convoke's (702.51a), and
+  untapped again when the cast is returned (732.1). Sacrifice/exile/discard picks are not
+  taken early.
+- `from_alternative: Vec<bool>` replaced by one list `UnpaidCastCostPart { part, origin }`
+  with `CastCostOrigin::{Alternative, Additional, Base}`.
+
+### Changed
+- Removed `cast_cost_parts_still_payable` and its pending-activation reader.
+- `take_the_chosen_cost_cards` taps fresh tap-part picks; `pay_cast_cost_parts` no longer
+  taps (already tapped when picked). Return paths at 601.2e, 601.2g and 601.2h untap
+  tap-part creatures when the cast is returned.
+- Tests: `a_creature_tapped_for_conspire_gives_no_mana_for_the_same_spell`,
+  `a_creature_tapped_for_harmonize_gives_no_mana_for_the_same_spell`,
+  `conspire_creature_is_untapped_when_the_cast_is_returned_for_want_of_mana`,
+  `a_creature_chosen_for_a_sacrifice_cost_can_still_tap_for_mana_at_601_2g` (casualty 2 with
+  a Giant-Growth-grown Elves; no casualty-1 card is in the pool).
+- `# Notes`: sacrifice-part creature sacrificed to its own mana ability at 601.2g is not
+  modelled (no pool card has a sacrifice mana ability; 605.3a handles tap costs only).
+
 ## 2026-12-19 (dredge refresh onto Reconfigure/Bargain/Casualty)
 
 ### Agreed with the user
@@ -462,3 +550,37 @@
 ### Heads-up for other branches
 - Triggers are now held while `ResolutionMayState::sequence_pending` is set, including
   via the direct `r603_3` registration in Update, not only inside r117.5's loop.
+
+## 2026-12-19 (conspire refresh onto dredge)
+
+### Agreed with the user
+- Refresh only: the parent (with dredge, including Vision Skeins and
+  Stinkweed Imp) merged into the conspire copy; no redesign and no
+  behaviour change on either side.
+
+### Changed
+- Conflicts resolved as unions in the two testing registries and the
+  fixture registry (Gleeful Sabotage kept with Stinkweed Imp and Vision
+  Skeins, in file order) and in this file (the conspire entries kept with
+  the parent's dredge refresh and dredge round 3 entries). No count
+  changed on this side: `add_state_based_systems` stays at the parent's
+  20 SBA systems and this job adds no SBA system.
+- The job adds counted tap costs (`CastCostPart::Tap`, `tap_up_to` /
+  `tap_exactly`), conspire (702.78a/b) on Gleeful Sabotage with tap
+  parts taken when picked (601.2e/601.2g/601.2h, 701.26a, 732.1 untap on
+  return), harmonize's power reduction scoped to the alternative cost's
+  tap part (702.180a, origin recorded per part), and `grounded_holder`
+  for `Of` conditions in pick filters. Gaps in the `# Notes`: 702.78b
+  multiple instances share one keyword id (shared-id deviation); a
+  sacrifice-part creature sacrificed to its own mana ability at 601.2g
+  is not modelled (601.2h "Partial payments are not allowed"; no pool
+  card has a sacrifice mana ability); 702.180b tap-as-you-pay timing.
+
+### Touched outside the home area
+- Registry re-exports in `vocabulary/src/testing/mod.rs`,
+  `rule-engine/src/testing/mod.rs` and
+  `rule-engine/src/testing/__fixtures__/mod.rs` (union of the conspire
+  names with the parent's dredge names).
+
+### Heads-up for other branches
+- None beyond the entries above.

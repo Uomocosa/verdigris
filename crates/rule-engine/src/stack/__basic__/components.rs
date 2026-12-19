@@ -82,7 +82,7 @@ pub struct UnpaidPaymentChoices {
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct UnpaidCastCostParts {
-    pub parts: Vec<terms::CastCostPart>,
+    pub parts: Vec<stack::UnpaidCastCostPart>,
     pub chosen: Vec<Entity>,
 }
 
