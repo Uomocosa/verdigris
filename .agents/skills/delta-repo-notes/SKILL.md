@@ -10,7 +10,9 @@ disable-model-invocation: true
 - Build dir per job: `CARGO_TARGET_DIR=~/.cache/cargo-target/verdigris-<slot>-<job>`, seeded from
   `verdigris-<slot>`. Copy `Cargo.lock` in (verdigris + leyline pin the yanked `serde =1.0.229`).
 - Pin released tags in the committed `Cargo.toml` (Delta skips the `lele-pins` filter).
-- Full fast suite after every merge: `just test` (catches system counts, keyword_samples, CREATURE_TYPES).
+- Checks before every hand-back and after every refresh: `just fmt`, `just clippy`, `just lint`, `just test` (the last one
+  catches system counts, keyword_samples, CREATURE_TYPES). Not repeated after the merge into the slot.
+- Hooks in a new slot: `just setup`.
 - One job = one keyword or one fix.
 - CR rules quoted by the orchestrator from `docs/MagicCompRules-20250919.txt`; "no other CR citations";
   `python3 scripts/check-quotes.py docs/MagicCompRules-20250919.txt <files>` prints `mismatches: 0` before hand-back.
