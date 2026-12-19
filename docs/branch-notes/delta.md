@@ -130,3 +130,19 @@
 
 ### Heads-up for other branches
 - Gaps recorded in `# Notes`: 702.122b "crews a Vehicle" is recorded but unread, 702.122c "can't crew Vehicles" is not modelled, and 702.122d becomes-crewed triggers have no trigger word yet; a min=0 Matching pick's candidates preview individually legal even when their set total is short (enforced at submit); whether enough power is available counts only positive powers while the submitted pick is summed as it is — same answer, since leaving a negative-power creature out is always allowed; cost taps insert `Tapped` directly, so "whenever becomes tapped" triggers do not fire (inherited r602 gap).
+
+## 2026-12-19 (saddle)
+
+### Agreed with the user
+- Saddle (702.171) reuses crew's tap-others cost unchanged, no second cost built: Alacrian Jaguar ({4}{G} Cat Mount 4/4, vigilance, Saddle 1, verified on Scryfall) taps any number of other untapped creatures its controller controls with total power at least 1 and becomes saddled until end of turn, activate only as a sorcery. The saddled designation ends in its own rule file `r702_171b_saddled` at cleanup (plan correction 6); the attack trigger is `THIS.provided(ATTACK & THIS.is(SADDLED))` (correction 10).
+
+### Changed
+- feat: `702.171a` saddle keyword (`Cost & TotalPower`, `THIS.becomes(SADDLED)`, `only_as_a_sorcery`); `SADDLED` designation and `MOUNT` creature subtype constants; `r702_171b_saddled` cleanup system removing `SADDLED` at cleanup step (cleanup system count 5 → 6), leaving-battlefield half via existing `move_object` designation removal; Jaguar test card with `whenever(THIS.provided(ATTACK & THIS.is(SADDLED)), +2/+2 until end of turn)`. Tests: saddled Jaguar attacks for +2/+2 and unsaddled does not trigger (attack-trigger file); saddle refused in DeclareAttackers step and legal in postcombat main, refused with no other creature (listed `TAP_OTHERS_UNPAYABLE`), and the Jaguar cannot pay its own cost; saddled expires at cleanup and is gone on leaving the battlefield; a Jaguar destroyed in response to its saddle ability is not saddled in the graveyard.
+
+- fix (saddle r2): the shared `BecomeDesignation` performer (`r702_112b_becomes_designation`) now skips an object with `zones::LeftZone` — it left the battlefield and is not a permanent, so it gets no designation and no `Did` (702.171b/702.112b/701.37b "only permanents"); players and warped exile cards have no `LeftZone` and are unchanged.
+
+### Touched outside the home area
+- Shared types other crates read: `constants::SADDLED`, `constants::MOUNT` (in `CREATURE_TYPES`), `card_text` keyword alias `saddle`, vocabulary/rule-engine lib re-exports of `SADDLED`, both card registries and `keyword_samples`.
+
+### Heads-up for other branches
+- Gap recorded in `# Notes`: 702.171c "saddles" is recorded as `TapOthersChosen` but unread (same as crew's 702.122b); no card needs it yet. Cleanup runs one more system.

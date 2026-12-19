@@ -1,6 +1,7 @@
 mod adorned_pouncer;
 mod ajanis_pridemate;
 mod akrasan_squire;
+mod alacrian_jaguar;
 mod arcbound_worker;
 mod azusa_lost_but_seeking;
 mod barbed_batterfist;
@@ -158,6 +159,7 @@ mod zhur_taa_goblin;
 pub use adorned_pouncer::ADORNED_POUNCER;
 pub use ajanis_pridemate::AJANIS_PRIDEMATE;
 pub use akrasan_squire::AKRASAN_SQUIRE;
+pub use alacrian_jaguar::ALACRIAN_JAGUAR;
 pub use arcbound_worker::ARCBOUND_WORKER;
 pub use azusa_lost_but_seeking::AZUSA_LOST_BUT_SEEKING;
 pub use barbed_batterfist::BARBED_BATTERFIST;

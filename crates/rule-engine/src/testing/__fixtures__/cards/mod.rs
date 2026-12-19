@@ -1,6 +1,7 @@
 mod act_of_treason;
 mod adorned_pouncer;
 mod ajanis_pridemate;
+mod alacrian_jaguar;
 mod always_watching;
 mod ambush_viper;
 mod arcbound_worker;
@@ -234,6 +235,7 @@ mod zhur_taa_goblin;
 pub use act_of_treason::ACT_OF_TREASON;
 pub use adorned_pouncer::ADORNED_POUNCER;
 pub use ajanis_pridemate::AJANIS_PRIDEMATE;
+pub use alacrian_jaguar::ALACRIAN_JAGUAR;
 pub use always_watching::ALWAYS_WATCHING;
 pub use ambush_viper::AMBUSH_VIPER;
 pub use arcbound_worker::ARCBOUND_WORKER;

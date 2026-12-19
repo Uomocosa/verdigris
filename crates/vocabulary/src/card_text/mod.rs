@@ -54,8 +54,9 @@ pub use keywords::{
     horsemanship, indestructible, infect, intimidate, islandwalk, job_select, landwalk, level_up,
     lifelink, living_weapon, melee, menace, mentor, modular, mountaincycling, mountainwalk,
     outlast, persist, plainswalk, poisonous, protection, prowess, rampage, reach, reinforce,
-    renown, riot, scavenge, shadow, shroud, skulk, soulshift, surge, swampwalk, toxic, training,
-    trample, transfigure, transmute, tribute, undying, unleash, vanishing, vigilance, ward, wither,
+    renown, riot, saddle, scavenge, shadow, shroud, skulk, soulshift, surge, swampwalk, toxic,
+    training, trample, transfigure, transmute, tribute, undying, unleash, vanishing, vigilance,
+    ward, wither,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};

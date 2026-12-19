@@ -1,12 +1,13 @@
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Query};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, With};
 
 use crate::Attempt;
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::events;
+use crate::zones;
 
 /// 702.112b
 ///
@@ -23,8 +24,18 @@ fn becomes_designation(
     mut did: MessageWriter<Did<events::BecomeDesignation>>,
     mut commands: Commands,
     mut designated: Query<&mut cards::Designations>,
+    left: Query<(), With<zones::LeftZone>>,
 ) {
     for event in becoming.read() {
+        if left.get(event.object).is_ok() {
+            bevy::log::debug!(
+                target: "verdigris::702.112b",
+                object = ?event.object,
+                designation = ?event.designation,
+                "object left the battlefield, so it is not a permanent and cannot become designated"
+            );
+            continue;
+        }
         if let Ok(mut held) = designated.get_mut(event.object) {
             held.insert(event.designation);
         } else {

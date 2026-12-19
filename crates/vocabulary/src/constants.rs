@@ -98,6 +98,14 @@ pub const RENOWNED: terms::Designation = terms::Designation("702.112/renowned");
 /// battlefield. Monstrous is neither an ability nor part of the permanent’s copiable values.
 pub const MONSTROUS: terms::Designation = terms::Designation("701.37/monstrous");
 
+/// 702.171b
+///
+/// Saddled is a designation that has no rules meaning other than to act as a marker that
+/// spells and abilities can identify. Only permanents can be or become saddled. Once a
+/// permanent has become saddled, it stays saddled until the end of the turn or it leaves the
+/// battlefield. Being saddled is not a part of the permanent’s copiable values.
+pub const SADDLED: terms::Designation = terms::Designation("702.171/saddled");
+
 /// 702.131c
 ///
 /// The city’s blessing is a designation that has no rules meaning other than to act as a marker
@@ -151,6 +159,7 @@ pub const JACKAL: terms::SubtypeId = terms::SubtypeId("205.3m/jackal");
 pub const KITHKIN: terms::SubtypeId = terms::SubtypeId("205.3m/kithkin");
 pub const KNIGHT: terms::SubtypeId = terms::SubtypeId("205.3m/knight");
 pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
+pub const MOUNT: terms::SubtypeId = terms::SubtypeId("205.3m/mount");
 pub const MOUNTAIN: terms::SubtypeId = terms::SubtypeId("205.3i/mountain");
 pub const MUTANT: terms::SubtypeId = terms::SubtypeId("205.3m/mutant");
 pub const MYR: terms::SubtypeId = terms::SubtypeId("205.3m/myr");
@@ -210,6 +219,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     KNIGHT,
     MINOTAUR,
     MONK,
+    MOUNT,
     MUTANT,
     MYR,
     OGRE,
