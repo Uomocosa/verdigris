@@ -1,6 +1,6 @@
 ---
 name: land
-description: Land one finished effort from a delta-orch slot - refresh on origin/delta, full gate on the exact commit, push to delta, leave the slot at origin/delta. Run by the orchestrator after every worker child of the effort is merged into its thread.
+description: Land one finished effort from a delta-orch slot - refresh on origin/delta, full gate on the exact commit, push to delta, leave the slot at origin/delta. Run by a land worker the orchestrator starts in the slot folder, after every worker child of the effort is merged into its thread.
 disable-model-invocation: true
 metadata:
   delta-action: land
@@ -22,6 +22,9 @@ Run builds at low priority: `systemd-run --user --scope --quiet -p MemoryHigh=3G
 `git status --porcelain` is empty, then `git fetch origin delta && git rebase origin/delta`. A dirty slot means an
 unfinished effort: finish or hand it back first.
 
+**Hooks must be installed**: a new slot is a fresh clone without git hooks, so commits and pushes are ungated. Check
+`ls "$(git rev-parse --git-path hooks)/pre-push"`; missing → run `just setup` once (on 2026-12-19 no slot had them).
+
 ## Steps
 
 1. Checks on the slot checkout:
@@ -41,12 +44,13 @@ unfinished effort: finish or hand it back first.
    verified jobs) is the orchestrator's call: bigger groups when jobs are small and independent and much work is
    left, one job when it is risky or touches shared code.
    Red → `delta blame <file>` names the culprit child; fix in a NEW child or report. Never weaken a test or a rule.
-5. Push: `git push origin HEAD:delta` (the pre-push hook re-runs the suite). Rejected because `delta` moved →
+5. Push: `git push origin HEAD:delta`. The push log must show `just test-all` running; a push that returns in
+   seconds had no hook: run `just test-all` at once and report it. Rejected because `delta` moved →
    back to step 3. Never `--force`.
-6. Close the LANDED jobs' workers only (other jobs of the effort keep running): `/quit` each landed job's Pi
-   (after its mount checkout has every file), `tmux kill-session -t mount-<job>`, and delete its build folder
+6. Clean up the LANDED jobs only (other jobs of the effort keep running): no worker unit of theirs is
+   active (`systemctl --user list-units '<slot>-*'`), then delete each one's build folder
    `rm -rf ~/.cache/cargo-target/verdigris-<slot>-<job>` (~6–11 GB each; the slot's own `verdigris-<slot>`
-   stays warm). When the effort's last job lands, nothing of it may keep running.
+   stays warm). Their Delta threads stay. When the effort's last job lands, nothing of it may keep running.
    End state: `git status --porcelain` empty and `git log origin/delta..HEAD` empty: the slot is at origin/delta,
    ready for the next effort.
 7. Report: pushed hash(es), gate per step with times, tests over 60 s, conflicts, deviations, follow-ups.

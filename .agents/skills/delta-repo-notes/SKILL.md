@@ -12,11 +12,16 @@ disable-model-invocation: true
 - Pin released tags in the committed `Cargo.toml` (Delta skips the `lele-pins` filter).
 - Full fast suite after every merge: `just test` (catches system counts, keyword_samples, CREATURE_TYPES).
 - One job = one keyword or one fix.
-- Brief template: `.local-run/orchestrator/2026-12-17-delta-stress/draft-worker-brief-template.md`.
 - CR rules quoted by the orchestrator from `docs/MagicCompRules-20250919.txt`; "no other CR citations";
   `python3 scripts/check-quotes.py docs/MagicCompRules-20250919.txt <files>` prints `mismatches: 0` before hand-back.
 - Code goes in the owning rule file; shared helpers for rule files in a normal `mtds/` module (VRDG002 allows one
   pub fn per rule file).
+- The worker's report has a **rule table**: one row per sentence of every quoted CR rule, with the `file:line` that
+  implements it and the test that proves it, or "not covered" and why. The review agent rebuilds the table from the diff
+  and the CR alone, then compares. Pay attention to WHEN something happens: triggered or immediate, uses the stack, layer
+  order, "at the time". (2026-12-18: layer order, the speed trigger and Mayhem's discard condition were all wrong
+  while the suite was green and the reports silent.)
+- CR text: `grep` the rule number in `docs/MagicCompRules-20250919.txt`.
 - Keep structured `bevy::log` lines.
 - Evidence: `.local-run/orchestrator/2026-12-17-delta-stress/` (`delta-report.md`, `run-k1-k3.md`).
 - Before hand-back the worker runs `just test` once (full fast suite, ~30 s warm): post-merge reds so far were
