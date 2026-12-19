@@ -29,7 +29,8 @@ unfinished effort: finish or hand it back first.
 
 1. Checks on the slot checkout:
    - every changed file belongs to a merged child (`delta --json thread merge` listed non-empty `worktrees`; every
-     `text_conflicts` resolved and logged); copy in any `untracked_directories` (Delta does not merge them);
+     `text_conflicts` resolved and logged); a new folder of the child is missing → its worker runs `delta add <folder>`
+     in the child, then merge again (`delta` §3); never copy files in by hand;
    - `git diff origin/delta -- Cargo.toml` is empty unless the effort is about dependencies;
    - no `<<<<<<<` (`grep -rl '^<<<<<<<' crates`);
    - CR quotes: `python3 scripts/check-quotes.py docs/MagicCompRules-20250919.txt $( (git diff --name-only --diff-filter=d origin/delta; git ls-files -o --exclude-standard) | grep '\.rs$')`
