@@ -80,6 +80,23 @@ impl Solver {
         viewer: players::PlayerId,
     ) -> Result<Vec<(Entity, rules::Legality)>, datalog::TranslationError> {
     }
+    #[must_use]
+    pub fn tap_others_choice(
+        player: players::PlayerId,
+        pick_source: Option<Entity>,
+        source: Entity,
+        at_least: u32,
+        candidates: u32,
+    ) -> actions::PickChoice {
+    }
+    #[must_use]
+    pub fn enough_tap_others_candidates(
+        answers: &datalog::Answers,
+        source: Entity,
+        player: players::PlayerId,
+        at_least: vocabulary::terms::TotalPower,
+    ) -> Option<u32> {
+    }
     pub fn cost_changes(
         answers: &datalog::Answers,
         spell: Entity,

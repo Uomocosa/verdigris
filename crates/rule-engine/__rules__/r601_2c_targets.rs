@@ -286,8 +286,7 @@ fn take_the_alternative_cost_answer(
                 stack::CastingStage::AwaitingPayment,
                 stack::UnpaidCost {
                     mana,
-                    permanent: None,
-                    self_cost: None,
+                    ..Default::default()
                 },
             ));
             continue;
@@ -591,8 +590,7 @@ fn take_the_additional_cost_answer(
                 stack::CastingStage::AwaitingPayment,
                 stack::UnpaidCost {
                     mana,
-                    permanent: None,
-                    self_cost: None,
+                    ..Default::default()
                 },
             ));
             continue;
@@ -701,8 +699,7 @@ fn ask_for_targets(
                 stack::CastingStage::AwaitingPayment,
                 stack::UnpaidCost {
                     mana,
-                    permanent: None,
-                    self_cost: None,
+                    ..Default::default()
                 },
             ));
             continue;
@@ -799,8 +796,7 @@ fn take_the_chosen_targets(
             stack::CastingStage::AwaitingPayment,
             stack::UnpaidCost {
                 mana,
-                permanent: None,
-                self_cost: None,
+                ..Default::default()
             },
         ));
     }

@@ -57,6 +57,7 @@ mod tests {
                 mana: cost![2, R],
                 permanent: Some(terms::PermanentActivation::Untap),
                 self_cost: None,
+                tap_others: None,
             }
         );
         assert_eq!(

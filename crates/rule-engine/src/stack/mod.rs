@@ -4,7 +4,8 @@ mod basic;
 pub use basic::cast_with_additional_costs::CastWithAdditionalCosts;
 pub use basic::components::{
     AbilityOnStack, CastFromZone, CastWithAlternativeCost, CastingStage, ChosenTarget,
-    DelayedTrigger, PendingTrigger, SpellCopy, TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost,
+    DelayedTrigger, PendingTrigger, SpellCopy, TapOthersChosen, TotalCostLockedIn,
+    UnpaidCastCostParts, UnpaidCost,
 };
 pub use basic::free_cast::FreeCast;
 pub use basic::messages::Resolution;

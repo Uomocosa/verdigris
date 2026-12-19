@@ -1,11 +1,12 @@
 use atomic_delegate_macros::atomic_delegates;
 use bevy::ecs::system::SystemParam;
-use bevy::prelude::{Commands, Entity, MessageWriter, Query};
+use bevy::prelude::{Commands, Entity, Has, MessageWriter, Query};
 
 use crate::Did;
 use crate::cards;
 use crate::events;
 use crate::players;
+use crate::rules;
 use crate::stack;
 use crate::zones;
 
@@ -13,6 +14,7 @@ use crate::zones;
 pub struct CostPayment<'w, 's> {
     pub announcer: stack::CostAnnouncer<'w>,
     pub did_activations: MessageWriter<'w, Did<events::Activate>>,
+    pub chosen_tap_others: Query<'w, 's, (Option<&'static cards::Controller>, Has<cards::Tapped>)>,
     pub in_zones: Query<'w, 's, &'static zones::InZone>,
     pub zones: zones::ZoneLookup<'w, 's>,
     pub pools: Query<'w, 's, &'static mut cards::ManaPool>,
@@ -20,6 +22,14 @@ pub struct CostPayment<'w, 's> {
 
 #[atomic_delegates]
 impl CostPayment<'_, '_> {
+    pub fn pay_cast_cost_parts(
+        &mut self,
+        commands: &mut Commands,
+        object: Entity,
+        paid_parts: &stack::UnpaidCastCostParts,
+        cause: rules::EventId,
+    ) {
+    }
     pub fn pay_total_cost(
         &mut self,
         commands: &mut Commands,
@@ -28,6 +38,14 @@ impl CostPayment<'_, '_> {
         player: players::PlayerId,
         ability: Option<&stack::AbilityOnStack>,
         paid_parts: Option<&stack::UnpaidCastCostParts>,
+        tap_others: Option<&stack::TapOthersChosen>,
+    ) -> bool {
+    }
+    #[must_use]
+    pub fn tap_others_still_payable(
+        &self,
+        chosen: &stack::TapOthersChosen,
+        player: players::PlayerId,
     ) -> bool {
     }
 }
@@ -56,13 +74,14 @@ mod tests {
             mana: cost![R],
             permanent: None,
             self_cost: None,
+            tap_others: None,
         };
         let paid = game
             .app
             .world_mut()
             .run_system_once(
                 move |mut payment: CostPayment<'_, '_>, mut commands: Commands| {
-                    payment.pay_total_cost(&mut commands, object, &unpaid, p1.id, None, None)
+                    payment.pay_total_cost(&mut commands, object, &unpaid, p1.id, None, None, None)
                 },
             )
             .unwrap();

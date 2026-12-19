@@ -111,6 +111,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::SILUMGAR_BUTCHER,
     testing::SKEWER_THE_CRITICS,
     testing::SIMIC_INITIATE,
+    testing::SKY_SKIFF,
     testing::SNAKE_OF_THE_GOLDEN_GROVE,
     testing::SOUL_WARDEN,
     testing::MONASTERY_SWIFTSPEAR,

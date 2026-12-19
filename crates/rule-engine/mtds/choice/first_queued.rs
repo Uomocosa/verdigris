@@ -9,15 +9,7 @@ pub fn first_queued(queue: &actions::AskQueue) -> Option<actions::Choice> {
     let actions::Choice::Pick(first) = first else {
         return Some(first.clone());
     };
-    if first.count.min != 0
-        || matches!(
-            &first.among,
-            actions::Candidates::Matching {
-                check: actions::CandidateCheck::Search(_),
-                ..
-            }
-        )
-    {
+    if first.count.min != 0 || matches!(&first.among, actions::Candidates::Matching { .. }) {
         return Some(actions::Choice::Pick(first.clone()));
     }
     let options: BTreeSet<Entity> = queue

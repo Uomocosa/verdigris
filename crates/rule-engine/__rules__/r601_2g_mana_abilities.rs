@@ -21,6 +21,7 @@ type PayingObject<'w, 's> = Query<
         Option<&'static stack::UnpaidCastCostParts>,
         Has<cards::Token>,
         Option<&'static stack::CastingStage>,
+        Option<&'static stack::TapOthersChosen>,
     ),
 >;
 
@@ -60,9 +61,13 @@ pub fn r601_2g_mana_abilities(
             paid_parts,
             has_token,
             stage,
+            tap_others,
         ) in paying.iter()
         {
             if stage == Some(&stack::CastingStage::AwaitingDelveChoice) {
+                continue;
+            }
+            if stage == Some(&stack::CastingStage::AwaitingTapOthersChoice) {
                 continue;
             }
             if **controller != action.player {
@@ -76,6 +81,7 @@ pub fn r601_2g_mana_abilities(
                     action.player,
                     ability,
                     paid_parts,
+                    tap_others,
                 );
             } else if let Some(ability) = ability {
                 commands.entity(object).despawn();

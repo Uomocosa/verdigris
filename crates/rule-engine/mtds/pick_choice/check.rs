@@ -3,6 +3,7 @@ use std::collections::BTreeSet;
 use bevy::prelude::Entity;
 
 use crate::actions;
+use crate::cards;
 use crate::datalog;
 use crate::rules;
 
@@ -15,13 +16,18 @@ pub fn check(
     if distinct.len() != picked.len() {
         return Err(actions::ChoiceWhy::Duplicate);
     }
-    let legal: BTreeSet<Entity> = datalog::Solver::pick_candidates(answers, choice, choice.player)
-        .unwrap_or_default()
-        .into_iter()
+    let candidates = datalog::Solver::pick_candidates(answers, choice, choice.player);
+    if let Err(error) = &candidates {
+        bevy::log::trace!(target: "verdigris::602.2", ?error, id = ?choice.id, "pick candidates could not be built");
+    }
+    let listed = candidates.unwrap_or_default();
+    let legal: BTreeSet<Entity> = listed
+        .iter()
         .filter(|(_, legality)| *legality == rules::Legality::Legal)
-        .map(|(entity, _)| entity)
+        .map(|(entity, _)| *entity)
         .collect();
     if let Some(offender) = picked.iter().find(|card| !legal.contains(card)) {
+        bevy::log::trace!(target: "verdigris::602.2", ?picked, ?legal, ?listed, id = ?choice.id, source = ?choice.source, player = ?choice.player, "pick rejected: a picked card is not a legal candidate");
         return Err(actions::ChoiceWhy::NotAllowed(*offender));
     }
     let count = u32::try_from(picked.len()).unwrap_or(u32::MAX);
@@ -37,6 +43,30 @@ pub fn check(
     }
     if choice.ordered && picked.len() != legal.len() {
         return Err(actions::ChoiceWhy::MustOrderAll);
+    }
+    if let actions::Candidates::Matching {
+        check: actions::CandidateCheck::TotalPower { at_least },
+        ..
+    } = &choice.among
+    {
+        let total: i32 = picked
+            .iter()
+            .filter_map(|entity| {
+                answers
+                    .rules
+                    .entities
+                    .get(*entity)
+                    .ok()
+                    .and_then(|found| found.get::<cards::EffectivePT>().copied())
+            })
+            .map(|pt| pt.power)
+            .sum();
+        if total < i32::try_from(*at_least).unwrap_or(i32::MAX) {
+            return Err(actions::ChoiceWhy::TotalPowerTooLow {
+                at_least: *at_least,
+                total,
+            });
+        }
     }
     Ok(())
 }

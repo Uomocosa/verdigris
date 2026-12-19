@@ -39,6 +39,7 @@ pub enum CastingStage {
     AwaitingDelveChoice,
     AwaitingPayment,
     AwaitingNewTargets,
+    AwaitingTapOthersChoice,
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,11 +55,17 @@ pub struct AbilityOnStack {
     pub activation: Option<events::Activate>,
 }
 
-#[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct UnpaidCost {
     pub mana: cards::Cost,
     pub permanent: Option<abilities::PermanentActivation>,
     pub self_cost: Option<abilities::SelfCost>,
+    pub tap_others: Option<terms::TotalPower>,
+}
+
+#[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
+pub struct TapOthersChosen {
+    pub creatures: Vec<Entity>,
 }
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]

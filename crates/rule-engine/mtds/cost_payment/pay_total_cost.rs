@@ -9,7 +9,6 @@ use crate::events;
 use crate::players;
 use crate::rules;
 use crate::stack;
-use vocabulary::terms;
 
 pub fn pay_total_cost(
     payment: &mut stack::CostPayment<'_, '_>,
@@ -19,13 +18,26 @@ pub fn pay_total_cost(
     player: players::PlayerId,
     ability: Option<&stack::AbilityOnStack>,
     paid_parts: Option<&stack::UnpaidCastCostParts>,
+    tap_others: Option<&stack::TapOthersChosen>,
 ) -> bool {
     let cause = rules::EventId("601.2h/pay");
-    let Ok(mut pool) = payment.pools.get_mut(*player) else {
+    if let Some(chosen) = tap_others
+        && !payment.tap_others_still_payable(chosen, player)
+    {
         return false;
-    };
-    if !pool.pay(unpaid.mana) {
-        return false;
+    }
+    {
+        let Ok(mut pool) = payment.pools.get_mut(*player) else {
+            return false;
+        };
+        if !pool.pay(unpaid.mana) {
+            return false;
+        }
+    }
+    if let Some(chosen) = tap_others {
+        for creature in &chosen.creatures {
+            commands.entity(*creature).insert(cards::Tapped);
+        }
     }
     commands.entity(object).remove::<stack::UnpaidCost>().remove::<stack::CastingStage>();
     if let Some(ability) = ability {
@@ -66,44 +78,7 @@ pub fn pay_total_cost(
             None => {}
         }
     } else if let Some(paid_parts) = paid_parts {
-        commands.entity(object).remove::<stack::UnpaidCastCostParts>();
-        let mut chosen = paid_parts.chosen.iter();
-        for part in &paid_parts.parts {
-            let count = usize::try_from(part.count()).unwrap_or(usize::MAX);
-            let part_cards: Vec<Entity> = chosen.by_ref().take(count).copied().collect();
-            match part {
-                terms::CastCostPart::Exile { .. } => {
-                    if let Some(exile) = payment.zones.find(EXILE, None) {
-                        for card in part_cards {
-                            if let Ok(in_zone) = payment.in_zones.get(card) {
-                                payment.announcer.zone_moves.write(Attempt(events::MoveToZone {
-                                    object: card,
-                                    from: Some(**in_zone),
-                                    to: exile,
-                                    cause,
-                                    counters: Vec::new(),
-                                    is_entering_tapped: false,
-                                    then: None,
-                                }));
-                            }
-                        }
-                    }
-                }
-                terms::CastCostPart::Discard { .. } => {
-                    if !part_cards.is_empty() {
-                        payment.announcer.discards.write(Attempt(events::Discard {
-                            cards: part_cards,
-                            cause,
-                        }));
-                    }
-                }
-                terms::CastCostPart::TapCreature { .. } => {
-                    for card in part_cards {
-                        commands.entity(card).insert(cards::Tapped);
-                    }
-                }
-            }
-        }
+        payment.pay_cast_cost_parts(commands, object, paid_parts, cause);
     }
     if let Some(activation) = ability.and_then(|ability| ability.activation) {
         payment.did_activations.write(Did(activation));
@@ -135,6 +110,7 @@ mod tests {
             mana: cost![R],
             permanent: None,
             self_cost: None,
+            tap_others: None,
         };
         let paid = game
             .app
@@ -147,6 +123,7 @@ mod tests {
                         object,
                         &unpaid,
                         p1.id,
+                        None,
                         None,
                         None,
                     )

@@ -101,6 +101,7 @@ pub fn tap_add(produces: logic::ManaType) -> terms::ActivatedAbility {
             mana: logic::Cost::default(),
             permanent: Some(terms::PermanentActivation::Tap),
             self_cost: None,
+            tap_others: None,
         },
         produces,
         zone: terms::ZoneName::Battlefield,

@@ -173,6 +173,7 @@ fn take_the_chosen_cost_cards(
                 mana,
                 permanent: None,
                 self_cost: None,
+                tap_others: None,
             },
         ));
     }
@@ -202,6 +203,7 @@ type PayingObject<'w, 's> = Query<
         Option<&'static stack::UnpaidCastCostParts>,
         Has<cards::Token>,
         Option<&'static stack::CastingStage>,
+        Option<&'static stack::TapOthersChosen>,
     ),
 >;
 
@@ -272,9 +274,13 @@ fn pay_the_total_cost(
         paid_parts,
         has_token,
         stage,
+        tap_others,
     ) in cards.iter()
     {
         if stage == Some(&stack::CastingStage::AwaitingDelveChoice) {
+            continue;
+        }
+        if stage == Some(&stack::CastingStage::AwaitingTapOthersChoice) {
             continue;
         }
         if payer.pay_total_cost(
@@ -284,6 +290,7 @@ fn pay_the_total_cost(
             **controller,
             ability,
             paid_parts,
+            tap_others,
         ) {
             continue;
         }

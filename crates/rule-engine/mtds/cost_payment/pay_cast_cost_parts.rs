@@ -1,0 +1,101 @@
+use bevy::prelude::{Commands, Entity};
+
+use crate::Attempt;
+use crate::EXILE;
+use crate::cards;
+use crate::events;
+use crate::rules;
+use crate::stack;
+use vocabulary::terms;
+
+pub fn pay_cast_cost_parts(
+    payment: &mut stack::CostPayment<'_, '_>,
+    commands: &mut Commands,
+    object: Entity,
+    paid_parts: &stack::UnpaidCastCostParts,
+    cause: rules::EventId,
+) {
+    commands.entity(object).remove::<stack::UnpaidCastCostParts>();
+    let mut chosen = paid_parts.chosen.iter();
+    for part in &paid_parts.parts {
+        let count = usize::try_from(part.count()).unwrap_or(usize::MAX);
+        let part_cards: Vec<Entity> = chosen.by_ref().take(count).copied().collect();
+        match part {
+            terms::CastCostPart::Exile { .. } => {
+                if let Some(exile) = payment.zones.find(EXILE, None) {
+                    for card in part_cards {
+                        if let Ok(in_zone) = payment.in_zones.get(card) {
+                            payment.announcer.zone_moves.write(Attempt(events::MoveToZone {
+                                object: card,
+                                from: Some(**in_zone),
+                                to: exile,
+                                cause,
+                                counters: Vec::new(),
+                                is_entering_tapped: false,
+                                then: None,
+                            }));
+                        }
+                    }
+                }
+            }
+            terms::CastCostPart::Discard { .. } => {
+                if !part_cards.is_empty() {
+                    payment.announcer.discards.write(Attempt(events::Discard {
+                        cards: part_cards,
+                        cause,
+                    }));
+                }
+            }
+            terms::CastCostPart::TapCreature { .. } => {
+                for card in part_cards {
+                    commands.entity(card).insert(cards::Tapped);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::prelude::Commands;
+
+    use crate::BATTLEFIELD;
+    use crate::cards;
+    use crate::rules;
+    use crate::stack;
+    use crate::testing::*;
+    use vocabulary::terms;
+
+    use super::pay_cast_cost_parts;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let object = *bears;
+        let paid_parts = stack::UnpaidCastCostParts {
+            parts: vec![terms::CastCostPart::tap_creature()],
+            chosen: vec![object],
+        };
+        game.app
+            .world_mut()
+            .run_system_once(
+                move |mut payment: stack::CostPayment<'_, '_>, mut commands: Commands| {
+                    pay_cast_cost_parts(
+                        &mut payment,
+                        &mut commands,
+                        object,
+                        &paid_parts,
+                        rules::EventId("601.2h/pay"),
+                    );
+                },
+            )
+            .unwrap();
+        assert!(
+            game.has::<cards::Tapped>(object),
+            "702.180a: the chosen creature is tapped to pay"
+        );
+        Ok(())
+    }
+}

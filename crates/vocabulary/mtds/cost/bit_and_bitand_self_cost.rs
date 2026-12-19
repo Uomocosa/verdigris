@@ -9,6 +9,7 @@ pub const fn bit_and_bitand_self_cost(
         mana: cost,
         permanent: None,
         self_cost: Some(self_cost),
+        tap_others: None,
     }
 }
 

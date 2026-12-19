@@ -114,3 +114,19 @@
 ### Heads-up for other branches
 - Gaps recorded in `# Notes`: mayhem's no-cost "play from graveyard" (702.187c) is not modelled; warp's "warped this turn" (702.185c) is not tracked and countering the entering trigger prevents the delayed exile (the dash deviation); several alternative costs from one zone are offered sequentially in printed order but no test card has two usable from the same zone at the same time.
 - Restored in the refresh: `crates/rule-engine/mtds/recorded_event/` (dropped by Delta after round 5) from the recovered bodies, no redesign.
+
+## 2026-12-19 (crew)
+
+### Agreed with the user
+- Crew (702.122) as a tap-others activation cost: Sky Skiff taps any number of other untapped creatures its controller controls with total power at least 1, and becomes an artifact creature until end of turn. The cost machinery is shared and saddle-neutral (`TotalPower`/`tap_others`), named without "crew".
+
+### Changed
+- feat: `terms::TotalPower` and `ActivationCost.tap_others`, the `Cost & TotalPower` builder, and `This::apply`; activation asks the tap-others pick before the ability goes on the stack (`Solver::tap_others_choice`/`enough_tap_others_candidates`, the one power sum shared with legal-action listing, illegal as `TAP_OTHERS_UNPAYABLE`), the pick's total is enforced at submit (`CandidateCheck::TotalPower`), and the chosen creatures are tapped only when the cost is paid at 601.2h after revalidation (`tap_others_still_payable`). The crew keyword (702.122a) is `BecomeTypes` RetainAll until end of turn. Test card: Sky Skiff. Tests cover crew to a 2/3 artifact creature until end of turn, a too-small pick staying open, no legal set, a summoning-sick creature crewing, crewing twice, no self-crew, an animated Vehicle crewing another, Giant Growth on the crewed Vehicle, and one devoured artifact through the Matching devour pick.
+- refresh: merged harmonize/mayhem/rebound/warp — registry lists united (vocabulary testing exports, solver modules); priority-action system count 48 (47 merged + `take_the_chosen_tap_others`); harmonize's `CastCostPart::tap_creature` left as its own tap-for-cost path beside the crew one; new min=0 picks from that side are Fixed, so the widened `first_queued` Matching guard does not change them. Quote fixes in `events/activate.rs` and `logic/cost.rs` to the CR's exact words.
+
+### Touched outside the home area
+- Shared types other crates read: `terms::TotalPower`, `ActivationCost.tap_others`, `stack::UnpaidCost.tap_others`/`TapOthersChosen`/`CastingStage::AwaitingTapOthersChoice`, `actions::CandidateCheck::TotalPower`/`ChoiceWhy::TotalPowerTooLow`, `events::activate::TAP_OTHERS_UNPAYABLE`, `This::apply`.
+- Shared paths: `mtds/choice/first_queued` (every min=0 Matching pick passes through instead of collapsing to `Fixed(empty)`), `mtds/pick_choice/check`, `mtds/cost_payment/pay_total_cost`, r601_2g/r601_2h awaiting guards, both card registries and `keyword_samples`.
+
+### Heads-up for other branches
+- Gaps recorded in `# Notes`: 702.122b "crews a Vehicle" is recorded but unread, 702.122c "can't crew Vehicles" is not modelled, and 702.122d becomes-crewed triggers have no trigger word yet; a min=0 Matching pick's candidates preview individually legal even when their set total is short (enforced at submit); whether enough power is available counts only positive powers while the submitted pick is summed as it is — same answer, since leaving a negative-power creature out is always allowed; cost taps insert `Tapped` directly, so "whenever becomes tapped" triggers do not fire (inherited r602 gap).

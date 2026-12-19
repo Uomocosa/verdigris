@@ -16,6 +16,7 @@ macro_rules! for_each_keyword_sample {
             ingest => $crate::keywords::ingest(),
             myriad => $crate::keywords::myriad(),
             enlist => $crate::keywords::enlist(),
+            crew => $crate::keywords::crew(1),
             skulk => $crate::keywords::skulk(),
             hexproof => $crate::keywords::hexproof(),
             hexproof_from => $crate::keywords::hexproof_from($crate::card_text::black()),

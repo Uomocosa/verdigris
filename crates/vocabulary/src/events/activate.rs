@@ -41,11 +41,16 @@ pub const ONCE_EACH_TURN: logic::RestrictionId =
     logic::RestrictionId::rule("602.5b/once-each-turn");
 
 /// Restriction: an ability that may be activated only once was already activated (CR 602.5b,
-/// 702.177a exhaust).
+/// exhaust, 702.177a).
 pub const ONCE: logic::RestrictionId = logic::RestrictionId::rule("602.5b/once");
 
 /// Restriction: an "Activate only if ..." instruction's condition does not hold (CR 602.1b).
 pub const ONLY_IF: logic::RestrictionId = logic::RestrictionId::rule("602.1b/only-if");
+
+/// Restriction: a tap-others cost cannot be paid because other untapped creatures the
+/// activator controls do not have enough total power between them (CR 702.122a, 118.3, 602.2).
+pub const TAP_OTHERS_UNPAYABLE: logic::RestrictionId =
+    logic::RestrictionId::rule("702.122a/tap-others-unpayable");
 
 /// The CR 602.2 activate-ability game action: a player activates an activated ability of a
 /// permanent.
@@ -88,6 +93,7 @@ mod tests {
     use super::PERMANENT_SYMBOL_OFF_BATTLEFIELD;
     use super::SORCERY_TIMING;
     use super::SUMMONING_SICK;
+    use super::TAP_OTHERS_UNPAYABLE;
     use super::TAP_SYMBOL_ON_TAPPED;
     use super::UNTAP_SYMBOL_ON_UNTAPPED;
 
@@ -143,6 +149,7 @@ mod tests {
             ONCE_EACH_TURN,
             ONCE,
             ONLY_IF,
+            TAP_OTHERS_UNPAYABLE,
         ] {
             let id = id.to_string();
             if id.starts_with("test/") || id.starts_with("statics/") || id.starts_with("glossary/")

@@ -14,6 +14,7 @@ pub enum ChoiceWhy {
     TooFew { min: u32 },
     TooMany { max: u32 },
     MustOrderAll,
+    TotalPowerTooLow { at_least: u32, total: i32 },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -33,4 +34,5 @@ pub enum CandidateCheck {
     Discard { cause: rules::EventId },
     Sacrifice { cause: rules::EventId },
     Search(Box<actions::SearchCheck>),
+    TotalPower { at_least: u32 },
 }

@@ -149,9 +149,20 @@ impl Cost {
     #[must_use]
     pub fn times(self, times: u32) -> Self {}
 
-    /// 601.2f. "The total cost is the mana cost or alternative cost (as determined in rule
-    /// 601.2b), plus all additional costs and cost increases, and minus all cost
-    /// reductions." Every numeric field saturating-adds.
+    /// 601.2f The player determines the total cost of the spell. Usually this is just the
+    /// mana cost. Some spells have additional or alternative costs. Some effects may
+    /// increase or reduce the cost to pay, or may provide other alternative costs. Costs
+    /// may include paying mana, tapping permanents, sacrificing permanents, discarding
+    /// cards, and so on. The total cost is the mana cost or alternative cost (as determined
+    /// in rule 601.2b), plus all additional costs and cost increases, and minus all cost
+    /// reductions. If multiple cost reductions apply, the player may apply them in any
+    /// order. If the mana component of the total cost is reduced to nothing by cost
+    /// reduction effects, it is considered to be {0}. It can’t be reduced to less than
+    /// {0}. Once the total cost is determined, any effects that directly affect the total
+    /// cost are applied. Then the resulting total cost becomes “locked in.” If effects
+    /// would change the total cost after this time, they have no effect.
+    ///
+    /// Every numeric field saturating-adds.
     ///
     /// # Notes
     ///
@@ -166,22 +177,21 @@ impl Cost {
     #[must_use]
     pub fn increased_by(self, other: Cost) -> Self {}
 
-    /// 118.7a. "Effects that reduce a cost by an amount of generic mana affect only
-    /// the generic mana component of that cost. They can't affect the colored or
-    /// colorless mana components of that cost."
+    /// 118.7a Effects that reduce a cost by an amount of generic mana affect only the
+    /// generic mana component of that cost. They can’t affect the colored or colorless
+    /// mana components of that cost.
     ///
-    /// 118.7b. "If a cost is reduced by an amount of colored or colorless mana, but
-    /// the cost doesn't require mana of that type, the cost is reduced by that
-    /// amount of generic mana."
+    /// 118.7b If a cost is reduced by an amount of colored or colorless mana, but the
+    /// cost doesn’t require mana of that type, the cost is reduced by that amount of
+    /// generic mana.
     ///
-    /// 118.7c. "If a cost is reduced by an amount of colored mana that exceeds its
-    /// mana component of that color, the cost's mana component of that color is
-    /// reduced to nothing and the cost's generic mana component is reduced by the
-    /// difference."
+    /// 118.7c If a cost is reduced by an amount of colored mana that exceeds its mana
+    /// component of that color, the cost’s mana component of that color is reduced to
+    /// nothing and the cost’s generic mana component is reduced by the difference.
     ///
-    /// 118.7d. "If a cost is reduced by an amount of colorless mana that exceeds its
-    /// colorless mana component, the cost's colorless mana component is reduced to
-    /// nothing and the cost's generic mana component is reduced by the difference."
+    /// 118.7d If a cost is reduced by an amount of colorless mana that exceeds its
+    /// colorless mana component, the cost’s colorless mana component is reduced to
+    /// nothing and the cost’s generic mana component is reduced by the difference.
     ///
     /// Saturating at {0}: 601.2f "It can't be reduced to less than {0}."
     ///
@@ -219,6 +229,13 @@ impl BitAnd<terms::SelfCost> for Cost {
     type Output = terms::ActivationCost;
 
     fn bitand(self, self_cost: terms::SelfCost) -> Self::Output {}
+}
+
+#[atomic_delegates]
+impl BitAnd<terms::TotalPower> for Cost {
+    type Output = terms::ActivationCost;
+
+    fn bitand(self, total: terms::TotalPower) -> Self::Output {}
 }
 
 #[cfg(test)]
@@ -307,9 +324,13 @@ mod tests {
             Some(terms::PermanentActivation::Untap)
         );
         assert_eq!(activation.self_cost, None);
+        assert_eq!(activation.tap_others, None);
         let self_cost = cost![W] & terms::SelfCost::Discard;
         assert_eq!(self_cost.mana, cost![W]);
         assert_eq!(self_cost.self_cost, Some(terms::SelfCost::Discard));
+        let tap_others = cost![2] & terms::TotalPower(1);
+        assert_eq!(tap_others.tap_others, Some(terms::TotalPower(1)));
+        assert_eq!(tap_others.permanent, None);
         assert_eq!(terms::ActivationCost::from(cost![1]).permanent, None);
     }
 }

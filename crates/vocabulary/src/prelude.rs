@@ -33,8 +33,8 @@ pub use crate::terms::{
     PlayerQuantity, PlayerQuantityOf, PowerToughness, ReplacedAttempt, Replacement,
     ReplacementInstance, ReplacementOutcome, Restriction, ResultId, RuleChange, RuleId, ScaledCost,
     SelfCost, Speed, Statement, StaticAbility, Status, StatusItem, StillInTheGame, Subject,
-    SubtypeId, SummoningSick, Supertype, Symbol, Tapped, Then, This, Timing, Token, Trigger,
-    TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn, UnsupportedManaSymbol, Value,
+    SubtypeId, SummoningSick, Supertype, Symbol, Tapped, Then, This, Timing, Token, TotalPower,
+    Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn, UnsupportedManaSymbol, Value,
     VariableName, VariablePowerToughness, Why, Window, Won, WorldSince, Zone, ZoneContents,
     ZoneName,
 };

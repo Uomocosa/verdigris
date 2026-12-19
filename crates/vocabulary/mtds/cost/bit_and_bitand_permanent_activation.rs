@@ -9,6 +9,7 @@ pub const fn bit_and_bitand_permanent_activation(
         mana: cost,
         permanent: Some(permanent),
         self_cost: None,
+        tap_others: None,
     }
 }
 

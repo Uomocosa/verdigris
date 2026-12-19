@@ -108,6 +108,7 @@ pub fn cast_without_paying(
                     mana: cards::Cost::default(),
                     permanent: None,
                     self_cost: None,
+                    tap_others: None,
                 },
             ));
         }

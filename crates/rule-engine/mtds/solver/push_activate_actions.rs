@@ -6,6 +6,7 @@ use crate::cards;
 use crate::datalog;
 use crate::events;
 use crate::players;
+use crate::rules;
 use crate::zones;
 
 #[rustfmt::skip]
@@ -21,14 +22,18 @@ pub fn push_activate_actions(
         let Some(definition) = found.get::<cards::CardDefinition>() else { continue; };
         let Some(in_zone) = found.get::<zones::InZone>() else { continue; };
         for (index, ability) in definition.ordered_activated_abilities().iter().enumerate() {
-            let (zone, permanent_symbols, is_mana) = match ability {
-                abilities::ActivatedAbility::Mana { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), true),
-                abilities::ActivatedAbility::Effect { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), false),
+            let (zone, permanent_symbols, is_mana, tap_others) = match ability {
+                abilities::ActivatedAbility::Mana { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), true, None),
+                abilities::ActivatedAbility::Effect { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), false, cost.tap_others),
             };
             if is_mana || !answers.rules.zones.contains(zone, **in_zone) { continue; }
             let Ok(index_u32) = u32::try_from(index) else { continue; };
             let event = events::Activate { permanent: source, player: viewer, permanent_symbols, ability: index_u32 };
             let Some(verdict) = datalog::Solver::legality_with_facts(answers, &event, viewer, facts)? else { continue; };
+            let verdict = match tap_others {
+                Some(total) if datalog::Solver::enough_tap_others_candidates(answers, source, viewer, total).is_none() => rules::Legality::Illegal(vec![rules::Why::Restriction(events::activate::TAP_OTHERS_UNPAYABLE)]),
+                _ => verdict,
+            };
             legal.actions.push((actions::Action::ActivateAbility { source, ability: terms::AbilityIndex(index_u32) }, verdict));
         }
     }

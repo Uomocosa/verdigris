@@ -25,6 +25,8 @@ impl This {
     }
     #[must_use]
     pub fn deal<D: Dealt>(self, dealt: D) -> D::Builder { dealt.build() }
+    /// This permanent gets the change until a duration is stated (611.2a).
+    pub fn apply(self, modification: terms::Modification) -> logic::Lasting { terms::ArgRef::from(self).apply(modification) }
     #[must_use]
     pub fn is(self, designation: terms::Designation) -> logic::Condition {
         logic::Condition::HasDesignation(designation).of(self)
