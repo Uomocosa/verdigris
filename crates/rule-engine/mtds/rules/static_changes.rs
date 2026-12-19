@@ -1,16 +1,13 @@
 use bevy::prelude::Entity;
 
-use crate::BATTLEFIELD;
 use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
 use crate::effects;
 use crate::rules;
+use vocabulary::terms;
 
 pub fn static_changes(answers: &rules::Rules, entity: Entity) -> Vec<rules::RuleChange> {
     let mut timed: Vec<(u64, rules::RuleChange)> = Vec::new();
     for (source, definition, in_zone) in answers.static_sources.iter() {
-        if !answers.zones.contains(BATTLEFIELD, **in_zone) {
-            continue;
-        }
         let stamp = answers
             .entities
             .get(source)
@@ -21,7 +18,9 @@ pub fn static_changes(answers: &rules::Rules, entity: Entity) -> Vec<rules::Rule
             let effects::Modification::Rule(change) = &ability.modification else {
                 continue;
             };
-            if ability.applies(answers, source, entity) {
+            if answers.functions_in_zone(ability, **in_zone, &[terms::ZoneName::Battlefield])
+                && ability.applies(answers, source, entity)
+            {
                 timed.push((stamp, change.clone()));
             }
         }
@@ -29,7 +28,9 @@ pub fn static_changes(answers: &rules::Rules, entity: Entity) -> Vec<rules::Rule
             let effects::Modification::Rule(change) = &ability.modification else {
                 continue;
             };
-            if ability.applies(answers, source, entity) {
+            if answers.functions_in_zone(&ability, **in_zone, &[terms::ZoneName::Battlefield])
+                && ability.applies(answers, source, entity)
+            {
                 bevy::log::trace!(
                     target: "verdigris::702.89a",
                     ?source,

@@ -153,6 +153,7 @@ pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");
 pub const HERO: terms::SubtypeId = terms::SubtypeId("205.3m/hero");
 pub const HORROR: terms::SubtypeId = terms::SubtypeId("205.3m/horror");
 pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
+pub const IMP: terms::SubtypeId = terms::SubtypeId("205.3m/imp");
 pub const INSECT: terms::SubtypeId = terms::SubtypeId("205.3m/insect");
 pub const VAMPIRE: terms::SubtypeId = terms::SubtypeId("205.3m/vampire");
 pub const WALL: terms::SubtypeId = terms::SubtypeId("205.3m/wall");
@@ -218,6 +219,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     HERO,
     HORROR,
     HUMAN,
+    IMP,
     INSECT,
     JACKAL,
     KITHKIN,

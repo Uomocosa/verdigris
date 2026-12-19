@@ -76,7 +76,7 @@ pub fn answer_asks(
         *pending = actions::PendingChoice(None);
     }
     pending.refresh(&queue, &players);
-    let resolution_is_waiting = may.pending.is_some() || payment.is_some();
+    let resolution_is_waiting = may.pending.is_some() || payment.is_some() || may.sequence_pending;
     let blocks_priority = pending.blocks_priority();
     bevy::log::debug!(
         target: "verdigris::117.2e",

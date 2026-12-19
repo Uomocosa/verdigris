@@ -1,4 +1,5 @@
-use bevy::prelude::{Commands, Entity, Local, MessageReader, MessageWriter, ParamSet, ResMut};
+use bevy::prelude::{Commands, Entity, Local, MessageReader, MessageWriter, ParamSet, Res, ResMut};
+use std::collections::VecDeque;
 
 use crate::Attempt;
 use crate::Game;
@@ -15,6 +16,7 @@ use crate::players;
 use crate::rules;
 use crate::rules::traits::then_announce_ext::ThenAnnounceExt;
 use crate::rust;
+use crate::stack;
 use crate::zones;
 use vocabulary::logic::event::Event;
 
@@ -438,7 +440,8 @@ impl ReplacementStep {
         match outcome {
             rules::ReplacementOutcome::Replaced(_)
             | rules::ReplacementOutcome::Modified(_)
-            | rules::ReplacementOutcome::Prevented(_) => Self::Any,
+            | rules::ReplacementOutcome::Prevented(_)
+            | rules::ReplacementOutcome::Declined => Self::Any,
         }
     }
 }
@@ -477,6 +480,26 @@ fn choose<E: Event>(
                     ),
                 ),
             ],
+            rules::ReplacementOutcome::Replaced(then) => match then.clone().split_may() {
+                Some((accepted, declined)) => {
+                    let declined = match declined {
+                        rules::Then::Effects(effects) if effects.is_empty() => {
+                            rules::ReplacementOutcome::Declined
+                        }
+                        other @ rules::Then::Effects(_) => {
+                            rules::ReplacementOutcome::Replaced(other)
+                        }
+                    };
+                    vec![
+                        (
+                            instance.clone(),
+                            rules::ReplacementOutcome::Replaced(accepted),
+                        ),
+                        (instance, declined),
+                    ]
+                }
+                None => vec![(instance, rules::ReplacementOutcome::Replaced(then))],
+            },
             other => vec![(instance, other)],
         })
         .collect();
@@ -508,6 +531,7 @@ fn choose<E: Event>(
                 event: Some(event.clone()),
                 options,
                 applied: applied.to_vec(),
+                remaining: Vec::new(),
             });
             *asked = true;
             None
@@ -562,6 +586,13 @@ fn apply_outcome<E: Event>(
                 applied,
             });
         }
+        rules::ReplacementOutcome::Declined => {
+            applied.push(instance);
+            commands.write_message(rules::ReplacedAttempt {
+                event: event.clone(),
+                applied,
+            });
+        }
         rules::ReplacementOutcome::Prevented(prevented) => {
             let before = E::args().iter().find_map(|id| match event.arg(*id) {
                 Some(vocabulary::logic::ArgValue::Amount(amount)) => Some(amount),
@@ -607,6 +638,64 @@ fn apply_outcome<E: Event>(
     }
 }
 
+fn discard_players_who_left<E: Event>(
+    state: &mut rules::ReplacementState<E>,
+    answers: &rules::Rules,
+    left: &[players::PlayerId],
+) {
+    let pending_before = state.pending.len();
+    let delayed_before = state.delayed.len();
+    state.pending.retain(|entry| {
+        entry.choice.as_ref().is_none_or(|choice| !left.contains(&choice.player()))
+    });
+    state.delayed.retain(|(event, _)| {
+        answers.affected_player(event).is_none_or(|player| !left.contains(&player))
+    });
+    if state.pending.len() != pending_before || state.delayed.len() != delayed_before {
+        bevy::log::trace!(
+            target: "verdigris::616.1",
+            event = ?E::ID,
+            pending_before,
+            pending_after = state.pending.len(),
+            delayed_before,
+            delayed_after = state.delayed.len(),
+            "pending replacements of a player who left are discarded with their draws"
+        );
+    }
+}
+
+fn queue_before_remaining<E: Event>(
+    delayed: &mut std::collections::VecDeque<(E, Vec<rules::ReplacementInstance>)>,
+    held_attempts: Vec<(E, Vec<rules::ReplacementInstance>)>,
+) {
+    for attempt in held_attempts.into_iter().rev() {
+        delayed.push_front(attempt);
+    }
+}
+
+fn mature_delayed<E: Event>(
+    delayed: &mut VecDeque<(E, Vec<rules::ReplacementInstance>)>,
+    answers: &rules::Rules,
+    queue_empty: bool,
+) -> Vec<(E, Vec<rules::ReplacementInstance>)> {
+    let mut matured = Vec::new();
+    if !queue_empty {
+        return matured;
+    }
+    let Some((head, _)) = delayed.front() else {
+        return matured;
+    };
+    let head_player = answers.affected_player(head);
+    while let Some((event, applied)) = delayed.pop_front() {
+        if answers.affected_player(&event) != head_player {
+            delayed.push_front((event, applied));
+            break;
+        }
+        matured.push((event, applied));
+    }
+    matured
+}
+
 fn apply_answers<E: Event>(
     answers: &[actions::Answered],
     pending: &mut Vec<rules::PendingReplacement<E>>,
@@ -615,6 +704,8 @@ fn apply_answers<E: Event>(
     asks: &mut MessageWriter<May<E>>,
     performed: &mut StateBasedActionsPerformed,
     entering: &mut Vec<rules::PendingEntering<E>>,
+    delayed: &mut VecDeque<(E, Vec<rules::ReplacementInstance>)>,
+    sequence: &mut bool,
 ) {
     apply_entering_answers(answers, entering, answers_rules, commands);
     for answered in answers {
@@ -626,13 +717,15 @@ fn apply_answers<E: Event>(
         else {
             continue;
         };
-        let answered_entry = pending.remove(pending_index);
+        let mut answered_entry = pending.remove(pending_index);
         let Some(outcome) = answered_entry.options.into_iter().nth(*index) else {
             continue;
         };
-        let Some(event) = answered_entry.event else {
+        let Some(event) = answered_entry.event.clone() else {
             continue;
         };
+        let remaining = std::mem::take(&mut answered_entry.remaining);
+        let applied = answered_entry.applied.clone();
         apply_outcome(
             outcome,
             &event,
@@ -643,6 +736,19 @@ fn apply_answers<E: Event>(
             performed,
             entering,
         );
+        bevy::log::trace!(
+            target: "verdigris::616.1",
+            event = ?E::ID,
+            remaining = remaining.len(),
+            applied = applied.len(),
+            "answered replacement; remaining individual events wait for the queue to clear"
+        );
+        if !remaining.is_empty() {
+            *sequence = true;
+            for event in remaining.into_iter().rev() {
+                delayed.push_front((event, applied.clone()));
+            }
+        }
     }
 }
 
@@ -654,6 +760,100 @@ fn replacement_rank<E: Event>(
         return usize::MAX;
     };
     apnap_order.iter().position(|player| *player == replacement.player).unwrap_or(apnap_order.len())
+}
+
+fn process_attempt<E: Event>(
+    event: E,
+    applied: Vec<rules::ReplacementInstance>,
+    answers_rules: &rules::Rules,
+    proceeds: &mut MessageWriter<Resolve<E>>,
+    commands: &mut Commands,
+    asks: &mut MessageWriter<May<E>>,
+    performed: &mut StateBasedActionsPerformed,
+    choices_to_ask: &mut Vec<rules::PendingReplacement<E>>,
+    entering: &mut Vec<rules::PendingEntering<E>>,
+) {
+    if !rust::Evaluator::legal(answers_rules, &event) {
+        return;
+    }
+    let individuals = event.individual_events();
+    let instruction = individuals.len() > 1;
+    let mut asked = false;
+    match choose(
+        answers_rules,
+        &event,
+        &applied,
+        choices_to_ask,
+        &mut asked,
+        instruction,
+    ) {
+        Some(outcome) => {
+            apply_outcome(
+                outcome,
+                &event,
+                applied,
+                answers_rules,
+                commands,
+                asks,
+                performed,
+                entering,
+            );
+        }
+        None if asked => {}
+        None => {
+            bevy::log::trace!(
+                target: "verdigris::616.1",
+                event = ?E::ID,
+                applied = applied.len(),
+                "no replacement applies; the event resolves"
+            );
+            if !instruction {
+                proceeds.write(Resolve(event));
+                return;
+            }
+            for (index, individual) in individuals.iter().enumerate() {
+                let mut individual_asked = false;
+                match choose(
+                    answers_rules,
+                    individual,
+                    &applied,
+                    choices_to_ask,
+                    &mut individual_asked,
+                    false,
+                ) {
+                    Some(outcome) => {
+                        apply_outcome(
+                            outcome,
+                            individual,
+                            applied.clone(),
+                            answers_rules,
+                            commands,
+                            asks,
+                            performed,
+                            entering,
+                        );
+                    }
+                    None if individual_asked => {
+                        if let Some(entry) = choices_to_ask.last_mut() {
+                            entry.remaining =
+                                individuals.iter().skip(index.saturating_add(1)).cloned().collect();
+                        }
+                        bevy::log::trace!(
+                            target: "verdigris::616.1",
+                            event = ?E::ID,
+                            index,
+                            remaining = choices_to_ask.last().map_or(0, |entry| entry.remaining.len()),
+                            "individual draw asked; later draws wait for the answer"
+                        );
+                        break;
+                    }
+                    None => {
+                        proceeds.write(Resolve(individual.clone()));
+                    }
+                }
+            }
+        }
+    }
 }
 
 /// 614.1a Effects that use the word “instead” are replacement effects. Most replacement effects use
@@ -758,6 +958,48 @@ fn replacement_rank<E: Event>(
 /// because the instruction-level effect is chosen before the contained per-card effects. A
 /// multi-card instruction stays intact from announcement until this pipeline splits it, so a
 /// number-referencing replacement can see the whole instruction.
+///
+/// An optional `Instead` (`then: may(..)`, 702.52a dredge) is materialized as two options
+/// answered by `ChooseReplacement`, not by `May<E>`: `May<E>` for replacements is not wired
+/// (`show_may`/`answer_may` are wired only for `Hooked<OpeningHandAction>`). The accepted
+/// branch has the may marker cleared; the declined branch is `ReplacementOutcome::Declined`,
+/// which marks the instance applied (614.5) and lets the event happen (614.6), after which
+/// 616.1f offers any remaining replacements for the same event.
+///
+/// When one individual draw of a split instruction is asked (121.2), the later draws wait
+/// in the delayed queue until every choice the replaced draw opened is answered (the ask
+/// queue is empty): 121.6b “the replacement effect is completed before resuming the
+/// sequence” and 614.11a “all actions required by the replacement are completed, if
+/// possible, before resuming the sequence”, so a card milled by the first dredge is in
+/// the graveyard when the next draw is offered its own replacements - never both from
+/// the same snapshot. While the queue is non-empty the resolution is waiting
+/// (`ResolutionMayState::sequence_pending`, the same state `answer_asks` reads for may
+/// and payment): priority is not resumed, and 117.5 performs no state-based actions and
+/// puts no triggers on the stack in between (117.5 “Each time a player would get
+/// priority, the game first performs all applicable state-based actions”). Attempts are
+/// taken in 121.2c order - “the active player performs all of their draws first, then
+/// each other player in turn order” - and a later player’s draws wait behind an earlier
+/// player’s remaining draws.
+///
+/// 614.11a “all actions required by the replacement are completed, if possible, before
+/// resuming the sequence”: an attempt that arrives while a sequence is held (a draw the
+/// replacement itself makes) is queued before the remaining draws, not behind them, so
+/// the replacement’s own draw comes first; the remaining draws resume after it.
+///
+/// A player who leaves the game (104.3a “can concede the game at any time”, 800.4a “all
+/// objects (see rule 109) owned by that player leave the game”): their open replacement choice is
+/// discarded with the replacement waiting on it and their remaining draws, exactly as
+/// `AskQueue::ingest` and `PendingChoice::refresh` discard a leaver’s asks and choices,
+/// so a held sequence never waits on a player who is gone. Other players’ remaining
+/// draws stay queued and go on.
+///
+/// Not modelled: 608.2n still puts the resolving spell into its owner’s graveyard when
+/// its instruction begins to resolve, before a split sequence finishes; only the
+/// priority, state-based-action and trigger consequences above are held. `choose`
+/// auto-accepts the first option when an event has no affected player (unreachable for
+/// `Draw`, which always carries `PLAYER`). A `Then` mixing may effects with a
+/// `MayOrElse` effect is not split, and a may effect whose chooser is not the affected
+/// player loses that chooser when the accepted branch clears the may markers.
 pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
     mut incoming: MessageReader<Attempt<E>>,
     mut replaced: MessageReader<rules::ReplacedAttempt<E>>,
@@ -768,11 +1010,22 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
     mut commands: Commands,
     mut state_based_actions_performed: ResMut<StateBasedActionsPerformed>,
     mut state: Local<rules::ReplacementState<E>>,
-    mut rules_and_game: ParamSet<(rules::Rules, Game)>,
+    mut rules_and_game: ParamSet<(
+        rules::Rules,
+        Game,
+        Res<actions::AskQueue>,
+        ResMut<stack::ResolutionMayState>,
+    )>,
 ) {
-    let apnap_order = rules_and_game.p1().players_in_apnap_order();
+    let queue_empty = rules_and_game.p2().is_empty();
+    let game = rules_and_game.p1();
+    let left = game.players_who_left();
+    let apnap_order = game.players_in_apnap_order();
     let answers_rules = rules_and_game.p0();
     let state = &mut *state;
+    discard_players_who_left(state, &answers_rules, &left);
+    let queue_clear = queue_empty && state.pending.iter().all(|entry| entry.remaining.is_empty());
+    let matured = mature_delayed(&mut state.delayed, &answers_rules, queue_clear);
     let answered_messages: Vec<actions::Answered> = answers.read().cloned().collect();
     apply_answers(
         &answered_messages,
@@ -782,82 +1035,63 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
         &mut asks,
         &mut state_based_actions_performed,
         &mut state.entering,
+        &mut state.delayed,
+        &mut state.sequence,
     );
     let mut choices_to_ask: Vec<rules::PendingReplacement<E>> = Vec::new();
-    let attempts = incoming
-        .read()
-        .map(|attempt| ((**attempt).clone(), Vec::new()))
-        .chain(replaced.read().map(|attempt| (attempt.event.clone(), attempt.applied.clone())));
-    for (event, applied) in attempts {
-        if !rust::Evaluator::legal(&answers_rules, &event) {
-            continue;
-        }
-        let individuals = event.individual_events();
-        let instruction = individuals.len() > 1;
-        let mut asked = false;
-        match choose(
+    let mut held =
+        !state.delayed.is_empty() || state.pending.iter().any(|entry| !entry.remaining.is_empty());
+    for (event, applied) in matured {
+        process_attempt(
+            event,
+            applied,
             &answers_rules,
-            &event,
-            &applied,
+            &mut proceeds,
+            &mut commands,
+            &mut asks,
+            &mut state_based_actions_performed,
             &mut choices_to_ask,
-            &mut asked,
-            instruction,
-        ) {
-            Some(outcome) => {
-                apply_outcome(
-                    outcome,
-                    &event,
-                    applied,
-                    &answers_rules,
-                    &mut commands,
-                    &mut asks,
-                    &mut state_based_actions_performed,
-                    &mut state.entering,
-                );
-            }
-            None if asked => {}
-            None => {
-                bevy::log::trace!(
-                    target: "verdigris::616.1",
-                    event = ?E::ID,
-                    applied = applied.len(),
-                    "no replacement applies; the event resolves"
-                );
-                if !instruction {
-                    proceeds.write(Resolve(event));
-                    continue;
-                }
-                for individual in individuals {
-                    let mut individual_asked = false;
-                    match choose(
-                        &answers_rules,
-                        &individual,
-                        &applied,
-                        &mut choices_to_ask,
-                        &mut individual_asked,
-                        false,
-                    ) {
-                        Some(outcome) => {
-                            apply_outcome(
-                                outcome,
-                                &individual,
-                                applied.clone(),
-                                &answers_rules,
-                                &mut commands,
-                                &mut asks,
-                                &mut state_based_actions_performed,
-                                &mut state.entering,
-                            );
-                        }
-                        None if individual_asked => {}
-                        None => {
-                            proceeds.write(Resolve(individual));
-                        }
-                    }
-                }
-            }
+            &mut state.entering,
+        );
+        if choices_to_ask.last().is_some_and(|entry| !entry.remaining.is_empty()) {
+            state.sequence = true;
+            held = true;
         }
     }
+    let mut attempts: Vec<(E, Vec<rules::ReplacementInstance>)> = incoming
+        .read()
+        .map(|attempt| ((**attempt).clone(), Vec::new()))
+        .chain(replaced.read().map(|attempt| (attempt.event.clone(), attempt.applied.clone())))
+        .collect();
+    attempts.sort_by_key(|(event, _)| {
+        answers_rules
+            .affected_player(event)
+            .and_then(|player| apnap_order.iter().position(|candidate| *candidate == player))
+            .unwrap_or(apnap_order.len())
+    });
+    let mut held_attempts: Vec<(E, Vec<rules::ReplacementInstance>)> = Vec::new();
+    for (event, applied) in attempts {
+        if held {
+            held_attempts.push((event, applied));
+            continue;
+        }
+        process_attempt(
+            event,
+            applied,
+            &answers_rules,
+            &mut proceeds,
+            &mut commands,
+            &mut asks,
+            &mut state_based_actions_performed,
+            &mut choices_to_ask,
+            &mut state.entering,
+        );
+        if choices_to_ask.last().is_some_and(|entry| !entry.remaining.is_empty()) {
+            state.sequence = true;
+            held = true;
+        }
+    }
+    queue_before_remaining(&mut state.delayed, held_attempts);
     choices_to_ask.sort_by_key(|entry| replacement_rank(entry, &apnap_order));
     for entry in choices_to_ask {
         let Some(choice) = entry.choice.clone() else {
@@ -865,6 +1099,10 @@ pub fn r614_1a_r614_5_r616_1_replacement_effects<E: Event>(
         };
         choices.write(actions::Ask(choice));
         state.pending.push(entry);
+    }
+    if state.sequence {
+        rules_and_game.p3().sequence_pending = !state.delayed.is_empty()
+            || state.pending.iter().any(|entry| !entry.remaining.is_empty());
     }
 }
 
@@ -1209,6 +1447,25 @@ mod tests {
     }
 
     #[test]
+    fn leyline_in_hand_does_not_replace_a_graveyard_move() -> TestResult {
+        use crate::BATTLEFIELD;
+        use crate::GRAVEYARD;
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LEYLINE_OF_THE_VOID, MURDER]).mana_pool(mana![1, B, B]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([p1.decline()])?;
+        game.play([
+            p1.cast(murder).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
     fn two_thought_reflections_draw_four_cards_from_one_draw_step_draw() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::builder().turn(2, turns::Step::Upkeep).players([
             P1.battlefield([THOUGHT_REFLECTION, THOUGHT_REFLECTION]).library([
@@ -1283,11 +1540,17 @@ mod tests {
         let hand_before = game.player(p1).cards_in(HAND).count();
 
         game.play([p1.cast(divination).pass_priority(), p2.pass_priority()])?;
-        while let Some(actions::Choice::Replacement(choice)) =
-            game.app.world().resource::<actions::PendingChoice>().as_ref().cloned()
-        {
-            assert_eq!(choice.player, p1.id);
-            game.play([p1.choose_replacement(0)])?;
+        let mut idle_ticks = 0;
+        while idle_ticks < 100 {
+            let pending = game.app.world().resource::<actions::PendingChoice>().as_ref().cloned();
+            if let Some(actions::Choice::Replacement(choice)) = pending {
+                assert_eq!(choice.player, p1.id);
+                game.play([p1.choose_replacement(0)])?;
+                idle_ticks = 0;
+            } else {
+                idle_ticks += 1;
+                game.tick();
+            }
         }
         game.pass_priority_all()?;
         game.pass_priority_all()?;
@@ -1339,5 +1602,39 @@ mod tests {
         assert_eq!(game.player(p3).cards_in(HAND).count(), p3_hand_before + 4);
         assert_eq!(game.player(p1).cards_in(HAND).count(), p1_hand_before + 4);
         Ok(())
+    }
+
+    #[test]
+    fn a_draw_the_replacement_itself_makes_comes_before_the_remaining_draws() {
+        use crate::players;
+        use bevy::prelude::Entity;
+        use std::collections::VecDeque;
+
+        use super::queue_before_remaining;
+
+        let draw = |cause: &'static str| events::Draw {
+            player: players::PlayerId(Entity::PLACEHOLDER),
+            amount: 1,
+            cause: rules::EventId(cause),
+        };
+        let mut delayed: VecDeque<(events::Draw, Vec<rules::ReplacementInstance>)> =
+            VecDeque::from([(draw("remaining"), Vec::new())]);
+        queue_before_remaining(
+            &mut delayed,
+            vec![
+                (draw("nested-first"), Vec::new()),
+                (draw("nested-second"), Vec::new()),
+            ],
+        );
+        let order: Vec<_> =
+            delayed.iter().map(|(event, applied)| (*event, applied.clone())).collect();
+        assert_eq!(
+            order,
+            [
+                (draw("nested-first"), Vec::new()),
+                (draw("nested-second"), Vec::new()),
+                (draw("remaining"), Vec::new()),
+            ]
+        );
     }
 }

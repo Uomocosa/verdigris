@@ -1,8 +1,11 @@
-use crate::rules::{PendingEntering, PendingReplacement};
+use crate::rules::{self, PendingEntering, PendingReplacement};
+use std::collections::VecDeque;
 
 pub struct ReplacementState<E> {
     pub pending: Vec<PendingReplacement<E>>,
     pub entering: Vec<PendingEntering<E>>,
+    pub delayed: VecDeque<(E, Vec<rules::ReplacementInstance>)>,
+    pub sequence: bool,
 }
 
 impl<E> Default for ReplacementState<E> {
@@ -10,6 +13,8 @@ impl<E> Default for ReplacementState<E> {
         Self {
             pending: Vec::new(),
             entering: Vec::new(),
+            delayed: VecDeque::new(),
+            sequence: false,
         }
     }
 }

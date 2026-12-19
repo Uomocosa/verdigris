@@ -17,6 +17,9 @@ impl Game<'_, '_> {
 
     #[must_use]
     pub fn is_over(&self) -> bool { self.players.has_anyone_won() || self.is_a_draw() }
+
+    #[must_use]
+    pub fn players_who_left(&self) -> Vec<players::PlayerId> { self.players.players_who_left() }
 }
 
 impl Game<'_, '_> {

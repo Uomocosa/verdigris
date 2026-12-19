@@ -4,8 +4,8 @@ use vocabulary::logic::EventWithSource;
 use crate::abilities::traits::continuous_applies_ext::ContinuousAppliesExt;
 use crate::effects;
 use crate::rules;
-use crate::{BATTLEFIELD, STACK};
 use vocabulary::logic::event::Event;
+use vocabulary::terms;
 
 #[rustfmt::skip]
 pub fn replacements<E: Event>(
@@ -57,7 +57,6 @@ pub fn replacements<E: Event>(
                 .iter()
                 .find(|(source, definition, in_zone)| {
                     !used.contains(source)
-                        && (answers.zones.contains(BATTLEFIELD, ***in_zone) || answers.zones.contains(STACK, ***in_zone))
                         && definition
                             .continuous_abilities()
                             .cloned()
@@ -66,6 +65,11 @@ pub fn replacements<E: Event>(
                                 matches!(&ability.modification,
                                     effects::Modification::Rule(candidate)
                                         if candidate.change == change && candidate.target.covers(&target))
+                                    && answers.functions_in_zone(
+                                        &ability,
+                                        ***in_zone,
+                                        &[terms::ZoneName::Battlefield, terms::ZoneName::Stack],
+                                    )
                                     && ability.applies(answers, *source, affected)
                             })
                 })

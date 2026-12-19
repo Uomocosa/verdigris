@@ -48,14 +48,14 @@ pub use filters::{
 pub use keywords::{
     absorb, afflict, afterlife, amplify, annihilator, bargain, battle_cry, blitz, bloodthirst,
     boast, bushido, cumulative_upkeep, cycling, dash, deathtouch, defender, dethrone, devoid,
-    devour, devour_quality, double_strike, echo, embalm, enchant, encore, equip, eternalize, evoke,
-    evolve, exalted, exhaust, exploit, fabricate, fading, fear, first_strike, flanking, flash,
-    flying, for_mirrodin, forecast, forestwalk, fortify, freerunning, frenzy, graft, haste,
-    hexproof, hexproof_from, horsemanship, indestructible, infect, intimidate, islandwalk,
-    job_select, landwalk, level_up, lifelink, living_weapon, melee, menace, mentor, modular,
-    mountaincycling, mountainwalk, outlast, persist, plainswalk, poisonous, protection, prowess,
-    prowl, rampage, reach, reinforce, renown, riot, saddle, scavenge, shadow, shroud, skulk,
-    soulshift, surge, swampwalk, toxic, training, trample, transfigure, transmute, tribute,
+    devour, devour_quality, double_strike, dredge, echo, embalm, enchant, encore, equip,
+    eternalize, evoke, evolve, exalted, exhaust, exploit, fabricate, fading, fear, first_strike,
+    flanking, flash, flying, for_mirrodin, forecast, forestwalk, fortify, freerunning, frenzy,
+    graft, haste, hexproof, hexproof_from, horsemanship, indestructible, infect, intimidate,
+    islandwalk, job_select, landwalk, level_up, lifelink, living_weapon, melee, menace, mentor,
+    modular, mountaincycling, mountainwalk, outlast, persist, plainswalk, poisonous, protection,
+    prowess, prowl, rampage, reach, reinforce, renown, riot, saddle, scavenge, shadow, shroud,
+    skulk, soulshift, surge, swampwalk, toxic, training, trample, transfigure, transmute, tribute,
     undying, unleash, vanishing, vigilance, ward, wither,
 };
 pub use move_counter::move_counter;

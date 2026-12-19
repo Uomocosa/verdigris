@@ -165,6 +165,21 @@ impl Rules<'_, '_> {
     }
 }
 
+impl Rules<'_, '_> {
+    #[must_use]
+    pub fn functions_in_zone(
+        &self,
+        ability: &terms::Continuous,
+        in_zone: Entity,
+        default: &[terms::ZoneName],
+    ) -> bool {
+        if let Some(zone) = ability.functions_in {
+            return self.zones.contains(zone, in_zone);
+        }
+        default.iter().any(|zone| self.zones.contains(*zone, in_zone))
+    }
+}
+
 #[rustfmt::skip]
 impl Rules<'_, '_> {
     #[must_use]
@@ -579,6 +594,7 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
     use crate::LIBRARY;
     use crate::events;
     use crate::rules;
@@ -633,6 +649,48 @@ mod tests {
                     answers.resolve(events::DealDamage::SOURCE.controller(), &library_damage),
                     Some(rules::ArgValue::Player(p1.id))
                 );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn functions_in_zone_reads_the_stated_zone() -> TestResult {
+        let (mut game, [p1, _]) = MockGame::new([
+            P1.graveyard([STINKWEED_IMP]).battlefield([GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let graveyard = game.zone_entity(p1, GRAVEYARD).unwrap();
+        let battlefield = game.zone_entity(p1, BATTLEFIELD).unwrap();
+        game.pass_priority()?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let imp = (vocabulary::testing::STINKWEED_IMP.definition)();
+                let keyword_abilities = imp.keyword_continuous_abilities();
+                let dredge = imp
+                    .continuous_abilities()
+                    .chain(keyword_abilities.iter())
+                    .find(|ability| ability.functions_in.is_some())
+                    .expect("dredge states its zone");
+                assert!(answers.functions_in_zone(dredge, graveyard, &[]));
+                assert!(!answers.functions_in_zone(
+                    dredge,
+                    battlefield,
+                    &[vocabulary::terms::ZoneName::Battlefield]
+                ));
+                let mut plain = dredge.clone();
+                plain.functions_in = None;
+                assert!(!answers.functions_in_zone(
+                    &plain,
+                    graveyard,
+                    &[vocabulary::terms::ZoneName::Battlefield]
+                ));
+                assert!(answers.functions_in_zone(
+                    &plain,
+                    battlefield,
+                    &[vocabulary::terms::ZoneName::Battlefield]
+                ));
             })
             .unwrap();
         Ok(())

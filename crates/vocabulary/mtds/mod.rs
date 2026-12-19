@@ -29,6 +29,7 @@ pub mod restriction_id;
 pub mod statement;
 pub mod subject;
 pub mod subtypes;
+pub mod then;
 pub mod this;
 pub mod trigger_event;
 pub mod type_line;

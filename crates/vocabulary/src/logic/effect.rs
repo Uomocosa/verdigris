@@ -4,6 +4,10 @@ use atomic_delegate_macros::atomic_delegates;
 
 /// One effect of an ability, with its target, subject and duration. `may` names who decides, as
 /// the effect is applied, whether it happens (603.5, 608.2d). `object` is the "that object" slot.
+///
+/// `&` keeps the head effect's target, affected, duration, object and `then`; a later effect
+/// contributes only its kind (and its may), so effects differing in those slots must be listed
+/// as separate effects, not chained with `&`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Effect {
     pub kind: terms::EffectKind,
@@ -136,9 +140,11 @@ impl Effect {
         }
     }
 
-    /// 118.12a “[Do something] unless [a player does something else]” means “[A player may do
-    /// something else]. If [that player doesn’t], [do something].” The chooser is the player
-    /// `instead` affects.
+    /// 118.12a Some spells, activated abilities, and triggered abilities read, “[Do something]
+    /// unless [a player does something else].” This means the same thing as “[A player may do
+    /// something else]. If [that player doesn’t], [do something].”
+    ///
+    /// The chooser is the player `instead` affects.
     #[must_use]
     pub fn unless(self, instead: impl Into<Self>) -> Self {
         let instead = instead.into();

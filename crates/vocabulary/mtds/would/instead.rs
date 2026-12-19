@@ -8,6 +8,7 @@ pub fn instead<E: logic::event::Event + logic::RoleSet>(
     terms::Continuous {
         filter: would.filter,
         as_long_as: None,
+        functions_in: None,
         modification: terms::Modification::Rule(terms::RuleChange {
             target: terms::Target::event::<E>(),
             change: terms::Change::Instead {

@@ -282,6 +282,55 @@
   Krosan Grip ends its effect, and Holy Strength on a Rabbit that stops being a creature goes to
   the graveyard.
 
+## 2026-12-19 (dredge 702.52, J02-A)
+
+### Changed
+- Optional `Instead` can now be declined: `ReplacementOutcome::Declined` (616.1e) with
+  `Then::optional` (vocabulary delegate, `mtds/then/optional.rs`); the 616.1 pipeline
+  materializes a `then: may(..)` replacement as accept/decline `ChooseReplacement`
+  options, a decline marks the instance applied (614.5) and lets the event happen (614.6).
+  A split instruction asks for one individual draw at a time (121.2): later draws wait in
+  `DelayedRemaining` until the answered replacement has resolved (121.6b), so a card milled
+  by the first dredge can dredge the next.
+- `Continuous::functions_in(zone)` (113.6b), read by `Rules::functions_in_zone` in
+  `replacements` (default battlefield/stack, unchanged) and `static_changes` (default
+  battlefield, unchanged). A replacement without `functions_in` still works only from the
+  battlefield/stack - proven by Leyline of the Void in hand not replacing a graveyard move.
+- Dredge keyword (`r702_52a_dredge.rs`): as long as its owner has at least N cards in
+  their library, if they would draw, they may mill N and return this card from the
+  graveyard to hand; fewer than N cards means no offer (702.52b). Test card Stinkweed Imp
+  (Imp subtype omitted: no IMP constant exists yet). Tests in `r121_1_r121_2_draw` (accept,
+  decline, fewer-than-N, two Imps one-or-none, Divination chain) and `r614...` (Leyline gate).
+
+### Touched outside the home area
+- Shared types other crates read: `ReplacementOutcome::Declined`, `Then::optional`,
+  `Continuous::functions_in`, `Rules::functions_in_zone`, `PendingReplacement::remaining`,
+  `DelayedRemaining`, the `dredge` keyword + alias + sample, and the `STINKWEED_IMP` test
+  card (vocabulary and rule-engine registries).
+
+## 2026-12-19 (dredge round 2)
+
+### Changed
+- The two-tick `DelayedRemaining` wait is gone. Remaining draws of a split instruction
+  wait in a delayed queue until the ask queue is empty and no pending replacement still
+  carries remaining draws, so the previous replacement (mill, return, graveyard-order
+  pick) has settled before the next draw is offered. While the queue is non-empty the
+  resolution is waiting (`ResolutionMayState::sequence_pending`, read by `answer_asks`):
+  priority is not resumed, and r117_5 performs no state-based actions and puts no
+  triggers on the stack (117.5/704.3); a blocking pending choice (graveyard-order pick
+  included) defers them too. Attempts are taken in 121.2c order (active player first),
+  and a later player's draws wait behind an earlier player's remaining draws.
+- `Then::split_may`: a mixed mandatory+may `Then` now offers the full branch and the
+  mandatory-only branch instead of silently dropping the may part.
+- IMP subtype constant (205.3m) on Stinkweed Imp; Vision Skeins test card ("Each player
+  draws two cards."). check-quotes over touched files prints mismatches: 0 (the two old
+  quotes fixed, plus 118.12a verbatim in effect.rs).
+
+### Touched outside the home area
+- Shared types other crates read: `ResolutionMayState::sequence_pending`, the
+  `Then::split_may` builder, `IMP`, and the `VISION_SKEINS` test card (vocabulary and
+  rule-engine registries). `DelayedRemaining` is removed.
+
 ## 2026-12-19 (casualty)
 
 ### Agreed with the user
@@ -355,3 +404,61 @@
 - Any reader that counts `SpellCopy` entities in a graveyard/hand/exile now only
   sees a copy transiently between its move and the next SBA check.
 
+
+## 2026-12-19 (dredge refresh onto Reconfigure/Bargain/Casualty)
+
+### Agreed with the user
+- Refresh only: the parent (with Reconfigure round 2, Bargain and Casualty
+  including the 704.5e state-based action) merged into the dredge copy; no
+  redesign and no behaviour change on either side.
+
+### Changed
+- Conflicts resolved as unions in the two testing registries and the
+  branch-notes file (both sides kept, in file order). No count changed on
+  this side: `add_state_based_systems` stays at the parent's 20 SBA systems
+  (704.5e included) and this job adds no SBA system.
+- Interaction checked: while held draws keep `sequence_pending` set,
+  `r117_5` returns before the whole `StateBasedActions` schedule, so 704.5e
+  (like every SBA) waits until the sequence completes and a player would
+  receive priority (117.5/704.3) - a copy moved during the held draws is
+  despawned by the first SBA pass after the last draw, not mid-sequence.
+  The gaps recorded in the dredge files' `# Notes` are unchanged (608.2n
+  still buries a resolving spell when its instruction begins; the Thought
+  Reflection test keeps its idle-tick driver).
+
+### Touched outside the home area
+- Registry re-exports in `vocabulary/src/testing/mod.rs`,
+  `rule-engine/src/testing/mod.rs` and `rule-engine/src/testing/__fixtures__/mod.rs`
+  (union of the dredge names with the parent's Casualty/Bargain names).
+
+### Heads-up for other branches
+- None beyond the entries above: readers counting `SpellCopy` objects in a
+  graveyard now also see them held, undeleted, for the duration of a split
+  draw sequence that is still resolving (121.6b/614.11a), exactly as long as
+  every other state-based action is held.
+
+## 2026-12-19 (dredge round 3)
+
+### Changed
+- A player who leaves no longer strands a held draw sequence: the 616.1 pipeline
+  discards a leaver's pending replacement (with its remaining draws) and their queued
+  draws, the same cleanup `AskQueue::ingest`/`PendingChoice::refresh` already do for
+  asks and choices. Tests: conceding instead of answering a Divination dredge in 3P
+  (priority resumes, the others play on) and conceding the active player's first
+  Vision Skeins choice (the next players still draw, in 121.2c order).
+- One shared held-sequence condition: `PendingChoice::blocks_priority_or_held_sequence`
+  is read by both `r117_5` (state-based actions) and `r603_3` (triggers on the stack),
+  so neither runs between the draws of one instruction. No mill/draw trigger detector
+  is wired today, so the gate is covered at unit level; `r603_3` keeps its stricter
+  any-pending-choice guard.
+- 614.11a queue order: an attempt arriving while a sequence is held (a draw the
+  replacement itself makes) is queued before the remaining draws instead of behind
+  them; unit test on the queue helper.
+
+### Touched outside the home area
+- `PendingChoice::blocks_priority_or_held_sequence` (shared by r117.5 and r603.3) and
+  the 616.1 pipeline's new `players_who_left` discard and held-attempt queue order.
+
+### Heads-up for other branches
+- Triggers are now held while `ResolutionMayState::sequence_pending` is set, including
+  via the direct `r603_3` registration in Update, not only inside r117.5's loop.

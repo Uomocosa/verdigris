@@ -6,6 +6,7 @@ pub struct PendingReplacement<E> {
     pub event: Option<E>,
     pub options: Vec<(rules::ReplacementInstance, rules::ReplacementOutcome)>,
     pub applied: Vec<rules::ReplacementInstance>,
+    pub remaining: Vec<E>,
 }
 
 impl<E> Default for PendingReplacement<E> {
@@ -15,6 +16,7 @@ impl<E> Default for PendingReplacement<E> {
             event: None,
             options: Vec::new(),
             applied: Vec::new(),
+            remaining: Vec::new(),
         }
     }
 }
@@ -38,6 +40,7 @@ mod tests {
         assert_eq!(pending.event, None);
         assert_eq!(pending.options, Vec::new());
         assert_eq!(pending.applied, Vec::new());
+        assert_eq!(pending.remaining, Vec::new());
         pending.applied.push(rules::ReplacementInstance {
             source: bevy::prelude::Entity::PLACEHOLDER,
             change: rules::RuleChange {

@@ -13,6 +13,7 @@ pub struct ResolutionMayState {
     pub chooser: Option<players::PlayerId>,
     pub decision: Option<bool>,
     pub pending_effect: Option<logic::Effect>,
+    pub sequence_pending: bool,
     pub resolutions_read: MessageCursor<stack::Resolution>,
 }
 

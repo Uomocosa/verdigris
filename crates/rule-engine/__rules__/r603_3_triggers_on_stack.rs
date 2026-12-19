@@ -49,7 +49,10 @@ use crate::zones;
 /// characteristics. Its controller is the player who activated the ability. The ability remains
 /// on the stack until it’s countered, it resolves, or an effect moves it elsewhere.
 pub fn r603_3_triggers_on_stack(world: &mut World) {
-    if world.resource::<actions::PendingChoice>().is_some() {
+    let sequence_pending = world.resource::<stack::ResolutionMayState>().sequence_pending;
+    let pending_choice = world.resource::<actions::PendingChoice>();
+    if pending_choice.is_some() || pending_choice.blocks_priority_or_held_sequence(sequence_pending)
+    {
         return;
     }
     let pending = world.resource_mut::<stack::TriggerQueue>().take_pending();

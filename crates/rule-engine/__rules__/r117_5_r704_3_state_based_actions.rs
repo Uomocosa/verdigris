@@ -1,3 +1,4 @@
+use bevy::ecs::system::RunSystemOnce;
 use bevy::prelude::{Entity, With, World};
 
 use crate::GameEnded;
@@ -30,6 +31,19 @@ use crate::stack;
 /// stack, then no player gets priority and the step ends.
 pub fn r117_5_r704_3_state_based_actions(world: &mut World) {
     settle_events(world);
+    let _ = world.run_system_once(actions::bevy_systems::show_asks::show_asks);
+    let sequence_pending = world.resource::<stack::ResolutionMayState>().sequence_pending;
+    let pending_choice = world.resource::<actions::PendingChoice>();
+    let choice_blocks = pending_choice.blocks_priority();
+    if pending_choice.blocks_priority_or_held_sequence(sequence_pending) {
+        bevy::log::trace!(
+            target: "verdigris::117.5",
+            sequence_pending,
+            choice_blocks,
+            "a resolution is waiting for a choice; no state-based actions or triggers yet"
+        );
+        return;
+    }
     'passes: for pass in 0..MAX_STATE_BASED_PASSES {
         **world.resource_mut::<StateBasedActionsPerformed>() = false;
         world.run_schedule(StateBasedActions);

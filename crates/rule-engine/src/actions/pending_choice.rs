@@ -25,6 +25,12 @@ impl PendingChoice {
     }
 }
 
+#[rustfmt::skip]
+impl PendingChoice {
+    #[must_use]
+    pub(crate) fn blocks_priority_or_held_sequence(&self, sequence_pending: bool) -> bool { sequence_pending || self.blocks_priority() }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::HAND;
@@ -36,6 +42,8 @@ mod tests {
         let (game, [p1, ..]) = MockGame::new([P1, P2]);
         let pending = actions::PendingChoice(None);
         assert!(pending.is_none());
+        assert!(pending.blocks_priority_or_held_sequence(true));
+        assert!(!pending.blocks_priority_or_held_sequence(false));
         assert!(game.player(p1).cards_in(HAND).has_no(GRIZZLY_BEARS));
     }
 }
