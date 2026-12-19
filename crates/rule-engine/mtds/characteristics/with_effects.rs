@@ -5,10 +5,18 @@ pub fn with_effects(
     mut characteristics: cards::Characteristics,
     effects: &[effects::ContinuousEffect],
 ) -> cards::Characteristics {
-    for effect in effects {
-        if let effects::Modification::Characteristic(modification) = &effect.modification {
-            characteristics = characteristics.with_layered(modification);
-        }
+    let mut layered: Vec<(&effects::Layered, u64)> = effects
+        .iter()
+        .filter_map(|effect| match &effect.modification {
+            effects::Modification::Characteristic(modification) => {
+                Some((modification, effect.timestamp))
+            }
+            _ => None,
+        })
+        .collect();
+    layered.sort_by_key(|(modification, timestamp)| (modification.layer(), *timestamp));
+    for (modification, _) in layered {
+        characteristics = characteristics.with_layered(modification);
     }
     characteristics
 }
@@ -96,6 +104,43 @@ mod tests {
                 power: 2,
                 toughness: 2
             })
+        );
+    }
+
+    #[test]
+    fn sets_apply_before_modifies_whatever_the_timestamps() {
+        let bears = (testing::GRIZZLY_BEARS.definition)();
+        let from_printed_value = cards::Characteristics::from_printed(&bears, true);
+        let set_base = |timestamp| effects::ContinuousEffect {
+            affected: Entity::PLACEHOLDER,
+            source: None,
+            modification: effects::Modification::Characteristic(
+                effects::Layered::SetPowerToughness {
+                    power: 0,
+                    toughness: 0,
+                },
+            ),
+            until: effects::Duration::UntilEndOfTurn,
+            timestamp,
+        };
+        let modify = effects::ContinuousEffect {
+            affected: Entity::PLACEHOLDER,
+            source: None,
+            modification: effects::Modification::Characteristic(effects::Layered::ModifyPT {
+                power: 3,
+                toughness: 3,
+            }),
+            until: effects::Duration::UntilEndOfTurn,
+            timestamp: 1,
+        };
+        let layered = with_effects(from_printed_value, &[set_base(0), modify, set_base(2)]);
+        assert_eq!(
+            layered.power_toughness,
+            Some(cards::PowerToughness {
+                power: 3,
+                toughness: 3
+            }),
+            "613.4b/613.4c: sets (7b) apply before modifies (7c), whatever their timestamps"
         );
     }
 

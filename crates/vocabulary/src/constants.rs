@@ -123,6 +123,7 @@ pub const CONSTRUCT: terms::SubtypeId = terms::SubtypeId("205.3m/construct");
 pub const DJINN: terms::SubtypeId = terms::SubtypeId("205.3m/djinn");
 pub const DRONE: terms::SubtypeId = terms::SubtypeId("205.3m/drone");
 pub const DRUID: terms::SubtypeId = terms::SubtypeId("205.3m/druid");
+pub const DRYAD: terms::SubtypeId = terms::SubtypeId("205.3m/dryad");
 pub const DWARF: terms::SubtypeId = terms::SubtypeId("205.3m/dwarf");
 pub const ELDRAZI: terms::SubtypeId = terms::SubtypeId("205.3m/eldrazi");
 pub const ELEMENTAL: terms::SubtypeId = terms::SubtypeId("205.3m/elemental");
@@ -163,6 +164,7 @@ pub const SOLDIER: terms::SubtypeId = terms::SubtypeId("205.3m/soldier");
 pub const SPIRIT: terms::SubtypeId = terms::SubtypeId("205.3m/spirit");
 pub const SWAMP: terms::SubtypeId = terms::SubtypeId("205.3i/swamp");
 pub const WARRIOR: terms::SubtypeId = terms::SubtypeId("205.3m/warrior");
+pub const VEHICLE: terms::SubtypeId = terms::SubtypeId("205.3g/vehicle");
 pub const WIZARD: terms::SubtypeId = terms::SubtypeId("205.3m/wizard");
 pub const WOLF: terms::SubtypeId = terms::SubtypeId("205.3m/wolf");
 pub const WURM: terms::SubtypeId = terms::SubtypeId("205.3m/wurm");
@@ -184,6 +186,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     DJINN,
     DRONE,
     DRUID,
+    DRYAD,
     DWARF,
     ELDRAZI,
     ELEMENTAL,

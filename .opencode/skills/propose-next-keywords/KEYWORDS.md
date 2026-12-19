@@ -372,7 +372,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [x] **702.112 Renown**
   > 702.112a Renown is a triggered ability. “Renown N” means “When this creature deals combat damage to a player, if it isn’t renowned, put N +1/+1 counters on it and it becomes renowned.”
 
-- [ ] **702.113 Awaken**
+- [x] **702.113 Awaken**
   > 702.113a Awaken appears on some instants and sorceries. It represents two abilities: a static ability that functions while the spell with awaken is on the stack and a spell ability. “Awaken N—[cost]” means “You may pay [cost] rather than pay this spell’s mana cost as you cast this spell” and “If this spell’s awaken cost was paid, put N +1/+1 counters on target land you control. That land becomes a 0/0 Elemental creature with haste. It’s still a land.” Casting a spell using its awaken ability follows the rules for paying alternative costs in rules 601.2b and 601.2f–h.
 
 - [x] **702.114 Devoid**
@@ -530,7 +530,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [ ] **702.160 Prototype**
   > 702.160a Prototype is a static ability that appears on prototype cards that have a secondary set of power, toughness, and mana cost characteristics. A player who casts a spell with prototype can choose to cast that card “prototyped.” If they do, the alternative set of its power, toughness, and mana cost characteristics are used. See 718, “Prototype Cards.”
 
-- [ ] **702.161 Living Metal**
+- [x] **702.161 Living Metal**
   > 702.161a Living metal is a keyword ability found on some Vehicles. “Living metal” means “During your turn, this permanent is an artifact creature in addition to its other types.”
 
 - [ ] **702.162 More Than Meets the Eye**

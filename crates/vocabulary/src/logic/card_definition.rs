@@ -143,6 +143,17 @@ impl CardDefinition {
         self
     }
 
+    /// 301.7a Each Vehicle has a printed power and toughness, but it has these
+    /// characteristics only if it’s also a creature. See rule 208.3.
+    ///
+    /// Printed values without the creature type (unlike `creature(..)`, which adds
+    /// both).
+    #[must_use]
+    pub const fn power_toughness(mut self, power_toughness: terms::PowerToughness) -> Self {
+        self.power_toughness = Some(power_toughness);
+        self
+    }
+
     #[must_use]
     pub fn artifact(mut self) -> Self {
         if !self.type_line.types.contains(&terms::CardType::Artifact) {

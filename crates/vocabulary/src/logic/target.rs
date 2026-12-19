@@ -9,6 +9,9 @@ use crate::terms;
 pub struct Target {
     pub count: u32,
     pub filter: logic::Filter,
+    /// 601.2c: this target is required only while the condition holds (a cost choice
+    /// made at 601.2b), otherwise the spell is cast as though it did not require it.
+    pub when: Option<logic::Condition>,
 }
 
 impl From<terms::This> for Target {
@@ -16,6 +19,7 @@ impl From<terms::This> for Target {
         Self {
             count: 1,
             filter: creature() & logic::Filter::source(),
+            when: None,
         }
     }
 }
@@ -26,6 +30,7 @@ impl From<terms::ArgRef> for Target {
         Self {
             count: 1,
             filter: logic::Condition::Is(reference).into(),
+            when: None,
         }
     }
 }
@@ -78,6 +83,27 @@ impl Target {
                 attacker: attacker.into(),
             },
         });
+        let kind = terms::EffectKind::ApplyModification(modification);
+        logic::Lasting::from(self.do_(logic::Effect::from_kind(kind)))
+    }
+
+    /// 601.2c The player announces their choice of an appropriate object or player for
+    /// each target the spell requires. A spell may require some targets only if an
+    /// alternative or additional cost (such as a kicker cost) or a particular mode was
+    /// chosen for it; otherwise, the spell is cast as though it did not require those
+    /// targets.
+    ///
+    /// This target exists only while `condition` holds at 601.2c, when the 601.2b cost
+    /// announcement is already known (702.113b awaken, 702.33g kicker).
+    #[must_use]
+    pub fn only_if(mut self, condition: logic::Condition) -> Self {
+        self.when = Some(condition);
+        self
+    }
+
+    /// 611.2a: apply the stated modification to the target for the effect's duration
+    /// (the generic lasting transport; `must_block` above is its rule-change case).
+    pub fn apply(self, modification: terms::Modification) -> logic::Lasting {
         let kind = terms::EffectKind::ApplyModification(modification);
         logic::Lasting::from(self.do_(logic::Effect::from_kind(kind)))
     }
@@ -177,26 +203,14 @@ mod tests {
                 Vec::new,
             ))
             .until_end_of_turn();
-        assert_eq!(
-            granted.target,
-            Some(Target {
-                count: 1,
-                filter: creature(),
-            })
-        );
+        assert_eq!(granted.target, Some(card_text::target(1, creature())));
         let recoloured =
             card_text::target(1, creature()).become_color(terms::Color::Blue).until_end_of_turn();
         assert_eq!(
             recoloured.kind,
             terms::EffectKind::BecomeColor(vec![terms::Color::Blue])
         );
-        assert_eq!(
-            recoloured.target,
-            Some(Target {
-                count: 1,
-                filter: creature(),
-            })
-        );
+        assert_eq!(recoloured.target, Some(card_text::target(1, creature())));
         let chained = card_text::draw(3) & card_text::lose_life(3);
         let done = card_text::target(1, PLAYER).do_(chained);
         assert_eq!(done.target, Some(card_text::target(1, PLAYER)));

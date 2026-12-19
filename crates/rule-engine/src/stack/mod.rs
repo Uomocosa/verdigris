@@ -8,6 +8,9 @@ pub use basic::components::{
 };
 pub use basic::free_cast::FreeCast;
 pub use basic::messages::Resolution;
+pub use basic::paid::Paid;
+pub use basic::paid_additional::PaidAdditional;
+pub use basic::paid_alternative::PaidAlternative;
 pub use basic::pending_free_cast::PendingFreeCast;
 pub use basic::resources::{PendingFreeCasts, ResolutionMayState, ResolutionPayment};
 pub use basic::structs::{CostAnnouncer, ResolutionLookups};

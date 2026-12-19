@@ -33,6 +33,7 @@ mod tests {
             PutObject::Target(logic::Target {
                 count: 1,
                 filter: creature(),
+                when: None,
             })
         );
     }

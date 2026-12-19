@@ -1,0 +1,94 @@
+use bevy::prelude::Entity;
+
+use crate::events;
+use crate::players;
+use crate::rules;
+use crate::stack;
+
+pub fn requirement_holds(
+    answers: &rules::Rules,
+    condition: &rules::Condition,
+    spell: Entity,
+    caster: players::PlayerId,
+    paid_alternative: stack::PaidAlternative,
+    paid_additional: stack::PaidAdditional<'_>,
+) -> bool {
+    match condition {
+        rules::Condition::All(conditions) => conditions.iter().all(|condition| {
+            answers.requirement_holds(condition, spell, caster, paid_alternative, paid_additional)
+        }),
+        rules::Condition::Any(conditions) => conditions.iter().any(|condition| {
+            answers.requirement_holds(condition, spell, caster, paid_alternative, paid_additional)
+        }),
+        rules::Condition::Not(condition) => {
+            !answers.requirement_holds(condition, spell, caster, paid_alternative, paid_additional)
+        }
+        _ => match stack::Paid::of(condition) {
+            Some(stack::Paid::Alternative(id)) => match paid_alternative {
+                stack::PaidAlternative::Settled(paid) => paid == Some(id),
+                stack::PaidAlternative::InWorld => {
+                    answers.eval(condition, &events::Cast { spell, caster }, Some(spell))
+                }
+            },
+            Some(stack::Paid::Additional(id)) => match paid_additional {
+                stack::PaidAdditional::Settled(paid) => paid.contains(&id),
+                stack::PaidAdditional::InWorld => {
+                    answers.eval(condition, &events::Cast { spell, caster }, Some(spell))
+                }
+            },
+            None => answers.eval(condition, &events::Cast { spell, caster }, Some(spell)),
+        },
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use crate::BATTLEFIELD;
+    use crate::rules;
+    use crate::stack::{PaidAdditional, PaidAlternative};
+    use crate::testing::*;
+    use vocabulary::THIS;
+    use vocabulary::terms;
+
+    use super::requirement_holds;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let awake = terms::KeywordId("702.113a/awaken");
+        let paid = rules::Condition::PaidAlternativeCost(awake).of(THIS);
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(requirement_holds(
+                    &answers,
+                    &paid,
+                    *bears,
+                    p1.id,
+                    PaidAlternative::Settled(Some(awake)),
+                    PaidAdditional::InWorld,
+                ));
+                assert!(!requirement_holds(
+                    &answers,
+                    &paid,
+                    *bears,
+                    p1.id,
+                    PaidAlternative::Settled(None),
+                    PaidAdditional::InWorld,
+                ));
+                assert!(!requirement_holds(
+                    &answers,
+                    &(!paid.clone()),
+                    *bears,
+                    p1.id,
+                    PaidAlternative::Settled(Some(awake)),
+                    PaidAdditional::InWorld,
+                ));
+            })
+            .unwrap();
+        Ok(())
+    }
+}

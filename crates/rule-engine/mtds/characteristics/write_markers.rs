@@ -13,8 +13,9 @@ pub fn write_markers(
         current.on_battlefield,
         cards::OnBattlefield,
     );
-    let desired_effective =
-        characteristics.power_toughness.filter(|_| characteristics.on_battlefield);
+    let desired_effective = characteristics.power_toughness.filter(|_| {
+        characteristics.on_battlefield && characteristics.types.contains(&cards::CardType::Creature)
+    });
     if desired_effective != current.effective.copied().map(|effective| *effective) {
         if let Some(effective) = desired_effective {
             entity.insert(cards::EffectivePT(effective));

@@ -345,6 +345,7 @@ pub fn target(count: u32, filter: impl Into<logic::Filter>) -> logic::Target {
     logic::Target {
         count,
         filter: filter.into(),
+        when: None,
     }
 }
 

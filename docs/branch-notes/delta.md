@@ -49,3 +49,20 @@
 ### Heads-up for other branches
 - System counts in `rules_plugin` tests change (new r707_10 systems).
 - Deviations recorded in `r707_10_copy_spell.rs` `# Notes`: copying abilities and permanent-spell copies becoming tokens (707.10f) not done; a countered copy goes to a graveyard instead of ceasing (707.10a); only the single stored chosen target is copied (modes/X/costs are not stored on spells anywhere yet).
+
+## 2026-12-18 (living metal / awaken)
+
+### Agreed with the user
+- Living metal (702.161a) and awaken (702.113a/b) as one job, built on a reusable layer-4 type-changing block; Optimus Prime fixture is its back face only, since every living-metal card is a transform back and convert is not in the engine yet.
+
+### Changed
+- feat: living metal, awaken, and layer-correct type/P-T effects (no commit hash recorded here): `Layered::BecomeTypes` (613.1d, with named `BecomeTypesRetention::RetainAll`/`ReplaceCreatureSubtypes` for 205.1b) and `Layered::SetPowerToughness` (613.4b), builders `All::becomes_types`/`All::set_power_toughness`/`Target::apply`; `Layered::layer()` ranks (layer, sublayer) with one stable sort by `(layer(), timestamp)` inside `with_effects`, so 7b sets apply before 7c modifies whatever their timestamps (613.4b/613.4c). Living metal is a source-filtered static gated on controller-is-active-player, gaining artifact creature in addition to its other types with printed P/T while a creature.
+- Awaken: alternative cost from hand plus a spell ability gated per instruction on `was_awakened()` (counters, then becomes a 0/0 Elemental creature with haste, still a land); its land target is `Target::only_if(was_awakened())` (702.113b, 601.2c), answered generally by `Rules::target_required`/`requirement_holds` reading settled paid-cost overrides, wired at the cast-target sites (r601_2c, r601_2e, free casts) and the r608_2b fizzle guard. Test cards: Coastal Discovery, Optimus Prime Autobot Leader (back face), Dryad Arbor (new `DRYAD` subtype in `CREATURE_TYPES`).
+
+### Touched outside the home area
+- Shared engine/vocabulary types other crates read: `terms::Layered` gains `BecomeTypes`/`SetPowerToughness`, new `terms::BecomeTypesRetention`; `logic::Target` gains `when: Option<Condition>` + `only_if`; new `stack::Paid`/`PaidAlternative`/`PaidAdditional` in rule-engine; `EffectivePT` gated on Creature (208.3).
+- Shared paths: `with_layered`/`with_effects`/`write_markers`, r601_2c/r601_2e/r608_2b targets, free-cast path, both card registries and `keyword_samples`.
+
+### Heads-up for other branches
+- Gaps recorded in `# Notes`: card-type filters (`creature()`) still read the printed type line, so a layer-4 change does not change what they match (613.1d) — an awakened land/living-metal Vehicle does not match `creature()` until `eval_card_type`/solver `CARD_TYPE` facts land; at characteristics level a non-creature Vehicle still reports printed P/T (208.3, only the `EffectivePT` marker is gated); Dryad Arbor's green is not modelled (no land-colour builder); trigger-target (r603_3d) and copy new-target (r707_10) paths do not yet honour `Target.when`; Optimus attack ability/convert not modelled.
+- Follow-up already proposed: effective card types (plan Step 0) and a `color(..)` builder on `CardDefinition` for land colours.

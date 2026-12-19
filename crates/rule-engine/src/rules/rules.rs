@@ -141,6 +141,28 @@ impl Rules<'_, '_> {
 
     #[must_use]
     pub fn has_mana_source(&self, player: players::PlayerId) -> bool {}
+
+    #[must_use]
+    pub fn target_required(
+        &self,
+        requirement: &effects::Target,
+        spell: Entity,
+        caster: players::PlayerId,
+        paid_alternative: stack::PaidAlternative,
+        paid_additional: stack::PaidAdditional<'_>,
+    ) -> bool {
+    }
+
+    #[must_use]
+    pub fn requirement_holds(
+        &self,
+        condition: &rules::Condition,
+        spell: Entity,
+        caster: players::PlayerId,
+        paid_alternative: stack::PaidAlternative,
+        paid_additional: stack::PaidAdditional<'_>,
+    ) -> bool {
+    }
 }
 
 #[rustfmt::skip]

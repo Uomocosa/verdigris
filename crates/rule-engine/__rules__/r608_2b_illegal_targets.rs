@@ -56,7 +56,7 @@ pub fn r608_2b_illegal_targets(
 ) {
     for resolution in resolutions.read() {
         let object = **resolution;
-        if let Ok((definition, _, _, in_zone, chosen, _)) = cards.get(object) {
+        if let Ok((definition, controller, _, in_zone, chosen, _)) = cards.get(object) {
             if !zones.contains(STACK, **in_zone) {
                 continue;
             }
@@ -66,6 +66,17 @@ pub fn r608_2b_illegal_targets(
             let Some(requirement) = effect.target.as_ref() else {
                 continue;
             };
+            if chosen.is_none()
+                && !targeting.target_required(
+                    requirement,
+                    object,
+                    **controller,
+                    stack::PaidAlternative::InWorld,
+                    stack::PaidAdditional::InWorld,
+                )
+            {
+                continue;
+            }
             let is_legal = chosen
                 .map(|chosen| **chosen)
                 .is_some_and(|target| targeting.is_legal_target(object, requirement, target));

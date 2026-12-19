@@ -24,9 +24,8 @@ pub fn characteristics(
         let snapshot: &cards::Characteristics = last_known;
         return snapshot.clone();
     }
-    let mut applicable: Vec<effects::ContinuousEffect> =
+    let applicable: Vec<effects::ContinuousEffect> =
         answers.effects.iter().filter(|effect| effect.affected == entity).cloned().collect();
-    applicable.sort_by_key(|effect| effect.timestamp);
     let held =
         answers.entities.get(entity).ok().and_then(|found| found.get::<counters::Counters>());
     let entered_under = answers

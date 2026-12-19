@@ -31,6 +31,13 @@ type LayerCard<'w, 's> = Query<
 ///
 /// # See also
 ///
+/// 613.1d Layer 4: Type-changing effects are applied. These include effects that change
+/// an object’s card type, subtype, and/or supertype.
+///
+/// 613.4b Layer 7b: Effects that set power and/or toughness to a specific number or
+/// value are applied. Effects that refer to the base power and/or toughness of a
+/// creature apply in this layer.
+///
 /// 613.1e Layer 5: Color-changing effects are applied.
 ///
 /// 613.1f Layer 6: Ability-adding effects, keyword counters, ability-removing effects, and
@@ -81,6 +88,14 @@ type LayerCard<'w, 's> = Query<
 ///
 /// 613.1f: a keyword's triggered abilities are abilities the permanent has, so this layer pass
 /// includes them (`with_keyword_triggers`), exactly as `rules::characteristics` does.
+///
+/// Card-type filters (`creature()`) still read the printed type line, so a layer-4 type
+/// change does not change what they match: "These include effects that change an object’s
+/// card type, subtype, and/or supertype" (613.1d) is not yet reflected in `eval_card_type`
+/// or the solver's `CARD_TYPE` facts. An awakened land and a living-metal Vehicle therefore
+/// do not match `creature()` until that lands. Dryad Arbor's green is likewise not
+/// modelled in its fixture: a land has no mana cost to derive it from, and no builder
+/// states a land's colour.
 pub fn r613_1_r613_4c_layers(
     mut commands: Commands,
     cards: LayerCard<'_, '_>,
@@ -89,9 +104,8 @@ pub fn r613_1_r613_4c_layers(
 ) {
     for (card, definition, in_zone, current, held, controller, entered_under) in cards.iter() {
         let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
-        let mut applicable: Vec<effects::ContinuousEffect> =
+        let applicable: Vec<effects::ContinuousEffect> =
             locked.iter().filter(|effect| effect.affected == card).cloned().collect();
-        applicable.sort_by_key(|effect| effect.timestamp);
         let characteristics = cards::Characteristics::from_printed(definition, on_battlefield)
             .with_effects(&applicable)
             .with_counters(held)
@@ -370,6 +384,106 @@ mod tests {
             game.get::<cards::Controller>(bears),
             Some(cards::Controller(p2.id))
         );
+        Ok(())
+    }
+
+    #[test]
+    fn living_metal_makes_the_vehicle_a_creature_only_during_its_controllers_turn() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.battlefield([OPTIMUS_PRIME_AUTOBOT_LEADER]), P2]);
+        let [optimus] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(OPTIMUS_PRIME_AUTOBOT_LEADER)?;
+        game.pass_priority()?;
+        assert!(game.has::<cards::Creature>(optimus));
+        assert_eq!(game.pt(optimus), Some(crate::pt!(6, 8)));
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let types = answers.characteristics(*optimus, false).types;
+                assert!(types.contains(&cards::CardType::Artifact));
+                assert!(types.contains(&cards::CardType::Creature));
+            })
+            .unwrap();
+        let (mut game, [p1, _p2]) = MockGame::builder()
+            .turn(2, turns::Step::PrecombatMain)
+            .players([P1.battlefield([OPTIMUS_PRIME_AUTOBOT_LEADER]), P2.active()]);
+        let [optimus] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(OPTIMUS_PRIME_AUTOBOT_LEADER)?;
+        game.pass_priority()?;
+        assert!(!game.has::<cards::Creature>(optimus));
+        assert_eq!(game.pt(optimus), None);
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let types = answers.characteristics(*optimus, false).types;
+                assert!(types.contains(&cards::CardType::Artifact));
+                assert!(!types.contains(&cards::CardType::Creature));
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn set_power_toughness_applies_before_modifies_whatever_the_timestamps() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([DRYAD_ARBOR])
+                .hand([GIANT_GROWTH, COASTAL_DISCOVERY])
+                .mana_pool(mana![5, U, G]),
+            P2,
+        ]);
+        let [dryad] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(DRYAD_ARBOR)?;
+        let [growth] = game.player(p1).cards_in(HAND).exactly::<1>(GIANT_GROWTH)?;
+        let [discovery] = game.player(p1).cards_in(HAND).exactly::<1>(COASTAL_DISCOVERY)?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert_eq!(
+                    answers.characteristics(*dryad, false).power_toughness,
+                    Some(crate::pt!(1, 1))
+                );
+            })
+            .unwrap();
+        game.play([
+            p1.cast(growth).targeting(dryad).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        game.tick();
+        assert_eq!(game.pt(dryad), Some(crate::pt!(4, 4)));
+        game.play([p1.cast(discovery).accept()])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "accepting awaken: {:?}",
+            game.last_rejection()
+        );
+        game.play([
+            TestPlayerActions::of(p1).targeting(dryad).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.pass_priority()?;
+        assert_eq!(
+            game.get::<crate::counters::Counters>(dryad)
+                .map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(4)
+        );
+        assert_eq!(
+            game.pt(dryad),
+            Some(crate::pt!(7, 7)),
+            "613.4b/613.4c: base 0/0, then +3/+3 and four counters"
+        );
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert_eq!(
+                    answers.characteristics(*dryad, false).power_toughness,
+                    Some(crate::pt!(7, 7)),
+                    "613.4b/613.4c: the characteristics path agrees with the markers"
+                );
+            })
+            .unwrap();
         Ok(())
     }
 

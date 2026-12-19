@@ -11,14 +11,97 @@ pub enum Layered {
     GainKeyword(logic::Keyword),
     LoseKeyword(logic::Keyword),
     BecomeColor(Vec<terms::Color>),
-    /// 613.1b Layer 2: Control-changing effects are applied. `player` is the controller the
-    /// effect gives the object, resolved when the effect is created (608.2h).
+    /// 613.1b Layer 2: Control-changing effects are applied.
     ///
-    /// # Notes
-    ///
-    /// The layer pass does not write `cards::Controller` from this yet; that lands with the
-    /// layer-2 controller characteristic.
+    /// `player` is the controller the effect gives the object, resolved when the effect
+    /// is created (608.2h). The layer pass writes `cards::Controller` from this.
     GainControl(terms::PlayerId),
     /// 613.1d, 205.3m: the object is every creature type (702.73a).
     BecomeEveryCreatureType,
+    /// 613.1d Layer 4: Type-changing effects are applied. These include effects that change
+    /// an object’s card type, subtype, and/or supertype.
+    ///
+    /// The object gains the given card types and subtypes. How prior types and subtypes
+    /// are treated is the `retention` (205.1b).
+    BecomeTypes {
+        types: Vec<terms::CardType>,
+        subtypes: Vec<terms::SubtypeId>,
+        retention: terms::BecomeTypesRetention,
+    },
+    /// 613.4b Layer 7b: Effects that set power and/or toughness to a specific number or
+    /// value are applied. Effects that refer to the base power and/or toughness of a
+    /// creature apply in this layer.
+    SetPowerToughness {
+        power: i32,
+        toughness: i32,
+    },
+}
+
+impl Layered {
+    /// The (layer, sublayer) this change applies in (613.1, 613.4), for ordering
+    /// continuous effects (613.7 orders effects with the same rank by timestamp).
+    #[must_use]
+    pub const fn layer(&self) -> (u8, u8) {
+        match self {
+            Self::GainControl(_) => (2, 0),
+            Self::BecomeTypes { .. } | Self::BecomeEveryCreatureType => (4, 0),
+            Self::BecomeColor(_) => (5, 0),
+            Self::GainKeyword(_) | Self::LoseKeyword(_) => (6, 0),
+            Self::SetPowerToughness { .. } => (7, 1),
+            Self::ModifyPT { .. } => (7, 2),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::logic;
+    use crate::terms;
+
+    use super::Layered;
+
+    #[test]
+    fn test_usage() {
+        assert_eq!(
+            Layered::GainControl(terms::PlayerId(bevy::prelude::Entity::PLACEHOLDER)).layer(),
+            (2, 0)
+        );
+        assert_eq!(
+            Layered::BecomeTypes {
+                types: Vec::new(),
+                subtypes: Vec::new(),
+                retention: terms::BecomeTypesRetention::RetainAll,
+            }
+            .layer(),
+            (4, 0)
+        );
+        assert_eq!(Layered::BecomeEveryCreatureType.layer(), (4, 0));
+        assert_eq!(Layered::BecomeColor(Vec::new()).layer(), (5, 0));
+        assert_eq!(
+            Layered::GainKeyword(logic::Keyword::from_plain(
+                terms::KeywordId("test/layered"),
+                Vec::new,
+            ))
+            .layer(),
+            (6, 0)
+        );
+        assert_eq!(
+            Layered::SetPowerToughness {
+                power: 0,
+                toughness: 0
+            }
+            .layer(),
+            (7, 1),
+            "613.4b"
+        );
+        assert_eq!(
+            Layered::ModifyPT {
+                power: 1,
+                toughness: 1
+            }
+            .layer(),
+            (7, 2),
+            "613.4c"
+        );
+    }
 }

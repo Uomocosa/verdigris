@@ -43,6 +43,7 @@ mod tests {
             EffectSubject::Target(logic::Target {
                 count: 1,
                 filter: creature(),
+                when: None,
             })
         );
         assert_eq!(

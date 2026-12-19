@@ -130,7 +130,11 @@ type AskedSpell<'w, 's> = Query<
 /// to pay any or all of those costs”): each is put to the caster as a `MAY` pick before targets
 /// are asked, a repeatable one (multikicker, 702.33c; squad, 702.157a) is asked again after
 /// each payment until declined, and accepted mana and parts are added to the spell's total
-/// (601.2f) and paid marker (`stack::CastWithAdditionalCosts`, 702.33d).
+/// (601.2f) and paid marker (`stack::CastWithAdditionalCosts`, 702.33d). A target
+/// written `only_if` a condition (702.113b's awaken land, 702.33g's kicked target)
+/// is asked only when the condition holds at 601.2c
+/// (`Rules::target_required`); otherwise the spell is cast as though it
+/// did not require that target and goes straight to payment.
 ///
 /// # See also
 ///
@@ -222,6 +226,14 @@ fn take_the_alternative_cost_answer(
             .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
         let mana = alternative.as_ref().map_or(definition.cost, |alternative| alternative.mana);
         let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
+        let target = required_target(
+            &answers,
+            target,
+            spell,
+            controller,
+            stack::PaidAlternative::Settled(alternative.as_ref().map(|alternative| alternative.id)),
+            stack::PaidAdditional::InWorld,
+        );
         if let Some(alternative) = alternative {
             commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
         }
@@ -273,6 +285,19 @@ fn take_the_alternative_cost_answer(
         asks.write(actions::Ask(actions::Choice::Pick(choice)));
         commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
     }
+}
+
+fn required_target(
+    answers: &datalog::Answers,
+    target: Option<effects::Target>,
+    spell: Entity,
+    controller: players::PlayerId,
+    paid_alternative: stack::PaidAlternative,
+    paid_additional: stack::PaidAdditional<'_>,
+) -> Option<effects::Target> {
+    target.filter(|target| {
+        answers.rules.target_required(target, spell, controller, paid_alternative, paid_additional)
+    })
 }
 
 fn target_choice(
@@ -408,6 +433,8 @@ fn take_the_additional_cost_answer(
             )));
             continue;
         }
+        let paid_alternative = alternative.map(|alternative| alternative.id);
+        let paid_additional = additional.paid.clone();
         let base_mana = alternative.map_or(definition.cost, |alternative| alternative.mana);
         let mana = base_mana.increased_by(additional.mana);
         let mut parts: Vec<terms::CastCostPart> =
@@ -426,6 +453,14 @@ fn take_the_additional_cost_answer(
             .spell_ability()
             .and_then(|effect| effect.target.clone())
             .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
+        let target = required_target(
+            &answers,
+            target,
+            spell,
+            controller,
+            stack::PaidAlternative::Settled(paid_alternative),
+            stack::PaidAdditional::Settled(&paid_additional),
+        );
         let Some(target) = target else {
             commands.entity(spell).insert((
                 stack::CastingStage::AwaitingPayment,
@@ -502,6 +537,7 @@ fn ask_for_targets(
         }
         let mana = alternative.as_ref().map_or(definition.cost, |alternative| alternative.mana);
         let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
+        let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
         if let Some(alternative) = alternative {
             commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
         }
@@ -521,6 +557,14 @@ fn ask_for_targets(
             });
             continue;
         }
+        let target = required_target(
+            &answers,
+            target,
+            spell,
+            controller,
+            stack::PaidAlternative::Settled(paid_alternative),
+            stack::PaidAdditional::Settled(&[]),
+        );
         let Some(target) = target else {
             commands.entity(spell).insert((
                 stack::CastingStage::AwaitingPayment,

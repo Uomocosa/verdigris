@@ -7,6 +7,7 @@ pub fn get<G: logic::Gets>(who: terms::ArgRef, got: G) -> G::Output {
     G::build(logic::Effect::from_kind(got.kind()).to(logic::Target {
         count: 1,
         filter: creature() & logic::Filter::from_condition(card_text::is(who)),
+        when: None,
     }))
 }
 
@@ -31,6 +32,7 @@ mod tests {
             Some(logic::Target {
                 count: 1,
                 filter: creature() & logic::Filter::from_condition(card_text::is(role)),
+                when: None,
             })
         );
     }

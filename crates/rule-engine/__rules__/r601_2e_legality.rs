@@ -223,8 +223,15 @@ pub fn r601_2e_legality(
             .spell_ability()
             .and_then(|effect| effect.target.clone())
             .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
-        if let Some(target) = target
-            && chosen_target.is_none()
+        if let Some(target) = target.filter(|target| {
+            answers.rules.target_required(
+                target,
+                spell,
+                **controller,
+                stack::PaidAlternative::InWorld,
+                stack::PaidAdditional::InWorld,
+            )
+        }) && chosen_target.is_none()
             && unpaid_parts.chosen.is_empty()
         {
             let targets_to_ask = target_choice(spell, **controller, &target);

@@ -23,7 +23,16 @@ pub fn cast_without_paying(
         .definition
         .spell_ability()
         .and_then(|effect| effect.target.clone())
-        .or_else(|| cast.definition.enchant().map(|filter| effects::target(1, filter)));
+        .or_else(|| cast.definition.enchant().map(|filter| effects::target(1, filter)))
+        .filter(|target| {
+            answers.rules.target_required(
+                target,
+                cast.card,
+                pending.player,
+                stack::PaidAlternative::Settled(Some(cast.alternative_id)),
+                stack::PaidAdditional::Settled(&[]),
+            )
+        });
     let choice = target.as_ref().map(|target| actions::PickChoice {
         id: TARGET,
         player: pending.player,
