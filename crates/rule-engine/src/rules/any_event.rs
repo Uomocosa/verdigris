@@ -46,6 +46,7 @@ pub enum AnyEvent {
     CopySpell(events::CopySpell),
     OpponentCopyRequest(events::OpponentCopyRequest),
     Cascade(events::Cascade),
+    CastWithoutPaying(events::CastWithoutPaying),
     Ripple(events::Ripple),
     IncreaseSpeed(events::IncreaseSpeed),
 }
@@ -53,6 +54,7 @@ pub enum AnyEvent {
 #[rustfmt::skip]
 impl AnyEvent {
     pub fn announce(self, commands: &mut Commands) { self.announce_with_applied(commands, &[]); }
+    pub fn announce_attempt<E: Event>(commands: &mut Commands, happened: E) { commands.write_message(Attempt(happened)); }
 }
 
 impl AnyEvent {
@@ -62,9 +64,7 @@ impl AnyEvent {
         applied: &[rules::ReplacementInstance],
     ) {
         match self {
-            Self::WinGame(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::WinGame(happened) => Self::announce_attempt(commands, happened),
             Self::LoseGame(happened) => {
                 commands.write_message(Attempt(happened));
             }
@@ -157,6 +157,7 @@ impl AnyEvent {
                 commands.write_message(request);
             }
             Self::Cascade(happened) => Self::announce_event(commands, &happened, applied),
+            Self::CastWithoutPaying(happened) => Self::announce_event(commands, &happened, applied),
             Self::Ripple(happened) => Self::announce_event(commands, &happened, applied),
             Self::IncreaseSpeed(happened) => {
                 commands.write_message(Attempt(happened));

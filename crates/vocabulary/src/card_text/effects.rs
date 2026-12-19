@@ -549,6 +549,11 @@ pub const fn cascade() -> logic::Effect {
 }
 
 #[must_use]
+pub fn cast_without_paying(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
+    logic::Effect::for_subject(terms::EffectKind::CastWithoutPaying, subject.into())
+}
+
+#[must_use]
 pub const fn ripple(amount: u32) -> logic::Effect {
     logic::Effect::from_kind(terms::EffectKind::Ripple(amount))
 }

@@ -4,6 +4,7 @@ use crate::Attempt;
 use crate::Did;
 use crate::EXILE;
 use crate::abilities;
+use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
@@ -94,6 +95,11 @@ pub fn pay_total_cost(
                             cards: part_cards,
                             cause,
                         }));
+                    }
+                }
+                terms::CastCostPart::TapCreature { .. } => {
+                    for card in part_cards {
+                        commands.entity(card).insert(cards::Tapped);
                     }
                 }
             }

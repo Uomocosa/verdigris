@@ -1,22 +1,39 @@
 use bevy::prelude::{Commands, MessageReader, Query, Res, With};
 
 use crate::GameMut;
+use crate::HAND;
 use crate::RESOLUTION_CAUSE;
 use crate::STACK;
 use crate::cards;
+use crate::keywords;
 use crate::stack;
 use crate::zones;
 
 /// 608.2n As the final part of an instant or sorcery spell’s resolution, the spell is put into its
 /// owner’s graveyard. As the final part of an ability’s resolution, the ability is removed from the
 /// stack and ceases to exist.
+///
+/// # Notes
+///
+/// 702.88a rebound (“If this spell was cast from your hand, instead of putting it into your
+/// graveyard as it resolves, exile it and, at the beginning of your next upkeep, you may cast
+/// this card from exile without paying its mana cost”) modifies this last step for a rebound
+/// spell cast from its owner's hand: the spell is exiled instead, with the rebound delayed
+/// triggered ability as the move's follow-up effect, created on the new object in exile
+/// (400.7j, 603.7a; see the rebound keyword file). That is read here, in the rule that performs
+/// the move, from `keywords::rebound()` and `stack::CastFromZone`.
 pub fn r608_2n_graveyard(
     mut resolutions: MessageReader<stack::Resolution>,
     mut graveyards: zones::MoveAnnouncer,
     mut commands: Commands,
     abilities: Query<&zones::InZone, With<stack::AbilityOnStack>>,
     copies: Query<(), With<stack::SpellCopy>>,
-    spells: Query<(&cards::CardDefinition, &zones::InZone)>,
+    spells: Query<(
+        &cards::CardDefinition,
+        &zones::InZone,
+        &cards::Owner,
+        Option<&stack::CastFromZone>,
+    )>,
     zones: zones::ZoneLookup,
     may: Res<stack::ResolutionMayState>,
     mut game: GameMut,
@@ -46,7 +63,7 @@ pub fn r608_2n_graveyard(
             game.resume_priority();
             continue;
         }
-        let Ok((definition, in_zone)) = spells.get(spell) else {
+        let Ok((definition, in_zone, owner, cast_from)) = spells.get(spell) else {
             continue;
         };
         if !zones.contains(STACK, **in_zone) {
@@ -61,7 +78,17 @@ pub fn r608_2n_graveyard(
         if !is_instant_or_sorcery {
             continue;
         }
-        graveyards.to_graveyard(spell, RESOLUTION_CAUSE);
+        let cast_from_hand =
+            cast_from.is_some_and(|from| zones.find(HAND, Some(**owner)) == Some(**from));
+        if definition.has_keyword(&keywords::rebound()) && cast_from_hand {
+            graveyards.to_exile(
+                spell,
+                RESOLUTION_CAUSE,
+                Some(Box::new(keywords::rebound_delayed())),
+            );
+        } else {
+            graveyards.to_graveyard(spell, RESOLUTION_CAUSE);
+        }
         game.resume_priority();
     }
 }
@@ -70,6 +97,7 @@ pub fn r608_2n_graveyard(
 mod tests {
     use crate::mana;
     use crate::testing::*;
+    use crate::turns;
     use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND};
 
     #[test]
@@ -83,6 +111,98 @@ mod tests {
         ])?;
         assert!(game.moved(bolt).to(GRAVEYARD).of(p1));
         assert!(game.player(p1).cards_in(GRAVEYARD).has(LIGHTNING_BOLT));
+        Ok(())
+    }
+
+    #[test]
+    fn faithless_salvaging_cast_from_hand_exiles_and_declining_rebound_at_the_next_upkeep_leaves_it_exiled()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([FAITHLESS_SALVAGING, GRIZZLY_BEARS]).mana_pool(mana![1, R]),
+            P2,
+        ]);
+        let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;
+        let [discarded] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(salvaging).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..10 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([p1.discard([discarded])])?;
+        game.tick();
+        game.tick();
+        assert!(game.moved(discarded).to(GRAVEYARD).of(p1));
+        assert!(
+            game.moved(salvaging).to(EXILE).of(p1),
+            "702.88a rebound exiles it"
+        );
+        assert!(!game.card(salvaging).is_in(GRAVEYARD).of(p1));
+        let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(FAITHLESS_SALVAGING)?;
+        assert_eq!(game.mana_pool(p1), mana![], "the {{1}}{{R}} salvaging cost");
+
+        let err = game.play([p1.cast(exiled)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&crate::actions::Rejected::CannotCast {
+                spell: exiled.into()
+            }),
+            "702.88a: not castable until the next upkeep"
+        );
+
+        for _ in 0..40 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.pass_priority_all()?;
+        }
+        assert!(
+            game.pending_choice().is_some(),
+            "the rebound trigger asks at the upkeep"
+        );
+        game.play([p1.decline()])?;
+        game.tick();
+        game.tick();
+        assert!(
+            game.card(exiled).is_in(EXILE).of(p1),
+            "declining leaves it in exile"
+        );
+        assert!(!game.stack().has(FAITHLESS_SALVAGING));
+
+        for _ in 0..40 {
+            let turn = *game.turn();
+            if turn.number == 3 && turn.active == p1.id && turn.step == turns::Step::PrecombatMain {
+                break;
+            }
+            game.pass_priority_all()?;
+        }
+        let err = game.play([p1.cast(exiled)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&crate::actions::Rejected::CannotCast {
+                spell: exiled.into()
+            }),
+            "702.88a: after declining, the trigger is gone and the card stays exiled"
+        );
+        assert!(game.card(exiled).is_in(EXILE).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn a_rebound_card_exiled_by_another_effect_cannot_be_cast_for_free_from_exile() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.exile([FAITHLESS_SALVAGING]).mana_pool(mana![1, R]), P2]);
+        let [exiled] = game.player(p1).cards_in(EXILE).exactly::<1>(FAITHLESS_SALVAGING)?;
+        let err = game.play([p1.cast(exiled)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&crate::actions::Rejected::CannotCast {
+                spell: exiled.into()
+            })
+        );
+        assert!(game.card(exiled).is_in(EXILE).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![1, R]);
         Ok(())
     }
 

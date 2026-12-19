@@ -30,16 +30,13 @@ pub fn perform_card_effects<E: Event>(
                 amount,
             ));
         }
-        terms::EffectKind::BecomeDesignation(designation) => {
-            if let Some(object) = permanent_target {
-                outputs.push(rules::EffectOutput::Event(
-                    rules::AnyEvent::BecomeDesignation(events::BecomeDesignation {
-                        object,
-                        designation: *designation,
-                        cause,
-                    }),
-                ));
-            }
+        terms::EffectKind::CastWithoutPaying | terms::EffectKind::BecomeDesignation(_) => {
+            outputs.extend(performer.perform_permanent_effects(
+                kind,
+                context,
+                permanent_target,
+                cause,
+            ));
         }
         terms::EffectKind::Discard(count) => {
             for player in affected {

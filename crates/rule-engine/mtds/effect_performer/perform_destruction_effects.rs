@@ -14,6 +14,7 @@ pub fn perform_destruction_effects<E: Event>(
     permanent_target: Option<Entity>,
     names_unresolved_top_card: bool,
     cause: rules::EventId,
+    then: Option<&vocabulary::logic::Effect>,
 ) -> Vec<rules::EffectOutput> {
     let answers = context.answers;
     let mut outputs = Vec::new();
@@ -66,7 +67,7 @@ pub fn perform_destruction_effects<E: Event>(
                         cause,
                         counters: Vec::new(),
                         is_entering_tapped: false,
-                        then: None,
+                        then: then.map(|follow_up| Box::new(follow_up.clone())),
                     },
                 )));
             }
@@ -146,8 +147,24 @@ mod tests {
                     Some(source),
                     false,
                     rules::EventId("608.2/resolve"),
+                    None,
                 );
                 assert_eq!(outputs.len(), 1);
+                let follow_up = vocabulary::card_text::draw(1);
+                let outputs = perform_destruction_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::Exile,
+                    &context,
+                    Some(source),
+                    false,
+                    rules::EventId("702.185a/warp"),
+                    Some(&follow_up),
+                );
+                let rules::EffectOutput::Event(rules::AnyEvent::MoveToZone(moved)) = &outputs[0]
+                else {
+                    panic!("exile announces a move");
+                };
+                assert_eq!(moved.then.as_deref(), Some(&follow_up));
             })
             .unwrap();
         Ok(())

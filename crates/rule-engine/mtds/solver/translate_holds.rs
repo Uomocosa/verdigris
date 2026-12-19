@@ -92,7 +92,7 @@ pub fn translate_holds(
                 )
             }
             rules::Condition::Happened(..) => {
-                L::happened_holds(condition, candidate, holds, next_hold)
+                L::happened_holds(condition, subject, candidate, holds, next_hold)
             }
             _ => {
                 let head = holds_head_for(next_hold);
@@ -638,7 +638,6 @@ mod tests {
     #[rustfmt::skip]
     fn known_gaps() -> TestResult {
         let templates: Vec<rules::Condition> = vec![
-            rules::Condition::HasDesignation(vocabulary::RENOWNED),
             rules::Condition::Spell,
             rules::Condition::ControlledBy(rules::Players::You),
             rules::Condition::OwnedBy(rules::Players::You),
@@ -656,11 +655,11 @@ mod tests {
             rules::Condition::PaidAdditionalCost(vocabulary::terms::KeywordId("702.33a/kicker")),
         ];
         let sampled: Vec<Sample> = templates.iter().map(sample).collect();
-        assert_eq!(sampled.len(), 16, "known_gaps: one template per gap variant");
+        assert_eq!(sampled.len(), 15, "known_gaps: one template per gap variant");
         let mut names: Vec<&str> = sampled.iter().filter_map(|gap| gap.known_gap).collect();
         assert_eq!(names.len(), sampled.len(), "known_gaps: every template must sample to a known gap");
         names.sort_unstable();
-        assert_eq!(names, ["AnyPlayer", "ArgAtLeastRemainingToughness", "ArgCounter", "CausedBy", "ControlledBy", "Count", "Defines", "Each", "EachAssigned", "Enchanted", "EventIs", "HasDesignation", "OwnedBy", "PaidAdditionalCost", "PaidAlternativeCost", "Spell"]);
+        assert_eq!(names, ["AnyPlayer", "ArgAtLeastRemainingToughness", "ArgCounter", "CausedBy", "ControlledBy", "Count", "Defines", "Each", "EachAssigned", "Enchanted", "EventIs", "OwnedBy", "PaidAdditionalCost", "PaidAlternativeCost", "Spell"]);
         for gap in &sampled {
             let name = gap.known_gap.unwrap();
             let translated = match gap.event {
@@ -678,7 +677,6 @@ mod tests {
         game.read_rules(|answers, _legal| {
             let play_bears = events::Play { card: bears, player: p1.id };
             let play_wolf = events::Play { card: wolf, player: p1.id };
-            assert!(!answers.rules.eval(&condition_for("HasDesignation"), &play_bears, Some(bears)), "HasDesignation: Grizzly Bears are not renowned in snapshot A");
             assert!(!answers.rules.eval(&condition_for("Spell"), &play_bears, Some(bears)), "Spell: a battlefield permanent is not a spell in snapshot A");
             assert!(answers.rules.eval(&condition_for("ControlledBy"), &play_bears, Some(bears)), "ControlledBy(You): P1 attempts to play and controls Grizzly Bears");
             assert!(!answers.rules.eval(&condition_for("ControlledBy"), &play_wolf, Some(wolf)), "ControlledBy(You): P1 attempts to play but Watchwolf is controlled by P2");

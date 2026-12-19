@@ -224,6 +224,7 @@ mod tests {
             let mut next_hold = 0;
             let root = datalog::Solver::happened_holds(
                 &condition,
+                datalog::Solver::X_VAR,
                 &play_candidate(),
                 &mut holds,
                 &mut next_hold,

@@ -3,6 +3,8 @@ use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, With, Without};
 
+use vocabulary::terms;
+
 use crate::abilities;
 use crate::actions;
 use crate::cards;
@@ -83,6 +85,7 @@ fn take_the_chosen_cost_cards(
         Option<&stack::CastWithAlternativeCost>,
         Option<&stack::CastWithAdditionalCosts>,
     )>,
+    permanents: Query<Option<&cards::EffectivePT>>,
 ) {
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
@@ -100,8 +103,28 @@ fn take_the_chosen_cost_cards(
         let Ok((Some(unpaid_parts), alternative, additional)) = extras.get(spell) else {
             continue;
         };
-        let parts = unpaid_parts.parts.clone();
+        let mut parts = unpaid_parts.parts.clone();
         let mut chosen = unpaid_parts.chosen.clone();
+        let mut remaining_before = chosen.len();
+        let mut answered_part = None;
+        for (index, part) in parts.iter().enumerate() {
+            let count = usize::try_from(part.count()).unwrap_or(usize::MAX);
+            if remaining_before >= count {
+                remaining_before = remaining_before.saturating_sub(count);
+            } else {
+                answered_part = Some(index);
+                break;
+            }
+        }
+        if chosen_cards.is_empty()
+            && let Some(index) = answered_part
+            && matches!(
+                parts.get(index),
+                Some(terms::CastCostPart::TapCreature { .. })
+            )
+        {
+            parts.remove(index);
+        }
         chosen.extend(chosen_cards.iter().copied());
         let mut remaining = chosen.len();
         let mut next_part = None;
@@ -114,7 +137,10 @@ fn take_the_chosen_cost_cards(
                 break;
             }
         }
-        commands.entity(spell).insert(stack::UnpaidCastCostParts { parts, chosen });
+        commands.entity(spell).insert(stack::UnpaidCastCostParts {
+            parts: parts.clone(),
+            chosen: chosen.clone(),
+        });
         if next_part.is_some() {
             commands.entity(spell).remove::<stack::CastingStage>();
             continue;
@@ -123,9 +149,24 @@ fn take_the_chosen_cost_cards(
             continue;
         };
         let base_mana = alternative.map_or(definition.cost, |alternative| alternative.mana);
-        let mana = base_mana.increased_by(
+        let mut mana = base_mana.increased_by(
             additional.map_or_else(cards::Cost::default, |additional| additional.mana),
         );
+        {
+            let mut segments = chosen.iter();
+            for part in &parts {
+                let count = usize::try_from(part.count()).unwrap_or(usize::MAX);
+                let segment: Vec<Entity> = segments.by_ref().take(count).copied().collect();
+                if matches!(part, terms::CastCostPart::TapCreature { .. })
+                    && let Some(tapped) = segment.first()
+                    && let Ok(effective) = permanents.get(*tapped)
+                {
+                    let power = effective.map_or(0, |effective| effective.power).max(0);
+                    mana.generic =
+                        mana.generic.saturating_sub(u32::try_from(power).unwrap_or(u32::MAX));
+                }
+            }
+        }
         commands.entity(spell).insert((
             stack::CastingStage::AwaitingPayment,
             stack::UnpaidCost {
@@ -173,7 +214,10 @@ type PayingObject<'w, 's> = Query<
 /// A spell's non-mana cast-cost parts (escape's "Exile eight other cards", 702.138a) are taken
 /// here from the caster's answers (`UnpaidCastCostParts`, asked at 601.2e) and paid here too:
 /// exile parts move to exile (701.13a), discard parts
-/// are announced as one `Discard` (701.9a). A mana ability activated at 601.2g is followed
+/// are announced as one `Discard` (701.9a), and a tap part (harmonize, 702.180a) taps the
+/// chosen creature: the untapped-creature choice lowers the spell's generic mana by that
+/// creature's current power (`cards::EffectivePT`) when the answer is taken here, before 601.2f
+/// locks the total in. A mana ability activated at 601.2g is followed
 /// by this same payment (`pay_total_cost` in `mtds/cost_payment`), so the non-mana parts
 /// and an ability's self cost are paid then too, before the spell or ability leaves the
 /// casting process. A delve spell's graveyard exiles (702.66a) are paid here too: the caster's
@@ -491,6 +535,278 @@ mod tests {
         let [_drawn] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         assert!(game.moved(radical_idea).to(GRAVEYARD).of(p1));
         assert!(!game.card(radical_idea).is_in(EXILE).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_channeled_dragonfire_with_harmonize_tapping_a_two_power_creature_reduces_the_generic_cost()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS])
+                .graveyard([CHANNELED_DRAGONFIRE])
+                .mana_pool(mana![3, R, R]),
+            P2,
+        ]);
+        let [dragonfire] =
+            game.player(p1).cards_in(GRAVEYARD).exactly::<1>(CHANNELED_DRAGONFIRE)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(dragonfire)])?;
+        game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+        game.play([p1.tap([bears])])?;
+        assert_eq!(game.last_rejection(), None, "paying the harmonize cost");
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "{{5}}{{R}}{{R}} reduced by {{2}} for the tapped bears' power"
+        );
+        assert!(
+            game.is_tapped(bears),
+            "the creature tapped for harmonize stays tapped"
+        );
+        let [on_stack] = game.stack().exactly::<1>(CHANNELED_DRAGONFIRE)?;
+        let alternative = game
+            .app
+            .world()
+            .get::<stack::CastWithAlternativeCost>(*on_stack)
+            .cloned()
+            .expect("harmonize cast should be marked with its alternative cost");
+        assert_eq!(alternative.id, terms::KeywordId("702.180a/harmonize"));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.life(p2), 18);
+        assert!(game.moved(dragonfire).to(EXILE).of(p1));
+        assert!(!game.card(dragonfire).is_in(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_channeled_dragonfire_with_harmonize_and_no_tapped_creature_pays_the_full_cost()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS])
+                .graveyard([CHANNELED_DRAGONFIRE])
+                .mana_pool(mana![5, R, R]),
+            P2,
+        ]);
+        let [dragonfire] =
+            game.player(p1).cards_in(GRAVEYARD).exactly::<1>(CHANNELED_DRAGONFIRE)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(dragonfire)])?;
+        game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+        game.play([p1.tap([])])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "paying the full harmonize cost"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "{{5}}{{R}}{{R}} with no creature tapped"
+        );
+        assert!(!game.is_tapped(bears));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.life(p2), 18);
+        assert!(game.moved(dragonfire).to(EXILE).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_channeled_dragonfire_with_harmonize_tapping_a_grown_creature_reduces_by_current_power_floored_at_zero()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GIANT_GROWTH, GIANT_GROWTH])
+                .battlefield([GRIZZLY_BEARS])
+                .graveyard([CHANNELED_DRAGONFIRE])
+                .mana_pool(mana![G, G, R, R]),
+            P2,
+        ]);
+        let [growth_1, growth_2] = game.player(p1).cards_in(HAND).exactly::<2>(GIANT_GROWTH)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [dragonfire] =
+            game.player(p1).cards_in(GRAVEYARD).exactly::<1>(CHANNELED_DRAGONFIRE)?;
+        game.play([
+            p1.cast(growth_1).targeting(bears),
+            p1.cast(growth_2).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert_eq!(game.pt(bears), Some(crate::pt!(8, 8)));
+        game.play([p1.cast(dragonfire)])?;
+        game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+        game.play([p1.tap([bears])])?;
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "paying the harmonize cost reduced by the grown creature's current power"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "{{5}}{{R}}{{R}} reduced by {{8}} floors at {{0}} generic, leaving {{R}}{{R}}"
+        );
+        assert!(game.is_tapped(bears));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(game.life(p2), 18);
+        assert!(game.moved(dragonfire).to(EXILE).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn casting_electros_bolt_with_mayhem_after_discarding_it_this_turn_deals_four_damage()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([FAITHLESS_SALVAGING, ELECTROS_BOLT, GRIZZLY_BEARS])
+                .mana_pool(mana![4, R, R, R]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+        ]);
+        let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(ELECTROS_BOLT)?;
+        let [bears, second_bears] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(salvaging).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..10 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([p1.discard([bolt])])?;
+        assert!(game.moved(bolt).to(GRAVEYARD).of(p1));
+        let [bolt_in_graveyard] =
+            game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
+        game.play([p1.cast(bolt_in_graveyard).accept()])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "accepting mayhem: {:?}",
+            game.last_rejection()
+        );
+        let [on_stack] = game.stack().exactly::<1>(ELECTROS_BOLT)?;
+        let alternative = game
+            .app
+            .world()
+            .get::<stack::CastWithAlternativeCost>(*on_stack)
+            .cloned()
+            .expect("mayhem cast should be marked with its alternative cost");
+        assert_eq!(alternative.id, terms::KeywordId("702.187a/mayhem"));
+        game.play([
+            TestPlayerActions::of(p1).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![2, R],
+            "{{1}}{{R}} for salvaging and {{1}}{{R}} for mayhem"
+        );
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert!(game.moved(bolt).to(GRAVEYARD).of(p1));
+        let [bolt_again] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
+        let err = game.play([p1.cast(bolt_again).targeting(second_bears)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotCast {
+                spell: bolt_again.into()
+            }),
+            "400.7: the card that came back to the graveyard after resolving is a new object, not the card discarded this turn"
+        );
+        assert!(game.card(bolt_again).is_in(GRAVEYARD).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![2, R]);
+        assert!(game.card(second_bears).is_in(BATTLEFIELD).of(p2));
+        assert!(!game.stack().has(ELECTROS_BOLT));
+        Ok(())
+    }
+
+    #[test]
+    fn electros_bolt_in_the_graveyard_not_discarded_this_turn_cannot_be_cast() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.graveyard([ELECTROS_BOLT]).mana_pool(mana![2, R, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [bolt] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
+        let err = game.play([p1.cast(bolt)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotCast { spell: bolt.into() })
+        );
+        assert!(game.card(bolt).is_in(GRAVEYARD).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![2, R, R]);
+        assert!(!game.stack().has(ELECTROS_BOLT));
+        Ok(())
+    }
+
+    #[test]
+    fn electros_bolt_cannot_be_cast_after_discarding_a_different_card_this_turn() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([FAITHLESS_SALVAGING, GRIZZLY_BEARS])
+                .graveyard([ELECTROS_BOLT])
+                .mana_pool(mana![3, R, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(salvaging).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..10 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([p1.discard([bears])])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        let [bolt_in_graveyard] =
+            game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
+        let err = game.play([p1.cast(bolt_in_graveyard)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotCast {
+                spell: bolt_in_graveyard.into()
+            })
+        );
+        assert!(game.card(bolt_in_graveyard).is_in(GRAVEYARD).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![2, R]);
+        assert!(!game.stack().has(ELECTROS_BOLT));
+        Ok(())
+    }
+
+    #[test]
+    fn declining_mayhem_from_the_graveyard_aborts_the_cast_instead_of_paying_the_mana_cost()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([FAITHLESS_SALVAGING, ELECTROS_BOLT]).mana_pool(mana![3, R, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(ELECTROS_BOLT)?;
+        game.play([p1.cast(salvaging).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..10 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([p1.discard([bolt])])?;
+        assert!(game.moved(bolt).to(GRAVEYARD).of(p1));
+        let [bolt_in_graveyard] =
+            game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
+        let err = game.play([p1.cast(bolt_in_graveyard).decline()]).unwrap_err();
+        let [bolt_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotCast {
+                spell: bolt_back.into()
+            })
+        );
+        assert!(game.moved(bolt).to(GRAVEYARD).of(p1));
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![2, R],
+            "only salvaging's {{1}}{{R}} was paid; declining mayhem pays no mana cost"
+        );
+        assert!(!game.stack().has(ELECTROS_BOLT));
         Ok(())
     }
 

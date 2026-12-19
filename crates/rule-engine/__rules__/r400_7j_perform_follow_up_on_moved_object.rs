@@ -2,6 +2,9 @@ use bevy::prelude::{Commands, MessageReader, Query};
 
 use crate::BATTLEFIELD;
 use crate::Did;
+use crate::EXILE;
+use crate::GRAVEYARD;
+use crate::STACK;
 use crate::cards;
 use crate::events;
 use crate::players;
@@ -16,18 +19,32 @@ use crate::zones;
 ///
 /// 400.7. An object that moves from one zone to another becomes a new object with no memory of, or
 /// relation to, its previous existence. This rule has the following exceptions.
+///
+/// # Notes
+///
+/// 603.7d If a spell creates a delayed triggered ability, the source of that delayed triggered
+/// ability is that spell. The controller of that delayed triggered ability is the player who
+/// controlled that spell as it resolved.
+///
+/// The follow-up runs with the moved object’s controller when it has one (a spell on the stack
+/// carries its caster as its controller), falling back to its owner.
 pub fn r400_7j_perform_follow_up_on_moved_object(
     mut moves: MessageReader<Did<events::MoveToZone>>,
     mut commands: Commands,
     left_zones: Query<&zones::LeftZone>,
     owners: Query<&cards::Owner>,
+    controllers: Query<&cards::Controller>,
     answers: rules::Rules,
 ) {
     for moved in moves.read() {
         let Some(follow_up) = &moved.then else {
             continue;
         };
-        if !answers.zones.contains(BATTLEFIELD, moved.to) {
+        let public_zone = answers.zones.contains(BATTLEFIELD, moved.to)
+            || answers.zones.contains(EXILE, moved.to)
+            || answers.zones.contains(GRAVEYARD, moved.to)
+            || answers.zones.contains(STACK, moved.to);
+        if !public_zone {
             continue;
         }
         let Ok(left) = left_zones.get(moved.object) else {
@@ -38,7 +55,9 @@ pub fn r400_7j_perform_follow_up_on_moved_object(
         };
         let permanent = **left;
         let mut context = rules::EffectContext::for_event(&**moved, &answers, &[], &[]);
-        context.controller = players::PlayerId(***owner);
+        context.controller = controllers
+            .get(moved.object)
+            .map_or(players::PlayerId(***owner), |controller| **controller);
         let context = context.with_created(vec![permanent]);
         rules::EffectPerformer.perform_and_write(follow_up, &context, &mut commands, &[]);
     }

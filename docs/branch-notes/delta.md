@@ -97,3 +97,20 @@
 
 ### Heads-up for other branches
 - Gaps in r613 `# Notes`: supertypes in 613.1d, 704.5m/704.5n printed-subtype SBA reads and 305.6 printed land types are not modelled (no card reaches them); 608.2b illegal-after-chosen for a type change while a spell is on the stack has no reachable line. The `eval_subtype` LastKnown branch is defensive: marker and last known derive from the same settle, so no test separates them.
+
+## 2026-12-19 (harmonize / mayhem / rebound / warp)
+
+### Agreed with the user
+- Four alternative-cost keywords as one job: harmonize (702.180), mayhem (702.187), rebound (702.88) and warp (702.185), each with a keyword file, engine behaviour and real test cards; refresh merged the speed/living-metal/effective-type work, keeping both behaviours in every conflicted file.
+
+### Changed
+- feat: harmonize (graveyard waiver and alternative cost with a new `CastCostPart::TapCreature`; taking the tap at 601.2h lowers generic mana by the creature's current power, read from `EffectivePT`; flashback-style exile instead of anywhere else leaving the stack), mayhem (graveyard waiver and cost gated on "this card discarded this turn", with the 400.7 identity bound shared by both interpreters in `RecordedEvent::objects_at_event`), rebound (r608_2n exiles a hand-cast rebound spell instead of the graveyard with a follow-up creating the delayed triggered ability; the new general `CastWithoutPaying` event/effect is performed by r702_88a during resolution), warp (hand alternative cost, delayed exile at the next end step marking the exiled object `WARPED`, recast from exile only after the current turn has ended). Test cards: Channeled Dragonfire, Electro's Bolt, Faithless Salvaging, Bygone Colossus.
+- refresh: registry lists united; `r601_2c_targets` keeps both the declined-alternative-cost offer-next/abort logic and `required_target` (a conditional target applies only when its cost was paid, checked by the awaken declined/accepted tests); `BecomeDesignation.object` used in the warp designation code; resolution system count 112 (109 base + 5 rebound `resolved_by` systems − 2 removed by the speed job).
+
+### Touched outside the home area
+- Shared types other crates read: `terms::CastCostPart::TapCreature`, `definitions::DISCARD`, `events::CastWithoutPaying` + `EffectKind::CastWithoutPaying`, `CardDefinition::alternative_cast_costs_from` (plural), `zones::MoveAnnouncer::to_exile`.
+- Shared paths: solver zone/designation facts and identity translation, history matching, the effect performer (`perform_permanent_effects`, `then` through the Exile arm), `MockGame` exile setup and a `tap` test-player action.
+
+### Heads-up for other branches
+- Gaps recorded in `# Notes`: mayhem's no-cost "play from graveyard" (702.187c) is not modelled; warp's "warped this turn" (702.185c) is not tracked and countering the entering trigger prevents the delayed exile (the dash deviation); several alternative costs from one zone are offered sequentially in printed order but no test card has two usable from the same zone at the same time.
+- Restored in the refresh: `crates/rule-engine/mtds/recorded_event/` (dropped by Delta after round 5) from the recovered bodies, no redesign.

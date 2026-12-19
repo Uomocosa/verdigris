@@ -53,9 +53,8 @@ pub fn eval_happened<E: Event>(
                 {
                     continue;
                 }
-                let Value::Entity(bits) = row.value else {
-                    continue;
-                };
+                #[rustfmt::skip]
+                let Value::Entity(bits) = row.value else { continue; };
                 if wanted.iter().any(|player| player.to_bits() == bits) {
                     casts = casts.saturating_add(1);
                 }
@@ -75,9 +74,8 @@ pub fn eval_happened<E: Event>(
                 {
                     continue;
                 }
-                let Value::Entity(bits) = row.value else {
-                    continue;
-                };
+                #[rustfmt::skip]
+                let Value::Entity(bits) = row.value else { continue; };
                 #[rustfmt::skip]
                 let from_battlefield = history.was_rows.iter().any(|was| was.seq == row.seq && was.entity == bits && was.characteristic == "Zone" && was.value == Value::Sym("Battlefield"));
                 if !from_battlefield {
@@ -107,7 +105,9 @@ pub fn eval_happened<E: Event>(
                     let Some(subject) = recorded.arg_entity(answers, holder) else {
                         continue;
                     };
-                    if recorded.matches_definition(answers, provided, event, viewpoint, subject) {
+                    if recorded
+                        .matches_definition(answers, provided, event, viewpoint, subject, seq)
+                    {
                         count = count.saturating_add(1);
                     }
                 }

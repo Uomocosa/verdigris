@@ -207,6 +207,18 @@ impl Solver {
     ) {
     }
     #[must_use]
+    pub(crate) fn in_zone_literals(
+        zone: vocabulary::terms::ZoneName,
+        subject: &'static str,
+    ) -> Vec<frogmyr::Literal> {
+    }
+    #[must_use]
+    pub(crate) fn shared_zone_literals(
+        zone: vocabulary::terms::ZoneName,
+        subject: &'static str,
+    ) -> Vec<frogmyr::Literal> {
+    }
+    #[must_use]
     pub(crate) fn known_subtypes(
         answers: &rules::Rules,
         entity: Entity,
@@ -217,6 +229,7 @@ impl Solver {
     pub(crate) fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     pub(crate) fn counter_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     pub(crate) fn blocking_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
+    pub(crate) fn designation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {}
     #[must_use]
     pub(crate) fn event_reasons<E: vocabulary::logic::event::Event>(
         answers: &rules::Rules,
@@ -567,6 +580,7 @@ impl Solver {
     }
     pub(crate) fn happened_holds(
         condition: &rules::Condition,
+        subject: &'static str,
         candidate: &frogmyr::Atom,
         holds: &mut Vec<frogmyr::Rule>,
         next_hold: &mut usize,
@@ -576,11 +590,19 @@ impl Solver {
         condition: &rules::Condition,
         provided: &vocabulary::terms::ProvidedEvent,
         comparison: &rules::Comparison,
+        subject: &'static str,
         candidate: &frogmyr::Atom,
         body: &[frogmyr::Literal],
         head: &frogmyr::Atom,
         holds: &mut Vec<frogmyr::Rule>,
     ) -> Result<frogmyr::Atom, datalog::TranslationError> {
+    }
+    pub(crate) fn zone_check_literals(
+        definition: &rules::Condition,
+        event_id: vocabulary::terms::EventId,
+        event_specs: usize,
+        root: &rules::Condition,
+    ) -> Result<Vec<frogmyr::Literal>, datalog::TranslationError> {
     }
     pub(crate) fn holds_head(index: usize) -> frogmyr::Atom {}
     pub(crate) fn holds_name(index: usize) -> frogmyr::Rel {}
@@ -716,6 +738,7 @@ impl Solver {
     pub(crate) const WAIVED_ACTIVATE: Rel = Rel("waived_activate");
     pub(crate) const ADDED_ACTIVATE: Rel = Rel("added_activate");
     pub(crate) const HAS_KEYWORD: Rel = vocabulary::datalog::constants::HAS_KEYWORD;
+    pub(crate) const HAS_DESIGNATION: Rel = vocabulary::datalog::constants::HAS_DESIGNATION;
     pub(crate) const CHARACTERISTIC: Rel = Rel("characteristic");
     pub(crate) const COUNTERS: Rel = Rel("counters");
     pub(crate) const POINTS_TO: Rel = Rel("points_to");
@@ -750,6 +773,7 @@ impl Solver {
                 Self::IN_ZONE,
                 Self::OWNER,
                 Self::HAS_KEYWORD,
+                Self::HAS_DESIGNATION,
                 Self::POINTS_TO,
                 Self::CONTROLLER,
                 Self::COUNTERS,

@@ -7,6 +7,7 @@ pub const VIOLATES: frogmyr::Rel = frogmyr::Rel("violates");
 pub const WAIVED: frogmyr::Rel = frogmyr::Rel("waived");
 pub const HAS: frogmyr::Rel = frogmyr::Rel("has");
 pub const HAS_KEYWORD: frogmyr::Rel = frogmyr::Rel("has_keyword");
+pub const HAS_DESIGNATION: frogmyr::Rel = frogmyr::Rel("has_designation");
 pub const EVENT_ARG: frogmyr::Rel = frogmyr::Rel("event_arg");
 pub const X_VAR: &str = "X";
 pub const Y_VAR: &str = "Y";

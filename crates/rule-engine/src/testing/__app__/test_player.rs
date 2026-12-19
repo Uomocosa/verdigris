@@ -64,6 +64,8 @@ impl TestPlayer {
     #[must_use]
     pub fn sacrifice<const N: usize>(self, cards: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).sacrifice(cards) }
     #[must_use]
+    pub fn tap<const N: usize>(self, cards: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).tap(cards) }
+    #[must_use]
     pub fn reveal<const N: usize>(self, cards: [testing::TestCard; N]) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).reveal(cards) }
 
     #[must_use]

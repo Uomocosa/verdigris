@@ -4,6 +4,7 @@ use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::{App, Entity};
 
 use crate::GRAVEYARD;
+use crate::LIBRARY;
 use crate::cards;
 use crate::damage;
 use crate::players;
@@ -94,6 +95,34 @@ impl MockGameBuilder {
                 damage::Damage(0),
                 cards::Tapped,
             ));
+        }
+    }
+
+    pub(crate) fn spawn_exile(
+        app: &mut App,
+        player: players::PlayerId,
+        setup: &testing::PlayerSetup,
+        exile: Entity,
+    ) {
+        for definition in setup.exile.iter().cloned() {
+            let _ = app.world_mut().spawn((definition, zones::InZone(exile), cards::Owner(player)));
+        }
+    }
+
+    pub(crate) fn spawn_library(
+        app: &mut App,
+        player: players::PlayerId,
+        setup: &testing::PlayerSetup,
+        player_zones: &BTreeMap<zones::ZoneName, Entity>,
+    ) {
+        let library = player_zones.get(&*LIBRARY).copied().unwrap_or(Entity::PLACEHOLDER);
+        let library_cards = setup
+            .library
+            .clone()
+            .unwrap_or_else(|| vec![cards::CardDefinition::from(testing::GRIZZLY_BEARS); 12]);
+        for definition in library_cards {
+            let _ =
+                app.world_mut().spawn((definition, zones::InZone(library), cards::Owner(player)));
         }
     }
 

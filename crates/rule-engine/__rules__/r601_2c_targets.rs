@@ -12,10 +12,10 @@ use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::zones;
-use crate::{GRAVEYARD, HAND, MAY, STACK, TARGET};
+use crate::{EXILE, GRAVEYARD, HAND, MAY, STACK, TARGET};
 use vocabulary::terms;
 
-fn alternative_cast_cost(
+fn alternative_cast_costs(
     answers: &datalog::Answers,
     definition: &cards::CardDefinition,
     spell: Entity,
@@ -23,25 +23,34 @@ fn alternative_cast_cost(
     origin: Option<Entity>,
     hand: Option<Entity>,
     graveyard: Option<Entity>,
-) -> Option<terms::AlternativeCost> {
+    exile: Option<Entity>,
+) -> Vec<terms::AlternativeCost> {
     let zone = if origin.is_some() && origin == hand {
         Some(terms::ZoneName::Hand)
     } else if origin.is_some() && origin == graveyard {
         Some(terms::ZoneName::Graveyard)
+    } else if origin.is_some() && origin == exile {
+        Some(terms::ZoneName::Exile)
     } else {
         None
     };
-    zone.and_then(|zone| definition.alternative_cast_cost_from(zone)).filter(|alternative| {
-        alternative.condition.as_ref().is_none_or(|condition| {
-            answers.rules.eval(
-                condition,
-                &events::Cast {
-                    spell,
-                    caster: controller,
-                },
-                Some(spell),
-            )
-        })
+    zone.map_or_else(Vec::new, |zone| {
+        definition
+            .alternative_cast_costs_from(zone)
+            .into_iter()
+            .filter(|alternative| {
+                alternative.condition.as_ref().is_none_or(|condition| {
+                    answers.rules.eval(
+                        condition,
+                        &events::Cast {
+                            spell,
+                            caster: controller,
+                        },
+                        Some(spell),
+                    )
+                })
+            })
+            .collect()
     })
 }
 
@@ -121,11 +130,23 @@ type AskedSpell<'w, 's> = Query<
 /// with the targets at 601.2c and before 601.2f locks the total cost in; whether the part can be
 /// paid, and returning an illegal spell to the moment before it was proposed (732.1), is
 /// 601.2e, and choosing and paying the cards is 601.2h. An alternative cost whose condition does
-/// not hold now is not available; the spell is cast for its mana cost. A conditional alternative
-/// cost whose condition holds now (spectacle: “you may pay”, 702.137a) is put to the caster as
-/// the shared yes/no pick (`MAY`) before targets are asked; declining casts for the mana cost.
+/// not hold now is not available; the spell is cast for its mana cost only when it is in its
+/// caster's hand, whose permission is independent of any alternative cost. A conditional
+/// alternative cost whose condition holds now (spectacle: “you may pay”, 702.137a) is put to
+/// the caster as the shared yes/no pick (`MAY`) before targets are asked; declining one usable
+/// from the hand casts for the mana cost, but declining every alternative cost offered from
+/// another zone aborts the cast (`Rejected::CannotCast`, returned to before the cast): the
+/// only permission to cast from that zone was the alternative-cost ability itself, which
+/// allows casting “rather than paying its mana cost” (702.187b, 702.34a), so declining it
+/// leaves no permission (601.3). This also refuses a cast from that zone for its mana cost
+/// that some other effect would have allowed: the abort cannot tell the two permissions apart.
 /// An unconditional alternative cost usable from hand (702.74a/702.109a/702.152a) is put the
 /// same way; an unconditional cost from another zone (702.34a) is inferred from the origin zone.
+/// Several available costs from one zone (118.9a) cannot be inferred, so they are put one at a
+/// time in printed order (declining one offers the next, recomputed from the definition):
+/// accepting one applies only that cost, declining every one follows the rule above for its
+/// origin zone. No test card has two alternative costs usable from the same zone at the same
+/// time yet, so that sequential offer has no `MockGame` test card yet.
 /// Additional costs are announced the same way (601.2b: “the player announces their intentions
 /// to pay any or all of those costs”): each is put to the caster as a `MAY` pick before targets
 /// are asked, a repeatable one (multikicker, 702.33c; squad, 702.157a) is asked again after
@@ -194,16 +215,7 @@ fn take_the_alternative_cost_answer(
     answers: datalog::Answers,
 ) {
     for answer in answered.read() {
-        let actions::Choice::Pick(choice) = &answer.choice else {
-            continue;
-        };
-        if choice.id != MAY {
-            continue;
-        }
-        let actions::Action::Choose(picked) = &answer.answer else {
-            continue;
-        };
-        let Some(spell) = choice.source else {
+        let Some((spell, picked)) = may_pick(answer) else {
             continue;
         };
         let Ok((definition, controller, owner, has_token, stage, marker, additional_marker)) =
@@ -215,6 +227,20 @@ fn take_the_alternative_cost_answer(
             continue;
         }
         let controller = **controller;
+        if picked.is_empty()
+            && handle_declined_alternative_cost(
+                &mut commands,
+                &mut rejected,
+                &mut asks,
+                &answers,
+                &cards,
+                &cast_from,
+                &zones,
+                spell,
+            )
+        {
+            continue;
+        }
         let alternative = marker
             .cloned()
             .filter(|_| !picked.is_empty())
@@ -287,6 +313,90 @@ fn take_the_alternative_cost_answer(
     }
 }
 
+fn handle_declined_alternative_cost(
+    commands: &mut Commands,
+    rejected: &mut MessageWriter<actions::Rejected>,
+    asks: &mut MessageWriter<actions::Ask>,
+    answers: &datalog::Answers,
+    cards: &AlternativeCostSpell<'_, '_>,
+    cast_from: &Query<&stack::CastFromZone>,
+    zones: &zones::ZoneLookup,
+    spell: Entity,
+) -> bool {
+    let Ok((definition, controller, owner, has_token, _, marker, _)) = cards.get(spell) else {
+        return false;
+    };
+    let controller = **controller;
+    if let Some(next) = marker.and_then(|stack::CastWithAlternativeCost(current)| {
+        next_alternative_cost(
+            answers, definition, spell, controller, current.id, cast_from, zones, **owner,
+        )
+    }) {
+        commands.entity(spell).insert((
+            stack::CastWithAlternativeCost(next),
+            stack::CastingStage::AwaitingAlternativeCostChoice,
+        ));
+        asks.write(actions::Ask(actions::Choice::Pick(
+            actions::PickChoice::from_may(controller, spell, Some(spell)),
+        )));
+        return true;
+    }
+    let origin = cast_from.get(spell).ok().map(|zone| **zone);
+    if origin == zones.find(HAND, Some(**owner)) {
+        return false;
+    }
+    return_to_before_the_cast(
+        commands,
+        rejected,
+        cast_from,
+        zones,
+        spell,
+        definition,
+        *owner,
+        has_token,
+        |spell| actions::Rejected::CannotCast { spell },
+    );
+    true
+}
+
+fn may_pick(answered: &actions::Answered) -> Option<(Entity, &Vec<Entity>)> {
+    let actions::Choice::Pick(choice) = &answered.choice else {
+        return None;
+    };
+    if choice.id != MAY {
+        return None;
+    }
+    let actions::Action::Choose(picked) = &answered.answer else {
+        return None;
+    };
+    choice.source.map(|spell| (spell, picked))
+}
+
+fn next_alternative_cost(
+    answers: &datalog::Answers,
+    definition: &cards::CardDefinition,
+    spell: Entity,
+    controller: players::PlayerId,
+    current: terms::KeywordId,
+    cast_from: &Query<&stack::CastFromZone>,
+    zones: &zones::ZoneLookup,
+    owner: players::PlayerId,
+) -> Option<terms::AlternativeCost> {
+    let origin = cast_from.get(spell).ok().map(|zone| **zone);
+    let alternatives = alternative_cast_costs(
+        answers,
+        definition,
+        spell,
+        controller,
+        origin,
+        zones.find(HAND, Some(owner)),
+        zones.find(GRAVEYARD, Some(owner)),
+        zones.find(EXILE, None),
+    );
+    let offered = alternatives.iter().position(|alternative| alternative.id == current)?;
+    alternatives.into_iter().nth(offered.saturating_add(1))
+}
+
 fn required_target(
     answers: &datalog::Answers,
     target: Option<effects::Target>,
@@ -319,6 +429,30 @@ fn target_choice(
         count: actions::Count::exactly(target.count),
         ordered: false,
     }
+}
+
+fn offer_alternative_costs(
+    asks: &mut MessageWriter<actions::Ask>,
+    commands: &mut Commands,
+    spell: Entity,
+    controller: players::PlayerId,
+    alternatives: Vec<terms::AlternativeCost>,
+) -> bool {
+    let mut alternatives = alternatives.into_iter();
+    let Some(first) = alternatives.next() else {
+        return false;
+    };
+    if alternatives.next().is_none() {
+        return offer_alternative_cost(asks, commands, spell, controller, &first);
+    }
+    commands.entity(spell).insert((
+        stack::CastWithAlternativeCost(first),
+        stack::CastingStage::AwaitingAlternativeCostChoice,
+    ));
+    asks.write(actions::Ask(actions::Choice::Pick(
+        actions::PickChoice::from_may(controller, spell, Some(spell)),
+    )));
+    true
 }
 
 fn offer_alternative_cost(
@@ -392,16 +526,7 @@ fn take_the_additional_cost_answer(
     answers: datalog::Answers,
 ) {
     for answer in answered.read() {
-        let actions::Choice::Pick(choice) = &answer.choice else {
-            continue;
-        };
-        if choice.id != MAY {
-            continue;
-        }
-        let actions::Action::Choose(picked) = &answer.answer else {
-            continue;
-        };
-        let Some(spell) = choice.source else {
+        let Some((spell, picked)) = may_pick(answer) else {
             continue;
         };
         let Ok((definition, controller, owner, has_token, stage, alternative, additional)) =
@@ -527,14 +652,20 @@ fn ask_for_targets(
         let origin = cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
         let hand = zones.find(HAND, Some(**owner));
         let graveyard = zones.find(GRAVEYARD, Some(**owner));
-        let alternative = alternative_cast_cost(
-            &answers, definition, spell, controller, origin, hand, graveyard,
+        let exile = zones.find(EXILE, None);
+        let alternatives = alternative_cast_costs(
+            &answers, definition, spell, controller, origin, hand, graveyard, exile,
         );
-        if alternative.as_ref().is_some_and(|alternative| {
-            offer_alternative_cost(&mut asks, &mut commands, spell, controller, alternative)
-        }) {
+        if offer_alternative_costs(
+            &mut asks,
+            &mut commands,
+            spell,
+            controller,
+            alternatives.clone(),
+        ) {
             continue;
         }
+        let alternative = alternatives.into_iter().next();
         let mana = alternative.as_ref().map_or(definition.cost, |alternative| alternative.mana);
         let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
         let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);

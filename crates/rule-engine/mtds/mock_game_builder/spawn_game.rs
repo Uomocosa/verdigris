@@ -91,16 +91,9 @@ pub fn spawn_game(
         testing::MockGameBuilder::spawn_tapped_battlefield(&mut app, *player, setup, battlefield);
 
         testing::MockGameBuilder::spawn_graveyard(&mut app, *player, setup, player_zones);
+        testing::MockGameBuilder::spawn_exile(&mut app, *player, setup, exile);
 
-        let library = player_zones.get(&*LIBRARY).copied().unwrap_or(Entity::PLACEHOLDER);
-        let library_cards = setup
-            .library
-            .clone()
-            .unwrap_or_else(|| vec![cards::CardDefinition::from(testing::GRIZZLY_BEARS); 12]);
-        for definition in library_cards {
-            let _ =
-                app.world_mut().spawn((definition, zones::InZone(library), cards::Owner(*player)));
-        }
+        testing::MockGameBuilder::spawn_library(&mut app, *player, setup, player_zones);
     }
 
     let active = entities

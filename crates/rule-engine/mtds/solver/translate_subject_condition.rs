@@ -22,6 +22,10 @@ pub fn translate_subject_condition(
     };
     match condition {
         rules::Condition::HasKeyword(id) => Ok(Some(positive(datalog::Solver::HAS_KEYWORD, **id))),
+        rules::Condition::HasDesignation(designation) => {
+            let vocabulary::terms::Designation(name) = *designation;
+            Ok(Some(positive(datalog::Solver::HAS_DESIGNATION, name)))
+        }
         rules::Condition::Characteristic(characteristic, comparison) => {
             Ok(Some(datalog::Solver::translate_characteristic_condition(
                 condition,

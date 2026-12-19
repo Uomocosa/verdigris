@@ -5,6 +5,7 @@ use frogmyr::Facts;
 use frogmyr::Value;
 
 use crate::datalog;
+use crate::history;
 use crate::players;
 use crate::rules;
 use crate::zones;
@@ -33,16 +34,31 @@ pub fn history_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &
                 continue;
             }
         }
-        let _ = facts.add(
-            datalog::Solver::HAPPENED,
-            vec![
-                Value::Int(i64::from(row.turn)),
-                Value::Int(i64::from(row.seq)),
-                Value::Sym(row.event),
-                Value::Sym(row.arg),
-                row.value,
-            ],
-        );
+        let values: Vec<Value> = match row.value {
+            Value::Entity(bits) => history::RecordedEvent::objects_at_event(
+                answers,
+                history,
+                rules::EventId(row.event),
+                row.seq,
+                Entity::from_bits(bits),
+            )
+            .iter()
+            .map(|entity| Value::Entity(entity.to_bits()))
+            .collect(),
+            value => vec![value],
+        };
+        for value in values {
+            let _ = facts.add(
+                datalog::Solver::HAPPENED,
+                vec![
+                    Value::Int(i64::from(row.turn)),
+                    Value::Int(i64::from(row.seq)),
+                    Value::Sym(row.event),
+                    Value::Sym(row.arg),
+                    value,
+                ],
+            );
+        }
         grouped.entry((row.turn, row.seq, row.event)).or_default().insert(row.arg, row.value);
     }
     for row in &history.was_rows {

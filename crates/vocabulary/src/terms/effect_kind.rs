@@ -103,6 +103,8 @@ pub enum EffectKind {
     /// smaller mana value turns up, cast it without paying its mana cost (118.9), and put
     /// the rest on the bottom in a random order.
     Cascade,
+    /// Cast the named card without paying its mana cost (702.88a).
+    CastWithoutPaying,
     /// Ripple N: reveal the top N cards, cast any with the same name as this spell
     /// without paying their mana costs (118.9), and put the rest on the bottom in any order.
     Ripple(u32),

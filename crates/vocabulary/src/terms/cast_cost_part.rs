@@ -42,6 +42,10 @@ pub enum CastCostPart {
     /// Discard `count` cards matching `filter` from the caster's hand (701.9a names the hand, so no
     /// zone is carried). Jump-start and retrace will pay this as an additional cost (702.133a).
     Discard { count: u32, filter: logic::Filter },
+    /// Tap up to one permanent matching `filter` on the battlefield (702.180a harmonize:
+    /// "tapping up to one untapped creature you control"). Optional: choosing none is legal
+    /// (`min_count` is 0), so the engine asks once and a decline simply taps nothing.
+    TapCreature { filter: logic::Filter },
 }
 
 impl CastCostPart {
@@ -82,9 +86,34 @@ impl CastCostPart {
         }
     }
 
+    /// Harmonize's part (702.180a): tap up to one untapped creature you control (701.26a:
+    /// "Only untapped permanents can be tapped"). The filter is the usual permanent-creature
+    /// composition plus not tapped; the engine adds the caster's control when it asks.
+    #[must_use]
+    pub fn tap_creature() -> Self {
+        Self::TapCreature {
+            filter: logic::Filter::permanent()
+                & logic::Filter::card_type(terms::CardType::Creature)
+                & !logic::Filter::from_condition(logic::Condition::Has(logic::ComponentRef::of::<
+                    terms::Tapped,
+                >())),
+        }
+    }
+
     #[must_use]
     pub const fn count(&self) -> u32 {
         match self {
+            Self::Exile { count, .. } | Self::Discard { count, .. } => *count,
+            Self::TapCreature { .. } => 1,
+        }
+    }
+
+    /// The fewest cards this part can be paid with: harmonize's tap is "up to one" (702.180a),
+    /// so it can be paid with none; every other part needs exactly `count`.
+    #[must_use]
+    pub const fn min_count(&self) -> u32 {
+        match self {
+            Self::TapCreature { .. } => 0,
             Self::Exile { count, .. } | Self::Discard { count, .. } => *count,
         }
     }
@@ -94,13 +123,16 @@ impl CastCostPart {
         match self {
             Self::Exile { from, .. } => *from,
             Self::Discard { .. } => terms::ZoneName::Hand,
+            Self::TapCreature { .. } => terms::ZoneName::Battlefield,
         }
     }
 
     #[must_use]
     pub const fn filter(&self) -> &logic::Filter {
         match self {
-            Self::Exile { filter, .. } | Self::Discard { filter, .. } => filter,
+            Self::Exile { filter, .. }
+            | Self::Discard { filter, .. }
+            | Self::TapCreature { filter } => filter,
         }
     }
 }
@@ -126,6 +158,10 @@ mod tests {
         assert_eq!(jump_start_part.count(), 1);
         assert_eq!(jump_start_part.from_zone(), terms::ZoneName::Hand);
         assert_eq!(jump_start_part.filter(), discard.filter());
+        let tap_part = CastCostPart::tap_creature();
+        assert_eq!(tap_part.count(), 1);
+        assert_eq!(tap_part.min_count(), 0);
+        assert_eq!(tap_part.from_zone(), terms::ZoneName::Battlefield);
         let retrace_part = CastCostPart::discard_land_from_hand(1);
         assert_eq!(retrace_part.count(), 1);
         assert_eq!(retrace_part.from_zone(), terms::ZoneName::Hand);

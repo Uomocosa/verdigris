@@ -40,6 +40,7 @@ pub mod pick_choice;
 pub mod player_view;
 pub mod players;
 pub mod priority;
+pub mod recorded_event;
 pub mod rule_registry;
 pub mod rules;
 pub mod rules_plugin;

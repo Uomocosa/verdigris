@@ -88,6 +88,16 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn perform_permanent_effects<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        permanent_target: Option<Entity>,
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn perform_shuffle_effects<E: Event>(
         &self,
         context: &rules::EffectContext<'_, E>,
@@ -171,6 +181,7 @@ impl EffectPerformer {
         permanent_target: Option<Entity>,
         names_unresolved_top_card: bool,
         cause: rules::EventId,
+        then: Option<&logic::Effect>,
     ) -> Vec<rules::EffectOutput> {
     }
 

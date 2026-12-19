@@ -19,6 +19,14 @@ pub struct MoveAnnouncer<'w, 's> {
 #[atomic_delegates]
 impl MoveAnnouncer<'_, '_> {
     pub fn to_graveyard(&mut self, object: Entity, cause: rules::EventId) {}
+
+    pub fn to_exile(
+        &mut self,
+        object: Entity,
+        cause: rules::EventId,
+        then: Option<Box<vocabulary::logic::Effect>>,
+    ) {
+    }
 }
 
 #[cfg(test)]

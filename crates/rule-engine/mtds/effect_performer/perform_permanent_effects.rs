@@ -1,0 +1,131 @@
+use bevy::prelude::Entity;
+
+use crate::events;
+use crate::rules;
+use vocabulary::logic::event::Event;
+use vocabulary::terms;
+
+pub fn perform_permanent_effects<E: Event>(
+    _performer: &rules::EffectPerformer,
+    kind: &terms::EffectKind,
+    context: &rules::EffectContext<'_, E>,
+    permanent_target: Option<Entity>,
+    cause: rules::EventId,
+) -> Vec<rules::EffectOutput> {
+    let mut outputs = Vec::new();
+    match kind {
+        terms::EffectKind::CastWithoutPaying => {
+            if let Some(card) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(
+                    rules::AnyEvent::CastWithoutPaying(events::CastWithoutPaying {
+                        card,
+                        player: context.controller,
+                        cause,
+                        source: context.source,
+                    }),
+                ));
+            }
+        }
+        terms::EffectKind::BecomeDesignation(designation) => {
+            if let Some(object) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(
+                    rules::AnyEvent::BecomeDesignation(events::BecomeDesignation {
+                        object,
+                        designation: *designation,
+                        cause,
+                    }),
+                ));
+            }
+        }
+        _ => {}
+    }
+    outputs
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::prelude::Entity;
+
+    use crate::BATTLEFIELD;
+    use crate::events;
+    use crate::rules;
+    use crate::rules::EffectContext;
+    use crate::testing::*;
+    use vocabulary::keywords::r702_185a_warp::WARPED;
+    use vocabulary::terms;
+
+    use super::perform_permanent_effects;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let source = Entity::from(bears);
+        let event = events::Draw {
+            player: p1.id,
+            amount: 1,
+            cause: rules::EventId("121.1/draw"),
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let context = EffectContext::for_event(&event, &answers, &[], &[]);
+                let outputs = perform_permanent_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::BecomeDesignation(WARPED),
+                    &context,
+                    Some(source),
+                    rules::EventId("702.185a/warp"),
+                );
+                assert_eq!(outputs.len(), 1);
+                let rules::EffectOutput::Event(rules::AnyEvent::BecomeDesignation(designated)) =
+                    &outputs[0]
+                else {
+                    panic!("becoming a designation announces an event");
+                };
+                assert_eq!(
+                    *designated,
+                    events::BecomeDesignation {
+                        object: source,
+                        designation: WARPED,
+                        cause: rules::EventId("702.185a/warp"),
+                    }
+                );
+                let outputs = perform_permanent_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::CastWithoutPaying,
+                    &context,
+                    Some(source),
+                    rules::EventId("702.88a/rebound"),
+                );
+                assert_eq!(outputs.len(), 1);
+                let rules::EffectOutput::Event(rules::AnyEvent::CastWithoutPaying(free_cast)) =
+                    &outputs[0]
+                else {
+                    panic!("casting without paying announces an event");
+                };
+                assert_eq!(
+                    *free_cast,
+                    events::CastWithoutPaying {
+                        card: source,
+                        player: context.controller,
+                        cause: rules::EventId("702.88a/rebound"),
+                        source: context.source,
+                    }
+                );
+                assert!(
+                    perform_permanent_effects(
+                        &rules::EffectPerformer,
+                        &terms::EffectKind::CastWithoutPaying,
+                        &context,
+                        None,
+                        rules::EventId("702.88a/rebound"),
+                    )
+                    .is_empty()
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+}

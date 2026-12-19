@@ -111,6 +111,7 @@ pub mod r702_131b_ascend;
 pub mod r702_179d_speed_increases;
 pub mod r702_60a_ripple;
 pub mod r702_85a_cascade;
+pub mod r702_88a_rebound;
 pub mod r704_5a_zero_life;
 pub mod r704_5b_empty_library;
 pub mod r704_5c_poison;

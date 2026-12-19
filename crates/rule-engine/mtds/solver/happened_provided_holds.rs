@@ -12,6 +12,7 @@ pub fn happened_provided_holds(
     condition: &rules::Condition,
     provided: &vocabulary::terms::ProvidedEvent,
     comparison: &rules::Comparison,
+    subject: &'static str,
     candidate: &Atom,
     body: &[Literal],
     head: &Atom,
@@ -35,20 +36,24 @@ pub fn happened_provided_holds(
         }
         _ => false,
     };
-    let subject_var: Term = if subject_is_card {
-        Term::Var(datalog::Solver::X_VAR)
+    let bound_subject = if subject_is_card {
+        Some(datalog::Solver::X_VAR)
+    } else if subject == datalog::Solver::X_VAR || subject == datalog::Solver::Y_VAR {
+        Some(subject)
     } else {
-        Term::Var("SUBJ")
+        None
     };
+    let subject_var: Term = Term::Var(bound_subject.unwrap_or("SUBJ"));
+    let event_specs_count = event_specs.len();
     let mut first = true;
     let mut first_body = body.to_owned();
     for (event_id, holder) in event_specs {
-        let rules::ArgRef::Arg(holder_arg) = holder else {
-            return Err(datalog::TranslationError::Untranslatable(condition.clone()));
-        };
         let subject_arg = match provided.at {
             Some(rules::ArgRef::Arg(at)) => at,
-            None => holder_arg,
+            None => match holder {
+                rules::ArgRef::Arg(holder_arg) => holder_arg,
+                _ => return Err(datalog::TranslationError::Untranslatable(condition.clone())),
+            },
             Some(_) => {
                 return Err(datalog::TranslationError::Untranslatable(condition.clone()));
             }
@@ -64,15 +69,25 @@ pub fn happened_provided_holds(
                 subject_var,
             ],
         }));
+        rule_body.extend(datalog::Solver::zone_check_literals(
+            &provided.definition,
+            event_id,
+            event_specs_count,
+            condition,
+        )?);
         if !subject_is_card {
             let checks: Vec<rules::Condition> = match &*subject_condition {
                 rules::Condition::All(children) if children.is_empty() => Vec::new(),
                 rules::Condition::All(children) => children.clone(),
+                rules::Condition::True => Vec::new(),
                 single => vec![single.clone()],
             };
             for check in &checks {
-                let Some(literals) =
-                    datalog::Solver::translate_subject_condition(check, None, "SUBJ")?
+                let Some(literals) = datalog::Solver::translate_subject_condition(
+                    check,
+                    None,
+                    bound_subject.unwrap_or("SUBJ"),
+                )?
                 else {
                     return Err(datalog::TranslationError::Untranslatable(condition.clone()));
                 };

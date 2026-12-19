@@ -47,7 +47,7 @@ pub fn sample(template: &rules::Condition) -> testing::Sample {
     match template {
         rules::Condition::Has(_) => agreed_sample(testing::EventKind::Play, rules::has::<cards::Tapped>().of(events::Play::CARD)),
         rules::Condition::HasKeyword(_) => agreed_sample(testing::EventKind::Play, rules::has_keyword(keywords::flying().id).of(events::Play::CARD)),
-        rules::Condition::HasDesignation(_) => gap_sample(testing::EventKind::Play, "HasDesignation", rules::Condition::HasDesignation(vocabulary::RENOWNED).of(events::Play::CARD)),
+        rules::Condition::HasDesignation(_) => agreed_sample(testing::EventKind::Play, rules::Condition::HasDesignation(vocabulary::RENOWNED).of(events::Play::CARD)),
         rules::Condition::PointsTo(..) => agreed_sample(testing::EventKind::Play, rules::points_to::<cards::Owner>(events::Play::PLAYER).of(events::Play::CARD)),
         rules::Condition::Is(_) => agreed_sample(testing::EventKind::Play, rules::is(events::Play::PLAYER.controller()).of(events::Play::CARD)),
         rules::Condition::CardType(_) => agreed_sample(testing::EventKind::Play, rules::card_type(cards::CardType::Land).of(events::Play::CARD)),
@@ -109,7 +109,7 @@ mod tests {
         assert_eq!(agreed.event, EventKind::Play);
         assert_eq!(agreed.known_gap, None);
         assert_eq!(agreed.condition, rules::Condition::True);
-        let gap = sample(&rules::Condition::HasDesignation(vocabulary::RENOWNED));
-        assert_eq!(gap.known_gap, Some("HasDesignation"));
+        let gap = sample(&rules::Condition::Spell);
+        assert_eq!(gap.known_gap, Some("Spell"));
     }
 }

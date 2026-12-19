@@ -14,6 +14,7 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     L::controller_facts(answers, facts, entity);
     L::counter_facts(answers, facts, entity);
     L::blocking_facts(answers, facts, entity);
+    L::designation_facts(answers, facts, entity);
     let entity_value = Value::Entity(entity.to_bits());
     let mut add = |relation, terms| {
         let _ = facts.add(relation, terms);
@@ -55,18 +56,18 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
             let (relation, terms) = datalog::relations::subtype(entity.to_bits(), *subtype);
             add(relation, terms);
         }
-        if let Some((_, zone, owner)) = found
+        if let Some((in_zone, zone, owner)) = found
             .get::<zones::InZone>()
             .copied()
-            .and_then(|in_zone| answers.zones.get(*in_zone).ok())
+            .and_then(|in_zone| answers.zones.get(*in_zone).ok().map(|found| (in_zone, found)))
+            .map(|(in_zone, (_, zone, owner))| (in_zone, zone, owner))
         {
             if *zone == zones::ZoneName::Stack {
                 add(L::ON_STACK, vec![entity_value]);
             }
-            if let Some(owner) = owner {
-                #[rustfmt::skip]
-                add(L::IN_ZONE, vec![entity_value, Value::Sym(L::zone_name(*zone)), Value::Entity((***owner).to_bits())]);
-            }
+            let holder = owner.map_or(*in_zone, |owner| ***owner);
+            #[rustfmt::skip]
+            add(L::IN_ZONE, vec![entity_value, Value::Sym(L::zone_name(*zone)), Value::Entity(holder.to_bits())]);
         }
         if let Some(zone_name) = L::cast_from_zone_name(answers, entity) {
             add(L::CAST_FROM, vec![entity_value, Value::Sym(zone_name)]);

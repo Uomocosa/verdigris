@@ -32,25 +32,39 @@ fn cost_part_choice(
         terms::ZoneName::Stack => terms::Zone::Stack,
     };
     let check = match part {
-        terms::CastCostPart::Exile { .. } => actions::CandidateCheck::None,
+        terms::CastCostPart::Exile { .. } | terms::CastCostPart::TapCreature { .. } => {
+            actions::CandidateCheck::None
+        }
         terms::CastCostPart::Discard { .. } => actions::CandidateCheck::Discard {
             cause: rules::EventId("601.2h/pay-cost"),
         },
+    };
+    let count = match part {
+        terms::CastCostPart::TapCreature { .. } => actions::Count::up_to(part.count()),
+        _ => actions::Count::exactly(part.count()),
+    };
+    let filter = match part {
+        terms::CastCostPart::TapCreature { .. } => {
+            part.filter().clone()
+                & effects::Filter::controlled_by(rules::Players::You)
+                & !effects::Filter::source()
+        }
+        _ => {
+            part.filter().clone() & effects::Filter::from_in_zone(zone) & !effects::Filter::source()
+        }
     };
     actions::PickChoice {
         id: PAY_COST_CARDS,
         player: controller,
         source: Some(spell),
         among: actions::Candidates::Matching {
-            filter: part.filter().clone()
-                & effects::Filter::from_in_zone(zone)
-                & !effects::Filter::source(),
+            filter,
             context: events::AbilityContext {
                 spell_or_ability: spell,
             },
             check,
         },
-        count: actions::Count::exactly(part.count()),
+        count,
         ordered: false,
     }
 }
@@ -59,14 +73,16 @@ fn legal_cost_cards(
     answers: &datalog::Answers,
     failures: &mut datalog::TranslationFailures,
     choice: &actions::PickChoice,
-) -> usize {
+) -> Vec<Entity> {
     match datalog::Solver::pick_candidates(answers, choice, choice.player) {
-        Ok(listed) => {
-            listed.iter().filter(|(_, legality)| *legality == rules::Legality::Legal).count()
-        }
+        Ok(listed) => listed
+            .into_iter()
+            .filter(|(_, legality)| *legality == rules::Legality::Legal)
+            .map(|(entity, _)| entity)
+            .collect(),
         Err(error) => {
             failures.push(error);
-            0
+            Vec::new()
         }
     }
 }
@@ -199,8 +215,9 @@ pub fn r601_2e_legality(
             continue;
         };
         let choice = cost_part_choice(spell, **controller, &part);
-        let needed = usize::try_from(part.count()).unwrap_or(usize::MAX);
-        if legal_cost_cards(&answers, &mut failures, &choice) < needed {
+        let needed = usize::try_from(part.min_count()).unwrap_or(usize::MAX);
+        let legal = legal_cost_cards(&answers, &mut failures, &choice);
+        if legal.len() < needed {
             commands.entity(spell).remove::<(
                 stack::CastWithAlternativeCost,
                 stack::CastWithAdditionalCosts,
@@ -258,6 +275,16 @@ pub fn r601_2e_legality(
             commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
             continue;
         }
+        let choice = match &part {
+            terms::CastCostPart::TapCreature { .. } => actions::PickChoice {
+                count: actions::Count::up_to(
+                    part.count().min(u32::try_from(legal.len()).unwrap_or(u32::MAX)),
+                ),
+                among: actions::Candidates::Fixed(legal.into_iter().collect()),
+                ..choice
+            },
+            _ => choice,
+        };
         asks.write(actions::Ask(actions::Choice::Pick(choice)));
         commands.entity(spell).insert(stack::CastingStage::AwaitingCostChoice);
     }

@@ -85,6 +85,7 @@ pub fn perform<E: Event>(
                 target,
                 names_unresolved_top_card,
                 cause,
+                effect.then.as_deref(),
             ));
             outputs.extend(performer.perform_damage_effect(&kind, context, object, cause, amount));
             outputs.extend(performer.perform_special_effects(

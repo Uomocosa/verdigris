@@ -157,5 +157,8 @@ pub use move_to_zone::{MoveToZone, MoveToZoneRoles};
 mod cascade;
 pub use cascade::Cascade;
 
+mod cast_without_paying;
+pub use cast_without_paying::CastWithoutPaying;
+
 mod ripple;
 pub use ripple::{RIPPLE_CAST, Ripple};

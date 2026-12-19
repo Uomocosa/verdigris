@@ -4,7 +4,6 @@ use crate::rules;
 use frogmyr::Atom;
 use frogmyr::Literal;
 use frogmyr::Term;
-use frogmyr::Value;
 
 use crate::datalog;
 
@@ -34,16 +33,8 @@ pub fn translate_condition(
     if *condition == rules::stack_empty() {
         return Ok(player_fact(datalog::Solver::STACK_EMPTY));
     }
-    let in_zone = |zone: vocabulary::terms::ZoneName| {
-        positive(
-            datalog::Solver::IN_ZONE,
-            vec![
-                Term::Var(subject),
-                Term::Val(Value::Sym(datalog::Solver::zone_name(zone))),
-                Term::Var(datalog::Solver::Y_VAR),
-            ],
-        )
-    };
+    let in_zone =
+        |zone: vocabulary::terms::ZoneName| datalog::Solver::in_zone_literals(zone, subject);
     match condition {
         rules::Condition::HasPriority(reference) if is_holder(reference) => {
             Ok(player_fact(datalog::Solver::PRIORITY))
@@ -116,8 +107,11 @@ mod tests {
     use crate::mana;
     use crate::rules;
     use crate::testing::ConditionRow;
+    use crate::testing::ELECTROS_BOLT;
     use crate::testing::EventKind;
+    use crate::testing::FAITHLESS_SALVAGING;
     use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::LIGHTNING_BOLT;
     use crate::testing::MockGame;
     use crate::testing::P1;
     use crate::testing::P2;
@@ -127,6 +121,7 @@ mod tests {
     use crate::testing::SnapshotCombat;
     use crate::testing::THINK_TWICE;
     use crate::testing::TOPAN_FREEBLADE;
+    use crate::testing::TestPlayerActions;
     use crate::testing::TestResult;
     use crate::testing::datalog_derived;
     use crate::testing::sample;
@@ -738,6 +733,119 @@ mod tests {
                 }
             }
         }).unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn exiled_this_turn_agrees_after_a_graveyard_move() -> TestResult {
+        use vocabulary::prelude::*;
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]).hand([LIGHTNING_BOLT]).mana_pool(mana![R]),
+            P2,
+        ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
+        game.play([p1.cast(bolt).targeting(bears)])?;
+        game.pass_priority_all()?;
+        game.tick();
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        let [moved_bears] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(GRIZZLY_BEARS)?;
+        let moved = *moved_bears;
+        let exiled_this_turn = happened(
+            MOVE_TO_ZONE & zone_is(vocabulary::terms::ZoneName::Exile).of(events::MoveToZone::TO),
+        )
+        .at(events::MoveToZone::OBJECT)
+        .this_turn()
+        .of(events::Play::CARD);
+        let moved_this_turn = happened(MOVE_TO_ZONE)
+            .at(events::MoveToZone::OBJECT)
+            .this_turn()
+            .of(events::Play::CARD);
+        game.read_rules(|answers, _legal| {
+            let event = events::Play {
+                card: moved,
+                player: p1.id,
+            };
+            for (name, condition, expected) in [
+                ("moved this turn", &moved_this_turn, true),
+                ("exiled this turn", &exiled_this_turn, false),
+            ] {
+                let rust = answers.rules.eval(condition, &event, Some(moved));
+                assert_eq!(rust, expected, "{name}: Rust");
+                let (derived, root) =
+                    datalog_derived::<events::Play>(answers, &event, p1.id, condition)
+                        .unwrap_or_else(|error| {
+                            panic!("{name}: datalog translation failed: {error:?}")
+                        });
+                let in_datalog = derived.contains(
+                    &root.rel,
+                    &[
+                        frogmyr::Value::Entity(moved.to_bits()),
+                        frogmyr::Value::Entity(p1.id.to_bits()),
+                    ],
+                );
+                assert_eq!(in_datalog, expected, "{name}: Datalog");
+            }
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn discarded_this_turn_agrees_after_the_spell_resolves_to_the_graveyard() -> TestResult {
+        use vocabulary::prelude::*;
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([FAITHLESS_SALVAGING, ELECTROS_BOLT]).mana_pool(mana![2, R, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;
+        let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(ELECTROS_BOLT)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(salvaging).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..10 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([p1.discard([bolt])])?;
+        let [bolt_in_graveyard] =
+            game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
+        game.play([p1.cast(bolt_in_graveyard).accept()])?;
+        game.tick();
+        game.tick();
+        game.play([
+            TestPlayerActions::of(p1).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [bolt_again] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
+        let again = *bolt_again;
+        let discarded_this_turn =
+            happened(DISCARD).at(events::Discard::CARDS).this_turn().of(events::Cast::SPELL);
+        game.read_rules(|answers, _legal| {
+            let event = events::Cast {
+                spell: again,
+                caster: p1.id,
+            };
+            assert!(
+                !answers.rules.eval(&discarded_this_turn, &event, Some(again)),
+                "Rust: 400.7 - the object that came back to the graveyard after resolving was not the discarded card"
+            );
+            let (derived, root) =
+                datalog_derived::<events::Cast>(answers, &event, p1.id, &discarded_this_turn)
+                    .unwrap_or_else(|error| panic!("datalog translation failed: {error:?}"));
+            assert!(
+                !derived.contains(
+                    &root.rel,
+                    &[
+                        frogmyr::Value::Entity(again.to_bits()),
+                        frogmyr::Value::Entity(p1.id.to_bits()),
+                    ],
+                ),
+                "Datalog: 400.7 - the object that came back to the graveyard after resolving was not the discarded card"
+            );
+        })
+        .unwrap();
         Ok(())
     }
 

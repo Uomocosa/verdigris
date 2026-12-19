@@ -1,3 +1,4 @@
+use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
 use vocabulary::events;
 use vocabulary::logic;
@@ -95,6 +96,19 @@ impl RecordedEvent {
             _ => None,
         }
     }
+}
+
+#[atomic_delegates]
+impl RecordedEvent {
+    #[must_use]
+    pub fn objects_at_event(
+        answers: &rules::Rules,
+        history: &history::GameHistory,
+        event_id: terms::EventId,
+        seq: u32,
+        recorded: Entity,
+    ) -> Vec<Entity> {
+    }
 
     #[must_use]
     pub fn matches_definition<E: Event>(
@@ -104,14 +118,12 @@ impl RecordedEvent {
         outer: &E,
         viewpoint: Option<Entity>,
         subject: Entity,
+        seq: u32,
     ) -> bool {
-        if provided.at.is_some_and(|at| self.arg_entity(answers, at) != viewpoint) {
-            return false;
-        }
-        answers.eval(&provided.subject, outer, Some(subject))
-            && answers.eval(&provided.definition, self, Some(subject))
     }
+}
 
+impl RecordedEvent {
     #[must_use]
     pub fn rows_for_seq(history: &history::GameHistory, seq: u32) -> Vec<history::HappenedRow> {
         let rows = history.happened_rows.iter().filter(|row| row.seq == seq);

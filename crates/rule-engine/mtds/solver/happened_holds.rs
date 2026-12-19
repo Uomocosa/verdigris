@@ -11,6 +11,7 @@ use crate::rules;
 
 pub fn happened_holds(
     condition: &rules::Condition,
+    subject: &'static str,
     candidate: &Atom,
     holds: &mut Vec<Rule>,
     next_hold: &mut usize,
@@ -88,6 +89,7 @@ pub fn happened_holds(
                 condition,
                 provided,
                 &comparison,
+                subject,
                 candidate,
                 &body,
                 &head,
@@ -129,7 +131,14 @@ mod tests {
         let condition =
             rules::happened(rules::cast_by(PLAYER).count().is(rules::Value(2).or_more()))
                 .this_turn();
-        let root = happened_holds(&condition, &candidate, &mut holds, &mut next_hold).unwrap();
+        let root = happened_holds(
+            &condition,
+            datalog::Solver::X_VAR,
+            &candidate,
+            &mut holds,
+            &mut next_hold,
+        )
+        .unwrap();
         assert_eq!(root, datalog::Solver::holds_head(0));
         assert_eq!(next_hold, 1);
         assert_eq!(holds.len(), 1);
@@ -168,7 +177,14 @@ mod tests {
         let condition =
             rules::happened(rules::cast_by(PLAYER).count().is(rules::Value(2).or_more()))
                 .this_turn();
-        happened_holds(&condition, &candidate, &mut holds, &mut next_hold).unwrap();
+        happened_holds(
+            &condition,
+            datalog::Solver::X_VAR,
+            &candidate,
+            &mut holds,
+            &mut next_hold,
+        )
+        .unwrap();
         assert_eq!(holds.len(), 1);
         assert!(holds[0].body.contains(&Literal::Cmp(
             Term::Var("N"),
@@ -183,7 +199,14 @@ mod tests {
         let mut holds = Vec::new();
         let mut next_hold = 0;
         let condition = rules::happened(effects::creature().died()).this_turn();
-        let root = happened_holds(&condition, &candidate, &mut holds, &mut next_hold).unwrap();
+        let root = happened_holds(
+            &condition,
+            datalog::Solver::X_VAR,
+            &candidate,
+            &mut holds,
+            &mut next_hold,
+        )
+        .unwrap();
         assert_eq!(root, datalog::Solver::holds_head(0));
         assert_eq!(holds.len(), 1);
         assert!(holds[0].body.contains(&Literal::Pos(Atom {
@@ -223,7 +246,14 @@ mod tests {
         let condition =
             vocabulary::card_text::happened(vocabulary::THIS.provided(vocabulary::ATTACK))
                 .this_turn();
-        let root = happened_holds(&condition, &candidate, &mut holds, &mut next_hold).unwrap();
+        let root = happened_holds(
+            &condition,
+            datalog::Solver::X_VAR,
+            &candidate,
+            &mut holds,
+            &mut next_hold,
+        )
+        .unwrap();
         assert_eq!(root, datalog::Solver::holds_head(0));
         assert_eq!(holds.len(), 1);
         assert!(holds[0].body.contains(&Literal::Pos(Atom {
@@ -253,7 +283,14 @@ mod tests {
             },
             vocabulary::terms::Window::Ever,
         );
-        let root = happened_holds(&condition, &candidate, &mut holds, &mut next_hold).unwrap();
+        let root = happened_holds(
+            &condition,
+            datalog::Solver::X_VAR,
+            &candidate,
+            &mut holds,
+            &mut next_hold,
+        )
+        .unwrap();
         assert_eq!(root, datalog::Solver::holds_head(0));
         assert!(holds[0].body.contains(&Literal::Count {
             output: "N",

@@ -86,6 +86,14 @@ impl CardDefinition {
     ) -> Option<terms::AlternativeCost> {
     }
 
+    /// Every alternative cost from `zone`, in printed order (118.9a).
+    #[must_use]
+    pub fn alternative_cast_costs_from(
+        &self,
+        zone: terms::ZoneName,
+    ) -> Vec<terms::AlternativeCost> {
+    }
+
     /// Every additional cost this card's keywords grant, in printed order (702.33a kicker).
     #[must_use]
     pub fn additional_cast_costs(&self) -> Vec<terms::AdditionalCost> {}
