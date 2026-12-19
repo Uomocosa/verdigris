@@ -26,12 +26,8 @@ pub fn record_did<E: Event>(
     };
     let zone_of = |entity: Entity| -> Option<zones::ZoneName> {
         let found = answers.entities.get(entity).ok()?;
-        let in_zone = found.get::<zones::InZone>().copied().or_else(|| {
-            found
-                .get::<zones::LeftZone>()
-                .copied()
-                .and_then(|left| answers.entities.get(*left).ok()?.get::<zones::InZone>().copied())
-        })?;
+        #[rustfmt::skip]
+        let in_zone = found.get::<zones::InZone>().copied().or_else(|| found.get::<zones::LeftZone>().copied().and_then(|left| answers.entities.get(*left).ok()?.get::<zones::InZone>().copied()))?;
         answers.zones.get(*in_zone).ok().map(|(_, zone, _)| *zone)
     };
     let mut argued_all: Vec<Vec<(rules::ArgId, rules::ArgValue)>> = Vec::new();
@@ -95,6 +91,9 @@ pub fn record_did<E: Event>(
                         characteristic: "Zone",
                         value: frogmyr::Value::Sym(zone_name(zone)),
                     });
+                }
+                if E::ID == events::DealDamage::ID && *id == events::DealDamage::SOURCE {
+                    rows.extend(answers.deal_damage_source_rows(entity));
                 }
             }
         }

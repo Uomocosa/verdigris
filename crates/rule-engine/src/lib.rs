@@ -1,3 +1,4 @@
+#![recursion_limit = "256"]
 #![cfg_attr(test, allow(clippy::panic_in_result_fn))]
 pub use vocabulary::{cost, mana_symbol};
 pub mod abilities;

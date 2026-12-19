@@ -145,6 +145,7 @@ pub const ELEMENTAL: terms::SubtypeId = terms::SubtypeId("205.3m/elemental");
 pub const EQUIPMENT: terms::SubtypeId = terms::SubtypeId("205.3g/equipment");
 pub const FORTIFICATION: terms::SubtypeId = terms::SubtypeId("205.3g/fortification");
 pub const ELF: terms::SubtypeId = terms::SubtypeId("205.3m/elf");
+pub const FAERIE: terms::SubtypeId = terms::SubtypeId("205.3m/faerie");
 pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
 pub const GERM: terms::SubtypeId = terms::SubtypeId("205.3m/germ");
 pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");
@@ -208,6 +209,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     ELDRAZI,
     ELEMENTAL,
     ELF,
+    FAERIE,
     GERM,
     GOBLIN,
     HERO,

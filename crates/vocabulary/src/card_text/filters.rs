@@ -108,6 +108,11 @@ pub fn sharing_a_color_with(who: impl Into<terms::ArgRef>) -> logic::Filter {
 }
 
 #[must_use]
+pub fn sharing_a_creature_type_with(who: impl Into<terms::ArgRef>) -> logic::Filter {
+    logic::Filter::sharing_a_creature_type_with(who)
+}
+
+#[must_use]
 pub fn enchantment() -> logic::Filter {
     logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Enchantment)
 }

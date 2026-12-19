@@ -67,6 +67,8 @@ macro_rules! for_each_keyword_sample {
             jump_start => $crate::keywords::jump_start($crate::cost![1, U]),
             retrace => $crate::keywords::retrace($crate::cost![B]),
             spectacle => $crate::keywords::spectacle($crate::cost![R]),
+            prowl => $crate::keywords::prowl($crate::cost![2, U]),
+            freerunning => $crate::keywords::freerunning($crate::cost![3, B]),
             harmonize => $crate::keywords::harmonize($crate::cost![5, R, R]),
             mayhem => $crate::keywords::mayhem($crate::cost![1, R]),
             rebound => $crate::keywords::rebound(),

@@ -64,33 +64,16 @@ pub fn eval_happened<E: Event>(
             }
             comparison.holds(casts)
         }
-        rules::EventPattern::Died { subject } => {
-            let mut deaths = 0i32;
-            for row in &history.happened_rows {
-                if row.seq < window_start
-                    || (!spans_turns && row.turn != current)
-                    || row.event != *events::MoveToZone::ID
-                    || row.arg != *events::MoveToZone::OBJECT
-                {
-                    continue;
-                }
-                #[rustfmt::skip]
-                let Value::Entity(bits) = row.value else { continue; };
-                #[rustfmt::skip]
-                let from_battlefield = history.was_rows.iter().any(|was| was.seq == row.seq && was.entity == bits && was.characteristic == "Zone" && was.value == Value::Sym("Battlefield"));
-                if !from_battlefield {
-                    continue;
-                }
-                if answers.eval_for_trigger(subject, event, Some(Entity::from_bits(bits))) {
-                    deaths = deaths.saturating_add(1);
-                }
-            }
-            comparison.holds(deaths)
-        }
+        rules::EventPattern::Died { subject } => comparison.holds(answers.died_count(
+            history,
+            subject,
+            event,
+            current,
+            window_start,
+            spans_turns,
+        )),
         rules::EventPattern::Provided(provided) => {
-            let source = event
-                .arg(events::AbilityContext::SPELL_OR_ABILITY)
-                .and_then(|value| value.entity());
+            let source = answers.spell_entity(event);
             let definition: vocabulary::logic::Definition =
                 vocabulary::logic::Definition::from(provided.definition.clone());
             let mut count = 0i32;
@@ -105,8 +88,10 @@ pub fn eval_happened<E: Event>(
                     let Some(subject) = recorded.arg_entity(answers, holder) else {
                         continue;
                     };
+                    let provided = answers
+                        .snapshot_subject(provided, history, event_id, seq, subject, you, source);
                     if recorded
-                        .matches_definition(answers, provided, event, viewpoint, subject, seq)
+                        .matches_definition(answers, &provided, event, viewpoint, subject, seq)
                     {
                         count = count.saturating_add(1);
                     }

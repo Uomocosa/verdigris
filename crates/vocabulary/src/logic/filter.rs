@@ -4,6 +4,7 @@ use crate::terms;
 use atomic_delegate_macros::atomic_delegates;
 use derive_more::Deref;
 
+use crate::CREATURE_TYPES;
 use crate::events;
 
 /// The objects or players an ability applies to.
@@ -146,6 +147,21 @@ impl Filter {
     #[must_use]
     pub const fn has_keyword(id: terms::KeywordId) -> Self {
         Self(card_text::has_keyword(id))
+    }
+
+    /// The objects that share at least one creature type with the referenced object (CR 702.76a).
+    #[must_use]
+    pub fn sharing_a_creature_type_with(who: impl Into<terms::ArgRef>) -> Self {
+        let who = who.into();
+        Self(logic::Condition::Any(
+            CREATURE_TYPES
+                .iter()
+                .copied()
+                .map(|subtype| {
+                    logic::Condition::Subtype(subtype) & logic::Condition::Subtype(subtype).of(who)
+                })
+                .collect(),
+        ))
     }
 
     /// The objects that share at least one color with the referenced object (CR 105.1).
@@ -294,6 +310,17 @@ mod tests {
             )]),
         );
         let attacker = events::DeclareBlocker::ATTACKER;
+        assert_eq!(
+            *logic::Filter::sharing_a_creature_type_with(attacker),
+            logic::Condition::Any(
+                crate::CREATURE_TYPES
+                    .iter()
+                    .copied()
+                    .map(|subtype| logic::Condition::Subtype(subtype)
+                        & logic::Condition::Subtype(subtype).of(attacker))
+                    .collect()
+            )
+        );
         assert_eq!(
             *logic::Filter::sharing_a_color_with(attacker),
             logic::Condition::Any(

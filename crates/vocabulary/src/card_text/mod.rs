@@ -42,21 +42,21 @@ pub use filters::{
     blocking_or_blocked_by, blue, card, card_type, color, controlled_by, creature,
     creature_blocking, creature_spell, enchanted_permanent, enchantment, enchantment_spell,
     equipment, fortification, green, instant_spell, land, nonblack_creature, noncreature_spell,
-    owned_by, permanent, player, red, sharing_a_color_with, spell, subtype, supertype, token,
-    white, with,
+    owned_by, permanent, player, red, sharing_a_color_with, sharing_a_creature_type_with, spell,
+    subtype, supertype, token, white, with,
 };
 pub use keywords::{
     absorb, afflict, afterlife, amplify, annihilator, battle_cry, blitz, bloodthirst, boast,
     bushido, cumulative_upkeep, cycling, dash, deathtouch, defender, dethrone, devoid, devour,
     devour_quality, double_strike, echo, embalm, enchant, encore, equip, eternalize, evoke, evolve,
     exalted, exhaust, exploit, fabricate, fading, fear, first_strike, flanking, flash, flying,
-    for_mirrodin, forecast, forestwalk, fortify, frenzy, graft, haste, hexproof, hexproof_from,
-    horsemanship, indestructible, infect, intimidate, islandwalk, job_select, landwalk, level_up,
-    lifelink, living_weapon, melee, menace, mentor, modular, mountaincycling, mountainwalk,
-    outlast, persist, plainswalk, poisonous, protection, prowess, rampage, reach, reinforce,
-    renown, riot, saddle, scavenge, shadow, shroud, skulk, soulshift, surge, swampwalk, toxic,
-    training, trample, transfigure, transmute, tribute, undying, unleash, vanishing, vigilance,
-    ward, wither,
+    for_mirrodin, forecast, forestwalk, fortify, freerunning, frenzy, graft, haste, hexproof,
+    hexproof_from, horsemanship, indestructible, infect, intimidate, islandwalk, job_select,
+    landwalk, level_up, lifelink, living_weapon, melee, menace, mentor, modular, mountaincycling,
+    mountainwalk, outlast, persist, plainswalk, poisonous, protection, prowess, prowl, rampage,
+    reach, reinforce, renown, riot, saddle, scavenge, shadow, shroud, skulk, soulshift, surge,
+    swampwalk, toxic, training, trample, transfigure, transmute, tribute, undying, unleash,
+    vanishing, vigilance, ward, wither,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};

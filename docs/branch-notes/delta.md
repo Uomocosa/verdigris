@@ -146,3 +146,18 @@
 
 ### Heads-up for other branches
 - Gap recorded in `# Notes`: 702.171c "saddles" is recorded as `TapOthersChosen` but unread (same as crew's 702.122b); no card needs it yet. Cleanup runs one more system.
+
+## 2026-12-19 (prowl / freerunning)
+
+### Agreed with the user
+- Prowl (702.76) and freerunning (702.173) as one job, sharing a DealDamage snapshot: record the source's controller, card types, listed subtypes and every-creature-type marker at damage time (was-rows), and answer "at the time it dealt that damage" (608.2i) from those rows, for any player (no opponent restriction) and any number of players.
+
+### Changed
+- feat: `prowl`/`freerunning` keywords carrying an alternative cost gated on `happened(DEAL_COMBAT_DAMAGE & recipient().is_a(player())).this_turn()`; `sharing_a_creature_type_with(THIS)` filter and `FAERIE` constant; snapshot rows in `record_did` via `deal_damage_source_rows`; `eval_happened` rewrites subject atoms from the was-rows (expanding `Defines` to the default combat-damage meaning and `CausedBy` from the recorded cause row for DealDamage only); `eval_subtype` printed fallback when no `EffectiveSubtypes` marker exists yet. Test cards: Latchkey Faerie, Brotherhood Ambushers, and the missing basic Island fixture. Tests in `r601_2h_pay.rs`: rogue died, no shared type, noncombat only, last turn, changeling, assassin died, positive steal-then-freerunning (controller at damage time, not owner), and a three-player game; the died-prowl and steal tests also assert both interpreters agree.
+- refresh: merged crew/saddle — registry lists united (keywords, both card registries, `keyword_samples`); `#![recursion_limit = "256"]` in rule-engine `lib.rs` because the united 129 keyword samples exceed the default macro recursion limit of 128.
+
+### Touched outside the home area
+- Shared types other crates read: `constants::FAERIE` (in `CREATURE_TYPES`), `Filter::sharing_a_creature_type_with`, `history::WasRow` snapshot rows for DealDamage sources, card-text `prowl`/`freerunning` aliases, both card registries and `keyword_samples`.
+
+### Heads-up for other branches
+- Gaps recorded in both keyword `# Notes`: the datalog solver answers the source's conditions from current facts, not the snapshot, so a control/type change between damage and cast within the same turn would make solver and engine differ against "at the time it dealt that damage"; the engine reads the default meaning of "combat damage" in history, so a card widening that definition is not seen; the snapshot is taken in Cleanup after state-based actions (a resolving combat-damage trigger changing type/control while the source lives could be misread); freerunning's "or a commander under your control" branch is not covered (no command zone).

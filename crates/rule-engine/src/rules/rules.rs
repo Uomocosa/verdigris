@@ -490,6 +490,56 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
+    pub(crate) fn spell_entity<E: vocabulary::logic::event::Event>(
+        &self,
+        event: &E,
+    ) -> Option<Entity> {
+    }
+
+    pub(crate) fn snapshot_subject(
+        &self,
+        provided: &terms::ProvidedEvent,
+        history: &history::GameHistory,
+        event_id: terms::EventId,
+        seq: u32,
+        subject: Entity,
+        you: Option<players::PlayerId>,
+        spell: Option<Entity>,
+    ) -> terms::ProvidedEvent {
+    }
+
+    pub(crate) fn rewrite_snapshot(
+        &self,
+        condition: &rules::Condition,
+        rows: &[&history::WasRow],
+        you: Option<players::PlayerId>,
+        seq: u32,
+        subject: Entity,
+        spell: Option<Entity>,
+    ) -> rules::Condition {
+    }
+
+    pub(crate) fn expand_defines_and_cause(
+        &self,
+        condition: &rules::Condition,
+        history: &history::GameHistory,
+        seq: u32,
+    ) -> rules::Condition {
+    }
+
+    pub(crate) fn died_count<E: vocabulary::logic::event::Event>(
+        &self,
+        history: &history::GameHistory,
+        subject: &vocabulary::logic::Filter,
+        event: &E,
+        current: u32,
+        window_start: u32,
+        spans_turns: bool,
+    ) -> i32 {
+    }
+
+    pub(crate) fn deal_damage_source_rows(&self, entity: Entity) -> Vec<history::WasRow> {}
+
     pub(crate) fn eval_activation_condition<E: vocabulary::logic::event::Event>(
         &self,
         condition: &rules::Condition,

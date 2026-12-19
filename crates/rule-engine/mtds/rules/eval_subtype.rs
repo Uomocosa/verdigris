@@ -23,7 +23,13 @@ pub fn eval_subtype(
         return result;
     }
     let marker = found.and_then(|found| found.get::<cards::EffectiveSubtypes>());
-    let result = marker.is_some_and(|effective| effective.contains(subtype));
+    let printed = viewpoint.and_then(|subject| answers.definitions.get(subject).ok()).is_some_and(
+        |definition| {
+            definition.type_line.subtypes.contains(&subtype)
+                || definition.has_keyword(&vocabulary::keywords::changeling())
+        },
+    );
+    let result = marker.as_ref().map_or(printed, |effective| effective.contains(subtype));
     bevy::log::trace!(
         target: "verdigris::subtype",
         ?subtype,
