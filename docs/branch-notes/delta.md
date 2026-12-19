@@ -164,6 +164,20 @@
 ### Heads-up for other branches
 - Gap recorded in `# Notes`: 702.171c "saddles" is recorded as `TapOthersChosen` but unread (same as crew's 702.122b); no card needs it yet. Cleanup runs one more system.
 
+## 2026-12-19 (caprichrome)
+
+### Agreed with the user
+- Replace the invented `TEST_DEVOUR_ARTIFACT` test card with a real card; Caprichrome ({3}{W} Artifact Creature — Goat 2/2, flash, vigilance, devour artifact 1; Scryfall oracle) is the devour-artifact card.
+
+### Changed
+- Caprichrome test card in both card registries (`devour_quality(1, artifact())`, CR 702.82c; flash 702.8, vigilance 702.20), `GOAT` creature subtype (205.3m) added to `CREATURE_TYPES`, and the devour replacement-effect test (614.12) keeps every assert — only its name and mana pool follow the new card. No engine change. Refresh: registry lists united with prowl/freerunning/convoke/improvise, and seven non-verbatim CR quotes in `card_text/filters.rs` (609.7a, 109.2, 105.1, 202.2, 115.5, 115.2, 112.1) corrected comments-only.
+
+### Touched outside the home area
+- Shared types other crates read: `constants::GOAT` (in `CREATURE_TYPES`), both card registries.
+
+### Heads-up for other branches
+- Gaps recorded in the devour keyword `# Notes` (702.82b): the number of creatures devoured is not counted (only `DEVOURED` at-least-one), and multiple devour instances are not distinguished. 609.7a does not list a player as a choosable damage source (cf. 120.7, source is the object that dealt it); the old filters.rs comment claiming one was dropped to our own words.
+
 ## 2026-12-19 (prowl / freerunning)
 
 ### Agreed with the user

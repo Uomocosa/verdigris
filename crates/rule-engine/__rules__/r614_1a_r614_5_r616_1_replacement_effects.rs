@@ -1040,12 +1040,12 @@ mod tests {
 
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([GRIZZLY_BEARS, SKY_SKIFF])
-                .hand([GORGER_WURM, TEST_DEVOUR_ARTIFACT])
-                .mana_pool(mana![1, 3, R, G]),
+                .hand([GORGER_WURM, CAPRICHROME])
+                .mana_pool(mana![3, 3, R, G, W]),
             P2,
         ]);
         let [wurm] = game.player(p1).cards_in(HAND).exactly::<1>(GORGER_WURM)?;
-        let [devourer] = game.player(p1).cards_in(HAND).exactly::<1>(TEST_DEVOUR_ARTIFACT)?;
+        let [devourer] = game.player(p1).cards_in(HAND).exactly::<1>(CAPRICHROME)?;
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [skiff] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SKY_SKIFF)?;
         game.play([p1.cast(wurm).pass_priority(), p2.pass_priority()])?;
@@ -1079,7 +1079,7 @@ mod tests {
         );
         game.play([p1.sacrifice([skiff])])?;
         assert_eq!(game.last_rejection().cloned(), None);
-        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_DEVOUR_ARTIFACT)?;
+        let [entered] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CAPRICHROME)?;
         let mut expected = counters::Counters::default();
         expected.add(PLUS_ONE_PLUS_ONE, 1);
         assert_eq!(game.get::<counters::Counters>(entered), Some(expected));

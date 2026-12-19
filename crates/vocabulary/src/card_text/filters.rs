@@ -6,8 +6,13 @@ use crate::terms;
 /// 609.7. Some effects apply to damage from a source—for example, “The next time a red source of
 /// your choice would deal damage to you this turn, prevent that damage.”
 ///
-/// 609.7a. A source may be a permanent, a spell on the stack, or another object or player, so this
-/// filter is wider than `permanent()`.
+/// 609.7a If an effect requires a player to choose a source of damage, they may choose a permanent;
+/// a spell on the stack (including a permanent spell); any object referred to by an object on the
+/// stack, by a replacement or prevention effect that’s waiting to apply, or by a delayed triggered
+/// ability that’s waiting to trigger (even if that object is no longer in the zone it used to be
+/// in); or a face-up object in the command zone.
+///
+/// This filter is wider than `permanent()`.
 #[must_use]
 pub const fn any_source() -> logic::Filter {
     logic::Filter::from_condition(logic::Condition::True)
@@ -27,9 +32,9 @@ pub fn enchanted_permanent() -> logic::Filter {
 
 /// A creature is a permanent of the creature card type on the battlefield.
 ///
-/// 109.2. If a spell or ability uses a description of an object that includes a card type
-/// or subtype, but doesn’t include the word “card,” “spell,” “source,” or “scheme,” it
-/// means a permanent of that card type or subtype on the battlefield.
+/// 109.2. If a spell or ability uses a description of an object that includes a card type or
+/// subtype, but doesn’t refer to a specific zone or include the word “card,” “spell,” “source,” or
+/// “scheme,” it means a permanent of that card type or subtype on the battlefield.
 #[must_use]
 pub fn creature() -> logic::Filter {
     logic::Filter::permanent() & logic::Filter::card_type(terms::CardType::Creature)
@@ -140,8 +145,9 @@ pub fn enchantment_spell() -> logic::Filter {
     logic::Filter::spell() & logic::Filter::card_type(terms::CardType::Enchantment)
 }
 
-/// 105.1 There are five colors in the Magic game: white, blue, black, red, and green.
-/// 202.2 An object is the color or colors of the mana symbols in its mana cost.
+/// 105.1. There are five colors in the Magic game: white, blue, black, red, and green.
+/// 202.2. An object is the color or colors of the mana symbols in its mana cost, regardless of the
+/// color of its frame.
 #[must_use]
 pub fn nonblack_creature() -> logic::Filter {
     creature() & !logic::Filter::color(terms::Color::Black)
@@ -157,13 +163,13 @@ pub fn another_creature() -> logic::Filter {
     creature() & !logic::Filter::source()
 }
 
-/// 115.5 A spell or ability on the stack is an illegal target for itself.
+/// 115.5. A spell or ability on the stack is an illegal target for itself.
 ///
-/// 115.2 Only permanents are legal targets for spells and abilities, unless a spell or ability
-/// specifies that it can target an object in another zone or a player, or targets an object that
-/// can't exist on the battlefield, such as a spell.
+/// 115.2. Only permanents are legal targets for spells and abilities, unless a spell or ability (a)
+/// specifies that it can target an object in another zone or a player, or (b) targets an object
+/// that can’t exist on the battlefield, such as a spell or ability. See also rule 115.4.
 ///
-/// 112.1 A spell is a card on the stack.
+/// 112.1. A spell is a card on the stack.
 #[must_use]
 pub const fn spell() -> logic::Filter {
     logic::Filter::spell()

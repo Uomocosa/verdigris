@@ -148,6 +148,7 @@ pub const ELF: terms::SubtypeId = terms::SubtypeId("205.3m/elf");
 pub const FAERIE: terms::SubtypeId = terms::SubtypeId("205.3m/faerie");
 pub const FOREST: terms::SubtypeId = terms::SubtypeId("205.3i/forest");
 pub const GERM: terms::SubtypeId = terms::SubtypeId("205.3m/germ");
+pub const GOAT: terms::SubtypeId = terms::SubtypeId("205.3m/goat");
 pub const GOBLIN: terms::SubtypeId = terms::SubtypeId("205.3m/goblin");
 pub const HERO: terms::SubtypeId = terms::SubtypeId("205.3m/hero");
 pub const HORROR: terms::SubtypeId = terms::SubtypeId("205.3m/horror");
@@ -211,6 +212,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     ELF,
     FAERIE,
     GERM,
+    GOAT,
     GOBLIN,
     HERO,
     HORROR,
