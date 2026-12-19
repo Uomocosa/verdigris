@@ -19,6 +19,7 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r704_5m_aura_illegal::r704_5m_aura_illegal,
             comprehensive_rules::r704_5n_equipment_illegal::r704_5n_equipment_illegal,
             comprehensive_rules::r704_5d_token_outside_battlefield::r704_5d_token_outside_battlefield,
+            comprehensive_rules::r704_5e_copy_outside_stack::r704_5e_copy_outside_stack,
             comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
             comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library,
             comprehensive_rules::r704_5c_poison::r704_5c_poison,
@@ -62,7 +63,7 @@ mod tests {
         assert_eq!(app.get_schedule(Update).map(Schedule::systems_len), Some(8));
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
-            Some(19)
+            Some(20)
         );
         assert_eq!(
             app.get_schedule(TriggerStack).map(Schedule::systems_len),

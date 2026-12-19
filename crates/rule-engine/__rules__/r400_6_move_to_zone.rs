@@ -7,6 +7,7 @@ use crate::Resolve;
 use crate::StateBasedActionsPerformed;
 use crate::cards;
 use crate::effects;
+use crate::stack;
 use crate::zones;
 
 type MovingObject<'w, 's> = Query<
@@ -17,6 +18,7 @@ type MovingObject<'w, 's> = Query<
         &'static cards::Owner,
         Option<&'static cards::Controller>,
         Has<cards::Token>,
+        Has<stack::SpellCopy>,
         Option<&'static cards::Enchanting>,
     ),
 >;
@@ -80,7 +82,9 @@ type MovingObject<'w, 's> = Query<
 /// effects that already exist and would apply to the permanent." Filters on the entering object
 /// see it as it is now, not as it would exist on the battlefield: Test No Tokens therefore drops
 /// `permanent()` and Imposing Sovereign writes `card_type(CREATURE)` instead of `creature()`.
-/// Named stopgap (Z6-6).
+/// Named stopgap (Z6-6). A spell copy moving to a non-battlefield zone keeps
+/// `stack::SpellCopy` on the new object, so 704.5e removes it at the next
+/// state-based check; entering the battlefield it loses the marker (707.10f).
 pub fn r400_6_move_to_zone(
     mut moves: MessageReader<Resolve<events::MoveToZone>>,
     mut did_moves: MessageWriter<Did<events::MoveToZone>>,
@@ -93,7 +97,8 @@ pub fn r400_6_move_to_zone(
 ) {
     let world_since = cards::WorldSince(timestamp.advance());
     for event in moves.read() {
-        let Ok((definition, owner, controller, has_token, enchanting)) = objects.get(event.object)
+        let Ok((definition, owner, controller, has_token, has_copy, enchanting)) =
+            objects.get(event.object)
         else {
             bevy::log::trace!(target: "verdigris::400.6", performed = false, reason = "no object", ?event.object, "move");
             continue;
@@ -133,7 +138,7 @@ pub fn r400_6_move_to_zone(
             );
         } else {
             bevy::log::trace!(target: "verdigris::400.6", performed = true, entering = false, ?event.object, to = ?event.to, "move");
-            zones::move_object(
+            let new_object = zones::move_object(
                 &mut commands,
                 event.object,
                 definition.clone(),
@@ -141,6 +146,9 @@ pub fn r400_6_move_to_zone(
                 has_token.then_some(cards::Token),
                 event.to,
             );
+            if has_copy {
+                commands.entity(new_object).insert(stack::SpellCopy);
+            }
         }
         did_moves.write(Did((**event).clone()));
         **state_based_actions_performed = true;

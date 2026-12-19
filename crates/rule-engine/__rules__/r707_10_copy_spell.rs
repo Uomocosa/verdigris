@@ -49,12 +49,25 @@ use vocabulary::terms;
 /// entity itself today. A spell that left the stack (countered) is still copied
 /// (113.7a, 608.2h): its old entity keeps its definition and chosen target as last known
 /// information after `zones::move_object`, and `perform_copies` copies it unless an
-/// `InZone` present is not the stack. A countered copy is put into a graveyard by the counter move
-/// instead of ceasing to exist (707.10a “If a copy of a spell is in a zone other than the
-/// stack, it ceases to exist”). Decisions other than the spell’s single chosen target
-/// (modes, X, additional costs) are not stored on a spell entity anywhere in the engine,
-/// so a copy shares the original’s characteristics and that target (707.2 for an object
-/// on the stack); new targets are this rule’s own stage (707.10c).
+/// `InZone` present is not the stack. A countered or fizzled copy moves like any spell
+/// and then ceases to exist at the next state-based check (704.5e, 707.10a “If a copy of
+/// a spell is in a zone other than the stack, it ceases to exist”): the move keeps
+/// `SpellCopy` on the new object (400.6) and 704.5e removes it. The decisions stored
+/// on a spell entity are its single
+/// chosen target and its paid additional and alternative cost markers
+/// (`stack::CastWithAdditionalCosts`, `stack::CastWithAlternativeCost`), and a copy
+/// carries them (707.10: a copy “copies … all decisions made for it, including modes,
+/// targets, the value of X, and additional or alternative costs”); modes and X are
+/// still not stored anywhere, so a copy shares the original’s characteristics and that
+/// target (707.2 for an object on the stack), and new targets are this rule’s own stage
+/// (707.10c). A copy is not cast, so its markers are copied with nothing pending and
+/// fire no cast trigger. The alternative-cost marker copy above has no test: no card
+/// in the pool copies a spell cast with an alternative cost (review finding, casualty
+/// round 1), so only the additional-cost half is proven (the replicate test). Not
+/// modelled: “If an effect of the copy refers to objects used
+/// to pay its costs, it uses the objects used to pay the costs of the original spell or
+/// ability” — the objects used to pay a cost are not carried (the chosen objects are
+/// removed with `UnpaidCastCostParts` at payment).
 pub fn r707_10_copy_spell() -> ScheduleConfigs<ScheduleSystem> {
     (
         ask_which_opponent,
@@ -65,6 +78,18 @@ pub fn r707_10_copy_spell() -> ScheduleConfigs<ScheduleSystem> {
     )
         .chain()
 }
+
+type CopiedSpell<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static cards::CardDefinition,
+        Option<&'static zones::InZone>,
+        Option<&'static stack::ChosenTarget>,
+        Option<&'static stack::CastWithAlternativeCost>,
+        Option<&'static stack::CastWithAdditionalCosts>,
+    ),
+>;
 
 type CopiesOnStack<'w, 's> = Query<
     'w,
@@ -165,15 +190,13 @@ fn perform_copies(
     mut copies: MessageReader<Resolve<events::CopySpell>>,
     mut did_copies: MessageWriter<Did<events::CopySpell>>,
     mut commands: Commands,
-    spells: Query<(
-        &cards::CardDefinition,
-        Option<&zones::InZone>,
-        Option<&stack::ChosenTarget>,
-    )>,
+    spells: CopiedSpell,
     zones: zones::ZoneLookup,
 ) {
     for copy in copies.read() {
-        let Ok((definition, in_zone, chosen_target)) = spells.get(copy.spell) else {
+        let Ok((definition, in_zone, chosen_target, alternative, additional)) =
+            spells.get(copy.spell)
+        else {
             continue;
         };
         if in_zone.is_some_and(|in_zone| !zones.contains(STACK, **in_zone)) {
@@ -205,6 +228,15 @@ fn perform_copies(
             ));
             if let Some(chosen) = chosen_target {
                 bundle.insert(*chosen);
+            }
+            if let Some(alternative) = alternative {
+                bundle.insert(alternative.clone());
+            }
+            if let Some(additional) = additional {
+                bundle.insert(stack::CastWithAdditionalCosts {
+                    pending: Vec::new(),
+                    ..additional.clone()
+                });
             }
             if has_targets {
                 bundle.insert(stack::CastingStage::AwaitingNewTargets);
@@ -369,7 +401,10 @@ fn ask_for_new_targets(
 
 #[cfg(test)]
 mod tests {
+    use bevy::prelude::Entity;
+
     use crate::mana;
+    use crate::stack;
     use crate::testing::*;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
 
@@ -502,6 +537,28 @@ mod tests {
         game.play([p1.accept()])?;
         game.play([p1.decline()])?;
         assert_eq!(game.mana_pool(p1), mana![]);
+        game.pass_priority_all()?;
+        let [a, b, c] = game.stack().exactly::<3>(TRAIN_OF_THOUGHT)?;
+        let copies: Vec<Entity> = [a, b, c]
+            .into_iter()
+            .map(|card| *card)
+            .filter(|entity| game.has::<stack::SpellCopy>(*entity))
+            .collect();
+        assert_eq!(copies.len(), 2, "707.10: two copies for two payments");
+        for copy in copies {
+            assert_eq!(
+                game.get::<stack::CastWithAdditionalCosts>(copy)
+                    .map(|marker| marker
+                        .times_paid(vocabulary::terms::KeywordId("702.56a/replicate"))),
+                Some(2),
+                "707.10: the copy carries the additional costs paid for the original"
+            );
+            assert!(
+                game.get::<stack::CastWithAdditionalCosts>(copy)
+                    .is_some_and(|marker| marker.pending.is_empty()),
+                "707.10: a copy is not cast, so no cost is pending on it"
+            );
+        }
         for _ in 0..4 {
             game.pass_priority_all()?;
         }

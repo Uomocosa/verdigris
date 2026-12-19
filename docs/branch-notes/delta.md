@@ -282,3 +282,76 @@
   Krosan Grip ends its effect, and Holy Strength on a Rabbit that stops being a creature goes to
   the graveyard.
 
+## 2026-12-19 (casualty)
+
+### Agreed with the user
+- Copies remember paid costs (707.10, plan J04.0), then Casualty (702.153): a copy of a spell
+  carries the additional and alternative cost markers paid for the original, with nothing
+  pending (a copy is not cast, so no cast trigger fires for it); casualty's "power N or
+  greater" reads the creature's current power. Test cards: Join the Maestros (no target) and
+  Light 'Em Up (target creature or planeswalker, found on Scryfall), besides the Ogre Warrior
+  token Join creates.
+
+### Changed
+- feat (707.10): `perform_copies` in `r707_10_copy_spell` also copies
+  `stack::CastWithAlternativeCost` and `stack::CastWithAdditionalCosts` (with `pending`
+  cleared) onto each copy; the replicate test asserts each of the 2 copies reads
+  `times_paid(702.56a/replicate) == Some(2)` and exactly 2 copies exist. The file's `# Notes`
+  now records the unmodelled half of 707.10 (objects used to pay costs) instead of saying
+  decisions are not stored.
+- feat: `r702_153a_casualty` keyword (`702.153a/casualty`): `AdditionalCost::sacrifice` for
+  `creature() & power().is(at_least(n))` (702.153a static half), plus the replicate-shaped
+  cast trigger (intervening-if on the paid marker, `SpellCopyCount::Once`, 702.153b under
+  `# Restates` with the shared-id deviation in `# Notes`). Tests in `r601_2h_pay`: paid copies
+  Join the Maestros (2 Ogre Warrior tokens, the copy not cast again), unpaid does not copy,
+  power 0 rejected / power 2 accepted, a Giant-Growth-pumped 0/2 pays casualty 2 (current,
+  not printed, power), a countered-in-response Join still copies (1 token), and Light 'Em Up's
+  copy takes a new target (707.10c).
+- fixtures: `JOIN_THE_MAESTROS` and `LIGHT_EM_UP` cards and `OGRE_WARRIOR_TOKEN` in vocabulary
+  testing, with rule-engine fixture wrappers and both `ALL_CARDS` registries; `keyword_samples`
+  gains `casualty(2)`.
+
+### Touched outside the home area
+- Shared types other crates read: the `casualty` keyword and its `keyword_samples` entry, the
+  Join the Maestros / Light 'Em Up / Ogre Warrior Token test cards in both registries, and
+  `perform_copies` now writing the paid-cost markers on copy entities (readers of
+  `stack::CastWithAdditionalCosts` / `CastWithAlternativeCost` now also see them on copies).
+
+### Heads-up for other branches
+- A spell copy now carries the paid markers with `pending` empty: `TimesPaid`,
+  `PaidAdditionalCost` and `PaidAdditionalCount` readers answer for copies too, but no Cast
+  event is written for a copy, so cast triggers (replicate, casualty, prowess) do not fire
+  for it. Multiple casualty instances share the one keyword id (the 702.153b deviation in the
+  keyword's `# Notes`), as with replicate and squad.
+
+## 2026-12-19 (casualty round 2: 704.5e)
+
+### Agreed with the user
+- A copy of a spell outside the stack ceases to exist (704.5e, 707.10a), as a
+  state-based action like tokens (704.5d): the copy moves like any spell, the moved
+  object stays marked `SpellCopy`, and the next SBA check removes it. The `r707_10`
+  `# Notes` deviation (a countered copy ends up in a graveyard) is closed, and the
+  alternative-cost marker copy is recorded there as untested (no pool card reaches it).
+
+### Changed
+- feat: `r704_5e_copy_outside_stack` SBA (count 19 -> 20 in
+  `add_state_based_systems`): despawns `SpellCopy` entities in any zone other than
+  the stack or the battlefield, and zoneless copies with no `LeftZone` record,
+  mirroring `r704_5d`. Resolving copies keep despawning directly in `r608_2n`;
+  permanent-spell copies still lose `SpellCopy` entering the battlefield (707.10f
+  is not modelled as becoming a token, recorded in the new file's `# Notes`).
+- feat: `r400_6_move_to_zone` keeps `SpellCopy` on the new object for non-battlefield
+  moves, so a countered or fizzled copy (701.6a, 608.2b) — incl. one rerouted to
+  hand/exile by a paid-cost replacement — is removed by 704.5e instead of becoming
+  a phantom card. Tests in `r704_5e_copy_outside_stack`: Cancel on a Train of Thought
+  replicate copy leaves it in no zone (graveyard count 1, its `LeftZone` record
+  points at a despawned entity) while the original resolves, draws and is buried.
+
+### Touched outside the home area
+- `r400_6_move_to_zone` now also reads `Has<SpellCopy>` and inserts it on moved
+  objects; the SBA system count in `add_state_based_systems` rises by one.
+
+### Heads-up for other branches
+- Any reader that counts `SpellCopy` entities in a graveyard/hand/exile now only
+  sees a copy transiently between its move and the next SBA check.
+
