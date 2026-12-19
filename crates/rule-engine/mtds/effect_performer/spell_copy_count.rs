@@ -1,5 +1,6 @@
 use bevy::prelude::Entity;
 
+use crate::THIS;
 use crate::events;
 use crate::rules;
 use crate::zones;
@@ -7,12 +8,15 @@ use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 pub fn spell_copy_count<E: Event>(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     count: terms::SpellCopyCount,
     context: &rules::EffectContext<'_, E>,
 ) -> u32 {
     if matches!(count, terms::SpellCopyCount::Once) {
         return 1;
+    }
+    if let terms::SpellCopyCount::TimesPaid(id) = count {
+        return performer.paid_additional_count(context, id, THIS.into());
     }
     let Ok(history) = context.answers.history.single() else {
         return 0;
@@ -20,7 +24,7 @@ pub fn spell_copy_count<E: Event>(
     let turn = context.answers.state.single().map_or(0, |state| state.turn.number);
     let rows = &history.happened_rows;
     match count {
-        terms::SpellCopyCount::Once => 1,
+        terms::SpellCopyCount::Once | terms::SpellCopyCount::TimesPaid(_) => 1,
         terms::SpellCopyCount::Storm => {
             let source_bits = context.source.to_bits();
             let own_seq = rows

@@ -46,7 +46,10 @@ use vocabulary::terms;
 /// (“a copy of a spell isn’t cast and a copy of an activated ability isn’t activated”)
 /// and 707.10f (“As that copy resolves, it ceases being a copy of a spell and becomes a
 /// token permanent”) have no card yet: a copy of a permanent spell enters as the copy
-/// entity itself today. A countered copy is put into a graveyard by the counter move
+/// entity itself today. A spell that left the stack (countered) is still copied
+/// (113.7a, 608.2h): its old entity keeps its definition and chosen target as last known
+/// information after `zones::move_object`, and `perform_copies` copies it unless an
+/// `InZone` present is not the stack. A countered copy is put into a graveyard by the counter move
 /// instead of ceasing to exist (707.10a “If a copy of a spell is in a zone other than the
 /// stack, it ceases to exist”). Decisions other than the spell’s single chosen target
 /// (modes, X, additional costs) are not stored on a spell entity anywhere in the engine,
@@ -164,7 +167,7 @@ fn perform_copies(
     mut commands: Commands,
     spells: Query<(
         &cards::CardDefinition,
-        &zones::InZone,
+        Option<&zones::InZone>,
         Option<&stack::ChosenTarget>,
     )>,
     zones: zones::ZoneLookup,
@@ -173,7 +176,7 @@ fn perform_copies(
         let Ok((definition, in_zone, chosen_target)) = spells.get(copy.spell) else {
             continue;
         };
-        if !zones.contains(STACK, **in_zone) {
+        if in_zone.is_some_and(|in_zone| !zones.contains(STACK, **in_zone)) {
             continue;
         }
         let Some(stack_zone) = zones.find(STACK, None) else {
@@ -375,10 +378,11 @@ mod tests {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([LIGHTNING_BOLT, LIGHTNING_BOLT, EMPTY_THE_WARRENS])
                 .mana_pool(mana![R, R, 3, R]),
-            P2,
+            P2.hand([CANCEL]).mana_pool(mana![1, U, U]),
         ]);
         let [first, second] = game.player(p1).cards_in(HAND).exactly::<2>(LIGHTNING_BOLT)?;
         let [warrens] = game.player(p1).cards_in(HAND).exactly::<1>(EMPTY_THE_WARRENS)?;
+        let [cancel] = game.player(p2).cards_in(HAND).exactly::<1>(CANCEL)?;
         game.play([
             p1.cast(first).targeting(p2).pass_priority(),
             p2.pass_priority(),
@@ -389,12 +393,16 @@ mod tests {
         ])?;
         assert_eq!(game.life(p2), 14);
 
-        game.play([p1.cast(warrens).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.cast(warrens).pass_priority()])?;
+        let [warrens_on_stack] = game.stack().exactly::<1>(EMPTY_THE_WARRENS)?;
+        game.play([
+            p2.cast(cancel).targeting(warrens_on_stack).pass_priority(),
+            p1.pass_priority(),
+        ])?;
         for _ in 0..8 {
             game.pass_priority_all()?;
         }
-        let [_a, _b, _c, _d, _e, _f] =
-            game.player(p1).cards_in(BATTLEFIELD).exactly::<6>(GOBLIN_TOKEN)?;
+        let [_a, _b, _c, _d] = game.player(p1).cards_in(BATTLEFIELD).exactly::<4>(GOBLIN_TOKEN)?;
         assert_eq!(game.life(p2), 14);
         Ok(())
     }
@@ -482,6 +490,77 @@ mod tests {
             game.pass_priority_all()?;
         }
         let [_real, _token] = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        Ok(())
+    }
+
+    #[test]
+    fn replicate_copies_train_of_thought_for_each_payment() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.hand([TRAIN_OF_THOUGHT]).mana_pool(mana![3, U, U, U]), P2]);
+        let [train] = game.player(p1).cards_in(HAND).exactly::<1>(TRAIN_OF_THOUGHT)?;
+        game.play([p1.cast(train).accept()])?;
+        game.play([p1.accept()])?;
+        game.play([p1.decline()])?;
+        assert_eq!(game.mana_pool(p1), mana![]);
+        for _ in 0..4 {
+            game.pass_priority_all()?;
+        }
+        assert_eq!(game.player(p1).cards_in(HAND).count(), 3);
+        Ok(())
+    }
+
+    #[test]
+    fn train_of_thought_without_replicate_draws_one_and_does_not_trigger() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.hand([TRAIN_OF_THOUGHT]).mana_pool(mana![1, U]), P2]);
+        let [train] = game.player(p1).cards_in(HAND).exactly::<1>(TRAIN_OF_THOUGHT)?;
+        game.play([p1.cast(train).decline()])?;
+        assert_eq!(game.trigger_sources().len(), 0);
+        game.pass_priority_all()?;
+        assert_eq!(game.player(p1).cards_in(HAND).count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn replicate_copies_a_countered_train_of_thought() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([TRAIN_OF_THOUGHT]).mana_pool(mana![2, U, U]),
+            P2.hand([CANCEL]).mana_pool(mana![1, U, U]),
+        ]);
+        let [train] = game.player(p1).cards_in(HAND).exactly::<1>(TRAIN_OF_THOUGHT)?;
+        let [cancel] = game.player(p2).cards_in(HAND).exactly::<1>(CANCEL)?;
+        game.play([p1.cast(train).accept()])?;
+        game.play([p1.decline()])?;
+        game.play([p1.pass_priority()])?;
+        let [train_on_stack] = game.stack().exactly::<1>(TRAIN_OF_THOUGHT)?;
+        game.play([p2.cast(cancel).targeting(train_on_stack)])?;
+        for _ in 0..4 {
+            game.pass_priority_all()?;
+        }
+        assert_eq!(game.player(p1).cards_in(HAND).count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn replicate_copies_a_countered_pyromatics() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([PYROMATICS]).mana_pool(mana![2, R, R]),
+            P2.hand([CANCEL]).mana_pool(mana![1, U, U]),
+        ]);
+        let [pyromatics] = game.player(p1).cards_in(HAND).exactly::<1>(PYROMATICS)?;
+        let [cancel] = game.player(p2).cards_in(HAND).exactly::<1>(CANCEL)?;
+        game.play([p1.cast(pyromatics).accept()])?;
+        game.play([p1.decline()])?;
+        game.play([TestPlayerActions::of(p1).targeting(p2).pass_priority()])?;
+        let [pyromatics_on_stack] = game.stack().exactly::<1>(PYROMATICS)?;
+        game.play([
+            p2.cast(cancel).targeting(pyromatics_on_stack).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.decline()])?;
+        game.pass_priority_all()?;
+        assert_eq!(game.life(p2), 19);
         Ok(())
     }
 }

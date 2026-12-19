@@ -134,6 +134,7 @@ macro_rules! for_each_keyword_sample {
             kicker => $crate::keywords::kicker($crate::cost![4]),
             multikicker => $crate::keywords::multikicker($crate::cost![W]),
             squad => $crate::keywords::squad($crate::cost![2]),
+            replicate => $crate::keywords::replicate($crate::cost![1, U]),
             offspring => $crate::keywords::offspring($crate::cost![2]),
             provoke => $crate::keywords::provoke(),
             split_second => $crate::keywords::split_second(),

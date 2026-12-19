@@ -35,7 +35,6 @@ pub fn move_object(
         .remove::<damage::DealtByDeathtouch>()
         .remove::<stack::CastingStage>()
         .remove::<stack::UnpaidCost>()
-        .remove::<stack::ChosenTarget>()
         .remove::<effects::SourceTimestamp>();
     new
 }

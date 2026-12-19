@@ -192,3 +192,18 @@
 
 ### Heads-up for other branches
 - Gaps recorded in both keyword `# Notes`: the datalog solver answers the source's conditions from current facts, not the snapshot, so a control/type change between damage and cast within the same turn would make solver and engine differ against "at the time it dealt that damage"; the engine reads the default meaning of "combat damage" in history, so a card widening that definition is not seen; the snapshot is taken in Cleanup after state-based actions (a resolving combat-damage trigger changing type/control while the source lives could be misread); freerunning's "or a commander under your control" branch is not covered (no command zone).
+
+## 2026-12-19 (replicate)
+
+### Agreed with the user
+- Replicate (702.56) from the approved B1 plan in `2026-12-19-propose-next-keywords/proposal.md`: one new `SpellCopyCount::TimesPaid` variant, and spell copies are still made when the original left the stack (113.7a/608.2h last known information), which also fixes Storm, Gravestorm and Demonstrate. 702.56b (multiple instances paid separately) is the one known gap, recorded in the keyword `# Notes` in squad's wording.
+
+### Changed
+- feat: `r702_56a_replicate` keyword — repeatable mana additional cost plus a `when(THIS.provided(CAST).if_(PaidAdditionalCost), copy_spell(TimesPaid))` trigger; `SpellCopyCount::TimesPaid(KeywordId)` read back through `paid_additional_count` at trigger resolution. Test cards Train of Thought and Pyromatics in both registries. Tests in `r707_10_copy_spell.rs`: paid twice draws three, declined draws one with no trigger, a countered Train of Thought still draws one, a countered Pyromatics still deals one, and the existing Storm test now counters Empty the Warrens and still makes four Goblin tokens from the two copies.
+- fix (707.10): `perform_copies` no longer requires the original to be in the stack zone (it skips only when an `InZone` is present and is not the stack), and `move_object` keeps `stack::ChosenTarget` on the old entity, so a copy inherits the last known target of a countered original. The new zone entity is spawned fresh without it; every other reader either requires `InZone`/the stack or runs only for a resolving object on the stack.
+
+### Touched outside the home area
+- Shared types other crates read: `terms::SpellCopyCount::TimesPaid`, the `replicate` keyword and its `card_text` alias, `keyword_samples`, both card registries (Train of Thought, Pyromatics), and `zones::move_object` keeping `stack::ChosenTarget` on the left-zone entity.
+
+### Heads-up for other branches
+- Gap recorded in `# Notes`: multiple replicate instances share the one keyword id, so each trigger reads the total payments (702.56b). Copies made from an original that left the stack now use its definition and chosen target as last known information; readers of `stack::ChosenTarget` are unaffected because the old entity has no `InZone` (see report-replicate.md in the orchestrator folder for the per-reader list).
