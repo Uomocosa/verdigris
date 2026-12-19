@@ -65,6 +65,16 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn perform_detach_effect<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        object: Option<Entity>,
+        cause: rules::EventId,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn perform_life_effects<E: Event>(
         &self,
         kind: &terms::EffectKind,

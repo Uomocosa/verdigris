@@ -1,5 +1,8 @@
+use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
+use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, MessageReader, MessageWriter, Query};
 
+use crate::Attempt;
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
@@ -27,7 +30,7 @@ use crate::rust;
 /// 701.3c Attaching an Aura, Equipment, or Fortification on the battlefield to a different object
 /// or player causes the Aura, Equipment, or Fortification to receive a new timestamp.
 ///
-/// # Notes
+/// # See also (continued)
 ///
 /// 701.3d To “unattach” an Equipment from a creature means to move it away from that creature so
 /// the Equipment is on the battlefield but is not equipping anything. It should no longer be
@@ -36,11 +39,23 @@ use crate::rust;
 /// object or player]”; this includes if that Aura, Equipment, or Fortification leaves the
 /// battlefield, the object leaves the zone it was in, or that player leaves the game.
 ///
+/// # Notes
+///
 /// 701.3a forbids an attachment the object couldn't enchant, equip or fortify; the engine asks
 /// `rust::Evaluator::legal` on the `Attach` event, which reads the protection restrictions on the
 /// target. The new timestamp is not modelled because timestamps are not tracked for attachments
-/// today.
-pub fn r701_3_attach(
+/// today. Becoming unattached without a `Detach` event (for example the host leaving the
+/// battlefield, 704.5n) removes `Enchanting` there; the `Detach` event above is the deliberate
+/// unattach an effect performs, and both end a reconfigure effect (702.151b).
+pub fn r701_3_attach() -> ScheduleConfigs<ScheduleSystem> {
+    (
+        Attempt::<events::Attach>::resolved_by(attach_to_target),
+        Attempt::<events::Detach>::resolved_by(detach_from_target),
+    )
+        .chain()
+}
+
+fn attach_to_target(
     mut attaches: MessageReader<Resolve<events::Attach>>,
     mut did_attaches: MessageWriter<Did<events::Attach>>,
     mut commands: Commands,
@@ -57,6 +72,20 @@ pub fn r701_3_attach(
         }
         commands.entity(attach.object).insert(cards::Enchanting(attach.target));
         did_attaches.write(Did(**attach));
+    }
+}
+
+fn detach_from_target(
+    mut detaches: MessageReader<Resolve<events::Detach>>,
+    mut did_detaches: MessageWriter<Did<events::Detach>>,
+    mut commands: Commands,
+    enchanting: Query<&cards::Enchanting>,
+) {
+    for detach in detaches.read() {
+        if enchanting.get(detach.object).is_ok_and(|held| **held == detach.target) {
+            commands.entity(detach.object).remove::<cards::Enchanting>();
+            did_detaches.write(Did(**detach));
+        }
     }
 }
 

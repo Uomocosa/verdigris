@@ -28,8 +28,15 @@ pub fn r704_5m_aura_illegal(
             target: **enchanted,
             cause: CAUSE,
         };
+        let enchant_matches = definition.enchant().is_none_or(|filter| {
+            let context = events::AbilityContext {
+                spell_or_ability: aura,
+            };
+            answers.eval(&filter, &context, Some(**enchanted))
+        });
         if let Ok(enchanted_zone) = enchanted_zones.get(**enchanted) {
             if zones.contains(BATTLEFIELD, **enchanted_zone)
+                && enchant_matches
                 && rust::Evaluator::legal(&answers, &attachment)
             {
                 continue;
@@ -43,9 +50,11 @@ pub fn r704_5m_aura_illegal(
 
 #[cfg(test)]
 mod tests {
+    use crate::cards;
     use crate::mana;
     use crate::testing::*;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+    use vocabulary::terms;
 
     #[test]
     fn aura_goes_to_the_graveyard_when_its_creature_dies() -> TestResult {
@@ -67,6 +76,46 @@ mod tests {
 
         assert!(game.moved(bears).to(GRAVEYARD).of(p2));
         assert!(game.moved(strength).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn an_enchant_creature_aura_on_a_permanent_that_stops_being_a_creature_goes_to_the_graveyard()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([RABBIT_BATTERY, GRIZZLY_BEARS])
+                .hand([HOLY_STRENGTH])
+                .mana_pool(mana![W, R]),
+            P2,
+        ]);
+        let [rabbit_battery] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RABBIT_BATTERY)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [strength] = game.player(p1).cards_in(HAND).exactly::<1>(HOLY_STRENGTH)?;
+
+        game.play([
+            p1.cast(strength).targeting(rabbit_battery).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [strength_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HOLY_STRENGTH)?;
+        assert_eq!(
+            game.get::<cards::Enchanting>(strength_on_battlefield),
+            Some(cards::Enchanting(*rabbit_battery))
+        );
+
+        game.play([
+            p1.activate_ability(rabbit_battery.activated_ability_at(terms::AbilityIndex(0)))
+                .targeting(bears),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+
+        assert!(!game.has::<cards::Creature>(rabbit_battery));
+        assert!(
+            game.moved(strength).to(GRAVEYARD).of(p1),
+            "704.5m: an Aura attached to an illegal object is put into its owner's graveyard"
+        );
         Ok(())
     }
 

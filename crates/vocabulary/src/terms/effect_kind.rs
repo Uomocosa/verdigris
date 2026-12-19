@@ -37,6 +37,9 @@ pub enum EffectKind {
     /// physically touching the permanent. An Aura, Equipment, or Fortification can’t be
     /// attached to an object or player it couldn’t enchant, equip, or fortify, respectively.
     Attach,
+    /// 701.3d To “unattach” an Equipment from a creature means to move it away from that creature
+    /// so the Equipment is on the battlefield but is not equipping anything.
+    Detach,
     /// 701.7a To create one or more tokens with certain characteristics, put the specified
     /// number of tokens with the specified characteristics onto the battlefield.
     ///

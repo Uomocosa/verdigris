@@ -3,6 +3,7 @@ use bevy::prelude::{Commands, Entity, Query, With};
 use crate::BATTLEFIELD;
 use crate::cards;
 use crate::events;
+use crate::keywords;
 use crate::players;
 use crate::rules;
 use crate::rust;
@@ -22,6 +23,14 @@ const CAUSE: rules::EventId = rules::EventId("704.5n/equipment-illegal");
 /// (This is a state-based action. See rule 704.) An Equipment can’t equip more than one creature.
 /// If a spell or ability would cause an Equipment to equip more than one creature, the Equipment’s
 /// controller chooses which creature it equips.
+///
+/// # Notes
+///
+/// The creature-Equipment check below reads the current creature marker, so an Equipment with
+/// reconfigure that is attached to a creature — and therefore not a creature while attached — is
+/// not made unattached by it. An Equipment attached to a permanent that is not a creature is
+/// illegal (301.5c: it can't equip a noncreature), so it becomes unattached when its host stops
+/// being a creature.
 pub fn r704_5n_equipment_illegal(
     mut commands: Commands,
     attached: Query<
@@ -29,15 +38,17 @@ pub fn r704_5n_equipment_illegal(
         With<cards::OnBattlefield>,
     >,
     enchanted_zones: Query<&zones::InZone>,
+    creatures: Query<(), With<cards::Creature>>,
     moved: Query<(), With<zones::LeftZone>>,
     players: players::Players,
     zones: zones::ZoneLookup,
     answers: rules::Rules,
 ) {
+    let reconfigure = keywords::reconfigure(vocabulary::logic::Cost::default()).id;
     for (equipment, definition, enchanted) in attached.iter() {
-        let is_equipment_or_fortification = definition.type_line.subtypes.iter().any(|subtype| {
-            *subtype == vocabulary::EQUIPMENT || *subtype == vocabulary::FORTIFICATION
-        });
+        let is_equipment = definition.type_line.subtypes.contains(&vocabulary::EQUIPMENT);
+        let is_equipment_or_fortification =
+            is_equipment || definition.type_line.subtypes.contains(&vocabulary::FORTIFICATION);
         if !is_equipment_or_fortification {
             continue;
         }
@@ -48,6 +59,19 @@ pub fn r704_5n_equipment_illegal(
         };
         let mut is_illegal = players.as_player(**enchanted).is_some()
             || !rust::Evaluator::legal(&answers, &attachment);
+        let is_creature_equipment_without_reconfigure = creatures.contains(equipment)
+            && creatures.contains(**enchanted)
+            && !answers
+                .characteristics(equipment, false)
+                .keywords
+                .iter()
+                .any(|keyword| keyword.id == reconfigure);
+        if is_creature_equipment_without_reconfigure {
+            is_illegal = true;
+        }
+        if is_equipment && !creatures.contains(**enchanted) {
+            is_illegal = true;
+        }
         match enchanted_zones.get(**enchanted) {
             Ok(enchanted_zone) if !zones.contains(BATTLEFIELD, **enchanted_zone) => {
                 is_illegal = true;

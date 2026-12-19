@@ -207,3 +207,60 @@
 
 ### Heads-up for other branches
 - Gap recorded in `# Notes`: multiple replicate instances share the one keyword id, so each trigger reads the total payments (702.56b). Copies made from an original that left the stack now use its definition and chosen target as last known information; readers of `stack::ChosenTarget` are unaffected because the old entity has no `InZone` (see report-replicate.md in the orchestrator folder for the per-reader list).
+
+## 2026-12-19 (reconfigure)
+
+### Agreed with the user
+- Reconfigure (702.151) per the orchestrator's correction to plan J03a: the "stop being a creature"
+  effect is created at the moment of attaching and lasts until unattached — not a static ability —
+  so it survives losing reconfigure while attached (Scryfall ruling 2022-02-18, Rabbit Battery).
+  It lives in its own rule file with a new `Duration::UntilUnattached(host)` duration.
+
+### Changed
+- feat: `r702_151a_reconfigure` keyword (attach to another target creature you control / unattach,
+  both only as a sorcery, the unattach half gated on `count(creature() & equipped())`); `events::Detach`
+  (701.3d, carrying object + target), `EffectKind::Detach` + `card_text::detach`, its performer and
+  the `r701_3d_detach` system in `r701_3_attach.rs`; `Layered::LoseTypes` (613.1d layer 4) with
+  `All::lose_types`, removing correlated creature subtypes with the creature type (205.1a);
+  `RABBIT` creature subtype. `r702_151b_reconfigure_stops_being_a_creature` spawns the lose-types
+  effect on `Did<Attach>` when an Equipment with reconfigure attaches to a creature (timestamp =
+  moment of attaching; moving straight to another creature ends one effect and starts another) and
+  despawns it once the Equipment is no longer attached to that host — by `Detach`, by 704.5n, or by
+  either object leaving the battlefield (701.3d). 301.5c added to `r704_5n`: a creature Equipment
+  without reconfigure attached to a creature becomes unattached. Test card Rabbit Battery. Tests in
+  `r702_151b_...`: attach stops being a creature (no printed P/T, Rabbit subtype gone, host 3/3 with
+  haste), unattach restores printed 1/1 + Rabbit and records one `Detach`, unattach refused while
+  unattached, host dying restores it, reconfigure straight to another creature, and self-target refused.
+- refresh: resolution system count 116 (112 + the 701.3d detach `resolved_by` systems); the two
+  702.151b settle systems are added systems before the layer pass.
+
+### Touched outside the home area
+- Shared types other crates read: `terms::Duration::UntilUnattached(Entity)`, `terms::Layered::LoseTypes`,
+  `All::lose_types` + `card_text::detach`, `events::Detach` + `EffectKind::Detach` + `AnyEvent::Detach`,
+  `constants::RABBIT` (in `CREATURE_TYPES`), the `reconfigure` keyword + alias + sample, and the
+  `RABBIT_BATTERY` test card (rule-engine registry).
+
+### Heads-up for other branches
+- Gaps recorded in `# Notes`: no card in the pool removes abilities, so the "loses reconfigure while
+  attached" ruling has no test (the design holds by construction: the effect's ending reads the
+  attachment, not the keyword); Kindred is not modelled, so 205.1a keeps no subtype shared with it;
+  `LoseTypes` removes correlated subtypes only for the creature type. Attach-new-timestamp (701.3c)
+  is still not tracked for attachments.
+
+## 2026-12-19 (reconfigure round 2)
+
+### Agreed with the user
+- Review fixes for reconfigure (702.151): an Equipment attached to a permanent that stops being a
+  creature becomes unattached (301.5c/704.5n, general in `r704_5n`); the Aura half (704.5m) was
+  checked and fixed the same way via the enchant filter; the 702.151b effect ends when the
+  Equipment itself leaves the battlefield (701.3d); the unused `All::lose_types` builder is removed
+  (`Layered::LoseTypes` stays).
+
+### Changed
+- fix: `r704_5n` makes any Equipment whose host is not currently a creature illegal; `r704_5m`
+  also buries an Aura whose enchant filter (evaluated now, like `r608_3a`) no longer matches its
+  host; `r702_151b`'s ending system also despawns the effect when the Equipment has `LeftZone`.
+  Tests: chained Rabbit Batteries (A unattached and a creature again when B reconfigures away),
+  host returned to hand (Unsummon), two reconfigure Equipments on one host, Equipment destroyed by
+  Krosan Grip ends its effect, and Holy Strength on a Rabbit that stops being a creature goes to
+  the graveyard.

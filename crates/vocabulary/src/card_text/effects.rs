@@ -377,6 +377,20 @@ pub fn attach(object: impl Into<terms::ArgRef>) -> logic::Effect {
     }
 }
 
+#[must_use]
+pub fn detach(object: impl Into<terms::ArgRef>) -> logic::Effect {
+    logic::Effect {
+        kind: terms::EffectKind::Detach,
+        follow_ups: [None, None, None, None],
+        then: None,
+        duration: terms::Duration::Instant,
+        target: None,
+        affected: None,
+        may: None,
+        object: Some(object.into()),
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Deref)]
 pub struct CreatesEffect(logic::Effect);
 

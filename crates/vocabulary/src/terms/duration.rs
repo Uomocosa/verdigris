@@ -1,3 +1,5 @@
+use bevy::prelude::Entity;
+
 /// How long an effect lasts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Duration {
@@ -12,4 +14,10 @@ pub enum Duration {
     UntilEndOfTurn,
     UntilEndOfCombat,
     WhileSourceOnBattlefield,
+    /// 702.151b Attaching an Equipment with reconfigure to another creature causes the
+    /// Equipment to stop being a creature until it becomes unattached from that creature.
+    ///
+    /// The payload is that creature: the effect ends when the Equipment is no longer attached
+    /// to it (701.3d: “becoming unattached” also includes either object leaving its zone).
+    UntilUnattached(Entity),
 }

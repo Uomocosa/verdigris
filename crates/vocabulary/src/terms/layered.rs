@@ -21,6 +21,13 @@ pub enum Layered {
     /// 613.1d Layer 4: Type-changing effects are applied. These include effects that change
     /// an object’s card type, subtype, and/or supertype.
     ///
+    /// 205.1a: the object stops having the given card types (“While attached, this isn't a
+    /// creature”, 702.151b). Subtypes correlated with a removed type are removed too unless a
+    /// remaining card type has them.
+    LoseTypes(Vec<terms::CardType>),
+    /// 613.1d Layer 4: Type-changing effects are applied. These include effects that change
+    /// an object’s card type, subtype, and/or supertype.
+    ///
     /// The object gains the given card types and subtypes. How prior types and subtypes
     /// are treated is the `retention` (205.1b).
     BecomeTypes {
@@ -44,7 +51,7 @@ impl Layered {
     pub const fn layer(&self) -> (u8, u8) {
         match self {
             Self::GainControl(_) => (2, 0),
-            Self::BecomeTypes { .. } | Self::BecomeEveryCreatureType => (4, 0),
+            Self::BecomeTypes { .. } | Self::BecomeEveryCreatureType | Self::LoseTypes(_) => (4, 0),
             Self::BecomeColor(_) => (5, 0),
             Self::GainKeyword(_) | Self::LoseKeyword(_) => (6, 0),
             Self::SetPowerToughness { .. } => (7, 1),
@@ -76,6 +83,11 @@ mod tests {
             (4, 0)
         );
         assert_eq!(Layered::BecomeEveryCreatureType.layer(), (4, 0));
+        assert_eq!(
+            Layered::LoseTypes(vec![terms::CardType::Creature]).layer(),
+            (4, 0),
+            "613.1d"
+        );
         assert_eq!(Layered::BecomeColor(Vec::new()).layer(), (5, 0));
         assert_eq!(
             Layered::GainKeyword(logic::Keyword::from_plain(

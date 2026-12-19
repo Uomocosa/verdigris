@@ -18,6 +18,9 @@ pub use ability_context::AbilityContext;
 mod attach;
 pub use attach::Attach;
 
+mod detach;
+pub use detach::Detach;
+
 mod add_phase;
 pub use add_phase::AddPhase;
 

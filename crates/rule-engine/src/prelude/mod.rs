@@ -21,8 +21,8 @@ pub use crate::keywords::{
     ascend, changeling, deathtouch, decayed, defender, devoid, double_strike, enchant, enlist,
     equip, first_strike, flash, flying, forecast, haste, hexproof, hexproof_from, indestructible,
     infect, ingest, lifelink, max_speed, menace, mobilize, myriad, persist, protection, reach,
-    shadow, shroud, soulshift, start_your_engines, trample, umbra_armor, undying, vigilance, ward,
-    wither,
+    reconfigure, shadow, shroud, soulshift, start_your_engines, trample, umbra_armor, undying,
+    vigilance, ward, wither,
 };
 pub use crate::rules::{
     Amount, Change, Condition, Hooked, RestrictionId, RuleChange, Target, Then, Value, a,

@@ -18,6 +18,16 @@ pub fn with_layered(
         effects::Layered::LoseKeyword(keyword) => {
             characteristics.keywords.retain(|kept| kept != keyword);
         }
+        effects::Layered::LoseTypes(lost) => {
+            characteristics.types.retain(|held| !lost.contains(held));
+            if lost.contains(&cards::CardType::Creature) {
+                characteristics
+                    .subtypes
+                    .listed
+                    .retain(|subtype| !vocabulary::CREATURE_TYPES.contains(subtype));
+                characteristics.subtypes.is_every_creature_type = false;
+            }
+        }
         effects::Layered::GainControl(player) => characteristics.controller = Some(*player),
         effects::Layered::BecomeTypes {
             types,

@@ -108,6 +108,7 @@ pub mod r701_9b_choose_discards;
 pub mod r702_112b_becomes_designation;
 pub mod r702_131a_ascend;
 pub mod r702_131b_ascend;
+pub mod r702_151b_reconfigure_stops_being_a_creature;
 pub mod r702_171b_saddled;
 pub mod r702_179d_speed_increases;
 pub mod r702_60a_ripple;

@@ -11,6 +11,7 @@ pub enum AnyEvent {
     WinGame(events::WinGame),
     LoseGame(events::LoseGame),
     Attach(events::Attach),
+    Detach(events::Detach),
     AddPhase(events::AddPhase),
     AddTurn(events::AddTurn),
     DrawFromEmptyLibrary(events::DrawFromEmptyLibrary),
@@ -71,15 +72,10 @@ impl AnyEvent {
             Self::Attach(happened) => {
                 commands.write_message(Attempt(happened));
             }
-            Self::AddPhase(happened) => {
-                commands.write_message(Attempt(happened));
-            }
-            Self::AddTurn(happened) => {
-                commands.write_message(Attempt(happened));
-            }
-            Self::DrawFromEmptyLibrary(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::Detach(happened) => Self::announce_attempt(commands, happened),
+            Self::AddPhase(happened) => Self::announce_attempt(commands, happened),
+            Self::AddTurn(happened) => Self::announce_attempt(commands, happened),
+            Self::DrawFromEmptyLibrary(happened) => Self::announce_attempt(commands, happened),
             Self::Draw(happened) => Self::announce_event(commands, &happened, applied),
             Self::LoseLife(happened) => Self::announce_event(commands, &happened, applied),
             Self::Discard(happened) => {

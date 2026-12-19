@@ -126,6 +126,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::PYROMATICS,
     testing::RAGING_GOBLIN,
     testing::RADICAL_IDEA,
+    testing::RABBIT_BATTERY,
     testing::RAISE_THE_ALARM,
     testing::RAVENS_CRIME,
     testing::RIGHTEOUS_CAUSE,
