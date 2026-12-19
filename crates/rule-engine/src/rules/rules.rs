@@ -330,7 +330,13 @@ impl Rules<'_, '_> {
     ) -> bool {
     }
 
-    pub(crate) fn eval_card_type(&self, card: cards::CardType, viewpoint: Option<Entity>) -> bool {}
+    pub(crate) fn eval_card_type(
+        &self,
+        card: cards::CardType,
+        viewpoint: Option<Entity>,
+        look_back: bool,
+    ) -> bool {
+    }
 
     pub(crate) fn eval_color(
         &self,
@@ -344,6 +350,7 @@ impl Rules<'_, '_> {
         &self,
         subtype: cards::SubtypeId,
         viewpoint: Option<Entity>,
+        look_back: bool,
     ) -> bool {
     }
 

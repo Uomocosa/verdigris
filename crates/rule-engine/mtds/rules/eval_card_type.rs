@@ -2,18 +2,45 @@ use bevy::prelude::Entity;
 
 use crate::cards;
 use crate::rules;
+use crate::zones;
 
 pub fn eval_card_type(
     answers: &rules::Rules,
     card: cards::CardType,
     viewpoint: Option<Entity>,
+    look_back: bool,
 ) -> bool {
-    viewpoint.is_some_and(|subject| {
-        answers
-            .definitions
-            .get(subject)
-            .is_ok_and(|definition| definition.type_line.types.contains(&card))
-    })
+    let Some(subject) = viewpoint else {
+        return false;
+    };
+    if let Ok(found) = answers.entities.get(subject) {
+        if look_back && let Some(last_known) = found.get::<zones::LastKnown>() {
+            let result = last_known.characteristics.types.contains(&card);
+            bevy::log::trace!(
+                target: "verdigris::613.1d",
+                ?subject,
+                ?card,
+                result,
+                "eval card type from last known (603.10a)"
+            );
+            return result;
+        }
+        if found.contains::<cards::OnBattlefield>() {
+            let result = answers.characteristics(subject, false).types.contains(&card);
+            bevy::log::trace!(
+                target: "verdigris::613.1d",
+                ?subject,
+                ?card,
+                result,
+                "eval card type from layered characteristics (613.1d)"
+            );
+            return result;
+        }
+    }
+    answers
+        .definitions
+        .get(subject)
+        .is_ok_and(|definition| definition.type_line.types.contains(&card))
 }
 
 #[cfg(test)]
@@ -37,14 +64,21 @@ mod tests {
                 assert!(eval_card_type(
                     &answers,
                     cards::CardType::Creature,
-                    Some(*bears)
+                    Some(*bears),
+                    false
                 ));
                 assert!(!eval_card_type(
                     &answers,
                     cards::CardType::Land,
-                    Some(*bears)
+                    Some(*bears),
+                    false
                 ));
-                assert!(!eval_card_type(&answers, cards::CardType::Creature, None));
+                assert!(!eval_card_type(
+                    &answers,
+                    cards::CardType::Creature,
+                    None,
+                    false
+                ));
             })
             .unwrap();
         Ok(())

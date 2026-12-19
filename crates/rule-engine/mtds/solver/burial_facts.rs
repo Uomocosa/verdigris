@@ -71,7 +71,12 @@ pub fn burial_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &m
         let Some(definition) = answers.definitions.get(Entity::from_bits(bits)).ok() else {
             continue;
         };
-        for card_type in &definition.type_line.types {
+        let found = answers.entities.get(Entity::from_bits(bits)).ok();
+        #[rustfmt::skip]
+        let card_types = found
+            .and_then(|found| found.get::<zones::LastKnown>())
+            .map_or_else(|| definition.type_line.types.clone(), |lk| lk.characteristics.types.clone());
+        for card_type in &card_types {
             let _ = facts.add(
                 datalog::Solver::CARD_TYPE,
                 vec![
@@ -79,6 +84,13 @@ pub fn burial_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &m
                     Value::Sym(datalog::Solver::card_type_name(*card_type)),
                 ],
             );
+        }
+        if let Some(found) = found {
+            for subtype in datalog::Solver::known_subtypes(answers, Entity::from_bits(bits), &found)
+            {
+                let (relation, terms) = datalog::relations::subtype(bits, &subtype);
+                let _ = facts.add(relation, terms);
+            }
         }
     }
 }
@@ -89,7 +101,9 @@ mod tests {
     use crate::GRAVEYARD;
     use crate::HAND;
     use crate::datalog;
+    use crate::events;
     use crate::mana;
+    use crate::rules;
     use crate::testing::LIGHTNING_BOLT;
     use crate::testing::*;
     use frogmyr::Facts;
@@ -137,6 +151,94 @@ mod tests {
                     &[Value::Entity(bears.to_bits()), Value::Sym("Creature")],
                 ),
                 "only a card put into a graveyard is a buried card"
+            );
+        })
+        .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn buried_awakened_land_is_a_creature_in_solver_facts() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([FOREST]).hand([COASTAL_DISCOVERY]).mana_pool(mana![5, U]),
+            P2.hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [discovery] = game.player(p1).cards_in(HAND).exactly::<1>(COASTAL_DISCOVERY)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([p1.cast(discovery).accept()])?;
+        game.tick();
+        game.tick();
+        game.play([
+            TestPlayerActions::of(p1).targeting(forest).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.pass_priority()?;
+        game.play([
+            p2.cast(murder).targeting(forest).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.pass_priority()?;
+        assert!(game.moved(forest).to(GRAVEYARD).of(p1));
+        game.read_rules(|answers, _legal| {
+            let mut facts = Facts::default();
+            burial_facts(&answers.rules, p1.id, &mut facts);
+            assert!(
+                facts.contains(
+                    &datalog::Solver::CARD_TYPE,
+                    &[Value::Entity(forest.to_bits()), Value::Sym("Creature")],
+                ),
+                "603.10a: the buried awakened land was a creature as it last existed"
+            );
+            let (elemental, terms) =
+                datalog::relations::subtype(forest.to_bits(), *vocabulary::prelude::ELEMENTAL);
+            assert!(
+                facts.contains(&elemental, &terms),
+                "603.10: the buried awakened land was an Elemental as it last existed"
+            );
+            let condition = rules::happened(
+                vocabulary::card_text::subtype(vocabulary::prelude::ELEMENTAL).died(),
+            )
+            .this_turn();
+            let rules::Condition::Happened(pattern, window) = &condition else {
+                panic!("happened builds a Happened condition");
+            };
+            let probe = events::AbilityContext {
+                spell_or_ability: *forest,
+            };
+            assert!(
+                answers.rules.eval_happened(pattern, *window, &probe, None),
+                "Rust interpreter: an Elemental died this turn"
+            );
+            let mut solver_facts = Facts::default();
+            datalog::Solver::history_facts(&answers.rules, p1.id, &mut solver_facts);
+            datalog::Solver::turn_facts(&answers.rules, &mut solver_facts);
+            let _ = solver_facts.add(
+                datalog::Solver::PLAY_CANDIDATE,
+                vec![
+                    Value::Entity(forest.to_bits()),
+                    Value::Entity(forest.to_bits()),
+                ],
+            );
+            let mut holds = Vec::new();
+            let mut next_hold = 0;
+            let root = datalog::Solver::happened_holds(
+                &condition,
+                &play_candidate(),
+                &mut holds,
+                &mut next_hold,
+            )
+            .unwrap();
+            let derived = frogmyr::Program { rules: holds }.evaluate(&solver_facts).unwrap();
+            assert!(
+                derived.contains(
+                    &root.rel,
+                    &[
+                        Value::Entity(forest.to_bits()),
+                        Value::Entity(forest.to_bits())
+                    ]
+                ),
+                "solver interpreter: an Elemental died this turn"
             );
         })
         .unwrap();

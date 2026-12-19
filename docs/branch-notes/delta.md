@@ -83,3 +83,17 @@
 ### Heads-up for other branches
 - Gaps recorded in `# Notes`: Expel from Orazca cannot be fixtured ("on top of its owner's library" has no destination position; "target nonland permanent" is rejected) — its fizzle scenario is an ignored test; 702.131a does not check the instant/sorcery type; the 702.179d performer does not cap speed at 4; countering the speed trigger and two opponents losing life at once are uncovered (ignored/no fixture); max-speed activated/triggered forms (702.178b) wait for a card.
 - System counts: 19 state-based systems, 107 resolution systems.
+
+## 2026-12-19 (effective card types)
+
+### Agreed with the user
+- Card-type (and, for look-back, subtype) filters read an object's current/locally-last-known type: layered value on the battlefield, last known information after it left, printed type line elsewhere (613.1d, 603.10, 608.2h). Supertypes and printed-subtype reads (704.5m/5n, 305.6) stay deferred.
+
+### Changed
+- feat: effective card types in `eval_card_type`/`eval_subtype` (threaded `look_back`), solver `CARD_TYPE`/`subtype` facts (`entity_facts` recomputes on-battlefield types, `burial_facts` reads last known types and subtypes for the departed entity), `eval_happened` Died checks via `eval_for_trigger`; r613 `# Notes` now records the deferred supertype/704.5m/704.5n/305.6 sentences instead of the old printed-only gap. Tests: awakened Forest targeted by Giant Growth, Living Metal on/off its controller's turn, Always Watching on an awakened land, dead awakened Elemental in both interpreters (no commit hash recorded here).
+
+### Touched outside the home area
+- None beyond the shared eval/facts paths above (`mtds/rules/*`, `mtds/solver/*`, `Rules` shells); no new shared types.
+
+### Heads-up for other branches
+- Gaps in r613 `# Notes`: supertypes in 613.1d, 704.5m/704.5n printed-subtype SBA reads and 305.6 printed land types are not modelled (no card reaches them); 608.2b illegal-after-chosen for a type change while a spell is on the stack has no reachable line. The `eval_subtype` LastKnown branch is defensive: marker and last known derive from the same settle, so no test separates them.

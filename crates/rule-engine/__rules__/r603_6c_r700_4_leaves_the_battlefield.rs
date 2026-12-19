@@ -488,6 +488,53 @@ mod tests {
     }
 
     #[test]
+    fn an_awakened_land_that_dies_was_a_creature_as_it_last_existed() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([FOREST]).hand([COASTAL_DISCOVERY]).mana_pool(mana![5, U]),
+            P2.hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [discovery] = game.player(p1).cards_in(HAND).exactly::<1>(COASTAL_DISCOVERY)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([p1.cast(discovery).accept()])?;
+        game.tick();
+        game.tick();
+        game.play([
+            TestPlayerActions::of(p1).targeting(forest).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.pass_priority()?;
+        assert!(game.has::<cards::Creature>(forest));
+        game.play([
+            p2.cast(murder).targeting(forest).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.pass_priority()?;
+        assert!(game.moved(forest).to(GRAVEYARD).of(p1));
+        let context = events::AbilityContext {
+            spell_or_ability: *forest,
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    answers.eval_for_trigger(&crate::creature().of(THIS), &context, None),
+                    "603.10a: the dead awakened land is a creature as it last existed"
+                );
+                assert!(
+                    answers.eval_for_trigger(
+                        &rules::subtype(vocabulary::prelude::ELEMENTAL).of(THIS),
+                        &context,
+                        None
+                    ),
+                    "603.10a: the dead awakened land was an Elemental as it last existed"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
     fn modular_transfers_last_known_counters_to_an_artifact_creature() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([ARCBOUND_WORKER, ARCBOUND_WORKER]).mana_pool(mana![1, 1]),

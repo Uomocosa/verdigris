@@ -310,6 +310,51 @@ mod tests {
     }
 
     #[test]
+    fn always_watching_applies_to_an_awakened_land() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([ALWAYS_WATCHING, FOREST])
+                .hand([COASTAL_DISCOVERY])
+                .mana_pool(mana![5, U]),
+            P2,
+        ]);
+        let [discovery] = game.player(p1).cards_in(HAND).exactly::<1>(COASTAL_DISCOVERY)?;
+        let [forest] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([p1.cast(discovery).accept()])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.last_rejection(),
+            None,
+            "accepting awaken: {:?}",
+            game.last_rejection()
+        );
+        game.play([
+            TestPlayerActions::of(p1).targeting(forest).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.pass_priority()?;
+        assert_eq!(
+            game.pt(forest),
+            Some(crate::pt!(5, 5)),
+            "611.3a/613.1d: Always Watching sees the land's current creature type: 4 counters + 1/+1"
+        );
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    answers
+                        .characteristics(*forest, false)
+                        .keywords
+                        .iter()
+                        .any(|keyword| keyword.id == keywords::vigilance().id),
+                    "611.3a: an awakened land gains vigilance from Always Watching"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
     fn always_watching_does_not_affect_opponents_creatures() -> TestResult {
         let (mut game, [_, p2]) = MockGame::new([
             P1.battlefield([ALWAYS_WATCHING]),

@@ -40,9 +40,9 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
             }
             _ => entity(reference) == viewpoint,
         },
-        rules::Condition::CardType(card) => answers.eval_card_type(*card, viewpoint),
+        rules::Condition::CardType(card) => answers.eval_card_type(*card, viewpoint, look_back),
         rules::Condition::Color(color) => answers.eval_color(*color, viewpoint, look_back),
-        rules::Condition::Subtype(subtype) => answers.eval_subtype(*subtype, viewpoint),
+        rules::Condition::Subtype(subtype) => answers.eval_subtype(*subtype, viewpoint, look_back),
         rules::Condition::Supertype(supertype) => answers.eval_supertype(*supertype, viewpoint),
         rules::Condition::Spell => answers.eval_spell(viewpoint),
         rules::Condition::ControlledBy(set) => answers.eval_controlled_by(*set, event, viewpoint),

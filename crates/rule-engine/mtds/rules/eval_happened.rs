@@ -83,7 +83,7 @@ pub fn eval_happened<E: Event>(
                 if !from_battlefield {
                     continue;
                 }
-                if answers.eval(subject, event, Some(Entity::from_bits(bits))) {
+                if answers.eval_for_trigger(subject, event, Some(Entity::from_bits(bits))) {
                     deaths = deaths.saturating_add(1);
                 }
             }

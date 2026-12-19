@@ -89,13 +89,23 @@ type LayerCard<'w, 's> = Query<
 /// 613.1f: a keyword's triggered abilities are abilities the permanent has, so this layer pass
 /// includes them (`with_keyword_triggers`), exactly as `rules::characteristics` does.
 ///
-/// Card-type filters (`creature()`) still read the printed type line, so a layer-4 type
-/// change does not change what they match: "These include effects that change an object’s
-/// card type, subtype, and/or supertype" (613.1d) is not yet reflected in `eval_card_type`
-/// or the solver's `CARD_TYPE` facts. An awakened land and a living-metal Vehicle therefore
-/// do not match `creature()` until that lands. Dryad Arbor's green is likewise not
-/// modelled in its fixture: a land has no mana cost to derive it from, and no builder
-/// states a land's colour.
+/// Card-type filters (`creature()`) now read an object's current type: the layered value
+/// on the battlefield, last known information when looking back (603.10a), and the printed
+/// value everywhere else. Supertypes are not yet modelled this way: "effects that change an
+/// object’s card type, subtype, and/or supertype" (613.1d) is reflected for card types in
+/// `eval_card_type` and the solver's `CARD_TYPE` facts, but no `Characteristics` field or
+/// layer carries supertypes, so `legendary()` and the world rule (704.5k) still read the
+/// printed type line. Likewise 704.5m ("If an Aura is attached to an illegal object or
+/// player, or is not attached to an object or player, that Aura is put into its owner’s
+/// graveyard") and 704.5n ("If an Equipment or Fortification is attached to an illegal
+/// permanent or to a player, it becomes unattached from that permanent or player") still
+/// read printed Aura/Equipment subtypes, and 305.6 ("An object with the land card type and
+/// a basic land type has the intrinsic ability") still reads printed land types: no card
+/// grants or removes those subtypes today. Dryad Arbor's green is likewise not modelled in
+/// its fixture: a land has no mana cost to derive it from, and no builder states a land's
+/// colour. Subtype look-back (`eval_subtype`'s `LastKnown` branch) is defensive and not proven red
+/// by any test: the `EffectiveSubtypes` marker and last known information derive from the same
+/// effects in the same settle, so no reachable line of play separates them.
 pub fn r613_1_r613_4c_layers(
     mut commands: Commands,
     cards: LayerCard<'_, '_>,
@@ -420,6 +430,56 @@ mod tests {
                 assert!(!types.contains(&cards::CardType::Creature));
             })
             .unwrap();
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([OPTIMUS_PRIME_AUTOBOT_LEADER])
+                .hand([GIANT_GROWTH, MURDER])
+                .mana_pool(mana![G, 1, B, B]),
+            P2,
+        ]);
+        let [optimus] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(OPTIMUS_PRIME_AUTOBOT_LEADER)?;
+        let [growth] = game.player(p1).cards_in(HAND).exactly::<1>(GIANT_GROWTH)?;
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p1.cast(growth).targeting(optimus).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        game.tick();
+        assert_eq!(
+            game.pt(optimus),
+            Some(crate::pt!(9, 11)),
+            "613.1d: Living Metal is a creature on its controller's turn, so Giant Growth can target it"
+        );
+        assert_eq!(game.priority_player(), Some(p1.id));
+        game.play([
+            p1.cast(murder).targeting(optimus).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        game.tick();
+        assert!(game.moved(optimus).to(GRAVEYARD).of(p1));
+        let (mut game, [p1, p2]) =
+            MockGame::builder().turn(2, turns::Step::PrecombatMain).players([
+                P1.battlefield([OPTIMUS_PRIME_AUTOBOT_LEADER]),
+                P2.active().hand([GIANT_GROWTH]).mana_pool(mana![G]),
+            ]);
+        let [optimus] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(OPTIMUS_PRIME_AUTOBOT_LEADER)?;
+        let [growth] = game.player(p2).cards_in(HAND).exactly::<1>(GIANT_GROWTH)?;
+        game.tick();
+        game.tick();
+        assert!(!game.has::<cards::Creature>(optimus));
+        assert_eq!(game.priority_player(), Some(p2.id));
+        let err = game.play([p2.cast(growth)]).unwrap_err();
+        let [growth_back] = game.player(p2).cards_in(HAND).exactly::<1>(GIANT_GROWTH)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&crate::actions::Rejected::NoLegalTargets {
+                spell: growth_back.into()
+            }),
+            "613.1d: off-turn Living Metal is not a creature, so target creature has no legal target"
+        );
         Ok(())
     }
 
