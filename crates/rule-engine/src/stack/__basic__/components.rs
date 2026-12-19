@@ -36,7 +36,7 @@ pub enum CastingStage {
     AwaitingAdditionalCostChoice,
     AwaitingTargets,
     AwaitingCostChoice,
-    AwaitingDelveChoice,
+    AwaitingPaymentChoice,
     AwaitingPayment,
     AwaitingNewTargets,
     AwaitingTapOthersChoice,
@@ -73,6 +73,12 @@ pub struct CastFromZone(pub Entity);
 
 #[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
 pub struct CastWithAlternativeCost(pub terms::AlternativeCost);
+
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct UnpaidPaymentChoices {
+    pub remaining: Vec<stack::PaymentChoice>,
+    pub tapped: Vec<Entity>,
+}
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct UnpaidCastCostParts {

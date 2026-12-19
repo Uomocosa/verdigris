@@ -115,6 +115,23 @@
 - Gaps recorded in `# Notes`: mayhem's no-cost "play from graveyard" (702.187c) is not modelled; warp's "warped this turn" (702.185c) is not tracked and countering the entering trigger prevents the delayed exile (the dash deviation); several alternative costs from one zone are offered sequentially in printed order but no test card has two usable from the same zone at the same time.
 - Restored in the refresh: `crates/rule-engine/mtds/recorded_event/` (dropped by Delta after round 5) from the recovered bodies, no redesign.
 
+## 2026-12-19 (convoke + improvise)
+
+### Agreed with the user
+- Convoke (702.51, Ledev Guardian) and improvise (702.126, Foundry Assembler) as one job sharing delve's payment-choice queue: coloured picks first, then generic picks in delve/convoke/improvise order, each capped at the generic mana left when asked; permanents are tapped when their pick is answered and untapped if the cast is undone (732.1). The 601.2f-ask vs 601.2g/601.2h order difference is recorded in `r601_2f_total_cost.rs` `# Notes`.
+
+### Changed
+- this commit (feat(engine): convoke and improvise through the shared payment-choice queue): keywords `convoke`/`improvise`, test cards Ledev Guardian ({3}{W} convoke) and Foundry Assembler ({5} improvise); `CastingStage::AwaitingDelveChoice` renamed `AwaitingPaymentChoice` with a new `UnpaidPaymentChoices` component (remaining picks + tapped permanents) and `PaymentChoice` enum; `Solver::payment_choice` builds each pick (delve exile, convoke colour/generic taps, improvise artifact taps) at lock-in and after each answer; the 601.2h taker decrements the locked-in total and taps on answer; undone casts untap at 601.2h, 601.2g and the 119.4 pay-life rejection; successful payment removes the component. Delve tests pass unchanged.
+- refresh: merged crew, saddle, prowl and freerunning — registry lists united (both card registries and testing exports), `Solver` keeps both `payment_choice` and `tap_others_choice`/`enough_tap_others_candidates` shells, and the 601.2g/601.2h guards keep both stages (`AwaitingPaymentChoice` and `AwaitingTapOthersChoice`); no system-count change (convoke adds no system). Gaps are those already recorded in the convoke `# Notes` above.
+
+### Touched outside the home area
+- `mtds/solver/payment_choice.rs` (new) and `src/rule_interpreters/datalog/solver.rs` (delegate shell, `payment_pick`/`untapped` helpers, choice-id consts): the builder is a `Solver` method because a `CostPayment` parameter conflicts with `Answers` in the same system (B0001).
+- `r119_4_r119_8_pay_life.rs`: untaps convoke/improvise permanents on its rejection path (trivial third site).
+
+### Heads-up for other branches
+- Gaps recorded in `# Notes`: {C} gets no pick (107.4c); hybrid symbols are unrepresentable in a cost; a Phyrexian symbol's life path still reads the printed cost; {X} is never folded into generic mana; "convoked" (702.51c) is not modelled; no `Did<Tap>` is written for convoke/improvise taps (harmonize precedent). Card-type filters read the current type, so an awakened land or animated Vehicle can convoke (tested with an awakened Forest).
+- Crew job: stage rename touches the same `r601_2g`/`r601_2h` guards your `AwaitingTapOthersChoice` work adds; keep both untap/reject sites in mind when merging.
+
 ## 2026-12-19 (crew)
 
 ### Agreed with the user

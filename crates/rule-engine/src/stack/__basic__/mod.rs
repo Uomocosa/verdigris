@@ -1,5 +1,6 @@
 pub mod cast_with_additional_costs;
 pub mod components;
+pub mod enums;
 pub mod free_cast;
 pub mod messages;
 pub mod paid;

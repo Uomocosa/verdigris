@@ -4,14 +4,11 @@ use crate::actions;
 use crate::cards;
 use crate::datalog;
 use crate::effects;
-use crate::events;
 use crate::keywords;
 use crate::players;
 use crate::rules;
 use crate::stack;
 use vocabulary::terms;
-
-const DELVE_CARDS: actions::ChoiceId = actions::ChoiceId("702.66a/delve");
 
 type LockingInTheTotalCost<'w, 's> = Query<
     'w,
@@ -27,57 +24,6 @@ type LockingInTheTotalCost<'w, 's> = Query<
         Without<stack::AbilityOnStack>,
     ),
 >;
-
-fn delve_choice(spell: Entity, controller: players::PlayerId, generic: u32) -> actions::PickChoice {
-    actions::PickChoice {
-        id: DELVE_CARDS,
-        player: controller,
-        source: Some(spell),
-        among: actions::Candidates::Matching {
-            filter: effects::Filter::from_in_zone(
-                terms::OwnedZoneName::new(terms::ZoneName::Graveyard).of(rules::YOU),
-            ) & !effects::Filter::source(),
-            context: events::AbilityContext {
-                spell_or_ability: spell,
-            },
-            check: actions::CandidateCheck::None,
-        },
-        count: actions::Count::up_to(generic),
-        ordered: false,
-    }
-}
-
-fn delve_cards_choice(
-    answers: &datalog::Answers,
-    failures: &mut datalog::TranslationFailures,
-    spell: Entity,
-    controller: players::PlayerId,
-    generic: u32,
-) -> Option<actions::PickChoice> {
-    let choice = delve_choice(spell, controller, generic);
-    let exilable: Vec<Entity> = match datalog::Solver::pick_candidates(answers, &choice, controller)
-    {
-        Ok(listed) => listed
-            .into_iter()
-            .filter(|(_, legality)| *legality == rules::Legality::Legal)
-            .map(|(entity, _)| entity)
-            .collect(),
-        Err(error) => {
-            failures.push(error);
-            Vec::new()
-        }
-    };
-    if exilable.is_empty() {
-        return None;
-    }
-    let count =
-        actions::Count::up_to(generic.min(u32::try_from(exilable.len()).unwrap_or(u32::MAX)));
-    Some(actions::PickChoice {
-        among: actions::Candidates::Fixed(exilable.into_iter().collect()),
-        count,
-        ..choice
-    })
-}
 
 /// 601.2f The player determines the total cost of the spell. Usually this is just the mana cost.
 /// Some spells have additional or alternative costs. Some effects may increase or reduce the cost
@@ -123,13 +69,30 @@ fn delve_cards_choice(
 /// `cast_from` fact: the Datalog side charges origin-gated cost changes matching that origin,
 /// and the Rust path (`Rules::changes`) evaluates the origin zone the same way.
 ///
-/// A delve spell's total is locked in here like any other (702.66b), and only then is the
-/// caster asked which graveyard cards to exile rather than pay its generic mana (702.66a:
-/// "Delve” means “For each generic mana in this spell’s total cost, you may exile a card from
-/// your graveyard rather than pay that mana”); the answer is taken and paid at 601.2h, and
-/// multiple delve instances ask once (702.66c). The choice is asked here, before 601.2g's
-/// chance to activate mana abilities: choosing no cards leaves that chance untouched, but a
-/// player who exiles first cannot then activate a mana ability for this spell.
+/// A delve, convoke or improvise spell's total is locked in here like any other (702.66b:
+/// "The delve ability isn’t an additional or alternative cost and applies only after the total
+/// cost of the spell with delve is determined"; 702.51b and 702.126b say the same for convoke
+/// and improvise), and only then is the caster asked the payment picks in order: one tap pick
+/// per colored symbol for convoke (702.51a), then one generic pick each for delve (702.66a),
+/// convoke and improvise (702.126a), each capped at the generic mana still unpaid when it is
+/// asked. The answers are taken and paid at 601.2h, and multiple instances of a keyword ask
+/// once (702.51d, 702.66c, 702.126c). Colorless mana gets no pick: "The colorless mana symbol
+/// {C} is used to represent one colorless mana" (107.4c) and is neither colored nor generic.
+/// Hybrid symbols cannot be represented in a cost today, a Phyrexian symbol is counted in its
+/// color field so convoke may pay it with a tap (107.4f: "Phyrexian mana symbols are colored
+/// mana symbols"), but a Phyrexian symbol paid by convoke could still be charged as life:
+/// the life-payment path (r119) reads the printed cost, not the locked-in total reduced by
+/// the tap, so it is not yet reconciled with a convoke-paid Phyrexian symbol. No card reaches
+/// it (no convoke spell here has a Phyrexian symbol). {X} is never
+/// folded into generic mana here (107.4b: "variable symbols (such as {X}) represent generic
+/// mana in costs").
+///
+/// The picks are asked here, before 601.2g's chance ("If the total cost includes a mana
+/// payment, the player then has a chance to activate mana abilities") and payment (601.2h:
+/// "The player pays the total cost"): this ordering difference from 601.2g/601.2h is the
+/// recorded simplification, following the delve precedent. A creature tapped for a pick is
+/// tapped when its answer is taken, so it cannot also activate a mana ability for this spell;
+/// declining a pick leaves the creature free at 601.2g.
 pub fn r601_2f_total_cost(
     mut commands: Commands,
     mut asks: MessageWriter<actions::Ask>,
@@ -215,15 +178,79 @@ pub fn r601_2f_total_cost(
             },
             stack::TotalCostLockedIn,
         ));
-        if definition.has_keyword(&keywords::delve())
-            && total.generic > 0
-            && let Some(choice) =
-                delve_cards_choice(&answers, &mut failures, spell, **controller, total.generic)
-        {
+        let (first_choice, remaining) = first_payment_choice(
+            &answers,
+            &mut failures,
+            spell,
+            **controller,
+            definition,
+            &total,
+        );
+        if let Some(choice) = first_choice {
             asks.write(actions::Ask(actions::Choice::Pick(choice)));
-            commands.entity(spell).insert(stack::CastingStage::AwaitingDelveChoice);
+            commands.entity(spell).insert((
+                stack::CastingStage::AwaitingPaymentChoice,
+                stack::UnpaidPaymentChoices {
+                    remaining,
+                    tapped: Vec::new(),
+                },
+            ));
         }
     }
+}
+
+fn payment_queue(
+    definition: &cards::CardDefinition,
+    total: &cards::Cost,
+) -> Vec<stack::PaymentChoice> {
+    let mut remaining: Vec<stack::PaymentChoice> = Vec::new();
+    if definition.has_keyword(&keywords::convoke()) {
+        for (color, count) in [
+            (terms::Color::White, total.white),
+            (terms::Color::Blue, total.blue),
+            (terms::Color::Black, total.black),
+            (terms::Color::Red, total.red),
+            (terms::Color::Green, total.green),
+        ] {
+            for _ in 0..count {
+                remaining.push(stack::PaymentChoice::ConvokeColor(color));
+            }
+        }
+    }
+    if total.generic > 0 {
+        if definition.has_keyword(&keywords::delve()) {
+            remaining.push(stack::PaymentChoice::Delve);
+        }
+        if definition.has_keyword(&keywords::convoke()) {
+            remaining.push(stack::PaymentChoice::ConvokeGeneric);
+        }
+        if definition.has_keyword(&keywords::improvise()) {
+            remaining.push(stack::PaymentChoice::Improvise);
+        }
+    }
+    remaining
+}
+
+fn first_payment_choice(
+    answers: &datalog::Answers,
+    failures: &mut datalog::TranslationFailures,
+    spell: Entity,
+    controller: players::PlayerId,
+    definition: &cards::CardDefinition,
+    total: &cards::Cost,
+) -> (Option<actions::PickChoice>, Vec<stack::PaymentChoice>) {
+    let mut remaining = payment_queue(definition, total);
+    let mut first_choice = None;
+    while let Some(kind) = remaining.first().copied() {
+        if let Some(choice) =
+            datalog::Solver::payment_choice(answers, failures, spell, controller, kind, total)
+        {
+            first_choice = Some(choice);
+            break;
+        }
+        remaining.remove(0);
+    }
+    (first_choice, remaining)
 }
 
 #[cfg(test)]

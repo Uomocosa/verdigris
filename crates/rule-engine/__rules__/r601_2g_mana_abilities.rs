@@ -19,6 +19,7 @@ type PayingObject<'w, 's> = Query<
         Option<&'static stack::AbilityOnStack>,
         Option<&'static stack::CastFromZone>,
         Option<&'static stack::UnpaidCastCostParts>,
+        Option<&'static stack::UnpaidPaymentChoices>,
         Has<cards::Token>,
         Option<&'static stack::CastingStage>,
         Option<&'static stack::TapOthersChosen>,
@@ -59,12 +60,13 @@ pub fn r601_2g_mana_abilities(
             ability,
             cast_from,
             paid_parts,
+            payment_choices,
             has_token,
             stage,
             tap_others,
         ) in paying.iter()
         {
-            if stage == Some(&stack::CastingStage::AwaitingDelveChoice) {
+            if stage == Some(&stack::CastingStage::AwaitingPaymentChoice) {
                 continue;
             }
             if stage == Some(&stack::CastingStage::AwaitingTapOthersChoice) {
@@ -103,6 +105,9 @@ pub fn r601_2g_mana_abilities(
                     );
                     zones.find(HAND, Some(**owner))
                 });
+                for tapped_card in payment_choices.map_or(&[][..], |choices| &choices.tapped) {
+                    commands.entity(*tapped_card).remove::<cards::Tapped>();
+                }
                 if let Some(destination) = destination {
                     let moved = zones::move_object(
                         &mut commands,

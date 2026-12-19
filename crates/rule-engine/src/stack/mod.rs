@@ -5,8 +5,9 @@ pub use basic::cast_with_additional_costs::CastWithAdditionalCosts;
 pub use basic::components::{
     AbilityOnStack, CastFromZone, CastWithAlternativeCost, CastingStage, ChosenTarget,
     DelayedTrigger, PendingTrigger, SpellCopy, TapOthersChosen, TotalCostLockedIn,
-    UnpaidCastCostParts, UnpaidCost,
+    UnpaidCastCostParts, UnpaidCost, UnpaidPaymentChoices,
 };
+pub use basic::enums::PaymentChoice;
 pub use basic::free_cast::FreeCast;
 pub use basic::messages::Resolution;
 pub use basic::paid::Paid;

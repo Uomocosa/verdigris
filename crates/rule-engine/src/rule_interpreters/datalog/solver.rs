@@ -22,6 +22,7 @@ use crate::rules;
 use crate::stack;
 use crate::turns;
 use crate::zones;
+use vocabulary::terms;
 
 #[derive(Debug, Clone, Copy)]
 pub struct Solver;
@@ -79,6 +80,15 @@ impl Solver {
         pick: &actions::PickChoice,
         viewer: players::PlayerId,
     ) -> Result<Vec<(Entity, rules::Legality)>, datalog::TranslationError> {
+    }
+    pub fn payment_choice(
+        answers: &datalog::Answers,
+        failures: &mut datalog::TranslationFailures,
+        spell: Entity,
+        controller: players::PlayerId,
+        kind: stack::PaymentChoice,
+        unpaid: &cards::Cost,
+    ) -> Option<actions::PickChoice> {
     }
     #[must_use]
     pub fn tap_others_choice(
@@ -1101,6 +1111,92 @@ impl Solver {
 impl Solver {
     pub(crate) fn project_turn_facts(answers: &datalog::Answers, _viewer: players::PlayerId, facts: &mut Facts) { Self::turn_facts(&answers.rules, facts); }
     pub(crate) fn project_history_facts(answers: &datalog::Answers, viewer: players::PlayerId, facts: &mut Facts) { Self::history_facts(&answers.rules, viewer, facts); }
+}
+
+#[rustfmt::skip]
+impl Solver {
+    pub(crate) fn untapped() -> effects::Filter { effects::Filter::from(!rules::has::<cards::Tapped>()) }
+}
+
+impl Solver {
+    pub(crate) const DELVE_CARDS: actions::ChoiceId = actions::ChoiceId("702.66a/delve");
+    pub(crate) const CONVOKE_CARDS: actions::ChoiceId = actions::ChoiceId("702.51a/convoke");
+    pub(crate) const IMPROVISE_CARDS: actions::ChoiceId = actions::ChoiceId("702.126a/improvise");
+
+    pub(crate) fn payment_pick(
+        spell: Entity,
+        controller: players::PlayerId,
+        kind: stack::PaymentChoice,
+        unpaid: &cards::Cost,
+    ) -> Option<actions::PickChoice> {
+        let context = events::AbilityContext {
+            spell_or_ability: spell,
+        };
+        let (id, filter, maximum) = match kind {
+            stack::PaymentChoice::Delve => {
+                if unpaid.generic == 0 {
+                    return None;
+                }
+                (
+                    Self::DELVE_CARDS,
+                    effects::Filter::from_in_zone(
+                        terms::OwnedZoneName::new(terms::ZoneName::Graveyard).of(rules::YOU),
+                    ) & !effects::Filter::source(),
+                    unpaid.generic,
+                )
+            }
+            stack::PaymentChoice::ConvokeColor(color) => (
+                Self::CONVOKE_CARDS,
+                effects::Filter::permanent()
+                    & effects::Filter::card_type(terms::CardType::Creature)
+                    & Self::untapped()
+                    & effects::Filter::color(color)
+                    & effects::Filter::controlled_by(rules::Players::You)
+                    & !effects::Filter::source(),
+                1,
+            ),
+            stack::PaymentChoice::ConvokeGeneric => {
+                if unpaid.generic == 0 {
+                    return None;
+                }
+                (
+                    Self::CONVOKE_CARDS,
+                    effects::Filter::permanent()
+                        & effects::Filter::card_type(terms::CardType::Creature)
+                        & Self::untapped()
+                        & effects::Filter::controlled_by(rules::Players::You)
+                        & !effects::Filter::source(),
+                    unpaid.generic,
+                )
+            }
+            stack::PaymentChoice::Improvise => {
+                if unpaid.generic == 0 {
+                    return None;
+                }
+                (
+                    Self::IMPROVISE_CARDS,
+                    effects::Filter::permanent()
+                        & effects::Filter::card_type(terms::CardType::Artifact)
+                        & Self::untapped()
+                        & effects::Filter::controlled_by(rules::Players::You)
+                        & !effects::Filter::source(),
+                    unpaid.generic,
+                )
+            }
+        };
+        Some(actions::PickChoice {
+            id,
+            player: controller,
+            source: Some(spell),
+            among: actions::Candidates::Matching {
+                filter,
+                context,
+                check: actions::CandidateCheck::None,
+            },
+            count: actions::Count::up_to(maximum),
+            ordered: false,
+        })
+    }
 }
 
 #[cfg(test)]

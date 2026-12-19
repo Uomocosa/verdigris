@@ -21,6 +21,7 @@ type PayingSpell<'w, 's> = Query<
         &'static cards::Owner,
         &'static stack::CastingStage,
         Option<&'static stack::CastFromZone>,
+        Option<&'static stack::UnpaidPaymentChoices>,
         Has<cards::Token>,
     ),
 >;
@@ -57,7 +58,9 @@ pub fn r119_4_r119_8_pay_life(
     zones: zones::ZoneLookup,
     answers: rules::Rules,
 ) {
-    for (spell, definition, controller, owner, stage, cast_from, has_token) in cards.iter() {
+    for (spell, definition, controller, owner, stage, cast_from, payment_choices, has_token) in
+        cards.iter()
+    {
         if *stage != stack::CastingStage::AwaitingPayment {
             continue;
         }
@@ -87,6 +90,9 @@ pub fn r119_4_r119_8_pay_life(
                 );
                 zones.find(HAND, Some(**owner))
             });
+            for tapped_card in payment_choices.map_or(&[][..], |choices| &choices.tapped) {
+                commands.entity(*tapped_card).remove::<cards::Tapped>();
+            }
             if let Some(destination) = destination {
                 let moved = zones::move_object(
                     &mut commands,

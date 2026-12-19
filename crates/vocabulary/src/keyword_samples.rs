@@ -140,6 +140,8 @@ macro_rules! for_each_keyword_sample {
             cascade => $crate::keywords::cascade(),
             ripple => $crate::keywords::ripple(4),
             delve => $crate::keywords::delve(),
+            convoke => $crate::keywords::convoke(),
+            improvise => $crate::keywords::improvise(),
             undaunted => $crate::keywords::undaunted(),
             ascend => $crate::keywords::ascend(),
             max_speed => $crate::keywords::max_speed($crate::keywords::flying()),

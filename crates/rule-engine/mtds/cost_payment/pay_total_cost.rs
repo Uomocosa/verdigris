@@ -39,7 +39,11 @@ pub fn pay_total_cost(
             commands.entity(*creature).insert(cards::Tapped);
         }
     }
-    commands.entity(object).remove::<stack::UnpaidCost>().remove::<stack::CastingStage>();
+    commands
+        .entity(object)
+        .remove::<stack::UnpaidCost>()
+        .remove::<stack::CastingStage>()
+        .remove::<stack::UnpaidPaymentChoices>();
     if let Some(ability) = ability {
         match unpaid.self_cost {
             Some(abilities::SelfCost::Discard) => {
