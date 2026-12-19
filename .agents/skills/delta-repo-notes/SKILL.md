@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 - Slot folders: `~/.local/share/delta-orch/verdigris-<slot>`; integration branch `delta` (later `main`).
 - Build dir per job: `CARGO_TARGET_DIR=~/.cache/cargo-target/verdigris-<slot>-<job>`, seeded from
-  `verdigris-<slot>`. Copy `Cargo.lock` in (verdigris + leyline pin the yanked `serde =1.0.229`).
+  `verdigris-<slot>`. `Cargo.lock` comes from `.agents/linked` (verdigris + leyline pin the yanked `serde =1.0.229`).
 - Pin released tags in the committed `Cargo.toml` (Delta skips the `lele-pins` filter).
 - Checks before every hand-back and after every refresh: `just fmt`, `just clippy`, `just lint`, `just test` (the last one
   catches system counts, keyword_samples, CREATURE_TYPES). Not repeated after the merge into the slot.
