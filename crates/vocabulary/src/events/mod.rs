@@ -31,7 +31,10 @@ mod become_designation;
 pub use become_designation::BecomeDesignation;
 
 mod become_target;
+
+mod increase_speed;
 pub use become_target::BecomeTarget;
+pub use increase_speed::IncreaseSpeed;
 
 pub mod assign_combat_damage;
 pub use assign_combat_damage::AssignCombatDamage;

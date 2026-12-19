@@ -9,6 +9,6 @@ pub enum ZoneObject {
     },
     Trigger {
         ability: testing::TestTrigger,
-        source_name: cards::CardName,
+        source_name: Option<cards::CardName>,
     },
 }

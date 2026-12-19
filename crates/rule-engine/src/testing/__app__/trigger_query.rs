@@ -17,7 +17,9 @@ impl TriggerQuery {
             testing::ZoneObject::Trigger {
                 ability,
                 source_name,
-            } if source_name.as_str() == *self.name => Some(*ability),
+            } if source_name.as_ref().is_some_and(|name| name.as_str() == *self.name) => {
+                Some(*ability)
+            }
             testing::ZoneObject::Trigger { .. } | testing::ZoneObject::Card { .. } => None,
         }
     }

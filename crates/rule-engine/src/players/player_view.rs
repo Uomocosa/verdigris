@@ -1,5 +1,6 @@
 use crate::cards;
 use crate::players;
+use crate::rules;
 use atomic_delegate_macros::atomic_delegates;
 
 #[derive(Clone, Copy)]
@@ -10,6 +11,9 @@ pub struct PlayerView<'w, 's> {
 
 #[rustfmt::skip]
 impl PlayerView<'_, '_> {
+    #[must_use]
+    pub fn permanent_count(&self) -> usize { self.players.permanents.iter().filter(|(_, controller, _)| ***controller == self.id).count() }
+
     #[must_use]
     pub fn opponents_still_in_the_game(&self) -> Vec<Self> { self.opponents().into_iter().filter(PlayerView::is_still_in_the_game).collect() }
 
@@ -36,6 +40,14 @@ impl PlayerView<'_, '_> {
 
     #[must_use]
     pub fn hand(&self) -> Vec<cards::CardId> {}
+
+    #[must_use]
+    pub fn controls_a_permanent_with(
+        &self,
+        keyword: vocabulary::terms::KeywordId,
+        answers: &rules::Rules,
+    ) -> bool {
+    }
 }
 
 #[cfg(test)]
@@ -49,7 +61,11 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, _p2, _p3]) = MockGame::new([P1, P2, P3.life(0)]);
+        let (mut game, [p1, _p2, _p3]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+            P2,
+            P3.life(0),
+        ]);
         game.play([p1.pass_priority()])?;
         game.app
             .world_mut()
@@ -58,6 +74,7 @@ mod tests {
                 assert_eq!(view.id, p1.id);
                 assert!(view.is_still_in_the_game());
                 assert!(!view.have_all_opponents_left());
+                assert_eq!(view.permanent_count(), 2);
             })
             .unwrap();
         Ok(())

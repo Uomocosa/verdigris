@@ -147,6 +147,7 @@ pub enum EffectKind {
         from: terms::ArgRef,
     },
     GainLife(terms::Amount),
+    IncreaseSpeed(terms::Amount),
     SetLifeTotal(u32),
     Discard(terms::Amount),
     /// 701.23a To search for a card in a zone, look at all cards in that zone (even if it’s a

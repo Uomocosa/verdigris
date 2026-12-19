@@ -133,6 +133,9 @@ macro_rules! for_each_keyword_sample {
             ripple => $crate::keywords::ripple(4),
             delve => $crate::keywords::delve(),
             undaunted => $crate::keywords::undaunted(),
+            ascend => $crate::keywords::ascend(),
+            max_speed => $crate::keywords::max_speed($crate::keywords::flying()),
+            start_your_engines => $crate::keywords::start_your_engines(),
         }
     };
 }

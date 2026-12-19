@@ -2,7 +2,8 @@ pub use vocabulary::card_text::conditions::{
     a, active_player, always, an, card_type, cards_in_hand, cards_in_library, cast_by, color,
     controlled_by, count, counters, damage, each, enchanted, exactly, greater_than, happened, has,
     has_keyword, has_priority, in_zone, is, land_play_available, less_than, life, main_phase,
-    never, owned_by, points_to, power, spell, stack_empty, step_is, subtype, supertype, toughness,
+    never, owned_by, points_to, power, speed, spell, stack_empty, step_is, subtype, supertype,
+    toughness,
 };
 pub use vocabulary::card_text::may;
 pub use vocabulary::logic::Definition;

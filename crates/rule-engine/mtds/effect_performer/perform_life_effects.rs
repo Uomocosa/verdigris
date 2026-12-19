@@ -63,6 +63,17 @@ pub fn perform_life_effects<E: Event>(
                 )));
             }
         }
+        terms::EffectKind::IncreaseSpeed(to_increase) => {
+            for player in with_fallback(affected) {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::IncreaseSpeed(
+                    events::IncreaseSpeed {
+                        player,
+                        amount: amount(to_increase.clone()),
+                        cause,
+                    },
+                )));
+            }
+        }
         terms::EffectKind::SetLifeTotal(total) => {
             for player in affected {
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::SetLifeTotal(

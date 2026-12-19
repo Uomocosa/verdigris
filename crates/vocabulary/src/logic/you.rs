@@ -20,6 +20,8 @@ impl You {
     #[must_use]
     pub fn lose_life(self, life: u32) -> logic::Effect { self.do_(card_text::lose_life(life)) }
     #[must_use]
+    pub fn increase_speed(self, amount: u32) -> logic::Effect { self.do_(card_text::increase_speed(amount)) }
+    #[must_use]
     pub fn mill(self, count: impl Into<terms::Amount>) -> logic::Effect { self.do_(card_text::mill(count)) }
     #[must_use]
     pub fn pay(self, cost: impl Into<terms::ScaledCost>) -> logic::Effect { self.do_(card_text::pay(cost)) }
@@ -42,6 +44,11 @@ impl You {
     pub fn get<G: logic::Gets>(self, got: G) -> G::Output { G::build(self.do_(logic::Effect::from_kind(got.kind()))) }
     #[must_use]
     pub fn win_the_game(self) -> logic::Effect { card_text::win_the_game().affected_by(terms::arg_ref::YOU) }
+    /// "you have the city's blessing" (702.131c): you hold this designation.
+    #[must_use]
+    pub fn is(self, designation: terms::Designation) -> logic::Condition {
+        logic::Condition::HasDesignation(designation).of(self)
+    }
 }
 
 #[atomic_delegates]
@@ -117,6 +124,10 @@ mod tests {
         assert_eq!(
             You.mill(5).kind,
             terms::EffectKind::Mill(terms::Amount::Fixed(5))
+        );
+        assert_eq!(
+            You.increase_speed(1).kind,
+            terms::EffectKind::IncreaseSpeed(terms::Amount::Fixed(1))
         );
         assert_eq!(
             You.cast(card_text::spell() & !card_text::card_type(CREATURE)),

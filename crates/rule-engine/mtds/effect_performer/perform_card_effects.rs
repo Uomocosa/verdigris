@@ -31,10 +31,10 @@ pub fn perform_card_effects<E: Event>(
             ));
         }
         terms::EffectKind::BecomeDesignation(designation) => {
-            if let Some(permanent) = permanent_target {
+            if let Some(object) = permanent_target {
                 outputs.push(rules::EffectOutput::Event(
                     rules::AnyEvent::BecomeDesignation(events::BecomeDesignation {
-                        permanent,
+                        object,
                         designation: *designation,
                         cause,
                     }),

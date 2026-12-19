@@ -22,6 +22,7 @@ pub fn add_state_based_systems(app: &mut App) {
             comprehensive_rules::r704_5a_zero_life::r704_5a_zero_life,
             comprehensive_rules::r704_5b_empty_library::r704_5b_empty_library,
             comprehensive_rules::r704_5c_poison::r704_5c_poison,
+            comprehensive_rules::r704_5z_start_your_engines::r704_5z_start_your_engines,
         )
             .chain(),
     );
@@ -61,7 +62,7 @@ mod tests {
         assert_eq!(app.get_schedule(Update).map(Schedule::systems_len), Some(8));
         assert_eq!(
             app.get_schedule(StateBasedActions).map(Schedule::systems_len),
-            Some(18)
+            Some(19)
         );
         assert_eq!(
             app.get_schedule(TriggerStack).map(Schedule::systems_len),

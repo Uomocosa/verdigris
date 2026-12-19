@@ -431,7 +431,7 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [x] **702.130 Afflict**
   > 702.130a Afflict is a triggered ability. “Afflict N” means “Whenever this creature becomes blocked, defending player loses N life.”
 
-- [ ] **702.131 Ascend**
+- [x] **702.131 Ascend**
   > 702.131a Ascend on an instant or sorcery spell represents a spell ability. It means “If you control ten or more permanents and you don’t have the city’s blessing, you get the city’s blessing for the rest of the game.”
   > 702.131b Ascend on a permanent represents a static ability. It means “Any time you control ten or more permanents and you don’t have the city’s blessing, you get the city’s blessing for the rest of the game.”
 
@@ -587,10 +587,10 @@ Regenerate: `python3 -I .opencode/skills/propose-next-keywords/gen_keywords.py` 
 - [x] **702.177 Exhaust**
   > 702.177a An exhaust ability is a special kind of activated ability. “Exhaust — [Cost]: [Effect]” means “[Cost]: [Effect]. Activate only once.”
 
-- [ ] **702.178 Max Speed**
+- [x] **702.178 Max Speed**
   > 702.178a A max speed ability is a special kind of static ability. “Max speed — [Ability]” means “As long as your speed is 4, this object has ‘[Ability].’” See rule 702.179, “Start Your Engines!”
 
-- [ ] **702.179 Start Your Engines!**
+- [x] **702.179 Start Your Engines!**
   > 702.179a Start your engines! is a static ability. If a player controls a permanent with start your engines! and that player has no speed, their speed becomes 1. This is a state-based action. See rule 704.
   > 702.179b Players do not have speed until a rule or effect sets their speed to a specific value.
 

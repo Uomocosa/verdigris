@@ -66,3 +66,20 @@
 ### Heads-up for other branches
 - Gaps recorded in `# Notes`: card-type filters (`creature()`) still read the printed type line, so a layer-4 change does not change what they match (613.1d) — an awakened land/living-metal Vehicle does not match `creature()` until `eval_card_type`/solver `CARD_TYPE` facts land; at characteristics level a non-creature Vehicle still reports printed P/T (208.3, only the `EffectivePT` marker is gated); Dryad Arbor's green is not modelled (no land-colour builder); trigger-target (r603_3d) and copy new-target (r707_10) paths do not yet honour `Target.when`; Optimus attack ability/convert not modelled.
 - Follow-up already proposed: effective card types (plan Step 0) and a `color(..)` builder on `CardDefinition` for land colours.
+
+## 2026-12-19 (speed: ascend, start your engines!, max speed)
+
+### Agreed with the user
+- Ascend (702.131), Start your engines! (702.179) and Max speed (702.178) on player-held state: the game's blessing (`Designations`) and speed (`terms::Speed`) live on the player entity, so any number of players (2+) work. Speed rises through the inherent 702.179d triggered ability (on the stack, once each turn), not an immediate effect.
+
+### Changed
+- feat: Ascend, Start your engines! and Max speed (no commit hash recorded here): 702.131a spell ascend in the resolution pipeline after 608.2b (a spell with all targets illegal is already buried and grants nothing), 702.131b permanent ascend in the settle chain before the designation performer, 702.131c the city's blessing as a designation; 704.5z sets speed to 1 when a permanent with start your engines! is controlled, 702.179d the inherent once-each-turn trigger on an opponent losing life on your turn (recorded at trigger time), 702.178a max speed granting a keyword while speed is 4. New `events::IncreaseSpeed`, `EffectKind::IncreaseSpeed`, `PlayerQuantity::Speed`. Test cards: Skymarcher Aspirant, Secrets of the Golden City, Burnout Bashtronaut.
+- refresh: merged living metal/awaken (702.161/702.113) — registry lists united; no system-count change from that side (it added no rule systems).
+
+### Touched outside the home area
+- Shared types other crates read: `players::Speed` (player entity), `controls_a_permanent_with` reading current keywords via `Rules::characteristics`, `BecomeDesignation.permanent` renamed to `.object`, `AnyEvent`/`DatalogEvent`/`candidate_for` arms for `IncreaseSpeed`.
+- Shared paths: `resolution_setup_pipeline` (608.2b → settle → 702.131a → settle → resolve), `settle_pipeline` (702.131b + designation performer), `add_state_based_systems` (702.131b out of SBA, 704.5z in).
+
+### Heads-up for other branches
+- Gaps recorded in `# Notes`: Expel from Orazca cannot be fixtured ("on top of its owner's library" has no destination position; "target nonland permanent" is rejected) — its fizzle scenario is an ignored test; 702.131a does not check the instant/sorcery type; the 702.179d performer does not cap speed at 4; countering the speed trigger and two opponents losing life at once are uncovered (ignored/no fixture); max-speed activated/triggered forms (702.178b) wait for a card.
+- System counts: 19 state-based systems, 107 resolution systems.

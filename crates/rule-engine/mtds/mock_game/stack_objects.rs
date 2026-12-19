@@ -13,10 +13,11 @@ pub fn stack_objects(game: &testing::MockGame) -> Vec<testing::ZoneObject> {
         .filter_map(|entity| {
             if entity.get::<stack::AbilityOnStack>().is_some() {
                 let source = entity.get::<stack::AbilityOnStack>()?.source;
-                let definition = world.get::<cards::CardDefinition>(source)?;
                 Some(testing::ZoneObject::Trigger {
                     ability: testing::TestTrigger(entity.id()),
-                    source_name: definition.name.clone(),
+                    source_name: world
+                        .get::<cards::CardDefinition>(source)
+                        .map(|definition| definition.name.clone()),
                 })
             } else {
                 let definition = entity.get::<cards::CardDefinition>()?;

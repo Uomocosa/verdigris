@@ -98,6 +98,13 @@ pub const RENOWNED: terms::Designation = terms::Designation("702.112/renowned");
 /// battlefield. Monstrous is neither an ability nor part of the permanent’s copiable values.
 pub const MONSTROUS: terms::Designation = terms::Designation("701.37/monstrous");
 
+/// 702.131c
+///
+/// The city’s blessing is a designation that has no rules meaning other than to act as a marker
+/// that other rules and effects can identify. Any number of players may have the city’s blessing
+/// at the same time.
+pub const CITYS_BLESSING: terms::Designation = terms::Designation("702.131/citys-blessing");
+
 pub const RESOLUTION_CAUSE: terms::EventId = terms::EventId("608.2/resolve");
 
 pub const ARTIFACT: terms::CardType = terms::CardType::Artifact;
@@ -137,6 +144,7 @@ pub const HERO: terms::SubtypeId = terms::SubtypeId("205.3m/hero");
 pub const HORROR: terms::SubtypeId = terms::SubtypeId("205.3m/horror");
 pub const HUMAN: terms::SubtypeId = terms::SubtypeId("205.3m/human");
 pub const INSECT: terms::SubtypeId = terms::SubtypeId("205.3m/insect");
+pub const VAMPIRE: terms::SubtypeId = terms::SubtypeId("205.3m/vampire");
 pub const WALL: terms::SubtypeId = terms::SubtypeId("205.3m/wall");
 pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
 pub const JACKAL: terms::SubtypeId = terms::SubtypeId("205.3m/jackal");
@@ -219,6 +227,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     SNAKE,
     SOLDIER,
     SPIRIT,
+    VAMPIRE,
     WALL,
     WARRIOR,
     WIZARD,

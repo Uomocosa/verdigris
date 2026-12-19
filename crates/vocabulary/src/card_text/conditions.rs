@@ -228,6 +228,11 @@ pub const fn cards_in_library() -> terms::PlayerQuantity {
 }
 
 #[must_use]
+pub const fn speed() -> terms::PlayerQuantity {
+    terms::PlayerQuantity::Speed
+}
+
+#[must_use]
 pub fn active_player(role: impl Into<terms::ArgRef>) -> logic::Condition {
     logic::Condition::ActivePlayer(role.into())
 }

@@ -47,6 +47,7 @@ pub enum AnyEvent {
     OpponentCopyRequest(events::OpponentCopyRequest),
     Cascade(events::Cascade),
     Ripple(events::Ripple),
+    IncreaseSpeed(events::IncreaseSpeed),
 }
 
 #[rustfmt::skip]
@@ -157,6 +158,9 @@ impl AnyEvent {
             }
             Self::Cascade(happened) => Self::announce_event(commands, &happened, applied),
             Self::Ripple(happened) => Self::announce_event(commands, &happened, applied),
+            Self::IncreaseSpeed(happened) => {
+                commands.write_message(Attempt(happened));
+            }
         }
     }
 }

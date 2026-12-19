@@ -20,6 +20,16 @@ pub struct Players<'w, 's> {
             &'static zones::ZoneContents,
         ),
     >,
+    pub(crate) permanents: Query<
+        'w,
+        's,
+        (
+            Entity,
+            &'static cards::Controller,
+            &'static cards::CardDefinition,
+        ),
+        With<cards::OnBattlefield>,
+    >,
 }
 
 #[rustfmt::skip]

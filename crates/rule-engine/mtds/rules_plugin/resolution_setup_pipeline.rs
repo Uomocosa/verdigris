@@ -15,6 +15,8 @@ pub fn resolution_setup_pipeline() -> ScheduleConfigs<ScheduleSystem> {
             )
                 .chain(),
             rules::bevy_systems::settle_events::settle_events,
+            comprehensive_rules::r702_131a_ascend::r702_131a_ascend,
+            rules::bevy_systems::settle_events::settle_events,
             (
                 comprehensive_rules::r608_2_r608_2c_resolve::r608_2_r608_2c_resolve(),
                 comprehensive_rules::r701_10a_r701_10b_double_power::r701_10a_r701_10b_double_power,

@@ -24,17 +24,18 @@ pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
     count, counters, counters_of, damage, each, enchanted, equipped, exactly, forbid, greater_than,
     happened, has, has_keyword, has_priority, in_zone, is, land_play_available, less_than, life,
-    main_phase, mana_value, never, points_to, power, stack_empty, step_is, toughness, zone_is,
+    main_phase, mana_value, never, points_to, power, speed, stack_empty, step_is, toughness,
+    zone_is,
 };
 pub use effects::{
     CreatesCopyEffect, CreatesEffect, RESULT_OBJECTS, additional_phase, attach, attack_with,
     become_color, becomes, begin_the_game_on_the_battlefield, cascade, copy_spell,
     copy_spell_for_chosen_opponent, counter, creates, creates_copy_of, delayed, destroy,
     destroy_all, discard, double_power, draw, exile, exile_objects, gain, gain_control_of,
-    gain_life, get, lose_life, lose_the_game, mill, monstrosity, pay, put, put_counters,
-    regenerate, regeneration_applied, remove_all_damage, remove_counters, ripple, sacrifice,
-    sacrifice_object, sacrifice_objects, search, set_life_total, shuffle, take_an_extra_turn,
-    target, win_the_game,
+    gain_life, get, increase_speed, lose_life, lose_the_game, mill, monstrosity, pay, put,
+    put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters, ripple,
+    sacrifice, sacrifice_object, sacrifice_objects, search, set_life_total, shuffle,
+    take_an_extra_turn, target, win_the_game,
 };
 pub use filters::{
     another_creature, any_source, any_target, artifact, attacking, aura, black,

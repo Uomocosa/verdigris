@@ -25,12 +25,12 @@ fn becomes_designation(
     mut designated: Query<&mut cards::Designations>,
 ) {
     for event in becoming.read() {
-        if let Ok(mut held) = designated.get_mut(event.permanent) {
+        if let Ok(mut held) = designated.get_mut(event.object) {
             held.insert(event.designation);
         } else {
             let mut held = cards::Designations::default();
             held.insert(event.designation);
-            commands.entity(event.permanent).insert(held);
+            commands.entity(event.object).insert(held);
         }
         did.write(Did(**event));
     }

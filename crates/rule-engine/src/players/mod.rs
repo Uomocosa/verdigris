@@ -2,7 +2,7 @@ pub use vocabulary::logic::LandsPlayedThisTurn;
 pub use vocabulary::terms::PlayerId;
 pub use vocabulary::terms::{
     AttemptedDrawFromEmptyLibrary, DefendingPlayer, GameIsADraw, LeftTheGame, Life, Lost, Player,
-    Won,
+    Speed, Won,
 };
 pub use vocabulary::terms::{LostOrGameIsADraw, StillInTheGame};
 pub use vocabulary::terms::{Status, StatusItem};

@@ -68,7 +68,7 @@ impl DatalogEvent for events::BecomeColor {
 }
 
 impl DatalogEvent for events::BecomeDesignation {
-    const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::PERMANENT));
+    const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::OBJECT));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));
 }
 
@@ -173,6 +173,11 @@ impl DatalogEvent for events::LoseGame {
 }
 
 impl DatalogEvent for events::LoseLife {
+    const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::PLAYER));
+    const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::AMOUNT));
+}
+
+impl DatalogEvent for events::IncreaseSpeed {
     const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::PLAYER));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::AMOUNT));
 }

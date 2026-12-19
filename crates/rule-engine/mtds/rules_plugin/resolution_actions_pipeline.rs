@@ -56,7 +56,6 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
         Attempt::<events::BeginTheGameOnTheBattlefield>::resolved_by(
             comprehensive_rules::r103_6a_begin_the_game_on_the_battlefield::r103_6a_begin_the_game_on_the_battlefield,
         ),
-        comprehensive_rules::r702_112b_becomes_designation::r702_112b_becomes_designation(),
         Attempt::<events::PutCounters>::resolved_by(
             comprehensive_rules::r122_6_put_counters::r122_6_put_counters,
         ),

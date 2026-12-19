@@ -14,6 +14,7 @@ pub fn settle_pipeline(app: &mut App) {
         (
             zones::bevy_systems::snapshot_last_known_in_settle_events::snapshot_last_known_in_settle_events,
             (
+                comprehensive_rules::r702_131b_ascend::r702_131b_ascend,
                 Attempt::<events::Destroy>::resolved_by(
                     comprehensive_rules::r701_8a_destroy::r701_8a_destroy,
                 ),
@@ -26,6 +27,10 @@ pub fn settle_pipeline(app: &mut App) {
                 Attempt::<events::MoveToZone>::resolved_by(
                     comprehensive_rules::r400_6_move_to_zone::r400_6_move_to_zone,
                 ),
+                Attempt::<events::BecomeDesignation>::resolved_by(
+                    comprehensive_rules::r702_112b_becomes_designation::r702_112b_becomes_designation(),
+                ),
+                comprehensive_rules::r702_179d_speed_increases::r702_179d_speed_increases(),
                 comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
                     events::DrawFromEmptyLibrary,
                 >,

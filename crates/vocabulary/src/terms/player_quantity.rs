@@ -9,6 +9,7 @@ pub enum PlayerQuantity {
     Counters(terms::CounterId),
     CardsInHand,
     CardsInLibrary,
+    Speed,
 }
 
 #[rustfmt::skip]

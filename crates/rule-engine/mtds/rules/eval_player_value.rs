@@ -41,11 +41,16 @@ pub fn eval_player_value<E: EventArgs>(
                     }
                     rules::PlayerQuantity::Life
                     | rules::PlayerQuantity::CardsInHand
-                    | rules::PlayerQuantity::CardsInLibrary => None,
+                    | rules::PlayerQuantity::CardsInLibrary
+                    | rules::PlayerQuantity::Speed => None,
                 };
             }
             match quantity {
                 rules::PlayerQuantity::Life => entity.get::<players::Life>().map(|life| **life),
+                rules::PlayerQuantity::Speed => Some(
+                    i32::try_from(entity.get::<players::Speed>().map_or(0, |speed| speed.value))
+                        .unwrap_or(0),
+                ),
                 rules::PlayerQuantity::Counters(kind) => {
                     let counters =
                         entity.get::<counters::Counters>().map_or(0, |held| held.get(kind));

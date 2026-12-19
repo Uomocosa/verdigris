@@ -165,6 +165,7 @@ mod tests {
         check!(events::GainLife, o, o);
         check!(events::JoinCombatDamageStep, o, p);
         check!(events::LoseGame, o, p);
+        check!(events::IncreaseSpeed, o, o);
         check!(events::LoseLife, o, o);
         check!(events::LoseUnspentMana, o, p);
         check!(events::Mill, o, o);
