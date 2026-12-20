@@ -162,11 +162,11 @@ mod tests {
                     rules::Legality::Legal,
                 ),
                 (
-                    actions::Action::Cast(*bears_in_hand),
+                    actions::Action::cast(*bears_in_hand),
                     rules::Legality::Legal,
                 ),
-                (actions::Action::Cast(*forest_in_hand), illegal_forest_cast),
-                (actions::Action::Cast(*bolt_buried), illegal_bolt_cast),
+                (actions::Action::cast(*forest_in_hand), illegal_forest_cast),
+                (actions::Action::cast(*bolt_buried), illegal_bolt_cast),
                 (actions::Action::Play(*bears_in_hand), illegal_bears_play),
                 (actions::Action::Play(*bolt_buried), illegal_bolt_play),
             ] {

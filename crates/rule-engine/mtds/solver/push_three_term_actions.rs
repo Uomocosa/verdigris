@@ -30,7 +30,7 @@ pub fn push_three_term_actions(
         } else if *symbol == *events::Cast::ID && *who == viewer.to_bits() {
             let event = events::Cast { spell: Entity::from_bits(*card), caster: viewer };
             let (ids, performs) = datalog::Solver::candidate_restriction_ids(answers, &event);
-            legal.actions.push((actions::Action::Cast(event.spell), decide(ids, performs)));
+            legal.actions.push((actions::Action::cast(event.spell), decide(ids, performs)));
         } else if *symbol == *events::Attack::ID && *who == viewer.to_bits() && active && step == turns::Step::DeclareAttackers {
             let event = events::Attack { attacker: Entity::from_bits(*card), player: viewer };
             if !datalog::Solver::controls_creature(answers, event.attacker, viewer) { continue; }

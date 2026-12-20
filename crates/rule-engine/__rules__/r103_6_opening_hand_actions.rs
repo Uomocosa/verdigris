@@ -160,7 +160,7 @@ mod tests {
         ]);
         let [bolt] = game.player(p1).cards_in(HAND).exactly::<1>(LIGHTNING_BOLT)?;
 
-        game.act(p1, actions::Action::Cast(bolt.into()))?;
+        game.act(p1, actions::Action::cast(bolt.into()))?;
 
         assert_eq!(
             game.last_rejection(),

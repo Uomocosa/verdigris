@@ -15,7 +15,10 @@ pub enum Action {
         source: Entity,
         produces: cards::ManaType,
     },
-    Cast(Entity),
+    Cast {
+        spell: Entity,
+        form: vocabulary::terms::CastForm,
+    },
     Play(Entity),
     Choose(Vec<Entity>),
     ChooseReplacement(usize),
@@ -26,13 +29,28 @@ pub enum Action {
     Concede,
 }
 
-#[atomic_delegates]
 impl Action {
     #[must_use]
-    pub const fn answers_a_choice(&self) -> bool {}
-}
+    pub const fn cast(spell: Entity) -> Self {
+        Self::Cast {
+            spell,
+            form: vocabulary::terms::CastForm::Normal,
+        }
+    }
 
-impl Action {
+    #[must_use]
+    pub const fn from_cast_in_form(spell: Entity, form: vocabulary::terms::CastForm) -> Self {
+        Self::Cast { spell, form }
+    }
+
+    #[must_use]
+    pub const fn cast_spell(&self) -> Option<Entity> {
+        match self {
+            Self::Cast { spell, .. } => Some(*spell),
+            _ => None,
+        }
+    }
+
     #[must_use]
     pub const fn rejection(&self, player: players::PlayerId) -> Option<actions::Rejected> {
         match self {
@@ -43,6 +61,12 @@ impl Action {
             _ => None,
         }
     }
+}
+
+#[atomic_delegates]
+impl Action {
+    #[must_use]
+    pub const fn answers_a_choice(&self) -> bool {}
 }
 
 #[cfg(test)]
@@ -85,5 +109,24 @@ mod tests {
             Some(actions::Rejected::NothingToChoose { player: p1.id })
         );
         assert_eq!(actions::Action::PassPriority.rejection(p1.id), None);
+        let spell = legend;
+        assert_eq!(
+            actions::Action::cast(spell),
+            actions::Action::Cast {
+                spell,
+                form: vocabulary::terms::CastForm::Normal,
+            }
+        );
+        assert_ne!(
+            actions::Action::cast(spell),
+            actions::Action::from_cast_in_form(
+                spell,
+                vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
+                    "702.34a/flashback",
+                )),
+            )
+        );
+        assert_eq!(actions::Action::cast(spell).cast_spell(), Some(spell));
+        assert_eq!(actions::Action::PassPriority.cast_spell(), None);
     }
 }

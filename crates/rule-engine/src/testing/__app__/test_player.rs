@@ -41,6 +41,9 @@ impl TestPlayer {
     pub fn cast(self, spell: impl Into<Entity>) -> testing::TestPlayerActions { testing::TestPlayerActions::from_cast(self, spell.into()) }
 
     #[must_use]
+    pub fn cast_in_form(self, spell: impl Into<Entity>, form: vocabulary::terms::CastForm) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).cast_in_form(spell, form) }
+
+    #[must_use]
     pub fn pass_priority(self) -> testing::TestPlayerActions { testing::TestPlayerActions::of(self).pass_priority() }
 
     #[must_use]

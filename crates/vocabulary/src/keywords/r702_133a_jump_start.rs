@@ -29,11 +29,16 @@ use crate::prelude::*;
 /// it is recorded as, so cost-increasing/reducing effects that distinguish additional from
 /// alternative costs would miss it (601.2f).
 ///
-/// v1 infers the jump-start cost whenever the card is cast from a graveyard; 601.2b
-/// “announces their intentions to pay ... alternative cost” needs an explicit cost field on
-/// `Action::Cast` (planned follow-up, it touches the UI branch). A card with two costs usable
-/// from one zone (flashback + jump-start) would be mis-modelled until then:
-/// `alternative_cast_cost_from` takes the first match.
+/// An announced `CastForm::Alternative(702.133a/jump-start)` (601.2b “announces their
+/// intentions to pay ... alternative cost”) is recorded on the spell in `r601_2a` and
+/// `r601_2c` takes exactly that cost; an `Alternative` naming a keyword with no cost
+/// usable from the card's zone is refused there. `CastForm::Normal` casts still infer
+/// the jump-start cost from the graveyard in `r601_2c`, which differs from 601.2b: “the
+/// player announces their intentions to pay any or all of those costs” as the cast
+/// begins, so legality does not yet turn on the announced form (601.3e, a following
+/// job). A `Normal` cast of a card with two costs usable from one zone (flashback +
+/// jump-start) would still take the first match there; an announced form selects its
+/// cost by keyword id.
 #[must_use]
 pub fn jump_start(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(

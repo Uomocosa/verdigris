@@ -15,7 +15,7 @@ pub fn click_action(
     }
     match zone {
         zones::ZoneName::Hand if card.is_land() => Some(actions::Action::Play(card.entity)),
-        zones::ZoneName::Hand => Some(actions::Action::Cast(card.entity)),
+        zones::ZoneName::Hand => Some(actions::Action::cast(card.entity)),
         zones::ZoneName::Battlefield if card.is_land() && !card.is_tapped() => {
             Some(actions::Action::ActivateManaAbility {
                 source: card.entity,
@@ -51,7 +51,7 @@ mod tests {
         );
         assert_eq!(
             click_action(bears, HAND, true),
-            Some(actions::Action::Cast(bears.entity))
+            Some(actions::Action::cast(bears.entity))
         );
         assert_eq!(click_action(forest, HAND, false), None);
         assert_eq!(

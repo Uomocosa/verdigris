@@ -143,7 +143,7 @@ mod tests {
         let (seat, action) = host
             .action_for_click(Entity::from(player), &bears, HAND)
             .expect("clicking Grizzly Bears casts it");
-        assert_eq!(action, actions::Action::Cast(bears.entity));
+        assert_eq!(action, actions::Action::cast(bears.entity));
         assert!(
             matches!(
                 host.submit(seat, action),

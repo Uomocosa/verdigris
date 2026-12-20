@@ -14,11 +14,12 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
     let mut candidates: Vec<(actions::Action, Vec<Entity>, bool)> = Vec::new();
     for (action, legality) in &legal.actions {
         match action {
-            actions::Action::Play(card) | actions::Action::Cast(card) => candidates.push((
-                action.clone(),
-                vec![*card],
-                *legality == rules::Legality::Legal,
-            )),
+            actions::Action::Play(card) | actions::Action::Cast { spell: card, .. } => candidates
+                .push((
+                    action.clone(),
+                    vec![*card],
+                    *legality == rules::Legality::Legal,
+                )),
             actions::Action::ActivateAbility { .. }
             | actions::Action::ActivateManaAbility { .. }
             | actions::Action::PassPriority
@@ -68,7 +69,7 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
             actions::Action::DeclareAttackers(_)
                 | actions::Action::DeclareBlockers(_)
                 | actions::Action::Play(_)
-                | actions::Action::Cast(_)
+                | actions::Action::Cast { .. }
         );
         if !safe {
             continue;

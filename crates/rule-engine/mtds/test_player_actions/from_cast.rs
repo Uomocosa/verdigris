@@ -8,7 +8,7 @@ pub fn from_cast(player: testing::TestPlayer, spell: Entity) -> testing::TestPla
         player,
         steps: vec![testing::PlayStep::Act(
             *player,
-            actions::Action::Cast(spell),
+            actions::Action::cast(spell),
         )],
     }
 }

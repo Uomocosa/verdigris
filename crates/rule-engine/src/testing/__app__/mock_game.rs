@@ -242,7 +242,7 @@ impl MockGame {
                     )
                 })
                 .is_ok_and(|outcome| outcome),
-            actions::Action::Cast(spell) => self
+            actions::Action::Cast { spell, .. } => self
                 .app
                 .world_mut()
                 .run_system_once(move |answers: rules::Rules| {
@@ -322,7 +322,7 @@ mod tests {
         game.app.update();
 
         assert!(game.oracle_engine_accepts(p1.id, &actions::Action::Play(forest.into())));
-        assert!(!game.oracle_engine_accepts(p1.id, &actions::Action::Cast(forest.into())));
+        assert!(!game.oracle_engine_accepts(p1.id, &actions::Action::cast(forest.into())));
         Ok(())
     }
 

@@ -645,3 +645,53 @@
 
 ### Heads-up for other branches
 - None beyond the entries above.
+
+## 2026-12-19 (castform1: `CastForm` on `Action::Cast`, J08.3a)
+
+### Agreed with the user
+- Refactor only, per brief-castform1: `Action::Cast` says the card and the form it is cast
+  in (601.2b), but no play becomes legal or illegal. Only the forms that mean something
+  today are declared (`Normal`, `Alternative(KeywordId)`); later variants are not declared
+  early. A form the engine can't honour is refused, never silently cast another way.
+  J08.3b follows in this copy and makes the announced form decide legality (601.3e).
+
+### Changed
+- `terms::CastForm` (`crates/vocabulary/src/terms/cast_form.rs:29`): a bare `Copy` name,
+  `Normal` (default) or `Alternative(KeywordId)`; the cost data stays in the keyword's
+  `AlternativeCost` parameters. `Action::Cast { spell, form }` with `Action::cast(spell)`
+  (Normal, the short spelling: `p1.cast(x)`, the UI click and every test that casts
+  normally keep it) and `Action::from_cast_in_form(spell, form)` (named `from_*` per
+  LELE036, which the linter preferred over the plan's `cast_in_form`); test verbs
+  `p1.cast_in_form(x, form)` / `TestPlayerActions::cast_in_form(..)` added.
+- Every caller moved (16 files, 27 occurrences counted in this copy, as the plan lists):
+  the legal-action listing still pushes `Normal` only
+  (`push_three_term_actions.rs:33`), the UI click is `Normal`
+  (`crates/ui/mtds/card_snapshot/click_action.rs`), and `oracle_engine_accepts` still
+  ignores the form. No verdict change for `Normal`: `r601_2c` still infers the alternative
+  cost from the origin zone.
+- `r601_2a_cast` refuses an announced `Alternative` whose keyword is no usable alternative
+  cost (its condition holding) from the zone the card is cast from: `CannotCast` before
+  the move to the stack (`__rules__/r601_2a_cast.rs:84`), instead of silently casting the
+  card another way. Round 2: the announced `Alternative`'s cost is recorded on the
+  spell as `CastWithAlternativeCost` when it goes to the stack, and `r601_2c` takes
+  exactly that cost (no MAY re-ask, no other cost, no mana-cost fall back); an
+  announced cost that can't be paid is returned as any cast (732.1). `# Notes` in
+  `r601_2a`, `r601_2c` and the flashback/retrace/jump-start notes record that
+  `Normal` inference still differs from 601.2b (J08.3b).
+- Tests: `casting_a_flashback_spell_from_graveyard_pays_flashback_cost` extended with a
+  refused warp form (card stays in the graveyard, mana unspent) and the flashback form
+  named on the successful cast; `cast_form` `test_usage` and the `Action` test extended
+  per the plan. Red first: the warp form silently cast with flashback
+  (`unwrap_err` on `Ok` at `r601_2c_targets.rs:1670`) before the refusal landed.
+
+### Touched outside the home area
+- `crates/ui/src/engine_host.rs` test and `crates/ui/mtds/card_snapshot/click_action.rs`
+  (both in the plan's site list; the click is `Normal`, a form picker is a follow-up).
+- `crates/rule-engine/src/testing/__app__/test_player.rs`: the `p1.cast_in_form` verb
+  lives on `TestPlayer`, next to `p1.cast` (the plan named only `test_player_actions.rs`).
+
+### Heads-up for other branches
+- J08.3b changes behaviour on purpose: a `Normal` cast from a graveyard stops being
+  inferred into its alternative cost there. Round 2 already made `r601_2c` skip the
+  offer for an announced `Alternative` (its marker is read there). Nobody else reads
+  the form yet.

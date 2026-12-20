@@ -5,6 +5,7 @@ use crate::actions;
 use crate::cards;
 use crate::datalog;
 use crate::events;
+use crate::players;
 use crate::rules;
 use crate::stack;
 use crate::zones;
@@ -41,12 +42,31 @@ use crate::zones;
 /// split second is on the stack, "players can’t cast other spells" (702.61a). The
 /// proposed spell is not on the stack yet, so a split-second spell found is always another
 /// spell. Mana abilities and special actions (702.61b) are not casts and are unaffected.
+///
+/// The form announced on `Action::Cast` (601.2b) is checked here, before the move to the
+/// stack, and an announced `Alternative` is kept on the spell: its alternative cost is
+/// recorded as `stack::CastWithAlternativeCost` when the card goes to the stack, and
+/// `r601_2c` takes exactly that cost — no second question, no other cost, no fall back to
+/// the mana cost (118.9a: “Only one alternative cost can be applied to any one spell as
+/// it’s being cast. The controller of the spell announces their intentions to pay that
+/// cost as described in rule 601.2b.”). An `Alternative` for which the card has no
+/// alternative cost usable from the zone it is cast from is refused (`CannotCast`), never
+/// silently cast another way. If that cost then can't be paid, or a target is missing, the
+/// cast is returned as any cast is (732.1), not cast another way. A `Normal` cast is
+/// unchanged: `r601_2c` still offers/infers its alternative cost from the origin zone,
+/// which differs from the CR — 601.2b says the player “announces their intentions to pay
+/// any or all of those costs” as the cast begins, so a `Normal` cast from a graveyard
+/// should not be inferred into its alternative cost and a `Normal` cast from hand should
+/// not be re-asked after the cast begins; making the announced form decide legality
+/// (601.3e: “These alternative characteristics replace the object’s
+/// characteristics for this determination”) is also the following job.
 pub fn r601_2a_cast(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
     mut commands: Commands,
     mut failures: ResMut<datalog::TranslationFailures>,
     answers: datalog::Answers,
+    zone_lookup: zones::ZoneLookup,
     spells: Query<(
         &cards::CardDefinition,
         &cards::Owner,
@@ -55,10 +75,11 @@ pub fn r601_2a_cast(
     )>,
 ) {
     for action in actions.read() {
-        let actions::Action::Cast(spell) = &action.action else {
+        let actions::Action::Cast { spell, form } = &action.action else {
             continue;
         };
         let spell = *spell;
+        let form = *form;
         if let Some(split_second_spell) = answers.rules.stack_has_split_second() {
             bevy::log::trace!(
                 target: "verdigris::702.61a",
@@ -67,6 +88,21 @@ pub fn r601_2a_cast(
                 ?split_second_spell,
                 restriction = ?vocabulary::keywords::split_second::SPLIT_SECOND,
                 "702.61a: cannot cast another spell while a spell with split second is on the stack"
+            );
+            rejected.write(actions::Rejected::CannotCast { spell });
+            continue;
+        }
+        let announced =
+            announced_alternative_cost(&spells, &zone_lookup, &answers, spell, action.player, form);
+        if let vocabulary::terms::CastForm::Alternative(_) = form
+            && announced.is_none()
+        {
+            bevy::log::trace!(
+                target: "verdigris::601.2b",
+                ?spell,
+                player = ?action.player,
+                ?form,
+                "601.2b: announced alternative cost is not usable for this spell from its zone; refused rather than cast another way"
             );
             rejected.write(actions::Rejected::CannotCast { spell });
             continue;
@@ -120,8 +156,39 @@ pub fn r601_2a_cast(
             cards::Controller(action.player),
             stack::CastFromZone(**in_zone),
         ));
+        if let Some(alternative) = announced {
+            commands.entity(moved).insert(stack::CastWithAlternativeCost(alternative));
+        }
     }
 }
+fn announced_alternative_cost(
+    spells: &Query<(
+        &cards::CardDefinition,
+        &cards::Owner,
+        &zones::InZone,
+        Has<cards::Token>,
+    )>,
+    zone_lookup: &zones::ZoneLookup<'_, '_>,
+    answers: &datalog::Answers,
+    spell: bevy::prelude::Entity,
+    caster: players::PlayerId,
+    form: vocabulary::terms::CastForm,
+) -> Option<vocabulary::terms::AlternativeCost> {
+    let vocabulary::terms::CastForm::Alternative(keyword) = form else {
+        return None;
+    };
+    spells.get(spell).ok().and_then(|(definition, _, in_zone, _)| {
+        zone_lookup.get(**in_zone).ok().and_then(|(_, zone_name, _)| {
+            definition.alternative_cast_costs_from(*zone_name).into_iter().find(|alternative| {
+                alternative.id == keyword
+                    && alternative.condition.as_ref().is_none_or(|condition| {
+                        answers.rules.eval(condition, &events::Cast { spell, caster }, Some(spell))
+                    })
+            })
+        })
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
@@ -144,7 +211,7 @@ mod tests {
         game.play([p1.cast(bolt_1).targeting(p2)])?;
         assert!(game.stack().has(LIGHTNING_BOLT));
         game.play([p1.pass_priority(), p2.pass_priority()])?;
-        game.act(p1, actions::Action::Cast(bolt_2.into()))?;
+        game.act(p1, actions::Action::cast(bolt_2.into()))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotCast {
@@ -206,7 +273,7 @@ mod tests {
         let (mut game, [p1, ..]) = MockGame::new([P1.hand([FOREST]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
 
-        game.act(p1, actions::Action::Cast(forest.into()))?;
+        game.act(p1, actions::Action::cast(forest.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -226,7 +293,7 @@ mod tests {
             .players([P1.hand([DIVINATION]).mana_pool(mana![2, U]), P2]);
         let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION)?;
 
-        game.act(p1, actions::Action::Cast(divination.into()))?;
+        game.act(p1, actions::Action::cast(divination.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -302,7 +369,7 @@ mod tests {
         let [divination] = game.player(p2).cards_in(HAND).exactly::<1>(DIVINATION)?;
 
         game.play([p1.pass_priority()])?;
-        game.act(p2, actions::Action::Cast(divination.into()))?;
+        game.act(p2, actions::Action::cast(divination.into()))?;
 
         assert_eq!(
             game.last_rejection(),
@@ -321,7 +388,7 @@ mod tests {
             MockGame::new([P1.battlefield([LEYLINE_OF_ANTICIPATION]).hand([FOREST]), P2]);
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
 
-        game.act(p1, actions::Action::Cast(forest.into()))?;
+        game.act(p1, actions::Action::cast(forest.into()))?;
 
         assert_eq!(
             game.last_rejection(),

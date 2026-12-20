@@ -192,7 +192,7 @@ mod tests {
         assert!(!game.is_tapped(forest));
 
         game.act(p1, actions::Action::PassPriority)?;
-        game.act(p2, actions::Action::Cast(bolt.into()))?;
+        game.act(p2, actions::Action::cast(bolt.into()))?;
         assert_eq!(
             game.last_rejection(),
             Some(&actions::Rejected::CannotCast { spell: bolt.into() }),

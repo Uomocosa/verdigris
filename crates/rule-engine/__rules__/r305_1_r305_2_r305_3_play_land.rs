@@ -156,7 +156,7 @@ mod tests {
             && matches!(legality, rules::Legality::Illegal(reasons)
                 if reasons.contains(&rules::Why::Restriction(events::play::NOT_A_LAND_CARD)))));
         assert!(
-            legal.actions.contains(&(actions::Action::Cast(bears.into()), rules::Legality::Legal))
+            legal.actions.contains(&(actions::Action::cast(bears.into()), rules::Legality::Legal))
         );
 
         game.play([p1.play_land(forest_1)])?;
@@ -215,7 +215,7 @@ mod tests {
             && matches!(legality, rules::Legality::Illegal(reasons)
                 if reasons.contains(&rules::Why::Restriction(events::play::NOT_A_LAND_CARD)))));
         assert!(
-            legal.actions.contains(&(actions::Action::Cast(bears.into()), rules::Legality::Legal))
+            legal.actions.contains(&(actions::Action::cast(bears.into()), rules::Legality::Legal))
         );
         Ok(())
     }

@@ -105,6 +105,7 @@ type AskedSpell<'w, 's> = Query<
         &'static cards::Owner,
         &'static zones::InZone,
         Has<cards::Token>,
+        Option<&'static stack::CastWithAlternativeCost>,
     ),
 >;
 
@@ -149,7 +150,14 @@ type AskedSpell<'w, 's> = Query<
 /// that some other effect would have allowed: the abort cannot tell the two permissions apart.
 /// An unconditional alternative cost usable from hand (702.74a/702.109a/702.152a) is put the
 /// same way; an unconditional cost from another zone (702.34a) is inferred from the origin zone.
-/// Several available costs from one zone (118.9a) cannot be inferred, so they are put one at a
+/// A spell cast in an announced `Alternative` form carries that cost as
+/// `stack::CastWithAlternativeCost`, recorded in `r601_2a` (601.2b: “the player announces
+/// their intentions to pay any or all of those costs”); this system then takes exactly
+/// that cost — no `MAY` re-ask, no other alternative cost, and no fall back to the mana
+/// cost — and the usual insufficient-payment and no-legal-target returns below apply to
+/// it (732.1) rather than casting the card another way. The MAY question and the zone
+/// inference described here are the `CastForm::Normal` path only. Several available
+/// costs from one zone (118.9a) cannot be inferred, so they are put one at a
 /// time in printed order (declining one offers the next, recomputed from the definition):
 /// accepting one applies only that cost, declining every one follows the rule above for its
 /// origin zone. No test card has two alternative costs usable from the same zone at the same
@@ -633,6 +641,13 @@ fn take_the_additional_cost_answer(
     }
 }
 
+fn spell_target(definition: &cards::CardDefinition) -> Option<effects::Target> {
+    definition
+        .spell_ability()
+        .and_then(|effect| effect.target.clone())
+        .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)))
+}
+
 fn ask_for_targets(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -646,24 +661,23 @@ fn ask_for_targets(
     answers: datalog::Answers,
 ) {
     for action in actions.read() {
-        let actions::Action::Cast(spell) = &action.action else {
+        let actions::Action::Cast { spell, .. } = &action.action else {
             continue;
         };
         let mut spell = *spell;
         while let Ok(next) = moved.get(spell) {
             spell = **next;
         }
-        let Ok((_, definition, controller, owner, in_zone, has_token)) = cards.get(spell) else {
+        let Ok((_, definition, controller, owner, in_zone, has_token, announced)) =
+            cards.get(spell)
+        else {
             continue;
         };
         if !zones.contains(STACK, **in_zone) {
             continue;
         }
         let controller = **controller;
-        let target = definition
-            .spell_ability()
-            .and_then(|effect| effect.target.clone())
-            .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
+        let target = spell_target(definition);
         let origin = cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
         let hand = zones.find(HAND, Some(**owner));
         let graveyard = zones.find(GRAVEYARD, Some(**owner));
@@ -671,16 +685,20 @@ fn ask_for_targets(
         let alternatives = alternative_cast_costs(
             &answers, definition, spell, controller, origin, hand, graveyard, exile,
         );
-        if offer_alternative_costs(
-            &mut asks,
-            &mut commands,
-            spell,
-            controller,
-            alternatives.clone(),
-        ) {
+        let announced_alternative =
+            announced.map(|stack::CastWithAlternativeCost(alternative)| alternative.clone());
+        if announced_alternative.is_none()
+            && offer_alternative_costs(
+                &mut asks,
+                &mut commands,
+                spell,
+                controller,
+                alternatives.clone(),
+            )
+        {
             continue;
         }
-        let alternative = alternatives.into_iter().next();
+        let alternative = announced_alternative.or_else(|| alternatives.into_iter().next());
         let mana = alternative.as_ref().map_or(definition.cost, |alternative| alternative.mana);
         let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
         let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
@@ -1662,7 +1680,24 @@ mod tests {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.graveyard([THINK_TWICE]).mana_pool(mana![2, U]), P2]);
         let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
-        game.play([p1.cast(think_twice)])?;
+        let err = game
+            .play([p1.cast_in_form(
+                think_twice,
+                terms::CastForm::Alternative(terms::KeywordId("702.185a/warp")),
+            )])
+            .unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotCast {
+                spell: think_twice.into()
+            })
+        );
+        assert!(game.card(think_twice).is_in(GRAVEYARD).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![2, U]);
+        game.play([p1.cast_in_form(
+            think_twice,
+            terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+        )])?;
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
         let alternative = game
@@ -1681,6 +1716,36 @@ mod tests {
     }
 
     #[test]
+    fn casting_in_the_warp_form_pays_warp_without_being_asked_again() -> TestResult {
+        let (mut game, [p1, ..]) =
+            MockGame::new([P1.hand([BYGONE_COLOSSUS]).mana_pool(mana![12]), P2]);
+        let [colossus] = game.player(p1).cards_in(HAND).exactly::<1>(BYGONE_COLOSSUS)?;
+        game.play([p1.cast_in_form(
+            colossus,
+            terms::CastForm::Alternative(terms::KeywordId("702.185a/warp")),
+        )])?;
+        assert!(
+            game.pending_choice().is_none(),
+            "601.2b: the announced warp form is not re-asked"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![9],
+            "the {{3}} warp cost, not the {{9}} mana cost"
+        );
+        let [on_stack] = game.stack().exactly::<1>(BYGONE_COLOSSUS)?;
+        let alternative = game
+            .app
+            .world()
+            .get::<stack::CastWithAlternativeCost>(*on_stack)
+            .cloned()
+            .expect("warp cast should be marked with its alternative cost");
+        assert_eq!(alternative.id, terms::KeywordId("702.185a/warp"));
+        assert_eq!(alternative.from, terms::ZoneName::Hand);
+        Ok(())
+    }
+
+    #[test]
     fn casting_a_flashback_spell_from_graveyard_without_enough_mana_returns_it_to_graveyard()
     -> TestResult {
         let (mut game, [p1, ..]) =
@@ -1695,6 +1760,21 @@ mod tests {
             })
         );
         assert!(game.moved(think_twice).to(GRAVEYARD).of(p1));
+        let err = game
+            .play([p1.cast_in_form(
+                think_twice_back,
+                terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+            )])
+            .unwrap_err();
+        let [think_twice_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay {
+                spell: think_twice_back.into()
+            }),
+            "the announced flashback cost cannot be paid, so the cast is returned, not cast for its mana cost"
+        );
+        assert_eq!(game.mana_pool(p1), mana![1, U]);
         Ok(())
     }
 
