@@ -5,6 +5,7 @@ use bevy::ecs::resource::IsResource;
 use bevy::ecs::system::SystemParam;
 use bevy::prelude::{Entity, EntityRef, Query, Without};
 
+use crate::abilities;
 use crate::cards;
 use crate::effects;
 use crate::events;
@@ -159,6 +160,9 @@ impl Rules<'_, '_> {
 
     #[must_use]
     pub fn has_mana_source(&self, player: players::PlayerId) -> bool {}
+
+    #[must_use]
+    pub fn continuous_abilities(&self, entity: Entity) -> Vec<abilities::Continuous> {}
 
     #[must_use]
     pub fn target_required(

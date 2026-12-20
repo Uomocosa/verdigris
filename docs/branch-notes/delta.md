@@ -1064,3 +1064,38 @@
   test's asserts changed; the `characteristics` `test_usage` now also checks
   Hateflayer (printed) and Bonesplitter (keyword equip) match the ordered
   printed list. Mana/cost-change/test-helper readers stay printed (job C2).
+
+## 2026-12-20 (speed: current continuous abilities without rebuilding every card)
+
+### Agreed with the user
+- Job `speed` (orchestrator brief): restore the pre-02cad1e4 speed with exactly
+  the post-02cad1e4 behaviour; one new `Rules` question for the continuous
+  abilities an object has now (613.1f), no cache, no new resource/component.
+
+### Changed
+- New `Rules::continuous_abilities(entity)` (`mtds/rules/continuous_abilities.rs`,
+  shell in `src/rules/rules.rs`): printed continuous abilities, then keyword
+  continuous abilities, from the printed card alone — unless the object is face
+  down, a continuous effect with a `Characteristic` modification is on it, or a
+  printed keyword carries a `Characteristic` modification, in which case it
+  answers with `characteristics(entity, false).continuous_abilities` as before.
+- Readers moved to it: `static_changes`, `replacements`, `r611_3a_static_effects`
+  (both reads). `has_mana_source` checks controller/battlefield/untapped before
+  asking `characteristics` (trace kept for the candidates asked about).
+- Guard in the new file's `test_usage`: every `ALL_CARDS` card (one hand game,
+  ~0.5 s for the whole test) plus lost-keyword (Test Night of the Hunt),
+  gained-keyword (Always Watching) and face-down (Cyber Conversion) scenarios
+  assert equality with `characteristics(..).continuous_abilities`, order included.
+  Breaking the shortcut to printed-only failed it (Arrogant Wurm madness).
+- Partition hash:1/6, same command: 87.1 s wall / 525 s sum before,
+  40.7 s / 217 s after (target was the 32 s / 163 s of 961b8153: not reached,
+  see report-speed.md for the ranked remainder). `mods` fast path measured
+  +~5% only and was reverted (outside this job's file list).
+
+### Touched outside the home area
+- None beyond the job's file list (no `crates/vocabulary` change).
+
+### Heads-up for other branches
+- New `Rules::continuous_abilities(entity)` method (atomic delegate into
+  `mtds/rules/continuous_abilities.rs`); readers that need the current
+  continuous list should use it instead of `characteristics(..).continuous_abilities`.

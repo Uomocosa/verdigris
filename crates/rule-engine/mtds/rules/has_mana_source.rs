@@ -9,6 +9,9 @@ pub fn has_mana_source(answers: &rules::Rules, player: players::PlayerId) -> boo
             entity.get::<cards::Controller>().is_some_and(|controller| **controller == player);
         let on_battlefield = entity.contains::<cards::OnBattlefield>();
         let untapped = !entity.contains::<cards::Tapped>();
+        if !(controlled_by_player && on_battlefield && untapped) {
+            return false;
+        }
         let characteristics = answers.characteristics(entity.id(), false);
         let has_mana_ability = characteristics
             .subtypes
@@ -31,7 +34,7 @@ pub fn has_mana_source(answers: &rules::Rules, player: players::PlayerId) -> boo
             has_mana_ability,
             "mana source candidate"
         );
-        controlled_by_player && on_battlefield && untapped && has_mana_ability
+        has_mana_ability
     })
 }
 

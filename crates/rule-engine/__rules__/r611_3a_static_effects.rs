@@ -78,8 +78,7 @@ pub fn r611_3a_static_effects(
             continue;
         }
         let still_applies = answers
-            .characteristics(source, false)
-            .continuous_abilities
+            .continuous_abilities(source)
             .iter()
             .any(|ability| ability_still_applies(ability, effect, source, &answers));
         if !still_applies {
@@ -91,8 +90,7 @@ pub fn r611_3a_static_effects(
         if phased_out.get(source).is_ok() {
             continue;
         }
-        let statics: Vec<abilities::Continuous> =
-            answers.characteristics(source, false).continuous_abilities;
+        let statics: Vec<abilities::Continuous> = answers.continuous_abilities(source);
         if statics.is_empty() {
             continue;
         }

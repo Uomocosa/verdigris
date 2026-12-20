@@ -58,8 +58,7 @@ pub fn replacements<E: Event>(
                 .find(|(source, _definition, in_zone)| {
                     !used.contains(source)
                         && answers
-                            .characteristics(*source, false)
-                            .continuous_abilities
+                            .continuous_abilities(*source)
                             .iter()
                             .any(|ability| {
                                 matches!(&ability.modification,

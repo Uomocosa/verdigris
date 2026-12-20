@@ -1,0 +1,140 @@
+use bevy::prelude::Entity;
+
+use crate::abilities;
+use crate::cards;
+use crate::effects;
+use crate::rules;
+
+#[must_use]
+pub fn continuous_abilities(answers: &rules::Rules, entity: Entity) -> Vec<abilities::Continuous> {
+    let Some(definition) = answers.definitions.get(entity).ok() else {
+        return answers.characteristics(entity, false).continuous_abilities;
+    };
+    let face_down =
+        answers.entities.get(entity).is_ok_and(|found| found.get::<cards::FaceDown>().is_some());
+    let changed_by_an_effect = answers.effects.iter().any(|effect| {
+        effect.affected == entity
+            && matches!(
+                effect.modification,
+                effects::Modification::Characteristic(_)
+            )
+    });
+    if face_down || changed_by_an_effect {
+        return answers.characteristics(entity, false).continuous_abilities;
+    }
+    let mut result: Vec<abilities::Continuous> =
+        definition.continuous_abilities().cloned().collect();
+    for keyword in definition.keywords() {
+        for modification in keyword.abilities() {
+            match modification {
+                effects::Modification::Continuous(continuous) => result.push(*continuous),
+                effects::Modification::Characteristic(_) => {
+                    return answers.characteristics(entity, false).continuous_abilities;
+                }
+                _ => {}
+            }
+        }
+    }
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use crate::BATTLEFIELD;
+    use crate::HAND;
+    use crate::cards;
+    use crate::mana;
+    use crate::rules;
+    use crate::testing::*;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [_p1, _p2]) = MockGame::new([P1.hand(ALL_CARDS.iter().copied()), P2]);
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let mut seen: Vec<cards::CardDefinition> = Vec::new();
+                let mut count = 0;
+                for (entity, definition, in_zone) in answers.static_sources.iter() {
+                    if !answers.zones.contains(vocabulary::terms::ZoneName::Hand, **in_zone) {
+                        continue;
+                    }
+                    count += 1;
+                    seen.push(definition.clone());
+                    assert_eq!(
+                        answers.continuous_abilities(entity),
+                        answers.characteristics(entity, false).continuous_abilities,
+                        "{}: shortcut differs from characteristics",
+                        *definition.name
+                    );
+                }
+                assert_eq!(count, ALL_CARDS.len(), "every ALL_CARDS card was in hand");
+                let missing: Vec<String> = ALL_CARDS
+                    .iter()
+                    .filter(|card| !seen.contains(&(card.definition)()))
+                    .map(|card| format!("{}", card.name))
+                    .collect();
+                assert!(
+                    missing.is_empty(),
+                    "ALL_CARDS definitions not in hand: {missing:?}"
+                );
+            })
+            .unwrap();
+
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.battlefield([FELIDAR_SOVEREIGN]),
+            P2.battlefield([TEST_NIGHT_OF_THE_HUNT]),
+        ]);
+        let [sovereign] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(FELIDAR_SOVEREIGN)?;
+        game.pass_priority()?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert_eq!(
+                    answers.continuous_abilities(*sovereign),
+                    answers.characteristics(*sovereign, false).continuous_abilities,
+                    "lost vigilance: shortcut differs from characteristics"
+                );
+            })
+            .unwrap();
+
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.battlefield([ALWAYS_WATCHING, GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.pass_priority()?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert_eq!(
+                    answers.continuous_abilities(*bears),
+                    answers.characteristics(*bears, false).continuous_abilities,
+                    "gained vigilance: shortcut differs from characteristics"
+                );
+            })
+            .unwrap();
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([WIND_DRAKE]).hand([CYBER_CONVERSION]).mana_pool(mana![U, U, U, U]),
+            P2,
+        ]);
+        let [drake] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WIND_DRAKE)?;
+        let [conversion] = game.player(p1).cards_in(HAND).exactly::<1>(CYBER_CONVERSION)?;
+        game.play([
+            p1.cast(conversion).targeting(drake).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert_eq!(
+                    answers.continuous_abilities(*drake),
+                    answers.characteristics(*drake, false).continuous_abilities,
+                    "face down: shortcut differs from characteristics"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+}

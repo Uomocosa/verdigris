@@ -14,7 +14,7 @@ pub fn static_changes(answers: &rules::Rules, entity: Entity) -> Vec<rules::Rule
             .ok()
             .and_then(|found| found.get::<effects::SourceTimestamp>().map(|stamp| **stamp))
             .unwrap_or(u64::MAX);
-        for ability in answers.characteristics(source, false).continuous_abilities {
+        for ability in answers.continuous_abilities(source) {
             let effects::Modification::Rule(change) = &ability.modification else {
                 continue;
             };
