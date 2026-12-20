@@ -233,6 +233,12 @@ impl Solver {
         entity: bevy::prelude::Entity,
     ) {
     }
+    pub(crate) fn entity_definition_facts(
+        answers: &rules::Rules,
+        facts: &mut Facts,
+        entity: bevy::prelude::Entity,
+    ) {
+    }
     #[must_use]
     pub(crate) fn in_zone_literals(
         zone: vocabulary::terms::ZoneName,

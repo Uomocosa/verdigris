@@ -6,6 +6,7 @@ use crate::Resolve;
 use crate::cards;
 use crate::events;
 use crate::players;
+use crate::rules;
 use crate::zones;
 
 /// 702.26c If a permanent phases in, its status changes to “phased in.” The game once again
@@ -34,6 +35,7 @@ pub fn r702_26c_phase_in(
     host_zones: Query<&zones::InZone>,
     zones: zones::ZoneLookup,
     players: players::Players,
+    answers: rules::Rules,
 ) {
     for phase in phases.read() {
         bevy::log::trace!(
@@ -46,13 +48,14 @@ pub fn r702_26c_phase_in(
             continue;
         }
         commands.entity(phase.permanent).remove::<cards::PhasedOut>();
-        for (candidate, attached_to, definition) in &attachments {
+        for (candidate, attached_to, _definition) in &attachments {
             if candidate != phase.permanent {
                 continue;
             }
-            let is_attachment = definition.type_line.subtypes.contains(&vocabulary::AURA)
-                || definition.type_line.subtypes.contains(&vocabulary::EQUIPMENT)
-                || definition.type_line.subtypes.contains(&vocabulary::FORTIFICATION);
+            let subtypes = answers.characteristics(candidate, false).subtypes;
+            let is_attachment = subtypes.contains(vocabulary::AURA)
+                || subtypes.contains(vocabulary::EQUIPMENT)
+                || subtypes.contains(vocabulary::FORTIFICATION);
             let host = **attached_to;
             let host_ok = players.as_player(host).is_some()
                 || host_zones.get(host).is_ok_and(|zone| zones.contains(BATTLEFIELD, **zone));

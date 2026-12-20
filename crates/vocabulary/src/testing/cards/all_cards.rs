@@ -27,6 +27,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::CLOUDFIN_RAPTOR,
     testing::COASTAL_DISCOVERY,
     testing::CRUCIBLE_OF_WORLDS,
+    testing::CYBER_CONVERSION,
     testing::DEAD_WEIGHT,
     testing::DEVOTED_RETAINER,
     testing::DEMYSTIFY,

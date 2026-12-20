@@ -6,7 +6,7 @@ use crate::rules;
 use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
-pub fn perform_phasing_effects<E: Event>(
+pub fn perform_status_effects<E: Event>(
     _performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
     context: &rules::EffectContext<'_, E>,
@@ -58,6 +58,17 @@ pub fn perform_phasing_effects<E: Event>(
                 )));
             }
         }
+        terms::EffectKind::TurnFaceDown(listed) => {
+            if let Some(permanent) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::TurnFaceDown(
+                    events::TurnFaceDown {
+                        permanent,
+                        characteristics: listed.clone(),
+                        cause,
+                    },
+                )));
+            }
+        }
         _ => {}
     }
     outputs
@@ -72,9 +83,10 @@ mod tests {
     use crate::events;
     use crate::rules;
     use crate::testing::*;
+    use vocabulary::CYBERMAN;
     use vocabulary::terms;
 
-    use super::perform_phasing_effects;
+    use super::perform_status_effects;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -91,7 +103,7 @@ mod tests {
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
                 let context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
-                let outputs = perform_phasing_effects(
+                let outputs = perform_status_effects(
                     &rules::EffectPerformer,
                     &terms::EffectKind::PhaseOut,
                     &context,
@@ -104,7 +116,7 @@ mod tests {
                     panic!("expected a phase-out output");
                 };
                 assert_eq!(phased.permanent, Entity::from(bears));
-                let outputs = perform_phasing_effects(
+                let outputs = perform_status_effects(
                     &rules::EffectPerformer,
                     &terms::EffectKind::PhaseOutAll(vocabulary::card_text::creature()),
                     &context,
@@ -112,6 +124,28 @@ mod tests {
                     rules::EventId("608.2/resolve"),
                 );
                 assert_eq!(outputs.len(), 1);
+                let listed = terms::FaceDownCharacteristics::default()
+                    .artifact()
+                    .subtype(CYBERMAN)
+                    .pt(terms::PowerToughness {
+                        power: 2,
+                        toughness: 2,
+                    });
+                let outputs = perform_status_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::TurnFaceDown(listed.clone()),
+                    &context,
+                    Some(Entity::from(bears)),
+                    rules::EventId("608.2/resolve"),
+                );
+                assert_eq!(outputs.len(), 1);
+                let rules::EffectOutput::Event(rules::AnyEvent::TurnFaceDown(turned)) = &outputs[0]
+                else {
+                    panic!("expected a turn-face-down output");
+                };
+                assert_eq!(turned.permanent, Entity::from(bears));
+                assert_eq!(turned.characteristics, listed);
+                assert_eq!(turned.cause, rules::EventId("608.2/resolve"));
             })
             .unwrap();
         Ok(())

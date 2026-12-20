@@ -36,10 +36,7 @@ pub fn characteristic_amount<E: Event>(
         return 0;
     };
     if characteristic == terms::Characteristic::ManaValue {
-        return answers
-            .definitions
-            .get(entity)
-            .map_or(0, |definition| definition.cost.mana_value());
+        return answers.characteristics(entity, true).mana_value;
     }
     answers.characteristics(entity, true).power_toughness.map_or(0, |power_toughness| {
         let found = match characteristic {

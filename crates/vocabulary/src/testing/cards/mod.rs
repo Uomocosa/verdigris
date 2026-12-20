@@ -30,6 +30,7 @@ mod chub_toad;
 mod cloudfin_raptor;
 mod coastal_discovery;
 mod crucible_of_worlds;
+mod cyber_conversion;
 mod dead_weight;
 mod demystify;
 mod devoted_retainer;
@@ -203,6 +204,7 @@ pub use chub_toad::CHUB_TOAD;
 pub use cloudfin_raptor::CLOUDFIN_RAPTOR;
 pub use coastal_discovery::COASTAL_DISCOVERY;
 pub use crucible_of_worlds::CRUCIBLE_OF_WORLDS;
+pub use cyber_conversion::CYBER_CONVERSION;
 pub use dead_weight::DEAD_WEIGHT;
 
 pub use arrogant_wurm::ARROGANT_WURM;

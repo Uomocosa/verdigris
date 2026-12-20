@@ -50,6 +50,7 @@ impl EffectOutput {
         token_definition: logic::CardDefinition,
         owner: players::PlayerId,
         applied: &[rules::ReplacementInstance],
+        is_copy: bool,
     ) -> Entity {
     }
 }

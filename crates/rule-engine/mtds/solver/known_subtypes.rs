@@ -18,10 +18,7 @@ pub fn known_subtypes(
     if let Some(effective) = found.get::<cards::EffectiveSubtypes>() {
         return effective.iter_known().collect();
     }
-    answers.definitions.get(entity).map_or_else(
-        |_| Vec::new(),
-        |definition| definition.type_line.subtypes.clone(),
-    )
+    answers.characteristics(entity, true).subtypes.iter_known().collect()
 }
 
 #[cfg(test)]

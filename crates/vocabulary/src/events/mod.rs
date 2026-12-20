@@ -158,6 +158,8 @@ pub use set_life_total::SetLifeTotal;
 
 mod tap;
 pub use tap::Tap;
+mod turn_face_down;
+pub use turn_face_down::TurnFaceDown;
 mod become_blocked;
 pub use become_blocked::BecomeBlocked;
 mod become_blocking;

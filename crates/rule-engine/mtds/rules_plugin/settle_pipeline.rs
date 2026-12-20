@@ -30,6 +30,9 @@ pub fn settle_pipeline(app: &mut App) {
                 Attempt::<events::BecomeDesignation>::resolved_by(
                     comprehensive_rules::r702_112b_becomes_designation::r702_112b_becomes_designation(),
                 ),
+                Attempt::<events::TurnFaceDown>::resolved_by(
+                    comprehensive_rules::r708_2a_r708_2b_turn_face_down::r708_2a_r708_2b_turn_face_down,
+                ),
                 comprehensive_rules::r702_179d_speed_increases::r702_179d_speed_increases(),
                 comprehensive_rules::r614_1a_r614_5_r616_1_replacement_effects::r614_1a_r614_5_r616_1_replacement_effects::<
                     events::DrawFromEmptyLibrary,

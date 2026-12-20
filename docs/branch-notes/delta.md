@@ -799,6 +799,75 @@
   offer for an announced `Alternative` (its marker is read there). Nobody else reads
   the form yet.
 
+## 2026-12-20 (facedown1: face-down permanents by an effect, J08.1+J08.7)
+
+### Agreed with the user
+- Both parts in one job so the status is tested in play (Cyber Conversion through
+  MockGame); the values are layer 1b and copiable, effects/counters already on the
+  permanent still apply on top, already face down does nothing (708.2b), and leaving
+  the battlefield makes it the printed card again (400.7). Turning face up and the
+  permanent's own printed abilities while face down (J08.2) are the next job.
+
+### Changed
+- `terms::FaceDown` + `FaceDownCharacteristics` (`crates/vocabulary/src/terms/face_down.rs`,
+  `face_down_characteristics.rs`): the listed characteristics, defaulting to 708.2a
+  (2/2 creature, no subtypes/colours/keywords). The 1b step
+  (`mtds/characteristics/with_face_down.rs`, between `from_printed` and `with_effects`
+  in both the layer pass and `Rules::characteristics`) replaces types/subtypes/colours/
+  P/T/keywords/triggered abilities with the listed ones; name, supertypes and mana
+  value are `Characteristics` fields the 1b step clears (round 2 below), so their
+  readers ask `Rules::characteristics` instead of the printed definition.
+- `events::TurnFaceDown` (Attempt → Resolve → Did, `characteristics` a non-arg field
+  like `PutCounters::kind`), `EffectKind::TurnFaceDown(listed)` and
+  `card_text::turn_face_down(subject, face_down()...)`; the performer lives in the
+  renamed `perform_status_effects.rs` (phasing + face-down status effects, renamed
+  because `perform.rs` and `entity_facts.rs` were at the 100-line clippy limit;
+  `entity_definition_facts` was split out of `entity_facts.rs` for the same reason).
+- Resolver `r708_2a_r708_2b_turn_face_down.rs` (renamed to list both rules, per
+  VRDG003): inserts `FaceDown` only on a face-up permanent, so 708.2b does nothing
+  and writes no `Did`; a phased-out permanent is skipped (702.26b). Registered in the
+  settle pipeline before the layer pass. New object on a zone change carries no
+  `FaceDown` (400.7); a phased-out face-down permanent phases in face down.
+- Copies: `copied_definition` bakes a face-down source's listed values into the copy
+  (707.2/707.3), which spawns face up; 708.10 noted in the rule file (no permanent
+  copy effect exists yet).
+- Cyber Conversion fixture (Scryfall text, `{U}{U}` instant) in both testing
+  registries, plus `CYBERMAN` subtype const. Six MockGame tests in the rule file:
+  characteristics before/after (types, subtype, colour, P/T, mana value, keywords),
+  counters before + pump after, already face down, dies to Murder, copy via
+  Replication Technique, phased-out round trip.
+- Round 2 (review findings 1-4): `Characteristics` gained `name`, `supertypes` and
+  `mana_value` (`from_printed` fills them, the 1b step clears them), and every
+  permanent reader found now asks `Rules::characteristics`/`eval_*` (legend and
+  world rules, `characteristic_amount`, `eval_supertype`/`eval_characteristic`,
+  solver facts/`known_subtypes`/`burial_facts`, Aura/Equipment SBA, phase
+  attachment checks; 305.6 reads the `EffectiveSubtypes` marker because `Rules`
+  cannot join that system). A copy token keeps its copied name even when empty
+  (`spawn_token` `is_copy`; created tokens still get the 111.4 subtype name).
+  Refreshed onto Aura Swap (8b1fc4e0): the two rule-engine testing registries
+  are unions (CYBER_CONVERSION with ARCANUM_WINGS).
+
+### Touched outside the home area
+- `perform_phasing_effects.rs` renamed to `perform_status_effects.rs` (delegate,
+  shell and dispatch renamed to match) and `entity_definition_facts` split out of
+  `entity_facts.rs`, both only to stay under the 100-line `too_many_lines` limit
+  after adding the face-down arms; behaviour of both is unchanged.
+- Registry lists in both crates' testing modules (Cyber Conversion) and the
+  `FaceDown` re-exports in `cards/mod.rs`, the vocabulary prelude and `effects/mod.rs`.
+
+### Heads-up for other branches
+- J08.2 (next job in this copy) still has to gate the permanent's own abilities
+  while face down: 1b already clears them from derived characteristics, but readers
+  that walk the printed definition (statics, replacements, activated abilities)
+  still see them. Recorded in the rule file's `# Notes`.
+- Nobody else writes `FaceDown` yet; Morph/cast-face-down (J08.4) is the next writer.
+- `Characteristics` is now also the name/supertype/mana-value answer for every
+  object (printed values off the battlefield, last-known snapshot after leaving);
+  readers that need the printed card in hand/library/graveyard or on the stack
+  keep reading the definition there. `FaceDownCharacteristics` still cannot list
+  a name, supertype or loyalty, or a non-creature type set (recorded in its
+  `# Notes`).
+
 ## 2026-12-19 (madness 4: refresh onto conspire/phasing/castform, burial follows only a returned cast)
 
 ### Changed

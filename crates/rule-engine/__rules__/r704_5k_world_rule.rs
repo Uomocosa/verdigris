@@ -29,17 +29,15 @@ const CAUSE: rules::EventId = rules::EventId("704.5k/world-rule");
 pub fn r704_5k_world_rule(
     mut burials: zones::MoveAnnouncer,
     mut performed: ResMut<StateBasedActionsPerformed>,
-    permanents: Query<
-        (Entity, &cards::CardDefinition, Option<&cards::WorldSince>),
-        With<cards::OnBattlefield>,
-    >,
+    permanents: Query<(Entity, Option<&cards::WorldSince>), With<cards::OnBattlefield>>,
+    answers: rules::Rules,
 ) {
     let world_permanents: Vec<(Entity, Option<u64>)> = permanents
         .iter()
-        .filter(|(_, definition, _)| {
-            definition.type_line.supertypes.contains(&cards::Supertype::World)
+        .filter(|(entity, _)| {
+            answers.characteristics(*entity, false).supertypes.contains(&cards::Supertype::World)
         })
-        .map(|(entity, _, world_since)| (entity, world_since.map(|since| **since)))
+        .map(|(entity, world_since)| (entity, world_since.map(|since| **since)))
         .collect();
     if world_permanents.len() < 2 {
         return;

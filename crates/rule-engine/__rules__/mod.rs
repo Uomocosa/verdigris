@@ -134,4 +134,5 @@ pub mod r704_5n_equipment_illegal;
 pub mod r704_5q_counter_cancellation;
 pub mod r704_5z_start_your_engines;
 pub mod r707_10_copy_spell;
+pub mod r708_2a_r708_2b_turn_face_down;
 pub mod r800_4a_priority_of_a_player_who_left;

@@ -32,6 +32,7 @@ pub enum AnyEvent {
     Untap(events::Untap),
     PhaseOut(events::PhaseOut),
     PhaseIn(events::PhaseIn),
+    TurnFaceDown(events::TurnFaceDown),
     BecomeDesignation(events::BecomeDesignation),
     BecomeColor(events::BecomeColor),
     SetLifeTotal(events::SetLifeTotal),
@@ -70,9 +71,7 @@ impl AnyEvent {
     ) {
         match self {
             Self::WinGame(happened) => Self::announce_attempt(commands, happened),
-            Self::LoseGame(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::LoseGame(happened) => Self::announce_attempt(commands, happened),
             Self::Attach(happened) => {
                 commands.write_message(Attempt(happened));
             }
@@ -115,6 +114,7 @@ impl AnyEvent {
             Self::Untap(happened) => Self::announce_attempt(commands, happened),
             Self::PhaseOut(happened) => Self::announce_attempt(commands, happened),
             Self::PhaseIn(happened) => Self::announce_attempt(commands, happened),
+            Self::TurnFaceDown(happened) => Self::announce_attempt(commands, happened),
             Self::BecomeDesignation(happened) => {
                 commands.write_message(Attempt(happened));
             }

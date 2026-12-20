@@ -16,28 +16,11 @@ pub fn entity_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     L::blocking_facts(answers, facts, entity);
     L::designation_facts(answers, facts, entity);
     let entity_value = Value::Entity(entity.to_bits());
+    L::entity_definition_facts(answers, facts, entity);
     let mut add = |relation, terms| {
         let _ = facts.add(relation, terms);
     };
     add(L::OBJECT, vec![entity_value]);
-    if let Ok(definition) = answers.definitions.get(entity) {
-        let found = answers.entities.get(entity).ok();
-        let last_known = found.and_then(|found| found.get::<zones::LastKnown>());
-        #[rustfmt::skip]
-        let card_types = last_known.map_or_else(|| found.filter(bevy::ecs::world::EntityRef::contains::<cards::OnBattlefield>).map_or_else(|| definition.type_line.types.clone(), |_| answers.characteristics(entity, false).types), |lk| lk.characteristics.types.clone());
-        for card_type in &card_types {
-            let terms = vec![entity_value, Value::Sym(L::card_type_name(*card_type))];
-            add(L::CARD_TYPE, terms);
-        }
-        for supertype in &definition.type_line.supertypes {
-            let (relation, terms) =
-                datalog::relations::supertype(entity.to_bits(), L::supertype_name(*supertype));
-            add(relation, terms);
-        }
-        let value = Value::Int(i64::from(definition.cost.mana_value()));
-        let terms = vec![entity_value, Value::Sym("ManaValue"), value];
-        add(L::CHARACTERISTIC, terms);
-    }
     if let Ok(found) = answers.entities.get(entity) {
         let colors = found.get::<zones::LastKnown>().map_or_else(
             || {

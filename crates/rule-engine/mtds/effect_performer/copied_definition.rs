@@ -1,3 +1,4 @@
+use crate::cards;
 use crate::events;
 use crate::rules;
 use vocabulary::logic;
@@ -57,6 +58,28 @@ pub fn copied_definition<E: Event>(
             "a copy token was not created because the copied card is an instant or sorcery"
         );
         return None;
+    }
+    if let Some(face_down) = source_entity.and_then(|entity| {
+        context
+            .answers
+            .entities
+            .get(entity)
+            .ok()
+            .and_then(|found| found.get::<cards::FaceDown>().cloned())
+    }) {
+        let listed = &face_down.listed;
+        definition = logic::CardDefinition {
+            name: String::new().into(),
+            cost: logic::Cost::default(),
+            stated_colors: listed.colors.clone(),
+            type_line: logic::TypeLine {
+                supertypes: Vec::new(),
+                types: listed.listed_types(),
+                subtypes: listed.subtypes.clone(),
+            },
+            power_toughness: Some(listed.listed_pt()),
+            text: listed.keywords.iter().cloned().map(logic::Ability::from).collect(),
+        };
     }
     if no_mana_cost {
         definition.cost = logic::Cost::default();

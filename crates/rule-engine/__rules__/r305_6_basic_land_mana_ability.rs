@@ -6,6 +6,18 @@ use crate::cards;
 use crate::stack;
 use crate::turns;
 
+type Permanents<'w, 's> = Query<
+    'w,
+    's,
+    (
+        &'static cards::CardDefinition,
+        &'static cards::Controller,
+        Option<&'static cards::Tapped>,
+        Option<&'static cards::EffectiveSubtypes>,
+    ),
+    With<cards::OnBattlefield>,
+>;
+
 /// 305.6. The basic land types are Plains, Island, Swamp, Mountain, and Forest. If an object uses
 /// the words “basic land type,” it’s referring to one of these subtypes. An object with the land
 /// card type and a basic land type has the intrinsic ability “{T}: Add [mana symbol],” even if the
@@ -44,14 +56,7 @@ pub fn r305_6_basic_land_mana_ability(
     mut commands: Commands,
     state: Res<turns::TurnState>,
     payment: Res<stack::ResolutionPayment>,
-    permanents: Query<
-        (
-            &cards::CardDefinition,
-            &cards::Controller,
-            Option<&cards::Tapped>,
-        ),
-        With<cards::OnBattlefield>,
-    >,
+    permanents: Permanents<'_, '_>,
     mut pools: Query<&mut cards::ManaPool>,
     paying: Query<&cards::Controller, With<stack::UnpaidCost>>,
 ) {
@@ -63,7 +68,8 @@ pub fn r305_6_basic_land_mana_ability(
         };
         let produces = *produces;
         let permanent = *source;
-        let Ok((definition, controller, tapped)) = permanents.get(permanent) else {
+        let Ok((definition, controller, tapped, effective_subtypes)) = permanents.get(permanent)
+        else {
             rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
             continue;
         };
@@ -82,9 +88,15 @@ pub fn r305_6_basic_land_mana_ability(
             rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
             continue;
         };
-        let Some(land_type) =
-            definition.type_line.land_types().find(|land_type| land_type.color() == color)
-        else {
+        let Some(land_type) = effective_subtypes.map_or_else(
+            || definition.type_line.land_types().find(|land_type| land_type.color() == color),
+            |effective| {
+                effective
+                    .iter_known()
+                    .filter_map(vocabulary::logic::LandType::from_subtype)
+                    .find(|land_type| land_type.color() == color)
+            },
+        ) else {
             rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
             continue;
         };

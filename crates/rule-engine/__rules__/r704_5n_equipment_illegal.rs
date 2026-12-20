@@ -35,10 +35,7 @@ const CAUSE: rules::EventId = rules::EventId("704.5n/equipment-illegal");
 /// become unattached while phased out.
 pub fn r704_5n_equipment_illegal(
     mut commands: Commands,
-    attached: Query<
-        (Entity, &cards::CardDefinition, &cards::Enchanting),
-        With<cards::OnBattlefield>,
-    >,
+    attached: Query<(Entity, &cards::Enchanting), With<cards::OnBattlefield>>,
     enchanted_zones: Query<&zones::InZone>,
     creatures: Query<(), With<cards::Creature>>,
     moved: Query<(), With<zones::LeftZone>>,
@@ -48,13 +45,14 @@ pub fn r704_5n_equipment_illegal(
     answers: rules::Rules,
 ) {
     let reconfigure = keywords::reconfigure(vocabulary::logic::Cost::default()).id;
-    for (equipment, definition, enchanted) in attached.iter() {
+    for (equipment, enchanted) in attached.iter() {
         if phased_out.contains(equipment) || phased_out.contains(**enchanted) {
             continue;
         }
-        let is_equipment = definition.type_line.subtypes.contains(&vocabulary::EQUIPMENT);
+        let current_subtypes = answers.characteristics(equipment, false).subtypes;
+        let is_equipment = current_subtypes.contains(vocabulary::EQUIPMENT);
         let is_equipment_or_fortification =
-            is_equipment || definition.type_line.subtypes.contains(&vocabulary::FORTIFICATION);
+            is_equipment || current_subtypes.contains(vocabulary::FORTIFICATION);
         if !is_equipment_or_fortification {
             continue;
         }

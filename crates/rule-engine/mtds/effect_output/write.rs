@@ -30,6 +30,7 @@ pub fn write(
                     definition.definition(),
                     owner,
                     applied,
+                    false,
                 ));
             }
             (created, then.map(|effect| *effect))
@@ -47,6 +48,7 @@ pub fn write(
                     definition.clone(),
                     owner,
                     applied,
+                    true,
                 ));
             }
             (created, then.map(|effect| *effect))

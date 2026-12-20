@@ -19,6 +19,19 @@ pub fn phase_out_all(filter: impl Into<logic::Filter>) -> logic::Effect {
 }
 
 #[must_use]
+pub fn face_down() -> terms::FaceDownCharacteristics {
+    terms::FaceDownCharacteristics::default()
+}
+
+#[must_use]
+pub fn turn_face_down(
+    subject: impl Into<logic::EffectSubject>,
+    listed: terms::FaceDownCharacteristics,
+) -> logic::Effect {
+    logic::Effect::for_subject(terms::EffectKind::TurnFaceDown(listed), subject.into())
+}
+
+#[must_use]
 pub fn phase_in_all(filter: impl Into<logic::Filter>) -> logic::Effect {
     logic::Effect::from_kind(terms::EffectKind::PhaseInAll(filter.into()))
 }

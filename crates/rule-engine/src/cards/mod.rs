@@ -12,9 +12,9 @@ pub use vocabulary::logic::EffectiveSubtypes;
 pub use vocabulary::logic::Subtypes;
 pub use vocabulary::terms::SubtypeId;
 pub use vocabulary::terms::{
-    Attacking, Blocked, Controller, Creature, Enchanting, EnteredUnder,
-    HadFirstStrikeAsDamageBegan, OnBattlefield, Owner, PhasedOut, PhasedOutIndirectly,
-    SummoningSick, Tapped, Token, WorldSince,
+    Attacking, Blocked, Controller, Creature, Enchanting, EnteredUnder, FaceDown,
+    FaceDownCharacteristics, HadFirstStrikeAsDamageBegan, OnBattlefield, Owner, PhasedOut,
+    PhasedOutIndirectly, SummoningSick, Tapped, Token, WorldSince,
 };
 pub use vocabulary::terms::{CardId, CardName};
 pub use vocabulary::terms::{CardType, Color, InCombat, ManaSymbol, Supertype};

@@ -246,6 +246,10 @@ pub enum EffectKind {
     PhaseOut,
     /// 702.26c If a permanent phases in, its status changes to “phased in.”
     PhaseIn,
+    /// 708.2a If a face-up permanent is turned face down by a spell or ability that doesn’t list
+    /// any characteristics for that object, it becomes a 2/2 face-down creature with no text,
+    /// no name, no subtypes, and no mana cost.
+    TurnFaceDown(terms::FaceDownCharacteristics),
     /// 702.26b/c for every object a filter names (Time and Tide, Teferi’s Protection).
     PhaseOutAll(logic::Filter),
     PhaseInAll(logic::Filter),

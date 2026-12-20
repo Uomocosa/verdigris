@@ -17,6 +17,7 @@ type LayerCard<'w, 's> = Query<
         Option<&'static counters::Counters>,
         Option<&'static cards::Controller>,
         Option<&'static cards::EnteredUnder>,
+        Option<&'static cards::FaceDown>,
     ),
 >;
 
@@ -30,6 +31,9 @@ type LayerCard<'w, 's> = Query<
 /// and/or toughness to a specific number or value) are applied.
 ///
 /// # See also
+///
+/// 613.2b Layer 1b: Face-down spells and permanents have their characteristics modified as defined
+/// in rule 708.2.
 ///
 /// 613.1d Layer 4: Type-changing effects are applied. These include effects that change
 /// an object’s card type, subtype, and/or supertype.
@@ -91,21 +95,20 @@ type LayerCard<'w, 's> = Query<
 ///
 /// Card-type filters (`creature()`) now read an object's current type: the layered value
 /// on the battlefield, last known information when looking back (603.10a), and the printed
-/// value everywhere else. Supertypes are not yet modelled this way: "effects that change an
-/// object’s card type, subtype, and/or supertype" (613.1d) is reflected for card types in
-/// `eval_card_type` and the solver's `CARD_TYPE` facts, but no `Characteristics` field or
-/// layer carries supertypes, so `legendary()` and the world rule (704.5k) still read the
-/// printed type line. Likewise 704.5m ("If an Aura is attached to an illegal object or
+/// value everywhere else. Supertypes, name and mana value are `Characteristics` fields too
+/// (printed values, cleared by the face-down step of 613.2b; no layer changes them), so
+/// `legendary()` and the world rule (704.5k) read them from `Rules::characteristics`, as do
+/// 704.5m ("If an Aura is attached to an illegal object or
 /// player, or is not attached to an object or player, that Aura is put into its owner’s
-/// graveyard") and 704.5n ("If an Equipment or Fortification is attached to an illegal
-/// permanent or to a player, it becomes unattached from that permanent or player") still
-/// read printed Aura/Equipment subtypes, and 305.6 ("An object with the land card type and
-/// a basic land type has the intrinsic ability") still reads printed land types: no card
-/// grants or removes those subtypes today. Dryad Arbor's green is likewise not modelled in
-/// its fixture: a land has no mana cost to derive it from, and no builder states a land's
-/// colour. Subtype look-back (`eval_subtype`'s `LastKnown` branch) is defensive and not proven red
-/// by any test: the `EffectiveSubtypes` marker and last known information derive from the same
-/// effects in the same settle, so no reachable line of play separates them.
+/// graveyard"), 704.5n ("If an Equipment or Fortification is attached to an illegal
+/// permanent or to a player, it becomes unattached from that permanent or player") and
+/// 305.6 ("An object with the land card type and
+/// a basic land type has the intrinsic ability") for their subtypes and types. Dryad Arbor's green
+/// is likewise not modelled in its fixture: a land has no mana cost to derive it from, and no
+/// builder states a land's colour. Subtype look-back (`eval_subtype`'s `LastKnown` branch) is
+/// defensive and not proven red by any test: the `EffectiveSubtypes` marker and last known
+/// information derive from the same effects in the same settle, so no reachable line of play
+/// separates them.
 ///
 /// Phased-out permanents (702.26d): "The phasing event doesn’t actually cause a permanent to
 /// change zones or control" — but this pass applies no effects to a phased-out permanent, so a
@@ -123,7 +126,9 @@ pub fn r613_1_r613_4c_layers(
     phased_out_sources: Query<(), With<cards::PhasedOut>>,
     zones: zones::ZoneLookup,
 ) {
-    for (card, definition, in_zone, current, held, controller, entered_under) in cards.iter() {
+    for (card, definition, in_zone, current, held, controller, entered_under, face_down) in
+        cards.iter()
+    {
         let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
         let applicable: Vec<effects::ContinuousEffect> = if current.phased_out {
             Vec::new()
@@ -138,6 +143,7 @@ pub fn r613_1_r613_4c_layers(
                 .collect()
         };
         let characteristics = cards::Characteristics::from_printed(definition, on_battlefield)
+            .with_face_down(face_down)
             .with_effects(&applicable)
             .with_counters(held)
             .with_keyword_triggers()

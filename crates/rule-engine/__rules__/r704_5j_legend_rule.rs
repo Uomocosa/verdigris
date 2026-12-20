@@ -27,17 +27,16 @@ pub fn r704_5j_legend_rule() -> ScheduleConfigs<ScheduleSystem> {
 
 fn ask_which_to_keep(
     mut asks: MessageWriter<actions::Ask>,
-    permanents: Query<
-        (Entity, &cards::CardDefinition, &cards::Controller),
-        With<cards::OnBattlefield>,
-    >,
+    permanents: Query<(Entity, &cards::Controller), With<cards::OnBattlefield>>,
+    answers: rules::Rules,
 ) {
-    let mut legendary_by_controller_and_name: BTreeMap<(players::PlayerId, &str), Vec<Entity>> =
+    let mut legendary_by_controller_and_name: BTreeMap<(players::PlayerId, String), Vec<Entity>> =
         BTreeMap::new();
-    for (entity, definition, controller) in permanents.iter() {
-        if definition.type_line.supertypes.contains(&cards::Supertype::Legendary) {
+    for (entity, controller) in permanents.iter() {
+        let current = answers.characteristics(entity, false);
+        if current.supertypes.contains(&cards::Supertype::Legendary) {
             legendary_by_controller_and_name
-                .entry((**controller, definition.name.as_str()))
+                .entry((**controller, current.name.as_str().to_owned()))
                 .or_default()
                 .push(entity);
         }
@@ -89,7 +88,9 @@ fn put_the_rest_into_graveyards(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
+    use crate::HAND;
     use crate::actions;
+    use crate::mana;
     use crate::testing::*;
 
     #[test]
@@ -106,6 +107,41 @@ mod tests {
 
         assert!(game.card(isamaru_1).is_in(BATTLEFIELD).of(p1));
         assert!(game.moved(isamaru_2).to(GRAVEYARD).of(p1));
+        assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn a_face_down_legendary_permanent_has_no_name_and_is_not_legendary() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([ISAMARU_HOUND_OF_KONDA])
+                .hand([ISAMARU_HOUND_OF_KONDA, CYBER_CONVERSION])
+                .mana_pool(mana![W, U, U]),
+            P2,
+        ]);
+        let [isamaru_on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(ISAMARU_HOUND_OF_KONDA)?;
+        let [isamaru_in_hand] =
+            game.player(p1).cards_in(HAND).exactly::<1>(ISAMARU_HOUND_OF_KONDA)?;
+        let [conversion] = game.player(p1).cards_in(HAND).exactly::<1>(CYBER_CONVERSION)?;
+        let face_down_isamaru = *isamaru_on_battlefield;
+        game.play([
+            p1.cast(conversion).targeting(face_down_isamaru).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([
+            p1.cast(*isamaru_in_hand).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(
+            game.card(isamaru_on_battlefield).is_in(BATTLEFIELD).of(p1),
+            "708.2a: no name, no legend rule"
+        );
+        assert_eq!(game.player(p1).cards_in(BATTLEFIELD).count(), 2);
+        assert_eq!(
+            game.player(p1).cards_in(GRAVEYARD).matching(ISAMARU_HOUND_OF_KONDA).len(),
+            0
+        );
         assert!(game.app.world().resource::<actions::PendingChoice>().is_none());
         Ok(())
     }

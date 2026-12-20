@@ -12,8 +12,9 @@ pub fn spawn_token(
     mut token_definition: logic::CardDefinition,
     owner: players::PlayerId,
     applied: &[rules::ReplacementInstance],
+    is_copy: bool,
 ) -> Entity {
-    if token_definition.name.is_empty() {
+    if !is_copy && token_definition.name.is_empty() {
         let subtype_names: Vec<String> = token_definition
             .type_line
             .subtypes
@@ -60,7 +61,7 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |mut commands: Commands| {
-                let token = spawn_token(&mut commands, definition.clone(), p1.id, &[]);
+                let token = spawn_token(&mut commands, definition.clone(), p1.id, &[], false);
                 assert_ne!(token, Entity::PLACEHOLDER);
             })
             .unwrap();

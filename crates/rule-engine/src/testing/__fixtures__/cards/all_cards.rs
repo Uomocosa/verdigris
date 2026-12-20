@@ -38,6 +38,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::COASTAL_DISCOVERY,
     testing::CONCORDANT_CROSSROADS,
     testing::CRUCIBLE_OF_WORLDS,
+    testing::CYBER_CONVERSION,
     testing::CULLING_DRONE,
     testing::DAUTHI_MARAUDER,
     testing::DARKSTEEL_MYR,

@@ -4,6 +4,7 @@ use crate::Did;
 use crate::Resolve;
 use crate::cards;
 use crate::events;
+use crate::rules;
 
 /// 702.26b If a permanent phases out, its status changes to “phased out.” Except for rules and
 /// effects that specifically mention phased-out permanents, a phased-out permanent is treated as
@@ -57,6 +58,7 @@ pub fn r702_26b_phase_out(
     attachments: Query<(Entity, &cards::Enchanting, &cards::CardDefinition)>,
     controllers: Query<&cards::Controller>,
     entered_under: Query<&cards::EnteredUnder>,
+    answers: rules::Rules,
 ) {
     let recorded = |permanent: Entity| {
         controllers
@@ -83,10 +85,11 @@ pub fn r702_26b_phase_out(
         let mut indirect: Vec<Entity> = Vec::new();
         loop {
             let mut grew = false;
-            for (candidate, attached_to, definition) in &attachments {
-                let is_attachment = definition.type_line.subtypes.contains(&vocabulary::AURA)
-                    || definition.type_line.subtypes.contains(&vocabulary::EQUIPMENT)
-                    || definition.type_line.subtypes.contains(&vocabulary::FORTIFICATION);
+            for (candidate, attached_to, _definition) in &attachments {
+                let subtypes = answers.characteristics(candidate, false).subtypes;
+                let is_attachment = subtypes.contains(vocabulary::AURA)
+                    || subtypes.contains(vocabulary::EQUIPMENT)
+                    || subtypes.contains(vocabulary::FORTIFICATION);
                 if is_attachment
                     && hosts.contains(&**attached_to)
                     && phased_in.get(candidate).is_ok()

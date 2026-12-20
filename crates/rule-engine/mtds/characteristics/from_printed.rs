@@ -16,6 +16,9 @@ pub fn from_printed(
         .collect();
     let mut characteristics = cards::Characteristics {
         on_battlefield,
+        name: definition.name.clone(),
+        supertypes: definition.type_line.supertypes.clone(),
+        mana_value: definition.cost.mana_value(),
         types: definition.type_line.types.clone(),
         subtypes: cards::Subtypes::from(definition.type_line.subtypes.clone()),
         colors: definition.colors(),

@@ -290,7 +290,7 @@ impl EffectPerformer {
     }
 
     #[must_use]
-    pub(crate) fn perform_phasing_effects<E: Event>(
+    pub(crate) fn perform_status_effects<E: Event>(
         &self,
         kind: &terms::EffectKind,
         context: &rules::EffectContext<'_, E>,

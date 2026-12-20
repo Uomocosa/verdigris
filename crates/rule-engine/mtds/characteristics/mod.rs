@@ -1,6 +1,7 @@
 mod from_printed;
 mod with_counters;
 mod with_effects;
+mod with_face_down;
 mod with_keyword_triggers;
 mod with_layered;
 mod write_markers;
@@ -8,6 +9,7 @@ mod write_triggered_markers;
 pub use from_printed::from_printed;
 pub use with_counters::with_counters;
 pub use with_effects::with_effects;
+pub use with_face_down::with_face_down;
 pub use with_keyword_triggers::with_keyword_triggers;
 pub use with_layered::with_layered;
 pub use write_markers::write_markers;

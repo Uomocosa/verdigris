@@ -11,6 +11,9 @@ use vocabulary::logic;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Characteristics {
     pub on_battlefield: bool,
+    pub name: cards::CardName,
+    pub supertypes: Vec<cards::Supertype>,
+    pub mana_value: u32,
     pub types: Vec<cards::CardType>,
     pub subtypes: cards::Subtypes,
     pub colors: Vec<cards::Color>,
@@ -28,6 +31,9 @@ impl Characteristics {
 
 #[atomic_delegates]
 impl Characteristics {
+    #[must_use]
+    pub fn with_face_down(self, face_down: Option<&cards::FaceDown>) -> Self {}
+
     #[must_use]
     pub fn with_effects(self, effects: &[effects::ContinuousEffect]) -> Self {}
 
@@ -101,6 +107,9 @@ mod tests {
         let bears = cards::creature("Grizzly Bears", cost![1, G], pt!(2, 2));
         let characteristics = Characteristics::from_printed(&bears, true);
         assert!(characteristics.on_battlefield);
+        assert_eq!(*characteristics.name, "Grizzly Bears");
+        assert_eq!(characteristics.supertypes, Vec::<cards::Supertype>::new());
+        assert_eq!(characteristics.mana_value, 2);
         assert_eq!(characteristics.types, vec![cards::CardType::Creature]);
         assert_eq!(characteristics.subtypes, cards::Subtypes::EMPTY);
         assert_eq!(characteristics.colors, vec![cards::Color::Green]);

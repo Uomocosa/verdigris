@@ -29,7 +29,7 @@ pub fn r704_5m_aura_illegal(
         if phased_out.contains(aura) || phased_out.contains(**enchanted) {
             continue;
         }
-        if !definition.type_line.subtypes.contains(&vocabulary::AURA) {
+        if !answers.characteristics(aura, false).subtypes.contains(vocabulary::AURA) {
             continue;
         }
         let attachment = events::Attach {

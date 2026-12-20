@@ -34,12 +34,17 @@ pub fn characteristics(
         .ok()
         .and_then(|found| found.get::<cards::EnteredUnder>())
         .map(|under| **under);
+    let face_down =
+        answers.entities.get(entity).ok().and_then(|found| found.get::<cards::FaceDown>());
     answers
         .definitions
         .get(entity)
         .map_or(
             cards::Characteristics {
                 on_battlefield: true,
+                name: String::new().into(),
+                supertypes: Vec::new(),
+                mana_value: 0,
                 types: Vec::new(),
                 subtypes: cards::Subtypes::EMPTY,
                 colors: Vec::new(),
@@ -50,6 +55,7 @@ pub fn characteristics(
             },
             |definition| cards::Characteristics::from_printed(definition, true),
         )
+        .with_face_down(face_down)
         .with_effects(&applicable)
         .with_counters(held)
         .with_keyword_triggers()

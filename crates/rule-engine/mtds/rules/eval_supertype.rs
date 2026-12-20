@@ -9,10 +9,7 @@ pub fn eval_supertype(
     viewpoint: Option<Entity>,
 ) -> bool {
     viewpoint.is_some_and(|subject| {
-        answers
-            .definitions
-            .get(subject)
-            .is_ok_and(|definition| definition.type_line.supertypes.contains(&supertype))
+        answers.characteristics(subject, true).supertypes.contains(&supertype)
     })
 }
 

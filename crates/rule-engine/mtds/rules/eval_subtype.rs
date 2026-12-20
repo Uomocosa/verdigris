@@ -25,6 +25,11 @@ pub fn eval_subtype(
     if found.is_some_and(|found| found.contains::<cards::PhasedOut>()) {
         return false;
     }
+    if found.is_some_and(|found| found.contains::<cards::OnBattlefield>())
+        && let Some(subject) = viewpoint
+    {
+        return answers.characteristics(subject, false).subtypes.contains(subtype);
+    }
     let marker = found.and_then(|found| found.get::<cards::EffectiveSubtypes>());
     let printed = viewpoint.and_then(|subject| answers.definitions.get(subject).ok()).is_some_and(
         |definition| {

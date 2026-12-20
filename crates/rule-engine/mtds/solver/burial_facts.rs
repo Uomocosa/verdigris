@@ -68,14 +68,14 @@ pub fn burial_facts(answers: &rules::Rules, viewer: players::PlayerId, facts: &m
                 *cause,
             ],
         );
-        let Some(definition) = answers.definitions.get(Entity::from_bits(bits)).ok() else {
+        let Some(_definition) = answers.definitions.get(Entity::from_bits(bits)).ok() else {
             continue;
         };
         let found = answers.entities.get(Entity::from_bits(bits)).ok();
         #[rustfmt::skip]
         let card_types = found
             .and_then(|found| found.get::<zones::LastKnown>())
-            .map_or_else(|| definition.type_line.types.clone(), |lk| lk.characteristics.types.clone());
+            .map_or_else(|| answers.characteristics(Entity::from_bits(bits), true).types, |lk| lk.characteristics.types.clone());
         for card_type in &card_types {
             let _ = facts.add(
                 datalog::Solver::CARD_TYPE,
