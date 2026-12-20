@@ -7,7 +7,6 @@ use frogmyr::Value;
 use vocabulary::logic::event::Event;
 
 use crate::abilities;
-use crate::cards;
 use crate::datalog;
 use crate::datalog::traits::datalog_event::DatalogEvent;
 use crate::events;
@@ -53,12 +52,11 @@ pub fn extend_activation_program<E: DatalogEvent>(
         .zip(ability)
         .and_then(|(permanent, index)| {
             let found = answers.entities.get(permanent).ok()?;
-            let definition = found.get::<cards::CardDefinition>()?;
             let in_zone = found.get::<zones::InZone>()?;
-            let ability = definition
-                .ordered_activated_abilities()
-                .get(usize::try_from(index).ok()?)
-                .cloned()?;
+            let ability = answers
+                .activated_abilities(permanent)
+                .into_iter()
+                .nth(usize::try_from(index).ok()?)?;
             match ability {
                 abilities::ActivatedAbility::Effect {
                     zone, instructions, ..

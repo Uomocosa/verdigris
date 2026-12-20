@@ -1,7 +1,6 @@
 use bevy::prelude::Entity;
 
 use crate::abilities;
-use crate::cards;
 use crate::events;
 use crate::players;
 use crate::rules;
@@ -53,9 +52,8 @@ pub fn pair_facts(
         let _ = facts.add(datalog::Solver::LAND_PLAY_AVAILABLE, vec![Value::Entity(player.to_bits())]);
     }
     let Ok(found) = answers.entities.get(card) else { return; };
-    let Some(definition) = found.get::<cards::CardDefinition>() else { return; };
     let Some(in_zone) = found.get::<zones::InZone>() else { return; };
-    for (index, ability) in definition.ordered_activated_abilities().iter().enumerate() {
+    for (index, ability) in answers.activated_abilities(card).iter().enumerate() {
         let (activation_cost, ability_zone, only_if) = match ability {
             abilities::ActivatedAbility::Mana { cost, zone, .. } => (cost, *zone, None),
             abilities::ActivatedAbility::Effect { cost, zone, instructions, .. } => (cost, *zone, instructions.only_if.as_ref()),

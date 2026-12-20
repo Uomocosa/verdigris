@@ -12,8 +12,7 @@ use crate::rules;
 use crate::stack;
 use crate::zones;
 
-type ActivatedSource<'w, 's> =
-    Query<'w, 's, (&'static cards::CardDefinition, &'static zones::InZone)>;
+type ActivatedSource<'w, 's> = Query<'w, 's, &'static zones::InZone>;
 
 const TAP_OTHERS: actions::ChoiceId = actions::ChoiceId("602.2/tap-others");
 
@@ -180,12 +179,12 @@ fn activate_ability(
         };
         let permanent = *source;
         let reject = || actions::Rejected::CannotActivateAbility { permanent };
-        let Ok((definition, in_zone)) = sources.get(permanent) else {
+        let Ok(in_zone) = sources.get(permanent) else {
             rejected.write(reject());
             continue;
         };
-        let printed = definition.ordered_activated_abilities();
-        let Some(ability) = printed.get(usize::try_from(**index).unwrap_or(usize::MAX)) else {
+        let current = answers.rules.activated_abilities(permanent);
+        let Some(ability) = current.get(usize::try_from(**index).unwrap_or(usize::MAX)) else {
             rejected.write(reject());
             continue;
         };

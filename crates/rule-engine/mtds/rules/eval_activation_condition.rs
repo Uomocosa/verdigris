@@ -48,14 +48,11 @@ pub fn eval_activation_condition<E: EventArgs>(
     let Ok(found) = rules.entities.get(permanent) else {
         return false;
     };
-    let (Some(definition), Some(in_zone)) = (
-        found.get::<cards::CardDefinition>(),
-        found.get::<zones::InZone>(),
-    ) else {
+    let Some(in_zone) = found.get::<zones::InZone>() else {
         return false;
     };
-    let Some(ability) = definition
-        .ordered_activated_abilities()
+    let Some(ability) = rules
+        .activated_abilities(permanent)
         .into_iter()
         .nth(usize::try_from(index).unwrap_or(usize::MAX))
     else {

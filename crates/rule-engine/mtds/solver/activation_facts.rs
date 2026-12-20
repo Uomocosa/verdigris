@@ -16,13 +16,10 @@ pub fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entit
     if found.contains::<cards::PhasedOut>() {
         return;
     }
-    let Some(definition) = found.get::<cards::CardDefinition>() else {
-        return;
-    };
     let Some(in_zone) = found.get::<zones::InZone>() else {
         return;
     };
-    for (index, ability) in definition.ordered_activated_abilities().iter().enumerate() {
+    for (index, ability) in answers.activated_abilities(entity).iter().enumerate() {
         let (cost, zone, timing, is_mana_ability, limit) = match ability {
             abilities::ActivatedAbility::Mana {
                 cost, zone, timing, ..

@@ -2,7 +2,6 @@ use vocabulary::terms;
 
 use crate::abilities;
 use crate::actions;
-use crate::cards;
 use crate::datalog;
 use crate::events;
 use crate::players;
@@ -19,9 +18,8 @@ pub fn push_activate_actions(
     for entity in answers.rules.entities.iter() {
         let source = entity.id();
         let Ok(found) = answers.rules.entities.get(source) else { continue; };
-        let Some(definition) = found.get::<cards::CardDefinition>() else { continue; };
         let Some(in_zone) = found.get::<zones::InZone>() else { continue; };
-        for (index, ability) in definition.ordered_activated_abilities().iter().enumerate() {
+        for (index, ability) in answers.rules.activated_abilities(source).iter().enumerate() {
             let (zone, permanent_symbols, is_mana, tap_others) = match ability {
                 abilities::ActivatedAbility::Mana { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), true, None),
                 abilities::ActivatedAbility::Effect { zone, cost, .. } => (*zone, u32::from(cost.permanent.is_some()), false, cost.tap_others),

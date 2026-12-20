@@ -79,8 +79,13 @@ mod tests {
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let (mut game, [p1, _]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS, HATEFLAYER, BONESPLITTER]),
+            P2,
+        ]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [hateflayer] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(HATEFLAYER)?;
+        let [bonesplitter] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BONESPLITTER)?;
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
@@ -88,6 +93,15 @@ mod tests {
                     !characteristics(&answers, *bears, false)
                         .keywords
                         .contains(&keywords::vigilance())
+                );
+                assert_eq!(
+                    answers.activated_abilities(*hateflayer),
+                    (HATEFLAYER.definition)().ordered_activated_abilities()
+                );
+                assert_eq!(
+                    answers.activated_abilities(*bonesplitter),
+                    (BONESPLITTER.definition)().ordered_activated_abilities(),
+                    "Bonesplitter's equip is the keyword ability in the list"
                 );
             })
             .unwrap();

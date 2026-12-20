@@ -977,3 +977,18 @@
   A keyword lost in layer 6 no longer contributes its continuous abilities via
   these readers, and a granted keyword now counts for split second; face-down
   clearing of the new lists is still job I.
+
+## 2026-12-20 (abilities C1: activated readers read the layered list)
+
+### Changed
+- New `Rules::activated_abilities(entity)` returns
+  `characteristics(entity, false).activated_abilities` (602.2a: index is a
+  position in that list). Moved readers: `r602_2_activate_ability`,
+  `activation_facts`, `push_activate_actions`, `pair_facts`,
+  `extend_activation_program`, `eval_activation_condition` — each dropped its
+  printed `ordered_activated_abilities()` read (and, where only the definition
+  was read for it, the `CardDefinition` fetch). Zone checks unchanged.
+- Behaviour-preserving refactor (job C1 of the abilities plan): no existing
+  test's asserts changed; the `characteristics` `test_usage` now also checks
+  Hateflayer (printed) and Bonesplitter (keyword equip) match the ordered
+  printed list. Mana/cost-change/test-helper readers stay printed (job C2).

@@ -184,6 +184,9 @@ impl Rules<'_, '_> {
 #[rustfmt::skip]
 impl Rules<'_, '_> {
     #[must_use]
+    pub fn activated_abilities(&self, entity: Entity) -> Vec<terms::ActivatedAbility> { self.characteristics(entity, false).activated_abilities }
+
+    #[must_use]
     pub fn eval<E: vocabulary::logic::event::Event>(&self, condition: &rules::Condition, event: &E, viewpoint: Option<Entity>) -> bool { self.eval_with_proposal(condition, event, viewpoint, None, false) }
 
     #[must_use]
