@@ -24,12 +24,28 @@ Run tasks through the justfile; never pipe `just` into `tail`/`head`/`grep` (app
 just fmt        # cargo fmt --all -- --check
 just clippy     # clippy, warnings deny
 just lint       # lele-lint, lele-bevy-lint and the verdigris rules on every crate
-just t <pat>    # nextest, only tests whose path matches <pat> (~1-2s warm): use while iterating
+just t <pat>    # nextest, only tests whose path matches <pat> (~1-2s warm)
 just tp <pkg> <pat>  # filtered tests of one package (builds only its test binaries)
 just test       # fast suite, excludes tagged previews/_slow (~30s warm): once, before committing
 just test-all   # fast suite + previews + slow (pre-push hook)
 just ci         # build + full prek gate
 ```
+
+`t`, `tp` and `test` wait in a queue: one test build at a time on this PC. No output for a while means waiting, not hanging: give the
+command the longest timeout you have and don't start it twice.
+
+### How to iterate
+
+Repeat per behaviour; a job with several separate behaviours doesn't write them all before the first test run.
+
+1. **Start**: write the test (rule 6) and run it once with `just tp <pkg> <pat>`: it fails, for the reason you expect.
+2. **Iterate**: write the code with only `cargo check -p <pkg> --tests --all-features 2>&1` until it compiles. It also checks the test code, takes
+   seconds and doesn't queue. A check runs no test: never report it as one. `CARGO_TARGET_DIR` must be set (it is in a Delta
+   worker copy); otherwise prefix `CARGO_TARGET_DIR="$(just --evaluate CARGO_TARGET_DIR)"`.
+3. **Conclude**: `just tp <pkg> <pat> --no-fail-fast`. Red → read every failure, fix them together, check, then run again. "0 tests run" is a failure.
+   The same test still red after a fix you expected to work → stop and report (what you expected, what happened, likely causes).
+
+Once at the end: `just fmt`, `just clippy`, `just lint`, `just test`.
 
 If a git hook fails, stop and report the root cause; never use `--no-verify`.
 
@@ -49,7 +65,7 @@ If a git hook fails, stop and report the root cause; never use `--no-verify`.
 ## Working with AI assistants
 
 1. Read the relevant files and existing patterns before changing anything.
-2. While iterating, run only `just t <pattern>` for the tests you touch. Run `just fmt`, `just clippy`, `just lint` and the full `just test` once, before committing (skip `just test` if the pre-push hook runs it).
+2. Follow "How to iterate". Skip the final `just test` only if you push right after: the pre-push hook runs it.
 3. Keep the change behaviour-preserving unless the task says otherwise.
 
 ## Verdigris rules

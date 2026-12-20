@@ -13,6 +13,10 @@ export CARGO_TARGET_DIR := env("CARGO_TARGET_DIR", env("HOME") / ".cache/cargo-t
 # Headless GPUI previews use the software Vulkan driver for deterministic teardown.
 _lavapipe := if os() == "linux" { `ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -n1` } else { "" }
 
+# One test build at a time on this PC, in order of arrival: several at once run out of memory and
+# take as long as one after the other. Agents working in other copies share this lock.
+_queue := if os() == "linux" { "flock /tmp/verdigris-build.lock" } else { "" }
+
 [doc('Show this recipe list.')]
 default:
     @just --list --unsorted
@@ -26,12 +30,12 @@ build:
 [group('dev')]
 [doc('Run workspace tests matching PATTERN (nextest; empty matches all).')]
 t PATTERN="" *FLAGS:
-    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
+    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} {{ _queue }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
 
 [group('dev')]
 [doc('Filtered tests of ONE package: builds only its test binaries.')]
 tp PACKAGE PATTERN *FLAGS:
-    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run -p {{ PACKAGE }} --tests --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
+    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} {{ _queue }} cargo nextest run -p {{ PACKAGE }} --tests --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
 
 [group('dev')]
 [doc('Run the Criterion benches (by hand; not part of test or the hooks).')]
@@ -105,7 +109,7 @@ sync-methods:
 [group('gate')]
 [doc('Run the full workspace test suite (nextest).')]
 test:
-    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass
+    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} {{ _queue }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass
 
 [group('gate')]
 [doc('Run slow-tagged tests (_slow).')]

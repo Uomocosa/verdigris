@@ -11,6 +11,8 @@ disable-model-invocation: true
 - Build dir per job: `CARGO_TARGET_DIR=~/.cache/cargo-target/verdigris-<epic>-<job>`, seeded from `verdigris-push`. Never let two
   copies share one: Cargo then takes the other copy's build for its own and the tests check the wrong code (2026-12-20). `Cargo.lock` comes from `.agents/linked` (verdigris + leyline pin the yanked `serde =1.0.229`).
 - Pin released tags in the committed `Cargo.toml` (Delta skips the `lele-pins` filter).
+- Workers iterate as in AGENTS.md "How to iterate" (start, check only, conclude); a brief names the section and doesn't copy it. Test builds queue, one at a
+  time on the PC, so a quiet worker may be waiting for another one's build.
 - Checks before every hand-back and after every refresh: `just fmt`, `just clippy`, `just lint`, `just test` (the last one
   catches system counts, keyword_samples, CREATURE_TYPES). Not repeated after the merge into the shared folder.
 - Hooks in a new shared folder or push clone: `just setup`.
