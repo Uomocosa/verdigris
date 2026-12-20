@@ -230,6 +230,7 @@ mod tests {
                 &mut next_hold,
             )
             .unwrap();
+            holds.extend(datalog::Ruleset::considered_rules());
             let derived = frogmyr::Program { rules: holds }.evaluate(&solver_facts).unwrap();
             assert!(
                 derived.contains(

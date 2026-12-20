@@ -6,10 +6,11 @@ use crate::effects;
 use crate::rules;
 use crate::zones;
 
-pub fn characteristics(
+pub fn characteristics_in_form(
     answers: &rules::Rules,
     entity: Entity,
     look_back: bool,
+    form: vocabulary::terms::CastForm,
 ) -> cards::Characteristics {
     if look_back
         && let Ok(found) = answers.entities.get(entity)
@@ -57,7 +58,9 @@ pub fn characteristics(
                 spell_ability: None,
                 controller: None,
             },
-            |definition| cards::Characteristics::from_printed(definition, true),
+            |definition| {
+                cards::Characteristics::from_printed(&form.considered_definition(definition), true)
+            },
         )
         .with_face_down(face_down)
         .with_effects(&applicable)
@@ -68,14 +71,20 @@ pub fn characteristics(
 
 #[cfg(test)]
 mod tests {
+    use crate::rules;
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
     use crate::keywords;
-    use crate::rules;
-    use crate::testing::*;
+    use crate::testing::BONESPLITTER;
+    use crate::testing::GRIZZLY_BEARS;
+    use crate::testing::HATEFLAYER;
+    use crate::testing::MockGame;
+    use crate::testing::P1;
+    use crate::testing::P2;
+    use crate::testing::TestResult;
 
-    use super::characteristics;
+    use super::characteristics_in_form;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -89,11 +98,14 @@ mod tests {
         game.app
             .world_mut()
             .run_system_once(move |answers: rules::Rules| {
-                assert!(
-                    !characteristics(&answers, *bears, false)
-                        .keywords
-                        .contains(&keywords::vigilance())
+                let normal = characteristics_in_form(
+                    &answers,
+                    *bears,
+                    false,
+                    vocabulary::terms::CastForm::Normal,
                 );
+                assert_eq!(normal, answers.characteristics(*bears, false));
+                assert!(!normal.keywords.contains(&keywords::vigilance()));
                 assert_eq!(
                     answers.activated_abilities(*hateflayer),
                     (HATEFLAYER.definition)().ordered_activated_abilities()
@@ -103,6 +115,15 @@ mod tests {
                     (BONESPLITTER.definition)().ordered_activated_abilities(),
                     "Bonesplitter's equip is the keyword ability in the list"
                 );
+                let alternative = characteristics_in_form(
+                    &answers,
+                    *bears,
+                    false,
+                    vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
+                        "702.34a/flashback",
+                    )),
+                );
+                assert_eq!(alternative.types, normal.types);
             })
             .unwrap();
         Ok(())

@@ -27,6 +27,11 @@ use crate::prelude::*;
 /// Deviation: 702.187c (““Mayhem” without a cost means “You may play this card from your
 /// graveyard if you discarded it this turn.””) is not modelled: no no-cost mayhem card is a
 /// fixture yet, and playing a land from the graveyard needs its own permission.
+///
+/// Legality turns on the announced form (601.3e): a `CastForm::Normal` cast from the
+/// graveyard is refused in `r601_2a` (only the alternative cost allows casting from
+/// there), while an announced `CastForm::Alternative(702.187a/mayhem)` is recorded on the spell
+/// and taken exactly in `r601_2c`, never re-asked (601.2b).
 #[must_use]
 pub fn mayhem(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(

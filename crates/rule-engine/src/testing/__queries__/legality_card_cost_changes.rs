@@ -15,6 +15,7 @@ pub fn legality_card_cost_changes(
             entity_id,
         )?);
     }
+    compiled.extend(datalog::Ruleset::considered_rules());
     Ok(Program { rules: compiled }.canonical())
 }
 

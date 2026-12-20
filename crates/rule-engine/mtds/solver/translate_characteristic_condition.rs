@@ -38,7 +38,7 @@ pub fn translate_characteristic_condition(
             let other = Term::Var("M");
             Ok(vec![
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::CHARACTERISTIC,
+                    rel: datalog::Solver::CONSIDERED_CHARACTERISTIC,
                     terms: vec![term, subject, n],
                 }),
                 Literal::Pos(Atom {
@@ -58,7 +58,7 @@ pub fn translate_characteristic_condition(
             };
             Ok(vec![
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::CHARACTERISTIC,
+                    rel: datalog::Solver::CONSIDERED_CHARACTERISTIC,
                     terms: vec![term, subject, n],
                 }),
                 Literal::Cmp(n, operator, Term::Val(Value::Int(i64::from(threshold)))),
@@ -97,7 +97,7 @@ mod tests {
             ),
             Ok(vec![
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::CHARACTERISTIC,
+                    rel: datalog::Solver::CONSIDERED_CHARACTERISTIC,
                     terms: vec![
                         Term::Var(datalog::Solver::X_VAR),
                         Term::Val(Value::Sym("Power")),

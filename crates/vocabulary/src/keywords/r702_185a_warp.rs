@@ -38,6 +38,13 @@ use crate::prelude::*;
 /// ability is created by an intervening-if triggered ability on entering resolving, where
 /// 702.185a makes it a static ability on the stack (603.7g), as in dash and blitz: countering
 /// the entering trigger prevents the delayed trigger from ever being created.
+///
+/// An announced `CastForm::Alternative(702.185a/warp)` (601.2b “the player announces their
+/// intentions to pay any or all of those costs”) is recorded on the spell in `r601_2a`
+/// and taken exactly in `r601_2c` without asking again; legality is judged in that
+/// form (601.3e). A `CastForm::Normal` cast from hand is still put the “you may pay”
+/// question in `r601_2c` as before, which differs from 601.2b’s announcement as the
+/// cast begins.
 #[must_use]
 pub fn warp(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(

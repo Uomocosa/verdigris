@@ -43,7 +43,24 @@ pub struct Rules<'w, 's> {
 #[atomic_delegates]
 impl Rules<'_, '_> {
     #[must_use]
-    pub fn characteristics(&self, entity: Entity, look_back: bool) -> cards::Characteristics {}
+    pub fn characteristics_in_form(
+        &self,
+        entity: Entity,
+        look_back: bool,
+        form: vocabulary::terms::CastForm,
+    ) -> cards::Characteristics {
+    }
+
+    #[must_use]
+    pub fn usable_alternative_costs(
+        &self,
+        spell: Entity,
+        caster: players::PlayerId,
+    ) -> Vec<vocabulary::terms::AlternativeCost> {
+    }
+
+    #[must_use]
+    pub fn normal_zone_permission(&self, spell: Entity, caster: players::PlayerId) -> bool {}
 
     #[must_use]
     pub fn characteristic_amount<E: vocabulary::logic::event::Event>(
@@ -163,6 +180,30 @@ impl Rules<'_, '_> {
         paid_alternative: stack::PaidAlternative,
         paid_additional: stack::PaidAdditional<'_>,
     ) -> bool {
+    }
+}
+
+#[rustfmt::skip]
+impl Rules<'_, '_> {
+    #[must_use]
+    pub fn characteristics(&self, entity: Entity, look_back: bool) -> cards::Characteristics { self.characteristics_in_form(entity, look_back, vocabulary::terms::CastForm::Normal) }
+}
+
+impl Rules<'_, '_> {
+    #[must_use]
+    pub fn announced_form_usable(
+        &self,
+        spell: Entity,
+        caster: players::PlayerId,
+        form: vocabulary::terms::CastForm,
+    ) -> bool {
+        match form {
+            vocabulary::terms::CastForm::Normal => self.normal_zone_permission(spell, caster),
+            vocabulary::terms::CastForm::Alternative(keyword) => self
+                .usable_alternative_costs(spell, caster)
+                .iter()
+                .any(|alternative| alternative.id == keyword),
+        }
     }
 }
 

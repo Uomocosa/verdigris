@@ -86,7 +86,7 @@ mod tests {
         assert_eq!(
             literals,
             vec![Literal::Pos(Atom {
-                rel: datalog::Solver::CARD_TYPE,
+                rel: datalog::Solver::CONSIDERED_CARD_TYPE,
                 terms: vec![
                     Term::Var("O"),
                     Term::Val(frogmyr::Value::Sym(datalog::Solver::card_type_name(

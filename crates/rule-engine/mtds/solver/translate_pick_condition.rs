@@ -6,6 +6,7 @@ use frogmyr::CmpOp;
 use frogmyr::Literal;
 use frogmyr::Term;
 use frogmyr::Value;
+use vocabulary::terms::ZoneName;
 
 pub fn translate_pick_condition(
     answers: &rules::Rules,
@@ -21,32 +22,29 @@ pub fn translate_pick_condition(
     let untranslatable = || datalog::TranslationError::Untranslatable(condition.clone());
     let x = Term::Var(datalog::Solver::X_VAR);
     let cmp = |op: CmpOp, entity: bevy::prelude::Entity| {
-        vec![vec![Literal::Cmp(
-            Term::Var(datalog::Solver::X_VAR),
-            op,
-            Term::Val(Value::Entity(entity.to_bits())),
-        )]]
+        let comparison = Literal::Cmp(x, op, Term::Val(Value::Entity(entity.to_bits())));
+        vec![vec![comparison]]
     };
-    let in_zone = |zone: vocabulary::terms::ZoneName, holder: bevy::prelude::Entity| {
-        vec![vec![Literal::Pos(Atom {
-            rel: datalog::Solver::IN_ZONE,
-            terms: vec![
+    let pos = |rel: frogmyr::Rel, terms: Vec<Term>| Literal::Pos(Atom { rel, terms });
+    let in_zone = |zone: ZoneName, holder: bevy::prelude::Entity| {
+        vec![vec![pos(
+            datalog::Solver::IN_ZONE,
+            vec![
                 Term::Var(datalog::Solver::X_VAR),
                 Term::Val(Value::Sym(datalog::Solver::zone_name(zone))),
                 Term::Val(Value::Entity(holder.to_bits())),
             ],
-        })]]
+        )]]
     };
-    let pos = |rel: frogmyr::Rel, terms: Vec<Term>| Literal::Pos(Atom { rel, terms });
     match condition {
         rules::Condition::All(children) => {
             let mut bodies = vec![Vec::new()];
             for child in children {
                 let mut grown = Vec::new();
                 for prefix in &bodies {
-                    for suffix in
-                        datalog::Solver::translate_pick_condition(answers, child, context)?
-                    {
+                    let suffixes =
+                        datalog::Solver::translate_pick_condition(answers, child, context)?;
+                    for suffix in suffixes {
                         grown.push(prefix.iter().chain(&suffix).cloned().collect());
                     }
                 }
@@ -82,7 +80,7 @@ pub fn translate_pick_condition(
             |holder| Ok(in_zone(*zone, holder)),
         ),
         rules::Condition::InZoneOf(
-            zone @ (vocabulary::terms::ZoneName::Exile | vocabulary::terms::ZoneName::Stack),
+            zone @ (ZoneName::Exile | ZoneName::Stack),
             rules::Players::All,
         ) => Ok(vec![datalog::Solver::shared_zone_literals(
             *zone,
@@ -92,7 +90,10 @@ pub fn translate_pick_condition(
         rules::Condition::True => Ok(vec![Vec::new()]),
         rules::Condition::Spell => Ok(vec![vec![
             pos(datalog::Solver::ON_STACK, vec![x]),
-            pos(datalog::Solver::CARD_TYPE, vec![x, Term::Var("T")]),
+            pos(
+                datalog::Solver::CONSIDERED_CARD_TYPE,
+                vec![x, Term::Var("T")],
+            ),
         ]]),
         rules::Condition::ControlledBy(set) => {
             datalog::Solver::translate_pick_controlled_by(answers, *set, context)
@@ -154,7 +155,7 @@ mod tests {
                         ],
                     }),
                     Literal::Pos(Atom {
-                        rel: datalog::Solver::CARD_TYPE,
+                        rel: datalog::Solver::CONSIDERED_CARD_TYPE,
                         terms: vec![
                             SUBJECT,
                             Term::Val(Value::Sym(datalog::Solver::card_type_name(
@@ -201,7 +202,7 @@ mod tests {
                         terms: vec![SUBJECT],
                     }),
                     Literal::Pos(Atom {
-                        rel: datalog::Solver::CARD_TYPE,
+                        rel: datalog::Solver::CONSIDERED_CARD_TYPE,
                         terms: vec![SUBJECT, Term::Var("T")],
                     }),
                 ]])
@@ -252,7 +253,7 @@ mod tests {
                     context,
                 ),
                 Ok(vec![vec![Literal::Pos(Atom {
-                    rel: frogmyr::Rel("color"),
+                    rel: datalog::Solver::CONSIDERED_COLOR,
                     terms: vec![
                         Term::Val(Value::Entity((*bears).to_bits())),
                         Term::Val(Value::Sym(datalog::Solver::color_name(cards::Color::Green))),

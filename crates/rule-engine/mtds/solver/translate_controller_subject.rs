@@ -70,7 +70,7 @@ mod tests {
                     ],
                 }),
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::HAS_KEYWORD,
+                    rel: datalog::Solver::CONSIDERED_HAS_KEYWORD,
                     terms: vec![
                         Term::Var(datalog::Solver::CONTROLLER_VAR),
                         Term::Val(Value::Sym(*keywords::flying().id)),

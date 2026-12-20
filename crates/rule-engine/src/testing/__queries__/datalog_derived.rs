@@ -52,6 +52,7 @@ pub fn datalog_derived<E: DatalogEvent>(
         }
     }
     let mut translated = std::mem::take(&mut candidate_rules);
+    translated.extend(datalog::Ruleset::considered_rules());
     translated.extend(holds);
     let derived = Program { rules: translated }.evaluate(&facts)?;
     Ok((derived, root))

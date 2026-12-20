@@ -21,7 +21,10 @@ pub fn translate_subject_condition(
         })]
     };
     match condition {
-        rules::Condition::HasKeyword(id) => Ok(Some(positive(datalog::Solver::HAS_KEYWORD, **id))),
+        rules::Condition::HasKeyword(id) => Ok(Some(positive(
+            datalog::Solver::CONSIDERED_HAS_KEYWORD,
+            **id,
+        ))),
         rules::Condition::HasDesignation(designation) => {
             let vocabulary::terms::Designation(name) = *designation;
             Ok(Some(positive(datalog::Solver::HAS_DESIGNATION, name)))
@@ -41,11 +44,11 @@ pub fn translate_subject_condition(
             )?))
         }
         rules::Condition::CardType(card_type) => Ok(Some(positive(
-            datalog::Solver::CARD_TYPE,
+            datalog::Solver::CONSIDERED_CARD_TYPE,
             datalog::Solver::card_type_name(*card_type),
         ))),
         rules::Condition::Color(color) => Ok(Some(positive(
-            frogmyr::Rel("color"),
+            datalog::Solver::CONSIDERED_COLOR,
             datalog::Solver::color_name(*color),
         ))),
         rules::Condition::Has(component)
@@ -75,11 +78,12 @@ pub fn translate_subject_condition(
             };
             Ok(Some(positive(datalog::Solver::HAS, component_name)))
         }
-        rules::Condition::Subtype(subtype) => {
-            Ok(Some(positive(frogmyr::Rel("subtype"), **subtype)))
-        }
+        rules::Condition::Subtype(subtype) => Ok(Some(positive(
+            datalog::Solver::CONSIDERED_SUBTYPE,
+            **subtype,
+        ))),
         rules::Condition::Supertype(supertype) => Ok(Some(positive(
-            frogmyr::Rel("supertype"),
+            datalog::Solver::CONSIDERED_SUPERTYPE,
             datalog::Solver::supertype_name(*supertype),
         ))),
         rules::Condition::PointsTo(..) => Ok(datalog::Solver::translate_points_to_subject(
@@ -110,7 +114,7 @@ mod tests {
         let flying = rules::has_keyword(keywords::flying().id);
         let flying_atom = |subject: &'static str| {
             vec![Literal::Pos(Atom {
-                rel: datalog::Solver::HAS_KEYWORD,
+                rel: datalog::Solver::CONSIDERED_HAS_KEYWORD,
                 terms: vec![
                     Term::Var(subject),
                     Term::Val(Value::Sym(*keywords::flying().id)),
@@ -130,7 +134,7 @@ mod tests {
             translate_subject_condition(&power_check, None, datalog::Solver::X_VAR),
             Ok(Some(vec![
                 Literal::Pos(Atom {
-                    rel: datalog::Solver::CHARACTERISTIC,
+                    rel: datalog::Solver::CONSIDERED_CHARACTERISTIC,
                     terms: vec![
                         Term::Var(datalog::Solver::X_VAR),
                         Term::Val(Value::Sym("Power")),
@@ -147,14 +151,14 @@ mod tests {
                 datalog::Solver::X_VAR
             ),
             Ok(Some(vec![Literal::Pos(Atom {
-                rel: datalog::Solver::CARD_TYPE,
+                rel: datalog::Solver::CONSIDERED_CARD_TYPE,
                 terms: vec![
                     Term::Var(datalog::Solver::X_VAR),
                     Term::Val(Value::Sym(datalog::Solver::LAND)),
                 ],
             })]))
         );
-        let (color_relation, _) = datalog::relations::color(0, "Black");
+        let color_relation = datalog::Solver::CONSIDERED_COLOR;
         assert_eq!(
             translate_subject_condition(
                 &rules::color(cards::Color::Black),

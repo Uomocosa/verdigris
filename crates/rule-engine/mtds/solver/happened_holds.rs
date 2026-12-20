@@ -228,7 +228,7 @@ mod tests {
             ],
         })));
         assert!(holds[0].body.contains(&Literal::Pos(Atom {
-            rel: datalog::Solver::CARD_TYPE,
+            rel: datalog::Solver::CONSIDERED_CARD_TYPE,
             terms: vec![
                 Term::Var("O"),
                 Term::Val(Value::Sym(datalog::Solver::card_type_name(

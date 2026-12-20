@@ -379,6 +379,7 @@ mod tests {
     use crate::actions;
     use crate::mana;
     use crate::testing::*;
+    use vocabulary::terms;
 
     #[test]
     fn casting_ox_of_agonas_with_escape_and_fewer_than_eight_other_cards_returns_it_to_the_graveyard()
@@ -398,7 +399,12 @@ mod tests {
             P2,
         ]);
         let [ox] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(OX_OF_AGONAS)?;
-        let err = game.play([p1.cast(ox)]).unwrap_err();
+        let err = game
+            .play([p1.cast_in_form(
+                ox,
+                terms::CastForm::Alternative(terms::KeywordId("702.138a/escape")),
+            )])
+            .unwrap_err();
         let [ox_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(OX_OF_AGONAS)?;
         assert_eq!(
             err.rejection(),
@@ -418,7 +424,12 @@ mod tests {
         let (mut game, [p1, ..]) =
             MockGame::new([P1.graveyard([RADICAL_IDEA]).mana_pool(mana![1, U]), P2]);
         let [radical_idea] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RADICAL_IDEA)?;
-        let err = game.play([p1.cast(radical_idea)]).unwrap_err();
+        let err = game
+            .play([p1.cast_in_form(
+                radical_idea,
+                terms::CastForm::Alternative(terms::KeywordId("702.133a/jump-start")),
+            )])
+            .unwrap_err();
         let [radical_idea_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RADICAL_IDEA)?;
         assert_eq!(
             err.rejection(),
@@ -440,7 +451,12 @@ mod tests {
             P2,
         ]);
         let [ravens_crime] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RAVENS_CRIME)?;
-        let err = game.play([p1.cast(ravens_crime)]).unwrap_err();
+        let err = game
+            .play([p1.cast_in_form(
+                ravens_crime,
+                terms::CastForm::Alternative(terms::KeywordId("702.81a/retrace")),
+            )])
+            .unwrap_err();
         let [ravens_crime_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RAVENS_CRIME)?;
         assert_eq!(
             err.rejection(),

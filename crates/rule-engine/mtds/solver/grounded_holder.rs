@@ -84,7 +84,6 @@ mod tests {
     use frogmyr::Atom;
     use frogmyr::CmpOp;
     use frogmyr::Literal;
-    use frogmyr::Rel;
     use frogmyr::Term;
     use frogmyr::Value;
 
@@ -106,7 +105,7 @@ mod tests {
                     context,
                 ),
                 Ok(vec![Literal::Pos(Atom {
-                    rel: Rel("color"),
+                    rel: datalog::Solver::CONSIDERED_COLOR,
                     terms: vec![
                         Term::Val(Value::Entity((*bears).to_bits())),
                         Term::Val(Value::Sym(datalog::Solver::color_name(cards::Color::Green))),
@@ -135,7 +134,7 @@ mod tests {
                 ),
                 Ok(vec![
                     Literal::Pos(Atom {
-                        rel: datalog::Solver::CHARACTERISTIC,
+                        rel: datalog::Solver::CONSIDERED_CHARACTERISTIC,
                         terms: vec![holder, Term::Val(Value::Sym("Power")), Term::Var("N"),],
                     }),
                     Literal::Pos(Atom {

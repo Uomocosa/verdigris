@@ -34,6 +34,13 @@ use crate::prelude::*;
 /// spell resolves; here, countering the entering trigger prevents the delayed trigger from ever
 /// being created. Multiple instances of blitz share this one keyword id, so each instance reads
 /// the payments for blitz (702.152b, under `# Restates` above) instead of only its own payments.
+///
+/// An announced `CastForm::Alternative(702.152a/blitz)` (601.2b “the player announces their
+/// intentions to pay any or all of those costs”) is recorded on the spell in `r601_2a`
+/// and taken exactly in `r601_2c` without asking again; legality is judged in that
+/// form (601.3e). A `CastForm::Normal` cast from hand is still put the “you may pay”
+/// question in `r601_2c` as before, which differs from 601.2b’s announcement as the
+/// cast begins.
 #[must_use]
 pub fn blitz(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(

@@ -3,6 +3,7 @@ use std::collections::HashMap;
 use atomic_delegate_macros::atomic_delegates;
 use bevy::prelude::Entity;
 
+use crate::events;
 use crate::rules;
 
 #[derive(Debug, Clone, Copy)]
@@ -17,6 +18,12 @@ impl Evaluator {
         proposal: Option<&HashMap<Entity, u32>>,
     ) -> Vec<rules::Why> {
     }
+    pub fn illegal_reasons_in_form(
+        rules: &rules::Rules,
+        event: &events::Cast,
+        form: vocabulary::terms::CastForm,
+    ) -> Vec<rules::Why> {
+    }
 }
 
 #[rustfmt::skip]
@@ -24,6 +31,15 @@ impl Evaluator {
     #[must_use]
     pub fn legal<E: vocabulary::logic::event::Event>(rules: &rules::Rules, event: &E) -> bool {
         Self::illegal_reasons(rules, event, None).is_empty()
+    }
+
+    #[must_use]
+    pub fn legal_in_form(
+        rules: &rules::Rules,
+        event: &events::Cast,
+        form: vocabulary::terms::CastForm,
+    ) -> bool {
+        Self::illegal_reasons_in_form(rules, event, form).is_empty()
     }
 
     #[must_use]

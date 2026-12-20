@@ -48,9 +48,10 @@ pub fn legal_actions(
         blocks: Vec::new(),
     };
     datalog::Solver::push_three_term_actions(
-        &answers.rules,
+        answers,
         viewer,
         &derived,
+        &facts,
         active,
         state.turn.step,
         &mut legal,

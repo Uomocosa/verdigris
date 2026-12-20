@@ -242,16 +242,17 @@ impl MockGame {
                     )
                 })
                 .is_ok_and(|outcome| outcome),
-            actions::Action::Cast { spell, .. } => self
+            actions::Action::Cast { spell, form } => self
                 .app
                 .world_mut()
                 .run_system_once(move |answers: rules::Rules| {
-                    rust::Evaluator::legal(
+                    rust::Evaluator::legal_in_form(
                         &answers,
                         &events::Cast {
                             spell,
                             caster: holder,
                         },
+                        form,
                     )
                 })
                 .is_ok_and(|outcome| outcome),

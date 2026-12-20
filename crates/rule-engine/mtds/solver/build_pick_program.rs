@@ -23,7 +23,7 @@ pub fn build_pick_program(
     else {
         return Ok(frogmyr::Program { rules: Vec::new() });
     };
-    let mut rules = Vec::new();
+    let mut rules = datalog::Ruleset::considered_rules();
     for body in datalog::Solver::translate_pick_condition(answers, filter, *context)? {
         let mut match_body = vec![Literal::Pos(datalog::Solver::triple("pick_candidate"))];
         match_body.extend(body);
@@ -148,7 +148,11 @@ mod tests {
         game.app.update();
         game.read_rules(|answers, _| {
             let program = build_pick_program(&answers.rules, &matching).unwrap();
-            assert_eq!(program.rules.len(), 2);
+            assert_eq!(
+                program.rules.len(),
+                8,
+                "six considered fallback rules (601.3e) plus the pick match and its unmatched violation"
+            );
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "pick_match"));
             assert!(program.rules.iter().any(|rule| *rule.head.rel == *datalog::Solver::VIOLATES));
         })

@@ -1,3 +1,6 @@
+use std::borrow::Cow;
+
+use crate::logic;
 use crate::terms;
 
 /// 601.2b
@@ -36,8 +39,33 @@ pub enum CastForm {
     Alternative(terms::KeywordId),
 }
 
+#[rustfmt::skip]
+impl CastForm {
+    /// 601.3e: the definition whose characteristics are considered to determine if the
+    /// card is legal to cast in this form. `Normal` and `Alternative` both give the
+    /// printed card today (118.9c: "An alternative cost doesn’t change a spell’s mana
+    /// cost, only what its controller has to pay to cast it"); a later form
+    /// (face down, 708.4; a back face, 712.11c; a split half, 709.3a; prototype,
+    /// 718.3a; bestow, 702.103d) will give its own definition here, and legality,
+    /// listing and the cast all read it through this one seam. Adding such a
+    /// variant also means filling in the other places that match on the form:
+    /// the zone-permission facts in `form_facts`, `Rules::announced_form_usable`,
+    /// the Cast-only zone rules in `base_rules`, and the listing's `forms_for`;
+    /// those matches are exhaustive, so a new variant does not compile until
+    /// each one decides what the form may do.
+    #[must_use]
+    pub const fn considered_definition<'definition>(
+        &self,
+        printed: &'definition logic::CardDefinition,
+    ) -> Cow<'definition, logic::CardDefinition> {
+        Cow::Borrowed(printed)
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use crate::card_text::cards;
+    use crate::logic;
     use crate::terms;
 
     use super::CastForm;
@@ -53,5 +81,20 @@ mod tests {
         );
         let copied = form;
         assert_eq!(copied, form);
+        let printed = cards::creature(
+            "Test Bear",
+            logic::Cost::default(),
+            terms::PowerToughness {
+                power: 2,
+                toughness: 2,
+            },
+        );
+        for candidate in [CastForm::Normal, form] {
+            assert_eq!(
+                candidate.considered_definition(&printed).as_ref(),
+                &printed,
+                "601.3e: today's forms both consider the printed card"
+            );
+        }
     }
 }

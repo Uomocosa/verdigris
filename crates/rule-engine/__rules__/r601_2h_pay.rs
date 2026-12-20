@@ -629,7 +629,10 @@ mod tests {
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
         let bears = game.player(p1).cards_in(GRAVEYARD).exactly::<8>(GRIZZLY_BEARS)?;
 
-        game.play([p1.cast(ox)])?;
+        game.play([p1.cast_in_form(
+            ox,
+            terms::CastForm::Alternative(terms::KeywordId("702.138a/escape")),
+        )])?;
         game.play([p1.exile(bears)])?;
         game.play([p1.arrange_graveyard(bears)])?;
         game.play([p1.activate_ability(mountain.ability())])?;
@@ -909,7 +912,10 @@ mod tests {
         ]);
         let [radical_idea] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(RADICAL_IDEA)?;
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
-        game.play([p1.cast(radical_idea)])?;
+        game.play([p1.cast_in_form(
+            radical_idea,
+            terms::CastForm::Alternative(terms::KeywordId("702.133a/jump-start")),
+        )])?;
         game.play([p1.discard([forest])])?;
         assert_eq!(game.mana_pool(p1), cards::ManaPool::EMPTY);
         assert!(game.moved(forest).to(GRAVEYARD).of(p1));
@@ -956,7 +962,10 @@ mod tests {
         let [dragonfire] =
             game.player(p1).cards_in(GRAVEYARD).exactly::<1>(CHANNELED_DRAGONFIRE)?;
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([p1.cast(dragonfire)])?;
+        game.play([p1.cast_in_form(
+            dragonfire,
+            terms::CastForm::Alternative(terms::KeywordId("702.180a/harmonize")),
+        )])?;
         game.play([TestPlayerActions::of(p1).targeting(p2)])?;
         game.play([p1.tap([bears])])?;
         assert_eq!(game.last_rejection(), None, "paying the harmonize cost");
@@ -996,7 +1005,10 @@ mod tests {
         let [dragonfire] =
             game.player(p1).cards_in(GRAVEYARD).exactly::<1>(CHANNELED_DRAGONFIRE)?;
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
-        game.play([p1.cast(dragonfire)])?;
+        game.play([p1.cast_in_form(
+            dragonfire,
+            terms::CastForm::Alternative(terms::KeywordId("702.180a/harmonize")),
+        )])?;
         game.play([TestPlayerActions::of(p1).targeting(p2)])?;
         game.play([p1.tap([])])?;
         assert_eq!(
@@ -1039,7 +1051,10 @@ mod tests {
         ])?;
         game.tick();
         assert_eq!(game.pt(bears), Some(crate::pt!(8, 8)));
-        game.play([p1.cast(dragonfire)])?;
+        game.play([p1.cast_in_form(
+            dragonfire,
+            terms::CastForm::Alternative(terms::KeywordId("702.180a/harmonize")),
+        )])?;
         game.play([TestPlayerActions::of(p1).targeting(p2)])?;
         game.play([p1.tap([bears])])?;
         assert_eq!(
@@ -1082,7 +1097,10 @@ mod tests {
         assert!(game.moved(bolt).to(GRAVEYARD).of(p1));
         let [bolt_in_graveyard] =
             game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
-        game.play([p1.cast(bolt_in_graveyard).accept()])?;
+        game.play([p1.cast_in_form(
+            bolt_in_graveyard,
+            terms::CastForm::Alternative(terms::KeywordId("702.187a/mayhem")),
+        )])?;
         game.tick();
         game.tick();
         assert_eq!(
@@ -1230,7 +1248,10 @@ mod tests {
         let [forest] = game.player(p1).cards_in(HAND).exactly::<1>(FOREST)?;
         let [bears] = game.player(p2).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
         game.play([p1.activate_ability(swamp.ability())])?;
-        game.play([p1.cast(ravens_crime)])?;
+        game.play([p1.cast_in_form(
+            ravens_crime,
+            terms::CastForm::Alternative(terms::KeywordId("702.81a/retrace")),
+        )])?;
         game.play([TestPlayerActions::of(p1).targeting(p2)])?;
         assert_eq!(
             game.trigger_sources().len(),
@@ -1277,21 +1298,29 @@ mod tests {
             p2.pass_priority(),
         ])?;
         assert_eq!(game.life(p2), 17);
-        game.play([p1.cast(skewer).accept()])?;
-        game.tick();
-        game.tick();
-        assert_eq!(
-            game.last_rejection(),
-            None,
-            "accepting spectacle: {:?}",
-            game.last_rejection()
-        );
+        game.assert_legal_actions_agree()?;
+        game.play([p1.cast_in_form(
+            skewer,
+            terms::CastForm::Alternative(terms::KeywordId("702.137a/spectacle")),
+        )])?;
+        let [on_stack] = game.stack().exactly::<1>(SKEWER_THE_CRITICS)?;
+        let alternative = game
+            .app
+            .world()
+            .get::<stack::CastWithAlternativeCost>(*on_stack)
+            .cloned()
+            .expect("spectacle cast should be marked with its alternative cost");
+        assert_eq!(alternative.id, terms::KeywordId("702.137a/spectacle"));
         game.play([
             TestPlayerActions::of(p1).targeting(p2).pass_priority(),
             p2.pass_priority(),
         ])?;
         assert_eq!(game.life(p2), 14);
-        assert_eq!(game.mana_pool(p1), mana![]);
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "bolt {{R}} plus the {{R}} spectacle cost, not {{2}}{{R}}, spent the pool"
+        );
         Ok(())
     }
 
@@ -1300,6 +1329,22 @@ mod tests {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.hand([SKEWER_THE_CRITICS]).mana_pool(mana![2, R]), P2]);
         let [skewer] = game.player(p1).cards_in(HAND).exactly::<1>(SKEWER_THE_CRITICS)?;
+        game.assert_legal_actions_agree()?;
+        let err = game
+            .play([p1.cast_in_form(
+                skewer,
+                terms::CastForm::Alternative(terms::KeywordId("702.137a/spectacle")),
+            )])
+            .unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotCast {
+                spell: skewer.into()
+            }),
+            "702.137a: no opponent has lost life, so the announced spectacle form is refused"
+        );
+        assert!(game.card(skewer).is_in(HAND).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![2, R]);
         game.play([
             p1.cast(skewer).targeting(p2).pass_priority(),
             p2.pass_priority(),
@@ -1700,15 +1745,28 @@ mod tests {
             p2.pass_priority(),
         ])?;
         assert_eq!(game.life(p2), 17);
-        game.play([p1.cast(freerunner).accept()])?;
-        game.tick();
-        game.tick();
-        assert_eq!(
-            game.last_rejection(),
-            None,
-            "accepting surge: {:?}",
-            game.last_rejection()
+        game.assert_legal_actions_agree()?;
+        game.play([p1.cast_in_form(
+            freerunner,
+            terms::CastForm::Alternative(terms::KeywordId("702.117a/surge")),
+        )])?;
+        assert!(
+            game.pending_choice().is_none(),
+            "601.2b: the announced surge form is not re-asked"
         );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "bolt {{R}} plus the {{1}}{{R}} surge cost, not the {{3}}{{R}} mana cost, spent the pool"
+        );
+        let [on_stack] = game.stack().exactly::<1>(GOBLIN_FREERUNNER)?;
+        let alternative = game
+            .app
+            .world()
+            .get::<stack::CastWithAlternativeCost>(*on_stack)
+            .cloned()
+            .expect("surge cast should be marked with its alternative cost");
+        assert_eq!(alternative.id, terms::KeywordId("702.117a/surge"));
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOBLIN_FREERUNNER)?;
         assert_eq!(game.mana_pool(p1), mana![]);
@@ -1721,6 +1779,22 @@ mod tests {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.hand([GOBLIN_FREERUNNER]).mana_pool(mana![3, R]), P2]);
         let [freerunner] = game.player(p1).cards_in(HAND).exactly::<1>(GOBLIN_FREERUNNER)?;
+        game.assert_legal_actions_agree()?;
+        let err = game
+            .play([p1.cast_in_form(
+                freerunner,
+                terms::CastForm::Alternative(terms::KeywordId("702.117a/surge")),
+            )])
+            .unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotCast {
+                spell: freerunner.into()
+            }),
+            "702.117a: no other spell was cast this turn, so the announced surge form is refused"
+        );
+        assert!(game.card(freerunner).is_in(HAND).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![3, R]);
         game.play([p1.cast(freerunner).pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.last_rejection(), None);
         game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GOBLIN_FREERUNNER)?;
@@ -2502,7 +2576,10 @@ mod tests {
         let [dragonfire] =
             game.player(p1).cards_in(GRAVEYARD).exactly::<1>(CHANNELED_DRAGONFIRE)?;
         let [elves] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LLANOWAR_ELVES)?;
-        game.play([p1.cast(dragonfire)])?;
+        game.play([p1.cast_in_form(
+            dragonfire,
+            terms::CastForm::Alternative(terms::KeywordId("702.180a/harmonize")),
+        )])?;
         game.play([TestPlayerActions::of(p1).targeting(p2)])?;
         game.play([p1.tap([elves])])?;
         assert_eq!(

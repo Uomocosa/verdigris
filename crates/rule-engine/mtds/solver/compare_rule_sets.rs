@@ -24,6 +24,7 @@ pub fn compare_rule_sets<E: DatalogEvent>(
     };
     let (card, holder) = (E::X.arg, E::Y.arg);
     let mut shared = vec![candidate.clone()];
+    shared.extend(datalog::Ruleset::considered_rules());
     let mut next_hold = 0;
     for restriction in rules::Rules::base_restrictions::<E>() {
         if !restriction.unwaivable {

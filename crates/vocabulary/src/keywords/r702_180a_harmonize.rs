@@ -26,6 +26,11 @@ use crate::prelude::*;
 /// creature lowers the spell's generic mana by its current power when the cost is taken at 601.2h.
 /// The third static ability is the flashback stack replacement (702.34a): if the harmonize cost was
 /// paid, the spell is exiled instead of being put anywhere else when it would leave the stack.
+///
+/// Legality turns on the announced form (601.3e): a `CastForm::Normal` cast from the
+/// graveyard is refused in `r601_2a` (only the alternative cost allows casting from
+/// there), while an announced `CastForm::Alternative(702.180a/harmonize)` is recorded on the spell
+/// and taken exactly in `r601_2c`, never re-asked (601.2b).
 #[must_use]
 pub fn harmonize(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(

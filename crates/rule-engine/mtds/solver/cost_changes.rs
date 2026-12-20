@@ -34,6 +34,7 @@ pub fn cost_changes(
             id,
         )?);
     }
+    compiled.extend(datalog::Ruleset::considered_rules());
     let program = Program { rules: compiled }.canonical();
     let facts = datalog::Solver::project_facts_for_program(answers, viewer, &program)?;
     let derived = program.evaluate(&facts)?;
@@ -234,7 +235,12 @@ mod tests {
         ]);
         let [toll] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(TEST_GRAVEYARD_COST)?;
         let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
-        game.play([p1.cast(think_twice)])?;
+        game.play([p1.cast_in_form(
+            think_twice,
+            vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
+                "702.34a/flashback",
+            )),
+        )])?;
         let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
         game.read_rules(|answers, _legal| {
             let increases: Vec<rules::Change> = answers

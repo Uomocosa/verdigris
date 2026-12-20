@@ -185,8 +185,12 @@ type AskedSpell<'w, 's> = Query<
 /// allows casting “rather than paying its mana cost” (702.187b, 702.34a), so declining it
 /// leaves no permission (601.3). This also refuses a cast from that zone for its mana cost
 /// that some other effect would have allowed: the abort cannot tell the two permissions apart.
-/// An unconditional alternative cost usable from hand (702.74a/702.109a/702.152a) is put the
-/// same way; an unconditional cost from another zone (702.34a) is inferred from the origin zone.
+/// A `Normal` cast from a zone where only an alternative cost allows casting never reaches
+/// here: `r601_2a` refuses it in the announced form (601.3e), so the abort above now only
+/// bites for a `Normal` cast another effect permits from that zone. An unconditional
+/// alternative cost usable from hand (702.74a/702.109a/702.152a) is put the same way; the
+/// origin-zone inference below remains only as the fallback for such a permitted
+/// non-hand `Normal` cast.
 /// A spell cast in an announced `Alternative` form carries that cost as
 /// `stack::CastWithAlternativeCost`, recorded in `r601_2a` (601.2b: “the player announces
 /// their intentions to pay any or all of those costs”); this system then takes exactly
@@ -1753,6 +1757,16 @@ mod tests {
         let (mut game, [p1, p2]) =
             MockGame::new([P1.graveyard([THINK_TWICE]).mana_pool(mana![2, U]), P2]);
         let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
+        let err = game.play([p1.cast(think_twice)]).unwrap_err();
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotCast {
+                spell: think_twice.into()
+            }),
+            "601.3e: a Normal cast from the graveyard is refused; only the announced flashback form may cast it"
+        );
+        assert!(game.card(think_twice).is_in(GRAVEYARD).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![2, U]);
         let err = game
             .play([p1.cast_in_form(
                 think_twice,
@@ -1828,11 +1842,12 @@ mod tests {
         let [think_twice_back] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
         assert_eq!(
             err.rejection(),
-            Some(&actions::Rejected::CannotPay {
+            Some(&actions::Rejected::CannotCast {
                 spell: think_twice_back.into()
-            })
+            }),
+            "601.3e: a Normal cast from the graveyard is refused before the cost is ever reached"
         );
-        assert!(game.moved(think_twice).to(GRAVEYARD).of(p1));
+        assert!(game.card(think_twice).is_in(GRAVEYARD).of(p1));
         let err = game
             .play([p1.cast_in_form(
                 think_twice_back,
@@ -1860,7 +1875,12 @@ mod tests {
         let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
         let [cancel] = game.player(p2).cards_in(HAND).exactly::<1>(CANCEL)?;
 
-        game.play([p1.cast(think_twice).pass_priority()])?;
+        game.play([p1
+            .cast_in_form(
+                think_twice,
+                terms::CastForm::Alternative(terms::KeywordId("702.34a/flashback")),
+            )
+            .pass_priority()])?;
         let [think_twice_on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
         game.play([
             p2.cast(cancel).targeting(think_twice_on_stack).pass_priority(),

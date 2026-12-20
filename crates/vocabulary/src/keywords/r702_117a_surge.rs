@@ -14,6 +14,14 @@ use crate::prelude::*;
 /// to be offered at all. There are no teams yet, so “you or one of your teammates” is “you”
 /// until teams exist. “You may pay” is the caster's yes/no pick while casting, asked by
 /// `r601_2c_targets`.
+///
+/// An announced `CastForm::Alternative(702.117a/surge)` (601.2b “the player announces their
+/// intentions to pay any or all of those costs”) is recorded on the spell in `r601_2a`
+/// and taken exactly in `r601_2c` without asking again; legality is judged in that
+/// form (601.3e), so an announced surge cast whose condition is false is refused
+/// before the card moves. A `CastForm::Normal` cast from hand is still put the “you may
+/// pay” question in `r601_2c` as before, which differs from 601.2b’s announcement as the
+/// cast begins.
 #[must_use]
 pub fn surge(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(

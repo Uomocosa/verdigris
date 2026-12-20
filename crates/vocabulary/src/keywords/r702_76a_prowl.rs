@@ -25,6 +25,13 @@ use crate::prelude::*;
 /// damage” until the solver joins the snapshot rows; and the engine reads the default meaning
 /// of “combat damage” in history, so a card that widens that definition is not seen against
 /// “a player was dealt combat damage this turn”.
+///
+/// An announced `CastForm::Alternative(702.76a/prowl)` (601.2b “the player announces their
+/// intentions to pay any or all of those costs”) is recorded on the spell in `r601_2a`
+/// and taken exactly in `r601_2c` without asking again; legality is judged in that form
+/// (601.3e), so an announced prowl cast whose condition is false is refused before the
+/// card moves. A `CastForm::Normal` cast from hand is still put the “you may pay” question
+/// in `r601_2c` as before, which differs from 601.2b’s announcement as the cast begins.
 #[must_use]
 pub fn prowl(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(

@@ -52,14 +52,22 @@ use crate::zones;
 /// cost as described in rule 601.2b.”). An `Alternative` for which the card has no
 /// alternative cost usable from the zone it is cast from is refused (`CannotCast`), never
 /// silently cast another way. If that cost then can't be paid, or a target is missing, the
-/// cast is returned as any cast is (732.1), not cast another way. A `Normal` cast is
-/// unchanged: `r601_2c` still offers/infers its alternative cost from the origin zone,
-/// which differs from the CR — 601.2b says the player “announces their intentions to pay
-/// any or all of those costs” as the cast begins, so a `Normal` cast from a graveyard
-/// should not be inferred into its alternative cost and a `Normal` cast from hand should
-/// not be re-asked after the cast begins; making the announced form decide legality
-/// (601.3e: “These alternative characteristics replace the object’s
-/// characteristics for this determination”) is also the following job.
+/// cast is returned as any cast is (732.1), not cast another way. Legality is judged
+/// in the announced form (601.3e: “These alternative characteristics replace the
+/// object’s characteristics for this determination. Continuous effects that would
+/// apply to that object once it has those characteristics are also considered.”):
+/// the verdict is `legality_or_illegal_in_form`, whose considered characteristics
+/// come from `CastForm::considered_definition` (the printed card for both of today's
+/// forms) with continuous effects applied, exactly as the listing and the Rust
+/// evaluator judge the same form. A `Normal` cast from a zone where only an
+/// alternative cost allows casting (flashback from the graveyard, 702.34a) is
+/// refused there; the announced `Alternative` form is the cast that zone allows. A
+/// `Normal` cast from hand still has its optional alternative costs put to it in
+/// `r601_2c`, which differs from the CR — 601.2b says the player “announces their
+/// intentions to pay any or all of those costs” as the cast begins — and the
+/// zone-inference fallback there remains for a `Normal` cast another effect permits
+/// from a non-hand zone; every `NOT_IN_HAND` cast waiver in the vocabulary today
+/// belongs to an alternative-cost keyword, so no such cast exists yet.
 pub fn r601_2a_cast(
     mut actions: MessageReader<actions::PlayerAction>,
     mut rejected: MessageWriter<actions::Rejected>,
@@ -107,7 +115,7 @@ pub fn r601_2a_cast(
             rejected.write(actions::Rejected::CannotCast { spell });
             continue;
         }
-        let permission = datalog::Solver::legality_or_illegal(
+        let permission = datalog::Solver::legality_or_illegal_in_form(
             &answers,
             &events::Cast {
                 spell,
@@ -115,6 +123,7 @@ pub fn r601_2a_cast(
             },
             action.player,
             &mut failures,
+            form,
         );
         bevy::log::trace!(
             target: "verdigris::601.2a",

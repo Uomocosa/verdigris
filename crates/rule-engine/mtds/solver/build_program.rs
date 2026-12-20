@@ -247,8 +247,8 @@ mod tests {
             assert!(program.rules.iter().any(|rule| *rule.head.rel == "candidate"));
             assert_eq!(
                 program.rules.iter().filter(|rule| *rule.head.rel == "violates").count(),
-                6,
-                "one violates rule per restriction plus the card-side veto"
+                8,
+                "one violates rule per restriction plus the card-side veto plus the two cast-in-form zone-permission rules (601.3e)"
             );
             let viewer = players::PlayerId(*p1);
             let facts = datalog::Solver::project_facts(answers, viewer);

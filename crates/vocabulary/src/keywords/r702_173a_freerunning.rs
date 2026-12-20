@@ -30,6 +30,14 @@ use crate::prelude::*;
 ///
 /// Not covered: “or a commander under your control”. There is no command zone in the engine,
 /// so no source can be a commander here; the Assassin branch is the whole condition today.
+///
+/// An announced `CastForm::Alternative(702.173a/freerunning)` (601.2b “the player announces
+/// their intentions to pay any or all of those costs”) is recorded on the spell in
+/// `r601_2a` and taken exactly in `r601_2c` without asking again; legality is judged in
+/// that form (601.3e), so an announced freerunning cast whose condition is false is
+/// refused before the card moves. A `CastForm::Normal` cast from hand is still put the
+/// “you may pay” question in `r601_2c` as before, which differs from 601.2b’s announcement
+/// as the cast begins.
 #[must_use]
 pub fn freerunning(mana: logic::Cost) -> logic::Keyword {
     logic::Keyword::from_params(

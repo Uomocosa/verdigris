@@ -895,6 +895,48 @@
   way that weren’t cast on the bottom of your library in a random order" / "then put
   all revealed cards not cast this way on the bottom of your library in any order".
 
+## 2026-12-20 (castform3: legality in the announced form, 601.3e)
+
+### Changed
+- One seam: `CastForm::considered_definition` (`terms/cast_form.rs`) gives the
+  definition legality, listing and the cast use; today's `Normal`/`Alternative`
+  both give the printed card (118.9c), proven by its `test_usage`. No other form
+  variant declared.
+- Legality in a form: `legality_or_illegal_in_form` /
+  `legality_with_facts_in_form` (Datalog, same cached Cast program — the form
+  changes facts only) and `Evaluator::legal_in_form` (Rust) agree per form.
+  Subject conditions now read `considered_*` relations, with fallback rules
+  (`considered_card_type(X,T) :- card_type(X,T), !cast_form_card(X)`, and the
+  colour/subtype/supertype/keyword/characteristic twins) so events without a
+  form read exactly the plain facts as before. Continuous effects are included
+  via `Rules::characteristics_in_form` (601.3e, last sentence).
+- Zone permission by form: `normal_zone_permission` / `announced_form_usable`
+  (Rules methods over `usable_alternative_costs`). A Normal cast from a zone
+  where only an alternative cost allows it (flashback from the graveyard) is
+  refused; the listing offers one `Action::Cast` per form
+  (`push_cast_actions`, one Cast-program evaluation per distinct form).
+- `r601_2a` judges the verdict in the announced form; `r601_2c` unchanged for
+  announced forms (never re-asked) and for Normal casts from hand (still asked).
+  Keyword `# Notes` (warp, spectacle, dash, evoke, blitz, flashback, retrace,
+  jump-start, escape, harmonize, mayhem) made true for both ways.
+- Tests migrated to the announced form where they cast from a graveyard
+  (r601_2c/2e/2h, r701_9a madness cost, cost-changes origin, mayhem in
+  translate_condition). New behaviour is tested by extending
+  `casting_a_flashback_spell_from_graveyard_pays_flashback_cost` (Normal refused)
+  and the insufficient-mana flashback test.
+- UI unchanged: the click is a Normal hand cast (`click_action.rs`), and Normal
+  hand casts still ask optional alternative costs in `r601_2c`, so warp/dash/
+  evoke/blitz/spectacle stay reachable; the UI never offered a graveyard cast.
+- Refresh onto Aura Swap, face-down permanents, linked abilities and the ability
+  fields of `Characteristics`: the face-down step and `with_keyword_abilities`
+  live in the one `characteristics_in_form` body (no second list of steps), and
+  `form_facts` reads supertypes and mana value from those considered
+  characteristics. Review follow-ups: announced spectacle/surge casts (and a
+  refused announced form when the condition is false) are real tests in
+  r601_2h, the seam doc names the other match sites, the cost-change bench query
+  uses the considered fallbacks, and surge/prowl/freerunning notes gained the
+  announced-form paragraph.
+
 ## 2026-12-20 (linked abilities: the exiled card, 607.2a)
 
 ### Changed
@@ -962,6 +1004,10 @@
   pushes only to `keywords` (the final expansion owns keyword abilities).
 - New `CardDefinition::replacement_abilities()` accessor mirroring
   `triggered_abilities()`. Face-down clearing of the new lists is job I, not A.
+- Refresh onto abilities D/C1 (static/replacement/activated read from current
+  characteristics): those readers call `characteristics()` = `Normal` form of
+  the one `characteristics_in_form` body, so a cast is still judged in its
+  announced form and every other object reads its current abilities as before.
 
 ## 2026-12-20 (abilities D: static/replacement readers read the layered list)
 

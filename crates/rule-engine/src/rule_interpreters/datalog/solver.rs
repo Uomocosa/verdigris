@@ -131,10 +131,25 @@ impl Solver {
 
 #[atomic_delegates]
 impl Solver {
-    pub(crate) fn push_three_term_actions(
+    pub(crate) fn push_cast_actions(
+        answers: &datalog::Answers,
+        viewer: players::PlayerId,
+        facts: &frogmyr::Facts,
+        candidates: &[bevy::prelude::Entity],
+        legal: &mut actions::LegalActions,
+    ) {
+    }
+    #[must_use]
+    pub(crate) fn forms_for(
         answers: &rules::Rules,
+        card: bevy::prelude::Entity,
+    ) -> Vec<vocabulary::terms::CastForm> {
+    }
+    pub(crate) fn push_three_term_actions(
+        answers: &datalog::Answers,
         viewer: players::PlayerId,
         derived: &frogmyr::Facts,
+        facts: &frogmyr::Facts,
         active: bool,
         step: turns::Step,
         legal: &mut actions::LegalActions,
@@ -601,6 +616,30 @@ impl Solver {
         facts: &frogmyr::Facts,
     ) -> Result<Option<rules::Legality>, datalog::TranslationError> {
     }
+    pub(crate) fn legality_with_facts_in_form(
+        answers: &datalog::Answers,
+        event: &events::Cast,
+        viewer: players::PlayerId,
+        facts: &frogmyr::Facts,
+        form: vocabulary::terms::CastForm,
+    ) -> Result<Option<rules::Legality>, datalog::TranslationError> {
+    }
+    pub(crate) fn legality_or_illegal_in_form(
+        answers: &datalog::Answers,
+        event: &events::Cast,
+        viewer: players::PlayerId,
+        failures: &mut datalog::TranslationFailures,
+        form: vocabulary::terms::CastForm,
+    ) -> Option<rules::Legality> {
+    }
+    pub(crate) fn form_facts(
+        answers: &rules::Rules,
+        facts: &mut frogmyr::Facts,
+        card: bevy::prelude::Entity,
+        caster: players::PlayerId,
+        form: vocabulary::terms::CastForm,
+    ) {
+    }
     pub(crate) fn count_holds(
         filter: &rules::Condition,
         comparison: &rules::Comparison,
@@ -748,6 +787,17 @@ impl Solver {
     pub(crate) const MAIN_STEP: Rel = vocabulary::datalog::constants::MAIN_STEP;
     pub(crate) const ON_STACK: Rel = Rel("on_stack");
     pub(crate) const CAST_FROM: Rel = vocabulary::datalog::constants::CAST_FROM;
+    pub(crate) const CAST_FORM_CARD: Rel = Rel("cast_form_card");
+    pub(crate) const CAST_FORM: Rel = Rel("cast_form");
+    pub(crate) const CAST_FORM_ALTERNATIVE: Rel = Rel("cast_form_alternative");
+    pub(crate) const NORMAL_ZONE_PERMISSION: Rel = Rel("normal_zone_permission");
+    pub(crate) const ANNOUNCED_FORM_USABLE: Rel = Rel("announced_form_usable");
+    pub(crate) const CONSIDERED_CARD_TYPE: Rel = Rel("considered_card_type");
+    pub(crate) const CONSIDERED_COLOR: Rel = Rel("considered_color");
+    pub(crate) const CONSIDERED_SUBTYPE: Rel = Rel("considered_subtype");
+    pub(crate) const CONSIDERED_SUPERTYPE: Rel = Rel("considered_supertype");
+    pub(crate) const CONSIDERED_HAS_KEYWORD: Rel = Rel("considered_has_keyword");
+    pub(crate) const CONSIDERED_CHARACTERISTIC: Rel = Rel("considered_characteristic");
     pub(crate) const STACK_EMPTY: Rel = vocabulary::datalog::constants::STACK_EMPTY;
     pub(crate) const LAND_PLAY_AVAILABLE: Rel = vocabulary::datalog::constants::LAND_PLAY_AVAILABLE;
     pub(crate) const WAIVED: Rel = vocabulary::datalog::constants::WAIVED;

@@ -64,6 +64,8 @@ impl Ruleset {
     {
     }
     #[must_use]
+    pub(crate) fn considered_rules() -> Vec<frogmyr::Rule> {}
+    #[must_use]
     pub(crate) fn program_for_all(&self) -> frogmyr::Program {}
     #[must_use]
     pub(crate) fn remap_fragment_rules(

@@ -269,7 +269,7 @@ mod tests {
                 datalog::Solver::X_VAR
             ),
             Ok(vec![Literal::Pos(Atom {
-                rel: datalog::Solver::CARD_TYPE,
+                rel: datalog::Solver::CONSIDERED_CARD_TYPE,
                 terms: vec![
                     Term::Var(datalog::Solver::X_VAR),
                     Term::Val(Value::Sym("Instant")),
@@ -277,10 +277,14 @@ mod tests {
             })])
         );
         for (condition, relation, name) in [
-            (rules::subtype(cards::FOREST), "subtype", *cards::FOREST),
+            (
+                rules::subtype(cards::FOREST),
+                "considered_subtype",
+                *cards::FOREST,
+            ),
             (
                 rules::supertype(cards::Supertype::Legendary),
-                "supertype",
+                "considered_supertype",
                 "Legendary",
             ),
         ] {
@@ -811,7 +815,12 @@ mod tests {
         game.play([p1.discard([bolt])])?;
         let [bolt_in_graveyard] =
             game.player(p1).cards_in(GRAVEYARD).exactly::<1>(ELECTROS_BOLT)?;
-        game.play([p1.cast(bolt_in_graveyard).accept()])?;
+        game.play([p1.cast_in_form(
+            bolt_in_graveyard,
+            vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId(
+                "702.187a/mayhem",
+            )),
+        )])?;
         game.tick();
         game.tick();
         game.play([
@@ -870,7 +879,7 @@ mod tests {
         let (mut game, [p1, ..]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]).graveyard([THINK_TWICE]).mana_pool(mana![2, U]), P2]);
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
         let [think_twice] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(THINK_TWICE)?;
-        game.play([p1.cast(think_twice)])?;
+        game.play([p1.cast_in_form(think_twice, vocabulary::terms::CastForm::Alternative(vocabulary::terms::KeywordId("702.34a/flashback")))])?;
         let [on_stack] = game.stack().exactly::<1>(THINK_TWICE)?;
         let condition = sample(&rules::Condition::PaidAlternativeCost(vocabulary::terms::KeywordId("702.34a/flashback"))).condition;
         game.read_rules(|answers, _legal| {

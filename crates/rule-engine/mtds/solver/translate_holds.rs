@@ -207,7 +207,7 @@ mod tests {
         assert_eq!(sky_root, datalog::Solver::holds_head(0));
         assert!(
             sky_holds.iter().any(|rule| rule.body.contains(&Literal::Pos(Atom {
-                rel: datalog::Solver::HAS_KEYWORD,
+                rel: datalog::Solver::CONSIDERED_HAS_KEYWORD,
                 terms: vec![
                     Term::Var(datalog::Solver::Y_VAR),
                     Term::Val(Value::Sym(*keywords::flying().id)),
@@ -220,6 +220,7 @@ mod tests {
             body: vec![Literal::Pos(candidate.clone())],
         }];
         sky_rules.extend(sky_holds);
+        sky_rules.extend(datalog::Ruleset::considered_rules());
         let program = frogmyr::Program { rules: sky_rules };
         let mut facts = frogmyr::Facts::default();
         let _ = facts.add(
@@ -413,7 +414,7 @@ mod tests {
                 body: vec![
                     Literal::Pos(candidate.clone()),
                     Literal::Pos(Atom {
-                        rel: datalog::Solver::CARD_TYPE,
+                        rel: datalog::Solver::CONSIDERED_CARD_TYPE,
                         terms: vec![
                             Term::Var(datalog::Solver::X_VAR),
                             Term::Val(Value::Sym(datalog::Solver::LAND)),
@@ -500,6 +501,7 @@ mod tests {
                 &mut next_hold,
             )
             .unwrap();
+            holds.extend(datalog::Ruleset::considered_rules());
             let program = frogmyr::Program { rules: holds };
             let mut facts = frogmyr::Facts::default();
             let _ = facts.add(
@@ -548,6 +550,7 @@ mod tests {
                 &mut next_hold,
             )
             .unwrap();
+            holds.extend(datalog::Ruleset::considered_rules());
             let program = frogmyr::Program { rules: holds };
             let mut facts = frogmyr::Facts::default();
             let _ = facts.add(
@@ -604,6 +607,7 @@ mod tests {
                     &mut next_hold,
                 )
                 .unwrap();
+                holds.extend(datalog::Ruleset::considered_rules());
                 let program = frogmyr::Program { rules: holds };
                 let mut facts = frogmyr::Facts::default();
                 let _ = facts.add(
