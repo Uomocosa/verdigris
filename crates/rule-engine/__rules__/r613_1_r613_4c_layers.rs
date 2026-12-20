@@ -93,6 +93,19 @@ type LayerCard<'w, 's> = Query<
 /// 613.1f: a keyword's triggered abilities are abilities the permanent has, so this layer pass
 /// includes them (`with_keyword_abilities`), exactly as `rules::characteristics` does.
 ///
+/// Known bug (113.2c): "If an object has multiple instances of the same ability, each instance
+/// functions independently." `with_ability` and the `GainKeyword` arm of `with_layered` drop a
+/// second identical keyword, so a granted counting keyword does not count twice: 702.108b "If a
+/// creature has multiple instances of prowess, each triggers separately" and 702.86b "If a
+/// creature has multiple instances of annihilator, each triggers separately" (likewise rampage,
+/// flanking, bushido, battle cry, evolve, extort, dethrone, afflict, mentor, afterlife,
+/// training, ingest, myriad, melee, poisonous, frenzy, cumulative upkeep, provoke, soulshift
+/// and fabricate, each "triggers separately" in 702; and amplify, sunburst, bloodthirst,
+/// absorb, graft, modular, riot and undaunted, each of which "works separately" or "applies
+/// separately"). Keywords whose CR text says multiple instances are redundant (flying 702.9c,
+/// deathtouch 702.2f, trample 702.19g, vigilance 702.20c and the like) are correctly deduped.
+/// Red test: `gaining_prowess_twice_counts_twice` in `with_layered.rs`.
+///
 /// Card-type filters (`creature()`) now read an object's current type: the layered value
 /// on the battlefield, last known information when looking back (603.10a), and the printed
 /// value everywhere else. Supertypes, name and mana value are `Characteristics` fields too

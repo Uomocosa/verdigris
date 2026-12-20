@@ -1115,3 +1115,22 @@
 - New `Rules::continuous_abilities(entity)` method (atomic delegate into
   `mtds/rules/continuous_abilities.rs`); readers that need the current
   continuous list should use it instead of `characteristics(..).continuous_abilities`.
+
+## 2026-12-20 (abilities B: layer-6 GainAbilities)
+
+### Changed
+- New `Layered::GainAbilities(Vec<logic::Ability>)` (613.1f, layer (6, 0)): one effect, one
+  timestamp, abilities added in list order by `with_layered` via `with_ability`. A granted
+  keyword static pushes only to `keywords` (the final keyword expansion owns its abilities);
+  granted triggered/activated/continuous/replacement/spell abilities land in their lists.
+- `Hash` added to `Ability`, `StaticAbility` and `Replacement` (the vec needs it; `Layered`
+  already derived `Hash`).
+- Checked the `Rules::continuous_abilities` shortcut (speed job): a `GainAbilities` effect is
+  a `Modification::Characteristic` on its target, so the shortcut falls back to
+  `characteristics(entity, false).continuous_abilities` exactly as for `GainKeyword`; no
+  in-world card emits `GainAbilities` yet, so the existing gained-keyword guard scenario is
+  the reachable proof.
+- Known bug recorded (AGENTS rule 12, `r613` # Notes): a second granted instance of a keyword
+  whose CR text counts instances (prowess 702.108b, annihilator 702.86b, etc.) is still dropped
+  by the keyword dedup in `with_ability`/`with_layered`; ignored red test
+  `gaining_prowess_twice_counts_twice`. Keywords the CR calls redundant stay deduped.

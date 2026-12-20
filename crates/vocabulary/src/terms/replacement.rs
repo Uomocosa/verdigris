@@ -7,7 +7,7 @@ use crate::terms;
 /// replacement effects apply continuously as events happen—they aren’t locked in ahead of time.
 /// Such effects watch for a particular event that would happen and completely or partially replace
 /// that event with a different event. They act like “shields” around whatever they’re affecting.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum Replacement {
     Rule(Box<terms::RuleChange>),
 }

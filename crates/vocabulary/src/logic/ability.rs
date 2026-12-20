@@ -6,7 +6,7 @@ use derive_more::From;
 /// 113.3.
 ///
 /// There are four general categories of abilities:
-#[derive(Debug, Clone, PartialEq, Eq, From)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, From)]
 pub enum Ability {
     Spell(Box<logic::Effect>),
     Triggered(Box<terms::TriggeredAbility>),

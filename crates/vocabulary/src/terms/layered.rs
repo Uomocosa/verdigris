@@ -10,6 +10,14 @@ pub enum Layered {
     },
     GainKeyword(logic::Keyword),
     LoseKeyword(logic::Keyword),
+    /// 613.1f Layer 6: Ability-adding effects, keyword counters, ability-removing effects, and
+    /// effects that say an object can’t have an ability are applied.
+    ///
+    /// 113.10. Effects can add or remove abilities of objects.
+    ///
+    /// The whole list is one effect, so it shares one timestamp (613.7); its abilities are
+    /// added in list order.
+    GainAbilities(Vec<logic::Ability>),
     BecomeColor(Vec<terms::Color>),
     /// 613.1b Layer 2: Control-changing effects are applied.
     ///
@@ -53,7 +61,7 @@ impl Layered {
             Self::GainControl(_) => (2, 0),
             Self::BecomeTypes { .. } | Self::BecomeEveryCreatureType | Self::LoseTypes(_) => (4, 0),
             Self::BecomeColor(_) => (5, 0),
-            Self::GainKeyword(_) | Self::LoseKeyword(_) => (6, 0),
+            Self::GainKeyword(_) | Self::LoseKeyword(_) | Self::GainAbilities(_) => (6, 0),
             Self::SetPowerToughness { .. } => (7, 1),
             Self::ModifyPT { .. } => (7, 2),
         }
@@ -97,6 +105,7 @@ mod tests {
             .layer(),
             (6, 0)
         );
+        assert_eq!(Layered::GainAbilities(Vec::new()).layer(), (6, 0), "613.1f");
         assert_eq!(
             Layered::SetPowerToughness {
                 power: 0,
