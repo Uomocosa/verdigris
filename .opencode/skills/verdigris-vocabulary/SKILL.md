@@ -125,7 +125,9 @@ For every new card, keyword or rule:
    - **interacting cards**: the fixtures that touch the same event or term, plus real cards that
      replace, prevent, copy or "count as" it (e.g. `DIE` + Leyline of the Void: exiled instead, so
      it left the battlefield but never died). For each one, decide: a test now (red first if it
-     changes behaviour), or a `# Notes` line in the rule file naming the case (AGENTS rule 12).
+     changes behaviour), or record it as AGENTS rule 12 says;
+   - **the online rulings** for the keyword and for every card used in a test (`scryfall` skill), with link and date. The
+     rules document wins over a ruling. None found: say where you looked.
    Then quote the card's Oracle text and find the CR rule that owns the behaviour (`verdigris-style` §1).
    Rules questions (how an MTG rule works, current Oracle text) are never asked to the user: settle them from `docs/MagicCompRules-20250919.txt` or online (Scryfall / Gatherer rulings; query Scryfall only as the `scryfall` skill says), cite the rule or source, and continue. Only design/naming choices go to the user.
 2. **Split the sentence into phrases** and map each phrase with §2.

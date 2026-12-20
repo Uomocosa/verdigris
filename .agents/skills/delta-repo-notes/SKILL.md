@@ -13,8 +13,12 @@ disable-model-invocation: true
 - Checks before every hand-back and after every refresh: `just fmt`, `just clippy`, `just lint`, `just test` (the last one
   catches system counts, keyword_samples, CREATURE_TYPES). Not repeated after the merge into the slot.
 - Hooks in a new slot: `just setup`.
-- One job = one keyword or one fix.
-- CR rules quoted by the orchestrator from `docs/MagicCompRules-20250919.txt`; "no other CR citations";
+- One job = one mechanism, one keyword or one fix.
+- **Sources for every keyword or rule job** (plan, edit and review): follow `verdigris-vocabulary` §3 step 1, rules document and
+  online rulings. The report lists each source (CR number, or link and date), the sentence that decides, and the test that
+  proves it. No ruling found: it says where the worker looked.
+- **Correctness is the goal**: try the fully correct behaviour first. What still fails is never silent: AGENTS.md rule 12.
+- CR rules quoted by the orchestrator from `docs/MagicCompRules-20250919.txt`; "no CR citation that isn't copied from there";
   `python3 scripts/check-quotes.py docs/MagicCompRules-20250919.txt <files>` prints `mismatches: 0` before hand-back.
 - Code goes in the owning rule file; shared helpers for rule files in a normal `mtds/` module (VRDG002 allows one
   pub fn per rule file).

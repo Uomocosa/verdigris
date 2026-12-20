@@ -41,6 +41,5 @@ Work here never touches `../verdigris`.
 
 ## Where things live
 
-- Loop / orchestration skill: `.opencode/skills/datalog-loop/SKILL.md` (placeholder)
 - Datalog knowledge skill: `.opencode/skills/verdigris-datalog/SKILL.md` (placeholder)
 - Work dirs: `.local-run/orchestrator/<date>-datalog-<topic>/` (gitignored)
