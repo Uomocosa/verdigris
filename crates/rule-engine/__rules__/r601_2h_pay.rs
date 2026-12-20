@@ -1,9 +1,7 @@
 use crate::HAND;
 use bevy::ecs::schedule::{IntoScheduleConfigs, ScheduleConfigs};
 use bevy::ecs::system::ScheduleSystem;
-use bevy::prelude::{
-    Commands, Entity, Has, MessageReader, MessageWriter, Query, ResMut, With, Without,
-};
+use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, ParamSet, Query, ResMut};
 
 use vocabulary::terms;
 
@@ -13,6 +11,7 @@ use crate::actions;
 use crate::cards;
 use crate::datalog;
 use crate::events;
+use crate::rules;
 use crate::stack;
 use crate::zones;
 
@@ -344,16 +343,6 @@ fn take_the_chosen_cost_cards(
     }
 }
 
-type UntappedPermanents<'w, 's, 'controller, 'definition> = Query<
-    'w,
-    's,
-    (
-        &'controller cards::Controller,
-        &'definition cards::CardDefinition,
-    ),
-    (With<cards::OnBattlefield>, Without<cards::Tapped>),
->;
-
 type PayingObject<'w, 's> = Query<
     'w,
     's,
@@ -458,10 +447,9 @@ pub fn r601_2h_pay() -> ScheduleConfigs<ScheduleSystem> {
 
 fn pay_the_total_cost(
     mut rejected: MessageWriter<actions::Rejected>,
-    mut payer: stack::CostPayment<'_, '_>,
+    mut sets: ParamSet<(stack::CostPayment<'_, '_>, rules::Rules<'_, '_>)>,
     mut commands: Commands,
     cards: PayingObject<'_, '_>,
-    untapped_permanents: UntappedPermanents<'_, '_, '_, '_>,
     zones: zones::ZoneLookup,
 ) {
     for (
@@ -486,7 +474,7 @@ fn pay_the_total_cost(
         if stage == Some(&stack::CastingStage::AwaitingTapOthersChoice) {
             continue;
         }
-        if payer.pay_total_cost(
+        if sets.p0().pay_total_cost(
             &mut commands,
             object,
             unpaid,
@@ -498,9 +486,7 @@ fn pay_the_total_cost(
             continue;
         }
         let does_controller_have_an_untapped_permanent_with_a_mana_ability =
-            untapped_permanents.iter().any(|(permanent_controller, permanent)| {
-                **permanent_controller == **controller && permanent.has_mana_ability()
-            });
+            sets.p1().has_mana_source(**controller);
         if does_controller_have_an_untapped_permanent_with_a_mana_ability {
             continue;
         }

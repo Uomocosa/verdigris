@@ -109,22 +109,18 @@ pub fn r601_2f_total_cost(
             Ok(changes) => {
                 let mut every_answer_read_back = true;
                 for (source, ordinal, times) in changes {
-                    let entries = answers
-                        .rules
-                        .definitions
-                        .get(source)
-                        .map(datalog::Solver::ordered_cost_changes);
-                    let change = entries.ok().and_then(|entries| {
-                        entries.get(ordinal).and_then(|entry| match entry {
-                            effects::Modification::Continuous(continuous) => {
-                                match &continuous.modification {
-                                    effects::Modification::Rule(rule) => Some(rule.change.clone()),
-                                    _ => None,
-                                }
+                    let entries = datalog::Solver::ordered_cost_changes(
+                        &answers.rules.characteristics(source, false),
+                    );
+                    let change = entries.get(ordinal).and_then(|entry| match entry {
+                        effects::Modification::Continuous(continuous) => {
+                            match &continuous.modification {
+                                effects::Modification::Rule(rule) => Some(rule.change.clone()),
+                                _ => None,
                             }
-                            effects::Modification::Rule(rule) => Some(rule.change.clone()),
-                            _ => None,
-                        })
+                        }
+                        effects::Modification::Rule(rule) => Some(rule.change.clone()),
+                        _ => None,
                     });
                     let Some(change) = change else {
                         bevy::log::trace!(
@@ -133,7 +129,7 @@ pub fn r601_2f_total_cost(
                             ?source,
                             ordinal,
                             times,
-                            "cost change answer cannot be read back from its source definition; locking in the base cost"
+                            "cost change answer cannot be read back from its source; locking in the base cost"
                         );
                         every_answer_read_back = false;
                         break;

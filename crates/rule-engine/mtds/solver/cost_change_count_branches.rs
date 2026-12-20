@@ -112,8 +112,9 @@ mod tests {
         let [frogmite] = game.player(p1).cards_in(HAND).exactly::<1>(FROGMITE)?;
         game.pass_priority()?;
         game.read_rules(|answers, _legal| {
-            let thalia_definition = answers.rules.definitions.get(*thalia).unwrap();
-            let thalia_changes = datalog::Solver::ordered_cost_changes(thalia_definition);
+            let thalia_changes = datalog::Solver::ordered_cost_changes(
+                &answers.rules.characteristics(*thalia, false),
+            );
             let effects::Modification::Continuous(continuous) = &thalia_changes[0] else {
                 panic!("Thalia's cost change is a continuous ability");
             };
@@ -125,8 +126,9 @@ mod tests {
                 None,
                 "a cost increase counts nothing"
             );
-            let frogmite_definition = answers.rules.definitions.get(*frogmite).unwrap();
-            let frogmite_changes = datalog::Solver::ordered_cost_changes(frogmite_definition);
+            let frogmite_changes = datalog::Solver::ordered_cost_changes(
+                &answers.rules.characteristics(*frogmite, false),
+            );
             let effects::Modification::Rule(frogmite_rule) = &frogmite_changes[0] else {
                 panic!("Frogmite's affinity is a rule change");
             };

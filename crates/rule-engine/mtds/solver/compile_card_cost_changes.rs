@@ -8,10 +8,8 @@ pub fn compile_card_cost_changes(
     answers: &rules::Rules,
     source: Entity,
 ) -> Result<Vec<Rule>, datalog::TranslationError> {
-    let Ok(definition) = answers.definitions.get(source) else {
-        return Ok(Vec::new());
-    };
-    let entries = datalog::Solver::ordered_cost_changes(definition);
+    let characteristics = answers.characteristics(source, false);
+    let entries = datalog::Solver::ordered_cost_changes(&characteristics);
     let mut compiled = Vec::new();
     for (ordinal, entry) in entries.iter().enumerate() {
         compiled.extend(datalog::Solver::compile_cost_change_entry(

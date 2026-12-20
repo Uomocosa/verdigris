@@ -1024,6 +1024,32 @@
   these readers, and a granted keyword now counts for split second; face-down
   clearing of the new lists is still job I.
 
+## 2026-12-20 (abilities C2: mana, cost-change and test-helper readers read the layered list)
+
+### Changed
+- Mana readers now read `Rules::characteristics(entity, false)` instead of the
+  printed `CardDefinition`: `r605_3a_mana_abilities` and
+  `r305_6_basic_land_mana_ability` (gained a `Rules` param in a `ParamSet` with
+  the mana-pool query) read `activated_abilities`; `has_mana_source` reads the
+  characteristics' subtypes (a basic land type, 305.6) and its tap-cost mana
+  abilities; `r601_2h_pay` asks `answers.has_mana_source(controller)` (in a
+  `ParamSet` with the cost payer) instead of its own untapped-permanent query.
+- Cost-change readers: `ordered_cost_changes` now takes
+  `&cards::Characteristics` (its continuous list, then keyword `Rule` mods;
+  keyword continuous cost changes already sit in the continuous list, so they
+  are not read twice). Callers moved: `compile_card_cost_changes`,
+  `r601_2f_total_cost` (read-back by ordinal), both solver test files, and
+  `cost_changes`. The test helper `mtds/test_ability/activated_ability`
+  builds the list via `from_printed` + face-down + keyword expansion (it only
+  has `&MockGame`, so it cannot run a `Rules` system).
+- Behaviour-preserving refactor (job C2 of the abilities plan): no test's
+  asserts changed. A granted tap mana ability now counts as a mana source and a
+  face-down land (no basic land subtype in its characteristics) no longer does.
+  Refreshed onto C1/castform3: `r605_3a` and `r305_6` read via C1's
+  `Rules::activated_abilities`; `has_mana_source` keeps its single
+  characteristics fetch (it also reads subtypes) and the test helper keeps
+  its `from_printed` build (it has no `Rules` system to call).
+
 ## 2026-12-20 (abilities C1: activated readers read the layered list)
 
 ### Changed

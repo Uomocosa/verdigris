@@ -355,7 +355,7 @@ impl Solver {
 
     #[must_use]
     pub(crate) fn ordered_cost_changes(
-        definition: &cards::CardDefinition,
+        characteristics: &cards::Characteristics,
     ) -> Vec<effects::Modification> {
     }
     #[must_use]

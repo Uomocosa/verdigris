@@ -1,3 +1,4 @@
+use crate::abilities;
 use crate::cards;
 use crate::players;
 use crate::rules;
@@ -8,9 +9,18 @@ pub fn has_mana_source(answers: &rules::Rules, player: players::PlayerId) -> boo
             entity.get::<cards::Controller>().is_some_and(|controller| **controller == player);
         let on_battlefield = entity.contains::<cards::OnBattlefield>();
         let untapped = !entity.contains::<cards::Tapped>();
-        let has_mana_ability = entity
-            .get::<cards::CardDefinition>()
-            .is_some_and(cards::CardDefinition::has_mana_ability);
+        let characteristics = answers.characteristics(entity.id(), false);
+        let has_mana_ability = characteristics
+            .subtypes
+            .iter_known()
+            .any(|subtype| vocabulary::logic::LandType::from_subtype(subtype).is_some())
+            || characteristics.activated_abilities.iter().any(|ability| {
+                matches!(
+                    ability,
+                    abilities::ActivatedAbility::Mana { cost, .. }
+                        if cost.permanent == Some(abilities::PermanentActivation::Tap)
+                )
+            });
         bevy::log::trace!(
             target: "verdigris::605.3a",
             entity = ?entity.id(),

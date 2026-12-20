@@ -12,11 +12,7 @@ use crate::turns;
 type TappablePermanent<'w, 's> = Query<
     'w,
     's,
-    (
-        &'static cards::CardDefinition,
-        &'static cards::Controller,
-        Option<&'static cards::Tapped>,
-    ),
+    (&'static cards::Controller, Option<&'static cards::Tapped>),
     With<cards::OnBattlefield>,
 >;
 
@@ -53,19 +49,18 @@ pub fn r605_3a_mana_abilities(
             };
             let produces = *produces;
             let permanent = *source;
-            let Ok((definition, controller, tapped)) = permanents.get(permanent) else {
+            let Ok((controller, tapped)) = permanents.get(permanent) else {
                 continue;
             };
+            let activated_abilities = answers.rules.activated_abilities(permanent);
             let Some((index, cost)) =
-                definition.activated_abilities().enumerate().find_map(|(index, ability)| {
-                    match ability {
-                        abilities::ActivatedAbility::Mana {
-                            cost,
-                            produces: ability_produces,
-                            ..
-                        } if *ability_produces == produces => Some((index, cost)),
-                        _ => None,
-                    }
+                activated_abilities.iter().enumerate().find_map(|(index, ability)| match ability {
+                    abilities::ActivatedAbility::Mana {
+                        cost,
+                        produces: ability_produces,
+                        ..
+                    } if *ability_produces == produces => Some((index, cost)),
+                    _ => None,
                 })
             else {
                 continue;

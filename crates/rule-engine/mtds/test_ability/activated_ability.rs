@@ -6,33 +6,29 @@ pub fn activated_ability(
     ability: testing::TestAbility,
     game: &testing::MockGame,
 ) -> Option<vocabulary::terms::AbilityIndex> {
-    match ability {
-        testing::TestAbility::ActivatedAt { ability, .. } => Some(ability),
-        testing::TestAbility::Activated { source } => game
-            .app
-            .world()
-            .get::<cards::CardDefinition>(source)
-            .and_then(|definition| {
-                definition
-                    .activated_abilities()
-                    .cloned()
-                    .chain(definition.keywords().flat_map(|keyword| {
-                        keyword.abilities().into_iter().filter_map(
-                            |modification| match modification {
-                                abilities::Modification::Activated(ability) => Some(*ability),
-                                _ => None,
-                            },
-                        )
-                    }))
-                    .position(|ability| {
-                        matches!(ability, abilities::ActivatedAbility::Effect { .. })
-                    })
-            })
-            .map_or(Some(vocabulary::terms::AbilityIndex(0)), |position| {
-                u32::try_from(position).ok().map(vocabulary::terms::AbilityIndex)
-            }),
-        testing::TestAbility::Only { .. } | testing::TestAbility::Mana { .. } => None,
+    if let testing::TestAbility::ActivatedAt { ability, .. } = ability {
+        return Some(ability);
     }
+    let testing::TestAbility::Activated { source } = ability else {
+        return None;
+    };
+    let world = game.app.world();
+    let face_down = world.get::<cards::FaceDown>(source);
+    let position = world
+        .get::<cards::CardDefinition>(source)
+        .map(|definition| {
+            cards::Characteristics::from_printed(definition, true)
+                .with_face_down(face_down)
+                .with_keyword_abilities()
+                .activated_abilities
+        })
+        .and_then(|list| {
+            list.iter()
+                .position(|ability| matches!(ability, abilities::ActivatedAbility::Effect { .. }))
+        });
+    position.map_or(Some(vocabulary::terms::AbilityIndex(0)), |position| {
+        u32::try_from(position).ok().map(vocabulary::terms::AbilityIndex)
+    })
 }
 
 #[cfg(test)]

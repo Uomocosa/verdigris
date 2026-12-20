@@ -1,8 +1,11 @@
-use bevy::prelude::{Commands, MessageReader, MessageWriter, Query, Res, With};
+use bevy::prelude::{Commands, MessageReader, MessageWriter, ParamSet, Query, Res, With};
+
+use crate::players;
 
 use crate::abilities;
 use crate::actions;
 use crate::cards;
+use crate::rules;
 use crate::stack;
 use crate::turns;
 
@@ -57,72 +60,82 @@ pub fn r305_6_basic_land_mana_ability(
     state: Res<turns::TurnState>,
     payment: Res<stack::ResolutionPayment>,
     permanents: Permanents<'_, '_>,
-    mut pools: Query<&mut cards::ManaPool>,
+    mut sets: ParamSet<(rules::Rules<'_, '_>, Query<&'static mut cards::ManaPool>)>,
     paying: Query<&cards::Controller, With<stack::UnpaidCost>>,
 ) {
     let state = state.into_inner();
     let payment = payment.into_inner();
-    for action in actions.read() {
-        let actions::Action::ActivateManaAbility { source, produces } = &action.action else {
-            continue;
-        };
-        let produces = *produces;
-        let permanent = *source;
-        let Ok((definition, controller, tapped, effective_subtypes)) = permanents.get(permanent)
-        else {
-            rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
-            continue;
-        };
-        if definition.activated_abilities().any(|ability| {
-            matches!(
-                ability,
-                abilities::ActivatedAbility::Mana {
-                    produces: ability_produces,
-                    ..
-                } if *ability_produces == produces
-            )
-        }) {
-            continue;
+    let mut activations: Vec<(players::PlayerId, bevy::prelude::Entity, cards::ManaSymbol)> =
+        Vec::new();
+    {
+        let answers = sets.p0();
+        for action in actions.read() {
+            let actions::Action::ActivateManaAbility { source, produces } = &action.action else {
+                continue;
+            };
+            let produces = *produces;
+            let permanent = *source;
+            let Ok((definition, controller, tapped, effective_subtypes)) =
+                permanents.get(permanent)
+            else {
+                rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
+                continue;
+            };
+            if answers.activated_abilities(permanent).iter().any(|ability| {
+                matches!(
+                    ability,
+                    abilities::ActivatedAbility::Mana {
+                        produces: ability_produces,
+                        ..
+                    } if *ability_produces == produces
+                )
+            }) {
+                continue;
+            }
+            let cards::ManaType::Color(color) = produces else {
+                rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
+                continue;
+            };
+            let Some(land_type) = effective_subtypes.map_or_else(
+                || definition.type_line.land_types().find(|land_type| land_type.color() == color),
+                |effective| {
+                    effective
+                        .iter_known()
+                        .filter_map(vocabulary::logic::LandType::from_subtype)
+                        .find(|land_type| land_type.color() == color)
+                },
+            ) else {
+                rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
+                continue;
+            };
+            let lacks_priority = state.priority.holder != Some(action.player)
+                && payment.is_none_or(|(_, payer, _)| payer != action.player);
+            bevy::log::debug!(
+                target: "verdigris::605.3a",
+                ?permanent,
+                player = ?action.player,
+                lacks_priority,
+                "whether a basic land mana ability may be activated"
+            );
+            let is_paying_a_spell =
+                paying.iter().any(|spell_controller| **spell_controller == action.player);
+            if (lacks_priority && !is_paying_a_spell)
+                || **controller != action.player
+                || tapped.is_some()
+            {
+                rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
+                continue;
+            }
+            activations.push((action.player, permanent, land_type.mana_symbol()));
         }
-        let cards::ManaType::Color(color) = produces else {
+    }
+    let mut pools = sets.p1();
+    for (player, permanent, symbol) in activations {
+        let Ok(mut pool) = pools.get_mut(*player) else {
             rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
             continue;
         };
-        let Some(land_type) = effective_subtypes.map_or_else(
-            || definition.type_line.land_types().find(|land_type| land_type.color() == color),
-            |effective| {
-                effective
-                    .iter_known()
-                    .filter_map(vocabulary::logic::LandType::from_subtype)
-                    .find(|land_type| land_type.color() == color)
-            },
-        ) else {
-            rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
-            continue;
-        };
-        let lacks_priority = state.priority.holder != Some(action.player)
-            && payment.is_none_or(|(_, payer, _)| payer != action.player);
-        bevy::log::debug!(
-            target: "verdigris::605.3a",
-            ?permanent,
-            player = ?action.player,
-            lacks_priority,
-            "whether a basic land mana ability may be activated"
-        );
-        let is_paying_a_spell =
-            paying.iter().any(|spell_controller| **spell_controller == action.player);
-        if (lacks_priority && !is_paying_a_spell)
-            || **controller != action.player
-            || tapped.is_some()
-        {
-            rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
-            continue;
-        }
-        let Ok(mut pool) = pools.get_mut(*action.player) else {
-            rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
-            continue;
-        };
-        *pool = pool.plus(land_type.mana_symbol());
+        *pool = pool.plus(symbol);
         commands.entity(permanent).insert(cards::Tapped);
     }
 }

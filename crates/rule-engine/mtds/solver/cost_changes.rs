@@ -105,8 +105,9 @@ mod tests {
                 .collect();
             assert_eq!(rust_changes.len(), 1);
             for (source, ordinal, _times) in &found {
-                let definition = answers.rules.definitions.get(*source).unwrap();
-                let entries = datalog::Solver::ordered_cost_changes(definition);
+                let entries = datalog::Solver::ordered_cost_changes(
+                    &answers.rules.characteristics(*source, false),
+                );
                 let change = match &entries[*ordinal] {
                     effects::Modification::Continuous(continuous) => {
                         match &continuous.modification {
