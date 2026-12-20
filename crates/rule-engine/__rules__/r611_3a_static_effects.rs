@@ -1,4 +1,4 @@
-use bevy::prelude::{Commands, Entity, Query, Res, ResMut};
+use bevy::prelude::{Commands, Entity, Query, Res, ResMut, With};
 
 use crate::BATTLEFIELD;
 use crate::abilities;
@@ -49,6 +49,7 @@ pub fn r611_3a_static_effects(
     sources: StaticSources<'_, '_, '_, '_, '_, '_>,
     candidates: StaticCandidates<'_, '_, '_, '_, '_, '_, '_>,
     stamped: Query<&effects::SourceTimestamp>,
+    phased_out: Query<(), With<cards::PhasedOut>>,
     applied: Query<(Entity, &effects::ContinuousEffect)>,
     players: Res<turns::TurnOrder>,
     zones: zones::ZoneLookup,
@@ -64,6 +65,10 @@ pub fn r611_3a_static_effects(
         let Some(source) = effect.source else {
             continue;
         };
+        if phased_out.get(source).is_ok() {
+            commands.entity(entity).despawn();
+            continue;
+        }
         let Ok((_, source_definition, _, source_zone, _)) = sources.get(source) else {
             commands.entity(entity).despawn();
             continue;
@@ -83,6 +88,9 @@ pub fn r611_3a_static_effects(
     }
     for (source, definition, controller, in_zone, enchanting) in sources.iter() {
         let _ = (controller, enchanting);
+        if phased_out.get(source).is_ok() {
+            continue;
+        }
         let statics: Vec<abilities::Continuous> = definition
             .continuous_abilities()
             .cloned()

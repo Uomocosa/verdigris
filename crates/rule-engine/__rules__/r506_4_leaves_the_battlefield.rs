@@ -15,8 +15,13 @@ pub fn r506_4_leaves_the_battlefield(
     mut commands: Commands,
     left_the_battlefield: Query<Entity, (cards::InCombat, Without<cards::OnBattlefield>)>,
     mut gained: MessageReader<Did<events::GainControl>>,
+    mut phased_out: MessageReader<Did<events::PhaseOut>>,
 ) {
-    for permanent in left_the_battlefield.iter().chain(gained.read().map(|gain| gain.object)) {
+    for permanent in left_the_battlefield
+        .iter()
+        .chain(gained.read().map(|gain| gain.object))
+        .chain(phased_out.read().map(|phase| phase.permanent))
+    {
         commands.entity(permanent).remove::<(
             cards::Attacking,
             cards::Blocking,
@@ -55,6 +60,109 @@ mod tests {
 
         assert!(game.moved(bears).to(GRAVEYARD).of(p1));
         assert!(!game.is_attacking(bears));
+        Ok(())
+    }
+
+    #[test]
+    fn a_creature_that_phases_out_is_removed_from_combat() -> TestResult {
+        use crate::HAND;
+        use crate::cards;
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]),
+            P2.hand([REALITY_RIPPLE]).battlefield([ISLAND, MOUNTAIN]),
+        ]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [ripple] = game.player(p2).cards_in(HAND).exactly::<1>(REALITY_RIPPLE)?;
+        let [island] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(ISLAND)?;
+        let [mountain] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(MOUNTAIN)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+        ])?;
+        assert!(game.is_attacking(bears));
+        game.play([
+            p1.pass_priority(),
+            p2.activate_ability(island.ability())
+                .activate_ability(mountain.ability())
+                .cast(ripple)
+                .targeting(bears)
+                .pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.has::<cards::PhasedOut>(bears), "702.26b status");
+        assert!(
+            !game.is_attacking(bears),
+            "506.4: phases out, removed from combat immediately"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_blocker_that_phases_out_is_removed_from_combat_immediately() -> TestResult {
+        use crate::HAND;
+        use crate::cards;
+
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS]),
+            P2.hand([REALITY_RIPPLE]).battlefield([GRIZZLY_BEARS, ISLAND, MOUNTAIN]),
+        ]);
+        let [attacker] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [blocker] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [ripple] = game.player(p2).cards_in(HAND).exactly::<1>(REALITY_RIPPLE)?;
+        let [island] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(ISLAND)?;
+        let [mountain] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(MOUNTAIN)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([attacker]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+            p1.pass_priority(),
+            p2.declare_blockers([(blocker, attacker)]),
+        ])?;
+        assert!(game.is_blocking(blocker));
+        game.play([
+            p2.activate_ability(island.ability())
+                .activate_ability(mountain.ability())
+                .cast(ripple)
+                .targeting(blocker)
+                .pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.has::<cards::PhasedOut>(blocker), "702.26b status");
+        assert!(
+            !game.is_blocking(blocker),
+            "506.4: removed from combat the moment it phases out, no pass later"
+        );
+        assert!(
+            game.has::<cards::Blocked>(attacker),
+            "509.1h: the attacker remains blocked"
+        );
+        game.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(
+            game.damage(blocker),
+            0,
+            "702.26b: phased-out blocker receives no damage"
+        );
+        assert_eq!(
+            game.damage(attacker),
+            0,
+            "702.26b: phased-out blocker deals no damage"
+        );
+        assert_eq!(
+            game.life(p2),
+            20,
+            "510.1c: blocked attacker with no current blockers assigns no damage"
+        );
         Ok(())
     }
 

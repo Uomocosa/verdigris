@@ -1,0 +1,119 @@
+use bevy::prelude::Entity;
+
+use crate::BATTLEFIELD;
+use crate::events;
+use crate::rules;
+use vocabulary::logic::event::Event;
+use vocabulary::terms;
+
+pub fn perform_phasing_effects<E: Event>(
+    _performer: &rules::EffectPerformer,
+    kind: &terms::EffectKind,
+    context: &rules::EffectContext<'_, E>,
+    permanent_target: Option<Entity>,
+    cause: rules::EventId,
+) -> Vec<rules::EffectOutput> {
+    let answers = context.answers;
+    let mut outputs = Vec::new();
+    let matching = |filter: &vocabulary::logic::Filter| {
+        answers
+            .entities
+            .iter()
+            .filter(|entity| {
+                answers
+                    .in_zone
+                    .get(entity.id())
+                    .is_ok_and(|zone| answers.zones.contains(BATTLEFIELD, **zone))
+                    && answers.eval(filter, context.event, Some(entity.id()))
+            })
+            .map(|entity| entity.id())
+            .collect::<Vec<Entity>>()
+    };
+    match kind {
+        terms::EffectKind::PhaseOut => {
+            if let Some(permanent) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PhaseOut(
+                    events::PhaseOut { permanent, cause },
+                )));
+            }
+        }
+        terms::EffectKind::PhaseIn => {
+            if let Some(permanent) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PhaseIn(
+                    events::PhaseIn { permanent, cause },
+                )));
+            }
+        }
+        terms::EffectKind::PhaseOutAll(filter) => {
+            for permanent in matching(filter) {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PhaseOut(
+                    events::PhaseOut { permanent, cause },
+                )));
+            }
+        }
+        terms::EffectKind::PhaseInAll(filter) => {
+            for permanent in matching(filter) {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::PhaseIn(
+                    events::PhaseIn { permanent, cause },
+                )));
+            }
+        }
+        _ => {}
+    }
+    outputs
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+    use bevy::prelude::Entity;
+
+    use crate::BATTLEFIELD;
+    use crate::events;
+    use crate::rules;
+    use crate::testing::*;
+    use vocabulary::terms;
+
+    use super::perform_phasing_effects;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let player = p1.id;
+        game.tick();
+        let event = events::Draw {
+            player,
+            amount: 1,
+            cause: rules::EventId("121.1/draw"),
+        };
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let context = rules::EffectContext::for_event(&event, &answers, &[], &[]);
+                let outputs = perform_phasing_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::PhaseOut,
+                    &context,
+                    Some(Entity::from(bears)),
+                    rules::EventId("608.2/resolve"),
+                );
+                assert_eq!(outputs.len(), 1);
+                let rules::EffectOutput::Event(rules::AnyEvent::PhaseOut(phased)) = &outputs[0]
+                else {
+                    panic!("expected a phase-out output");
+                };
+                assert_eq!(phased.permanent, Entity::from(bears));
+                let outputs = perform_phasing_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::PhaseOutAll(vocabulary::card_text::creature()),
+                    &context,
+                    None,
+                    rules::EventId("608.2/resolve"),
+                );
+                assert_eq!(outputs.len(), 1);
+            })
+            .unwrap();
+        Ok(())
+    }
+}

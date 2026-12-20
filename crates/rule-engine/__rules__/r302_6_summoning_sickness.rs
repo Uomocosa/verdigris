@@ -13,6 +13,15 @@ use crate::turns;
 /// since their most recent turn began. A creature can’t attack unless it has been under its
 /// controller’s control continuously since their most recent turn began. This rule is informally
 /// called the “summoning sickness” rule.
+///
+/// # Notes
+///
+/// `remove_summoning_sickness` queries `With<SummoningSick>` without excluding `PhasedOut`:
+/// sickness lifts at the controller's next turn start even if the creature is phased out that
+/// turn. Whether that matches 302.6's "has been under its controller’s control continuously
+/// since their most recent turn began" against 702.26d's "not under its controller’s control
+/// while it’s phased out" is untested while phased out; the marker is retained on the object
+/// either way until a turn start removes it.
 pub fn r302_6_summoning_sickness() -> ScheduleConfigs<ScheduleSystem> {
     (
         remove_summoning_sickness.run_if(on_message::<turns::TurnStarted>),

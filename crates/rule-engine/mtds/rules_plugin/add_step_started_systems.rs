@@ -23,14 +23,24 @@ pub fn add_step_started_systems(app: &mut App) {
     app.add_systems(
         Update,
         (
+            comprehensive_rules::r502_1_phasing::r502_1_phasing(),
+            Attempt::<events::PhaseOut>::resolved_by(
+                comprehensive_rules::r702_26b_phase_out::r702_26b_phase_out,
+            ),
+            Attempt::<events::PhaseIn>::resolved_by(
+                comprehensive_rules::r702_26c_phase_in::r702_26c_phase_in,
+            ),
             comprehensive_rules::r502_3_untap::r502_3_untap(),
             comprehensive_rules::r302_6_summoning_sickness::r302_6_summoning_sickness(),
         )
+            .chain()
             .in_set(RuleSet::StepStarted),
     );
     app.add_systems(
         Update,
-        Attempt::<events::Untap>::resolved_by(comprehensive_rules::r701_26b_untap::r701_26b_untap)
+        (Attempt::<events::Untap>::resolved_by(
+            comprehensive_rules::r701_26b_untap::r701_26b_untap,
+        ),)
             .after(RuleSet::StepStarted)
             .before(RuleSet::Cleanup),
     );
@@ -57,6 +67,9 @@ pub fn add_step_started_systems(app: &mut App) {
             comprehensive_rules::r510_1_r510_1a_r510_1b_r510_1c_r510_1d_r510_2_combat_damage::r510_1_r510_1a_r510_1b_r510_1c_r510_1d_r510_2_combat_damage(),
         )
             .chain()
+            .after(
+                comprehensive_rules::r506_4_leaves_the_battlefield::r506_4_leaves_the_battlefield,
+            )
             .in_set(RuleSet::StepStarted),
     );
 }
@@ -74,7 +87,7 @@ mod tests {
 
         assert_eq!(
             app.get_schedule(Update).map(Schedule::systems_len),
-            Some(25)
+            Some(34)
         );
     }
 }

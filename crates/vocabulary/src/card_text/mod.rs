@@ -33,17 +33,17 @@ pub use effects::{
     copy_spell, copy_spell_for_chosen_opponent, counter, creates, creates_copy_of, delayed,
     destroy, destroy_all, detach, discard, double_power, draw, exile, exile_objects, gain,
     gain_control_of, gain_life, get, increase_speed, lose_life, lose_the_game, mill, monstrosity,
-    pay, put, put_counters, regenerate, regeneration_applied, remove_all_damage, remove_counters,
-    ripple, sacrifice, sacrifice_object, sacrifice_objects, search, set_life_total, shuffle,
-    take_an_extra_turn, target, win_the_game,
+    pay, phase_in, phase_in_all, phase_out, phase_out_all, put, put_counters, regenerate,
+    regeneration_applied, remove_all_damage, remove_counters, ripple, sacrifice, sacrifice_object,
+    sacrifice_objects, search, set_life_total, shuffle, take_an_extra_turn, target, win_the_game,
 };
 pub use filters::{
     another_creature, any_source, any_target, artifact, attacking, aura, black,
     blocking_or_blocked_by, blue, card, card_type, color, controlled_by, creature,
     creature_blocking, creature_spell, enchanted_permanent, enchantment, enchantment_spell,
     equipment, fortification, green, instant_spell, land, nonblack_creature, noncreature_spell,
-    owned_by, permanent, player, red, sharing_a_color_with, sharing_a_creature_type_with, spell,
-    subtype, supertype, token, white, with,
+    owned_by, permanent, phased_out, player, red, sharing_a_color_with,
+    sharing_a_creature_type_with, spell, subtype, supertype, token, white, with,
 };
 pub use keywords::{
     absorb, afflict, afterlife, amplify, annihilator, bargain, battle_cry, blitz, bloodthirst,

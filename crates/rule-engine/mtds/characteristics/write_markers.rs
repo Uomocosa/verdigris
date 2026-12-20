@@ -7,15 +7,16 @@ pub fn write_markers(
     entity: &mut EntityCommands,
     current: cards::CurrentMarkersItem<'_, '_, '_>,
 ) {
+    let exists = characteristics.on_battlefield && !current.phased_out;
     cards::Characteristics::sync_marker(
         entity,
-        characteristics.on_battlefield,
+        exists,
         current.on_battlefield,
         cards::OnBattlefield,
     );
-    let desired_effective = characteristics.power_toughness.filter(|_| {
-        characteristics.on_battlefield && characteristics.types.contains(&cards::CardType::Creature)
-    });
+    let desired_effective = characteristics
+        .power_toughness
+        .filter(|_| exists && characteristics.types.contains(&cards::CardType::Creature));
     if desired_effective != current.effective.copied().map(|effective| *effective) {
         if let Some(effective) = desired_effective {
             entity.insert(cards::EffectivePT(effective));
@@ -23,22 +24,31 @@ pub fn write_markers(
             entity.remove::<cards::EffectivePT>();
         }
     }
-    let colors_match =
-        current.colors.is_some_and(|marker| marker.as_slice() == characteristics.colors.as_slice());
-    if !colors_match {
-        entity.insert(cards::EffectiveColors::from(characteristics.colors.clone()));
-    }
-    let subtypes_match =
-        current.subtypes.is_some_and(|marker| **marker == characteristics.subtypes);
-    if !subtypes_match {
-        entity.insert(cards::EffectiveSubtypes::from(
-            characteristics.subtypes.clone(),
-        ));
+    if current.phased_out {
+        if current.colors.is_some() {
+            entity.remove::<cards::EffectiveColors>();
+        }
+        if current.subtypes.is_some() {
+            entity.remove::<cards::EffectiveSubtypes>();
+        }
+    } else {
+        let colors_match = current
+            .colors
+            .is_some_and(|marker| marker.as_slice() == characteristics.colors.as_slice());
+        if !colors_match {
+            entity.insert(cards::EffectiveColors::from(characteristics.colors.clone()));
+        }
+        let subtypes_match =
+            current.subtypes.is_some_and(|marker| **marker == characteristics.subtypes);
+        if !subtypes_match {
+            entity.insert(cards::EffectiveSubtypes::from(
+                characteristics.subtypes.clone(),
+            ));
+        }
     }
     cards::Characteristics::sync_marker(
         entity,
-        characteristics.on_battlefield
-            && characteristics.types.contains(&cards::CardType::Creature),
+        exists && characteristics.types.contains(&cards::CardType::Creature),
         current.creature,
         cards::Creature,
     );

@@ -22,6 +22,9 @@ pub fn eval_subtype(
         );
         return result;
     }
+    if found.is_some_and(|found| found.contains::<cards::PhasedOut>()) {
+        return false;
+    }
     let marker = found.and_then(|found| found.get::<cards::EffectiveSubtypes>());
     let printed = viewpoint.and_then(|subject| answers.definitions.get(subject).ok()).is_some_and(
         |definition| {
@@ -46,8 +49,10 @@ pub fn eval_subtype(
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
+    use crate::BATTLEFIELD;
     use crate::HAND;
     use crate::cards;
+    use crate::mana;
     use crate::rules;
     use crate::testing::*;
 
@@ -65,6 +70,25 @@ mod tests {
                 assert!(eval_subtype(&answers, cards::FOREST, Some(*forest), false));
                 assert!(!eval_subtype(&answers, cards::FOREST, Some(*bears), false));
                 assert!(!eval_subtype(&answers, cards::FOREST, None, false));
+            })
+            .unwrap();
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([REALITY_RIPPLE]).mana_pool(mana![1, U]),
+            P2.battlefield([FOREST]),
+        ]);
+        let [ripple] = game.player(p1).cards_in(HAND).exactly::<1>(REALITY_RIPPLE)?;
+        let [forest] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(FOREST)?;
+        game.play([
+            p1.cast(ripple).targeting(forest).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    !eval_subtype(&answers, crate::cards::FOREST, Some(*forest), false),
+                    "702.26b: a phased-out Forest has no visible subtype"
+                );
             })
             .unwrap();
         Ok(())

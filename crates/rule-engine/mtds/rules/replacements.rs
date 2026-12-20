@@ -120,7 +120,9 @@ mod tests {
 
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
+    use crate::HAND;
     use crate::events;
+    use crate::mana;
     use crate::rules;
     use crate::testing::*;
 
@@ -148,6 +150,27 @@ mod tests {
                 assert_eq!(
                     replacements(&answers, &events::LoseGame { player }),
                     Vec::new()
+                );
+            })
+            .unwrap();
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([REALITY_RIPPLE]).mana_pool(mana![1, U]),
+            P2.battlefield([LABORATORY_MANIAC]),
+        ]);
+        let [ripple] = game.player(p1).cards_in(HAND).exactly::<1>(REALITY_RIPPLE)?;
+        let [maniac] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(LABORATORY_MANIAC)?;
+        let owner = p2.id;
+        game.play([
+            p1.cast(ripple).targeting(maniac).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    replacements(&answers, &events::DrawFromEmptyLibrary { player: owner })
+                        .is_empty(),
+                    "702.26b: a phased-out permanent's replacement effect does not apply"
                 );
             })
             .unwrap();

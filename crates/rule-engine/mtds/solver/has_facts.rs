@@ -27,6 +27,15 @@ pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 ],
             );
         }
+        if found.get::<cards::PhasedOut>().is_some() {
+            let _ = facts.add(
+                datalog::Solver::HAS,
+                vec![
+                    Value::Entity(entity.to_bits()),
+                    Value::Sym(vocabulary::datalog::constants::PHASED_OUT),
+                ],
+            );
+        }
         if found.get::<cards::Tapped>().is_some() {
             let _ = facts.add(
                 datalog::Solver::HAS,
@@ -54,7 +63,9 @@ pub fn has_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
                 ],
             );
         }
-        if let Some(cards::Attacking(player)) = found.get::<cards::Attacking>() {
+        if !found.contains::<cards::PhasedOut>()
+            && let Some(cards::Attacking(player)) = found.get::<cards::Attacking>()
+        {
             let _ = facts.add(
                 vocabulary::datalog::constants::ATTACKING_PLAYER,
                 vec![

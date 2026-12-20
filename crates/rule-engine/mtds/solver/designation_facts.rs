@@ -8,6 +8,7 @@ use crate::rules;
 
 pub fn designation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entity) {
     if let Ok(found) = answers.entities.get(entity)
+        && !found.contains::<cards::PhasedOut>()
         && let Some(held) = found.get::<cards::Designations>()
     {
         for designation in held.iter() {

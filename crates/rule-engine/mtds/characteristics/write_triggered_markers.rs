@@ -9,7 +9,7 @@ pub fn write_triggered_markers(
     current: cards::CurrentMarkersItem<'_, '_, '_>,
 ) {
     let mut desired_at_step = None;
-    if characteristics.on_battlefield {
+    if characteristics.on_battlefield && !current.phased_out {
         for ability in &characteristics.triggered_abilities {
             match ability.event {
                 abilities::TriggerEvent::BeginningOfStep(_, _)

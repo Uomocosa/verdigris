@@ -11,15 +11,24 @@ const CAUSE: rules::EventId = rules::EventId("704.5m/aura-illegal");
 
 /// 704.5m If an Aura is attached to an illegal object or player, or is not attached to an object or
 /// player, that Aura is put into its owner’s graveyard.
+///
+/// # Notes
+///
+/// A phased-out Aura or host is skipped: 702.26g has the Aura phased out with its host, treated
+/// as though it does not exist (702.26b), so it is not buried while phased out.
 pub fn r704_5m_aura_illegal(
     mut burials: zones::MoveAnnouncer,
     auras: Query<(Entity, &cards::Enchanting, &cards::CardDefinition), With<cards::OnBattlefield>>,
     enchanted_zones: Query<&zones::InZone>,
     moved: Query<(), With<zones::LeftZone>>,
+    phased_out: Query<(), With<cards::PhasedOut>>,
     zones: zones::ZoneLookup,
     answers: rules::Rules,
 ) {
     for (aura, enchanted, definition) in auras.iter() {
+        if phased_out.contains(aura) || phased_out.contains(**enchanted) {
+            continue;
+        }
         if !definition.type_line.subtypes.contains(&vocabulary::AURA) {
             continue;
         }

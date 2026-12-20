@@ -146,6 +146,7 @@ macro_rules! for_each_keyword_sample {
             ripple => $crate::keywords::ripple(4),
             delve => $crate::keywords::delve(),
             convoke => $crate::keywords::convoke(),
+            phasing => $crate::keywords::phasing(),
             dredge => $crate::keywords::dredge(5),
             improvise => $crate::keywords::improvise(),
             undaunted => $crate::keywords::undaunted(),

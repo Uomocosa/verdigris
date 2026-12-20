@@ -23,7 +23,10 @@ use crate::turns::traits::step_begins_ext::StepBeginsExt;
 /// The “leaves the battlefield” half needs no code here: `zones::move_object` removes
 /// `Designations` from the object that left and spawns the new object without them. Being
 /// saddled is not part of the permanent’s copiable values because `Designations` is not among
-/// the characteristics a copy takes; no rule copies a permanent’s designations.
+/// the characteristics a copy takes; no rule copies a permanent’s designations. Cleanup
+/// removes saddled from a phased-out permanent too: 702.171b says it "stays saddled until the
+/// end of the turn or it leaves the battlefield", and the end-of-turn half is time-based, so
+/// phasing out does not extend it; untested while phased out.
 pub fn r702_171b_saddled() -> ScheduleConfigs<ScheduleSystem> {
     remove_saddled_at_cleanup.run_if(turns::Step::Cleanup.begins())
 }

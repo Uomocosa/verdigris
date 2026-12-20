@@ -35,6 +35,7 @@ pub struct Rules<'w, 's> {
             &'static cards::CardDefinition,
             &'static zones::InZone,
         ),
+        Without<cards::PhasedOut>,
     >,
     pub history: Query<'w, 's, &'static history::GameHistory>,
 }

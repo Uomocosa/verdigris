@@ -1,4 +1,4 @@
-use bevy::prelude::{Commands, Entity, Query};
+use bevy::prelude::{Commands, Entity, Query, With};
 
 use crate::BATTLEFIELD;
 use crate::cards;
@@ -106,16 +106,37 @@ type LayerCard<'w, 's> = Query<
 /// colour. Subtype look-back (`eval_subtype`'s `LastKnown` branch) is defensive and not proven red
 /// by any test: the `EffectiveSubtypes` marker and last known information derive from the same
 /// effects in the same settle, so no reachable line of play separates them.
+///
+/// Phased-out permanents (702.26d): "The phasing event doesn’t actually cause a permanent to
+/// change zones or control" — but this pass applies no effects to a phased-out permanent, so a
+/// stolen permanent's derived `Controller` component transiently reverts to the player it
+/// entered under while it is phased out. That revert announces nothing (702.26b: the permanent
+/// does not exist, and `r613_1b` requires `OnBattlefield`), and 502.1 does not read it: the
+/// controller when it phased out is recorded on `PhasedOut` by 702.26b. What is not modelled:
+/// if a permanent (not until-end-of-turn) control effect survives the phase-out, this pass
+/// writes the thief back at phase-in and `r613_1b` would announce that restoration as a gain
+/// of control — the words it misses are the 702.26d quote above.
 pub fn r613_1_r613_4c_layers(
     mut commands: Commands,
     cards: LayerCard<'_, '_>,
     locked: Query<&effects::ContinuousEffect>,
+    phased_out_sources: Query<(), With<cards::PhasedOut>>,
     zones: zones::ZoneLookup,
 ) {
     for (card, definition, in_zone, current, held, controller, entered_under) in cards.iter() {
         let on_battlefield = zones.contains(BATTLEFIELD, **in_zone);
-        let applicable: Vec<effects::ContinuousEffect> =
-            locked.iter().filter(|effect| effect.affected == card).cloned().collect();
+        let applicable: Vec<effects::ContinuousEffect> = if current.phased_out {
+            Vec::new()
+        } else {
+            locked
+                .iter()
+                .filter(|effect| effect.affected == card)
+                .filter(|effect| {
+                    effect.source.is_none_or(|source| phased_out_sources.get(source).is_err())
+                })
+                .cloned()
+                .collect()
+        };
         let characteristics = cards::Characteristics::from_printed(definition, on_battlefield)
             .with_effects(&applicable)
             .with_counters(held)

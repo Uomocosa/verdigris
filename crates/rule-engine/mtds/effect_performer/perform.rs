@@ -88,6 +88,7 @@ pub fn perform<E: Event>(
                 cause,
                 effect.then.as_deref(),
             ));
+            outputs.extend(performer.perform_phasing_effects(&kind, context, target, cause));
             outputs.extend(performer.perform_damage_effect(&kind, context, object, cause, amount));
             outputs.extend(performer.perform_special_effects(
                 &kind,

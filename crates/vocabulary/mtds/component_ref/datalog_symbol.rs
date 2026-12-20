@@ -24,6 +24,10 @@ pub fn datalog_symbol(component: logic::ComponentRef) -> Option<&'static str> {
             TypeId::of::<terms::Attacking>(),
             datalog::constants::ATTACKING,
         ),
+        (
+            TypeId::of::<terms::PhasedOut>(),
+            datalog::constants::PHASED_OUT,
+        ),
     ]
     .into_iter()
     .find(|(type_id, _)| *type_id == component.type_id)

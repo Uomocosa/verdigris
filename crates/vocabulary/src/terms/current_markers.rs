@@ -12,4 +12,5 @@ pub struct CurrentMarkers<'a> {
     pub subtypes: Option<&'a logic::EffectiveSubtypes>,
     pub at_step: Option<&'a terms::TriggeredAtStep>,
     pub creature: Has<terms::Creature>,
+    pub phased_out: Has<terms::PhasedOut>,
 }

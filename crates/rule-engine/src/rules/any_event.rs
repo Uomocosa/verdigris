@@ -28,6 +28,8 @@ pub enum AnyEvent {
     ApplyModification(events::ApplyModification),
     GainControl(events::GainControl),
     Untap(events::Untap),
+    PhaseOut(events::PhaseOut),
+    PhaseIn(events::PhaseIn),
     BecomeDesignation(events::BecomeDesignation),
     BecomeColor(events::BecomeColor),
     SetLifeTotal(events::SetLifeTotal),
@@ -104,9 +106,9 @@ impl AnyEvent {
             Self::GainControl(happened) => {
                 commands.write_message(Attempt(happened));
             }
-            Self::Untap(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::Untap(happened) => Self::announce_attempt(commands, happened),
+            Self::PhaseOut(happened) => Self::announce_attempt(commands, happened),
+            Self::PhaseIn(happened) => Self::announce_attempt(commands, happened),
             Self::BecomeDesignation(happened) => {
                 commands.write_message(Attempt(happened));
             }

@@ -24,11 +24,15 @@ fn untap(
     mut untaps: MessageWriter<Attempt<events::Untap>>,
     game: Game,
     tapped: Query<(Entity, &cards::Controller), With<cards::Tapped>>,
+    phased_out: Query<(), With<cards::PhasedOut>>,
 ) {
     let Some(active_player) = game.active_player() else {
         return;
     };
     for (entity, controller) in &tapped {
+        if phased_out.contains(entity) {
+            continue;
+        }
         if **controller == active_player.id {
             untaps.write(Attempt(events::Untap {
                 permanent: entity,

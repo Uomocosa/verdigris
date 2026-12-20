@@ -4,6 +4,26 @@ use crate::{MONSTROUS, PLUS_ONE_PLUS_ONE, THIS};
 use derive_more::Deref;
 
 #[must_use]
+pub fn phase_out(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
+    logic::Effect::for_subject(terms::EffectKind::PhaseOut, subject.into())
+}
+
+#[must_use]
+pub fn phase_in(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
+    logic::Effect::for_subject(terms::EffectKind::PhaseIn, subject.into())
+}
+
+#[must_use]
+pub fn phase_out_all(filter: impl Into<logic::Filter>) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::PhaseOutAll(filter.into()))
+}
+
+#[must_use]
+pub fn phase_in_all(filter: impl Into<logic::Filter>) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::PhaseInAll(filter.into()))
+}
+
+#[must_use]
 pub fn destroy(subject: impl Into<logic::EffectSubject>) -> logic::Effect {
     logic::Effect::for_subject(terms::EffectKind::Destroy, subject.into())
 }

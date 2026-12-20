@@ -2379,6 +2379,42 @@ mod tests {
     }
 
     #[test]
+    fn a_phased_out_creature_cannot_be_picked_for_conspire() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS])
+                .hand([GLEEFUL_SABOTAGE, REALITY_RIPPLE])
+                .mana_pool(mana![1, G, 1, U]),
+            P2.battlefield([CAPRICHROME]),
+        ]);
+        let [gleeful] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+        let [ripple] = game.player(p1).cards_in(HAND).exactly::<1>(REALITY_RIPPLE)?;
+        let [bear_one, bear_two] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(ripple).targeting(bear_one).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert!(
+            game.has::<cards::PhasedOut>(bear_one),
+            "702.26b: the first Bear is phased out"
+        );
+        let err = game.play([p1.cast(gleeful).accept()]).unwrap_err();
+        let [gleeful_back] = game.player(p1).cards_in(HAND).exactly::<1>(GLEEFUL_SABOTAGE)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay {
+                spell: gleeful_back.into()
+            }),
+            "702.26b: a phased-out creature cannot be picked for conspire, so only one legal creature remains"
+        );
+        assert!(game.card(gleeful_back).is_in(HAND).of(p1));
+        assert!(!game.is_tapped(bear_one));
+        assert!(!game.is_tapped(bear_two));
+        Ok(())
+    }
+
+    #[test]
     fn a_creature_tapped_for_conspire_gives_no_mana_for_the_same_spell() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.battlefield([LLANOWAR_ELVES, GRIZZLY_BEARS, FOREST])

@@ -24,6 +24,13 @@ pub fn permanent() -> logic::Filter {
     logic::Filter::permanent()
 }
 
+/// 110.5: a permanent whose status is phased out (702.26b). An effect that specifically
+/// mentions phased-out permanents still includes it (702.26e).
+#[must_use]
+pub fn phased_out() -> logic::Filter {
+    logic::Filter::from_condition(card_text::has::<terms::PhasedOut>())
+}
+
 /// 702.89a: the "enchanted permanent" an Aura's static ability applies to.
 #[must_use]
 pub fn enchanted_permanent() -> logic::Filter {

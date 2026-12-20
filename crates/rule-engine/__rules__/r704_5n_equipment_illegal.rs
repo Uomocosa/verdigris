@@ -30,7 +30,9 @@ const CAUSE: rules::EventId = rules::EventId("704.5n/equipment-illegal");
 /// reconfigure that is attached to a creature — and therefore not a creature while attached — is
 /// not made unattached by it. An Equipment attached to a permanent that is not a creature is
 /// illegal (301.5c: it can't equip a noncreature), so it becomes unattached when its host stops
-/// being a creature.
+/// being a creature. A phased-out Equipment or host is skipped: 702.26g has the Equipment
+/// phased out with its host, treated as though it does not exist (702.26b), so it does not
+/// become unattached while phased out.
 pub fn r704_5n_equipment_illegal(
     mut commands: Commands,
     attached: Query<
@@ -40,12 +42,16 @@ pub fn r704_5n_equipment_illegal(
     enchanted_zones: Query<&zones::InZone>,
     creatures: Query<(), With<cards::Creature>>,
     moved: Query<(), With<zones::LeftZone>>,
+    phased_out: Query<(), With<cards::PhasedOut>>,
     players: players::Players,
     zones: zones::ZoneLookup,
     answers: rules::Rules,
 ) {
     let reconfigure = keywords::reconfigure(vocabulary::logic::Cost::default()).id;
     for (equipment, definition, enchanted) in attached.iter() {
+        if phased_out.contains(equipment) || phased_out.contains(**enchanted) {
+            continue;
+        }
         let is_equipment = definition.type_line.subtypes.contains(&vocabulary::EQUIPMENT);
         let is_equipment_or_fortification =
             is_equipment || definition.type_line.subtypes.contains(&vocabulary::FORTIFICATION);

@@ -9,6 +9,9 @@ pub fn known_subtypes(
     entity: Entity,
     found: &bevy::ecs::world::EntityRef<'_>,
 ) -> Vec<vocabulary::terms::SubtypeId> {
+    if found.contains::<cards::PhasedOut>() {
+        return Vec::new();
+    }
     if let Some(last_known) = found.get::<zones::LastKnown>() {
         return last_known.subtypes.iter_known().collect();
     }

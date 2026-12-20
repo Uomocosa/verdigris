@@ -224,6 +224,13 @@ pub enum EffectKind {
     /// 701.26b To untap a permanent, rotate it back to the upright position from a sideways
     /// position. Only tapped permanents can be untapped.
     Untap,
+    /// 702.26b If a permanent phases out, its status changes to “phased out.”
+    PhaseOut,
+    /// 702.26c If a permanent phases in, its status changes to “phased in.”
+    PhaseIn,
+    /// 702.26b/c for every object a filter names (Time and Tide, Teferi’s Protection).
+    PhaseOutAll(logic::Filter),
+    PhaseInAll(logic::Filter),
     /// 702.112b
     ///
     /// Renowned is a designation that has no rules meaning other than to act as a marker that the

@@ -49,8 +49,11 @@ pub fn static_changes(answers: &rules::Rules, entity: Entity) -> Vec<rules::Rule
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
+    use crate::BATTLEFIELD;
     use crate::HAND;
+    use crate::cards;
     use crate::events;
+    use crate::mana;
     use crate::rules;
     use crate::testing::*;
     use vocabulary::logic::Event;
@@ -82,6 +85,36 @@ mod tests {
                 );
             })
             .unwrap();
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([REALITY_RIPPLE]).mana_pool(mana![1, U]).battlefield([PLATINUM_ANGEL]),
+            P2,
+        ]);
+        let [ripple] = game.player(p1).cards_in(HAND).exactly::<1>(REALITY_RIPPLE)?;
+        let [angel] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(PLATINUM_ANGEL)?;
+        let player = p1.id;
+        let cant_lose = |game: &mut MockGame| {
+            game.app
+                .world_mut()
+                .run_system_once(move |answers: rules::Rules| {
+                    static_changes(&answers, *player)
+                        .iter()
+                        .any(|change| matches!(change.change, rules::Change::Restrict { .. }))
+                })
+                .unwrap()
+        };
+        assert!(
+            cant_lose(&mut game),
+            "Platinum Angel stops its controller losing"
+        );
+        game.play([
+            p1.cast(ripple).targeting(angel).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.has::<cards::PhasedOut>(angel), "702.26b status");
+        assert!(
+            !cant_lose(&mut game),
+            "702.26b: a phased-out permanent affects nothing else in the game"
+        );
         Ok(())
     }
 }

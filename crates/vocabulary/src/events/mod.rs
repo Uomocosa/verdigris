@@ -108,6 +108,12 @@ pub use modify_power_toughness::ModifyPowerToughness;
 mod untap;
 pub use untap::Untap;
 
+mod phase_in;
+pub use phase_in::PhaseIn;
+
+mod phase_out;
+pub use phase_out::PhaseOut;
+
 pub mod declare_blocker;
 pub use declare_blocker::DeclareBlocker;
 

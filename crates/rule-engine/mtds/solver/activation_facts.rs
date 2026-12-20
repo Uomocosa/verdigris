@@ -13,6 +13,9 @@ pub fn activation_facts(answers: &rules::Rules, facts: &mut Facts, entity: Entit
     let Ok(found) = answers.entities.get(entity) else {
         return;
     };
+    if found.contains::<cards::PhasedOut>() {
+        return;
+    }
     let Some(definition) = found.get::<cards::CardDefinition>() else {
         return;
     };

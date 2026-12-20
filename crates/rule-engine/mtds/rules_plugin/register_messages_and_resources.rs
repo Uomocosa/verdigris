@@ -74,6 +74,8 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::BecomeBlocked::register(app);
     events::BecomeUnblocked::register(app);
     events::Tap::register(app);
+    events::PhaseOut::register(app);
+    events::PhaseIn::register(app);
     events::Play::register(app);
     app.add_message::<turns::StepStarted>()
         .add_message::<turns::NextStep>()

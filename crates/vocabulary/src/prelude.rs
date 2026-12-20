@@ -29,14 +29,14 @@ pub use crate::terms::{
     EnteringModification, EventId, GameIsADraw, HadFirstStrikeAsDamageBegan, Happened, If,
     InCombat, InZone, KeywordId, LandPlays, Layered, LeftTheGame, LeftZone, Legality, Life, Lost,
     LostOrGameIsADraw, LoyaltyCost, ManaSymbol, MaximumHandSize, Modification, NotManaSymbol,
-    ObjectOrPlayer, OnBattlefield, OwnedZoneName, Owner, PermanentActivation, Player, PlayerId,
-    PlayerQuantity, PlayerQuantityOf, PowerToughness, ReplacedAttempt, Replacement,
-    ReplacementInstance, ReplacementOutcome, Restriction, ResultId, RuleChange, RuleId, ScaledCost,
-    SelfCost, Speed, Statement, StaticAbility, Status, StatusItem, StillInTheGame, Subject,
-    SubtypeId, SummoningSick, Supertype, Symbol, Tapped, Then, This, Timing, Token, TotalPower,
-    Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn, UnsupportedManaSymbol, Value,
-    VariableName, VariablePowerToughness, Why, Window, Won, WorldSince, Zone, ZoneContents,
-    ZoneName,
+    ObjectOrPlayer, OnBattlefield, OwnedZoneName, Owner, PermanentActivation, PhasedOut,
+    PhasedOutIndirectly, Player, PlayerId, PlayerQuantity, PlayerQuantityOf, PowerToughness,
+    ReplacedAttempt, Replacement, ReplacementInstance, ReplacementOutcome, Restriction, ResultId,
+    RuleChange, RuleId, ScaledCost, SelfCost, Speed, Statement, StaticAbility, Status, StatusItem,
+    StillInTheGame, Subject, SubtypeId, SummoningSick, Supertype, Symbol, Tapped, Then, This,
+    Timing, Token, TotalPower, Trigger, TriggerEvent, TriggeredAbility, TriggeredAtStep, Turn,
+    UnsupportedManaSymbol, Value, VariableName, VariablePowerToughness, Why, Window, Won,
+    WorldSince, Zone, ZoneContents, ZoneName,
 };
 pub use crate::terms::{activate, cast};
 #[cfg(feature = "testing")]

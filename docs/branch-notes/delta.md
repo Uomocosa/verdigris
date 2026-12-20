@@ -208,6 +208,66 @@
 ### Heads-up for other branches
 - Gap recorded in `# Notes`: multiple replicate instances share the one keyword id, so each trigger reads the total payments (702.56b). Copies made from an original that left the stack now use its definition and chosen target as last known information; readers of `stack::ChosenTarget` are unaffected because the old entity has no `InZone` (see report-replicate.md in the orchestrator folder for the per-reader list).
 
+## 2026-12-19 (phasing: 502.1/702.26 status, events, existence, attachments, untap step)
+
+### Agreed with the user
+- Phasing jobs J18.1-J18.4 plus the review fix round (plan-J18, brief-phasing-r3), kept as one
+  entry on the orchestrator's instruction when this copy was refreshed: the 110.5 `PhasedOut`
+  status and 702.26a `phasing()` keyword, the `PhaseOut`/`PhaseIn` events (702.26b/c),
+  existence gating (702.26b), attachments (702.26g-j), and the 502.1 untap-step action.
+
+### Changed
+- feat: `terms::PhasedOut`, `keywords::phasing()` + sample, `events::PhaseOut`/`PhaseIn`,
+  `EffectKind` phase variants and card-text builders, performed by a new
+  `perform_phasing_effects` delegate; `r702_26b_phase_out`/`r702_26c_phase_in` write `Did`
+  only on an actual change, with no zone/control change. Fixtures: Reality Ripple, Time and
+  Tide, Breezekeeper (702.26 full text), Teferi's Protection (phase-out sentence only).
+- feat (existence): `write_markers`/`write_triggered_markers` write no markers while phased
+  out (702.26b), the layer pass and `r611_3a` generate nothing from a phased-out source,
+  `Rules::static_sources` excludes `PhasedOut` (so `static_changes` and `replacements` share
+  one gate), `r506_4` ordered before r510, and the 702.26b resolver clears combat markers
+  immediately (506.4). Colours/subtypes and solver facts are gated; a `phased_out()` filter
+  still finds phased-out permanents for effects that mention them (702.26b exception).
+- feat (attachments, 702.26g-j): `PhasedOutIndirectly` cascade in 702.26b (simultaneous
+  direct+indirect only, per 702.26h as corrected in the untap-step job), phase-in with host
+  and drop of `Enchanting` for a directly phased-out attachment whose host is gone in
+  702.26c, 704.5m/704.5n guards; no attach event (702.26j).
+- feat (502.1): `r502_1_phasing` runs before 502.3 in the chained StepStarted group —
+  phasing-out and phasing-in are simultaneous turn-based actions; `r502_3` excludes
+  `PhasedOut`, so a permanent phasing out stays tapped and one phasing in untaps that step.
+
+- fix (phasing 6): `PhasedOut` now records the controller at the moment of phasing out
+  (`terms::PhasedOut(PlayerId)`, written by the 702.26b resolver for direct and indirect
+  phase-outs), and 502.1 phases a permanent in at that recorded player's untap step — a
+  creature stolen with Act of Treason and phased out under the thief phases in at the thief's
+  next untap step, by then controlled by its owner again, with no change-of-control announced
+  because of phasing (702.26d). The false "controller cannot have changed" note in r502_1 and
+  the revert note in r613 are corrected: the layer pass still transiently reverts the
+  `Controller` component while phased out, silently, and 502.1 no longer reads it. Review
+  findings 2 (702.26h "batch" = one 702.26b drain), 3 (payment-time rechecks ignoring
+  `PhasedOut`, unreachable today) and 4 (attachment frozen when its host's owner leaves,
+  702.26k/n) are recorded in the r702_26b `# Notes` as J18.6 gaps.
+
+- refresh (onto Dredge/Conspire): the parent merge conflicted only in the card registries
+  (`testing/mod.rs`, `testing/__fixtures__/mod.rs`, `keyword_samples.rs`), resolved as unions
+  (Dredge/Conspire cards and samples alongside the phasing fixtures and sample); no logic
+  conflicts. Cross-check added: a phased-out creature cannot be picked for Conspire's tap cost
+  (702.26b; `r601_2h_pay` test), since the picker sees no markers for it.
+
+### Touched outside the home area
+- Shared types other crates read: `terms::PhasedOut`/`PhasedOutIndirectly`, `events::PhaseOut`/
+  `PhaseIn`, `EffectKind` phase variants, `card_text` phase builders and `phased_out()` filter,
+  `datalog::constants::PHASED_OUT` and its component symbol, `CurrentMarkers::phased_out`,
+  `keywords::phasing` + `keyword_samples`, `Rules::static_sources`, solver fact producers,
+  `all_cards.rs`/registries (Reality Ripple, Time and Tide, Breezekeeper, Teferi's Protection),
+  and the StepStarted system count/order in `add_step_started_systems`.
+
+### Heads-up for other branches
+- Gaps recorded in the rule files' `# Notes` (J18.6): 702.26f tracking durations, 610.4
+  until-effects (Teferi's Protection's delayed phase-in is not modelled; its fixture is the
+  phase-out sentence only), 702.26k/m/n (leaving the game, multiplayer/skip), `mods()` own
+  rule changes for a phased-out participant, and controller revert while phased out (702.26e).
+
 ## 2026-12-19 (bargain)
 
 ### Agreed with the user
@@ -403,6 +463,7 @@
 ### Heads-up for other branches
 - Any reader that counts `SpellCopy` entities in a graveyard/hand/exile now only
   sees a copy transiently between its move and the next SBA check.
+
 
 
 ## 2026-12-19 (counted tap cost, then Conspire 702.78)
