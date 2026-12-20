@@ -12,7 +12,6 @@ type FizzlingSpell<'w, 's> = Query<
     'w,
     's,
     (
-        &'static cards::CardDefinition,
         &'static cards::Controller,
         &'static cards::Owner,
         &'static zones::InZone,
@@ -56,11 +55,12 @@ pub fn r608_2b_illegal_targets(
 ) {
     for resolution in resolutions.read() {
         let object = **resolution;
-        if let Ok((definition, controller, _, in_zone, chosen, _)) = cards.get(object) {
+        if let Ok((controller, _, in_zone, chosen, _)) = cards.get(object) {
             if !zones.contains(STACK, **in_zone) {
                 continue;
             }
-            let Some(effect) = definition.spell_ability() else {
+            let characteristics = targeting.characteristics(object, false);
+            let Some(effect) = characteristics.spell_ability.as_ref() else {
                 continue;
             };
             let Some(requirement) = effect.target.as_ref() else {

@@ -29,17 +29,20 @@ use crate::zones;
 pub fn r702_131a_ascend(
     mut resolutions: MessageReader<stack::Resolution>,
     mut blessings: MessageWriter<Attempt<events::BecomeDesignation>>,
-    spells: Query<(&cards::CardDefinition, &cards::Controller, &zones::InZone)>,
+    spells: Query<(&cards::Controller, &zones::InZone)>,
     permanents: Query<&cards::Controller, With<cards::OnBattlefield>>,
     designated: Query<&cards::Designations>,
     zones: zones::ZoneLookup,
+    answers: rules::Rules,
 ) {
     let resolving: Vec<Entity> = resolutions.read().map(|resolution| **resolution).collect();
     for spell in resolving {
-        let Ok((definition, controller, in_zone)) = spells.get(spell) else {
+        let Ok((controller, in_zone)) = spells.get(spell) else {
             continue;
         };
-        if !definition.has_keyword(&keywords::ascend()) || !zones.contains(STACK, **in_zone) {
+        let has_ascend =
+            answers.characteristics(spell, false).keywords.contains(&keywords::ascend());
+        if !has_ascend || !zones.contains(STACK, **in_zone) {
             continue;
         }
         let controller_id = **controller;

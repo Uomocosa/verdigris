@@ -122,7 +122,9 @@ fn ask_for_may(
             bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: not on stack");
             continue;
         }
-        let Some(effect) = may.pending_effect.clone().or_else(|| effect_of(&lookups, spell)) else {
+        let Some(effect) =
+            may.pending_effect.clone().or_else(|| effect_of(&lookups, &answers, spell))
+        else {
             bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: no effect");
             continue;
         };
@@ -268,7 +270,8 @@ fn resolve_instruction(
     }
     let decision = if is_first { may.decision.take() } else { None };
     let held = may.pending_effect.take();
-    let Some(effect) = held.clone().or(next).or_else(|| effect_of(&lookups, spell)) else {
+    let Some(effect) = held.clone().or(next).or_else(|| effect_of(&lookups, &answers, spell))
+    else {
         state.apply(world);
         return None;
     };
@@ -597,12 +600,14 @@ fn self_target_on_battlefield(
     })
 }
 
-fn effect_of(lookups: &stack::ResolutionLookups<'_, '_>, spell: Entity) -> Option<effects::Effect> {
-    lookups
-        .definitions
-        .get(spell)
-        .ok()
-        .and_then(|definition| definition.spell_ability().cloned())
+fn effect_of(
+    lookups: &stack::ResolutionLookups<'_, '_>,
+    answers: &rules::Rules,
+    spell: Entity,
+) -> Option<effects::Effect> {
+    answers
+        .characteristics(spell, false)
+        .spell_ability
         .or_else(|| lookups.abilities.get(spell).ok().map(|ability| ability.effect.clone()))
 }
 

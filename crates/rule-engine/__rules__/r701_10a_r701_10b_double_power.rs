@@ -6,6 +6,7 @@ use crate::RESOLUTION_CAUSE;
 use crate::cards;
 use crate::effects;
 use crate::events;
+use crate::rules;
 use crate::stack;
 use crate::zones;
 use vocabulary::terms;
@@ -36,9 +37,10 @@ pub fn r701_10a_r701_10b_double_power(
     current: Query<&cards::EffectivePT>,
     lookups: stack::ResolutionLookups<'_, '_>,
     zones: zones::ZoneLookup,
+    answers: rules::Rules,
 ) {
     for resolution in resolutions.read() {
-        let Some(doubled) = doubled_creature(&lookups, &zones, **resolution) else {
+        let Some(doubled) = doubled_creature(&lookups, &zones, &answers, **resolution) else {
             continue;
         };
         let Ok(pt) = current.get(doubled) else {
@@ -58,9 +60,10 @@ pub fn r701_10a_r701_10b_double_power(
 fn doubled_creature(
     lookups: &stack::ResolutionLookups<'_, '_>,
     zones: &zones::ZoneLookup,
+    answers: &rules::Rules,
     spell: Entity,
 ) -> Option<Entity> {
-    let effect = effect_of(lookups, spell)?;
+    let effect = effect_of(lookups, answers, spell)?;
     if effect.kind != effects::EffectKind::DoublePower {
         return None;
     }
@@ -69,12 +72,14 @@ fn doubled_creature(
     zones.contains(BATTLEFIELD, *in_zone).then_some(target)
 }
 
-fn effect_of(lookups: &stack::ResolutionLookups<'_, '_>, spell: Entity) -> Option<effects::Effect> {
-    lookups
-        .definitions
-        .get(spell)
-        .ok()
-        .and_then(|definition| definition.spell_ability().cloned())
+fn effect_of(
+    lookups: &stack::ResolutionLookups<'_, '_>,
+    answers: &rules::Rules,
+    spell: Entity,
+) -> Option<effects::Effect> {
+    answers
+        .characteristics(spell, false)
+        .spell_ability
         .or_else(|| lookups.abilities.get(spell).ok().map(|ability| ability.effect.clone()))
 }
 

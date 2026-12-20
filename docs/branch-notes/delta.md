@@ -1065,6 +1065,22 @@
   Hateflayer (printed) and Bonesplitter (keyword equip) match the ordered
   printed list. Mana/cost-change/test-helper readers stay printed (job C2).
 
+## 2026-12-20 (abilities E: spell-ability readers read the layered list)
+
+### Changed
+- Spell-ability readers now read `Rules::characteristics(entity, false).spell_ability`
+  instead of the printed `CardDefinition`: `r608_2b_illegal_targets` (via
+  `Targeting`'s Deref to `Rules`; its `CardDefinition` query component dropped),
+  `r608_2_r608_2c_resolve` and `r701_10a_r701_10b_double_power` (both keep the
+  `AbilityOnStack.effect` fallback for abilities on the stack).
+- The resolving-spell keyword readers flagged by job D also moved to
+  `characteristics(...).keywords`: `r702_131a_ascend` (ascend) and
+  `r608_2n_graveyard` (rebound; `GameMut`+`Rules` as a `ParamSet`, type-line
+  check still printed). Cast-path readers (601.2c/2e, copy spell) stay printed.
+- Behaviour-preserving refactor (job E of the abilities plan): no test changed.
+  Face-down clearing of `spell_ability` is still job I (`with_face_down` does
+  not clear it yet), so no face-down spell changes behaviour here.
+
 ## 2026-12-20 (speed: current continuous abilities without rebuilding every card)
 
 ### Agreed with the user
