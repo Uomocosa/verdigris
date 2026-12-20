@@ -1,4 +1,4 @@
-use bevy::prelude::{Commands, Entity, Query, With};
+use bevy::prelude::{Commands, Entity, Query, ResMut, With};
 
 use crate::BATTLEFIELD;
 use crate::cards;
@@ -123,6 +123,18 @@ type LayerCard<'w, 's> = Query<
 /// information derive from the same effects in the same settle, so no reachable line of play
 /// separates them.
 ///
+/// 613.5's continual application also covers a static ability granted by another static ability:
+/// this pass records each object's layer output in `effects::LayerChanged`, and the settle loop
+/// runs another pass only when that output really changed, so 611.3a spawns the granted ability's
+/// effect in the same settle. No card grants a static ability yet (Backup, 702.165, lands later),
+/// so no game test reaches the chain; the loop is proved by the stub tests in
+/// `mtds/rules_plugin/settle_pipeline.rs`.
+///
+/// 613.6. If an effect starts to apply in one layer and/or sublayer, it will continue to be applied
+/// to the same set of objects in each other applicable layer and/or sublayer, even if the ability
+/// generating the effect is removed during this process. Within one layer pass the locked affected
+/// set in `r611_3a` is that set; whether the effect still applies in a later pass is 611.3a.
+///
 /// Phased-out permanents (702.26d): "The phasing event doesn’t actually cause a permanent to
 /// change zones or control" — but this pass applies no effects to a phased-out permanent, so a
 /// stolen permanent's derived `Controller` component transiently reverts to the player it
@@ -138,6 +150,7 @@ pub fn r613_1_r613_4c_layers(
     locked: Query<&effects::ContinuousEffect>,
     phased_out_sources: Query<(), With<cards::PhasedOut>>,
     zones: zones::ZoneLookup,
+    mut layer_changed: ResMut<effects::LayerChanged>,
 ) {
     for (card, definition, in_zone, current, held, controller, entered_under, face_down) in
         cards.iter()
@@ -180,6 +193,7 @@ pub fn r613_1_r613_4c_layers(
         {
             commands.entity(card).insert(cards::Controller(player));
         }
+        layer_changed.record(card, &characteristics);
     }
 }
 

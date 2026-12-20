@@ -80,9 +80,17 @@ pub fn settle_pipeline(app: &mut App) {
 
 #[cfg(test)]
 mod tests {
-    use bevy::prelude::App;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
+    use bevy::prelude::{App, Entity, ResMut};
+
+    use crate::EventsAnnounced;
     use crate::SettleEvents;
+    use crate::cards;
+    use crate::effects;
+    use crate::rules::bevy_systems::settle_events::settle_events;
+    use crate::testing;
 
     use super::settle_pipeline;
 
@@ -92,5 +100,54 @@ mod tests {
         settle_pipeline(&mut app);
 
         assert!(app.get_schedule(SettleEvents).is_some_and(|schedule| schedule.systems_len() > 0));
+    }
+
+    #[test]
+    fn settles_in_one_pass_when_the_layer_output_is_unchanged() {
+        let runs = Arc::new(AtomicUsize::new(0));
+        let runs_in_system = runs.clone();
+        let definition = (testing::GRIZZLY_BEARS.definition)();
+        let entity = Entity::from_bits(1);
+        let mut app = App::new();
+        app.init_resource::<EventsAnnounced>();
+        app.init_resource::<effects::LayerChanged>();
+        app.add_systems(
+            SettleEvents,
+            move |mut layer_changed: ResMut<effects::LayerChanged>| {
+                runs_in_system.fetch_add(1, Ordering::SeqCst);
+                let characteristics = cards::Characteristics::from_printed(&definition, true);
+                layer_changed.record(entity, &characteristics);
+            },
+        );
+        let bears = (testing::GRIZZLY_BEARS.definition)();
+        let characteristics = cards::Characteristics::from_printed(&bears, true);
+        app.world_mut().resource_mut::<effects::LayerChanged>().record(entity, &characteristics);
+        settle_events(app.world_mut());
+        assert_eq!(runs.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn settles_again_only_while_the_layer_output_changes() {
+        let runs = Arc::new(AtomicUsize::new(0));
+        let runs_in_system = runs.clone();
+        let definition = (testing::GRIZZLY_BEARS.definition)();
+        let second = cards::Characteristics::from_printed(&definition, false);
+        let entity = Entity::from_bits(1);
+        let mut app = App::new();
+        app.init_resource::<EventsAnnounced>();
+        app.init_resource::<effects::LayerChanged>();
+        app.add_systems(
+            SettleEvents,
+            move |mut layer_changed: ResMut<effects::LayerChanged>| {
+                let run = runs_in_system.fetch_add(1, Ordering::SeqCst) + 1;
+                let characteristics = match run {
+                    1 => cards::Characteristics::from_printed(&definition, true),
+                    _ => second.clone(),
+                };
+                layer_changed.record(entity, &characteristics);
+            },
+        );
+        settle_events(app.world_mut());
+        assert_eq!(runs.load(Ordering::SeqCst), 3);
     }
 }

@@ -16,6 +16,9 @@ pub use vocabulary::logic::{Effect, Filter, Target};
 pub use vocabulary::terms::effect_deals_damage::DealsDamage;
 pub use vocabulary::terms::{Duration, EffectKind, Layered, Modification, Zone};
 
+mod layer_changed;
+pub use layer_changed::LayerChanged;
+
 mod timestamp;
 pub use timestamp::Timestamp;
 

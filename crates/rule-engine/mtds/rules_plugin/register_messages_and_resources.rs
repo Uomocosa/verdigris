@@ -97,6 +97,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.world_mut().spawn(history::GameHistory::default());
     app.init_resource::<StateBasedActionsPerformed>();
     app.init_resource::<EventsAnnounced>();
+    app.init_resource::<effects::LayerChanged>();
     app.init_resource::<effects::Timestamp>();
     app.init_resource::<stack::TriggerQueue>();
     app.init_resource::<stack::PendingFreeCasts>();
