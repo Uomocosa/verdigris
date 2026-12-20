@@ -37,8 +37,17 @@ use vocabulary::terms;
 /// set until they are cast or put on the bottom, and the rest stay clearly on the bottom in
 /// the order they were revealed, which is an “any order” the CR allows. Casting a revealed
 /// card goes through the ordinary casting stages (601.2c targets, 601.2f total cost, 601.2h
-/// payment) with the alternative cost of 118.9, but its own additional costs are not offered:
-/// no rippled card with one has been cast yet.
+/// payment) with the alternative cost of 118.9: its own additional costs are offered
+/// (601.2b), and cost increases and reductions apply to the free cast (118.9d, 601.2f).
+///
+/// A revealed card whose cast is then returned (732.1) stays in the library instead of
+/// joining the rest on the bottom: “then put all revealed cards not cast this way on the
+/// bottom of your library in any order” is only applied at proposal time today.
+///
+/// The rest are put on the bottom before the cast is finished, at proposal time, while
+/// targets, additional costs and payment are still to come: that differs from “then put
+/// all revealed cards not cast this way on the bottom of your library in any order”,
+/// whose “then” follows the cast itself.
 pub fn r702_60a_ripple() -> ScheduleConfigs<ScheduleSystem> {
     (
         reveal_the_top_cards,
@@ -102,6 +111,7 @@ fn reveal_the_top_cards(
             found: None,
             ripple: true,
             amount: ripple.amount,
+            cost: None,
         });
     }
 }
@@ -231,7 +241,7 @@ fn take_the_cast_answer(
         let mut cast: Vec<Entity> = Vec::new();
         for card in &chosen {
             if let Some((definition, owner, has_token)) = card_parts(&datalog_answers, *card)
-                && pending.cast_without_paying(
+                && pending.cast_during_resolution(
                     &mut commands,
                     &mut asks,
                     &mut failures,
@@ -244,7 +254,12 @@ fn take_the_cast_answer(
                         stack_zone,
                         from_zone: library,
                         from: terms::ZoneName::Library,
-                        alternative_id: terms::KeywordId("702.60a/ripple"),
+                        alternative: terms::AlternativeCost::mana_only(
+                            terms::KeywordId("702.60a/ripple"),
+                            cards::Cost::default(),
+                            terms::ZoneName::Library,
+                        ),
+                        outcome: None,
                     },
                 )
             {

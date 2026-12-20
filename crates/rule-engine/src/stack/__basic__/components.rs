@@ -75,6 +75,15 @@ pub struct CastFromZone(pub Entity);
 pub struct CastWithAlternativeCost(pub terms::AlternativeCost);
 
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
+pub struct CastDuringResolutionOutcome {
+    pub card: Entity,
+    pub player: players::PlayerId,
+    pub cause: rules::EventId,
+    pub source: Entity,
+    pub cost: Option<terms::AlternativeCost>,
+}
+
+#[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct UnpaidPaymentChoices {
     pub remaining: Vec<stack::PaymentChoice>,
     pub tapped: Vec<Entity>,

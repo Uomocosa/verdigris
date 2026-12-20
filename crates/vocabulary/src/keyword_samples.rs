@@ -148,6 +148,7 @@ macro_rules! for_each_keyword_sample {
             convoke => $crate::keywords::convoke(),
             phasing => $crate::keywords::phasing(),
             dredge => $crate::keywords::dredge(5),
+            madness => $crate::keywords::madness($crate::cost![R]),
             improvise => $crate::keywords::improvise(),
             undaunted => $crate::keywords::undaunted(),
             ascend => $crate::keywords::ascend(),

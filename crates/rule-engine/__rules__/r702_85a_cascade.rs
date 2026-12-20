@@ -43,8 +43,18 @@ use vocabulary::terms;
 /// has been cascaded into yet. 702.85b’s “as you cascade” actions have no card yet: no effect
 /// offers one, so there is no action to take before the cast choice. Casting the found card
 /// goes through the ordinary casting stages (601.2c targets, 601.2f total cost, 601.2h
-/// payment) with the alternative cost of 118.9, but its own additional costs are not offered:
-/// no cascaded card with one has been cast yet.
+/// payment) with the alternative cost of 118.9: its own additional costs are offered
+/// (601.2b), and cost increases and reductions apply to the free cast (118.9d, 601.2f).
+///
+/// A cascaded card whose cast is then returned (732.1: the increased cost cannot be paid)
+/// stays in exile instead of joining the rest on the bottom: “put all cards exiled this way
+/// that weren’t cast on the bottom of your library in a random order” is only applied at
+/// proposal time today, and a returned cast is not re-bottomed.
+///
+/// The rest are put on the bottom before the cast is finished, at proposal time, while
+/// targets, additional costs and payment are still to come: that differs from “Then put
+/// all cards exiled this way that weren’t cast on the bottom of your library in a random
+/// order”, whose “Then” follows the cast itself.
 pub fn r702_85a_cascade() -> ScheduleConfigs<ScheduleSystem> {
     (
         exile_until_found,
@@ -174,6 +184,7 @@ fn exile_until_found(
             found,
             ripple: false,
             amount: 0,
+            cost: None,
         });
     }
 }
@@ -232,7 +243,7 @@ fn take_the_cast_answer(
                 card_parts(&datalog_answers, found_current)
             {
                 let exile = zones.find(EXILE, None).unwrap_or(stack_zone);
-                let cast = pending.cast_without_paying(
+                let cast = pending.cast_during_resolution(
                     &mut commands,
                     &mut asks,
                     &mut failures,
@@ -245,7 +256,12 @@ fn take_the_cast_answer(
                         stack_zone,
                         from_zone: exile,
                         from: terms::ZoneName::Exile,
-                        alternative_id: terms::KeywordId("702.85a/cascade"),
+                        alternative: terms::AlternativeCost::mana_only(
+                            terms::KeywordId("702.85a/cascade"),
+                            cards::Cost::default(),
+                            terms::ZoneName::Exile,
+                        ),
+                        outcome: None,
                     },
                 );
                 if cast {
@@ -308,6 +324,7 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::BATTLEFIELD;
+    use crate::EXILE;
     use crate::HAND;
     use crate::LIBRARY;
     use crate::cards;
@@ -360,6 +377,79 @@ mod tests {
 
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert!(game.player(p1).cards_in(BATTLEFIELD).has(BLOODBRAID_ELF));
+        Ok(())
+    }
+    #[test]
+    fn cascading_into_burst_lightning_offers_the_kicker_cost_and_the_kicked_spell_deals_four()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder().seed(7).players([
+            P1.hand([BLOODBRAID_ELF])
+                .mana_pool(mana![6, R, G])
+                .library([BURST_LIGHTNING, GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [elf] = game.player(p1).cards_in(HAND).exactly::<1>(BLOODBRAID_ELF)?;
+
+        game.play([p1.cast(elf).pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.play([p1.accept()])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "118.9d: the kicker additional cost is offered for the free cast (601.2b)"
+        );
+        game.play([p1.accept()])?;
+        assert!(
+            game.pending_choice().is_some(),
+            "601.2c: the kicked spell's target is asked after the kicker answer"
+        );
+        game.act(p1, actions::Action::Choose(vec![p2.into()]))?;
+        game.tick();
+        assert!(
+            game.stack().has(BURST_LIGHTNING),
+            "the cascaded spell is on the stack"
+        );
+        assert_eq!(
+            game.mana_pool(p1),
+            mana![],
+            "118.9d: the {{4}} kicker is paid on top of the free cast"
+        );
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.life(p2),
+            16,
+            "702.33d: kicked, Burst Lightning deals 4"
+        );
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.player(p1).cards_in(BATTLEFIELD).has(BLOODBRAID_ELF));
+        Ok(())
+    }
+
+    #[test]
+    fn cascading_into_lightning_bolt_under_thalia_charges_the_increase_on_the_free_cast()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder().seed(7).players([
+            P1.hand([BLOODBRAID_ELF])
+                .mana_pool(mana![2, R, G])
+                .library([LIGHTNING_BOLT, GRIZZLY_BEARS]),
+            P2.battlefield([THALIA_GUARDIAN_OF_THRABEN]),
+        ]);
+        let [elf] = game.player(p1).cards_in(HAND).exactly::<1>(BLOODBRAID_ELF)?;
+
+        game.play([p1.cast(elf).pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        game.play([p1.accept()])?;
+        game.act(p1, actions::Action::Choose(vec![p2.into()]))?;
+
+        assert_eq!(game.life(p2), 20, "118.9d: the bolt was not cast for free");
+        assert!(!game.stack().has(LIGHTNING_BOLT));
+        let [bolt] = game.player(p1).cards_in(EXILE).exactly::<1>(LIGHTNING_BOLT)?;
+        assert!(
+            game.last_rejection().is_some(),
+            "118.9d/732.1: the unpayable increased cost returns the cast"
+        );
+        let _ = bolt;
         Ok(())
     }
 }

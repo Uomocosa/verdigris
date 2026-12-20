@@ -7,14 +7,28 @@ use bevy::prelude::{
 
 use vocabulary::terms;
 
+use crate::Did;
 use crate::abilities;
 use crate::actions;
 use crate::cards;
 use crate::datalog;
+use crate::events;
 use crate::stack;
 use crate::zones;
 
 const PAY_COST_CARDS: actions::ChoiceId = actions::ChoiceId("601.2h");
+
+fn untap_the_chosen_tap_cards(commands: &mut Commands, paid_parts: &stack::UnpaidCastCostParts) {
+    let mut chosen = paid_parts.chosen.iter();
+    for entry in &paid_parts.parts {
+        let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
+        for card in chosen.by_ref().take(count) {
+            if matches!(entry.part, terms::CastCostPart::Tap { .. }) {
+                commands.entity(*card).remove::<cards::Tapped>();
+            }
+        }
+    }
+}
 
 fn apply_payment_choice(
     commands: &mut Commands,
@@ -356,6 +370,7 @@ type PayingObject<'w, 's> = Query<
         Has<cards::Token>,
         Option<&'static stack::CastingStage>,
         Option<&'static stack::TapOthersChosen>,
+        Option<&'static stack::CastDuringResolutionOutcome>,
     ),
 >;
 
@@ -462,6 +477,7 @@ fn pay_the_total_cost(
         has_token,
         stage,
         tap_others,
+        outcome,
     ) in cards.iter()
     {
         if stage == Some(&stack::CastingStage::AwaitingPaymentChoice) {
@@ -511,16 +527,18 @@ fn pay_the_total_cost(
             for tapped_card in payment_choices.map_or(&[][..], |choices| &choices.tapped) {
                 commands.entity(*tapped_card).remove::<cards::Tapped>();
             }
+            if let Some(outcome) = outcome {
+                commands.write_message(Did(events::CastDuringResolution {
+                    card: outcome.card,
+                    player: outcome.player,
+                    cause: outcome.cause,
+                    source: outcome.source,
+                    cost: outcome.cost.clone(),
+                    cast: false,
+                }));
+            }
             if let Some(paid_parts) = paid_parts {
-                let mut chosen = paid_parts.chosen.iter();
-                for entry in &paid_parts.parts {
-                    let count = usize::try_from(entry.part.count()).unwrap_or(usize::MAX);
-                    for card in chosen.by_ref().take(count) {
-                        if matches!(entry.part, terms::CastCostPart::Tap { .. }) {
-                            commands.entity(*card).remove::<cards::Tapped>();
-                        }
-                    }
-                }
+                untap_the_chosen_tap_cards(&mut commands, paid_parts);
             }
             if let Some(destination) = destination {
                 let moved = zones::move_object(

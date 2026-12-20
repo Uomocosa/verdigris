@@ -588,6 +588,11 @@ pub fn cast_without_paying(subject: impl Into<logic::EffectSubject>) -> logic::E
 }
 
 #[must_use]
+pub const fn cast_for(alternative: terms::AlternativeCost) -> logic::Effect {
+    logic::Effect::from_kind(terms::EffectKind::CastForAlternativeCost(alternative))
+}
+
+#[must_use]
 pub const fn ripple(amount: u32) -> logic::Effect {
     logic::Effect::from_kind(terms::EffectKind::Ripple(amount))
 }

@@ -612,6 +612,78 @@
 - Triggers are now held while `ResolutionMayState::sequence_pending` is set, including
   via the direct `r603_3` registration in Update, not only inside r117.5's loop.
 
+## 2026-12-19 (madness 1: exile instead, "exiled this way" trigger)
+
+### Changed
+- Madness 702.35a first half: a discarded madness card is exiled instead of put into
+  its owner's graveyard, and the "exiled this way" trigger goes on the stack under its
+  owner's control. The replacement targets the discard's hand-to-graveyard move
+  (701.9a, cause = Discard), so the discard itself still happens (Did<Discard>) for
+  every discard kind: effect, cost, and cleanup (514.1). The trigger currently
+  resolves by the no-cast half only ("they put this card into their graveyard"); the
+  madness cast is J02-C/D and is recorded in the keyword file's `# Notes`.
+- The detector (`r702_35a_madness`) keys on the exile move's follow-up
+  (BecomeDesignation MADNESS_EXILED, 400.7j), so a Leyline of the Void exile of the
+  same card on the same move does not trigger; with both replacements applicable the
+  affected player chooses (616.1). `TriggerQueue::push_provided_with_controller`
+  carries the owner's control explicitly (603.3a), since an exiled card has no
+  controller.
+- Test card: Fiery Temper (real Oracle text, via Scryfall), reused by the madness
+  cast job.
+
+### Touched outside the home area
+- None beyond the keyword/test registries for Fiery Temper and madness.
+
+## 2026-12-19 (madness 2: cast for an alternative cost during resolution)
+
+### Changed
+
+- `events::CastWithoutPaying` renamed to `events::CastDuringResolution` (608.2g) with a
+  `cost: Option<terms::AlternativeCost>` field (`None` = without paying its mana cost,
+  `Some` = pay that alternative cost, 118.9) and a `cast: bool` written on the `Did`: a
+  decline, a gone card (603.7c), a no-legal-target proposal (601.2e) and a cast returned
+  before completion (732.1) report `cast: false`; only a completed cast (601.2i) reports
+  `cast: true`. The rebound rule (general handler) carries the outcome on the stack spell
+  (`stack::CastDuringResolution`) until 601.2i or a return site writes the `Did`.
+- New `EffectKind::CastForAlternativeCost` + `cast_for(alternative)` card syntax (card words
+  `without paying its mana cost` for the free kind unchanged); performer emits the renamed
+  event with `cost: Some(..)`. `can_perform` unchanged: performability never judges the
+  mana pool, so a player may accept and then fail to pay and be returned (732.1).
+- `stack::FreeCast::alternative_id` replaced by `alternative: AlternativeCost`; cascade,
+  ripple and rebound build the free one, the generic handler passes the announced cost.
+  The pending cast marks `CastWithAlternativeCost(alternative)`, the no-target branch
+  locks `UnpaidCost.mana = alternative.mana` (parts go to `UnpaidCastCostParts` with no
+  stage, for 601.2e), and the card's own additional costs are offered first (601.2b) so
+  the ordinary 601.2c machinery adds them (118.9d). Cost increases/reductions already
+  applied via 601.2f (Thalia test was green before).
+- Review madness1 fixes: 702.35c quoted in the keyword `# Notes` as not implemented; the
+  two probes (two madness cards at once, three players) are tests in `r702_35a_madness`.
+
+### Recorded differences
+
+- Cascade/ripple: a cast returned after proposal (732.1) is not re-bottomed (Notes in
+  `r702_85a_cascade.rs` / `r702_60a_ripple.rs` quote the missing words).
+
+## 2026-12-19 (madness 3: its owner may cast it for the madness cost)
+
+### Changed
+
+- The madness keyword's triggered ability now announces `cast_for(madness cost)` on the
+  exiled card (702.35a second ability, 702.35b): the cast-during-resolution handler asks
+  the owner's may (608.2g), following 601.2a-i with no priority afterwards, during any
+  resolution (an opponent's turn, cleanup). The madness cost is the one alternative cost;
+  additional costs and increases apply through the ordinary stages (118.9d).
+- `r702_35a_madness` also reads the cast's `Did` outcome: declined, no legal target, or
+  returned unpayable (732.1) all report not cast, and a card still in exile is then put
+  into its owner's graveyard once, only after the outcome is known (following `LeftZone`
+  to the returned card). A cast card is not moved by the trigger: instants/sorceries go
+  to the graveyard when they resolve (608.2n), permanents stay on the battlefield. A card
+  that left exile before the trigger resolved is neither cast nor moved (400.7, 603.7c).
+- `r305_6` basic-land mana abilities may now be activated while the player is paying a
+  spell's cost even without priority (605.3a, the 601.2g window during a resolution);
+  601.2g acceptance no longer depends on the pool at the moment of accepting.
+- New fixture: Arrogant Wurm (real card; trample + madness {2}{G}) for the permanent case.
+
 ## 2026-12-19 (conspire refresh onto dredge)
 
 ### Agreed with the user
@@ -695,3 +767,30 @@
   inferred into its alternative cost there. Round 2 already made `r601_2c` skip the
   offer for an announced `Alternative` (its marker is read there). Nobody else reads
   the form yet.
+
+## 2026-12-19 (madness 4: refresh onto conspire/phasing/castform, burial follows only a returned cast)
+
+### Changed
+- Refresh onto the slot (conspire, phasing, `CastForm` 8c1548e2): conflict markers
+  resolved keeping both sides — registry unions (Arrogant Wurm/Fiery Temper with
+  Gleeful Sabotage, Breezekeeper, Reality Ripple, Teferis Protection, Time and Tide),
+  `r601_2c` reads both the cast-during-resolution outcome and the announced
+  `CastWithAlternativeCost`, `r601_2e` keeps the incoming counted-Tap helpers,
+  `r601_2g`/`r601_2h` keep both the outcome `Did` and the tap untap. A cast during a
+  resolution already announces its cost through the same `CastWithAlternativeCost`
+  marker `r601_2a` records for an announced form, so no second mechanism was replaced.
+- Review madness3 finding 1 fixed: `put_the_uncast_card_into_the_graveyard` follows
+  only the new object a returned cast leaves (exile, stack, back to exile, 732.1),
+  recognised by the spell husk carrying this cast's outcome; a card that left exile
+  another way is a new object (400.7, 603.7c) and is not moved even if in exile again.
+- New test card Pull from Eternity ({W}, "Put target face-up exiled card into its
+  owner's graveyard"): in response to the madness trigger the exiled card goes to
+  the graveyard and nothing is cast. Targeting an exiled card needed the pick
+  translator to accept shared zones (`InZoneOf(Exile|Stack, All)` via
+  `shared_zone_literals`); `card()` cannot be the filter there (`Has(CardDefinition)`
+  is untranslatable in a pick), so the card filters by zone only. Two madness
+  creatures, one cast and one declined, is now a permanent test.
+- Cascade/ripple `# Notes` now also record that the rest goes on the bottom before
+  the cast is finished (at proposal), differing from "Then put all cards exiled this
+  way that weren’t cast on the bottom of your library in a random order" / "then put
+  all revealed cards not cast this way on the bottom of your library in any order".

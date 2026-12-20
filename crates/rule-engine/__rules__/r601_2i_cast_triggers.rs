@@ -1,4 +1,6 @@
-use bevy::prelude::{Entity, MessageWriter, Query, RemovedComponents, ResMut, With, Without};
+use bevy::prelude::{
+    Commands, Entity, MessageWriter, Query, RemovedComponents, ResMut, With, Without,
+};
 
 use crate::Did;
 use crate::STACK;
@@ -11,7 +13,11 @@ use crate::zones;
 type FullyPaidSpells<'w, 's> = Query<
     'w,
     's,
-    (&'static cards::Controller, &'static zones::InZone),
+    (
+        &'static cards::Controller,
+        &'static zones::InZone,
+        Option<&'static stack::CastDuringResolutionOutcome>,
+    ),
     (
         Without<stack::SpellCopy>,
         Without<stack::UnpaidCastCostParts>,
@@ -32,6 +38,7 @@ type FullyPaidSpells<'w, 's> = Query<
 /// `CastingStage` comes and goes while a part is chosen, so those removals are not becoming
 /// cast; only the removal after the parts are paid is.
 pub fn r601_2i_cast_triggers(
+    mut commands: Commands,
     mut did_casts: MessageWriter<Did<events::Cast>>,
     mut queue: ResMut<stack::TriggerQueue>,
     mut finished: RemovedComponents<stack::CastingStage>,
@@ -43,7 +50,18 @@ pub fn r601_2i_cast_triggers(
     let casts: Vec<events::Cast> = finished
         .read()
         .filter_map(|spell| {
-            let (controller, in_zone) = spells.get(spell).ok()?;
+            let (controller, in_zone, outcome) = spells.get(spell).ok()?;
+            if let Some(outcome) = outcome {
+                commands.write_message(Did(events::CastDuringResolution {
+                    card: outcome.card,
+                    player: outcome.player,
+                    cause: outcome.cause,
+                    source: outcome.source,
+                    cost: outcome.cost.clone(),
+                    cast: true,
+                }));
+                commands.entity(spell).remove::<stack::CastDuringResolutionOutcome>();
+            }
             zones.contains(STACK, **in_zone).then_some(events::Cast {
                 spell,
                 caster: **controller,

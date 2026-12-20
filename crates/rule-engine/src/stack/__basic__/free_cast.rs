@@ -1,6 +1,7 @@
 use bevy::prelude::Entity;
 
 use crate::cards;
+use crate::stack;
 use vocabulary::terms;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -12,5 +13,6 @@ pub struct FreeCast {
     pub stack_zone: Entity,
     pub from_zone: Entity,
     pub from: terms::ZoneName,
-    pub alternative_id: terms::KeywordId,
+    pub alternative: terms::AlternativeCost,
+    pub outcome: Option<stack::CastDuringResolutionOutcome>,
 }

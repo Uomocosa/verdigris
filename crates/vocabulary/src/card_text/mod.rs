@@ -29,13 +29,14 @@ pub use conditions::{
 };
 pub use effects::{
     CreatesCopyEffect, CreatesEffect, RESULT_OBJECTS, additional_phase, attach, attack_with,
-    become_color, becomes, begin_the_game_on_the_battlefield, cascade, cast_without_paying,
-    copy_spell, copy_spell_for_chosen_opponent, counter, creates, creates_copy_of, delayed,
-    destroy, destroy_all, detach, discard, double_power, draw, exile, exile_objects, gain,
-    gain_control_of, gain_life, get, increase_speed, lose_life, lose_the_game, mill, monstrosity,
-    pay, phase_in, phase_in_all, phase_out, phase_out_all, put, put_counters, regenerate,
-    regeneration_applied, remove_all_damage, remove_counters, ripple, sacrifice, sacrifice_object,
-    sacrifice_objects, search, set_life_total, shuffle, take_an_extra_turn, target, win_the_game,
+    become_color, becomes, begin_the_game_on_the_battlefield, cascade, cast_for,
+    cast_without_paying, copy_spell, copy_spell_for_chosen_opponent, counter, creates,
+    creates_copy_of, delayed, destroy, destroy_all, detach, discard, double_power, draw, exile,
+    exile_objects, gain, gain_control_of, gain_life, get, increase_speed, lose_life, lose_the_game,
+    mill, monstrosity, pay, phase_in, phase_in_all, phase_out, phase_out_all, put, put_counters,
+    regenerate, regeneration_applied, remove_all_damage, remove_counters, ripple, sacrifice,
+    sacrifice_object, sacrifice_objects, search, set_life_total, shuffle, take_an_extra_turn,
+    target, win_the_game,
 };
 pub use filters::{
     another_creature, any_source, any_target, artifact, attacking, aura, black,
@@ -52,11 +53,11 @@ pub use keywords::{
     eternalize, evoke, evolve, exalted, exhaust, exploit, fabricate, fading, fear, first_strike,
     flanking, flash, flying, for_mirrodin, forecast, forestwalk, fortify, freerunning, frenzy,
     graft, haste, hexproof, hexproof_from, horsemanship, indestructible, infect, intimidate,
-    islandwalk, job_select, landwalk, level_up, lifelink, living_weapon, melee, menace, mentor,
-    modular, mountaincycling, mountainwalk, outlast, persist, plainswalk, poisonous, protection,
-    prowess, prowl, rampage, reach, reinforce, renown, riot, saddle, scavenge, shadow, shroud,
-    skulk, soulshift, surge, swampwalk, toxic, training, trample, transfigure, transmute, tribute,
-    undying, unleash, vanishing, vigilance, ward, wither,
+    islandwalk, job_select, landwalk, level_up, lifelink, living_weapon, madness, melee, menace,
+    mentor, modular, mountaincycling, mountainwalk, outlast, persist, plainswalk, poisonous,
+    protection, prowess, prowl, rampage, reach, reinforce, renown, riot, saddle, scavenge, shadow,
+    shroud, skulk, soulshift, surge, swampwalk, toxic, training, trample, transfigure, transmute,
+    tribute, undying, unleash, vanishing, vigilance, ward, wither,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};

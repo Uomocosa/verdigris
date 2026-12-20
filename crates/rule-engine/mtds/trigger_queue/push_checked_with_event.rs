@@ -3,12 +3,14 @@ use vocabulary::logic::EventWithSource;
 use vocabulary::logic::event::Event;
 
 use crate::abilities;
+use crate::players;
 use crate::rules;
 use crate::stack;
 
 pub fn push_checked_with_event<E: Event + Clone>(
     queue: &mut stack::TriggerQueue,
     source: Entity,
+    controller: Option<players::PlayerId>,
     ability: abilities::TriggeredAbility,
     answers: &rules::Rules,
     event: &E,
@@ -36,7 +38,7 @@ pub fn push_checked_with_event<E: Event + Clone>(
     if triggers {
         queue.push(stack::PendingTrigger {
             source,
-            controller: None,
+            controller,
             ability,
             event_args: stack::TriggerEventArgs::from(event),
             looks_back,
@@ -85,6 +87,7 @@ mod tests {
                 push_checked_with_event(
                     &mut queue,
                     Entity::PLACEHOLDER,
+                    None,
                     ability,
                     &answers,
                     &event,

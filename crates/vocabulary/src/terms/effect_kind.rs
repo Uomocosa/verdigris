@@ -108,6 +108,9 @@ pub enum EffectKind {
     Cascade,
     /// Cast the named card without paying its mana cost (702.88a).
     CastWithoutPaying,
+    /// 608.2g: cast the named card during resolution by paying this alternative cost
+    /// rather than its mana cost (118.9).
+    CastForAlternativeCost(terms::AlternativeCost),
     /// Ripple N: reveal the top N cards, cast any with the same name as this spell
     /// without paying their mana costs (118.9), and put the rest on the bottom in any order.
     Ripple(u32),

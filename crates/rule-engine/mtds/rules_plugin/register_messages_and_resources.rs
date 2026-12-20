@@ -42,7 +42,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     app.add_message::<events::OpponentCopyRequest>();
     events::Search::register(app);
     events::Cascade::register(app);
-    events::CastWithoutPaying::register(app);
+    events::CastDuringResolution::register(app);
     events::Ripple::register(app);
     events::Shuffle::register(app);
     events::GainLife::register(app);

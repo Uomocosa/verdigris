@@ -1,5 +1,6 @@
 use bevy::prelude::{Commands, Entity, Has, MessageWriter, Query, ResMut};
 
+use crate::Did;
 use crate::HAND;
 use crate::TARGET;
 use crate::actions;
@@ -177,6 +178,7 @@ fn untap_the_chosen_tap_cards(
 fn return_to_before_the_cast(
     commands: &mut Commands,
     rejected: &mut MessageWriter<actions::Rejected>,
+    outcome: Option<&stack::CastDuringResolutionOutcome>,
     cast_from: &Query<&stack::CastFromZone>,
     zones: &zones::ZoneLookup,
     spell: Entity,
@@ -185,6 +187,16 @@ fn return_to_before_the_cast(
     has_token: bool,
     rejection: fn(Entity) -> actions::Rejected,
 ) {
+    if let Some(outcome) = outcome {
+        commands.write_message(Did(events::CastDuringResolution {
+            card: outcome.card,
+            player: outcome.player,
+            cause: outcome.cause,
+            source: outcome.source,
+            cost: outcome.cost.clone(),
+            cast: false,
+        }));
+    }
     let destination = cast_from.get(spell).ok().map(|zone| **zone).or_else(|| {
         bevy::log::warn!(
             target: "verdigris::732.1",
@@ -220,8 +232,17 @@ type ProposedSpell<'w, 's> = Query<
         &'static stack::UnpaidCastCostParts,
         Option<&'static stack::CastingStage>,
         Option<&'static stack::ChosenTarget>,
+        Option<&'static stack::CastDuringResolutionOutcome>,
     ),
 >;
+
+fn clear_cast_costs(commands: &mut Commands, spell: Entity) {
+    commands.entity(spell).remove::<(
+        stack::CastWithAlternativeCost,
+        stack::CastWithAdditionalCosts,
+        stack::UnpaidCastCostParts,
+    )>();
+}
 
 /// 601.2e The game checks to see if the proposed spell can legally be cast. If the proposed
 /// spell is illegal, the game returns to the moment before the casting of that spell was
@@ -253,8 +274,17 @@ pub fn r601_2e_legality(
     zones: zones::ZoneLookup,
     answers: datalog::Answers,
 ) {
-    for (spell, definition, controller, owner, has_token, unpaid_parts, stage, chosen_target) in
-        proposed.iter()
+    for (
+        spell,
+        definition,
+        controller,
+        owner,
+        has_token,
+        unpaid_parts,
+        stage,
+        chosen_target,
+        outcome,
+    ) in proposed.iter()
     {
         if stage.is_some() {
             continue;
@@ -272,15 +302,12 @@ pub fn r601_2e_legality(
         let mut legal = legal_cost_cards(&answers, &mut failures, &choice);
         legal.retain(|candidate| !unpaid_parts.chosen.contains(candidate));
         if legal.len() < needed {
-            commands.entity(spell).remove::<(
-                stack::CastWithAlternativeCost,
-                stack::CastWithAdditionalCosts,
-                stack::UnpaidCastCostParts,
-            )>();
+            clear_cast_costs(&mut commands, spell);
             untap_the_chosen_tap_cards(&mut commands, unpaid_parts);
             return_to_before_the_cast(
                 &mut commands,
                 &mut rejected,
+                outcome,
                 &cast_from,
                 &zones,
                 spell,
@@ -308,15 +335,12 @@ pub fn r601_2e_legality(
         {
             let targets_to_ask = target_choice(spell, **controller, &target);
             if !has_a_legal_target(&answers, &mut failures, &targets_to_ask) {
-                commands.entity(spell).remove::<(
-                    stack::CastWithAlternativeCost,
-                    stack::CastWithAdditionalCosts,
-                    stack::UnpaidCastCostParts,
-                )>();
+                clear_cast_costs(&mut commands, spell);
                 untap_the_chosen_tap_cards(&mut commands, unpaid_parts);
                 return_to_before_the_cast(
                     &mut commands,
                     &mut rejected,
+                    outcome,
                     &cast_from,
                     &zones,
                     spell,

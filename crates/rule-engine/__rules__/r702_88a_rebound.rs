@@ -39,20 +39,25 @@ use vocabulary::terms;
 ///
 /// # Notes
 ///
-/// This rule performs the general cast-without-paying effect (`events::CastWithoutPaying`)
-/// that rebound’s delayed triggered ability announces: it offers the cast during resolution
-/// (608.2d), and on a yes casts the card following rules 601.2a–i with no priority afterwards
-/// (608.2g), marking the spell with the rebound alternative cost (702.88b). On a no, and when
-/// the card is no longer in exile at resolution (603.7c), nothing happens and the card stays
-/// where it is. The delayed triggered ability itself is created by the exile move’s follow-up
-/// effect in `r608_2n_graveyard` (603.7a, 400.7j).
+/// This rule performs the general cast-during-resolution effect
+/// (`events::CastDuringResolution`) that rebound’s delayed triggered ability announces: it
+/// offers the cast during resolution (608.2d), and on a yes casts the card following rules
+/// 601.2a–i with no priority afterwards (608.2g), marking the spell with the announced
+/// alternative cost (118.9) or the rebound free cost (702.88b). The outcome is readable by
+/// the rest of the effect as `Did`’s `cast`: a decline, a card no longer in exile (603.7c),
+/// a proposal with no legal target (601.2e), and a cast returned before it completes
+/// (732.1) all report `cast: false`; only a completed cast (601.2i) reports `cast: true`.
+/// On a no, and when the card is no longer in exile at resolution (603.7c), nothing happens
+/// and the card stays where it is. The delayed triggered ability itself is created by the
+/// exile move’s follow-up effect in `r608_2n_graveyard` (603.7a, 400.7j).
 pub fn r702_88a_rebound() -> ScheduleConfigs<ScheduleSystem> {
     (ask_about_the_card, take_the_cast_answer).chain()
 }
 
 fn ask_about_the_card(
-    mut casts: MessageReader<Resolve<events::CastWithoutPaying>>,
+    mut casts: MessageReader<Resolve<events::CastDuringResolution>>,
     mut asks: MessageWriter<actions::Ask>,
+    mut did_casts: MessageWriter<Did<events::CastDuringResolution>>,
     mut pending_casts: ResMut<stack::PendingFreeCasts>,
     lookup: zones::ZoneLookup,
     in_zones: Query<&zones::InZone>,
@@ -65,9 +70,13 @@ fn ask_about_the_card(
             card = ?cast.card,
             player = ?cast.player,
             still_exiled,
-            "702.88a: offering the cast from exile without paying its mana cost"
+            "702.88a: offering the cast from exile during resolution"
         );
         if !still_exiled {
+            did_casts.write(Did(events::CastDuringResolution {
+                cast: false,
+                ..cast
+            }));
             continue;
         }
         asks.write(actions::Ask(actions::Choice::Pick(
@@ -81,6 +90,7 @@ fn ask_about_the_card(
             found: Some(cast.card),
             ripple: false,
             amount: 0,
+            cost: cast.cost,
         });
     }
 }
@@ -100,7 +110,7 @@ fn take_the_cast_answer(
     mut answers: MessageReader<actions::Answered>,
     mut asks: MessageWriter<actions::Ask>,
     mut failures: ResMut<datalog::TranslationFailures>,
-    mut did_casts: MessageWriter<Did<events::CastWithoutPaying>>,
+    mut did_casts: MessageWriter<Did<events::CastDuringResolution>>,
     mut pending_casts: ResMut<stack::PendingFreeCasts>,
     datalog_answers: datalog::Answers,
     lookup: zones::ZoneLookup,
@@ -131,13 +141,21 @@ fn take_the_cast_answer(
         let accepted =
             matches!(&answered.answer, actions::Action::Choose(picked) if !picked.is_empty());
         let still_exiled = in_zones.get(found).is_ok_and(|zone| lookup.contains(EXILE, **zone));
+        let mut proposed = false;
         if accepted && still_exiled {
             let zones = &datalog_answers.rules.zones;
             if let (Some(exile), Some(stack_zone)) =
                 (zones.find(EXILE, None), zones.find(STACK, None))
                 && let Some((definition, owner, has_token)) = card_parts(&datalog_answers, found)
             {
-                pending.cast_without_paying(
+                let alternative = pending.cost.clone().unwrap_or_else(|| {
+                    terms::AlternativeCost::mana_only(
+                        terms::KeywordId("702.88a/rebound"),
+                        cards::Cost::default(),
+                        terms::ZoneName::Exile,
+                    )
+                });
+                proposed = pending.cast_during_resolution(
                     &mut commands,
                     &mut asks,
                     &mut failures,
@@ -150,17 +168,28 @@ fn take_the_cast_answer(
                         stack_zone,
                         from_zone: exile,
                         from: terms::ZoneName::Exile,
-                        alternative_id: terms::KeywordId("702.88a/rebound"),
+                        alternative,
+                        outcome: Some(stack::CastDuringResolutionOutcome {
+                            card: found,
+                            player: pending.player,
+                            cause: pending.cause,
+                            source: pending.source,
+                            cost: pending.cost.clone(),
+                        }),
                     },
                 );
             }
         }
-        did_casts.write(Did(events::CastWithoutPaying {
-            card: found,
-            player: pending.player,
-            cause: pending.cause,
-            source: pending.source,
-        }));
+        if !proposed {
+            did_casts.write(Did(events::CastDuringResolution {
+                card: found,
+                player: pending.player,
+                cause: pending.cause,
+                source: pending.source,
+                cost: pending.cost.clone(),
+                cast: false,
+            }));
+        }
     }
 }
 

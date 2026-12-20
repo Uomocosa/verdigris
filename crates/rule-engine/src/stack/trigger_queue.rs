@@ -67,10 +67,11 @@ impl TriggerQueue {
 
 #[atomic_delegates]
 impl TriggerQueue {
-    pub(crate) fn push_provided<E: vocabulary::logic::event::Event>(
+    pub(crate) fn push_provided_with_controller<E: vocabulary::logic::event::Event>(
         &mut self,
         event: &E,
         sources: impl IntoIterator<Item = Entity>,
+        controller: Option<players::PlayerId>,
         answers: &rules::Rules,
     ) {
     }
@@ -78,6 +79,7 @@ impl TriggerQueue {
     pub(crate) fn push_checked_with_event<E: Event + Clone>(
         &mut self,
         source: Entity,
+        controller: Option<players::PlayerId>,
         ability: abilities::TriggeredAbility,
         answers: &rules::Rules,
         event: &E,
@@ -88,6 +90,13 @@ impl TriggerQueue {
 
 #[rustfmt::skip]
 impl TriggerQueue {
+    pub(crate) fn push_provided<E: vocabulary::logic::event::Event>(
+        &mut self,
+        event: &E,
+        sources: impl IntoIterator<Item = Entity>,
+        answers: &rules::Rules,
+    ) { self.push_provided_with_controller(event, sources, None, answers); }
+
     pub(crate) fn push_checked(
         &mut self,
         source: Entity,

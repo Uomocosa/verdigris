@@ -53,6 +53,7 @@ pub fn r305_6_basic_land_mana_ability(
         With<cards::OnBattlefield>,
     >,
     mut pools: Query<&mut cards::ManaPool>,
+    paying: Query<&cards::Controller, With<stack::UnpaidCost>>,
 ) {
     let state = state.into_inner();
     let payment = payment.into_inner();
@@ -96,7 +97,12 @@ pub fn r305_6_basic_land_mana_ability(
             lacks_priority,
             "whether a basic land mana ability may be activated"
         );
-        if lacks_priority || **controller != action.player || tapped.is_some() {
+        let is_paying_a_spell =
+            paying.iter().any(|spell_controller| **spell_controller == action.player);
+        if (lacks_priority && !is_paying_a_spell)
+            || **controller != action.player
+            || tapped.is_some()
+        {
             rejected.write(actions::Rejected::CannotActivateManaAbility { permanent });
             continue;
         }

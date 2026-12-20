@@ -14,11 +14,11 @@ pub use crate::keywords::{
     fading, fear, first_strike, flanking, flash, flying, for_mirrodin, forecast, fortify,
     freerunning, frenzy, graft, haste, hexproof, hexproof_from, horsemanship, indestructible,
     infect, ingest, intimidate, job_select, kicker, landwalk, level_up, lifelink, living_weapon,
-    melee, menace, mentor, mobilize, modular, multikicker, offspring, outlast, persist, poisonous,
-    protection, prowess, prowl, rampage, reach, reconfigure, reinforce, renown, replicate, riot,
-    saddle, scavenge, shadow, shroud, skulk, soulshift, squad, surge, toxic, training, trample,
-    transfigure, transmute, tribute, typecycling, undying, unleash, vanishing, vigilance, ward,
-    wither,
+    madness, melee, menace, mentor, mobilize, modular, multikicker, offspring, outlast, persist,
+    poisonous, protection, prowess, prowl, rampage, reach, reconfigure, reinforce, renown,
+    replicate, riot, saddle, scavenge, shadow, shroud, skulk, soulshift, squad, surge, toxic,
+    training, trample, transfigure, transmute, tribute, typecycling, undying, unleash, vanishing,
+    vigilance, ward, wither,
 };
 
 #[must_use]

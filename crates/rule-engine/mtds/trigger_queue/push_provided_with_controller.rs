@@ -4,13 +4,15 @@ use vocabulary::logic::event::Event;
 
 use crate::abilities;
 use crate::events;
+use crate::players;
 use crate::rules;
 use crate::stack;
 
-pub fn push_provided<E: Event>(
+pub fn push_provided_with_controller<E: Event>(
     queue: &mut stack::TriggerQueue,
     event: &E,
     sources: impl IntoIterator<Item = Entity>,
+    controller: Option<players::PlayerId>,
     answers: &rules::Rules,
 ) {
     for source in sources {
@@ -57,10 +59,13 @@ pub fn push_provided<E: Event>(
                     matched_event,
                     matched_subject,
                     looks_back,
+                    controller = ?controller,
                     "trigger check"
                 );
                 if matched_event && matched_subject {
-                    queue.push_checked_with_event(source, ability, answers, event, looks_back);
+                    queue.push_checked_with_event(
+                        source, controller, ability, answers, event, looks_back,
+                    );
                     break;
                 }
             }
@@ -79,7 +84,7 @@ mod tests {
     use crate::testing::*;
     use vocabulary::logic;
 
-    use super::push_provided;
+    use super::push_provided_with_controller;
 
     #[test]
     fn test_usage() -> TestResult {
@@ -96,9 +101,16 @@ mod tests {
                     attacker: *bears,
                     player: p2.id,
                 };
-                push_provided(&mut queue, &attack, [*cause, *bears], &answers);
+                push_provided_with_controller(
+                    &mut queue,
+                    &attack,
+                    [*cause, *bears],
+                    Some(p1.id),
+                    &answers,
+                );
                 assert_eq!(queue.len(), 1);
                 assert_eq!(queue[0].source, *cause);
+                assert_eq!(queue[0].controller, Some(p1.id));
                 assert_eq!(
                     queue[0].event_args.arg(events::Attack::ATTACKER),
                     Some(logic::ArgValue::Entity(*bears))

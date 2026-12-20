@@ -17,11 +17,27 @@ pub fn perform_permanent_effects<E: Event>(
         terms::EffectKind::CastWithoutPaying => {
             if let Some(card) = permanent_target {
                 outputs.push(rules::EffectOutput::Event(
-                    rules::AnyEvent::CastWithoutPaying(events::CastWithoutPaying {
+                    rules::AnyEvent::CastDuringResolution(events::CastDuringResolution {
                         card,
                         player: context.controller,
                         cause,
                         source: context.source,
+                        cost: None,
+                        cast: false,
+                    }),
+                ));
+            }
+        }
+        terms::EffectKind::CastForAlternativeCost(alternative) => {
+            if let Some(card) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(
+                    rules::AnyEvent::CastDuringResolution(events::CastDuringResolution {
+                        card,
+                        player: context.controller,
+                        cause,
+                        source: context.source,
+                        cost: Some(alternative.clone()),
+                        cast: false,
                     }),
                 ));
             }
@@ -48,6 +64,7 @@ mod tests {
     use bevy::prelude::Entity;
 
     use crate::BATTLEFIELD;
+    use crate::cards;
     use crate::events;
     use crate::rules;
     use crate::rules::EffectContext;
@@ -100,19 +117,44 @@ mod tests {
                     rules::EventId("702.88a/rebound"),
                 );
                 assert_eq!(outputs.len(), 1);
-                let rules::EffectOutput::Event(rules::AnyEvent::CastWithoutPaying(free_cast)) =
+                let rules::EffectOutput::Event(rules::AnyEvent::CastDuringResolution(free_cast)) =
                     &outputs[0]
                 else {
                     panic!("casting without paying announces an event");
                 };
                 assert_eq!(
                     *free_cast,
-                    events::CastWithoutPaying {
+                    events::CastDuringResolution {
                         card: source,
                         player: context.controller,
                         cause: rules::EventId("702.88a/rebound"),
                         source: context.source,
+                        cost: None,
+                        cast: false,
                     }
+                );
+                let alternative = terms::AlternativeCost::mana_only(
+                    terms::KeywordId("702.35a/madness"),
+                    cards::Cost::default(),
+                    terms::ZoneName::Exile,
+                );
+                let outputs = perform_permanent_effects(
+                    &rules::EffectPerformer,
+                    &terms::EffectKind::CastForAlternativeCost(alternative.clone()),
+                    &context,
+                    Some(source),
+                    rules::EventId("702.35a/madness"),
+                );
+                assert_eq!(outputs.len(), 1);
+                let rules::EffectOutput::Event(rules::AnyEvent::CastDuringResolution(for_cost)) =
+                    &outputs[0]
+                else {
+                    panic!("casting for an alternative cost announces an event");
+                };
+                assert_eq!(for_cost.cost, Some(alternative));
+                assert!(
+                    !for_cost.cast,
+                    "nothing has been cast when the attempt is announced"
                 );
                 assert!(
                     perform_permanent_effects(

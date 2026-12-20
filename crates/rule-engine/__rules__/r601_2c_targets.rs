@@ -64,6 +64,7 @@ fn alternative_cast_costs(
 fn return_to_before_the_cast(
     commands: &mut Commands,
     rejected: &mut MessageWriter<actions::Rejected>,
+    outcome: Option<&stack::CastDuringResolutionOutcome>,
     cast_from: &Query<&stack::CastFromZone>,
     zones: &zones::ZoneLookup,
     spell: Entity,
@@ -72,6 +73,16 @@ fn return_to_before_the_cast(
     has_token: bool,
     rejection: fn(Entity) -> actions::Rejected,
 ) {
+    if let Some(outcome) = outcome {
+        commands.write_message(Did(events::CastDuringResolution {
+            card: outcome.card,
+            player: outcome.player,
+            cause: outcome.cause,
+            source: outcome.source,
+            cost: outcome.cost.clone(),
+            cast: false,
+        }));
+    }
     let destination = cast_from.get(spell).ok().map(|zone| **zone).or_else(|| {
         bevy::log::warn!(
             target: "verdigris::732.1",
@@ -95,6 +106,31 @@ fn return_to_before_the_cast(
     }
 }
 
+fn return_no_legal_targets(
+    commands: &mut Commands,
+    rejected: &mut MessageWriter<actions::Rejected>,
+    outcome: Option<&stack::CastDuringResolutionOutcome>,
+    cast_from: &Query<&stack::CastFromZone>,
+    zones: &zones::ZoneLookup,
+    spell: Entity,
+    definition: &cards::CardDefinition,
+    owner: cards::Owner,
+    has_token: bool,
+) {
+    return_to_before_the_cast(
+        commands,
+        rejected,
+        outcome,
+        cast_from,
+        zones,
+        spell,
+        definition,
+        owner,
+        has_token,
+        |spell| actions::Rejected::NoLegalTargets { spell },
+    );
+}
+
 type AskedSpell<'w, 's> = Query<
     'w,
     's,
@@ -105,6 +141,7 @@ type AskedSpell<'w, 's> = Query<
         &'static cards::Owner,
         &'static zones::InZone,
         Has<cards::Token>,
+        Option<&'static stack::CastDuringResolutionOutcome>,
         Option<&'static stack::CastWithAlternativeCost>,
     ),
 >;
@@ -220,8 +257,46 @@ type AlternativeCostSpell<'w, 's> = Query<
         Option<&'static stack::CastingStage>,
         Option<&'static stack::CastWithAlternativeCost>,
         Option<&'static stack::CastWithAdditionalCosts>,
+        Option<&'static stack::CastDuringResolutionOutcome>,
     ),
 >;
+
+fn alternative_and_target(
+    commands: &mut Commands,
+    answers: &datalog::Answers,
+    definition: &cards::CardDefinition,
+    spell: Entity,
+    controller: players::PlayerId,
+    marker: Option<stack::CastWithAlternativeCost>,
+    declined: bool,
+) -> (
+    Option<terms::AlternativeCost>,
+    Option<effects::Target>,
+    cards::Cost,
+    Option<Vec<terms::CastCostPart>>,
+) {
+    let alternative =
+        marker.filter(|_| !declined).map(|stack::CastWithAlternativeCost(alternative)| alternative);
+    commands.entity(spell).remove::<stack::CastWithAlternativeCost>();
+    let target = definition
+        .spell_ability()
+        .and_then(|effect| effect.target.clone())
+        .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
+    let mana = alternative.as_ref().map_or(definition.cost, |alternative| alternative.mana);
+    let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
+    let target = required_target(
+        answers,
+        target,
+        spell,
+        controller,
+        stack::PaidAlternative::Settled(alternative.as_ref().map(|alternative| alternative.id)),
+        stack::PaidAdditional::InWorld,
+    );
+    if let Some(alternative) = &alternative {
+        commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative.clone()));
+    }
+    (alternative, target, mana, cost_parts)
+}
 
 fn take_the_alternative_cost_answer(
     mut answered: MessageReader<actions::Answered>,
@@ -238,8 +313,16 @@ fn take_the_alternative_cost_answer(
         let Some((spell, picked)) = may_pick(answer) else {
             continue;
         };
-        let Ok((definition, controller, owner, has_token, stage, marker, additional_marker)) =
-            cards.get(spell)
+        let Ok((
+            definition,
+            controller,
+            owner,
+            has_token,
+            stage,
+            marker,
+            additional_marker,
+            outcome,
+        )) = cards.get(spell)
         else {
             continue;
         };
@@ -261,28 +344,15 @@ fn take_the_alternative_cost_answer(
         {
             continue;
         }
-        let alternative = marker
-            .cloned()
-            .filter(|_| !picked.is_empty())
-            .map(|stack::CastWithAlternativeCost(alternative)| alternative);
-        commands.entity(spell).remove::<stack::CastWithAlternativeCost>();
-        let target = definition
-            .spell_ability()
-            .and_then(|effect| effect.target.clone())
-            .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
-        let mana = alternative.as_ref().map_or(definition.cost, |alternative| alternative.mana);
-        let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
-        let target = required_target(
+        let (_alternative, target, mana, cost_parts) = alternative_and_target(
+            &mut commands,
             &answers,
-            target,
+            definition,
             spell,
             controller,
-            stack::PaidAlternative::Settled(alternative.as_ref().map(|alternative| alternative.id)),
-            stack::PaidAdditional::InWorld,
+            marker.cloned(),
+            picked.is_empty(),
         );
-        if let Some(alternative) = alternative {
-            commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
-        }
         if additional_marker.is_none()
             && offer_additional_costs(
                 &mut asks,
@@ -314,16 +384,16 @@ fn take_the_alternative_cost_answer(
         let choice = target_choice(spell, controller, &target);
         let has_legal = has_a_legal_target(&answers, &mut failures, &choice);
         if !has_legal {
-            return_to_before_the_cast(
+            return_no_legal_targets(
                 &mut commands,
                 &mut rejected,
+                outcome,
                 &cast_from,
                 &zones,
                 spell,
                 definition,
                 *owner,
                 has_token,
-                |spell| actions::Rejected::NoLegalTargets { spell },
             );
             continue;
         }
@@ -342,7 +412,8 @@ fn handle_declined_alternative_cost(
     zones: &zones::ZoneLookup,
     spell: Entity,
 ) -> bool {
-    let Ok((definition, controller, owner, has_token, _, marker, _)) = cards.get(spell) else {
+    let Ok((definition, controller, owner, has_token, _, marker, _, outcome)) = cards.get(spell)
+    else {
         return false;
     };
     let controller = **controller;
@@ -367,6 +438,7 @@ fn handle_declined_alternative_cost(
     return_to_before_the_cast(
         commands,
         rejected,
+        outcome,
         cast_from,
         zones,
         spell,
@@ -530,6 +602,7 @@ type AdditionalCostSpell<'w, 's> = Query<
         Option<&'static stack::CastingStage>,
         Option<&'static stack::CastWithAlternativeCost>,
         &'static stack::CastWithAdditionalCosts,
+        Option<&'static stack::CastDuringResolutionOutcome>,
     ),
 >;
 
@@ -548,7 +621,7 @@ fn take_the_additional_cost_answer(
         let Some((spell, picked)) = may_pick(answer) else {
             continue;
         };
-        let Ok((definition, controller, owner, has_token, stage, alternative, additional)) =
+        let Ok((definition, controller, owner, has_token, stage, alternative, additional, outcome)) =
             cards.get(spell)
         else {
             continue;
@@ -623,16 +696,16 @@ fn take_the_additional_cost_answer(
         let choice = target_choice(spell, controller, &target);
         let has_legal = has_a_legal_target(&answers, &mut failures, &choice);
         if !has_legal {
-            return_to_before_the_cast(
+            return_no_legal_targets(
                 &mut commands,
                 &mut rejected,
+                outcome,
                 &cast_from,
                 &zones,
                 spell,
                 definition,
                 *owner,
                 has_token,
-                |spell| actions::Rejected::NoLegalTargets { spell },
             );
             continue;
         }
@@ -668,7 +741,7 @@ fn ask_for_targets(
         while let Ok(next) = moved.get(spell) {
             spell = **next;
         }
-        let Ok((_, definition, controller, owner, in_zone, has_token, announced)) =
+        let Ok((_, definition, controller, owner, in_zone, has_token, outcome, announced)) =
             cards.get(spell)
         else {
             continue;
@@ -742,16 +815,16 @@ fn ask_for_targets(
         let choice = target_choice(spell, controller, &target);
         let has_legal = has_a_legal_target(&answers, &mut failures, &choice);
         if !has_legal {
-            return_to_before_the_cast(
+            return_no_legal_targets(
                 &mut commands,
                 &mut rejected,
+                outcome,
                 &cast_from,
                 &zones,
                 spell,
                 definition,
                 *owner,
                 has_token,
-                |spell| actions::Rejected::NoLegalTargets { spell },
             );
             continue;
         }

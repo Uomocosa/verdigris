@@ -232,7 +232,7 @@ impl DatalogEvent for events::Cascade {
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::SOURCE));
 }
 
-impl DatalogEvent for events::CastWithoutPaying {
+impl DatalogEvent for events::CastDuringResolution {
     const X: datalog::Column = datalog::Column::player(rules::ArgRef::Arg(Self::PLAYER));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CARD));
 }

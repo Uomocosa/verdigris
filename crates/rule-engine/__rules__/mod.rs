@@ -114,6 +114,7 @@ pub mod r702_171b_saddled;
 pub mod r702_179d_speed_increases;
 pub mod r702_26b_phase_out;
 pub mod r702_26c_phase_in;
+pub mod r702_35a_madness;
 pub mod r702_60a_ripple;
 pub mod r702_85a_cascade;
 pub mod r702_88a_rebound;

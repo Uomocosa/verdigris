@@ -19,6 +19,7 @@ pub fn translate_pick_condition(
         _ => None,
     };
     let untranslatable = || datalog::TranslationError::Untranslatable(condition.clone());
+    let x = Term::Var(datalog::Solver::X_VAR);
     let cmp = |op: CmpOp, entity: bevy::prelude::Entity| {
         vec![vec![Literal::Cmp(
             Term::Var(datalog::Solver::X_VAR),
@@ -36,6 +37,7 @@ pub fn translate_pick_condition(
             ],
         })]]
     };
+    let pos = |rel: frogmyr::Rel, terms: Vec<Term>| Literal::Pos(Atom { rel, terms });
     match condition {
         rules::Condition::All(children) => {
             let mut bodies = vec![Vec::new()];
@@ -79,17 +81,18 @@ pub fn translate_pick_condition(
             || Err(untranslatable()),
             |holder| Ok(in_zone(*zone, holder)),
         ),
+        rules::Condition::InZoneOf(
+            zone @ (vocabulary::terms::ZoneName::Exile | vocabulary::terms::ZoneName::Stack),
+            rules::Players::All,
+        ) => Ok(vec![datalog::Solver::shared_zone_literals(
+            *zone,
+            datalog::Solver::X_VAR,
+        )]),
         rules::Condition::InZoneOf(_, _) => Err(untranslatable()),
         rules::Condition::True => Ok(vec![Vec::new()]),
         rules::Condition::Spell => Ok(vec![vec![
-            Literal::Pos(Atom {
-                rel: datalog::Solver::ON_STACK,
-                terms: vec![Term::Var(datalog::Solver::X_VAR)],
-            }),
-            Literal::Pos(Atom {
-                rel: datalog::Solver::CARD_TYPE,
-                terms: vec![Term::Var(datalog::Solver::X_VAR), Term::Var("T")],
-            }),
+            pos(datalog::Solver::ON_STACK, vec![x]),
+            pos(datalog::Solver::CARD_TYPE, vec![x, Term::Var("T")]),
         ]]),
         rules::Condition::ControlledBy(set) => {
             datalog::Solver::translate_pick_controlled_by(answers, *set, context)
@@ -339,6 +342,32 @@ mod tests {
                 };
                 atom.terms.iter().any(|term| *term == Term::Val(Value::Entity(bears.to_bits())))
             }));
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn shared_zone_in_zone_of_translates_by_location() {
+        let (mut game, [_p1, _p2]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let context = events::AbilityContext {
+            spell_or_ability: Entity::PLACEHOLDER,
+        };
+        game.read_rules(|answers, _| {
+            assert_eq!(
+                translate_pick_condition(
+                    &answers.rules,
+                    &rules::Condition::InZoneOf(
+                        vocabulary::terms::ZoneName::Exile,
+                        rules::Players::All
+                    ),
+                    context,
+                ),
+                Ok(vec![datalog::Solver::shared_zone_literals(
+                    zones::ZoneName::Exile,
+                    datalog::Solver::X_VAR,
+                )]),
+                "shared zones (exile, stack) translate by location only",
+            );
         })
         .unwrap();
     }

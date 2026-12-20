@@ -1,5 +1,5 @@
 use atomic_delegate_macros::atomic_delegates;
-use bevy::prelude::{Entity, MessageWriter};
+use bevy::prelude::{Commands, Entity, MessageWriter};
 
 use crate::Attempt;
 use crate::actions;
@@ -18,17 +18,27 @@ pub struct PendingFreeCast {
     pub found: Option<Entity>,
     pub ripple: bool,
     pub amount: u32,
+    pub cost: Option<vocabulary::terms::AlternativeCost>,
 }
 
 #[atomic_delegates]
 impl PendingFreeCast {
-    pub fn cast_without_paying(
+    pub fn cast_during_resolution(
         &self,
         commands: &mut bevy::prelude::Commands,
         asks: &mut MessageWriter<actions::Ask>,
         failures: &mut datalog::TranslationFailures,
         answers: &datalog::Answers,
         cast: &stack::FreeCast,
+    ) -> bool {
+    }
+
+    pub fn offer_additional_costs(
+        &self,
+        commands: &mut Commands,
+        asks: &mut MessageWriter<actions::Ask>,
+        moved: Entity,
+        additional: Vec<vocabulary::terms::AdditionalCost>,
     ) -> bool {
     }
 }
@@ -51,6 +61,34 @@ impl PendingFreeCast {
                 is_entering_tapped: false,
                 then: None,
             }));
+        }
+    }
+    pub(crate) fn insert_unpaid_cost(
+        commands: &mut Commands,
+        moved: Entity,
+        alternative: &vocabulary::terms::AlternativeCost,
+    ) {
+        commands.entity(moved).insert(stack::UnpaidCost {
+            mana: alternative.mana,
+            permanent: None,
+            self_cost: None,
+            tap_others: None,
+        });
+        if alternative.parts.is_empty() {
+            commands.entity(moved).insert(stack::CastingStage::AwaitingPayment);
+        } else {
+            commands.entity(moved).insert(stack::UnpaidCastCostParts {
+                parts: alternative
+                    .parts
+                    .iter()
+                    .cloned()
+                    .map(|part| stack::UnpaidCastCostPart {
+                        part,
+                        origin: stack::CastCostOrigin::Alternative,
+                    })
+                    .collect(),
+                chosen: Vec::new(),
+            });
         }
     }
 }

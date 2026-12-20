@@ -49,7 +49,7 @@ pub enum AnyEvent {
     CopySpell(events::CopySpell),
     OpponentCopyRequest(events::OpponentCopyRequest),
     Cascade(events::Cascade),
-    CastWithoutPaying(events::CastWithoutPaying),
+    CastDuringResolution(events::CastDuringResolution),
     Ripple(events::Ripple),
     IncreaseSpeed(events::IncreaseSpeed),
 }
@@ -155,7 +155,9 @@ impl AnyEvent {
                 commands.write_message(request);
             }
             Self::Cascade(happened) => Self::announce_event(commands, &happened, applied),
-            Self::CastWithoutPaying(happened) => Self::announce_event(commands, &happened, applied),
+            Self::CastDuringResolution(happened) => {
+                Self::announce_event(commands, &happened, applied);
+            }
             Self::Ripple(happened) => Self::announce_event(commands, &happened, applied),
             Self::IncreaseSpeed(happened) => {
                 commands.write_message(Attempt(happened));

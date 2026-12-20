@@ -30,7 +30,9 @@ pub fn perform_card_effects<E: Event>(
                 amount,
             ));
         }
-        terms::EffectKind::CastWithoutPaying | terms::EffectKind::BecomeDesignation(_) => {
+        terms::EffectKind::CastWithoutPaying
+        | terms::EffectKind::CastForAlternativeCost(_)
+        | terms::EffectKind::BecomeDesignation(_) => {
             outputs.extend(performer.perform_permanent_effects(
                 kind,
                 context,
