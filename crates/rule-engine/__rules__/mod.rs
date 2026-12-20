@@ -93,6 +93,7 @@ pub mod r613_1_r613_4c_layers;
 pub mod r613_1b_control_changing_effects;
 pub mod r614_1a_r614_5_r616_1_replacement_effects;
 pub mod r701_10a_r701_10b_double_power;
+pub mod r701_12d_exchange;
 pub mod r701_17a_mill;
 pub mod r701_19a_regenerate;
 pub mod r701_21a_sacrifice;

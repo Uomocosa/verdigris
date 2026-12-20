@@ -718,6 +718,37 @@
 ### Heads-up for other branches
 - None beyond the entries above.
 
+## 2026-12-19 (aura swap: 701.12 exchange and 702.65)
+
+### Agreed with the user
+- The exchange is 701.12 machinery, not keyword machinery: a generic `Exchange` event and
+  `exchange(object, with-filter)` effect, performed by `r701_12d_exchange`, with the Aura filter
+  (`card() & subtype(AURA) & in_zone(HAND.of(YOU))`) written on the effect in the keyword file.
+
+### Changed
+- New: `events::Exchange` + `ExchangeRequest`, `EffectKind::Exchange(filter)`,
+  `card_text::exchange`, its performer (emits the request only when a card matches the filter,
+  so an impossible `may` is never offered), and `r701_12d_exchange` (ask/auto-pick, then a
+  checked plan: same owner 701.12d, all-or-nothing 701.12a, attachment transfer 701.12e with
+  `Enchanting` set before the entering Aura moves, so 704.5m never sees it unattached).
+- New keyword `aura_swap` (702.65a) and Arcanum Wings fixture played through MockGame
+  (swapped with mana spent and abilities before/after; declined; no Aura in hand; Dead Weight
+  cannot enchant White Knight; controlled-not-owned Aura is `#[ignore]`d: no pool card grants
+  control of an Aura).
+- Protection (702.16c/d in its keyword file): the cant-be-attached restrictions now read
+  `(aura() | card() & subtype(AURA))` and the Equipment/Fortification equivalent, so an Aura
+  or Equipment token (a permanent, not a card) and an off-battlefield card alike are refused;
+  no pool card makes an Aura or Equipment token, so the filter is proved by the keyword's own
+  unit test. The exchange test above is the first to reach 702.16c.
+- Exchange pick (701.12d): a pick between several cards now carries the request's cause in
+  `CandidateCheck::Exchange` (like Sacrifice's cause), so the auto-pick and pick paths agree
+  on `Exchange.cause`; covered by a two-Aura-in-hand pick test.
+
+### Heads-up for other branches
+- `# Notes` in `r701_12d_exchange.rs`: zone-wide exchange (701.12f), control/life/numerical
+  exchanges (701.12b/c/g) and a replacement redirecting one half (614.6) after the checks are
+  not modelled.
+
 ## 2026-12-19 (castform1: `CastForm` on `Action::Cast`, J08.3a)
 
 ### Agreed with the user

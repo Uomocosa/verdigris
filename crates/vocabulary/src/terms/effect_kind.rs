@@ -40,6 +40,21 @@ pub enum EffectKind {
     /// 701.3d To “unattach” an Equipment from a creature means to move it away from that creature
     /// so the Equipment is on the battlefield but is not equipping anything.
     Detach,
+    /// 701.12d Some spells or abilities may instruct a player to exchange cards in one zone with
+    /// cards in a different zone (for example, exiled cards and cards in a player’s hand).
+    ///
+    /// 701.12a A spell or ability may instruct players to exchange something (for example, life
+    /// totals or control of two permanents) as part of its resolution. When such a spell or
+    /// ability resolves, if the entire exchange can’t be completed, no part of the exchange
+    /// occurs.
+    ///
+    /// 701.12e If a card in one zone is exchanged with a card in a different zone, and either of
+    /// them is attached to an object, that card stops being attached to that object and the other
+    /// card becomes attached to that object.
+    ///
+    /// `with` says which cards may be chosen for the other half of the exchange; the exchanging
+    /// player chooses one while the effect resolves (608.2d).
+    Exchange(logic::Filter),
     /// 701.7a To create one or more tokens with certain characteristics, put the specified
     /// number of tokens with the specified characteristics onto the battlefield.
     ///

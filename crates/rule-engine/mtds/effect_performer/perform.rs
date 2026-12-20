@@ -69,11 +69,11 @@ pub fn perform<E: Event>(
                     ),
                 ),
             };
-        let cause = context.cause;
-        for target in targets {
+        for (target, cause) in targets.into_iter().map(|target| (target, context.cause)) {
             let object = target.or(context.chosen_target);
             outputs.extend(performer.perform_attach_effect(&kind, context, object, cause));
             outputs.extend(performer.perform_detach_effect(&kind, context, object, cause));
+            outputs.extend(performer.perform_exchange_effect(&kind, context, object, cause));
             outputs
                 .extend(performer.perform_life_effects(&kind, context, &affected, cause, amount));
             outputs.extend(

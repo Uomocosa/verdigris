@@ -9,7 +9,12 @@ use crate::events;
 use crate::rules;
 
 pub fn pick_candidate_facts(answers: &rules::Rules, facts: &mut Facts, pick: &actions::PickChoice) {
-    if let actions::Candidates::Fixed(set) = &pick.among {
+    let fixed = match &pick.among {
+        actions::Candidates::Fixed(set) => Some(set),
+        actions::Candidates::Checked { candidates, .. } => Some(candidates),
+        actions::Candidates::Matching { .. } => None,
+    };
+    if let Some(set) = fixed {
         for candidate in set {
             let _ = facts.add(
                 Rel("pick_candidate"),

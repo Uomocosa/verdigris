@@ -17,7 +17,8 @@ pub fn pick_candidates(
 ) -> Result<Vec<(Entity, rules::Legality)>, datalog::TranslationError> {
     let check = match &pick.among {
         actions::Candidates::Fixed(_) => None,
-        actions::Candidates::Matching { check, .. } => Some(check),
+        actions::Candidates::Checked { check, .. }
+        | actions::Candidates::Matching { check, .. } => Some(check),
     };
     let players = answers.rules.players_in_game(rules::Players::All, None);
     let program = datalog::Solver::build_pick_program(&answers.rules, pick)?;

@@ -12,6 +12,8 @@ pub enum AnyEvent {
     LoseGame(events::LoseGame),
     Attach(events::Attach),
     Detach(events::Detach),
+    Exchange(events::Exchange),
+    RequestExchange(events::ExchangeRequest),
     AddPhase(events::AddPhase),
     AddTurn(events::AddTurn),
     DrawFromEmptyLibrary(events::DrawFromEmptyLibrary),
@@ -75,6 +77,10 @@ impl AnyEvent {
                 commands.write_message(Attempt(happened));
             }
             Self::Detach(happened) => Self::announce_attempt(commands, happened),
+            Self::Exchange(happened) => Self::announce_attempt(commands, happened),
+            Self::RequestExchange(requested) => {
+                commands.write_message(requested);
+            }
             Self::AddPhase(happened) => Self::announce_attempt(commands, happened),
             Self::AddTurn(happened) => Self::announce_attempt(commands, happened),
             Self::DrawFromEmptyLibrary(happened) => Self::announce_attempt(commands, happened),

@@ -24,6 +24,8 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::AddTurn::register(app);
     events::Attach::register(app);
     events::Detach::register(app);
+    events::Exchange::register(app);
+    app.add_message::<events::ExchangeRequest>();
     events::BecomeTarget::register(app);
     events::LoseGame::register(app);
     events::LoseUnspentMana::register(app);

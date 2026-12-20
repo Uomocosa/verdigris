@@ -8,6 +8,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::ALWAYS_WATCHING,
     testing::AMBUSH_VIPER,
     testing::ARCBOUND_WORKER,
+    testing::ARCANUM_WINGS,
     testing::ARROGANT_WURM,
     testing::AZUSA_LOST_BUT_SEEKING,
     testing::BATTLEGROWTH,

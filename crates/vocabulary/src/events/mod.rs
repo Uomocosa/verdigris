@@ -21,6 +21,10 @@ pub use attach::Attach;
 mod detach;
 pub use detach::Detach;
 
+mod exchange;
+mod exchange_request;
+pub use exchange::{EXCHANGE, Exchange, ExchangeRequest};
+
 mod add_phase;
 pub use add_phase::AddPhase;
 

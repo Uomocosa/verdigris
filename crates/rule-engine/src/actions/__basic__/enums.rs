@@ -20,6 +20,10 @@ pub enum ChoiceWhy {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Candidates {
     Fixed(BTreeSet<Entity>),
+    Checked {
+        candidates: BTreeSet<Entity>,
+        check: actions::CandidateCheck,
+    },
     Matching {
         filter: effects::Filter,
         context: events::AbilityContext,
@@ -31,8 +35,18 @@ pub enum Candidates {
 pub enum CandidateCheck {
     None,
     BecomeTarget,
-    Discard { cause: rules::EventId },
-    Sacrifice { cause: rules::EventId },
+    Discard {
+        cause: rules::EventId,
+    },
+    Exchange {
+        cause: rules::EventId,
+        object: Entity,
+    },
+    Sacrifice {
+        cause: rules::EventId,
+    },
     Search(Box<actions::SearchCheck>),
-    TotalPower { at_least: u32 },
+    TotalPower {
+        at_least: u32,
+    },
 }

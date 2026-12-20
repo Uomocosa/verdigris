@@ -17,6 +17,7 @@ pub fn target_choice(game: &mut testing::MockGame) -> Option<testing::ExpectedTa
     }
     let legal = match &choice.among {
         actions::Candidates::Fixed(set) => set.clone(),
+        actions::Candidates::Checked { candidates, .. } => candidates.clone(),
         actions::Candidates::Matching { .. } => {
             let matching = choice.clone();
             game.app

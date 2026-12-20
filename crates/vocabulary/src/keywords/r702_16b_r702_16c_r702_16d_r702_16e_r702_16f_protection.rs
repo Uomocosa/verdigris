@@ -124,9 +124,13 @@ fn abilities(quality: &terms::ProtectionQuality) -> Vec<terms::Modification> {
         THIS.cant_be(targeted())
             .by(spells_or_abilities().with(quality.clone()))
             .per(CANT_BE_TARGETED),
-        THIS.cant_be(attached()).by(aura() & quality.clone()).per(CANT_BE_ENCHANTED),
         THIS.cant_be(attached())
-            .by((equipment() | fortification()) & quality.clone())
+            .by((aura() | card() & subtype(AURA)) & quality.clone())
+            .per(CANT_BE_ENCHANTED),
+        THIS.cant_be(attached())
+            .by(((equipment() | card() & subtype(EQUIPMENT))
+                | (fortification() | card() & subtype(FORTIFICATION)))
+                & quality.clone(),)
             .per(CANT_BE_EQUIPPED),
         if_a(any_source())
             .would(DEAL_DAMAGE & quality.clone().of(events::DealDamage::SOURCE))
@@ -135,4 +139,34 @@ fn abilities(quality: &terms::ProtectionQuality) -> Vec<terms::Modification> {
             .modification,
         THIS.cant_be(blocked()).by(creature() & quality).per(CANT_BE_BLOCKED),
     ]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_usage() {
+        let modifications = protection(black()).abilities();
+        assert!(
+            modifications.contains(
+                &THIS
+                    .cant_be(attached())
+                    .by((aura() | card() & subtype(AURA)) & black())
+                    .per(CANT_BE_ENCHANTED)
+            ),
+            "702.16c covers an Aura permanent (token or not) and an Aura card in another zone"
+        );
+        assert!(
+            modifications.contains(
+                &THIS
+                    .cant_be(attached())
+                    .by(((equipment() | card() & subtype(EQUIPMENT))
+                        | (fortification() | card() & subtype(FORTIFICATION)))
+                        & black())
+                    .per(CANT_BE_EQUIPPED)
+            ),
+            "702.16d covers an Equipment or Fortification permanent and card alike"
+        );
+    }
 }

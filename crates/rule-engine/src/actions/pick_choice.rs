@@ -39,6 +39,7 @@ impl PickChoice {
     pub const fn fixed(&self) -> Option<&BTreeSet<Entity>> {
         match &self.among {
             actions::Candidates::Fixed(set) => Some(set),
+            actions::Candidates::Checked { candidates, .. } => Some(candidates),
             actions::Candidates::Matching { .. } => None,
         }
     }

@@ -139,6 +139,7 @@ macro_rules! for_each_keyword_sample {
             casualty => $crate::keywords::casualty(2),
             conspire => $crate::keywords::conspire(),
             reconfigure => $crate::keywords::reconfigure($crate::cost![R]),
+            aura_swap => $crate::keywords::aura_swap($crate::cost![2, U]),
             offspring => $crate::keywords::offspring($crate::cost![2]),
             provoke => $crate::keywords::provoke(),
             split_second => $crate::keywords::split_second(),
