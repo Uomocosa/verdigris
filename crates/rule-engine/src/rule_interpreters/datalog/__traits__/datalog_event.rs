@@ -67,6 +67,11 @@ impl DatalogEvent for events::BecomeColor {
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));
 }
 
+impl DatalogEvent for events::LinkObjects {
+    const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::OBJECT));
+    const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::TO));
+}
+
 impl DatalogEvent for events::BecomeDesignation {
     const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::OBJECT));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));

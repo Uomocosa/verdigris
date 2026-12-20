@@ -8,7 +8,7 @@ use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 pub fn move_to_zone<E: Event>(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     context: &rules::EffectContext<'_, E>,
     permanent_target: Option<Entity>,
     zone: &terms::Zone,
@@ -45,7 +45,8 @@ pub fn move_to_zone<E: Event>(
             cause,
             counters: counters.to_owned(),
             is_entering_tapped: false,
-            then: then.map(|follow_up| Box::new(follow_up.clone())),
+            then: then
+                .map(|follow_up| Box::new(performer.bind_then_source(follow_up, context.source))),
         },
     )))
 }

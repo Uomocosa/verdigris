@@ -145,6 +145,7 @@ mod tests {
         check!(events::BecomeBlocking, o, o);
         check!(events::BecomeColor, o, o);
         check!(events::BecomeDesignation, o, o);
+        check!(events::LinkObjects, o, o);
         check!(events::BecomeTarget, become_target);
         check!(events::BecomeUnblocked, o, o);
         check!(events::BeginTheGameOnTheBattlefield, o, p);

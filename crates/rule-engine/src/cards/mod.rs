@@ -10,6 +10,7 @@ pub use vocabulary::logic::Designations;
 pub use vocabulary::logic::EffectiveColors;
 pub use vocabulary::logic::EffectiveSubtypes;
 pub use vocabulary::logic::Subtypes;
+pub use vocabulary::terms::LinkedObjects;
 pub use vocabulary::terms::SubtypeId;
 pub use vocabulary::terms::{
     Attacking, Blocked, Controller, Creature, Enchanting, EnteredUnder, FaceDown,

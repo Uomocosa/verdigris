@@ -113,6 +113,15 @@ pub const SADDLED: terms::Designation = terms::Designation("702.171/saddled");
 /// at the same time.
 pub const CITYS_BLESSING: terms::Designation = terms::Designation("702.131/citys-blessing");
 
+/// 607.2a
+///
+/// If an object has an activated or triggered ability printed on it that instructs a player to
+/// exile one or more cards and an ability printed on it that refers either to “the exiled cards” or
+/// to cards “exiled with [this object],” these abilities are linked. The second ability refers only
+/// to cards in the exile zone that were put there as a result of an instruction to exile them in
+/// the first ability.
+pub const EXILED: terms::Designation = terms::Designation("607.2a/exiled");
+
 pub const RESOLUTION_CAUSE: terms::EventId = terms::EventId("608.2/resolve");
 
 pub const ARTIFACT: terms::CardType = terms::CardType::Artifact;

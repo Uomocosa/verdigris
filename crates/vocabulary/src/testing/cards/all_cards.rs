@@ -77,6 +77,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::HIGH_GROUND,
     testing::ISAMARU_HOUND_OF_KONDA,
     testing::JOIN_THE_MAESTROS,
+    testing::JOURNEY_TO_NOWHERE,
     testing::KHENRA_ETERNAL,
     testing::KROSAN_GRIP,
     testing::BROTHERHOOD_AMBUSHERS,

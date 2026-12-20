@@ -6,7 +6,7 @@ use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 pub fn perform_permanent_effects<E: Event>(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
     context: &rules::EffectContext<'_, E>,
     permanent_target: Option<Entity>,
@@ -40,6 +40,21 @@ pub fn perform_permanent_effects<E: Event>(
                         cast: false,
                     }),
                 ));
+            }
+        }
+        terms::EffectKind::LinkObjects { to, designation } => {
+            if let (Some(object), Some(to)) = (
+                permanent_target,
+                performer.referenced_objects(context, to).first().copied(),
+            ) {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::LinkObjects(
+                    events::LinkObjects {
+                        object,
+                        to,
+                        designation: *designation,
+                        cause,
+                    },
+                )));
             }
         }
         terms::EffectKind::BecomeDesignation(designation) => {

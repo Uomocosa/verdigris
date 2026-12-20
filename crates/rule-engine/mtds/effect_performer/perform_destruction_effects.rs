@@ -8,7 +8,7 @@ use vocabulary::logic::event::Event;
 use vocabulary::terms;
 
 pub fn perform_destruction_effects<E: Event>(
-    _performer: &rules::EffectPerformer,
+    performer: &rules::EffectPerformer,
     kind: &terms::EffectKind,
     context: &rules::EffectContext<'_, E>,
     permanent_target: Option<Entity>,
@@ -67,7 +67,9 @@ pub fn perform_destruction_effects<E: Event>(
                         cause,
                         counters: Vec::new(),
                         is_entering_tapped: false,
-                        then: then.map(|follow_up| Box::new(follow_up.clone())),
+                        then: then.map(|follow_up| {
+                            Box::new(performer.bind_then_source(follow_up, context.source))
+                        }),
                     },
                 )));
             }

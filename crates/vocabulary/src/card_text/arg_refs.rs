@@ -2,6 +2,16 @@ use crate::LIBRARY;
 use crate::terms;
 
 #[must_use]
+pub fn linked_objects(designation: terms::Designation) -> terms::ArgRef {
+    terms::ArgRef::TriggerArg(terms::ArgId(*designation))
+}
+
+#[must_use]
+pub fn owner_of_linked(designation: terms::Designation) -> terms::ArgRef {
+    terms::ArgRef::OwnerOf(terms::ArgId(*designation))
+}
+
+#[must_use]
 pub fn top_card_of(library: terms::Zone) -> terms::ArgRef {
     let terms::Zone::Owned { name, of } = library else {
         return terms::ArgRef::Created;

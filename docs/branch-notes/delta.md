@@ -894,3 +894,56 @@
   the cast is finished (at proposal), differing from "Then put all cards exiled this
   way that weren’t cast on the bottom of your library in a random order" / "then put
   all revealed cards not cast this way on the bottom of your library in any order".
+
+## 2026-12-20 (linked abilities: the exiled card, 607.2a)
+
+### Changed
+- Linked-object state for "the exiled card" (607.1, 607.2a, 406.6): new `terms::LinkedObjects`
+  (designation to linked objects), `events::LinkObjects` performed by
+  `r607_2a_linked_abilities`, `EffectKind::LinkObjects` + `linked(object, to, designation)`
+  builder, `linked_objects(D)` / `owner_of_linked(D)` references, and trigger capture in
+  `push_checked_with_event` so the link is captured when the referring ability triggers and
+  survives the source leaving (also for a token source, 704.5d). The engine had no such
+  record before: warp/madness only mark the exiled card itself with a designation,
+  `LeftZone` is look-back for the moved object, and there is no 610.3 "until this leaves"
+  record to extend.
+- Journey to Nowhere fixture (real Oracle text): the entering ability exiles target
+  creature and links the new exiled object to Journey; the leaves ability returns the
+  linked card from exile to the battlefield under its owner's control. A follow-up on a
+  move now binds `THIS` to the source of the effect that moved the object
+  (`bind_then_source`), because the follow-up context in `r400_7j` has the moved object
+  as its source: it rewrites `THIS` in the effect's `object` and in a `LinkObjects` `to`
+  (the effect kind and each follow-up's kind, recursively through `then`), but not in
+  `target`/`affected` or a follow-up's own `object`.
+- Tests in `r607_2a_linked_abilities.rs`: the exiled card returns under its owner's
+  control; Journey destroyed in response to its entering trigger (the leaves trigger
+  resolves first, nothing returns, the creature is exiled for good); an exiled card that
+  left exile in between (Pull from Eternity) is not returned; two Journeys each return
+  only their own card, and a token Journey (Replication Technique) returns its card.
+  607.3 (several cards from one pair) is in that file's `# Notes`: trigger copies are not
+  implemented yet, and `owner_of_linked` would return nothing for cards of different
+  owners and the first only for same-owner cards.
+- Soulbond deliberately does not use `LinkedObjects` (orchestrator decision): pairing
+  gets its own state under 702.95b in its own job.
+
+### Heads-up for other branches
+- System counts in `rules_plugin` tests change (one new settle system, r607_2a).
+- `bind_then_source` changes the `then` follow-up stored on a move when it references
+  `THIS` in its `object` or in a `LinkObjects` `to`: those now name the moving effect's
+  source as a concrete entity (400.7j); `target`/`affected` and follow-ups' own `object`
+  are not rewritten.
+
+## 2026-12-20 (linked abilities refreshed onto turn face down)
+
+### Changed
+- Refresh of the linked-abilities job (607.1, 607.2a, 406.6; Journey to Nowhere)
+  onto the parent's turn-face-down work (708.2a, 708.2b): conflict markers resolved
+  keeping both sides — registry unions (`CYBERMAN`/`CYBER_CONVERSION` with
+  `EXILED`/`JOURNEY_TO_NOWHERE`; `FaceDown`/`FaceDownCharacteristics` with
+  `LinkedObjects`; `face_down`/`turn_face_down` with `linked`), and the settle
+  pipeline registers both `LinkObjects` (607.2a) and `TurnFaceDown` (708.2a/708.2b).
+  No behaviour changed on either side.
+- Gaps recorded in `r607_2a_linked_abilities.rs` `# Notes` stand: 607.3 (several
+  cards from one pair) — trigger copies are not implemented yet, and
+  `owner_of_linked` returns nothing for different owners and the first only for
+  same-owner cards.

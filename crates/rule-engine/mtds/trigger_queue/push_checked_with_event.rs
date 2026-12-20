@@ -1,8 +1,11 @@
 use bevy::prelude::Entity;
+use vocabulary::logic::ArgValue;
 use vocabulary::logic::EventWithSource;
 use vocabulary::logic::event::Event;
+use vocabulary::terms;
 
 use crate::abilities;
+use crate::cards;
 use crate::players;
 use crate::rules;
 use crate::stack;
@@ -36,11 +39,32 @@ pub fn push_checked_with_event<E: Event + Clone>(
         "intervening-if check"
     );
     if triggers {
+        let mut event_args = stack::TriggerEventArgs::from(event);
+        if let Ok(found) = answers.entities.get(source)
+            && let Some(linked) = found.get::<cards::LinkedObjects>()
+        {
+            let cards::LinkedObjects(by_designation) = linked;
+            for (designation, objects) in by_designation {
+                if !objects.is_empty() {
+                    bevy::log::trace!(
+                        target: "verdigris::607.2a",
+                        source = ?source,
+                        designation = ?designation,
+                        objects = ?objects,
+                        "capturing the source's linked objects for the trigger"
+                    );
+                    event_args.args.push((
+                        terms::ArgId(**designation),
+                        ArgValue::Entities(objects.clone()),
+                    ));
+                }
+            }
+        }
         queue.push(stack::PendingTrigger {
             source,
             controller,
             ability,
-            event_args: stack::TriggerEventArgs::from(event),
+            event_args,
             looks_back,
         });
     }

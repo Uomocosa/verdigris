@@ -212,6 +212,12 @@ pub fn token() -> logic::Filter {
     logic::Filter::token()
 }
 
+/// The objects holding `designation` (702.112b, 607.2a).
+#[must_use]
+pub const fn has_designation(designation: terms::Designation) -> logic::Filter {
+    logic::Filter::from_condition(logic::Condition::HasDesignation(designation))
+}
+
 #[must_use]
 pub fn card() -> logic::Filter {
     logic::Filter::card()

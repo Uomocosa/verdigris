@@ -149,6 +149,9 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn bind_then_source(&self, then: &logic::Effect, source: Entity) -> logic::Effect {}
+
+    #[must_use]
     pub(crate) fn referenced_objects<E: Event>(
         &self,
         context: &rules::EffectContext<'_, E>,

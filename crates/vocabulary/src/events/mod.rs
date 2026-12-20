@@ -37,6 +37,9 @@ pub use become_color::BecomeColor;
 mod become_designation;
 pub use become_designation::BecomeDesignation;
 
+mod link_objects;
+pub use link_objects::LinkObjects;
+
 mod become_target;
 
 mod increase_speed;

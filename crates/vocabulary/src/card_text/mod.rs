@@ -19,7 +19,7 @@ pub use abilities::{
     activated, at, begin_the_game_with_it_on_the_battlefield, discard_this, exile_this,
     opening_hand_action, reveal_this, sacrifice_this, tap_add, tap_this, untap, when, whenever,
 };
-pub use arg_refs::top_card_of;
+pub use arg_refs::{linked_objects, owner_of_linked, top_card_of};
 pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
     count, counters, counters_of, damage, each, enchanted, equipped, exactly, forbid, greater_than,
@@ -32,7 +32,7 @@ pub use effects::{
     become_color, becomes, begin_the_game_on_the_battlefield, cascade, cast_for,
     cast_without_paying, copy_spell, copy_spell_for_chosen_opponent, counter, creates,
     creates_copy_of, delayed, destroy, destroy_all, detach, discard, double_power, draw, exchange,
-    exile, exile_objects, face_down, gain, gain_control_of, gain_life, get, increase_speed,
+    exile, exile_objects, face_down, gain, gain_control_of, gain_life, get, increase_speed, linked,
     lose_life, lose_the_game, mill, monstrosity, pay, phase_in, phase_in_all, phase_out,
     phase_out_all, put, put_counters, regenerate, regeneration_applied, remove_all_damage,
     remove_counters, ripple, sacrifice, sacrifice_object, sacrifice_objects, search,
@@ -42,8 +42,8 @@ pub use filters::{
     another_creature, any_source, any_target, artifact, attacking, aura, black,
     blocking_or_blocked_by, blue, card, card_type, color, controlled_by, creature,
     creature_blocking, creature_spell, enchanted_permanent, enchantment, enchantment_spell,
-    equipment, fortification, green, instant_spell, land, nonblack_creature, noncreature_spell,
-    owned_by, permanent, phased_out, player, red, sharing_a_color_with,
+    equipment, fortification, green, has_designation, instant_spell, land, nonblack_creature,
+    noncreature_spell, owned_by, permanent, phased_out, player, red, sharing_a_color_with,
     sharing_a_creature_type_with, spell, subtype, supertype, token, white, with,
 };
 pub use keywords::{

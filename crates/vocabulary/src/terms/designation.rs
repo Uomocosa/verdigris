@@ -6,5 +6,5 @@ use derive_more::Deref;
 /// the renown ability and other spells and abilities can identify. Only permanents can be or become
 /// renowned. Once a permanent becomes renowned, it stays renowned until it leaves the battlefield.
 /// Renowned is neither an ability nor part of the permanent’s copiable values.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Deref)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Deref)]
 pub struct Designation(pub &'static str);

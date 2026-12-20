@@ -260,6 +260,20 @@ pub enum EffectKind {
     /// renowned. Once a permanent becomes renowned, it stays renowned until it leaves the
     /// battlefield. Renowned is neither an ability nor part of the permanent’s copiable values.
     BecomeDesignation(terms::Designation),
+    /// 607.2a
+    ///
+    /// If an object has an activated or triggered ability printed on it that instructs a player to
+    /// exile one or more cards and an ability printed on it that refers either to “the exiled
+    /// cards” or to cards “exiled with [this object],” these abilities are linked. The second
+    /// ability refers only to cards in the exile zone that were put there as a result of an
+    /// instruction to exile them in the first ability.
+    ///
+    /// The effect's object is linked to `to` under `designation` (607.1): each keeps the
+    /// other in its `LinkedObjects` under that designation.
+    LinkObjects {
+        to: terms::ArgRef,
+        designation: terms::Designation,
+    },
     BecomeColor(Vec<terms::Color>),
     AdditionalPhase(logic::Phase),
     ExtraTurn,

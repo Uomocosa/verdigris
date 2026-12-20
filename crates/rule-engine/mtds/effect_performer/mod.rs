@@ -1,3 +1,4 @@
+mod bind_then_source;
 mod can_pay;
 mod copied_definition;
 mod copy_spell_outputs;
@@ -28,6 +29,7 @@ mod resolve_amount;
 mod resolve_effect_inputs;
 mod search_outputs;
 mod spell_copy_count;
+pub use bind_then_source::bind_then_source;
 pub use can_pay::can_pay;
 pub use copied_definition::copied_definition;
 pub use copy_spell_outputs::copy_spell_outputs;

@@ -45,6 +45,7 @@ mod tests {
     use bevy::prelude::{Commands, Entity};
 
     use crate::BATTLEFIELD;
+    use crate::EXILED;
     use crate::GRAVEYARD;
     use crate::cards;
     use crate::testing::*;
@@ -60,6 +61,13 @@ mod tests {
         let definition = game.get::<cards::CardDefinition>(*bears).unwrap();
         let owner = game.get::<cards::Owner>(*bears).unwrap();
         let old = Entity::from(bears);
+        let mut expected_link = cards::LinkedObjects::default();
+        expected_link.link(EXILED, old);
+        let mut held_link = cards::LinkedObjects::default();
+        held_link.link(EXILED, old);
+        let mut held_designations = cards::Designations::default();
+        held_designations.insert(EXILED);
+        game.app.world_mut().entity_mut(old).insert((held_link, held_designations));
         game.app
             .world_mut()
             .run_system_once(move |mut commands: Commands| {
@@ -75,6 +83,8 @@ mod tests {
             .unwrap();
         assert!(game.has::<zones::LeftZone>(old));
         assert!(!game.has::<zones::InZone>(old));
+        assert_eq!(game.get::<cards::LinkedObjects>(old), Some(expected_link));
+        assert!(!game.has::<cards::Designations>(old));
         let [moved] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(GRIZZLY_BEARS)?;
         assert_eq!(
             game.get::<zones::LeftZone>(old),

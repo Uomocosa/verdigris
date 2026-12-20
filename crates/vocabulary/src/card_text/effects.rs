@@ -158,6 +158,21 @@ pub const fn becomes(designation: terms::Designation) -> logic::Effect {
     logic::Effect::from_kind(terms::EffectKind::BecomeDesignation(designation))
 }
 
+#[must_use]
+pub fn linked(
+    object: impl Into<terms::ArgRef>,
+    to: impl Into<terms::ArgRef>,
+    designation: terms::Designation,
+) -> logic::Effect {
+    logic::Effect::for_subject(
+        terms::EffectKind::LinkObjects {
+            to: to.into(),
+            designation,
+        },
+        logic::EffectSubject::from(object.into()),
+    )
+}
+
 pub fn gain(keyword: logic::Keyword) -> logic::Lasting {
     logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::GainKeyword(
         keyword,
