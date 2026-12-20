@@ -1,6 +1,6 @@
 ---
 name: delta-propose-next-keywords
-description: Use when the user invokes /delta-propose-next-keywords [notes] in a verdigris Delta slot, to plan the next keywords with workers doing the reading. Trial since 2026-12-19; the version without Delta is `propose-next-keywords`.
+description: Use when the user invokes /delta-propose-next-keywords [notes] in verdigris with Delta workers, to plan the next keywords with workers doing the reading. Trial since 2026-12-19; the version without Delta is `propose-next-keywords`.
 ---
 
 # Delta: propose next keywords
