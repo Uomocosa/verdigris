@@ -69,7 +69,7 @@ pub fn r611_3a_static_effects(
             commands.entity(entity).despawn();
             continue;
         }
-        let Ok((_, source_definition, _, source_zone, _)) = sources.get(source) else {
+        let Ok((_, _, _, source_zone, _)) = sources.get(source) else {
             commands.entity(entity).despawn();
             continue;
         };
@@ -77,25 +77,22 @@ pub fn r611_3a_static_effects(
             commands.entity(entity).despawn();
             continue;
         }
-        let still_applies = source_definition
-            .continuous_abilities()
-            .cloned()
-            .chain(source_definition.keyword_continuous_abilities())
-            .any(|ability| ability_still_applies(&ability, effect, source, &answers));
+        let still_applies = answers
+            .characteristics(source, false)
+            .continuous_abilities
+            .iter()
+            .any(|ability| ability_still_applies(ability, effect, source, &answers));
         if !still_applies {
             commands.entity(entity).despawn();
         }
     }
-    for (source, definition, controller, in_zone, enchanting) in sources.iter() {
+    for (source, _definition, controller, in_zone, enchanting) in sources.iter() {
         let _ = (controller, enchanting);
         if phased_out.get(source).is_ok() {
             continue;
         }
-        let statics: Vec<abilities::Continuous> = definition
-            .continuous_abilities()
-            .cloned()
-            .chain(definition.keyword_continuous_abilities())
-            .collect();
+        let statics: Vec<abilities::Continuous> =
+            answers.characteristics(source, false).continuous_abilities;
         if statics.is_empty() {
             continue;
         }

@@ -55,18 +55,18 @@ pub fn replacements<E: Event>(
             let source = answers
                 .static_sources
                 .iter()
-                .find(|(source, definition, in_zone)| {
+                .find(|(source, _definition, in_zone)| {
                     !used.contains(source)
-                        && definition
-                            .continuous_abilities()
-                            .cloned()
-                            .chain(definition.keyword_continuous_abilities())
+                        && answers
+                            .characteristics(*source, false)
+                            .continuous_abilities
+                            .iter()
                             .any(|ability| {
                                 matches!(&ability.modification,
                                     effects::Modification::Rule(candidate)
                                         if candidate.change == change && candidate.target.covers(&target))
                                     && answers.functions_in_zone(
-                                        &ability,
+                                        ability,
                                         ***in_zone,
                                         &[terms::ZoneName::Battlefield, terms::ZoneName::Stack],
                                     )

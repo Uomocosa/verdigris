@@ -5,25 +5,18 @@ use crate::effects;
 use crate::rules;
 
 pub fn mods(answers: &rules::Rules, entity: Entity) -> Vec<effects::Modification> {
-    let mut modifications: Vec<effects::Modification> = answers
-        .characteristics(entity, true)
-        .keywords
-        .into_iter()
-        .flat_map(|keyword| keyword.abilities())
+    let characteristics = answers.characteristics(entity, true);
+    let replacements: Vec<effects::Modification> = characteristics
+        .replacement_abilities
+        .iter()
+        .map(|replacement| {
+            let abilities::Replacement::Rule(change) = replacement;
+            effects::Modification::Rule(change.as_ref().clone())
+        })
         .collect();
-    modifications.extend(
-        answers
-            .definitions
-            .get(entity)
-            .into_iter()
-            .flat_map(|definition| &definition.text)
-            .filter_map(|ability| match ability {
-                abilities::Ability::Static(abilities::StaticAbility::Replacement(
-                    abilities::Replacement::Rule(change),
-                )) => Some(effects::Modification::Rule(change.as_ref().clone())),
-                _ => None,
-            }),
-    );
+    let mut modifications: Vec<effects::Modification> =
+        characteristics.keywords.into_iter().flat_map(|keyword| keyword.abilities()).collect();
+    modifications.extend(replacements);
     modifications
         .extend(answers.static_changes(entity).into_iter().map(effects::Modification::Rule));
     let mut ordered: Vec<effects::ContinuousEffect> =

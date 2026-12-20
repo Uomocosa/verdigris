@@ -7,24 +7,14 @@ use vocabulary::terms;
 
 pub fn static_changes(answers: &rules::Rules, entity: Entity) -> Vec<rules::RuleChange> {
     let mut timed: Vec<(u64, rules::RuleChange)> = Vec::new();
-    for (source, definition, in_zone) in answers.static_sources.iter() {
+    for (source, _definition, in_zone) in answers.static_sources.iter() {
         let stamp = answers
             .entities
             .get(source)
             .ok()
             .and_then(|found| found.get::<effects::SourceTimestamp>().map(|stamp| **stamp))
             .unwrap_or(u64::MAX);
-        for ability in definition.continuous_abilities() {
-            let effects::Modification::Rule(change) = &ability.modification else {
-                continue;
-            };
-            if answers.functions_in_zone(ability, **in_zone, &[terms::ZoneName::Battlefield])
-                && ability.applies(answers, source, entity)
-            {
-                timed.push((stamp, change.clone()));
-            }
-        }
-        for ability in definition.keyword_continuous_abilities() {
+        for ability in answers.characteristics(source, false).continuous_abilities {
             let effects::Modification::Rule(change) = &ability.modification else {
                 continue;
             };
@@ -35,7 +25,7 @@ pub fn static_changes(answers: &rules::Rules, entity: Entity) -> Vec<rules::Rule
                     target: "verdigris::702.89a",
                     ?source,
                     ?entity,
-                    "keyword continuous ability applies"
+                    "continuous ability applies"
                 );
                 timed.push((stamp, change.clone()));
             }

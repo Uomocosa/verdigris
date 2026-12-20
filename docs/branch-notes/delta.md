@@ -962,3 +962,18 @@
   pushes only to `keywords` (the final expansion owns keyword abilities).
 - New `CardDefinition::replacement_abilities()` accessor mirroring
   `triggered_abilities()`. Face-down clearing of the new lists is job I, not A.
+
+## 2026-12-20 (abilities D: static/replacement readers read the layered list)
+
+### Changed
+- Static and replacement readers now read `Rules::characteristics(entity, false)`
+  instead of the printed `CardDefinition`: `r611_3a_static_effects` (both the
+  still-applies check and the spawn loop) reads `continuous_abilities`;
+  `static_changes` and `replacements` read the same list (the `Rule` filter and
+  `functions_in_zone` unchanged); `mods` reads `replacement_abilities` from the
+  characteristics it already fetched (look-back kept); `stack_has_split_second`
+  reads `keywords` from characteristics.
+- Behaviour-preserving refactor (job D of the abilities plan): no test changed.
+  A keyword lost in layer 6 no longer contributes its continuous abilities via
+  these readers, and a granted keyword now counts for split second; face-down
+  clearing of the new lists is still job I.

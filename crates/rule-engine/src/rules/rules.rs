@@ -208,10 +208,11 @@ impl Rules<'_, '_> {
     #[must_use]
     pub fn stack_has_split_second(&self) -> Option<Entity> {
         let split_second = keywords::split_second();
-        self.static_sources.iter().find_map(|(entity, definition, in_zone)| {
+        self.static_sources.iter().find_map(|(entity, _definition, in_zone)| {
             let (_, zone, _) = self.zones.get(**in_zone).ok()?;
-            (*zone == zones::ZoneName::Stack && definition.has_keyword(&split_second))
-                .then_some(entity)
+            (*zone == zones::ZoneName::Stack
+                && self.characteristics(entity, false).keywords.contains(&split_second))
+            .then_some(entity)
         })
     }
 
