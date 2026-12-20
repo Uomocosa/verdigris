@@ -34,6 +34,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::CAPSIZE,
     testing::CARESS_OF_PHYREXIA,
     testing::CHANNELED_DRAGONFIRE,
+    testing::CHANGELING_HERO,
     testing::CHILD_OF_NIGHT,
     testing::CHUB_TOAD,
     testing::COASTAL_DISCOVERY,

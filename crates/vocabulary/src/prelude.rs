@@ -22,9 +22,9 @@ pub use crate::terms::arg_ref::{
 pub use crate::terms::{
     ALL, ActivatedAbility, ActivationCost, All, Amount, An, ArgId, ArgKind, ArgRef, AssignedDamage,
     Attacking, AttemptedDrawFromEmptyLibrary, BattlefieldName, BeginningOf, Blocked,
-    BlocksPerCreature, CardId, CardName, CardType, Change, Characteristic, CharacteristicOf,
-    ChoiceId, Color, Continuous, Controller, Count, CounterAmount, CounterId, Creature,
-    CurrentMarkers, CurrentMarkersItem, DealtByDeathtouch, DefendingPlayer, DefinitionId,
+    BlocksPerCreature, CardId, CardName, CardType, ChampionFilter, Change, Characteristic,
+    CharacteristicOf, ChoiceId, Color, Continuous, Controller, Count, CounterAmount, CounterId,
+    Creature, CurrentMarkers, CurrentMarkersItem, DealtByDeathtouch, DefendingPlayer, DefinitionId,
     Designation, DrawsPerTurn, Duration, EffectKind, EffectivePT, EnchantFilter, Enchanting,
     EnteringModification, EventId, FaceDown, FaceDownCharacteristics, GameIsADraw,
     HadFirstStrikeAsDamageBegan, Happened, If, InCombat, InZone, KeywordId, LandPlays, Layered,

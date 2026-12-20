@@ -110,6 +110,7 @@ macro_rules! for_each_keyword_sample {
             poisonous => $crate::keywords::poisonous(1),
             transfigure => $crate::keywords::transfigure($crate::cost![1]),
             changeling => $crate::keywords::changeling(),
+            champion => $crate::keywords::champion($crate::card_text::creature()),
             reinforce => $crate::keywords::reinforce(1, $crate::cost![1]),
             persist => $crate::keywords::persist(),
             first_strike => $crate::keywords::first_strike(),

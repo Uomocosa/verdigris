@@ -98,10 +98,200 @@ fn link(
 #[cfg(test)]
 mod tests {
     use crate::EXILE;
+    use crate::actions;
     use crate::cards;
     use crate::mana;
     use crate::testing::*;
     use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+
+    #[test]
+    fn champion_exiles_another_creature_you_control_and_returns_it_when_it_leaves() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CHANGELING_HERO])
+                .mana_pool(mana![4, W])
+                .battlefield([GRIZZLY_BEARS, WATCHWOLF]),
+            P2.hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [hero_card] = game.player(p1).cards_in(HAND).exactly::<1>(CHANGELING_HERO)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([p1.cast(hero_card).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.target_choice().is_none());
+        game.play([p1.accept()])?;
+        game.play([p1.choose([bears])])?;
+        assert!(game.moved(bears).to(EXILE).of(p1));
+        assert!(game.card(wolf).is_in(BATTLEFIELD).of(p1));
+        let [hero] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CHANGELING_HERO)?;
+        game.play([
+            p1.pass_priority(),
+            p2.cast(murder).targeting(hero).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(hero).to(GRAVEYARD).of(p1));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(bears).to(BATTLEFIELD).of(p1));
+        assert!(game.card(wolf).is_in(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn champion_declining_to_exile_sacrifices_the_hero() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CHANGELING_HERO]).mana_pool(mana![4, W]).battlefield([GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [hero_card] = game.player(p1).cards_in(HAND).exactly::<1>(CHANGELING_HERO)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(hero_card).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.decline()])?;
+        assert!(game.moved(hero_card).to(GRAVEYARD).of(p1));
+        assert!(game.card(bears).is_in(BATTLEFIELD).of(p1));
+        assert!(game.player(p1).cards_in(EXILE).has_no(GRIZZLY_BEARS));
+        Ok(())
+    }
+
+    #[test]
+    fn champion_with_nothing_to_exile_sacrifices_the_hero_without_a_may() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([CHANGELING_HERO]).mana_pool(mana![4, W]), P2]);
+        let [hero_card] = game.player(p1).cards_in(HAND).exactly::<1>(CHANGELING_HERO)?;
+        game.play([p1.cast(hero_card).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.app
+                .world()
+                .get_resource::<actions::PendingChoice>()
+                .is_some_and(|pending| pending.is_none()),
+            "118.12a: with nothing to exile, no may is offered and the Hero is sacrificed"
+        );
+        assert!(game.moved(hero_card).to(GRAVEYARD).of(p1));
+        assert_eq!(game.player(p1).cards_in(BATTLEFIELD).count(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn champion_nothing_returns_when_the_hero_leaves_before_its_enter_ability_resolves()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CHANGELING_HERO]).mana_pool(mana![4, W]).battlefield([GRIZZLY_BEARS]),
+            P2.hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [hero_card] = game.player(p1).cards_in(HAND).exactly::<1>(CHANGELING_HERO)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([p1.cast(hero_card).pass_priority(), p2.pass_priority()])?;
+        let [hero] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CHANGELING_HERO)?;
+        game.play([
+            p1.pass_priority(),
+            p2.cast(murder).targeting(hero).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(hero).to(GRAVEYARD).of(p1));
+        for _ in 0..30 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.pass_priority_all()?;
+            game.tick();
+        }
+        game.play([p1.accept()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(bears).to(EXILE).of(p1));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(GRIZZLY_BEARS));
+        Ok(())
+    }
+
+    #[test]
+    fn champion_each_of_two_heroes_returns_only_its_own_exiled_creature() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CHANGELING_HERO, CHANGELING_HERO])
+                .mana_pool(mana![4, W, 4, W])
+                .battlefield([GRIZZLY_BEARS, WATCHWOLF]),
+            P2.hand([MURDER, MURDER]).mana_pool(mana![1, B, B, 1, B, B]),
+        ]);
+        let [first_hero_card, second_hero_card] =
+            game.player(p1).cards_in(HAND).exactly::<2>(CHANGELING_HERO)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+        let [first_murder, second_murder] = game.player(p2).cards_in(HAND).exactly::<2>(MURDER)?;
+        game.play([p1.cast(first_hero_card).pass_priority(), p2.pass_priority()])?;
+        let [first_hero] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CHANGELING_HERO)?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        game.play([p1.choose([bears])])?;
+        assert!(game.moved(bears).to(EXILE).of(p1));
+        game.play([
+            p1.cast(second_hero_card).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        game.play([p1.choose([wolf])])?;
+        assert!(game.moved(wolf).to(EXILE).of(p1));
+        let heroes = game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(CHANGELING_HERO)?;
+        let hero_1 = first_hero;
+        let hero_2 =
+            heroes.iter().find(|hero| **hero != first_hero).copied().expect("the second Hero");
+        game.play([
+            p1.pass_priority(),
+            p2.cast(first_murder).targeting(hero_1).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(hero_1).to(GRAVEYARD).of(p1));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        let bears_back = game.moved(bears).to(BATTLEFIELD).of(p1);
+        let wolf_back = game.moved(wolf).to(BATTLEFIELD).of(p1);
+        assert!(
+            bears_back ^ wolf_back,
+            "only the murdered Hero's card returns: bears_back={bears_back} wolf_back={wolf_back}"
+        );
+        game.play([
+            p1.pass_priority(),
+            p2.cast(second_murder).targeting(hero_2).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(bears).to(BATTLEFIELD).of(p1));
+        assert!(game.moved(wolf).to(BATTLEFIELD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn champion_returns_a_stolen_creature_under_its_owners_control() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([ACT_OF_TREASON, CHANGELING_HERO]).mana_pool(mana![2, R, 4, W]),
+            P2.battlefield([GRIZZLY_BEARS]).hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [treason] = game.player(p1).cards_in(HAND).exactly::<1>(ACT_OF_TREASON)?;
+        let [hero_card] = game.player(p1).cards_in(HAND).exactly::<1>(CHANGELING_HERO)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([
+            p1.cast(treason).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        game.tick();
+        game.play([p1.cast(hero_card).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        assert!(game.moved(bears).to(EXILE).of(p2));
+        let [hero] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CHANGELING_HERO)?;
+        game.play([
+            p1.pass_priority(),
+            p2.cast(murder).targeting(hero).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.moved(hero).to(GRAVEYARD).of(p1));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(bears).to(BATTLEFIELD).of(p2));
+        assert!(game.player(p1).cards_in(BATTLEFIELD).has_no(GRIZZLY_BEARS));
+        Ok(())
+    }
 
     #[test]
     fn the_exiled_card_returns_to_the_battlefield_under_its_owners_control_when_journey_to_nowhere_leaves()

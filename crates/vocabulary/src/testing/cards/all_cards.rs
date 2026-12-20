@@ -23,6 +23,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::CANCEL,
     testing::CARESS_OF_PHYREXIA,
     testing::CHANNELED_DRAGONFIRE,
+    testing::CHANGELING_HERO,
     testing::CHUB_TOAD,
     testing::CLOUDFIN_RAPTOR,
     testing::COASTAL_DISCOVERY,
