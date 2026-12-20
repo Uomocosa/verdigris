@@ -15,6 +15,14 @@ use vocabulary::logic::event::Event;
 /// 701.9b By default, effects that cause a player to discard a card allow the affected player to
 /// choose which card to discard. Some effects, however, require a random discard or allow another
 /// player to choose which card is discarded.
+///
+/// # Notes
+///
+/// The instructions after a discard choice in the same effect settle before the answer:
+/// the performer writes the `DiscardRequest` and the following kinds in one pass, so a
+/// following instruction runs before the chosen card is discarded. That differs from
+/// 608.2c, "follows its instructions in the order written". The untargeted `Choose` waits
+/// for its answer (608.2d, `r608_2d_choose_on_resolution`); discarding does not yet.
 pub fn r701_9b_choose_discards() -> ScheduleConfigs<ScheduleSystem> {
     (ask_which_cards, discard_chosen_cards).chain()
 }
@@ -251,6 +259,34 @@ mod tests {
         assert!(game.player(p2).cards_in(HAND).has(LIGHTNING_BOLT));
         assert!(game.player(p2).cards_in(HAND).has(MURDER));
         assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 0);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: instructions after a discard choice settle before the choice is answered; expected: 608.2c follows its instructions in the order written, so the draw follows the discard; fix: hold resolution like the 608.2d choose hold until the discard answer is applied"]
+    fn faithless_salvagings_draw_waits_for_the_discard_choice() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([FAITHLESS_SALVAGING, GRIZZLY_BEARS, WATCHWOLF, FOREST]).mana_pool(mana![1, R]),
+            P2,
+        ]);
+        let [salvaging] = game.player(p1).cards_in(HAND).exactly::<1>(FAITHLESS_SALVAGING)?;
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast(salvaging).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..10 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+
+        assert_eq!(
+            game.player(p1).cards_in(HAND).count(),
+            3,
+            "608.2c: the draw instruction follows the discard in the text, so nothing is drawn before the discard is chosen"
+        );
+        game.play([p1.discard([bears])])?;
+        assert_eq!(game.player(p1).cards_in(HAND).count(), 3);
         Ok(())
     }
 }

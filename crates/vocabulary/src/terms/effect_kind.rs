@@ -207,6 +207,18 @@ pub enum EffectKind {
     /// Exile every object a reference names, even several of them (701.13a, 603.7c: myriad's
     /// tokens leave at end of combat, 702.116a).
     ExileObjects(terms::ArgRef),
+    /// 608.2d If an effect of a spell or ability offers any choices other than choices already
+    /// made as part of casting the spell, activating the ability, or otherwise putting the spell
+    /// or ability on the stack, the player announces these while applying the effect.
+    ///
+    /// The objects are chosen while the effect resolves, not as targets when the spell or
+    /// ability goes on the stack (115.10a). `purpose` names the choice for the rule that
+    /// answers it; `then` on the effect says what happens to each chosen object.
+    Choose {
+        count: terms::Amount,
+        filter: logic::Filter,
+        purpose: terms::ChoiceId,
+    },
     /// 603.7. An effect may create a delayed triggered ability that can do something at a later
     /// time. A delayed triggered ability will contain “when,” “whenever,” or “at,” although that
     /// word won’t usually begin the ability.

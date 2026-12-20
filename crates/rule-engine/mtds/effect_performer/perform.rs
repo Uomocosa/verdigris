@@ -1,4 +1,3 @@
-use crate::BATTLEFIELD;
 use crate::rules;
 use vocabulary::logic;
 use vocabulary::logic::event::Event;
@@ -15,6 +14,7 @@ pub fn perform<E: Event>(
         .is_some_and(|object| matches!(object, terms::ArgRef::TopCardOfLibrary { .. }))
         && permanent_target.is_none();
     let amount = |amount: terms::Amount| performer.resolve_amount(&amount, context);
+    let then = effect.then.as_deref();
     let mut outputs = Vec::new();
     let mut kinds: Vec<terms::EffectKind> = std::iter::once(effect.kind.clone())
         .chain(effect.follow_ups.iter().flatten().cloned())
@@ -36,39 +36,11 @@ pub fn perform<E: Event>(
             kinds.insert(index, *chosen);
             continue;
         }
-        let (kind, targets) =
-            match kind {
-                terms::EffectKind::Each(filter, affected_effect) => (
-                    (*affected_effect).clone(),
-                    context
-                        .answers
-                        .entities
-                        .iter()
-                        .filter(|entity| {
-                            context.answers.in_zone.get(entity.id()).is_ok_and(|zone| {
-                                context.answers.zones.contains(BATTLEFIELD, **zone)
-                            }) && context.answers.eval(&filter, context.event, Some(entity.id()))
-                        })
-                        .map(|entity| Some(entity.id()))
-                        .collect(),
-                ),
-                terms::EffectKind::MayOrElse { .. } => {
-                    bevy::log::debug!(
-                        target: "verdigris::608.2d",
-                        "a may-or-else reached the performer; resolution must pick its branch first"
-                    );
-                    continue;
-                }
-                kind => (
-                    kind.clone(),
-                    performer.lasting_targets_for_created_objects(
-                        &kind,
-                        effect,
-                        context,
-                        permanent_target,
-                    ),
-                ),
-            };
+        let Some((kind, targets)) =
+            performer.kind_and_targets(kind, effect, context, permanent_target)
+        else {
+            continue;
+        };
         for (target, cause) in targets.into_iter().map(|target| (target, context.cause)) {
             let object = target.or(context.chosen_target);
             outputs.extend(performer.perform_attach_effect(&kind, context, object, cause));
@@ -76,9 +48,9 @@ pub fn perform<E: Event>(
             outputs.extend(performer.perform_exchange_effect(&kind, context, object, cause));
             outputs
                 .extend(performer.perform_life_effects(&kind, context, &affected, cause, amount));
-            outputs.extend(
-                performer.perform_card_effects(&kind, context, &affected, target, cause, amount),
-            );
+            outputs.extend(performer.perform_card_effects(
+                &kind, context, &affected, target, effect.may, cause, amount, then,
+            ));
             outputs.extend(performer.perform_game_effects(&kind, context, &affected, cause));
             outputs.extend(performer.perform_destruction_effects(
                 &kind,

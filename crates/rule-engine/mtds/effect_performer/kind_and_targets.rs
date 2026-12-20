@@ -1,0 +1,100 @@
+use bevy::prelude::Entity;
+
+use crate::BATTLEFIELD;
+use crate::rules;
+use vocabulary::logic;
+use vocabulary::logic::event::Event;
+use vocabulary::terms;
+
+pub fn kind_and_targets<E: Event>(
+    performer: &rules::EffectPerformer,
+    kind: terms::EffectKind,
+    effect: &logic::Effect,
+    context: &rules::EffectContext<'_, E>,
+    permanent_target: Option<Entity>,
+) -> Option<(terms::EffectKind, Vec<Option<Entity>>)> {
+    match kind {
+        terms::EffectKind::Each(filter, affected_effect) => Some((
+            (*affected_effect).clone(),
+            context
+                .answers
+                .entities
+                .iter()
+                .filter(|entity| {
+                    context
+                        .answers
+                        .in_zone
+                        .get(entity.id())
+                        .is_ok_and(|zone| context.answers.zones.contains(BATTLEFIELD, **zone))
+                        && context.answers.eval(&filter, context.event, Some(entity.id()))
+                })
+                .map(|entity| Some(entity.id()))
+                .collect(),
+        )),
+        terms::EffectKind::MayOrElse { .. } => {
+            bevy::log::debug!(
+                target: "verdigris::608.2d",
+                "a may-or-else reached the performer; resolution must pick its branch first"
+            );
+            None
+        }
+        kind => Some((
+            kind.clone(),
+            performer.lasting_targets_for_created_objects(&kind, effect, context, permanent_target),
+        )),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bevy::ecs::system::RunSystemOnce;
+
+    use crate::BATTLEFIELD;
+    use crate::effects;
+    use crate::events;
+    use crate::rules;
+    use crate::rules::EffectContext;
+    use crate::testing::*;
+    use vocabulary::terms;
+
+    use super::kind_and_targets;
+
+    #[test]
+    fn test_usage() -> TestResult {
+        let (mut game, [p1, _]) = MockGame::new([P1.battlefield([GRIZZLY_BEARS]), P2]);
+        let player = p1.id;
+        let event = events::Draw {
+            player,
+            amount: 1,
+            cause: rules::EventId("121.1/draw"),
+        };
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.app.update();
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let context = EffectContext::for_event(&event, &answers, &[], &[]);
+                let each = kind_and_targets(
+                    &rules::EffectPerformer,
+                    terms::EffectKind::Each(
+                        effects::creature(),
+                        Box::new(terms::EffectKind::Untap),
+                    ),
+                    &effects::draw(1),
+                    &context,
+                    None,
+                );
+                assert_eq!(each, Some((terms::EffectKind::Untap, vec![Some(*bears)])));
+                let plain = kind_and_targets(
+                    &rules::EffectPerformer,
+                    terms::EffectKind::Untap,
+                    &effects::draw(1),
+                    &context,
+                    Some(*bears),
+                );
+                assert_eq!(plain, Some((terms::EffectKind::Untap, vec![Some(*bears)])));
+            })
+            .unwrap();
+        Ok(())
+    }
+}

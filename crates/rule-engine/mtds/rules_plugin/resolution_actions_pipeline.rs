@@ -29,6 +29,7 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
         )
             .chain(),
         comprehensive_rules::r701_21a_sacrifice::r701_21a_sacrifice(),
+        comprehensive_rules::r608_2d_choose_on_resolution::r608_2d_choose_on_resolution(),
         Attempt::<events::Search>::resolved_by(
             comprehensive_rules::r701_23a_r701_23b_r701_23e_search::r701_23a_r701_23b_r701_23e_search(),
         ),

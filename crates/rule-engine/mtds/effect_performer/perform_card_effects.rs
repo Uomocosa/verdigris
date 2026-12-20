@@ -13,8 +13,10 @@ pub fn perform_card_effects<E: Event>(
     context: &rules::EffectContext<'_, E>,
     affected: &[players::PlayerId],
     permanent_target: Option<Entity>,
+    may: Option<terms::Subject>,
     cause: rules::EventId,
     amount: impl Fn(terms::Amount) -> u32,
+    then: Option<&vocabulary::logic::Effect>,
 ) -> Vec<rules::EffectOutput> {
     let mut outputs = Vec::new();
     match kind {
@@ -70,6 +72,11 @@ pub fn perform_card_effects<E: Event>(
                     }),
                 ));
             }
+        }
+        terms::EffectKind::Choose { .. } => {
+            outputs.extend(
+                performer.perform_choose_effect(kind, context, affected, may, cause, amount, then),
+            );
         }
         terms::EffectKind::SacrificeObject => {
             if let Some(permanent) = permanent_target {
@@ -131,6 +138,7 @@ mod tests {
                     &context,
                     &[player],
                     None,
+                    None,
                     rules::EventId("608.2/resolve"),
                     |amount| match amount {
                         terms::Amount::Fixed(fixed) => fixed,
@@ -142,6 +150,7 @@ mod tests {
                         | terms::Amount::PaidAdditionalCost { .. }
                         | terms::Amount::Counters { .. } => 0,
                     },
+                    None,
                 );
                 assert_eq!(outputs.len(), 1);
             })

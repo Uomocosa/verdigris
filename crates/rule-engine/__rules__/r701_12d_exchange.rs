@@ -41,6 +41,14 @@ use vocabulary::logic::event::Event;
 /// beforehand, so a “can’t” on either half stops both halves, but a redirection of one half is
 /// not known before the event is announced.
 ///
+/// The instructions after an exchange choice in the same effect settle before the answer:
+/// the performer writes the `ExchangeRequest` and the following kinds in one pass, so a
+/// following instruction can run before the exchange happens. That differs from 608.2c,
+/// "follows its instructions in the order written". The untargeted `Choose` waits for its
+/// answer (608.2d, `r608_2d_choose_on_resolution`); exchanging does not yet.
+/// No ignored test stands for it yet: no pool card writes an exchange choice with a following
+/// instruction in the same effect, so no `MockGame` scenario reaches it.
+///
 /// Both halves are planned before either card moves: the same-owner check, each card taking
 /// over the other’s attachment (checked against its enchant filter and the attach restrictions),
 /// refusal of an Aura that would enter the battlefield unattached, and a restriction check on

@@ -16,7 +16,7 @@ pub fn resolve_effect_inputs<E: Event>(
     let answers = context.answers;
     let resolve = |reference: terms::ArgRef| -> Option<ArgValue> {
         answers.resolve(reference, context.event).or_else(|| match reference {
-            terms::ArgRef::Created => {
+            terms::ArgRef::Created | terms::ArgRef::Chosen => {
                 (!context.created.is_empty()).then(|| ArgValue::Entities(context.created.clone()))
             }
             terms::ArgRef::TopCardOfLibrary { .. } => None,

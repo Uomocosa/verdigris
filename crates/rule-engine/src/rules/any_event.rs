@@ -45,6 +45,7 @@ pub enum AnyEvent {
     RemoveDamage(events::RemoveDamage),
     Sacrifice(events::Sacrifice),
     RequestSacrifice(events::sacrifice::SacrificeRequest),
+    RequestChoose(events::ChooseRequest),
     Search(events::Search),
     Shuffle(events::Shuffle),
     Counter(events::Counter),
@@ -73,9 +74,7 @@ impl AnyEvent {
         match self {
             Self::WinGame(happened) => Self::announce_attempt(commands, happened),
             Self::LoseGame(happened) => Self::announce_attempt(commands, happened),
-            Self::Attach(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::Attach(happened) => Self::announce_attempt(commands, happened),
             Self::Detach(happened) => Self::announce_attempt(commands, happened),
             Self::Exchange(happened) => Self::announce_attempt(commands, happened),
             Self::RequestExchange(requested) => {
@@ -86,9 +85,7 @@ impl AnyEvent {
             Self::DrawFromEmptyLibrary(happened) => Self::announce_attempt(commands, happened),
             Self::Draw(happened) => Self::announce_event(commands, &happened, applied),
             Self::LoseLife(happened) => Self::announce_event(commands, &happened, applied),
-            Self::Discard(happened) => {
-                commands.write_message(Attempt(happened));
-            }
+            Self::Discard(happened) => Self::announce_attempt(commands, happened),
             Self::RequestDiscard(requested) => {
                 commands.write_message(requested);
             }
@@ -143,6 +140,9 @@ impl AnyEvent {
                 commands.write_message(Attempt(happened));
             }
             Self::RequestSacrifice(requested) => {
+                commands.write_message(requested);
+            }
+            Self::RequestChoose(requested) => {
                 commands.write_message(requested);
             }
             Self::Search(happened) => {

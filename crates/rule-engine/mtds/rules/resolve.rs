@@ -4,6 +4,7 @@ use crate::rules;
 use crate::stack;
 use vocabulary::logic::event_args::EventArgs;
 
+#[rustfmt::skip]
 pub fn resolve<E: EventArgs>(
     answers: &rules::Rules,
     reference: rules::ArgRef,
@@ -42,7 +43,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::NewObjectIn { .. }
         | rules::ArgRef::TopCardOfLibrary { .. }
         | rules::ArgRef::Entity(_)
-        | rules::ArgRef::Created
+        | rules::ArgRef::Created | rules::ArgRef::Chosen
         | rules::ArgRef::OtherOpponents => return None,
     };
     let fallback = (reference == rules::YOU).then_some(E::WOULD_BE_CONTROLLER).flatten();
@@ -70,7 +71,7 @@ pub fn resolve<E: EventArgs>(
                     | rules::ArgRef::TriggerArg(_)
                     | rules::ArgRef::ControllerOfTriggerArg(_)
                     | rules::ArgRef::Entity(_)
-                    | rules::ArgRef::Created
+                    | rules::ArgRef::Created | rules::ArgRef::Chosen
                     | rules::ArgRef::OtherOpponents => None,
                 }
             });
@@ -104,7 +105,7 @@ pub fn resolve<E: EventArgs>(
         | rules::ArgRef::TriggerArg(_)
         | rules::ArgRef::ControllerOfTriggerArg(_)
         | rules::ArgRef::Entity(_)
-        | rules::ArgRef::Created
+        | rules::ArgRef::Created | rules::ArgRef::Chosen
         | rules::ArgRef::OtherOpponents => None,
     }
 }

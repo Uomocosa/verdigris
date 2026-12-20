@@ -57,6 +57,19 @@ use vocabulary::terms;
 /// lets 608.2c perform the held yes-branch first. 608.2n (`r608_2n_graveyard`, later in the frame)
 /// then removes the object from the stack. Reading that `Resolution` a frame later would let 608.2n
 /// finish the object before its last instruction ran.
+/// A held untargeted choice (608.2d) resumes the same way: `r608_2d_choose_on_resolution` releases
+/// the hold in the actions pipeline, and `resolve_effects` re-writes the object's `Resolution` in
+/// the setup pipeline once the held rest has run and nothing else is held, so 608.2n removes the
+/// object that frame. Without the re-write the one released `Resolution` is consumed by 608.2n
+/// while the hold is still pending and the object stays on the stack and resolves again.
+/// 608.2n: "As the final part of an ability's resolution, the ability is removed from the stack
+/// and ceases to exist."
+///
+/// `settle_rest` drops a follow-up: a `creates(..).then(..)` follow-up written before a held
+/// `Choose` in the same effect is discarded (`(None, true)` with the follow-up), and a held rest
+/// with no request and a follow-up returns the follow-up without the rest. That differs from
+/// 608.2c's "follows its instructions in the order written". No pool card writes a creates-then
+/// follow-up before a `Choose`; recorded, not fixed.
 ///
 /// # See also
 ///
@@ -113,6 +126,7 @@ fn ask_for_may(
         );
         if may.decision.is_some()
             || (**payment).is_some()
+            || may.choose_pending == Some(spell)
             || (may.pending == Some(spell) && may.pending_effect.is_none())
         {
             bevy::log::trace!(target: "verdigris::118.12", ?spell, "may check: already resolving");
@@ -223,6 +237,10 @@ fn resolve_effects(world: &mut World) {
     };
     world.resource_mut::<stack::ResolutionMayState>().resolutions_read = cursor;
     for spell in spells {
+        let resumed_choose = {
+            let may = world.resource::<stack::ResolutionMayState>();
+            may.pending == Some(spell) && may.choose_rest.is_some()
+        };
         let mut next: Option<logic::Effect> = None;
         let mut created: Vec<Entity> = Vec::new();
         loop {
@@ -236,10 +254,170 @@ fn resolve_effects(world: &mut World) {
             bevy::log::trace!(target: "verdigris::608.2c", ?spell, "settle between instructions");
             rules::bevy_systems::settle_events::settle_events(world);
         }
+        if resumed_choose {
+            let may = world.resource::<stack::ResolutionMayState>();
+            if may.pending != Some(spell) && may.pending_effect.is_none() {
+                bevy::log::trace!(
+                    target: "verdigris::608.2n",
+                    ?spell,
+                    "held choice finished: the object leaves the stack this frame"
+                );
+                world.resource_mut::<Messages<stack::Resolution>>().write(stack::Resolution(spell));
+            }
+        }
         if world.resource::<stack::ResolutionMayState>().pending_effect.is_some() {
             break;
         }
     }
+}
+
+fn settle_rest(
+    held_rest: Option<logic::Effect>,
+    then: Option<logic::Effect>,
+    may: &mut stack::ResolutionMayState,
+    spell: Entity,
+    choose_requests: u32,
+) -> (Option<logic::Effect>, bool) {
+    let Some(rest) = held_rest else {
+        return (then, false);
+    };
+    if hold_choose_rest(may, spell, rest.clone(), choose_requests) {
+        return (None, true);
+    }
+    if then.is_none() {
+        return (Some(rest), false);
+    }
+    (then, false)
+}
+
+fn trace_done<E: Event>(
+    spell: Entity,
+    is_first: bool,
+    effect: &logic::Effect,
+    context: &rules::EffectContext<'_, E>,
+    output_count: usize,
+    created: usize,
+    has_follow_up: bool,
+) {
+    trace_instruction(
+        spell,
+        is_first,
+        effect,
+        context,
+        output_count,
+        created,
+        has_follow_up,
+    );
+}
+
+fn instruction_context<'a>(
+    lookups: &'a stack::ResolutionLookups<'a, 'a>,
+    answers: &'a rules::Rules<'a, 'a>,
+    event: &'a events::AbilityContext,
+    spell: Entity,
+    effect: &'a logic::Effect,
+    controller: players::PlayerId,
+    chosen_target: Option<Entity>,
+    player_targets: &'a [players::PlayerId],
+    is_first: bool,
+    created: &[Entity],
+) -> rules::EffectContext<'a, events::AbilityContext> {
+    effect_context(
+        lookups,
+        answers,
+        event,
+        spell,
+        effect,
+        controller,
+        chosen_target,
+        player_targets,
+        created.to_vec(),
+        is_first,
+    )
+}
+
+fn payment_held<E: Event>(
+    answers: &rules::Rules,
+    held: Option<logic::Effect>,
+    effect: &logic::Effect,
+    context: &rules::EffectContext<'_, E>,
+    payment: &mut stack::ResolutionPayment,
+    may: &mut stack::ResolutionMayState,
+    spell: Entity,
+    controller: players::PlayerId,
+) -> bool {
+    let payer = payer_for(answers, spell, held.as_ref(), controller);
+    hold_payment(held, effect, context, payment, may, spell, payer)
+}
+
+fn may_waiting(may: &stack::ResolutionMayState, spell: Entity, is_first: bool) -> bool {
+    is_first && may.pending == Some(spell) && may.decision.is_none() && may.choose_rest.is_none()
+}
+
+fn write_outputs<E: Event>(
+    effect: &logic::Effect,
+    context: &rules::EffectContext<'_, E>,
+    commands: &mut Commands,
+) -> (Option<logic::Effect>, Vec<Entity>, u32, usize) {
+    let mut then = None;
+    let mut objects = Vec::new();
+    let mut output_count = 0usize;
+    let mut choose_requests = 0u32;
+    for output in rules::EffectPerformer.perform(effect, context) {
+        output_count = output_count.saturating_add(1);
+        if matches!(
+            output,
+            rules::EffectOutput::Event(rules::AnyEvent::RequestChoose(_))
+        ) {
+            choose_requests = choose_requests.saturating_add(1);
+        }
+        let (produced, next_follow_up) = output.write(commands, &[]);
+        if next_follow_up.is_some() {
+            then = next_follow_up;
+            objects = produced;
+        }
+    }
+    (then, objects, choose_requests, output_count)
+}
+
+fn take_choose_rest(may: &mut stack::ResolutionMayState, spell: Entity) -> Option<logic::Effect> {
+    if may.pending != Some(spell) || may.choose_rest.is_none() {
+        return None;
+    }
+    may.pending = None;
+    may.choose_pending = None;
+    may.choose_outstanding = 0;
+    may.choose_rest.take()
+}
+
+fn split_choose(
+    effect: logic::Effect,
+    holds_may: bool,
+    has_held: bool,
+) -> (logic::Effect, Option<logic::Effect>) {
+    if holds_may || has_held {
+        return (effect, None);
+    }
+    match effect.split_at_choose() {
+        Some((before, rest)) => (before, Some(rest)),
+        None => (effect, None),
+    }
+}
+
+fn hold_choose_rest(
+    may: &mut stack::ResolutionMayState,
+    spell: Entity,
+    rest: logic::Effect,
+    requests: u32,
+) -> bool {
+    if requests == 0 {
+        return false;
+    }
+    may.choose_pending = Some(spell);
+    may.pending = Some(spell);
+    may.choose_rest = Some(rest);
+    may.choose_outstanding = requests;
+    true
 }
 
 fn resolve_instruction(
@@ -264,13 +442,17 @@ fn resolve_instruction(
         return None;
     }
     let is_first = next.is_none();
-    if is_first && may.pending == Some(spell) && may.decision.is_none() {
+    if may_waiting(&may, spell, is_first) {
         state.apply(world);
         return None;
     }
     let decision = if is_first { may.decision.take() } else { None };
     let held = may.pending_effect.take();
-    let Some(effect) = held.clone().or(next).or_else(|| effect_of(&lookups, &answers, spell))
+    let choose_rest = take_choose_rest(&mut may, spell);
+    let Some(effect) = choose_rest
+        .or_else(|| held.clone())
+        .or(next)
+        .or_else(|| effect_of(&lookups, &answers, spell))
     else {
         state.apply(world);
         return None;
@@ -287,17 +469,18 @@ fn resolve_instruction(
         state.apply(world);
         return None;
     };
+    let (effect, held_rest) = split_choose(effect, holds_may, held.is_some());
     let Ok(controller) = lookups.controllers.get(spell) else {
         state.apply(world);
         return None;
     };
     let controller = **controller;
-    let chosen_target = chosen_target_for(&lookups, spell, is_first, created);
-    let player_targets = player_targets_for(&lookups, chosen_target, &effect, controller);
     let context_event = events::AbilityContext {
         spell_or_ability: spell,
     };
-    let context = effect_context(
+    let chosen_target = chosen_target_for(&lookups, spell, is_first, created);
+    let player_targets = player_targets_for(&lookups, chosen_target, &effect, controller);
+    let context = instruction_context(
         &lookups,
         &answers,
         &context_event,
@@ -306,45 +489,36 @@ fn resolve_instruction(
         controller,
         chosen_target,
         &player_targets,
-        created.to_vec(),
         is_first,
+        created,
     );
-    let payer = payer_for(&answers, spell, held.as_ref(), controller);
-    if hold_payment(
+    if payment_held(
+        &answers,
         held,
         &effect,
         &context,
         &mut payment,
         &mut may,
         spell,
-        payer,
+        controller,
     ) {
         state.apply(world);
         return None;
     }
-    let mut then = None;
-    let mut objects = Vec::new();
-    let mut output_count = 0usize;
-    for output in rules::EffectPerformer.perform(&effect, &context) {
-        output_count = output_count.saturating_add(1);
-        let (produced, next_follow_up) = output.write(&mut commands, &[]);
-        if next_follow_up.is_some() {
-            then = next_follow_up;
-            objects = produced;
-        }
-    }
-    let has_follow_up = then.is_some();
-    trace_instruction(
+    let (then, objects, choose_requests, output_count) =
+        write_outputs(&effect, &context, &mut commands);
+    let (then, held_choose) = settle_rest(held_rest, then, &mut may, spell, choose_requests);
+    trace_done(
         spell,
         is_first,
         &effect,
         &context,
         output_count,
         created.len(),
-        has_follow_up,
+        then.is_some(),
     );
     state.apply(world);
-    if holds_may {
+    if holds_may || held_choose {
         return None;
     }
     then.map(|follow_up| (follow_up, objects))

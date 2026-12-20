@@ -170,6 +170,11 @@ pub fn another_creature() -> logic::Filter {
     creature() & !logic::Filter::source()
 }
 
+#[must_use]
+pub fn another_permanent() -> logic::Filter {
+    permanent() & !logic::Filter::source()
+}
+
 /// 115.5. A spell or ability on the stack is an illegal target for itself.
 ///
 /// 115.2. Only permanents are legal targets for spells and abilities, unless a spell or ability (a)

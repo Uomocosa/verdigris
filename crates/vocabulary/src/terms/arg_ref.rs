@@ -27,6 +27,8 @@ pub enum ArgRef {
     },
     /// The objects created by the effect whose result is being applied.
     Created,
+    /// The objects a player chose while the effect resolved (608.2d).
+    Chosen,
     /// Each opponent of the ability's controller other than the defending player (702.116a:
     /// “for each opponent other than defending player”). A set of players, not one: only an
     /// effect that applies per opponent (702.116a's tapped-and-attacking token copies) reads
@@ -164,6 +166,7 @@ impl ArgRef {
             | Self::ControllerOfTriggerArg(_)
             | Self::Entity(_)
             | Self::Created
+            | Self::Chosen
             | Self::OtherOpponents => self,
         }
     }

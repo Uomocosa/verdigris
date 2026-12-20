@@ -114,6 +114,14 @@ impl Effect {
     /// chain has no trailing may-or-else, or has a `then` that would run after it.
     #[must_use]
     pub fn split_at_may(&self) -> Option<(Self, Self)> {}
+
+    /// 608.2c: the instructions before an untargeted choice resolve first, then the choice is
+    /// announced while applying the effect (608.2d); the instructions after it wait for the
+    /// answer. Returns `(before, rest)`: `before` is the chain up to and including the first
+    /// `Choose`, `rest` is what follows it. `None` when the chain has no `Choose` with an
+    /// instruction after it.
+    #[must_use]
+    pub fn split_at_choose(&self) -> Option<(Self, Self)> {}
 }
 
 impl Effect {

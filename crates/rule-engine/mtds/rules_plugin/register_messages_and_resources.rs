@@ -40,6 +40,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::RemoveDamage::register(app);
     events::Sacrifice::register(app);
     app.add_message::<events::sacrifice::SacrificeRequest>();
+    app.add_message::<events::ChooseRequest>();
     events::CopySpell::register(app);
     app.add_message::<events::OpponentCopyRequest>();
     events::Search::register(app);

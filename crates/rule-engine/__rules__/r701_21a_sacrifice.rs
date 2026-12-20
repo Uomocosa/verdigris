@@ -30,6 +30,15 @@ use vocabulary::logic::event::Event;
 /// with exile as its destination. 700.4 “dies” means “is put into a graveyard from the
 /// battlefield”, so an exiled permanent does not die.
 ///
+/// The instructions after a sacrifice choice in the same effect settle before the answer:
+/// the performer writes the `SacrificeRequest` and the following kinds in one pass, so a
+/// following instruction runs before the chosen permanent is sacrificed. That differs from
+/// 608.2c, "follows its instructions in the order written": Thalia and The Gitrog Monster
+/// (when it attacks, sacrifice a creature or land, then draw a card) is not in the pool yet.
+/// The untargeted `Choose` waits for its answer (608.2d); this kind does not yet.
+/// No ignored test stands for it yet: the shape named here needs that card fixtured first, so no
+/// `MockGame` scenario reaches a sacrifice choice with a following instruction.
+///
 /// # See also
 ///
 /// 603.2. Whenever a game event or game state matches a triggered ability’s trigger event, that

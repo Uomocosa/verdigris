@@ -85,6 +85,29 @@ impl EffectPerformer {
     }
 
     #[must_use]
+    pub(crate) fn kind_and_targets<E: Event>(
+        &self,
+        kind: terms::EffectKind,
+        effect: &logic::Effect,
+        context: &rules::EffectContext<'_, E>,
+        permanent_target: Option<Entity>,
+    ) -> Option<(terms::EffectKind, Vec<Option<Entity>>)> {
+    }
+
+    #[must_use]
+    pub(crate) fn perform_choose_effect<E: Event>(
+        &self,
+        kind: &terms::EffectKind,
+        context: &rules::EffectContext<'_, E>,
+        affected: &[players::PlayerId],
+        may: Option<terms::Subject>,
+        cause: rules::EventId,
+        amount: impl Fn(terms::Amount) -> u32,
+        then: Option<&logic::Effect>,
+    ) -> Vec<rules::EffectOutput> {
+    }
+
+    #[must_use]
     pub(crate) fn perform_life_effects<E: Event>(
         &self,
         kind: &terms::EffectKind,
@@ -102,8 +125,10 @@ impl EffectPerformer {
         context: &rules::EffectContext<'_, E>,
         affected: &[players::PlayerId],
         permanent_target: Option<Entity>,
+        may: Option<terms::Subject>,
         cause: rules::EventId,
         amount: impl Fn(terms::Amount) -> u32,
+        then: Option<&logic::Effect>,
     ) -> Vec<rules::EffectOutput> {
     }
 

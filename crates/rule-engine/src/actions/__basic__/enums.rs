@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use bevy::prelude::Entity;
 
@@ -44,6 +44,13 @@ pub enum CandidateCheck {
     },
     Sacrifice {
         cause: rules::EventId,
+    },
+    Choose {
+        cause: rules::EventId,
+        then: Option<Box<vocabulary::logic::Effect>>,
+        filter: Box<vocabulary::logic::Filter>,
+        spell: Entity,
+        zones: Box<BTreeMap<Entity, Entity>>,
     },
     Search(Box<actions::SearchCheck>),
     TotalPower {

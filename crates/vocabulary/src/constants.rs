@@ -75,6 +75,7 @@ pub const DAMAGE_MARKED: terms::ResultId = terms::ResultId("120.3e/damage-marked
 
 pub const PLUS_ONE_PLUS_ONE: terms::CounterId = terms::CounterId("122.1a/plus-one-plus-one");
 pub const MINOTAUR: terms::SubtypeId = terms::SubtypeId("205.3m/minotaur");
+pub const MITE: terms::SubtypeId = terms::SubtypeId("205.3m/mite");
 pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus-one-minus-one");
 pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
 pub const TIME: terms::CounterId = terms::CounterId("122.1/time");
@@ -170,6 +171,7 @@ pub const WALL: terms::SubtypeId = terms::SubtypeId("205.3m/wall");
 pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
 pub const JACKAL: terms::SubtypeId = terms::SubtypeId("205.3m/jackal");
 pub const KITHKIN: terms::SubtypeId = terms::SubtypeId("205.3m/kithkin");
+pub const KOR: terms::SubtypeId = terms::SubtypeId("205.3m/kor");
 pub const KNIGHT: terms::SubtypeId = terms::SubtypeId("205.3m/knight");
 pub const MONK: terms::SubtypeId = terms::SubtypeId("205.3m/monk");
 pub const MOUNT: terms::SubtypeId = terms::SubtypeId("205.3m/mount");
@@ -234,8 +236,10 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     INSECT,
     JACKAL,
     KITHKIN,
+    KOR,
     KNIGHT,
     MINOTAUR,
+    MITE,
     MONK,
     MOUNT,
     MUTANT,

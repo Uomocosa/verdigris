@@ -27,6 +27,14 @@ use vocabulary::logic::event::Event;
 ///
 /// Typecycling (702.29e) says “reveal it”, but the found card is not revealed yet: no revealed
 /// marker exists for a card moving to a hidden zone.
+///
+/// The instructions after a search choice in the same effect settle before the answer: the
+/// performer writes the `Search` and the following kinds in one pass, so a following instruction
+/// (Brave the Wilds' shuffle) runs before the found card is chosen. That differs from 608.2c,
+/// "follows its instructions in the order written". The untargeted `Choose` waits for its answer
+/// (608.2d, `r608_2d_choose_on_resolution`); searching does not yet. No ignored test stands for
+/// it yet: Brave the Wilds' shuffle-before-the-pick changes no card's contents, so no observable
+/// `MockGame` assertion reaches the difference today.
 pub fn r701_23a_r701_23b_r701_23e_search() -> ScheduleConfigs<ScheduleSystem> {
     (ask_which_cards, find_chosen_cards).chain()
 }

@@ -1,5 +1,6 @@
 mod arrange_graveyard;
 mod assign_combat_damage;
+mod choose;
 mod declare_attackers;
 mod declare_blockers;
 mod discard;
@@ -12,6 +13,7 @@ mod sacrifice;
 mod tap;
 pub use arrange_graveyard::arrange_graveyard;
 pub use assign_combat_damage::assign_combat_damage;
+pub use choose::choose;
 pub use declare_attackers::declare_attackers;
 pub use declare_blockers::declare_blockers;
 pub use discard::discard;

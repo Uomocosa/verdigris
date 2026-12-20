@@ -85,6 +85,7 @@ pub mod r607_2a_linked_abilities;
 pub mod r608_2_r608_2c_resolve;
 pub mod r608_2a_intervening_if;
 pub mod r608_2b_illegal_targets;
+pub mod r608_2d_choose_on_resolution;
 pub mod r608_2n_graveyard;
 pub mod r608_3a_permanent_enters;
 pub mod r608_3e_cannot_enter;
