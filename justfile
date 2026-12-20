@@ -109,7 +109,7 @@ sync-methods:
 [group('gate')]
 [doc('Run the full workspace test suite (nextest).')]
 test:
-    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} {{ _queue }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass
+    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} {{ _queue }} cargo nextest run --workspace --all-targets --all-features --no-tests=pass --no-fail-fast
 
 [group('gate')]
 [doc('Run slow-tagged tests (_slow).')]
