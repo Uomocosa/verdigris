@@ -31,7 +31,7 @@ t PATTERN="" *FLAGS:
 [group('dev')]
 [doc('Filtered tests of ONE package: builds only its test binaries.')]
 tp PACKAGE PATTERN *FLAGS:
-    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run -p {{ PACKAGE }} --all-targets --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
+    TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID= VK_ICD_FILENAMES={{ _lavapipe }} cargo nextest run -p {{ PACKAGE }} --tests --all-features --no-tests=pass -E 'test(/{{ PATTERN }}/)' {{ FLAGS }}
 
 [group('dev')]
 [doc('Run the Criterion benches (by hand; not part of test or the hooks).')]

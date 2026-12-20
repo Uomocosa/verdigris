@@ -20,9 +20,10 @@ vocabulary = { path = "../vocabulary" }
 [features]
 testing = ["vocabulary/testing"]
 
+# No dev-dependency on this crate itself: it makes every test run build the engine twice.
+# Tests need the `testing` feature: `--all-features`, as the just recipes do.
 [dev-dependencies]
 criterion = { workspace = true }
-verdigris-rule-engine = { path = ".", features = ["testing"] }
 
 [[bench]]
 name = "legality"
