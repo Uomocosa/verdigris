@@ -10,7 +10,7 @@ The rules text lives in `docs/MagicCompRules-20250919.txt`.
 Several branches work on verdigris at once, one per domain, each in its own clone. Read
 `docs/WORKFLOW.md` before changing anything: it lists each branch's home area
 (`git branch --show-current`) and how merges to `main` work.
-Every commit-sized job appends to `docs/branch-notes/<branch>.md` (sections in `docs/branch-notes/README.md`).
+Every commit-sized job adds its own file `docs/branch-notes/<branch>/<YYYY-MM-DD>-<job>.md` (sections in `docs/branch-notes/README.md`).
 Crate folders may have their own `AGENTS.md` with extra rules for that crate.
 
 ## Build, lint, and test
@@ -81,7 +81,7 @@ If a git hook fails, stop and report the root cause; never use `--no-verify`.
 9. Test cards use their real MTG names and real Oracle text (Grizzly Bears, Lightning Bolt, Murder).
 10. verdigris-lint logic waits for the user's explicit go.
 11. Before any rule, keyword, card effect or definition change, do the rules check in `verdigris-vocabulary` §3 step 1: quote the owning rule with all its sub-rules, its definitions, the rules that change it (replacement, look back, layers, removal from combat), and list the cards that interact with it. Never model a rule from memory. This applies to proposals, reviews, plans and answers too, not only edits: grep `docs/MagicCompRules-20250919.txt` and quote the exact sub-rule (e.g. 702.10c, not "702.10a") before saying what a keyword or rule does; if the file has no answer, check Scryfall/Gatherer rulings online and cite them (fetch Scryfall only as the `scryfall` skill says: curl with User-Agent + Accept, never WebFetch).
-12. Behaviour follows the Comprehensive Rules. A change that knowingly differs from the CR (a simplification, a wrong chooser, a missing case) is not done: try the correct behaviour first. If that fails and it is a known bug (`definition-work-terms`: no blocker, regression or unmet goal), record it: the real scenario as a red test with `#[ignore = "known bug: <what is wrong>; expected: <CR rule or ruling>; fix: <proposal>"]`, the difference in that rule file's `# Notes` quoting the CR words it misses, and a line in the report. A missing feature stays `needs <feature>: <why>` (rule 7).
+12. Behaviour follows the Comprehensive Rules. The job's own card, keyword or rule works as the CR says in ordinary play, and nothing that worked before breaks. A rarer case that is still wrong is recorded, not chased (`definition-work-terms`): the real scenario as a red test with `#[ignore = "known bug: <what is wrong>; expected: <CR rule or ruling>; fix: <proposal>"]`, the difference in that rule file's `# Notes` quoting the CR words it misses, and a line in the report. Then the job goes on: no extra round for it. A difference is never silent. No test can reach the case: the `# Notes` and the report line are enough. A missing feature stays `needs <feature>: <why>` (rule 7).
 
 ## Shared work directory
 

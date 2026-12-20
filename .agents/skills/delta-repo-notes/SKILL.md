@@ -13,22 +13,30 @@ disable-model-invocation: true
 - Pin released tags in the committed `Cargo.toml` (Delta skips the `lele-pins` filter).
 - Workers iterate as in AGENTS.md "How to iterate" (start, check only, conclude); a brief names the section and doesn't copy it. Test builds queue, one at a
   time on the PC, so a quiet worker may be waiting for another one's build.
-- Checks before every hand-back and after every refresh: `just fmt`, `just clippy`, `just lint`, `just test` (the last one
-  catches system counts, keyword_samples, CREATURE_TYPES). Not repeated after the merge into the shared folder.
+- Checks before every hand-back and after solving conflicts: `just fmt`, `just clippy`, `just lint`, `just test` (the last one
+  catches system counts, keyword_samples, CREATURE_TYPES). Not repeated after the merge into the shared folder: the advisor runs the suite once per milestone.
+- `merge.env` for `merge-job.sh`:
+  ```bash
+  export PATH="/home/uomocosa/Syncthing/[R] Rust/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+  CHECK='cargo check --workspace --all-targets --all-features'
+  PROTECTED=':(glob)**/Cargo.toml :(glob)**/lele.toml justfile prek.toml'
+  SOURCES='\.(rs|toml|dl)$'
+  BUILD_DIR="$HOME/.cache/cargo-target/verdigris-<epic>-"
+  ```
 - Hooks in a new shared folder or push clone: `just setup`.
 - A filter that ends in "0 tests run" exits 0: treat it as a failure (wrong name, or a build of other code).
 - One job = one mechanism, one keyword or one fix.
 - **Sources for every keyword or rule job** (plan, edit and review): follow `verdigris-vocabulary` §3 step 1, rules document and
   online rulings. The report lists each source (CR number, or link and date), the sentence that decides, and the test that
   proves it. No ruling found: it says where the worker looked.
-- **Correctness is the goal**: try the fully correct behaviour first. What still fails is never silent: AGENTS.md rule 12.
+- **Correctness is the goal** for the job's own card, keyword or rule in ordinary play. A rarer case that is still wrong is recorded, never silent, and costs no round: AGENTS.md rule 12.
 - CR rules quoted by the orchestrator from `docs/MagicCompRules-20250919.txt`; "no CR citation that isn't copied from there";
   `python3 scripts/check-quotes.py docs/MagicCompRules-20250919.txt <files>` prints `mismatches: 0` before hand-back.
 - Code goes in the owning rule file; shared helpers for rule files in a normal `mtds/` module (VRDG002 allows one
   pub fn per rule file).
 - The worker's report has a **rule table**: one row per sentence of every quoted CR rule, with the `file:line` that
-  implements it and the test that proves it, or "not covered" and why. The review agent rebuilds the table from the diff
-  and the CR alone, then compares. Pay attention to WHEN something happens: triggered or immediate, uses the stack, layer
+  implements it and the test that proves it, or "not covered" and why. The advisor rebuilds the table from the milestone's diff
+  and the CR alone, then compares. "Not covered" in a rare case is a known bug, not a reason for a round. Pay attention to WHEN something happens: triggered or immediate, uses the stack, layer
   order, "at the time". (2026-12-18: layer order, the speed trigger and Mayhem's discard condition were all wrong
   while the suite was green and the reports silent.)
 - CR text: `grep` the rule number in `docs/MagicCompRules-20250919.txt`.
