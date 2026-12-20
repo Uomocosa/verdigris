@@ -1,0 +1,56 @@
+use crate::cards;
+use crate::effects;
+
+pub fn with_keyword_abilities(
+    mut characteristics: cards::Characteristics,
+) -> cards::Characteristics {
+    let granted: Vec<effects::Modification> =
+        characteristics.keywords.iter().flat_map(vocabulary::logic::Keyword::abilities).collect();
+    for modification in granted {
+        match modification {
+            effects::Modification::Triggered(ability) => {
+                characteristics.triggered_abilities.push(*ability);
+            }
+            effects::Modification::Activated(ability) => {
+                characteristics.activated_abilities.push(*ability);
+            }
+            effects::Modification::Continuous(continuous) => {
+                characteristics.continuous_abilities.push(*continuous);
+            }
+            effects::Modification::Characteristic(_) | effects::Modification::Rule(_) => {}
+        }
+    }
+    characteristics
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::cards;
+    use crate::cost;
+    use crate::pt;
+    use crate::testing;
+
+    use super::with_keyword_abilities;
+
+    #[test]
+    fn test_usage() {
+        let bears = cards::creature("Grizzly Bears", cost![1, G], pt!(2, 2));
+        let characteristics = cards::Characteristics::from_printed(&bears, true);
+        assert_eq!(
+            with_keyword_abilities(characteristics.clone()),
+            characteristics
+        );
+        let splitter = (testing::BONESPLITTER.definition)();
+        let expanded =
+            with_keyword_abilities(cards::Characteristics::from_printed(&splitter, true));
+        assert_eq!(
+            expanded.activated_abilities.len(),
+            1,
+            "Bonesplitter's equip appears once in activated_abilities"
+        );
+        assert_eq!(
+            expanded.activated_abilities,
+            splitter.ordered_activated_abilities()
+        );
+    }
+}

@@ -51,6 +51,10 @@ pub fn characteristics(
                 power_toughness: None,
                 keywords: Vec::new(),
                 triggered_abilities: Vec::new(),
+                activated_abilities: Vec::new(),
+                continuous_abilities: Vec::new(),
+                replacement_abilities: Vec::new(),
+                spell_ability: None,
                 controller: None,
             },
             |definition| cards::Characteristics::from_printed(definition, true),
@@ -58,7 +62,7 @@ pub fn characteristics(
         .with_face_down(face_down)
         .with_effects(&applicable)
         .with_counters(held)
-        .with_keyword_triggers()
+        .with_keyword_abilities()
         .with_default_controller(entered_under)
 }
 

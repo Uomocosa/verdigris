@@ -75,6 +75,8 @@ impl CardDefinition {
 
     pub fn continuous_abilities(&self) -> impl Iterator<Item = &terms::Continuous> {}
 
+    pub fn replacement_abilities(&self) -> impl Iterator<Item = &terms::Replacement> {}
+
     pub fn keyword_continuous_abilities(&self) -> Vec<terms::Continuous> {}
 
     pub fn keywords(&self) -> impl Iterator<Item = logic::Keyword> + '_ {}

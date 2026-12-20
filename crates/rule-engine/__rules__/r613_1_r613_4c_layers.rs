@@ -91,7 +91,7 @@ type LayerCard<'w, 's> = Query<
 /// # Notes
 ///
 /// 613.1f: a keyword's triggered abilities are abilities the permanent has, so this layer pass
-/// includes them (`with_keyword_triggers`), exactly as `rules::characteristics` does.
+/// includes them (`with_keyword_abilities`), exactly as `rules::characteristics` does.
 ///
 /// Card-type filters (`creature()`) now read an object's current type: the layered value
 /// on the battlefield, last known information when looking back (603.10a), and the printed
@@ -146,7 +146,7 @@ pub fn r613_1_r613_4c_layers(
             .with_face_down(face_down)
             .with_effects(&applicable)
             .with_counters(held)
-            .with_keyword_triggers()
+            .with_keyword_abilities()
             .with_default_controller(entered_under.map(|under| **under));
         bevy::log::trace!(
             target: "verdigris::613.1",

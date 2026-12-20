@@ -947,3 +947,18 @@
   cards from one pair) — trigger copies are not implemented yet, and
   `owner_of_linked` returns nothing for different owners and the first only for
   same-owner cards.
+
+## 2026-12-20 (abilities A: ability fields on Characteristics)
+
+### Changed
+- `Characteristics` gains `activated_abilities`, `continuous_abilities`,
+  `replacement_abilities` and `spell_ability`, seeded in `from_printed` from the
+  printed definition (113.3, 613.1, 613.1f); no reader moves yet (jobs C/D/E later).
+- `with_keyword_triggers` renamed `with_keyword_abilities`: one final pass expands
+  each keyword's triggered, activated and continuous modifications into the matching
+  list; `Characteristic` stays in `from_printed` and `Rule` stays read from
+  `keywords` (611.3b).
+- New `with_ability` pushes one `logic::Ability` into its list; a keyword static
+  pushes only to `keywords` (the final expansion owns keyword abilities).
+- New `CardDefinition::replacement_abilities()` accessor mirroring
+  `triggered_abilities()`. Face-down clearing of the new lists is job I, not A.

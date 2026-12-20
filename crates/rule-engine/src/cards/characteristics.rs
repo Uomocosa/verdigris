@@ -20,6 +20,10 @@ pub struct Characteristics {
     pub power_toughness: Option<cards::PowerToughness>,
     pub keywords: Vec<logic::Keyword>,
     pub triggered_abilities: Vec<abilities::TriggeredAbility>,
+    pub activated_abilities: Vec<abilities::ActivatedAbility>,
+    pub continuous_abilities: Vec<abilities::Continuous>,
+    pub replacement_abilities: Vec<abilities::Replacement>,
+    pub spell_ability: Option<logic::Effect>,
     pub controller: Option<players::PlayerId>,
 }
 
@@ -41,7 +45,10 @@ impl Characteristics {
     pub fn with_counters(self, held: Option<&counters::Counters>) -> Self {}
 
     #[must_use]
-    pub fn with_keyword_triggers(self) -> Self {}
+    pub fn with_keyword_abilities(self) -> Self {}
+
+    #[must_use]
+    pub fn with_ability(self, ability: &logic::Ability) -> Self {}
 
     pub fn write_markers(
         &self,
@@ -116,6 +123,10 @@ mod tests {
         assert_eq!(characteristics.power_toughness, Some(pt!(2, 2)));
         assert_eq!(characteristics.keywords, Vec::new());
         assert_eq!(characteristics.triggered_abilities, Vec::new());
+        assert_eq!(characteristics.activated_abilities, Vec::new());
+        assert_eq!(characteristics.continuous_abilities, Vec::new());
+        assert_eq!(characteristics.replacement_abilities, Vec::new());
+        assert_eq!(characteristics.spell_ability, None);
         assert_eq!(characteristics.controller, None);
     }
 }
