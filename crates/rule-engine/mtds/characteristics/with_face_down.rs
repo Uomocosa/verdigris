@@ -17,6 +17,10 @@ pub fn with_face_down(
     characteristics.power_toughness = Some(listed.listed_pt());
     characteristics.keywords.clone_from(&listed.keywords);
     characteristics.triggered_abilities.clear();
+    characteristics.activated_abilities.clear();
+    characteristics.continuous_abilities.clear();
+    characteristics.replacement_abilities.clear();
+    characteristics.spell_ability = None;
     characteristics
 }
 
@@ -57,6 +61,37 @@ mod tests {
             plain.keywords.is_empty() && plain.triggered_abilities.is_empty(),
             "708.2a: no text"
         );
+        let has_any_ability = |characteristics: &cards::Characteristics| {
+            !characteristics.triggered_abilities.is_empty()
+                || !characteristics.activated_abilities.is_empty()
+                || !characteristics.continuous_abilities.is_empty()
+                || !characteristics.replacement_abilities.is_empty()
+                || characteristics.spell_ability.is_some()
+        };
+        for printed in [
+            cards::Characteristics::from_printed(&(testing::HATEFLAYER.definition)(), true),
+            cards::Characteristics::from_printed(&(testing::ALWAYS_WATCHING.definition)(), true),
+            cards::Characteristics::from_printed(&(testing::FELIDAR_SOVEREIGN.definition)(), true),
+            cards::Characteristics::from_printed(&(testing::LIGHTNING_BOLT.definition)(), true),
+        ] {
+            assert!(has_any_ability(&printed), "setup: printed abilities");
+            assert!(
+                !has_any_ability(&with_face_down(printed, Some(&cards::FaceDown::default()))),
+                "708.2: no text"
+            );
+        }
+        let seeded = from_printed.clone().with_ability(&vocabulary::logic::Ability::from(
+            vocabulary::card_text::statics::enter_tapped(),
+        ));
+        assert_eq!(
+            seeded.replacement_abilities.len(),
+            1,
+            "setup: seeded replacement"
+        );
+        assert!(
+            !has_any_ability(&with_face_down(seeded, Some(&cards::FaceDown::default()))),
+            "708.2: no text, replacement cleared"
+        );
 
         let listed = cards::FaceDown::new(
             cards::FaceDownCharacteristics::default()
@@ -72,5 +107,15 @@ mod tests {
         );
         assert_eq!(cyberman.subtypes.listed, vec![CYBERMAN]);
         assert!(cyberman.keywords.contains(&keywords::ward(cost![2])));
+        let expanded = cyberman.with_keyword_abilities();
+        assert_eq!(
+            expanded.triggered_abilities.len(),
+            1,
+            "708.2: listed ward expands"
+        );
+        assert!(
+            plain.with_keyword_abilities().triggered_abilities.is_empty(),
+            "708.2: no listed keyword, nothing expands"
+        );
     }
 }

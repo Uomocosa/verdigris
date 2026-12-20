@@ -135,6 +135,45 @@ mod tests {
                 );
             })
             .unwrap();
+
+        Ok(())
+    }
+
+    #[test]
+    fn face_down_knight_has_no_continuous_abilities() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([KNIGHT_OF_GRACE]).hand([CYBER_CONVERSION]).mana_pool(mana![U, U, U, U]),
+            P2,
+        ]);
+        let [knight] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(KNIGHT_OF_GRACE)?;
+        let [conversion] = game.player(p1).cards_in(HAND).exactly::<1>(CYBER_CONVERSION)?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    !answers.characteristics(*knight, false).continuous_abilities.is_empty(),
+                    "setup: knight printed continuous"
+                );
+            })
+            .unwrap();
+        game.play([
+            p1.cast(conversion).targeting(knight).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    answers.characteristics(*knight, false).continuous_abilities.is_empty(),
+                    "708.2: face-down knight has no continuous"
+                );
+                assert_eq!(
+                    answers.continuous_abilities(*knight),
+                    answers.characteristics(*knight, false).continuous_abilities,
+                    "face-down static: shortcut differs from characteristics"
+                );
+            })
+            .unwrap();
         Ok(())
     }
 }

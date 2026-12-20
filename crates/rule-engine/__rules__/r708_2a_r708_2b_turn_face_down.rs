@@ -23,16 +23,23 @@ use crate::events;
 /// performed by the layer 1b step in `crates/rule-engine/mtds/characteristics/with_face_down.rs`
 /// (613.2b), not here: this system only changes the face-up/face-down status (110.5). A permanent
 /// entering the battlefield face down (708.3, 708.4) is a later job, as is turning one face up
-/// (708.8). A face-down permanent’s own printed abilities still being read from its definition
-/// (708.2 "no text") is the next job (J08.2): the layer 1b step already clears them from the
-/// derived characteristics. 613.7f ("A permanent receives a new timestamp each time it turns face
-/// up or face down.") has no separate timestamp here: 1b is the base the later layers apply on
-/// top of, whatever the timestamps of the effects already on the permanent. The name, supertypes
-/// and mana value are `Characteristics` fields the 1b step clears, so their readers ask
-/// `Rules::characteristics` (or the `eval_*` over it) rather than the printed definition; the
-/// last-known snapshot frozen when a permanent leaves carries the same cleared values, so
-/// look-back questions about a permanent that died face down still see mana value 0. A copy of a
-/// face-down permanent takes the listed values as its copiable values and is
+/// (708.8). The layer 1b step clears every printed ability list from the derived characteristics
+/// (708.2 "no text": triggered, activated, continuous, replacement and the spell ability), so a
+/// reader asking `Rules::characteristics` sees none of them; effects in later layers and the
+/// listed keywords' abilities, expanded after 1b, still apply on top of the face-down values.
+/// Keyword counters are not modelled in that step or in `with_counters`: 122.1b ("A keyword
+/// counter on a permanent or on a card in a zone other than the battlefield causes that object
+/// to gain that keyword.") and 613.1f ("Layer 6: Ability-adding effects, keyword counters,
+/// ability-removing effects, and effects that say an object can’t have an ability are applied.")
+/// would let a face-down (or face-up) permanent gain a keyword from a counter; only +1/+1 and
+/// -1/-1 counters affect the derived characteristics today. 613.7f ("A permanent receives a new
+/// timestamp each time it turns face up or face down.") has no separate timestamp here: 1b is the
+/// base the later layers apply on top of, whatever the timestamps of the effects already on the
+/// permanent. The name, supertypes and mana value are `Characteristics` fields the 1b step clears,
+/// so their readers ask `Rules::characteristics` (or the `eval_*` over it) rather than the printed
+/// definition; the last-known snapshot frozen when a permanent leaves carries the same cleared
+/// values, so look-back questions about a permanent that died face down still see mana value 0. A
+/// copy of a face-down permanent takes the listed values as its copiable values and is
 /// itself face up (`copied_definition.rs`, 707.2/707.3); a face-down permanent becoming a copy
 /// (708.10) has no permanent-copy effect to perform it with today.
 pub fn r708_2a_r708_2b_turn_face_down(
