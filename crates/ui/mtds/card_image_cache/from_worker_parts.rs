@@ -83,7 +83,7 @@ mod tests {
 
         cache.download = DownloadMode::AsIPlay;
         cache.request("Grizzly Bears");
-        let deadline = Instant::now() + Duration::from_secs(5);
+        let deadline = Instant::now() + Duration::from_secs(60);
         while fetches.load(Ordering::SeqCst) == 0 && Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(10));
         }

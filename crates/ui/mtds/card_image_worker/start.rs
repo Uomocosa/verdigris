@@ -127,18 +127,12 @@ mod tests {
         assert_eq!(worker_dir, dir.path());
         request_sender.unbounded_send(cards::CardImageRequest("Grizzly Bears".to_owned())).unwrap();
 
-        let normal = dir.path().join("grizzly-bears-id/normal.jpg");
-        let art_crop = dir.path().join("grizzly-bears-id/art_crop.jpg");
-        for _ in 0..100 {
-            if normal.exists() && art_crop.exists() {
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        assert_eq!(fs::read(&normal).unwrap(), b"Grizzly Bears");
-        assert_eq!(fs::read(&art_crop).unwrap(), b"art");
         let first = futures::executor::block_on(ready_receiver.next()).unwrap();
         let second = futures::executor::block_on(ready_receiver.next()).unwrap();
+        let normal = dir.path().join("grizzly-bears-id/normal.jpg");
+        let art_crop = dir.path().join("grizzly-bears-id/art_crop.jpg");
+        assert_eq!(fs::read(&normal).unwrap(), b"Grizzly Bears");
+        assert_eq!(fs::read(&art_crop).unwrap(), b"art");
         assert_eq!(first.name, "Grizzly Bears");
         assert_eq!(second.kind, cards::CardImageKind::ArtCrop);
     }
@@ -148,6 +142,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let (request_sender, requests) = unbounded();
         let (ready_sender, _ready_receiver) = unbounded();
+        let (slept_sender, mut slept_receiver) = unbounded();
         let source: Arc<dyn ImageSource> = Arc::new(|_name: &str| {
             Err(cards::ImageFetchError::Status {
                 status: 404,
@@ -161,16 +156,14 @@ mod tests {
             source,
             requests,
             Arc::new(Mutex::new(vec![ready_sender])),
-            Arc::new(move |duration| recorder.lock().unwrap().push(duration)),
+            Arc::new(move |duration| {
+                recorder.lock().unwrap().push(duration);
+                let _ = slept_sender.unbounded_send(());
+            }),
         );
         start(worker);
         request_sender.unbounded_send(cards::CardImageRequest("Unknown Card".to_owned())).unwrap();
-        for _ in 0..100 {
-            if !sleeps.lock().unwrap().is_empty() {
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
+        futures::executor::block_on(slept_receiver.next()).unwrap();
         assert!(sleeps.lock().unwrap().contains(&Duration::from_millis(100)));
     }
 
@@ -178,7 +171,7 @@ mod tests {
     fn rate_limit_retry_is_capped_at_60_seconds() {
         let dir = tempfile::tempdir().unwrap();
         let (request_sender, requests) = unbounded();
-        let (ready_sender, _ready_receiver) = unbounded();
+        let (ready_sender, mut ready_receiver) = unbounded();
         let attempts = Arc::new(Mutex::new(0));
         let counter = Arc::clone(&attempts);
         let source: Arc<dyn ImageSource> = Arc::new(move |_name: &str| {
@@ -209,13 +202,9 @@ mod tests {
         );
         start(worker);
         request_sender.unbounded_send(cards::CardImageRequest("Grizzly Bears".to_owned())).unwrap();
+        futures::executor::block_on(ready_receiver.next()).unwrap();
+        futures::executor::block_on(ready_receiver.next()).unwrap();
         let normal = dir.path().join("bears-id/normal.jpg");
-        for _ in 0..100 {
-            if normal.exists() {
-                break;
-            }
-            std::thread::sleep(Duration::from_millis(10));
-        }
         assert!(normal.exists());
         assert!(sleeps.lock().unwrap().contains(&Duration::from_secs(60)));
     }
