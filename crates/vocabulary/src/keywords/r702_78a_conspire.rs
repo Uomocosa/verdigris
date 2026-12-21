@@ -38,6 +38,7 @@ pub fn conspire() -> logic::Keyword {
                 2,
                 creature() & sharing_a_color_with(THIS),
             )],
+            when: terms::AdditionalCostWhen::Announced,
             repeatable: false,
         },
         |_additional_cost| abilities(),

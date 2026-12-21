@@ -19,10 +19,13 @@ use crate::terms;
 ///
 /// Carries both halves of paying it: the mana (`mana`, locked in at 601.2f like any mana cost)
 /// and the non-mana parts (`parts`, chosen and paid at 601.2h), plus `repeatable` for a cost
-/// that may be paid any number of times (multikicker, 702.33c; squad, 702.157a). Whether it
-/// was paid is read back from the spell's paid marker by `Condition::PaidAdditionalCost`
-/// (702.33d: “If a spell’s controller declares the intention to pay any of that spell’s kicker
-/// costs, that spell has been “kicked.””).
+/// that may be paid any number of times (multikicker, 702.33c; squad, 702.157a) and `when`
+/// for when the cost is announced: an announced cost (601.2b) is put to the caster as a `MAY`,
+/// entwine's cost (702.42a) is paid when all modes are chosen instead, and escalate's
+/// (702.120a) once for each mode beyond the first. Whether it was paid is read back from the
+/// spell's paid marker by `Condition::PaidAdditionalCost` (702.33d: “If a spell’s controller
+/// declares the intention to pay any of that spell’s kicker costs, that spell has been
+/// “kicked.””).
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct AdditionalCost {
     /// The keyword that grants this cost (702.33a kicker, 702.27a buyback), read back by
@@ -30,6 +33,8 @@ pub struct AdditionalCost {
     pub id: terms::KeywordId,
     pub mana: logic::Cost,
     pub parts: Vec<terms::CastCostPart>,
+    /// When the cost is announced as the spell is cast (601.2b, 702.42a, 702.120a).
+    pub when: terms::AdditionalCostWhen,
     /// “Any number of times” (702.33c multikicker, 702.157a squad): the caster is asked again
     /// after each payment until they decline.
     pub repeatable: bool,
@@ -43,7 +48,42 @@ impl AdditionalCost {
             id,
             mana,
             parts: Vec::new(),
+            when: terms::AdditionalCostWhen::Announced,
             repeatable,
+        }
+    }
+
+    /// Entwine's cost (702.42a): paid when the player chooses all modes instead of just the
+    /// number specified, never put to the caster as a separate `MAY`.
+    #[must_use]
+    pub const fn to_choose_all_modes(
+        id: terms::KeywordId,
+        mana: logic::Cost,
+        parts: Vec<terms::CastCostPart>,
+    ) -> Self {
+        Self {
+            id,
+            mana,
+            parts,
+            when: terms::AdditionalCostWhen::ToChooseAllModes,
+            repeatable: false,
+        }
+    }
+
+    /// Escalate's cost (702.120a): paid once for each mode chosen beyond the first. The next
+    /// job (escalate) charges it that many times; the data already repeats `mana` and `parts`.
+    #[must_use]
+    pub const fn for_each_mode_beyond_first(
+        id: terms::KeywordId,
+        mana: logic::Cost,
+        parts: Vec<terms::CastCostPart>,
+    ) -> Self {
+        Self {
+            id,
+            mana,
+            parts,
+            when: terms::AdditionalCostWhen::ForEachModeBeyondFirst,
+            repeatable: false,
         }
     }
 
@@ -56,6 +96,7 @@ impl AdditionalCost {
             id,
             mana: logic::Cost::default(),
             parts: vec![terms::CastCostPart::Sacrifice { count: 1, filter }],
+            when: terms::AdditionalCostWhen::Announced,
             repeatable: false,
         }
     }
@@ -76,7 +117,24 @@ mod tests {
             false,
         );
         assert_eq!(kicker.parts, Vec::<terms::CastCostPart>::new());
+        assert_eq!(kicker.when, terms::AdditionalCostWhen::Announced);
         assert!(!kicker.repeatable);
+        let entwine = AdditionalCost::to_choose_all_modes(
+            terms::KeywordId("702.42a/entwine"),
+            logic::Cost::default(),
+            Vec::new(),
+        );
+        assert_eq!(entwine.when, terms::AdditionalCostWhen::ToChooseAllModes);
+        assert!(!entwine.repeatable);
+        let escalate = AdditionalCost::for_each_mode_beyond_first(
+            terms::KeywordId("702.120a/escalate"),
+            logic::Cost::default(),
+            Vec::new(),
+        );
+        assert_eq!(
+            escalate.when,
+            terms::AdditionalCostWhen::ForEachModeBeyondFirst
+        );
         let bargain_cost = AdditionalCost::sacrifice(
             terms::KeywordId("702.166a/bargain"),
             logic::Filter::from_condition(logic::Condition::True),
@@ -89,6 +147,7 @@ mod tests {
                 filter: logic::Filter::from_condition(logic::Condition::True),
             }]
         );
+        assert_eq!(bargain_cost.when, terms::AdditionalCostWhen::Announced);
         assert!(!bargain_cost.repeatable);
     }
 }

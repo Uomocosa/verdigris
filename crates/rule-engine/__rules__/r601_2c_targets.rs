@@ -344,8 +344,20 @@ fn record_mode_target(
 /// Modal triggered and activated abilities are not in this job: 700.2b says “The controller of
 /// a modal triggered ability chooses the mode(s) as part of putting that ability on the
 /// stack”, but no mode is asked for an ability here, and a modal ability's effect finds no
-/// `ChosenModes` on resolution and so performs nothing. Entwine, Escalate, Spree and Tiered
-/// are later jobs. A mode with a cost listed before its effect (700.2h: “Some modal spells have
+/// `ChosenModes` on resolution and so performs nothing. Escalate, Spree and Tiered are later
+/// jobs. Entwine (702.42a: “You may choose all modes of this spell instead of just the number
+/// specified. If you do, you pay an additional [cost].”) is modelled as an additional cost
+/// whose `when` is `ToChooseAllModes`: choosing all modes is the announcement, so no `MAY` is
+/// asked for it; when every mode is chosen (and the printed count allowed fewer), its mana and
+/// parts join the paid marker before any alternative cost is put and before any announced
+/// additional cost (kicker, 702.33a) is put (the alternative answer then merges announced
+/// costs into the same marker instead of replacing it),
+/// so 601.2f locks the total in with the usual increases and reductions and 608.2b drops only
+/// the modes whose targets became illegal. All modes are offered whenever every mode is legal
+/// (700.2a), whatever the pool holds, as kicker is always offered: the announcement (601.2b)
+/// precedes the chance to activate mana abilities (601.2g), and a total that cannot be paid
+/// returns the whole cast at payment (601.2h, 732.1). A mode with a cost
+/// listed before its effect (700.2h: “Some modal spells have
 /// one or more modes with a cost listed before the effect of that mode”) is likewise not yet
 /// modelled. Each chosen mode's target is asked in turn, in the order the modes are written
 /// (700.2c above; the mode answer is sorted before it is stored): a mode that needs no target,
@@ -544,12 +556,13 @@ fn take_the_alternative_cost_answer(
             picked.is_empty(),
             chosen_modes,
         );
-        if additional_marker.is_none()
+        if additional_marker.is_none_or(|marker| marker.pending.is_empty())
             && offer_additional_costs(
                 &mut asks,
                 &mut commands,
                 spell,
                 controller,
+                additional_marker.cloned(),
                 &definition.additional_cast_costs(),
             )
         {
@@ -762,24 +775,77 @@ fn offer_additional_costs(
     commands: &mut Commands,
     spell: Entity,
     controller: players::PlayerId,
+    existing: Option<stack::CastWithAdditionalCosts>,
     costs: &[terms::AdditionalCost],
 ) -> bool {
-    if costs.is_empty() {
+    let announced: Vec<terms::AdditionalCost> = costs
+        .iter()
+        .filter(|cost| cost.when == terms::AdditionalCostWhen::Announced)
+        .cloned()
+        .collect();
+    if announced.is_empty() {
         return false;
     }
-    commands.entity(spell).insert((
-        stack::CastWithAdditionalCosts {
-            paid: Vec::new(),
-            mana: cards::Cost::default(),
-            parts: Vec::new(),
-            pending: costs.to_vec(),
-        },
-        stack::CastingStage::AwaitingAdditionalCostChoice,
-    ));
+    let mut marker = existing.unwrap_or_else(|| stack::CastWithAdditionalCosts {
+        paid: Vec::new(),
+        mana: cards::Cost::default(),
+        parts: Vec::new(),
+        pending: Vec::new(),
+    });
+    marker.pending = announced;
+    commands.entity(spell).insert((marker, stack::CastingStage::AwaitingAdditionalCostChoice));
     asks.write(actions::Ask(actions::Choice::Pick(
         actions::PickChoice::from_may(controller, spell, Some(spell)),
     )));
     true
+}
+
+fn entwine_cost(definition: &cards::CardDefinition) -> Option<terms::AdditionalCost> {
+    definition
+        .additional_cast_costs()
+        .into_iter()
+        .find(|cost| cost.when == terms::AdditionalCostWhen::ToChooseAllModes)
+}
+
+fn charged_entwine_cost(
+    considered: &cards::CardDefinition,
+    chosen_modes: Option<&stack::ChosenModes>,
+) -> Option<terms::AdditionalCost> {
+    let modes = considered.spell_ability().and_then(|effect| effect.modes())?;
+    let chosen = chosen_modes?;
+    let total = u32::try_from(modes.modes.len()).unwrap_or(u32::MAX);
+    let count = u32::try_from(chosen.entries.len()).unwrap_or(u32::MAX);
+    if count != total || count <= modes.count.resolved_max(total) {
+        return None;
+    }
+    let cost = entwine_cost(considered)?;
+    bevy::log::trace!(
+        target: "verdigris::702.42a",
+        id = ?cost.id,
+        mana = ?cost.mana,
+        parts = cost.parts.len(),
+        "702.42a: all modes were chosen, so the entwine cost is paid as an additional cost"
+    );
+    Some(cost)
+}
+
+fn mode_choice_count(
+    considered: &cards::CardDefinition,
+    modes: &terms::Modes,
+    legal_count: u32,
+    total: usize,
+) -> actions::Count {
+    let resolved_max = modes.count.resolved_max(u32::try_from(total).unwrap_or(u32::MAX));
+    let all_modes = entwine_cost(considered).is_some()
+        && legal_count == u32::try_from(total).unwrap_or(u32::MAX);
+    actions::Count {
+        min: modes.count.min,
+        max: if all_modes {
+            u32::try_from(total).unwrap_or(u32::MAX)
+        } else {
+            resolved_max.min(legal_count)
+        },
+    }
 }
 
 type AdditionalCostSpell<'w, 's> = Query<
@@ -955,51 +1021,28 @@ fn ask_for_targets(
             let announced_id = announced.map(|alternative| alternative.id);
             let form = form_of_paid_alternative(definition, announced_id);
             let considered = form.considered_definition(definition);
-            if let Some(modes) = considered.spell_ability().and_then(|effect| effect.modes()) {
-                let legal = datalog::Solver::legal_modes(
-                    &answers,
-                    spell,
-                    controller,
-                    form,
-                    modes,
-                    &mut failures,
-                );
-                let total = modes.modes.len();
-                if u32::try_from(legal.len()).unwrap_or(u32::MAX) < modes.count.min {
-                    bevy::log::trace!(
-                        target: "verdigris::700.2a",
-                        ?spell,
-                        ?legal,
-                        min = modes.count.min,
-                        "700.2a: no mode can be chosen, so the spell cannot be cast"
-                    );
-                    return_no_legal_targets(
-                        &mut commands,
-                        &mut rejected,
-                        outcome,
-                        &cast_from,
-                        &zones,
-                        spell,
-                        definition,
-                        *owner,
-                        has_token,
-                    );
-                    continue;
-                }
-                let resolved_max =
-                    modes.count.resolved_max(u32::try_from(total).unwrap_or(u32::MAX));
-                let count = actions::Count {
-                    min: modes.count.min,
-                    max: resolved_max.min(u32::try_from(legal.len()).unwrap_or(u32::MAX)),
-                };
-                asks.write(actions::Ask(actions::Choice::Modes(actions::ModeChoice {
-                    player: controller,
-                    source: spell,
-                    legal,
-                    total,
-                    count,
-                })));
-                commands.entity(spell).insert(stack::CastingStage::AwaitingModeChoice);
+            let cast = stack::ContinuingCast {
+                spell,
+                definition,
+                controller,
+                owner: *owner,
+                has_token,
+                outcome,
+                announced: announced.cloned(),
+                chosen_modes,
+            };
+            if offer_mode_choice(
+                &mut commands,
+                &mut asks,
+                &mut rejected,
+                &answers,
+                &mut failures,
+                &cast_from,
+                &zones,
+                &cast,
+                &considered,
+                form,
+            ) {
                 continue;
             }
         }
@@ -1023,6 +1066,55 @@ fn ask_for_targets(
             },
         );
     }
+}
+
+fn offer_mode_choice(
+    commands: &mut Commands,
+    asks: &mut MessageWriter<actions::Ask>,
+    rejected: &mut MessageWriter<actions::Rejected>,
+    answers: &datalog::Answers,
+    failures: &mut ResMut<datalog::TranslationFailures>,
+    cast_from: &Query<&stack::CastFromZone>,
+    zones: &zones::ZoneLookup,
+    cast: &stack::ContinuingCast<'_>,
+    considered: &cards::CardDefinition,
+    form: terms::CastForm,
+) -> bool {
+    let spell = cast.spell;
+    let definition = cast.definition;
+    let controller = cast.controller;
+    let owner = cast.owner;
+    let has_token = cast.has_token;
+    let outcome = cast.outcome;
+    let Some(modes) = considered.spell_ability().and_then(|effect| effect.modes()) else {
+        return false;
+    };
+    let legal = datalog::Solver::legal_modes(answers, spell, controller, form, modes, failures);
+    let total = modes.modes.len();
+    if u32::try_from(legal.len()).unwrap_or(u32::MAX) < modes.count.min {
+        bevy::log::trace!(
+            target: "verdigris::700.2a",
+            ?spell,
+            ?legal,
+            min = modes.count.min,
+            "700.2a: no mode can be chosen, so the spell cannot be cast"
+        );
+        return_no_legal_targets(
+            commands, rejected, outcome, cast_from, zones, spell, definition, owner, has_token,
+        );
+        return true;
+    }
+    let legal_count = u32::try_from(legal.len()).unwrap_or(u32::MAX);
+    let count = mode_choice_count(considered, modes, legal_count, total);
+    asks.write(actions::Ask(actions::Choice::Modes(actions::ModeChoice {
+        player: controller,
+        source: spell,
+        legal,
+        total,
+        count,
+    })));
+    commands.entity(spell).insert(stack::CastingStage::AwaitingModeChoice);
+    true
 }
 
 fn take_the_mode_answer(
@@ -1126,6 +1218,16 @@ fn continue_casting(
     );
     let announced_alternative =
         announced.map(|stack::CastWithAlternativeCost(alternative)| alternative);
+    let charged_entwine = charged_entwine_cost(definition, chosen_modes);
+    let entwine_marker = charged_entwine.as_ref().map(|cost| stack::CastWithAdditionalCosts {
+        paid: vec![cost.id],
+        mana: cost.mana,
+        parts: cost.parts.clone(),
+        pending: Vec::new(),
+    });
+    if let Some(marker) = entwine_marker.clone() {
+        commands.entity(spell).insert(marker);
+    }
     if announced_alternative.is_none()
         && offer_alternative_costs(asks, commands, spell, controller, alternatives.clone())
     {
@@ -1154,6 +1256,7 @@ fn continue_casting(
         commands,
         spell,
         controller,
+        entwine_marker,
         &considered.additional_cast_costs(),
     ) {
         return;
@@ -1320,6 +1423,7 @@ mod tests {
 
     use crate::actions;
     use crate::cards;
+    use crate::cost;
     use crate::datalog;
     use crate::effects;
     use crate::events;
@@ -1571,6 +1675,118 @@ mod tests {
         assert!(game.moved(bears_2).to(HAND).of(p2));
         assert_eq!(game.pt(bears_1), Some(crate::pt!(2, 2)));
         assert!(game.moved(biomancy).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn barbed_lightning_entwined_deals_damage_with_both_modes_for_the_entwine_cost() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([BARBED_LIGHTNING]).mana_pool(mana![2, R, 2]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [lightning] = game.player(p1).cards_in(HAND).exactly::<1>(BARBED_LIGHTNING)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.assert_legal_actions_agree()?;
+        game.play([p1.cast(lightning).choose_modes(&[0, 1])])?;
+        let [on_stack] = game.stack().exactly::<1>(BARBED_LIGHTNING)?;
+        let additional = game
+            .get::<stack::CastWithAdditionalCosts>(on_stack)
+            .expect("702.42a: choosing all modes records the entwine cost as paid");
+        assert_eq!(additional.paid, vec![terms::KeywordId("702.42a/entwine")]);
+        assert_eq!(additional.mana, cost![2]);
+        game.play([
+            TestPlayerActions::of(p1).targeting(bears).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        game.tick();
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert_eq!(game.life(p2), 17);
+        assert_eq!(game.mana_pool(p1), mana![]);
+        assert!(game.moved(lightning).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn barbed_lightning_with_one_mode_costs_only_its_mana_cost() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([BARBED_LIGHTNING]).mana_pool(mana![2, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [lightning] = game.player(p1).cards_in(HAND).exactly::<1>(BARBED_LIGHTNING)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p1.cast(lightning).choose_modes(&[0]).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert_eq!(game.life(p2), 20);
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn barbed_lightning_entwined_without_mana_to_pay_returns_the_cast() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([BARBED_LIGHTNING]).mana_pool(mana![2, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [lightning] = game.player(p1).cards_in(HAND).exactly::<1>(BARBED_LIGHTNING)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(lightning)])?;
+        let Some(actions::Choice::Modes(choice)) = game.pending_choice() else {
+            panic!("702.42a: casting Barbed Lightning asks for its modes");
+        };
+        assert_eq!(
+            choice.count,
+            actions::Count { min: 1, max: 2 },
+            "702.42a: all modes are offered whatever the pool holds, as kicker is"
+        );
+        let err = game
+            .play([TestPlayerActions::of(p1).choose_modes(&[0, 1]).targeting(bears).targeting(p2)])
+            .unwrap_err();
+        let [back] = game.player(p1).cards_in(HAND).exactly::<1>(BARBED_LIGHTNING)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::CannotPay { spell: back.into() }),
+            "601.2h/732.1: an entwined cast that cannot be paid is returned whole"
+        );
+        assert!(game.card(back).is_in(HAND).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![2, R]);
+        assert_eq!(game.life(p2), 20);
+        game.play([
+            p1.cast(back).choose_modes(&[1]).targeting(p2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert_eq!(game.life(p2), 17);
+        assert_eq!(game.pt(bears), Some(crate::pt!(2, 2)));
+        assert_eq!(game.mana_pool(p1), mana![]);
+        Ok(())
+    }
+
+    #[test]
+    fn barbed_lightning_entwined_tapping_mountains_at_601_2g_pays_for_both_modes() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([MOUNTAIN, MOUNTAIN]).hand([BARBED_LIGHTNING]).mana_pool(mana![2, R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [lightning] = game.player(p1).cards_in(HAND).exactly::<1>(BARBED_LIGHTNING)?;
+        let [mountain_1, mountain_2] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<2>(MOUNTAIN)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(lightning).choose_modes(&[0, 1])])?;
+        game.play([TestPlayerActions::of(p1).targeting(bears).targeting(p2)])?;
+        game.play([
+            p1.activate_ability(mountain_1.ability()),
+            p1.activate_ability(mountain_2.ability()),
+        ])?;
+        assert!(game.is_tapped(mountain_1));
+        assert!(game.is_tapped(mountain_2));
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert_eq!(game.life(p2), 17);
+        assert_eq!(game.mana_pool(p1), mana![]);
+        assert!(game.moved(lightning).to(GRAVEYARD).of(p1));
         Ok(())
     }
 

@@ -12,6 +12,10 @@ pub fn offer_additional_costs(
     moved: Entity,
     additional: Vec<terms::AdditionalCost>,
 ) -> bool {
+    let additional: Vec<terms::AdditionalCost> = additional
+        .into_iter()
+        .filter(|cost| cost.when == terms::AdditionalCostWhen::Announced)
+        .collect();
     if additional.is_empty() {
         return false;
     }
