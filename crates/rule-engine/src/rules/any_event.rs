@@ -35,6 +35,7 @@ pub enum AnyEvent {
     TurnFaceDown(events::TurnFaceDown),
     BecomeDesignation(events::BecomeDesignation),
     LinkObjects(events::LinkObjects),
+    Pair(events::Pair),
     BecomeColor(events::BecomeColor),
     SetLifeTotal(events::SetLifeTotal),
     Mill(events::Mill),
@@ -115,6 +116,7 @@ impl AnyEvent {
             Self::TurnFaceDown(happened) => Self::announce_attempt(commands, happened),
             Self::BecomeDesignation(happened) => Self::announce_attempt(commands, happened),
             Self::LinkObjects(happened) => Self::announce_attempt(commands, happened),
+            Self::Pair(happened) => Self::announce_attempt(commands, happened),
             Self::BecomeColor(happened) => {
                 commands.write_message(Attempt(happened));
             }

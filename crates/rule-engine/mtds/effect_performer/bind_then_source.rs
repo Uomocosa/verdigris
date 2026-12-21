@@ -23,6 +23,9 @@ pub fn bind_then_source(
             to: bind(*to),
             designation: *designation,
         },
+        terms::EffectKind::Pair { partner } => terms::EffectKind::Pair {
+            partner: bind(*partner),
+        },
         kind => kind.clone(),
     };
     let [first, second, third, fourth] = &then.follow_ups;

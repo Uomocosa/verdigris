@@ -156,6 +156,7 @@ macro_rules! for_each_keyword_sample {
             ascend => $crate::keywords::ascend(),
             max_speed => $crate::keywords::max_speed($crate::keywords::flying()),
             start_your_engines => $crate::keywords::start_your_engines(),
+            soulbond => $crate::keywords::soulbond(),
         }
     };
 }

@@ -33,7 +33,7 @@ pub use effects::{
     cast_without_paying, choose, copy_spell, copy_spell_for_chosen_opponent, counter, creates,
     creates_copy_of, delayed, destroy, destroy_all, detach, discard, double_power, draw, exchange,
     exile, exile_objects, face_down, gain, gain_control_of, gain_life, get, increase_speed, linked,
-    lose_life, lose_the_game, mill, monstrosity, pay, phase_in, phase_in_all, phase_out,
+    lose_life, lose_the_game, mill, monstrosity, pair, pay, phase_in, phase_in_all, phase_out,
     phase_out_all, put, put_counters, regenerate, regeneration_applied, remove_all_damage,
     remove_counters, ripple, sacrifice, sacrifice_object, sacrifice_objects, search,
     set_life_total, shuffle, take_an_extra_turn, target, turn_face_down, win_the_game,
@@ -43,8 +43,9 @@ pub use filters::{
     blocking_or_blocked_by, blue, card, card_type, color, controlled_by, creature,
     creature_blocking, creature_spell, enchanted_permanent, enchantment, enchantment_spell,
     equipment, fortification, green, has_designation, instant_spell, land, nonblack_creature,
-    noncreature_spell, owned_by, permanent, phased_out, player, red, sharing_a_color_with,
-    sharing_a_creature_type_with, spell, subtype, supertype, token, white, with,
+    noncreature_spell, owned_by, paired, paired_with, permanent, phased_out, player, red,
+    sharing_a_color_with, sharing_a_creature_type_with, spell, subtype, supertype, token, unpaired,
+    white, with,
 };
 pub use keywords::{
     absorb, afflict, afterlife, amplify, annihilator, bargain, battle_cry, blitz, bloodthirst,
@@ -56,8 +57,9 @@ pub use keywords::{
     infect, intimidate, islandwalk, job_select, landwalk, level_up, lifelink, living_weapon,
     madness, melee, menace, mentor, modular, mountaincycling, mountainwalk, outlast, persist,
     plainswalk, poisonous, protection, prowess, prowl, rampage, reach, reinforce, renown, riot,
-    saddle, scavenge, shadow, shroud, skulk, soulshift, surge, swampwalk, toxic, training, trample,
-    transfigure, transmute, tribute, undying, unleash, vanishing, vigilance, ward, wither,
+    saddle, scavenge, shadow, shroud, skulk, soulbond, soulshift, surge, swampwalk, toxic,
+    training, trample, transfigure, transmute, tribute, undying, unleash, vanishing, vigilance,
+    ward, wither,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};

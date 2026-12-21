@@ -72,6 +72,11 @@ impl DatalogEvent for events::LinkObjects {
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::TO));
 }
 
+impl DatalogEvent for events::Pair {
+    const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::OBJECT));
+    const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::PARTNER));
+}
+
 impl DatalogEvent for events::BecomeDesignation {
     const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::OBJECT));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));

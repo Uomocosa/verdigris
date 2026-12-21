@@ -40,6 +40,9 @@ pub use become_designation::BecomeDesignation;
 mod link_objects;
 pub use link_objects::LinkObjects;
 
+mod pair;
+pub use pair::Pair;
+
 pub mod choose_request;
 pub use choose_request::{CHOOSE, ChooseRequest};
 

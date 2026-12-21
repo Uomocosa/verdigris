@@ -57,6 +57,21 @@ pub fn perform_permanent_effects<E: Event>(
                 )));
             }
         }
+        terms::EffectKind::Pair { partner } => {
+            if let (Some(object), Some(partner)) = (
+                permanent_target,
+                performer.referenced_objects(context, partner).first().copied(),
+            ) {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Pair(
+                    events::Pair {
+                        object,
+                        partner,
+                        player: context.controller,
+                        cause,
+                    },
+                )));
+            }
+        }
         terms::EffectKind::BecomeDesignation(designation) => {
             if let Some(object) = permanent_target {
                 outputs.push(rules::EffectOutput::Event(

@@ -174,6 +174,16 @@ pub fn linked(
     )
 }
 
+#[must_use]
+pub fn pair(object: impl Into<terms::ArgRef>, partner: impl Into<terms::ArgRef>) -> logic::Effect {
+    logic::Effect::for_subject(
+        terms::EffectKind::Pair {
+            partner: partner.into(),
+        },
+        logic::EffectSubject::from(object.into()),
+    )
+}
+
 pub fn gain(keyword: logic::Keyword) -> logic::Lasting {
     logic::Lasting::from(logic::Effect::from_kind(terms::EffectKind::GainKeyword(
         keyword,

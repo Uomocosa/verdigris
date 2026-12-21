@@ -33,6 +33,9 @@ pub fn settle_pipeline(app: &mut App) {
                 Attempt::<events::LinkObjects>::resolved_by(
                     comprehensive_rules::r607_2a_linked_abilities::r607_2a_linked_abilities(),
                 ),
+                Attempt::<events::Pair>::resolved_by(
+                    comprehensive_rules::r702_95a_soulbond::r702_95a_soulbond(),
+                ),
                 Attempt::<events::TurnFaceDown>::resolved_by(
                     comprehensive_rules::r708_2a_r708_2b_turn_face_down::r708_2a_r708_2b_turn_face_down,
                 ),
@@ -73,6 +76,7 @@ pub fn settle_pipeline(app: &mut App) {
                 comprehensive_rules::r702_35a_madness::r702_35a_madness(),
             )
                 .chain(),
+            comprehensive_rules::r702_95e_paired_creature_becomes_unpaired::r702_95e_paired_creature_becomes_unpaired,
         )
             .chain()
             .in_set(RuleSet::SettlePipeline),

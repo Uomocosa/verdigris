@@ -217,6 +217,24 @@ pub fn token() -> logic::Filter {
     logic::Filter::token()
 }
 
+/// 702.95b: a paired creature, one that is paired with another creature.
+#[must_use]
+pub fn paired() -> logic::Filter {
+    logic::Filter::from_condition(card_text::has::<terms::PairedWith>())
+}
+
+/// 702.95b: an unpaired creature is one that is not paired.
+#[must_use]
+pub fn unpaired() -> logic::Filter {
+    !paired()
+}
+
+/// 702.95b: the creature another creature is paired with.
+#[must_use]
+pub fn paired_with(who: impl Into<terms::ArgRef>) -> logic::Filter {
+    logic::Filter::from_condition(card_text::points_to::<terms::PairedWith>(who))
+}
+
 /// The objects holding `designation` (702.112b, 607.2a).
 #[must_use]
 pub const fn has_designation(designation: terms::Designation) -> logic::Filter {

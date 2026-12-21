@@ -286,6 +286,13 @@ pub enum EffectKind {
         to: terms::ArgRef,
         designation: terms::Designation,
     },
+    /// 702.95b A creature becomes “paired” with another as the result of a soulbond ability.
+    ///
+    /// The effect's object becomes paired with `partner`; each keeps the other in its
+    /// `PairedWith`.
+    Pair {
+        partner: terms::ArgRef,
+    },
     BecomeColor(Vec<terms::Color>),
     AdditionalPhase(logic::Phase),
     ExtraTurn,

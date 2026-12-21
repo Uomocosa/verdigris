@@ -57,6 +57,7 @@ pub fn register_messages_and_resources(app: &mut App) {
     events::BecomeColor::register(app);
     events::BecomeDesignation::register(app);
     events::LinkObjects::register(app);
+    events::Pair::register(app);
     events::IncreaseSpeed::register(app);
     events::SetLifeTotal::register(app);
     events::RemoveCounters::register(app);
