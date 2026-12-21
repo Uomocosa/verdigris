@@ -44,6 +44,10 @@ pub struct FaceDownAbility {
     pub turn_up_cause: terms::EventId,
     /// 708.2: the characteristics listed by the ability that allowed the object to be face down.
     pub listed: terms::FaceDownCharacteristics,
+    /// 708.11: what is applied while the permanent is being turned face up when this ability's
+    /// `turn_up_cost` is paid (702.37b megamorph's +1/+1 counter); empty for morph and disguise.
+    /// Turned up another way, the cause differs and these do not apply.
+    pub turned_up: Vec<terms::TurnedUpModification>,
 }
 
 impl FaceDownAbility {
@@ -59,6 +63,22 @@ impl FaceDownAbility {
             turn_up_cost,
             turn_up_cause: terms::EventId("702.37e/turn-face-up"),
             listed: terms::FaceDownCharacteristics::default(),
+            turned_up: Vec::new(),
+        }
+    }
+
+    /// Megamorph (702.37b): morph, plus one +1/+1 counter when its megamorph cost is paid to
+    /// turn it face up. A megamorph cost is a morph cost, so the turn-up is 702.37e's special
+    /// action; the counter's cause is this ability's own, so “its megamorph cost was paid”
+    /// (702.37b) is read from the `TurnFaceUp` cause, never from the keyword's name.
+    #[must_use]
+    pub fn megamorph(id: terms::KeywordId, turn_up_cost: logic::Cost) -> Self {
+        Self {
+            turn_up_cause: terms::EventId("702.37b/turn-face-up"),
+            turned_up: vec![terms::TurnedUpModification::PutCounters(
+                1 * crate::PLUS_ONE_PLUS_ONE,
+            )],
+            ..Self::morph(id, turn_up_cost)
         }
     }
 }
@@ -89,6 +109,30 @@ mod tests {
         assert_eq!(
             ability.turn_up_cause,
             terms::EventId("702.37e/turn-face-up")
+        );
+        assert_eq!(
+            ability.turned_up,
+            Vec::new(),
+            "702.37a: morph puts no counter"
+        );
+        let megamorph =
+            FaceDownAbility::megamorph(terms::KeywordId("702.37b/megamorph"), cost![1, G]);
+        assert_eq!(
+            megamorph.turn_up_cause,
+            terms::EventId("702.37b/turn-face-up"),
+            "702.37b: its own cause says the megamorph cost was paid"
+        );
+        assert_eq!(
+            megamorph.turned_up,
+            vec![terms::TurnedUpModification::PutCounters(
+                1 * crate::PLUS_ONE_PLUS_ONE
+            )],
+            "702.37b: put a +1/+1 counter on it if its megamorph cost was paid"
+        );
+        assert_eq!(
+            megamorph.cast_cost,
+            cost![3],
+            "702.37b: cast face down for {{3}}"
         );
         let face_down = ability.face_down_definition();
         assert!(face_down.name.is_empty(), "702.37a: no name");

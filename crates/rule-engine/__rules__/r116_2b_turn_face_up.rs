@@ -122,6 +122,7 @@ pub fn r116_2b_turn_face_up(
         turns.write(Attempt(events::TurnFaceUp {
             permanent,
             cause: ability.turn_up_cause,
+            counters: Vec::new(),
         }));
     }
 }
@@ -420,6 +421,55 @@ mod tests {
             game.player(p2).cards_in(HAND).count(),
             3,
             "the draw step plus Divination’s two cards"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn without_the_megamorph_cost_turning_face_up_is_not_listed_as_legal_and_is_refused()
+    -> TestResult {
+        let megamorph = vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId(
+            "702.37b/megamorph",
+        ));
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([AINOK_SURVIVALIST]).mana_pool(mana![3]), P2]);
+        let [ainok] = game.player(p1).cards_in(HAND).exactly::<1>(AINOK_SURVIVALIST)?;
+        game.play([
+            p1.cast_in_form(ainok, megamorph).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(AINOK_SURVIVALIST)?;
+        assert!(
+            game.has::<cards::FaceDown>(*on_battlefield),
+            "cast face down"
+        );
+
+        game.app.update();
+        let legal = game.app.world().resource::<actions::LegalActions>().clone();
+        assert!(
+            legal.actions.contains(&(
+                actions::Action::TurnFaceUp(*on_battlefield),
+                rules::Legality::Illegal(vec![rules::Why::Restriction(
+                    events::turn_face_up::CANNOT_PAY
+                )]),
+            )),
+            "702.37b: pay its megamorph cost \u{2014} without the mana it is not listed as legal, got {:?}",
+            legal.actions
+        );
+        game.assert_legal_actions_agree()?;
+
+        game.act(p1, actions::Action::TurnFaceUp(*on_battlefield))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::CannotTurnFaceUp {
+                permanent: *on_battlefield
+            }),
+            "702.37b: refused without the megamorph cost"
+        );
+        assert!(
+            game.has::<cards::FaceDown>(*on_battlefield),
+            "still face down"
         );
         Ok(())
     }

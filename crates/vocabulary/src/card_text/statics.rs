@@ -62,6 +62,18 @@ pub fn enters_with(amount: terms::CounterAmount) -> terms::Replacement {
 }
 
 #[must_use]
+pub fn as_turned_face_up(amount: terms::CounterAmount) -> terms::Replacement {
+    terms::Replacement::Rule(Box::new(terms::RuleChange {
+        target: terms::Target::event::<events::TurnFaceUp>(),
+        change: terms::Change::Modify {
+            holder: terms::ArgRef::Arg(events::TurnFaceUp::PERMANENT),
+            when: logic::Condition::True,
+            modification: terms::EnteringModification::EntersWithCounters(amount),
+        },
+    }))
+}
+
+#[must_use]
 pub fn devouring(
     per: terms::KeywordAmount,
     quality: impl Into<logic::Filter>,

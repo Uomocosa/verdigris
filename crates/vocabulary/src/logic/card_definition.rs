@@ -85,6 +85,16 @@ impl CardDefinition {
     #[must_use]
     pub fn face_down_abilities(&self) -> Vec<terms::FaceDownAbility> {}
 
+    /// 708.11: what is applied while this permanent is being turned face up under `cause`
+    /// (702.37b megamorph's counter when its cost was paid; a printed “As [this permanent] is
+    /// turned face up” replacement for any cause).
+    #[must_use]
+    pub fn turned_up_modifications(
+        &self,
+        cause: &terms::EventId,
+    ) -> Vec<terms::TurnedUpModification> {
+    }
+
     #[must_use]
     pub fn alternative_cast_cost_from(
         &self,

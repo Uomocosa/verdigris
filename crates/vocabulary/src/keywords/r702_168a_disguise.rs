@@ -57,6 +57,7 @@ pub fn disguise(cost: logic::Cost) -> logic::Keyword {
             turn_up_cost: cost,
             turn_up_cause: terms::EventId("702.168d/turn-face-up"),
             listed: terms::FaceDownCharacteristics::default().keyword(ward(cost![2])),
+            turned_up: Vec::new(),
         },
         |_| Vec::new(),
     )

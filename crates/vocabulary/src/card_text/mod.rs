@@ -55,7 +55,7 @@ pub use keywords::{
     exploit, fabricate, fading, fear, first_strike, flanking, flash, flying, for_mirrodin,
     forecast, forestwalk, fortify, freerunning, frenzy, graft, haste, hexproof, hexproof_from,
     horsemanship, indestructible, infect, intimidate, islandwalk, job_select, landwalk, level_up,
-    lifelink, living_weapon, madness, melee, menace, mentor, miracle, modular, morph,
+    lifelink, living_weapon, madness, megamorph, melee, menace, mentor, miracle, modular, morph,
     mountaincycling, mountainwalk, outlast, persist, plainswalk, poisonous, protection, prowess,
     prowl, rampage, reach, recover, reinforce, renown, riot, saddle, scavenge, shadow, shroud,
     skulk, soulbond, soulshift, surge, swampwalk, toxic, training, trample, transfigure, transmute,
@@ -73,7 +73,7 @@ pub use restrictions::{
 };
 pub use rules::may;
 pub use statics::{
-    all, amplifying, devouring, each_opponent, enter_tapped, enters_with, if_, if_a, if_a_player,
-    if_an_opponent, if_you, this, tributing, you,
+    all, amplifying, as_turned_face_up, devouring, each_opponent, enter_tapped, enters_with, if_,
+    if_a, if_a_player, if_an_opponent, if_you, this, tributing, you,
 };
 pub use turns::{beginning_of, the_next};

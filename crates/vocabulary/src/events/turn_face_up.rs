@@ -21,12 +21,15 @@ pub const NOT_A_PERMANENT: logic::RestrictionId =
 pub const CANNOT_PAY: logic::RestrictionId = logic::RestrictionId::rule("702.37e/cannot-pay");
 
 /// The CR 708.8 game action of turning a face-down permanent face up.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, EventArgs)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, EventArgs)]
 pub struct TurnFaceUp {
     #[arg]
     pub permanent: Entity,
     #[arg]
     pub cause: terms::EventId,
+    /// 708.11/614.1e counters already belonging to the turn-up (compared `MoveToZone::counters`
+    /// for entering): applied while being turned face up, before `Did<TurnFaceUp>`.
+    pub counters: Vec<terms::CounterAmount>,
 }
 
 impl Event for TurnFaceUp {
@@ -51,6 +54,7 @@ mod tests {
         let event = TurnFaceUp {
             permanent,
             cause: terms::EventId("702.37e/turn-face-up"),
+            counters: Vec::new(),
         };
         assert_eq!(
             event.arg(TurnFaceUp::PERMANENT),

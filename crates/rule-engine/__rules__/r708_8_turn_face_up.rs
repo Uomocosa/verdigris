@@ -6,6 +6,7 @@ use crate::Attempt;
 use crate::Did;
 use crate::Resolve;
 use crate::cards;
+use crate::counters;
 use crate::events;
 use crate::rules;
 use crate::stack;
@@ -63,10 +64,41 @@ use crate::stack;
 /// (the same gap `r708_2a_r708_2b_turn_face_down` records), so this system’s “normal copiable
 /// values” are the printed ones. 613.7f (“A permanent receives a new timestamp each time it
 /// turns face up or face down.”) has no separate timestamp here, as in the turn-face-down rule:
-/// 1b is the base the later layers apply on top of. 708.11 (“As [this permanent] is turned face
-/// up” abilities, applied while being turned face up) is the megamorph job (J08.8); turning
-/// face up triggers (“whenever … is turned face up”, 702.37e’s own words in card text) are
-/// J08.5b — this system writes `Did<TurnFaceUp>` for them to read.
+/// 1b is the base the later layers apply on top of. Turning face up triggers (“whenever … is
+/// turned face up”, 702.37e’s own words in card text) are J08.5b — this system writes
+/// `Did<TurnFaceUp>` for them to read.
+///
+/// 708.11. If a face-down permanent would have an “As [this permanent] is turned face up . . .”
+/// ability after it’s turned face up, that ability is applied while that permanent is being
+/// turned face up, not afterward.
+///
+/// 614.1e Effects that read “As [this permanent] is turned face up . . . ,” are replacement
+/// effects.
+///
+/// 702.37b “As this permanent is turned face up, put a +1/+1 counter on it if its megamorph
+/// cost was paid to turn it face up.”
+///
+/// 122.6. Some spells and abilities refer to counters being put on an object. This refers to
+/// putting counters on that object while it’s on the battlefield and also to an object that’s
+/// given counters as it enters the battlefield.
+///
+/// The counters are put on in `turn_face_up` itself, before `FaceDown` is removed and before
+/// `Did<TurnFaceUp>` is written, so there is no moment in which the permanent is face up
+/// without them and a trigger that looks at the permanent sees them. They arrive with the
+/// turn-up event (`TurnFaceUp::counters`, as entering counters arrive with `MoveToZone`) and
+/// write no separate `PutCounters` event, as entering counters do not. A non-fixed counter
+/// amount resolves to 0 here (the `MoveToZone::modified` note: only a `Fixed` amount is applied
+/// when the event is performed), and no card in the pool has one on a turn-up today.
+///
+/// 614.1e makes “As [this permanent] is turned face up” a replacement effect, but the event
+/// pipeline cannot read this permanent's own such replacement while it is face down: its
+/// characteristics carry no text (708.2), so `Rules::replacements` does not see it. This system
+/// therefore reads the printed definition itself (`turned_up_modifications`, gated for
+/// megamorph on the `TurnFaceUp` cause — “if its megamorph cost was paid”, 702.37b — and
+/// unconditional for a printed replacement) before removing `FaceDown`. A printed replacement
+/// whose `when` is not `Condition::True` is not collected; no pool card has one. Whether the
+/// counters count as “put on” for a 122.6 reader (a “whenever counters are put on” trigger)
+/// is not modelled: entering counters write no `PutCounters` event either.
 ///
 /// Turning face up is not one of 603.10’s look-back exceptions, so its triggers are checked on
 /// the permanent immediately after it is face up: the detector chained after the performer reads
@@ -83,6 +115,8 @@ fn turn_face_up(
     mut did_turns: MessageWriter<Did<events::TurnFaceUp>>,
     mut commands: Commands,
     face_down: Query<(), With<cards::FaceDown>>,
+    definitions: Query<&cards::CardDefinition>,
+    mut counted: Query<&mut counters::Counters>,
 ) {
     for turn in turns.read() {
         if face_down.get(turn.permanent).is_err() {
@@ -93,14 +127,59 @@ fn turn_face_up(
             );
             continue;
         }
+        let mut turned_up = (**turn).clone();
+        if let Ok(definition) = definitions.get(turn.permanent) {
+            for modification in definition.turned_up_modifications(&turn.cause) {
+                match modification {
+                    vocabulary::terms::TurnedUpModification::PutCounters(amount) => {
+                        turned_up.counters.push(amount);
+                    }
+                }
+            }
+        }
+        let mut totals: Vec<(vocabulary::terms::CounterId, u32)> = Vec::new();
+        for amount in &turned_up.counters {
+            let count = match &amount.count {
+                vocabulary::terms::Amount::Fixed(count) => *count,
+                other => {
+                    bevy::log::trace!(
+                        target: "verdigris::708.8",
+                        permanent = ?turn.permanent,
+                        kind = ?amount.kind,
+                        amount = ?other,
+                        "708.11: a non-fixed counter amount on a turn-up resolves to 0"
+                    );
+                    0
+                }
+            };
+            if let Some((_, total)) = totals.iter_mut().find(|(kind, _)| *kind == amount.kind) {
+                *total = total.saturating_add(count);
+            } else {
+                totals.push((amount.kind, count));
+            }
+        }
+        if !totals.is_empty() {
+            if let Ok(mut held) = counted.get_mut(turn.permanent) {
+                for (kind, count) in &totals {
+                    held.add(*kind, *count);
+                }
+            } else {
+                let mut held = counters::Counters::default();
+                for (kind, count) in &totals {
+                    held.add(*kind, *count);
+                }
+                commands.entity(turn.permanent).insert(held);
+            }
+        }
         bevy::log::trace!(
             target: "verdigris::708.8",
             permanent = ?turn.permanent,
             cause = ?turn.cause,
+            counters = ?turned_up.counters,
             "turned face up: copiable values revert, effects already applied still apply"
         );
         commands.entity(turn.permanent).remove::<cards::FaceDown>();
-        did_turns.write(Did(**turn));
+        did_turns.write(Did(turned_up));
     }
 }
 
@@ -603,6 +682,106 @@ mod tests {
         game.play([p1.pass_priority(), p2.pass_priority()])?;
         assert_eq!(game.life(p2), 17, "target opponent loses 3 life");
         assert_eq!(game.life(p1), 23, "you gain 3 life");
+        Ok(())
+    }
+
+    #[test]
+    fn ainok_survivalist_turned_face_up_for_its_megamorph_cost_has_a_counter_before_its_trigger_resolves()
+    -> TestResult {
+        let megamorph = vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId(
+            "702.37b/megamorph",
+        ));
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([AINOK_SURVIVALIST]).mana_pool(mana![3, 1, G]),
+            P2.battlefield([RULE_OF_LAW]),
+        ]);
+        let [ainok] = game.player(p1).cards_in(HAND).exactly::<1>(AINOK_SURVIVALIST)?;
+        let [rule_of_law] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(RULE_OF_LAW)?;
+        game.play([
+            p1.cast_in_form(ainok, megamorph).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(AINOK_SURVIVALIST)?;
+        assert!(
+            game.has::<cards::FaceDown>(*on_battlefield),
+            "cast face down"
+        );
+        assert_eq!(
+            game.pt(on_battlefield),
+            Some(crate::pt!(2, 2)),
+            "702.37b: 2/2 face down"
+        );
+
+        game.play([p1.turn_face_up(on_battlefield)])?;
+        assert!(
+            game.last_rejection().is_none(),
+            "702.37b: accepted for its megamorph cost"
+        );
+        assert!(!game.has::<cards::FaceDown>(*on_battlefield), "face up");
+        assert_eq!(
+            game.get::<crate::counters::Counters>(on_battlefield)
+                .map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(1),
+            "702.37b: one +1/+1 counter the moment it is face up, before its trigger resolves"
+        );
+        assert_eq!(
+            game.pt(on_battlefield),
+            Some(crate::pt!(3, 2)),
+            "702.37b: printed 2/1 plus the megamorph counter"
+        );
+        assert_eq!(
+            game.stack().count(),
+            1,
+            "603.3: the turned-face-up trigger is on the stack"
+        );
+        assert!(
+            game.player(p2).cards_in(BATTLEFIELD).has(RULE_OF_LAW),
+            "the trigger has not resolved yet"
+        );
+
+        game.play([TestPlayerActions::of(p1).targeting(rule_of_law)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(
+            game.player(p2).cards_in(GRAVEYARD).has(RULE_OF_LAW),
+            "Ainok Survivalist: when this creature is turned face up, destroy target artifact or enchantment an opponent controls"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn bubble_smuggler_turned_face_up_puts_four_plus_one_plus_one_counters_on_it() -> TestResult {
+        let disguise = vocabulary::terms::CastForm::FaceDown(vocabulary::terms::KeywordId(
+            "702.168a/disguise",
+        ));
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([BUBBLE_SMUGGLER]).mana_pool(mana![3, 5, U]), P2]);
+        let [smuggler] = game.player(p1).cards_in(HAND).exactly::<1>(BUBBLE_SMUGGLER)?;
+        game.play([
+            p1.cast_in_form(smuggler, disguise).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [on_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(BUBBLE_SMUGGLER)?;
+        assert!(
+            game.has::<cards::FaceDown>(*on_battlefield),
+            "cast face down"
+        );
+
+        game.play([p1.turn_face_up(on_battlefield)])?;
+        assert!(game.last_rejection().is_none(), "702.168d: accepted");
+        assert!(!game.has::<cards::FaceDown>(*on_battlefield), "face up");
+        assert_eq!(
+            game.get::<crate::counters::Counters>(on_battlefield)
+                .map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(4),
+            "708.11: As this creature is turned face up, put four +1/+1 counters on it"
+        );
+        assert_eq!(
+            game.pt(on_battlefield),
+            Some(crate::pt!(6, 5)),
+            "printed 2/1 plus four +1/+1 counters"
+        );
         Ok(())
     }
 }
