@@ -13,15 +13,19 @@ disable-model-invocation: true
 - Pin released tags in the committed `Cargo.toml` (Delta skips the `lele-pins` filter).
 - Workers iterate as in AGENTS.md "How to iterate" (start, check only, conclude); a brief names the section and doesn't copy it. Test builds queue, one at a
   time on the PC, so a quiet worker may be waiting for another one's build.
-- Checks before every hand-back and after solving conflicts: `just fmt`, `just clippy`, `just lint`, `just test` (the last one
+- Checks before every hand-back (after solving conflicts: `delta-worker` "After a refresh"): `just fmt`, `just clippy`, `just lint`, `just test` (the last one
   catches system counts, keyword_samples, CREATURE_TYPES). Not repeated after the merge into the shared folder: the advisor runs the suite once per milestone.
-- `merge.env` for `merge-job.sh`:
+- `merge.env` (`delta-orchestrator` §4):
   ```bash
   export PATH="/home/uomocosa/Syncthing/[R] Rust/bin:$HOME/.cargo/bin:$HOME/.local/bin:$PATH"
+  FORMAT='cargo fmt --all'
   CHECK='cargo check --workspace --all-targets --all-features'
   PROTECTED=':(glob)**/Cargo.toml :(glob)**/lele.toml justfile prek.toml'
   SOURCES='\.(rs|toml|dl)$'
   BUILD_DIR="$HOME/.cache/cargo-target/verdigris-<epic>-"
+  UNIT=<epic> MODEL=<model-roster> MEMORY=6G
+  SEED="$HOME/.cache/cargo-target/verdigris-push"
+  PUSH="/home/uomocosa/Syncthing/[R] Rust/verdigris-push"
   ```
 - Hooks in a new shared folder or push clone: `just setup`.
 - A filter that ends in "0 tests run" exits 0: treat it as a failure (wrong name, or a build of other code).
