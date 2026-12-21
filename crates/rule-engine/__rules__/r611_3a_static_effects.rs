@@ -16,7 +16,7 @@ type StaticSources<'w, 's, 'definition, 'controller, 'zone, 'enchanting> = Query
     (
         Entity,
         &'definition cards::CardDefinition,
-        &'controller cards::Controller,
+        Option<&'controller cards::Controller>,
         &'zone zones::InZone,
         Option<&'enchanting cards::Enchanting>,
     ),
@@ -44,6 +44,14 @@ type StaticCandidates<'w, 's, 'definition, 'controller, 'zone, 'attacking, 'toke
 ///
 /// 611.3b The effect applies at all times that the permanent generating it is on the battlefield or
 /// the object generating it is in the appropriate zone.
+///
+/// # Notes
+///
+/// The “appropriate zone” is the zone a static ability states (113.6b, `functions_in`): an exile
+/// source with such an ability (702.99a cipher) generates its effect while it is in exile, and
+/// the effect ends when the source leaves that zone or the ability stops applying. Sources in
+/// other zones generate nothing here; rule modifications are never spawned (the pipeline reads
+/// those itself).
 pub fn r611_3a_static_effects(
     mut commands: Commands,
     sources: StaticSources<'_, '_, '_, '_, '_, '_>,
@@ -73,14 +81,10 @@ pub fn r611_3a_static_effects(
             commands.entity(entity).despawn();
             continue;
         };
-        if !zones.contains(BATTLEFIELD, **source_zone) {
-            commands.entity(entity).despawn();
-            continue;
-        }
         let still_applies = answers
             .continuous_abilities(source)
             .iter()
-            .any(|ability| ability_still_applies(ability, effect, source, &answers));
+            .any(|ability| ability_still_applies(ability, effect, source, **source_zone, &answers));
         if !still_applies {
             commands.entity(entity).despawn();
         }
@@ -90,16 +94,21 @@ pub fn r611_3a_static_effects(
         if phased_out.get(source).is_ok() {
             continue;
         }
-        let statics: Vec<abilities::Continuous> = answers.continuous_abilities(source);
-        if statics.is_empty() {
+        if !zones.contains(BATTLEFIELD, **in_zone)
+            && !zones.contains(zones::ZoneName::Exile, **in_zone)
+        {
             continue;
         }
-        if !zones.contains(BATTLEFIELD, **in_zone) {
+        let statics: Vec<abilities::Continuous> = answers.continuous_abilities(source);
+        if statics.is_empty() {
             continue;
         }
         let stamp = stamp_for(source, &mut commands, &stamped, &mut timestamp);
         for ability in &statics {
             if matches!(&ability.modification, effects::Modification::Rule(_)) {
+                continue;
+            }
+            if !answers.functions_in_zone(ability, **in_zone, &[zones::ZoneName::Battlefield]) {
                 continue;
             }
             spawn_creature_effects(
@@ -129,12 +138,12 @@ fn ability_still_applies(
     ability: &abilities::Continuous,
     effect: &effects::ContinuousEffect,
     source: Entity,
+    source_zone: Entity,
     answers: &rules::Rules,
 ) -> bool {
-    if ability.modification != effect.modification {
-        return false;
-    }
-    ability.applies(answers, source, effect.affected)
+    ability.modification == effect.modification
+        && answers.functions_in_zone(ability, source_zone, &[zones::ZoneName::Battlefield])
+        && ability.applies(answers, source, effect.affected)
 }
 
 fn spawn_creature_effects(

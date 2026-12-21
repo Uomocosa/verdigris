@@ -30,11 +30,15 @@ use crate::prelude::*;
 /// apart from haunting (702.55b) and “exiled with” (607.2a): several cards can be encoded on
 /// one creature, and `LinkedObjects` keeps each link separate by designation.
 ///
-/// The second ability of 702.99a (“For as long as this card is encoded on that creature, that
-/// creature has ‘Whenever this creature deals combat damage to a player, you may copy the
-/// encoded card and you may cast the copy without paying its mana cost.’”) is not modelled yet:
-/// the granted trigger and casting a copy of the encoded card are the next jobs. Until then an
-/// encoded card only sits in exile linked to its creature.
+/// The second ability of 702.99a is the static ability in `abilities` below: while this card
+/// is in exile it gives the creature it is encoded on the granted triggered ability, read from
+/// the `ENCODED` link at every moment (611.3a), so it ends when either object changes zones
+/// (702.99c) with no clean-up rule. The granted ability’s effect (“you may copy the encoded
+/// card and you may cast the copy without paying its mana cost”) is not modelled yet: it does
+/// nothing on resolution and casting a copy of a card (707.12) is the next job. That job must
+/// also carry which encoded card gave each granted ability: the two granted abilities are
+/// identical clones in the creature’s characteristics, while the exiled card that granted
+/// each is recorded only as the `ContinuousEffect`’s source.
 ///
 /// “If this spell is represented by a card” (702.99a) is not modelled: a copy of a cipher spell
 /// carries the same spell ability (`r707_10_copy_spell` clones the definition onto the copy),
@@ -48,7 +52,23 @@ pub const ENCODED: terms::Designation = terms::Designation("702.99/encoded");
 
 #[must_use]
 pub fn cipher() -> logic::Keyword {
-    logic::Keyword::from_plain(ID, Vec::new)
+    logic::Keyword::from_plain(ID, abilities)
+}
+
+fn abilities() -> Vec<terms::Modification> {
+    let granted = whenever(
+        THIS.provided(DEAL_COMBAT_DAMAGE & recipient().is_a(player())),
+        |_| logic::Effect::from_kind(terms::EffectKind::Nothing),
+    );
+    modifications![
+        terms::Continuous::new(
+            &card_text::all(permanent() & linked_to(ENCODED, THIS)),
+            terms::Modification::Characteristic(terms::Layered::GainAbilities(vec![
+                logic::Ability::from(granted),
+            ])),
+        )
+        .functions_in(terms::ZoneName::Exile)
+    ]
 }
 
 const ID: terms::KeywordId = terms::KeywordId("702.99/cipher");
