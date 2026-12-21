@@ -3,7 +3,6 @@ use bevy::ecs::system::ScheduleSystem;
 use bevy::prelude::{Commands, Entity, MessageReader, MessageWriter, Query, ResMut};
 
 use crate::Did;
-use crate::EXILE;
 use crate::MAY;
 use crate::Resolve;
 use crate::STACK;
@@ -50,6 +49,10 @@ use vocabulary::terms;
 /// On a no, and when the card is no longer in exile at resolution (603.7c), nothing happens
 /// and the card stays where it is. The delayed triggered ability itself is created by the
 /// exile move’s follow-up effect in `r608_2n_graveyard` (603.7a, 400.7j).
+///
+/// The zone the card must still be in is the alternative cost’s stated zone (`from`):
+/// rebound and madness cast from exile, miracle (702.94a) from hand. `603.7c`’s words
+/// (“expected to be in”) are that zone’s words.
 pub fn r702_88a_rebound() -> ScheduleConfigs<ScheduleSystem> {
     (ask_about_the_card, take_the_cast_answer).chain()
 }
@@ -64,15 +67,18 @@ fn ask_about_the_card(
 ) {
     for cast in casts.read() {
         let cast = (**cast).clone();
-        let still_exiled = in_zones.get(cast.card).is_ok_and(|zone| lookup.contains(EXILE, **zone));
+        let expected = cast.cost.as_ref().map_or(terms::ZoneName::Exile, |cost| cost.from);
+        let still_there =
+            in_zones.get(cast.card).is_ok_and(|zone| lookup.contains(expected, **zone));
         bevy::log::debug!(
             target: "verdigris::702.88a",
             card = ?cast.card,
             player = ?cast.player,
-            still_exiled,
-            "702.88a: offering the cast from exile during resolution"
+            expected = ?expected,
+            still_there,
+            "702.88a: offering the cast during resolution"
         );
-        if !still_exiled {
+        if !still_there {
             did_casts.write(Did(events::CastDuringResolution {
                 cast: false,
                 ..cast
@@ -140,12 +146,14 @@ fn take_the_cast_answer(
         };
         let accepted =
             matches!(&answered.answer, actions::Action::Choose(picked) if !picked.is_empty());
-        let still_exiled = in_zones.get(found).is_ok_and(|zone| lookup.contains(EXILE, **zone));
+        let expected = pending.cost.as_ref().map_or(terms::ZoneName::Exile, |cost| cost.from);
+        let still_there = in_zones.get(found).is_ok_and(|zone| lookup.contains(expected, **zone));
         let mut proposed = false;
-        if accepted && still_exiled {
+        if accepted && still_there {
             let zones = &datalog_answers.rules.zones;
-            if let (Some(exile), Some(stack_zone)) =
-                (zones.find(EXILE, None), zones.find(STACK, None))
+            let from_zone =
+                zones.find(expected, Some(pending.player)).or_else(|| zones.find(expected, None));
+            if let (Some(from_zone), Some(stack_zone)) = (from_zone, zones.find(STACK, None))
                 && let Some((definition, owner, has_token)) = card_parts(&datalog_answers, found)
             {
                 let alternative = pending.cost.clone().unwrap_or_else(|| {
@@ -166,8 +174,8 @@ fn take_the_cast_answer(
                         owner,
                         has_token,
                         stack_zone,
-                        from_zone: exile,
-                        from: terms::ZoneName::Exile,
+                        from_zone,
+                        from: expected,
                         alternative,
                         outcome: Some(stack::CastDuringResolutionOutcome {
                             card: found,

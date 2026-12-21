@@ -222,6 +222,7 @@ fn take_the_cast_answer(
         let Some(position) = pending_casts.iter().position(|pending| {
             !pending.ripple
                 && Some(pending.source) == choice.source
+                && pending.found != choice.source
                 && pending.player == choice.player
         }) else {
             continue;

@@ -1,13 +1,18 @@
+use crate::FIRST_CARD_DRAWN_THIS_TURN;
 use crate::events;
 use crate::{HAND, LIBRARY};
-use bevy::prelude::{Commands, Entity, Has, MessageReader, MessageWriter, Query, Res};
+use bevy::prelude::{
+    Commands, Entity, Has, Local, MessageReader, MessageWriter, ParamSet, Query, Res, ResMut,
+};
 
 use crate::Attempt;
 use crate::Did;
 use crate::Resolve;
+use crate::actions;
 use crate::cards;
 use crate::players;
 use crate::rules;
+use crate::stack;
 use crate::turns;
 use crate::zones;
 
@@ -46,75 +51,135 @@ use crate::zones;
 /// splits it into one-card draws and offers each draw to the per-card replacements, so Thought
 /// Reflection applies once to each individual draw (614.5, 616.1g). The performer writes
 /// one `Did<Draw>` per card actually drawn.
+///
+/// 121.2 “Cards may only be drawn one at a time”: the performer draws the instruction’s cards
+/// one after another (in pipeline order, 121.2c’s active player first), writing one `Did`
+/// per card, but stops after a card that opens a choice at the draw itself — a card with a
+/// hand-functioning triggered ability to cast it during resolution (702.94a’s reveal, asked
+/// on the `Did` this card writes, before the next card is drawn, 121.9). The rest of the
+/// instruction waits in a local queue while that choice is pending, marked
+/// `ResolutionMayState::sequence_pending` so no priority, state-based actions or triggers
+/// on the stack intervene (117.5, 603.3). The first card a player draws in a turn is marked
+/// `FIRST_CARD_DRAWN_THIS_TURN` (702.94a).
 pub fn r121_1_r121_2_draw(
     mut draws: MessageReader<Resolve<events::Draw>>,
     mut attempted: MessageWriter<Attempt<events::DrawFromEmptyLibrary>>,
     mut did_draws: MessageWriter<Did<events::Draw>>,
     mut commands: Commands,
-    state: Res<turns::TurnState>,
+    mut state_and_choice: ParamSet<(Res<turns::TurnState>, Res<actions::PendingChoice>)>,
     answers: rules::Rules,
-    zones: zones::ZoneLookup,
-    zone_contents: Query<&zones::ZoneContents>,
+    mut zones_and_contents: ParamSet<(zones::ZoneLookup, Query<&zones::ZoneContents>)>,
     cards: Query<(&cards::CardDefinition, &cards::Owner, Has<cards::Token>)>,
+    mut may_state: ResMut<stack::ResolutionMayState>,
+    mut held: Local<Vec<events::Draw>>,
 ) {
-    let mut individual_draws: Vec<(events::Draw, u32)> = Vec::new();
     for draw in draws.read() {
-        let happened = (**draw).clone();
-        if let Some((_, count)) =
-            individual_draws.iter_mut().find(|(first, _)| first.player == happened.player)
-        {
-            *count = count.saturating_add(1);
-        } else {
-            individual_draws.push((happened, 1));
-        }
+        held.push((**draw).clone());
     }
-    let state = state.into_inner();
-    for (instruction, count) in individual_draws {
+    if held.is_empty() {
+        return;
+    }
+    may_state.sequence_pending = true;
+    if state_and_choice.p1().is_some() {
+        bevy::log::trace!(target: "verdigris::121.2", held = held.len(), "choice pending");
+        return;
+    }
+    let mut progress: Vec<(players::PlayerId, u32, usize)> = Vec::new();
+    while let Some(instruction) = held.first().cloned() {
+        held.remove(0);
         let player = instruction.player;
-        let turn_number = state.turn.number;
-        let record = answers
+        let turn_number = state_and_choice.p0().turn.number;
+        let mut record = answers
             .entities
             .get(*player)
             .ok()
-            .and_then(|entity| entity.get::<players::CardsDrawnThisTurn>().copied());
-        let drawn_this_turn = record.map_or(0, |record| record.count_for(turn_number));
+            .and_then(|entity| entity.get::<players::CardsDrawnThisTurn>().copied())
+            .unwrap_or(players::CardsDrawnThisTurn::NONE);
+        let (drawn_this_turn, offset) =
+            progress.iter().find(|(drawing, _, _)| *drawing == player).map_or_else(
+                || (record.count_for(turn_number), 0),
+                |(_, count, taken)| (*count, *taken),
+            );
+        record.count = drawn_this_turn;
+        record.turn_number = turn_number;
         let allowed = answers.value::<rules::DrawsPerTurn>(*player).remaining(drawn_this_turn);
-        let effective_count = count.min(allowed);
-        let Some(library) = zones.find(LIBRARY, Some(player)) else {
+        if allowed == 0 {
+            bevy::log::trace!(
+                target: "verdigris::121.2b",
+                player = ?player,
+                "121.2b: this turn’s draws are already capped; the card is not drawn"
+            );
+            continue;
+        }
+        let Some(library) = zones_and_contents.p0().find(LIBRARY, Some(player)) else {
             continue;
         };
-        let drawn_from_top: Vec<Entity> = zone_contents.get(library).map_or_default(|contents| {
-            let requested = usize::try_from(effective_count).unwrap_or(usize::MAX);
-            contents.iter().take(requested).copied().collect()
-        });
-        let drawn_count = u32::try_from(drawn_from_top.len()).unwrap_or(u32::MAX);
-        if let Some(hand) = zones.find(HAND, Some(player)) {
-            for card in &drawn_from_top {
-                let Ok((definition, owner, has_token)) = cards.get(*card) else {
-                    continue;
-                };
-                let drawn_card = zones::move_object(
-                    &mut commands,
-                    *card,
-                    definition.clone(),
-                    *owner,
-                    has_token.then_some(cards::Token),
-                    hand,
-                );
-                did_draws.write(Did(events::Draw {
-                    drawn: vec![drawn_card],
-                    ..instruction.clone()
-                }));
-            }
-        }
-        if let Some(mut record) = record {
-            record.record_draw(turn_number, drawn_count);
+        let top_card = zones_and_contents
+            .p1()
+            .get(library)
+            .ok()
+            .and_then(|contents| contents.get(offset).copied());
+        let Some(card) = top_card else {
+            record.record_draw(turn_number, 0);
             commands.entity(*player).insert(record);
-        }
-        if drawn_count < effective_count {
             attempted.write(Attempt(events::DrawFromEmptyLibrary { player }));
+            held.clear();
+            break;
+        };
+        let Ok((definition, owner, has_token)) = cards.get(card) else {
+            continue;
+        };
+        let Some(hand) = zones_and_contents.p0().find(HAND, Some(player)) else {
+            continue;
+        };
+        let opens_a_choice_at_the_draw =
+            drawn_this_turn == 0 && opens_a_choice_at_the_draw(&answers, card);
+        let drawn_card = zones::move_object(
+            &mut commands,
+            card,
+            definition.clone(),
+            *owner,
+            has_token.then_some(cards::Token),
+            hand,
+        );
+        if drawn_this_turn == 0 {
+            let mut held_designations = cards::Designations::default();
+            held_designations.insert(FIRST_CARD_DRAWN_THIS_TURN);
+            commands.entity(drawn_card).insert(held_designations);
+        }
+        did_draws.write(Did(events::Draw {
+            drawn: vec![drawn_card],
+            ..instruction
+        }));
+        record.record_draw(turn_number, 1);
+        commands.entity(*player).insert(record);
+        match progress.iter_mut().find(|(drawing, _, _)| *drawing == player) {
+            Some((_, count, taken)) => {
+                *count = drawn_this_turn.saturating_add(1);
+                *taken = offset.saturating_add(1);
+            }
+            None => progress.push((
+                player,
+                drawn_this_turn.saturating_add(1),
+                offset.saturating_add(1),
+            )),
+        }
+        if opens_a_choice_at_the_draw {
+            bevy::log::trace!(target: "verdigris::121.2", card = ?card, held = held.len(), "choice at draw");
+            break;
         }
     }
+    may_state.sequence_pending = !held.is_empty();
+}
+
+fn opens_a_choice_at_the_draw(answers: &rules::Rules, card: Entity) -> bool {
+    answers.characteristics(card, true).triggered_abilities.iter().any(|ability| {
+        ability.functions_in == Some(vocabulary::terms::ZoneName::Hand)
+            && matches!(
+                ability.effect.kind,
+                vocabulary::terms::EffectKind::CastForAlternativeCost(_)
+            )
+    })
 }
 
 #[cfg(test)]

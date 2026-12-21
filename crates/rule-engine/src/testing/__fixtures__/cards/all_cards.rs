@@ -251,6 +251,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::THALIA_GUARDIAN_OF_THRABEN,
     testing::THOUGHT_REFLECTION,
     testing::TIME_AND_TIDE,
+    testing::TEMPORAL_MASTERY,
     testing::TIME_WARP,
     testing::TOMAKUL_HONOR_GUARD,
     testing::TOPAN_FREEBLADE,

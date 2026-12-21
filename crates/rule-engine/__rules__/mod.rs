@@ -123,6 +123,7 @@ pub mod r702_35a_madness;
 pub mod r702_60a_ripple;
 pub mod r702_85a_cascade;
 pub mod r702_88a_rebound;
+pub mod r702_94a_miracle;
 pub mod r702_95a_soulbond;
 pub mod r702_95e_paired_creature_becomes_unpaired;
 pub mod r704_5a_zero_life;

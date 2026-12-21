@@ -55,11 +55,11 @@ pub use keywords::{
     fabricate, fading, fear, first_strike, flanking, flash, flying, for_mirrodin, forecast,
     forestwalk, fortify, freerunning, frenzy, graft, haste, hexproof, hexproof_from, horsemanship,
     indestructible, infect, intimidate, islandwalk, job_select, landwalk, level_up, lifelink,
-    living_weapon, madness, melee, menace, mentor, modular, morph, mountaincycling, mountainwalk,
-    outlast, persist, plainswalk, poisonous, protection, prowess, prowl, rampage, reach, recover,
-    reinforce, renown, riot, saddle, scavenge, shadow, shroud, skulk, soulbond, soulshift, surge,
-    swampwalk, toxic, training, trample, transfigure, transmute, tribute, undying, unleash,
-    vanishing, vigilance, ward, wither,
+    living_weapon, madness, melee, menace, mentor, miracle, modular, morph, mountaincycling,
+    mountainwalk, outlast, persist, plainswalk, poisonous, protection, prowess, prowl, rampage,
+    reach, recover, reinforce, renown, riot, saddle, scavenge, shadow, shroud, skulk, soulbond,
+    soulshift, surge, swampwalk, toxic, training, trample, transfigure, transmute, tribute,
+    undying, unleash, vanishing, vigilance, ward, wither,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};

@@ -123,6 +123,11 @@ pub const CITYS_BLESSING: terms::Designation = terms::Designation("702.131/citys
 /// the first ability.
 pub const EXILED: terms::Designation = terms::Designation("607.2a/exiled");
 
+/// 121.1/121.2: the first card a player has drawn this turn (702.94a “the first card you’ve
+/// drawn this turn”). A marker the draw rule sets on that card as it is drawn.
+pub const FIRST_CARD_DRAWN_THIS_TURN: terms::Designation =
+    terms::Designation("121.1/first-card-drawn-this-turn");
+
 pub const RESOLUTION_CAUSE: terms::EventId = terms::EventId("608.2/resolve");
 
 pub const ARTIFACT: terms::CardType = terms::CardType::Artifact;
