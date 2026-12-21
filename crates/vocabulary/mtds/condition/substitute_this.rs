@@ -18,6 +18,9 @@ pub fn substitute_this(condition: &logic::Condition, subject: terms::ArgId) -> l
         logic::Condition::PointsTo(component, role) => {
             logic::Condition::PointsTo(*component, reference(role))
         }
+        logic::Condition::LinkedTo(designation, role) => {
+            logic::Condition::LinkedTo(*designation, reference(role))
+        }
         logic::Condition::Is(role) => logic::Condition::Is(reference(role)),
         logic::Condition::Characteristic(characteristic, comparison) => {
             logic::Condition::Characteristic(*characteristic, comparison.substitute_this(subject))

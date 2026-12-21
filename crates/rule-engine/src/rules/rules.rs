@@ -249,6 +249,12 @@ impl Rules<'_, '_> {
             .ok()
             .and_then(|found| found.get::<zones::InZone>())
             .map(|in_zone| **in_zone);
+        if ability.functions_in.is_none()
+            && source_zone.is_some_and(|zone| self.zones.contains(terms::ZoneName::Exile, zone))
+            && matches!(&ability.event, abilities::TriggerEvent::Provided { subject, .. } if subject.mentions_linked(vocabulary::keywords::haunt::HAUNTING, terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY)))
+        {
+            return true;
+        }
         ability.functions_in.map_or_else(
             || {
                 source_zone.is_none_or(|in_zone| {
@@ -427,6 +433,15 @@ impl Rules<'_, '_> {
     pub(crate) fn eval_points_to<E: vocabulary::logic::event_args::EventArgs>(
         &self,
         component: &rules::ComponentRef,
+        reference: rules::ArgRef,
+        event: &E,
+        viewpoint: Option<Entity>,
+    ) -> bool {
+    }
+
+    pub(crate) fn eval_linked_to<E: vocabulary::logic::event_args::EventArgs>(
+        &self,
+        designation: terms::Designation,
         reference: rules::ArgRef,
         event: &E,
         viewpoint: Option<Entity>,

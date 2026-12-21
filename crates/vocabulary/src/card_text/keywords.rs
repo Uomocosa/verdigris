@@ -13,7 +13,7 @@ pub use crate::keywords::{
     devour_quality, disguise, double_strike, dredge, echo, embalm, enchant, encore, equip, escape,
     escapes_with, eternalize, evoke, evolve, exalted, exhaust, exploit, fabricate, fading, fear,
     first_strike, flanking, flash, flying, for_mirrodin, forecast, fortify, freerunning, frenzy,
-    graft, haste, hexproof, hexproof_from, horsemanship, indestructible, infect, ingest,
+    graft, haste, haunt, hexproof, hexproof_from, horsemanship, indestructible, infect, ingest,
     intimidate, job_select, kicker, landwalk, level_up, lifelink, living_weapon, madness,
     megamorph, melee, menace, mentor, miracle, mobilize, modular, morph, multikicker, offspring,
     outlast, persist, poisonous, protection, prowess, prowl, rampage, reach, reconfigure, recover,

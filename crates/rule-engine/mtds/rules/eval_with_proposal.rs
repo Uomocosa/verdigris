@@ -14,11 +14,10 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
     proposal: Option<&HashMap<Entity, u32>>,
     look_back: bool,
 ) -> bool {
-    let entity = |reference: &rules::ArgRef| match answers.resolve(*reference, event) {
-        Some(rules::ArgValue::Entity(found)) => Some(found),
-        Some(rules::ArgValue::ObjectOrPlayer(found)) => Some(found.entity()),
-        Some(rules::ArgValue::Player(player)) => Some(*player),
-        Some(_) | None => None,
+    let entity = |reference: &rules::ArgRef| {
+        answers.resolve(*reference, event).and_then(|value| {
+            value.entity().or_else(|| value.player().map(|player| *player))
+        })
     };
     let state = answers.state.single().ok();
     let eval = |inner: &rules::Condition| {
@@ -34,6 +33,7 @@ pub fn eval_with_proposal<E: vocabulary::logic::event::Event>(
         rules::Condition::PointsTo(component, reference) => {
             answers.eval_points_to(component, *reference, event, viewpoint)
         }
+        rules::Condition::LinkedTo(d, r) => answers.eval_linked_to(*d, *r, event, viewpoint),
         rules::Condition::Is(reference) => match answers.resolve(*reference, event) {
             Some(rules::ArgValue::Entities(elements)) => {
                 viewpoint.is_some_and(|subject| elements.contains(&subject))

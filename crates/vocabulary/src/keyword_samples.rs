@@ -105,6 +105,7 @@ macro_rules! for_each_keyword_sample {
                     .until_end_of_turn()
             ),
             graft => $crate::keywords::graft(1),
+            haunt => $crate::keywords::haunt(),
             enchant => $crate::keywords::enchant($crate::card_text::creature()),
             vanishing => $crate::keywords::vanishing(1),
             absorb => $crate::keywords::absorb(1),

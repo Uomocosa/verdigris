@@ -49,6 +49,7 @@ pub fn sample(template: &rules::Condition) -> testing::Sample {
         rules::Condition::HasKeyword(_) => agreed_sample(testing::EventKind::Play, rules::has_keyword(keywords::flying().id).of(events::Play::CARD)),
         rules::Condition::HasDesignation(_) => agreed_sample(testing::EventKind::Play, rules::Condition::HasDesignation(vocabulary::RENOWNED).of(events::Play::CARD)),
         rules::Condition::PointsTo(..) => agreed_sample(testing::EventKind::Play, rules::points_to::<cards::Owner>(events::Play::PLAYER).of(events::Play::CARD)),
+        rules::Condition::LinkedTo(..) => gap_sample(testing::EventKind::Play, "LinkedTo", rules::Condition::LinkedTo(vocabulary::EXILED, events::Play::PLAYER.into()).of(events::Play::CARD)),
         rules::Condition::Is(_) => agreed_sample(testing::EventKind::Play, rules::is(events::Play::PLAYER.controller()).of(events::Play::CARD)),
         rules::Condition::CardType(_) => agreed_sample(testing::EventKind::Play, rules::card_type(cards::CardType::Land).of(events::Play::CARD)),
         rules::Condition::Color(_) => agreed_sample(testing::EventKind::Play, rules::color(cards::Color::Green)),

@@ -174,7 +174,13 @@ impl EffectPerformer {
     }
 
     #[must_use]
-    pub(crate) fn bind_then_source(&self, then: &logic::Effect, source: Entity) -> logic::Effect {}
+    pub(crate) fn bind_then_source(
+        &self,
+        then: &logic::Effect,
+        source: Entity,
+        chosen: Option<Entity>,
+    ) -> logic::Effect {
+    }
 
     #[must_use]
     pub(crate) fn referenced_objects<E: Event>(
@@ -182,6 +188,14 @@ impl EffectPerformer {
         context: &rules::EffectContext<'_, E>,
         reference: &terms::ArgRef,
     ) -> Vec<Entity> {
+    }
+
+    #[must_use]
+    pub(crate) fn named_subject<E: Event>(
+        &self,
+        effect: &logic::Effect,
+        context: &rules::EffectContext<'_, E>,
+    ) -> rules::NamedSubject {
     }
 
     #[must_use]
@@ -227,6 +241,7 @@ impl EffectPerformer {
         kind: &terms::EffectKind,
         context: &rules::EffectContext<'_, E>,
         permanent_target: Option<Entity>,
+        named_subject: rules::NamedSubject,
         names_unresolved_top_card: bool,
         cause: rules::EventId,
         then: Option<&logic::Effect>,

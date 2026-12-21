@@ -9,11 +9,14 @@ pub fn bind_then_source(
     performer: &rules::EffectPerformer,
     then: &logic::Effect,
     source: Entity,
+    chosen: Option<Entity>,
 ) -> logic::Effect {
     let this = terms::ArgRef::SourceOf(events::AbilityContext::SPELL_OR_ABILITY);
     let bind = |reference: terms::ArgRef| {
         if reference == this {
             terms::ArgRef::Entity(source)
+        } else if reference == terms::ArgRef::Chosen {
+            chosen.map_or(reference, terms::ArgRef::Entity)
         } else {
             reference
         }
@@ -37,7 +40,10 @@ pub fn bind_then_source(
             third.as_ref().map(&bind_kind),
             fourth.as_ref().map(&bind_kind),
         ],
-        then: then.then.as_deref().map(|next| Box::new(performer.bind_then_source(next, source))),
+        then: then
+            .then
+            .as_deref()
+            .map(|next| Box::new(performer.bind_then_source(next, source, chosen))),
         target: then.target.clone(),
         affected: then.affected,
         duration: then.duration,
@@ -64,7 +70,7 @@ mod tests {
         let other = Entity::from_raw_u32(2).unwrap();
         let performer = rules::EffectPerformer;
         let effect = linked(terms::ArgRef::Created, THIS, EXILED);
-        let bound = bind_then_source(&performer, &effect, source);
+        let bound = bind_then_source(&performer, &effect, source, None);
         assert_eq!(
             bound.kind,
             terms::EffectKind::LinkObjects {
@@ -73,7 +79,16 @@ mod tests {
             }
         );
         let effect = linked(terms::ArgRef::Created, terms::ArgRef::Entity(other), EXILED);
-        let bound = bind_then_source(&performer, &effect, source);
+        let bound = bind_then_source(&performer, &effect, source, None);
+        assert_eq!(
+            bound.kind,
+            terms::EffectKind::LinkObjects {
+                to: terms::ArgRef::Entity(other),
+                designation: EXILED,
+            }
+        );
+        let effect = linked(terms::ArgRef::Created, terms::ArgRef::Chosen, EXILED);
+        let bound = bind_then_source(&performer, &effect, source, Some(other));
         assert_eq!(
             bound.kind,
             terms::EffectKind::LinkObjects {

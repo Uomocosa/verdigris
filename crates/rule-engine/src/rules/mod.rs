@@ -49,6 +49,9 @@ pub use effect_output::EffectOutput;
 mod effect_performer;
 pub use effect_performer::EffectPerformer;
 
+mod named_subject;
+pub use named_subject::NamedSubject;
+
 mod pending_replacement;
 pub use basic::structs::PendingEntering;
 pub use pending_replacement::PendingReplacement;

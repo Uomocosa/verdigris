@@ -12,6 +12,7 @@ pub fn perform_destruction_effects<E: Event>(
     kind: &terms::EffectKind,
     context: &rules::EffectContext<'_, E>,
     permanent_target: Option<Entity>,
+    named_subject: rules::NamedSubject,
     names_unresolved_top_card: bool,
     cause: rules::EventId,
     then: Option<&vocabulary::logic::Effect>,
@@ -34,10 +35,9 @@ pub fn perform_destruction_effects<E: Event>(
             }
         }
         terms::EffectKind::Exile => {
-            let target = context
-                .chosen_target
-                .or(permanent_target)
-                .or_else(|| (!names_unresolved_top_card).then_some(context.source));
+            let fallback =
+                (!named_subject.is_named() && !names_unresolved_top_card).then_some(context.source);
+            let target = named_subject.resolve(permanent_target, context.chosen_target, fallback);
             if let Some(target) = target {
                 let Some(owner) = context
                     .answers
@@ -68,7 +68,11 @@ pub fn perform_destruction_effects<E: Event>(
                         counters: Vec::new(),
                         is_entering_tapped: false,
                         then: then.map(|follow_up| {
-                            Box::new(performer.bind_then_source(follow_up, context.source))
+                            Box::new(performer.bind_then_source(
+                                follow_up,
+                                context.source,
+                                context.chosen_target,
+                            ))
                         }),
                     },
                 )));
@@ -148,6 +152,7 @@ mod tests {
                     &terms::EffectKind::Exile,
                     &context,
                     Some(source),
+                    rules::NamedSubject::Unnamed,
                     false,
                     rules::EventId("608.2/resolve"),
                     None,
@@ -159,6 +164,7 @@ mod tests {
                     &terms::EffectKind::Exile,
                     &context,
                     Some(source),
+                    rules::NamedSubject::Unnamed,
                     false,
                     rules::EventId("702.185a/warp"),
                     Some(&follow_up),

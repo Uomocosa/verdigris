@@ -23,9 +23,9 @@ pub use arg_refs::{linked_objects, owner_of_linked, top_card_of};
 pub use conditions::{
     a, active_player, always, an, at_least, attacked_by, cards_in_hand, cards_in_library, cast_by,
     count, counters, counters_of, damage, each, enchanted, equipped, exactly, forbid, greater_than,
-    happened, has, has_keyword, has_priority, in_zone, is, land_play_available, less_than, life,
-    main_phase, mana_value, never, points_to, power, speed, stack_empty, step_is, toughness,
-    zone_is,
+    happened, has, has_keyword, has_priority, haunted_by, in_zone, is, land_play_available,
+    less_than, life, linked_to, main_phase, mana_value, never, points_to, power, speed,
+    stack_empty, step_is, toughness, zone_is,
 };
 pub use effects::{
     ChooseEffect, CreatesCopyEffect, CreatesEffect, RESULT_OBJECTS, additional_phase, attach,
@@ -53,13 +53,14 @@ pub use keywords::{
     deathtouch, defender, dethrone, devoid, devour, devour_quality, disguise, double_strike,
     dredge, echo, embalm, enchant, encore, equip, eternalize, evoke, evolve, exalted, exhaust,
     exploit, fabricate, fading, fear, first_strike, flanking, flash, flying, for_mirrodin,
-    forecast, forestwalk, fortify, freerunning, frenzy, graft, haste, hexproof, hexproof_from,
-    horsemanship, indestructible, infect, intimidate, islandwalk, job_select, landwalk, level_up,
-    lifelink, living_weapon, madness, megamorph, melee, menace, mentor, miracle, modular, morph,
-    mountaincycling, mountainwalk, outlast, persist, plainswalk, poisonous, protection, prowess,
-    prowl, rampage, reach, recover, reinforce, renown, riot, saddle, scavenge, shadow, shroud,
-    skulk, soulbond, soulshift, surge, swampwalk, toxic, training, trample, transfigure, transmute,
-    tribute, undying, unleash, vanishing, vigilance, ward, wither,
+    forecast, forestwalk, fortify, freerunning, frenzy, graft, haste, haunt, hexproof,
+    hexproof_from, horsemanship, indestructible, infect, intimidate, islandwalk, job_select,
+    landwalk, level_up, lifelink, living_weapon, madness, megamorph, melee, menace, mentor,
+    miracle, modular, morph, mountaincycling, mountainwalk, outlast, persist, plainswalk,
+    poisonous, protection, prowess, prowl, rampage, reach, recover, reinforce, renown, riot,
+    saddle, scavenge, shadow, shroud, skulk, soulbond, soulshift, surge, swampwalk, toxic,
+    training, trample, transfigure, transmute, tribute, undying, unleash, vanishing, vigilance,
+    ward, wither,
 };
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};

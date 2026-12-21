@@ -23,6 +23,9 @@ pub enum Condition {
     /// battlefield. Renowned is neither an ability nor part of the permanent’s copiable values.
     HasDesignation(terms::Designation),
     PointsTo(logic::ComponentRef, terms::ArgRef),
+    /// 607.1: the subject is linked under this designation to the referenced object, as a card
+    /// in exile haunts the creature it is linked to (702.55b).
+    LinkedTo(terms::Designation, terms::ArgRef),
     Is(terms::ArgRef),
     CardType(terms::CardType),
     Color(terms::Color),
@@ -148,6 +151,27 @@ impl Condition {
 
 impl Condition {
     #[must_use]
+    pub fn mentions_linked(
+        &self,
+        designation: terms::Designation,
+        reference: terms::ArgRef,
+    ) -> bool {
+        match self {
+            Self::LinkedTo(held, pointed) => *held == designation && *pointed == reference,
+            Self::All(children) | Self::Any(children) => {
+                children.iter().any(|child| child.mentions_linked(designation, reference))
+            }
+            Self::Not(inner)
+            | Self::Of(_, inner)
+            | Self::CountOf(inner, _)
+            | Self::Each(_, inner)
+            | Self::AnyPlayer(_, inner) => inner.mentions_linked(designation, reference),
+            Self::EachAssigned(filter, _) => filter.mentions_linked(designation, reference),
+            _ => false,
+        }
+    }
+
+    #[must_use]
     pub fn of(self, who: impl Into<terms::Subject>) -> Self {
         match who.into() {
             terms::Subject::One(reference) => Self::Of(reference, Box::new(self)),
@@ -226,6 +250,26 @@ mod tests {
                 ATTACK.named().unwrap()
             )
         );
+    }
+
+    #[test]
+    fn linked_to_mentions_its_designation_and_reference() {
+        use crate::EXILED;
+        use crate::THIS;
+        use crate::card_text;
+        use crate::terms;
+
+        let haunted = card_text::permanent() & card_text::linked_to(EXILED, THIS);
+        assert!(haunted.mentions_linked(EXILED, terms::ArgRef::from(THIS)));
+        assert!(
+            !haunted.mentions_linked(terms::Designation("test/other"), terms::ArgRef::from(THIS))
+        );
+        assert!(
+            !card_text::linked_to(EXILED, THIS)
+                .of(crate::YOU)
+                .mentions_linked(EXILED, terms::arg_ref::YOU)
+        );
+        assert!(!Condition::True.mentions_linked(EXILED, terms::ArgRef::from(THIS)));
     }
 
     #[test]

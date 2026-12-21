@@ -7,6 +7,7 @@ pub fn unsupported(condition: &logic::Condition) -> Result<Vec<Literal>, EngineE
     let error = |what| Err(EngineError::Untranslatable { what });
     match condition {
         logic::Condition::PointsTo(_, _) => error("Condition::PointsTo"),
+        logic::Condition::LinkedTo(_, _) => error("Condition::LinkedTo"),
         logic::Condition::Is(_) => error("Condition::Is"),
         logic::Condition::HasDesignation(_) => error("Condition::HasDesignation"),
         logic::Condition::Spell => error("Condition::Spell"),

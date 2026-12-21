@@ -15,6 +15,7 @@ pub fn perform<E: Event>(
         && permanent_target.is_none();
     let amount = |amount: terms::Amount| performer.resolve_amount(&amount, context);
     let then = effect.then.as_deref();
+    let named_subject = performer.named_subject(effect, context);
     let mut outputs = Vec::new();
     let mut kinds: Vec<terms::EffectKind> = std::iter::once(effect.kind.clone())
         .chain(effect.follow_ups.iter().flatten().cloned())
@@ -56,6 +57,7 @@ pub fn perform<E: Event>(
                 &kind,
                 context,
                 target,
+                named_subject,
                 names_unresolved_top_card,
                 cause,
                 effect.then.as_deref(),

@@ -1,4 +1,5 @@
 use crate::events;
+use crate::keywords;
 use crate::logic;
 use crate::logic::entity_component::EntityComponent;
 use crate::terms;
@@ -145,6 +146,18 @@ pub fn less_than(threshold: impl Into<logic::ComparisonThreshold>) -> logic::Com
 #[must_use]
 pub fn points_to<C: EntityComponent>(role: impl Into<terms::ArgRef>) -> logic::Condition {
     logic::Condition::PointsTo(logic::ComponentRef::relation::<C>(), role.into())
+}
+
+pub fn linked_to(
+    designation: terms::Designation,
+    role: impl Into<terms::ArgRef>,
+) -> logic::Condition {
+    logic::Condition::LinkedTo(designation, role.into())
+}
+
+#[must_use]
+pub fn haunted_by(role: impl Into<terms::ArgRef>) -> logic::Condition {
+    linked_to(keywords::haunt::HAUNTING, role)
 }
 
 #[must_use]
