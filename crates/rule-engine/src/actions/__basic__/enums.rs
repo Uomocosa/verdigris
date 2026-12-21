@@ -14,6 +14,7 @@ pub enum ChoiceWhy {
     TooFew { min: u32 },
     TooMany { max: u32 },
     MustOrderAll,
+    IllegalMode(usize),
     TotalPowerTooLow { at_least: u32, total: i32 },
 }
 

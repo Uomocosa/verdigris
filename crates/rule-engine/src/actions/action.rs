@@ -22,6 +22,7 @@ pub enum Action {
     Play(Entity),
     TurnFaceUp(Entity),
     Choose(Vec<Entity>),
+    ChooseModes(Vec<usize>),
     ChooseReplacement(usize),
     AssignCombatDamage(Vec<actions::DamageAssignment>),
     DeclareAttackers(Vec<Entity>),
@@ -55,7 +56,7 @@ impl Action {
     #[must_use]
     pub const fn rejection(&self, player: players::PlayerId) -> Option<actions::Rejected> {
         match self {
-            Self::Choose(_) | Self::ChooseReplacement(_) => {
+            Self::Choose(_) | Self::ChooseModes(_) | Self::ChooseReplacement(_) => {
                 Some(actions::Rejected::NothingToChoose { player })
             }
             Self::AssignCombatDamage(_) => Some(actions::Rejected::InvalidCombatDamage { player }),

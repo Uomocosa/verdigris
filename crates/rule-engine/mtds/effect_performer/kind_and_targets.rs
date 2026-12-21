@@ -31,6 +31,13 @@ pub fn kind_and_targets<E: Event>(
                 .map(|entity| Some(entity.id()))
                 .collect(),
         )),
+        terms::EffectKind::Modes(_) => {
+            bevy::log::debug!(
+                target: "verdigris::700.2",
+                "a modal effect reached the performer; resolution must follow its chosen modes first"
+            );
+            None
+        }
         terms::EffectKind::MayOrElse { .. } => {
             bevy::log::debug!(
                 target: "verdigris::608.2d",

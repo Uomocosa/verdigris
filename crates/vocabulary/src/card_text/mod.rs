@@ -6,6 +6,7 @@ pub mod effects;
 pub mod filters;
 pub mod keywords;
 pub mod macros;
+pub mod modes;
 pub mod move_counter;
 pub mod permissions;
 pub mod remove;
@@ -62,6 +63,7 @@ pub use keywords::{
     training, trample, transfigure, transmute, tribute, undying, unleash, vanishing, vigilance,
     ward, wither,
 };
+pub use modes::{choose_modes, choose_one, choose_one_or_both, choose_one_or_more, choose_up_to};
 pub use move_counter::move_counter;
 pub use permissions::{assign_combat_damage, assigning_combat_damage, casting};
 pub use remove::remove;

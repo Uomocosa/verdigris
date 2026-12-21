@@ -17,6 +17,7 @@ type FizzlingSpell<'w, 's> = Query<
         &'static zones::InZone,
         Option<&'static stack::ChosenTarget>,
         Has<cards::Token>,
+        Option<&'static stack::ChosenModes>,
     ),
 >;
 
@@ -44,6 +45,14 @@ type FizzlingAbility<'w, 's> = Query<
 /// apply to illegal targets. If part of the effect requires information about an illegal target, it
 /// fails to determine any such information. Any part of the effect that requires that information
 /// won’t happen.
+///
+/// # Notes
+///
+/// A modal spell's chosen mode is checked here against its own target (700.2c: “If a spell or
+/// ability targets one or more targets only if a particular mode is chosen for it, its
+/// controller will need to choose those targets only if they chose that mode.”). Checking each
+/// of several chosen modes' targets, and dropping only the modes whose targets are illegal,
+/// is the next job.
 pub fn r608_2b_illegal_targets(
     mut resolutions: MessageReader<stack::Resolution>,
     mut commands: Commands,
@@ -55,7 +64,7 @@ pub fn r608_2b_illegal_targets(
 ) {
     for resolution in resolutions.read() {
         let object = **resolution;
-        if let Ok((controller, _, in_zone, chosen, _)) = cards.get(object) {
+        if let Ok((controller, _, in_zone, chosen, _, chosen_modes)) = cards.get(object) {
             if !zones.contains(STACK, **in_zone) {
                 continue;
             }
@@ -63,6 +72,31 @@ pub fn r608_2b_illegal_targets(
             let Some(effect) = characteristics.spell_ability.as_ref() else {
                 continue;
             };
+            if let Some(modes) = effect.modes() {
+                let Some(entry) = chosen_modes.and_then(|chosen| chosen.entries.first()) else {
+                    continue;
+                };
+                let Some(requirement) =
+                    modes.modes.get(entry.mode).and_then(|mode| mode.target.as_ref())
+                else {
+                    continue;
+                };
+                let is_legal = entry
+                    .target
+                    .is_some_and(|target| targeting.is_legal_target(object, requirement, target));
+                bevy::log::trace!(
+                    target: "verdigris::608.2b",
+                    ?object,
+                    mode = entry.mode,
+                    target = ?entry.target,
+                    is_legal,
+                    "608.2b: whether the chosen mode's target is still legal"
+                );
+                if !is_legal {
+                    burials.to_graveyard(object, CAUSE);
+                }
+                continue;
+            }
             let Some(requirement) = effect.target.as_ref() else {
                 continue;
             };

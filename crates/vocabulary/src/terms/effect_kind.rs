@@ -337,6 +337,9 @@ pub enum EffectKind {
     /// `times` times, counted at resolution (608.2h, 702.24b); the whole set is paid or none of it
     /// (702.24a "Partial payments aren't allowed").
     Pay(terms::ScaledCost),
+    /// The bulleted options of a modal spell or ability (700.2), in the order written on the
+    /// card; which of them were chosen is stored on the spell or ability on the stack, not here.
+    Modes(terms::Modes),
     /// The empty branch of a conditional effect: resolving it performs nothing.
     Nothing,
 }

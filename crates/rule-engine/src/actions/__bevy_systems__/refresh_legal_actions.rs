@@ -50,6 +50,25 @@ pub fn refresh_legal_actions(
                     }
                 }
             }
+            actions::Choice::Modes(choice) => {
+                *legal = actions::LegalActions {
+                    player: Some(choice.player),
+                    actions: (0..choice.total)
+                        .map(|mode| {
+                            (
+                                actions::Action::ChooseModes(vec![mode]),
+                                if choice.legal.contains(&mode) {
+                                    rules::Legality::Legal
+                                } else {
+                                    rules::Legality::Illegal(vec![rules::Why::NotMatching])
+                                },
+                            )
+                        })
+                        .collect(),
+                    attackers: Vec::new(),
+                    blocks: Vec::new(),
+                };
+            }
             actions::Choice::CombatDamage(_) | actions::Choice::Replacement(_) => {
                 *legal = actions::LegalActions {
                     player: Some(choice.player()),

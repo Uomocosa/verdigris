@@ -26,6 +26,7 @@ pub fn assert_legal_actions_agree(game: &mut testing::MockGame) -> testing::Test
             | actions::Action::PassPriority
             | actions::Action::Concede
             | actions::Action::Choose(_)
+            | actions::Action::ChooseModes(_)
             | actions::Action::ChooseReplacement(_)
             | actions::Action::AssignCombatDamage(_)
             | actions::Action::DeclareAttackers(_)

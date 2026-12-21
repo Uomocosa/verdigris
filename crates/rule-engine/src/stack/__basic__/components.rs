@@ -13,6 +13,16 @@ use vocabulary::terms;
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
 pub struct ChosenTarget(pub Entity);
 
+#[derive(Component, Debug, Clone, PartialEq, Eq, Deref)]
+pub struct ChosenModes {
+    pub entries: Vec<stack::ChosenMode>,
+}
+
+#[derive(Component, Debug, Clone, Copy, PartialEq, Eq, Deref)]
+pub struct ResolvingModes {
+    pub next: usize,
+}
+
 #[derive(Component, Debug, Clone, PartialEq, Eq)]
 pub struct PendingTrigger {
     pub source: Entity,
@@ -32,6 +42,7 @@ pub struct DelayedTrigger {
 
 #[derive(Component, Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CastingStage {
+    AwaitingModeChoice,
     AwaitingAlternativeCostChoice,
     AwaitingAdditionalCostChoice,
     AwaitingTargets,

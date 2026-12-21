@@ -127,6 +127,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::RAISE_THE_ALARM,
     testing::RAVENS_CRIME,
     testing::RAZORTOOTH_RATS,
+    testing::RED_ELEMENTAL_BLAST,
     testing::REGENERATE,
     testing::REPLICATION_TECHNIQUE,
     testing::RELIQUARY_TOWER,

@@ -72,6 +72,9 @@ impl TestPlayerActions {
     pub fn choose_replacement(self, index: usize) -> Self { self.act(actions::Action::ChooseReplacement(index)) }
 
     #[must_use]
+    pub fn choose_modes(self, modes: &[usize]) -> Self { self.act(actions::Action::ChooseModes(modes.to_vec())) }
+
+    #[must_use]
     pub fn pass_priority(self) -> Self { self.act(actions::Action::PassPriority) }
 
     #[must_use]

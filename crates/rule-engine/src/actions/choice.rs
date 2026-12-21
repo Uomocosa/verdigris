@@ -12,6 +12,7 @@ pub enum Choice {
     Pick(actions::PickChoice),
     CombatDamage(actions::CombatDamageChoice),
     Replacement(actions::ReplacementChoice),
+    Modes(actions::ModeChoice),
 }
 
 #[atomic_delegates]
@@ -31,7 +32,7 @@ impl Choice {
     pub fn is_found_by_a_state_based_check(&self) -> bool {
         match self {
             Self::Pick(choice) => choice.id == LEGEND,
-            Self::CombatDamage(_) | Self::Replacement(_) => false,
+            Self::CombatDamage(_) | Self::Replacement(_) | Self::Modes(_) => false,
         }
     }
 
@@ -41,6 +42,7 @@ impl Choice {
             Self::Pick(choice) => choice.player,
             Self::CombatDamage(choice) => choice.player,
             Self::Replacement(choice) => choice.player,
+            Self::Modes(choice) => choice.player,
         }
     }
 }
@@ -65,7 +67,7 @@ impl Choice {
     pub(crate) fn blocks_priority(&self) -> bool {
         match self {
             Self::Pick(choice) => choice.id != TARGET,
-            Self::CombatDamage(_) | Self::Replacement(_) => true,
+            Self::CombatDamage(_) | Self::Replacement(_) | Self::Modes(_) => true,
         }
     }
 }

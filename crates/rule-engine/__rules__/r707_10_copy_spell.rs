@@ -54,15 +54,19 @@ use vocabulary::terms;
 /// a spell is in a zone other than the stack, it ceases to exist”): the move keeps
 /// `SpellCopy` on the new object (400.6) and 704.5e removes it. The decisions stored
 /// on a spell entity are its single
-/// chosen target and its paid additional and alternative cost markers
-/// (`stack::CastWithAdditionalCosts`, `stack::CastWithAlternativeCost`), and a copy
-/// carries them (707.10: a copy “copies … all decisions made for it, including modes,
-/// targets, the value of X, and additional or alternative costs”); modes and X are
-/// still not stored anywhere, so a copy shares the original’s characteristics and that
-/// target (707.2 for an object on the stack), and new targets are this rule’s own stage
-/// (707.10c). A copy is not cast, so its markers are copied with nothing pending and
-/// fire no cast trigger. The alternative-cost marker copy above has no test: no card
-/// in the pool copies a spell cast with an alternative cost (review finding, casualty
+/// chosen target, its chosen modes (`stack::ChosenModes`, 700.2g: “A copy of a modal spell
+/// or ability copies the mode(s) chosen for it”) and its paid additional and alternative
+/// cost markers (`stack::CastWithAdditionalCosts`, `stack::CastWithAlternativeCost`), and a
+/// copy carries them (707.10: a copy “copies … all decisions made for it, including modes,
+/// targets, the value of X, and additional or alternative costs”); X is still not stored
+/// anywhere, so a copy shares the original’s characteristics and those decisions (707.2 for
+/// an object on the stack), and new targets are this rule’s own stage (707.10c). Choosing
+/// new targets for a copy of a modal spell is not modelled: the copy keeps the original's
+/// mode and its target. No card in the pool copies a modal spell (storm, gravestorm and
+/// demonstrate copy only the spell that has them, and replication technique copies a
+/// permanent spell), so that case has no test. A copy is not cast, so its markers are copied with
+/// nothing pending and fire no cast trigger. The alternative-cost marker copy above has no test: no
+/// card in the pool copies a spell cast with an alternative cost (review finding, casualty
 /// round 1), so only the additional-cost half is proven (the replicate test). Not
 /// modelled: “If an effect of the copy refers to objects used
 /// to pay its costs, it uses the objects used to pay the costs of the original spell or
@@ -88,6 +92,7 @@ type CopiedSpell<'w, 's> = Query<
         Option<&'static stack::ChosenTarget>,
         Option<&'static stack::CastWithAlternativeCost>,
         Option<&'static stack::CastWithAdditionalCosts>,
+        Option<&'static stack::ChosenModes>,
     ),
 >;
 
@@ -194,7 +199,7 @@ fn perform_copies(
     zones: zones::ZoneLookup,
 ) {
     for copy in copies.read() {
-        let Ok((definition, in_zone, chosen_target, alternative, additional)) =
+        let Ok((definition, in_zone, chosen_target, alternative, additional, chosen_modes)) =
             spells.get(copy.spell)
         else {
             continue;
@@ -228,6 +233,9 @@ fn perform_copies(
             ));
             if let Some(chosen) = chosen_target {
                 bundle.insert(*chosen);
+            }
+            if let Some(modes) = chosen_modes {
+                bundle.insert(modes.clone());
             }
             if let Some(alternative) = alternative {
                 bundle.insert(alternative.clone());

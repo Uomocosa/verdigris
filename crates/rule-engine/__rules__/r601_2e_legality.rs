@@ -233,8 +233,30 @@ type ProposedSpell<'w, 's> = Query<
         Option<&'static stack::CastingStage>,
         Option<&'static stack::ChosenTarget>,
         Option<&'static stack::CastDuringResolutionOutcome>,
+        Option<&'static stack::ChosenModes>,
     ),
 >;
+
+fn spell_or_mode_target(
+    considered: &cards::CardDefinition,
+    chosen_modes: Option<&stack::ChosenModes>,
+) -> Option<effects::Target> {
+    match (
+        considered.spell_ability().and_then(|effect| effect.modes()),
+        chosen_modes,
+    ) {
+        (Some(modes), Some(chosen)) => chosen
+            .entries
+            .first()
+            .and_then(|entry| modes.modes.get(entry.mode))
+            .and_then(|mode| mode.target.clone()),
+        (Some(_), None) => None,
+        _ => considered
+            .spell_ability()
+            .and_then(|effect| effect.target.clone())
+            .or_else(|| considered.enchant().map(|filter| effects::target(1, filter))),
+    }
+}
 
 fn clear_cast_costs(commands: &mut Commands, spell: Entity) {
     commands.entity(spell).remove::<(
@@ -284,6 +306,7 @@ pub fn r601_2e_legality(
         stage,
         chosen_target,
         outcome,
+        chosen_modes,
     ) in proposed.iter()
     {
         if stage.is_some() {
@@ -319,10 +342,7 @@ pub fn r601_2e_legality(
             continue;
         }
         let considered = answers.rules.announced_form(spell).considered_definition(definition);
-        let target = considered
-            .spell_ability()
-            .and_then(|effect| effect.target.clone())
-            .or_else(|| considered.enchant().map(|filter| effects::target(1, filter)));
+        let target = spell_or_mode_target(&considered, chosen_modes);
         if let Some(target) = target.filter(|target| {
             answers.rules.target_required(
                 target,

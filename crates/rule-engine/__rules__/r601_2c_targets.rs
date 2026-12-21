@@ -143,8 +143,25 @@ type AskedSpell<'w, 's> = Query<
         Has<cards::Token>,
         Option<&'static stack::CastDuringResolutionOutcome>,
         Option<&'static stack::CastWithAlternativeCost>,
+        Option<&'static stack::CastingStage>,
+        Option<&'static stack::ChosenModes>,
     ),
 >;
+
+fn chosen_mode_target(
+    considered: &cards::CardDefinition,
+    chosen: Option<&stack::ChosenModes>,
+) -> Option<effects::Target> {
+    let modes = considered.spell_ability().and_then(|effect| effect.modes());
+    match (modes, chosen) {
+        (Some(modes), Some(chosen)) => chosen
+            .entries
+            .first()
+            .and_then(|entry| modes.modes.get(entry.mode))
+            .and_then(|mode| mode.target.clone()),
+        _ => spell_target(considered),
+    }
+}
 
 /// 601.2c The player announces their choice of an appropriate object or player for each target the
 /// spell requires. A spell may require some targets only if an alternative or additional cost (such
@@ -234,6 +251,24 @@ type AskedSpell<'w, 's> = Query<
 /// object or player for each target the spell requires”. Reading a stack spell's colours
 /// from `Rules::characteristics` (as its card types already are) is the fix.
 ///
+/// Modal triggered and activated abilities are not in this job: 700.2b says “The controller of
+/// a modal triggered ability chooses the mode(s) as part of putting that ability on the
+/// stack”, but no mode is asked for an ability here, and a modal ability's effect finds no
+/// `ChosenModes` on resolution and so performs nothing. Several modes with a target each
+/// (“Choose one or more”, “or both”) and Entwine and Escalate are the next jobs: this file asks
+/// for the target of the first chosen mode; asking each chosen mode's target in turn is that
+/// job's to add. A mode with a cost listed before its effect (700.2h: “Some modal spells have
+/// one or more modes with a cost listed before the effect of that mode”) is likewise not yet
+/// modelled.
+///
+/// Known bug: a spell already on the stack is listed among the Play/Cast candidates, and
+/// trying its Illegal cast starts a new cast of that spell object instead of rejecting it
+/// without changing state, although 601.2a says a spell is cast by moving a card “from
+/// where it is to the stack” and “The spell remains on the stack until it resolves, it’s
+/// countered, or a rule or effect moves it elsewhere.” The ignored tests
+/// `red_elemental_blast_listing_agrees_while_a_blue_spell_is_on_the_stack` and
+/// `gainsay_listing_agrees_while_a_blue_spell_is_on_the_stack` record it.
+///
 /// # See also
 ///
 /// 702.11b “Hexproof” on a permanent means “This permanent can’t be the target of spells or
@@ -241,9 +276,23 @@ type AskedSpell<'w, 's> = Query<
 ///
 /// 702.18a Shroud is a static ability. “Shroud” means “This permanent or player can’t be the
 /// target of spells or abilities.”
+///
+/// 700.2a The controller of a modal spell or activated ability chooses the mode(s) as part of
+/// casting that spell or activating that ability. If one of the modes would be illegal (due to
+/// an inability to choose legal targets, for example), that mode can’t be chosen. (See rule
+/// 601.2b.)
+///
+/// 700.2c If a spell or ability targets one or more targets only if a particular mode is chosen
+/// for it, its controller will need to choose those targets only if they chose that mode.
+/// Otherwise, the spell or ability is treated as though it did not have those targets. (See rule
+/// 601.2c.)
+///
+/// 700.2f Modal spells and abilities may have different targeting requirements for each mode.
+/// Changing a spell or ability’s target can’t change its mode.
 pub fn r601_2c_targets() -> ScheduleConfigs<ScheduleSystem> {
     (
         ask_for_targets,
+        take_the_mode_answer,
         take_the_alternative_cost_answer,
         take_the_additional_cost_answer,
         take_the_chosen_targets,
@@ -278,6 +327,7 @@ type AlternativeCostSpell<'w, 's> = Query<
         Option<&'static stack::CastWithAlternativeCost>,
         Option<&'static stack::CastWithAdditionalCosts>,
         Option<&'static stack::CastDuringResolutionOutcome>,
+        Option<&'static stack::ChosenModes>,
     ),
 >;
 
@@ -298,6 +348,7 @@ fn alternative_and_target(
     controller: players::PlayerId,
     marker: Option<stack::CastWithAlternativeCost>,
     declined: bool,
+    chosen_modes: Option<&stack::ChosenModes>,
 ) -> (
     Option<terms::AlternativeCost>,
     Option<effects::Target>,
@@ -311,7 +362,7 @@ fn alternative_and_target(
         terms::CastForm::for_alternative_cost(definition, alternative.id)
     });
     let considered = form.considered_definition(definition);
-    let target = spell_target(&considered);
+    let target = chosen_mode_target(&considered, chosen_modes);
     let mana = alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana);
     let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
     let target = required_target(
@@ -352,6 +403,7 @@ fn take_the_alternative_cost_answer(
             marker,
             additional_marker,
             outcome,
+            chosen_modes,
         )) = cards.get(spell)
         else {
             continue;
@@ -382,6 +434,7 @@ fn take_the_alternative_cost_answer(
             controller,
             marker.cloned(),
             picked.is_empty(),
+            chosen_modes,
         );
         if additional_marker.is_none()
             && offer_additional_costs(
@@ -442,7 +495,7 @@ fn handle_declined_alternative_cost(
     zones: &zones::ZoneLookup,
     spell: Entity,
 ) -> bool {
-    let Ok((definition, controller, owner, has_token, _, marker, _, outcome)) = cards.get(spell)
+    let Ok((definition, controller, owner, has_token, _, marker, _, outcome, _)) = cards.get(spell)
     else {
         return false;
     };
@@ -646,6 +699,7 @@ fn take_the_additional_cost_answer(
     cast_from: Query<&stack::CastFromZone>,
     zones: zones::ZoneLookup,
     answers: datalog::Answers,
+    chosen_mode_spells: Query<&stack::ChosenModes>,
 ) {
     for answer in answered.read() {
         let Some((spell, picked)) = may_pick(answer) else {
@@ -656,6 +710,7 @@ fn take_the_additional_cost_answer(
         else {
             continue;
         };
+        let chosen_modes = chosen_mode_spells.get(spell).ok();
         if stage != Some(&stack::CastingStage::AwaitingAdditionalCostChoice) {
             continue;
         }
@@ -703,7 +758,7 @@ fn take_the_additional_cost_answer(
             commands.entity(spell).remove::<stack::CastingStage>();
             continue;
         }
-        let target = spell_target(&considered);
+        let target = chosen_mode_target(&considered, chosen_modes);
         let target = required_target(
             &answers,
             target,
@@ -770,8 +825,18 @@ fn ask_for_targets(
         while let Ok(next) = moved.get(spell) {
             spell = **next;
         }
-        let Ok((_, definition, controller, owner, in_zone, has_token, outcome, announced)) =
-            cards.get(spell)
+        let Ok((
+            _,
+            definition,
+            controller,
+            owner,
+            in_zone,
+            has_token,
+            outcome,
+            announced,
+            stage,
+            chosen_modes,
+        )) = cards.get(spell)
         else {
             continue;
         };
@@ -779,89 +844,240 @@ fn ask_for_targets(
             continue;
         }
         let controller = **controller;
-        let origin = cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
-        let hand = zones.find(HAND, Some(**owner));
-        let graveyard = zones.find(GRAVEYARD, Some(**owner));
-        let exile = zones.find(EXILE, None);
-        let alternatives = alternative_cast_costs(
-            &answers, definition, spell, controller, origin, hand, graveyard, exile,
-        );
-        let announced_alternative =
-            announced.map(|stack::CastWithAlternativeCost(alternative)| alternative.clone());
-        if announced_alternative.is_none()
-            && offer_alternative_costs(
-                &mut asks,
-                &mut commands,
-                spell,
-                controller,
-                alternatives.clone(),
-            )
-        {
-            continue;
+        if chosen_modes.is_none() && stage != Some(&stack::CastingStage::AwaitingModeChoice) {
+            let announced_id = announced.map(|alternative| alternative.id);
+            let form = form_of_paid_alternative(definition, announced_id);
+            let considered = form.considered_definition(definition);
+            if let Some(modes) = considered.spell_ability().and_then(|effect| effect.modes()) {
+                let legal = datalog::Solver::legal_modes(
+                    &answers,
+                    spell,
+                    controller,
+                    form,
+                    modes,
+                    &mut failures,
+                );
+                let total = modes.modes.len();
+                if u32::try_from(legal.len()).unwrap_or(u32::MAX) < modes.count.min {
+                    bevy::log::trace!(
+                        target: "verdigris::700.2a",
+                        ?spell,
+                        ?legal,
+                        min = modes.count.min,
+                        "700.2a: no mode can be chosen, so the spell cannot be cast"
+                    );
+                    return_no_legal_targets(
+                        &mut commands,
+                        &mut rejected,
+                        outcome,
+                        &cast_from,
+                        &zones,
+                        spell,
+                        definition,
+                        *owner,
+                        has_token,
+                    );
+                    continue;
+                }
+                let resolved_max =
+                    modes.count.resolved_max(u32::try_from(total).unwrap_or(u32::MAX));
+                let count = actions::Count {
+                    min: modes.count.min,
+                    max: resolved_max.min(u32::try_from(legal.len()).unwrap_or(u32::MAX)),
+                };
+                asks.write(actions::Ask(actions::Choice::Modes(actions::ModeChoice {
+                    player: controller,
+                    source: spell,
+                    legal,
+                    total,
+                    count,
+                })));
+                commands.entity(spell).insert(stack::CastingStage::AwaitingModeChoice);
+                continue;
+            }
         }
-        let alternative = announced_alternative.or_else(|| alternatives.into_iter().next());
-        let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
-        let form = form_of_paid_alternative(definition, paid_alternative);
-        let considered = form.considered_definition(definition);
-        let mana = alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana);
-        let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
-        let target = spell_target(&considered);
-        if let Some(alternative) = alternative {
-            commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
-        }
-        if offer_additional_costs(
+        continue_casting(
+            &mut rejected,
             &mut asks,
             &mut commands,
-            spell,
-            controller,
-            &considered.additional_cast_costs(),
-        ) {
-            continue;
-        }
-        if let Some(parts) = cost_parts.as_ref().filter(|parts| !parts.is_empty()) {
-            commands.entity(spell).insert(stack::UnpaidCastCostParts {
-                parts: unpaid_cast_cost_parts(parts, stack::CastCostOrigin::Alternative),
-                chosen: Vec::new(),
-            });
-            continue;
-        }
-        let target = required_target(
+            &mut failures,
             &answers,
-            target,
-            spell,
-            controller,
-            stack::PaidAlternative::Settled(paid_alternative),
-            stack::PaidAdditional::Settled(&[]),
-        );
-        let Some(target) = target else {
-            commands.entity(spell).insert((
-                stack::CastingStage::AwaitingPayment,
-                stack::UnpaidCost {
-                    mana,
-                    ..Default::default()
-                },
-            ));
-            continue;
-        };
-        let choice = target_choice(spell, controller, &target);
-        let has_legal = has_a_legal_target(&answers, &mut failures, &choice);
-        if !has_legal {
-            return_no_legal_targets(
-                &mut commands,
-                &mut rejected,
-                outcome,
-                &cast_from,
-                &zones,
+            &cast_from,
+            &zones,
+            stack::ContinuingCast {
                 spell,
                 definition,
-                *owner,
+                controller,
+                owner: *owner,
                 has_token,
-            );
+                outcome,
+                announced: announced.cloned(),
+                chosen_modes,
+            },
+        );
+    }
+}
+
+fn take_the_mode_answer(
+    mut answers: MessageReader<actions::Answered>,
+    mut rejected: MessageWriter<actions::Rejected>,
+    mut asks: MessageWriter<actions::Ask>,
+    mut commands: Commands,
+    mut failures: ResMut<datalog::TranslationFailures>,
+    cards: AskedSpell<'_, '_>,
+    cast_from: Query<&stack::CastFromZone>,
+    zones: zones::ZoneLookup,
+    answers_param: datalog::Answers,
+) {
+    for answered in answers.read() {
+        let actions::Choice::Modes(choice) = &answered.choice else {
+            continue;
+        };
+        let actions::Action::ChooseModes(picked) = &answered.answer else {
+            continue;
+        };
+        let spell = choice.source;
+        let Ok((
+            _,
+            definition,
+            controller,
+            owner,
+            _in_zone,
+            has_token,
+            outcome,
+            announced,
+            stage,
+            _chosen_modes,
+        )) = cards.get(spell)
+        else {
+            continue;
+        };
+        if stage != Some(&stack::CastingStage::AwaitingModeChoice) {
             continue;
         }
-        asks.write(actions::Ask(actions::Choice::Pick(choice)));
-        commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
+        let controller = **controller;
+        let mut picked = picked.clone();
+        picked.sort_unstable();
+        bevy::log::trace!(
+            target: "verdigris::700.2a",
+            ?spell,
+            modes = ?picked,
+            "700.2a: the controller announced the mode choice as part of casting the spell"
+        );
+        let chosen_modes = stack::ChosenModes {
+            entries: picked.iter().map(|&mode| stack::ChosenMode { mode, target: None }).collect(),
+        };
+        commands.entity(spell).insert(chosen_modes.clone()).remove::<stack::CastingStage>();
+        continue_casting(
+            &mut rejected,
+            &mut asks,
+            &mut commands,
+            &mut failures,
+            &answers_param,
+            &cast_from,
+            &zones,
+            stack::ContinuingCast {
+                spell,
+                definition,
+                controller,
+                owner: *owner,
+                has_token,
+                outcome,
+                announced: announced.cloned(),
+                chosen_modes: Some(&chosen_modes),
+            },
+        );
     }
+}
+
+fn continue_casting(
+    rejected: &mut MessageWriter<actions::Rejected>,
+    asks: &mut MessageWriter<actions::Ask>,
+    commands: &mut Commands,
+    failures: &mut ResMut<datalog::TranslationFailures>,
+    answers: &datalog::Answers,
+    cast_from: &Query<&stack::CastFromZone>,
+    zones: &zones::ZoneLookup,
+    cast: stack::ContinuingCast<'_>,
+) {
+    let stack::ContinuingCast {
+        spell,
+        definition,
+        controller,
+        owner,
+        has_token,
+        outcome,
+        announced,
+        chosen_modes,
+    } = cast;
+    let origin = cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
+    let hand = zones.find(HAND, Some(*owner));
+    let graveyard = zones.find(GRAVEYARD, Some(*owner));
+    let exile = zones.find(EXILE, None);
+    let alternatives = alternative_cast_costs(
+        answers, definition, spell, controller, origin, hand, graveyard, exile,
+    );
+    let announced_alternative =
+        announced.map(|stack::CastWithAlternativeCost(alternative)| alternative);
+    if announced_alternative.is_none()
+        && offer_alternative_costs(asks, commands, spell, controller, alternatives.clone())
+    {
+        return;
+    }
+    let alternative = announced_alternative.or_else(|| alternatives.into_iter().next());
+    let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
+    let form = form_of_paid_alternative(definition, paid_alternative);
+    let considered = form.considered_definition(definition);
+    let mana = alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana);
+    let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
+    let target = chosen_mode_target(&considered, chosen_modes);
+    if let Some(alternative) = alternative {
+        commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
+    }
+    if offer_additional_costs(
+        asks,
+        commands,
+        spell,
+        controller,
+        &considered.additional_cast_costs(),
+    ) {
+        return;
+    }
+    if let Some(parts) = cost_parts.as_ref().filter(|parts| !parts.is_empty()) {
+        commands.entity(spell).insert(stack::UnpaidCastCostParts {
+            parts: unpaid_cast_cost_parts(parts, stack::CastCostOrigin::Alternative),
+            chosen: Vec::new(),
+        });
+        return;
+    }
+    let target = required_target(
+        answers,
+        target,
+        spell,
+        controller,
+        stack::PaidAlternative::Settled(paid_alternative),
+        stack::PaidAdditional::Settled(&[]),
+    );
+    let Some(target) = target else {
+        commands.entity(spell).insert((
+            stack::CastingStage::AwaitingPayment,
+            stack::UnpaidCost {
+                mana,
+                ..Default::default()
+            },
+        ));
+        return;
+    };
+    let choice = target_choice(spell, controller, &target);
+    let has_legal = has_a_legal_target(answers, failures, &choice);
+    if !has_legal {
+        return_no_legal_targets(
+            commands, rejected, outcome, cast_from, zones, spell, definition, owner, has_token,
+        );
+        return;
+    }
+    asks.write(actions::Ask(actions::Choice::Pick(choice)));
+    commands.entity(spell).insert(stack::CastingStage::AwaitingTargets);
 }
 
 fn take_the_chosen_targets(
@@ -873,6 +1089,7 @@ fn take_the_chosen_targets(
     additionals: Query<&stack::CastWithAdditionalCosts>,
     players: Query<(), With<players::Player>>,
     copies: Query<(), With<stack::SpellCopy>>,
+    chosen_modes: Query<&stack::ChosenModes>,
 ) {
     for answered in answers.read() {
         let actions::Choice::Pick(choice) = &answered.choice else {
@@ -927,9 +1144,16 @@ fn take_the_chosen_targets(
                 stack::CastCostOrigin::Additional,
             ));
         }
+        let updated_modes = chosen_modes.get(spell).ok().map(|modes| {
+            let mut modes = modes.clone();
+            if let Some(entry) = modes.entries.iter_mut().find(|entry| entry.target.is_none()) {
+                entry.target = Some(*first);
+            }
+            modes
+        });
         if !cost_parts.is_empty() {
-            commands
-                .entity(spell)
+            let mut entity = commands.entity(spell);
+            entity
                 .insert((
                     stack::ChosenTarget(*first),
                     stack::UnpaidCastCostParts {
@@ -938,9 +1162,13 @@ fn take_the_chosen_targets(
                     },
                 ))
                 .remove::<stack::CastingStage>();
+            if let Some(modes) = updated_modes {
+                entity.insert(modes);
+            }
             continue;
         }
-        commands.entity(spell).insert((
+        let mut entity = commands.entity(spell);
+        entity.insert((
             stack::ChosenTarget(*first),
             stack::CastingStage::AwaitingPayment,
             stack::UnpaidCost {
@@ -948,6 +1176,9 @@ fn take_the_chosen_targets(
                 ..Default::default()
             },
         ));
+        if let Some(modes) = updated_modes {
+            entity.insert(modes);
+        }
     }
 }
 
@@ -1040,6 +1271,150 @@ mod tests {
             })
         );
         assert!(game.moved(murder).to(HAND).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn red_elemental_blast_counters_a_blue_spell_in_its_first_mode() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([DIVINATION, RED_ELEMENTAL_BLAST]).mana_pool(mana![2, U, R]),
+            P2,
+        ]);
+        let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION)?;
+        let [blast] = game.player(p1).cards_in(HAND).exactly::<1>(RED_ELEMENTAL_BLAST)?;
+        game.play([p1.cast(divination)])?;
+        let [divination_on_stack] = game.stack().exactly::<1>(DIVINATION)?;
+        game.play([
+            p1.cast(blast).choose_modes(&[0]).targeting(divination_on_stack),
+            p1.pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(divination).to(GRAVEYARD).of(p1));
+        assert!(game.moved(blast).to(GRAVEYARD).of(p1));
+        assert!(game.player(p1).cards_in(HAND).has_no(DIVINATION));
+        assert_eq!(game.stack().count(), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn red_elemental_blast_destroys_a_blue_permanent_in_its_second_mode() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([RED_ELEMENTAL_BLAST]).mana_pool(mana![R]),
+            P2.battlefield([GLACIAL_STALKER]),
+        ]);
+        let [blast] = game.player(p1).cards_in(HAND).exactly::<1>(RED_ELEMENTAL_BLAST)?;
+        let [stalker] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GLACIAL_STALKER)?;
+        game.assert_legal_actions_agree()?;
+        game.play([
+            p1.cast(blast).choose_modes(&[1]).targeting(stalker).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(stalker).to(GRAVEYARD).of(p2));
+        assert!(game.moved(blast).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn red_elemental_blast_only_offers_the_destroy_mode_without_a_blue_spell() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([RED_ELEMENTAL_BLAST]).mana_pool(mana![R]),
+            P2.battlefield([GLACIAL_STALKER]),
+        ]);
+        let [blast] = game.player(p1).cards_in(HAND).exactly::<1>(RED_ELEMENTAL_BLAST)?;
+        let [stalker] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GLACIAL_STALKER)?;
+        game.play([p1.cast(blast)])?;
+        let legal = game.app.world().resource::<actions::LegalActions>().clone();
+        assert_eq!(
+            legal
+                .actions
+                .iter()
+                .filter(|(action, _)| matches!(action, actions::Action::ChooseModes(_)))
+                .cloned()
+                .collect::<Vec<_>>(),
+            vec![
+                (
+                    actions::Action::ChooseModes(vec![0]),
+                    rules::Legality::Illegal(vec![rules::Why::NotMatching])
+                ),
+                (
+                    actions::Action::ChooseModes(vec![1]),
+                    rules::Legality::Legal
+                ),
+            ]
+        );
+        game.assert_legal_actions_agree()?;
+        game.act(p1, actions::Action::ChooseModes(vec![0]))?;
+        assert_eq!(
+            game.last_rejection(),
+            Some(&actions::Rejected::InvalidChoice {
+                player: p1.id,
+                why: actions::ChoiceWhy::IllegalMode(0)
+            })
+        );
+        game.play([
+            TestPlayerActions::of(p1).choose_modes(&[1]).targeting(stalker).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(stalker).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn red_elemental_blast_cannot_be_cast_without_a_blue_spell_or_permanent() -> TestResult {
+        let (mut game, [p1, ..]) = MockGame::new([
+            P1.hand([RED_ELEMENTAL_BLAST]).mana_pool(mana![R]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [blast] = game.player(p1).cards_in(HAND).exactly::<1>(RED_ELEMENTAL_BLAST)?;
+        game.app.update();
+        let legal = game.app.world().resource::<actions::LegalActions>().clone();
+        assert!(
+            legal.actions.iter().any(|(action, legality)| *action
+                == actions::Action::cast(blast.into())
+                && matches!(legality, rules::Legality::Illegal(_))),
+            "700.2a: no mode can be chosen, so the spell is not listed as castable"
+        );
+        let err = game.play([p1.cast(blast)]).unwrap_err();
+        let [blast_back] = game.player(p1).cards_in(HAND).exactly::<1>(RED_ELEMENTAL_BLAST)?;
+        assert_eq!(
+            err.rejection(),
+            Some(&actions::Rejected::NoLegalTargets {
+                spell: blast_back.into()
+            })
+        );
+        assert!(game.moved(blast).to(HAND).of(p1));
+        assert_eq!(game.mana_pool(p1), mana![R]);
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: with a blue spell on the stack, assert_legal_actions_agree fails because the stack spell is listed as a Play/Cast candidate and trying its Illegal cast changes state (it starts a new cast of that spell and destroys the stack spell); expected: an Illegal action is rejected without changing state, and a spell already on the stack is not offered as a cast from hand (601.2a, not-in-hand); fix: do not list stack spell objects as Play/Cast candidates, or reject a Cast whose spell is not in a castable zone before creating a new spell object"]
+    fn red_elemental_blast_listing_agrees_while_a_blue_spell_is_on_the_stack() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.hand([DIVINATION, RED_ELEMENTAL_BLAST]).mana_pool(mana![2, U, R]),
+            P2,
+        ]);
+        let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION)?;
+        let [blast] = game.player(p1).cards_in(HAND).exactly::<1>(RED_ELEMENTAL_BLAST)?;
+        game.play([p1.cast(divination)])?;
+        let [divination_on_stack] = game.stack().exactly::<1>(DIVINATION)?;
+        let _ = (blast, divination_on_stack);
+        game.assert_legal_actions_agree()?;
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: with a blue spell on the stack, assert_legal_actions_agree fails because the stack spell is listed as a Play/Cast candidate and trying its Illegal cast changes state (it starts a new cast of that spell and destroys the stack spell); expected: an Illegal action is rejected without changing state, and a spell already on the stack is not offered as a cast from hand (601.2a, not-in-hand); fix: do not list stack spell objects as Play/Cast candidates, or reject a Cast whose spell is not in a castable zone before creating a new spell object"]
+    fn gainsay_listing_agrees_while_a_blue_spell_is_on_the_stack() -> TestResult {
+        let (mut game, [p1, _p2]) = MockGame::new([
+            P1.hand([DIVINATION, GAINSAY]).mana_pool(mana![2, U, U, U]),
+            P2,
+        ]);
+        let [divination] = game.player(p1).cards_in(HAND).exactly::<1>(DIVINATION)?;
+        let [gainsay] = game.player(p1).cards_in(HAND).exactly::<1>(GAINSAY)?;
+        game.play([p1.cast(divination)])?;
+        let _ = gainsay;
+        game.assert_legal_actions_agree()?;
         Ok(())
     }
 

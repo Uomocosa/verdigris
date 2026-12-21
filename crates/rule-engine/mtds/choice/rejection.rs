@@ -19,6 +19,16 @@ pub fn rejection(
                 Err(why) => Some(actions::Rejected::InvalidChoice { player, why }),
             }
         }
+        actions::Choice::Modes(choice) => {
+            let picked = match answer {
+                actions::Action::ChooseModes(picked) => picked.as_slice(),
+                _ => &[],
+            };
+            match choice.check(picked) {
+                Ok(()) => None,
+                Err(why) => Some(actions::Rejected::InvalidChoice { player, why }),
+            }
+        }
         actions::Choice::CombatDamage(_) => Some(actions::Rejected::InvalidCombatDamage { player }),
         actions::Choice::Replacement(choice) => match answer {
             actions::Action::ChooseReplacement(index) if choice.options.get(*index).is_some() => {

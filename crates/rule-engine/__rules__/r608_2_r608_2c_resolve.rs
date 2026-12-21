@@ -75,7 +75,24 @@ use vocabulary::terms;
 /// 608.2c's "follows its instructions in the order written". No pool card writes a creates-then
 /// follow-up before a `Choose`; recorded, not fixed.
 ///
+/// Known bug: the fallback in `write_outputs` runs an effect's `then` also when the performer
+/// produced no output at all, e.g. a choose with too few legal objects or a failed move.
+/// 400.7j says “If an effect causes an object to move to a public zone, other parts of that
+/// effect can find that object”, so a move or choice follow-up must not run when nothing moved
+/// or was chosen. No pool card reaches it today: Unearth's return fails only if its card leaves
+/// the graveyard in response, and no pool card exiles a graveyard card (activating Unearth
+/// twice is refused by its sorcery timing while the first activation is on the stack), and the
+/// choose follow-ups in the pool are masked no-ops when nothing is chosen. Fix: gate the
+/// fallback on a carrying-type output having been produced, with a red Unearth test once a
+/// card can exile a graveyard card in response.
+///
 /// # See also
+///
+/// 700.2. A spell or ability is modal if it has two or more options in a bulleted list preceded
+/// by instructions for a player to choose a number of those options, such as “Choose one —.” Each
+/// of those options is a mode. Modal cards printed prior to the Khans of Tarkir™ set didn’t use
+/// bulleted lists for the modes; these cards have received errata in the Oracle card reference so
+/// the modes do appear in a bulleted list.
 ///
 /// 608.2h If an effect requires information from the game (such as the number of creatures on the
 /// battlefield), the answer is determined only once, when the effect is applied. If the effect
@@ -478,30 +495,19 @@ fn resolve_instruction(
         state.apply(world);
         return None;
     }
-    let decision = if is_first { may.decision.take() } else { None };
-    let held = may.pending_effect.take();
-    let choose_rest = take_choose_rest(&mut may, spell);
-    let Some(effect) = choose_rest
-        .or_else(|| held.clone())
-        .or(next)
-        .or_else(|| effect_of(&lookups, &answers, spell))
-    else {
+    let Some((effect, held_rest, holds_may, held, chosen_target)) = instruction_effect(
+        &mut may,
+        &lookups,
+        &answers,
+        &mut commands,
+        spell,
+        next,
+        is_first,
+        created,
+    ) else {
         state.apply(world);
         return None;
     };
-    let (effect, holds_may) = match split_held_may(&effect, decision.is_some(), held.is_some()) {
-        Some((before, may_effect)) => {
-            may.pending_effect = Some(may_effect);
-            may.pending = Some(spell);
-            (before, true)
-        }
-        None => (effect, false),
-    };
-    let Some(effect) = apply_decision(&mut may, effect, decision) else {
-        state.apply(world);
-        return None;
-    };
-    let (effect, held_rest) = split_choose(effect, holds_may, held.is_some());
     let Ok(controller) = lookups.controllers.get(spell) else {
         state.apply(world);
         return None;
@@ -510,7 +516,6 @@ fn resolve_instruction(
     let context_event = events::AbilityContext {
         spell_or_ability: spell,
     };
-    let chosen_target = chosen_target_for(&lookups, spell, is_first, created);
     let player_targets = player_targets_for(&lookups, chosen_target, &effect, controller);
     let context = instruction_context(
         &lookups,
@@ -554,6 +559,111 @@ fn resolve_instruction(
         return None;
     }
     then.map(|follow_up| (follow_up, objects))
+}
+
+type InstructionEffect = (
+    logic::Effect,
+    Option<logic::Effect>,
+    bool,
+    Option<logic::Effect>,
+    Option<Entity>,
+);
+
+fn instruction_effect(
+    may: &mut stack::ResolutionMayState,
+    lookups: &stack::ResolutionLookups<'_, '_>,
+    answers: &rules::Rules<'_, '_>,
+    commands: &mut Commands,
+    spell: Entity,
+    next: Option<logic::Effect>,
+    is_first: bool,
+    created: &[Entity],
+) -> Option<InstructionEffect> {
+    let decision = if is_first { may.decision.take() } else { None };
+    let held = may.pending_effect.take();
+    let choose_rest = take_choose_rest(may, spell);
+    let effect = choose_rest
+        .or_else(|| held.clone())
+        .or(next)
+        .or_else(|| effect_of(lookups, answers, spell))?;
+    let (effect, holds_may) = match split_held_may(&effect, decision.is_some(), held.is_some()) {
+        Some((before, may_effect)) => {
+            may.pending_effect = Some(may_effect);
+            may.pending = Some(spell);
+            (before, true)
+        }
+        None => (effect, false),
+    };
+    let effect = apply_decision(may, effect, decision)?;
+    let (effect, held_rest) = split_choose(effect, holds_may, held.is_some());
+    let (effect, chosen_target) =
+        expanded_effect_and_target(lookups, commands, spell, effect, is_first, created)?;
+    Some((effect, held_rest, holds_may, held, chosen_target))
+}
+
+fn expanded_effect_and_target(
+    lookups: &stack::ResolutionLookups<'_, '_>,
+    commands: &mut Commands,
+    spell: Entity,
+    effect: logic::Effect,
+    is_first: bool,
+    created: &[Entity],
+) -> Option<(logic::Effect, Option<Entity>)> {
+    let (effect, mode_target) = expand_mode(lookups, commands, spell, effect)?;
+    let chosen_target =
+        mode_target.or_else(|| chosen_target_for(lookups, spell, is_first, created));
+    Some((effect, chosen_target))
+}
+
+fn expand_mode(
+    lookups: &stack::ResolutionLookups<'_, '_>,
+    commands: &mut Commands,
+    spell: Entity,
+    effect: logic::Effect,
+) -> Option<(logic::Effect, Option<Entity>)> {
+    let Some(modes) = effect.modes() else {
+        return Some((effect, None));
+    };
+    let next = lookups.resolving_modes.get(spell).map_or(0, |resolving| resolving.next);
+    let Some(chosen) = lookups.chosen_modes.get(spell).ok() else {
+        bevy::log::debug!(
+            target: "verdigris::700.2",
+            ?spell,
+            "modal effect resolves with no chosen modes stored; nothing is performed"
+        );
+        return None;
+    };
+    let Some(entry) = chosen.entries.get(next).copied() else {
+        bevy::log::trace!(
+            target: "verdigris::700.2",
+            ?spell,
+            next,
+            total = chosen.entries.len(),
+            "every chosen mode has been followed"
+        );
+        commands.entity(spell).remove::<stack::ResolvingModes>();
+        return None;
+    };
+    let Some(mode_effect) = modes.modes.get(entry.mode).cloned() else {
+        bevy::log::debug!(
+            target: "verdigris::700.2",
+            ?spell,
+            mode = entry.mode,
+            "chosen mode is not one of the printed modes; nothing is performed for it"
+        );
+        return None;
+    };
+    bevy::log::trace!(
+        target: "verdigris::700.2",
+        ?spell,
+        mode = entry.mode,
+        target = ?entry.target,
+        "700.2: following this chosen mode"
+    );
+    commands.entity(spell).insert(stack::ResolvingModes {
+        next: next.saturating_add(1),
+    });
+    Some((mode_effect, entry.target))
 }
 
 fn chosen_target_for(

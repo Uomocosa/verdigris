@@ -27,3 +27,6 @@ pub mod bevy_systems;
 
 mod combat_damage_choice;
 pub use combat_damage_choice::CombatDamageChoice;
+
+mod mode_choice;
+pub use mode_choice::ModeChoice;

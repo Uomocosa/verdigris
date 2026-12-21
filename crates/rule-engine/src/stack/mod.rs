@@ -4,8 +4,9 @@ mod basic;
 pub use basic::cast_with_additional_costs::CastWithAdditionalCosts;
 pub use basic::components::{
     AbilityOnStack, CastDuringResolutionOutcome, CastFromZone, CastWithAlternativeCost,
-    CastingStage, ChosenTarget, DelayedTrigger, PendingTrigger, SpellCopy, TapOthersChosen,
-    TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost, UnpaidPaymentChoices,
+    CastingStage, ChosenModes, ChosenTarget, DelayedTrigger, PendingTrigger, ResolvingModes,
+    SpellCopy, TapOthersChosen, TotalCostLockedIn, UnpaidCastCostParts, UnpaidCost,
+    UnpaidPaymentChoices,
 };
 pub use basic::enums::{CastCostOrigin, PaymentChoice};
 pub use basic::free_cast::FreeCast;
@@ -15,7 +16,9 @@ pub use basic::paid_additional::PaidAdditional;
 pub use basic::paid_alternative::PaidAlternative;
 pub use basic::pending_free_cast::PendingFreeCast;
 pub use basic::resources::{PendingFreeCasts, ResolutionMayState, ResolutionPayment};
-pub use basic::structs::{CostAnnouncer, ResolutionLookups, UnpaidCastCostPart};
+pub use basic::structs::{
+    ChosenMode, ContinuingCast, CostAnnouncer, ResolutionLookups, UnpaidCastCostPart,
+};
 
 mod cost_payment;
 pub use cost_payment::CostPayment;

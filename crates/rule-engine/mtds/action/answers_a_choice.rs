@@ -4,6 +4,7 @@ pub const fn answers_a_choice(action: &actions::Action) -> bool {
     matches!(
         action,
         actions::Action::Choose(_)
+            | actions::Action::ChooseModes(_)
             | actions::Action::ChooseReplacement(_)
             | actions::Action::AssignCombatDamage(_)
     )

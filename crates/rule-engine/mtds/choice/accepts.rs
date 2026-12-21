@@ -25,6 +25,12 @@ pub fn accepts(
             };
             choice.options.get(*index).is_some()
         }
+        actions::Choice::Modes(choice) => {
+            let actions::Action::ChooseModes(picked) = answer else {
+                return false;
+            };
+            choice.check(picked).is_ok()
+        }
     }
 }
 

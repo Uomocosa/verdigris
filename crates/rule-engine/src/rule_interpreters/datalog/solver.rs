@@ -81,6 +81,16 @@ impl Solver {
         viewer: players::PlayerId,
     ) -> Result<Vec<(Entity, rules::Legality)>, datalog::TranslationError> {
     }
+    #[must_use]
+    pub fn legal_modes(
+        answers: &datalog::Answers,
+        spell: Entity,
+        controller: players::PlayerId,
+        form: vocabulary::terms::CastForm,
+        modes: &vocabulary::terms::Modes,
+        failures: &mut datalog::TranslationFailures,
+    ) -> std::collections::BTreeSet<usize> {
+    }
     pub fn payment_choice(
         answers: &datalog::Answers,
         failures: &mut datalog::TranslationFailures,

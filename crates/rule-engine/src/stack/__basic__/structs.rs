@@ -17,6 +17,8 @@ pub struct ResolutionLookups<'w, 's> {
     pub owners: Query<'w, 's, &'static cards::Owner>,
     pub controllers: Query<'w, 's, &'static cards::Controller>,
     pub chosen_targets: Query<'w, 's, &'static stack::ChosenTarget>,
+    pub chosen_modes: Query<'w, 's, &'static stack::ChosenModes>,
+    pub resolving_modes: Query<'w, 's, &'static stack::ResolvingModes>,
     pub lives: Query<'w, 's, (Entity, &'static players::Life)>,
 }
 
@@ -25,6 +27,23 @@ pub struct CostAnnouncer<'w> {
     pub discards: MessageWriter<'w, Attempt<events::Discard>>,
     pub sacrifices: MessageWriter<'w, Attempt<events::Sacrifice>>,
     pub zone_moves: MessageWriter<'w, Attempt<events::MoveToZone>>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChosenMode {
+    pub mode: usize,
+    pub target: Option<Entity>,
+}
+
+pub struct ContinuingCast<'a> {
+    pub spell: Entity,
+    pub definition: &'a cards::CardDefinition,
+    pub controller: players::PlayerId,
+    pub owner: cards::Owner,
+    pub has_token: bool,
+    pub outcome: Option<&'a stack::CastDuringResolutionOutcome>,
+    pub announced: Option<stack::CastWithAlternativeCost>,
+    pub chosen_modes: Option<&'a stack::ChosenModes>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

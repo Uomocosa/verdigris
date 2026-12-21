@@ -125,6 +125,14 @@ impl Effect {
 }
 
 impl Effect {
+    #[must_use]
+    pub const fn modes(&self) -> Option<&terms::Modes> {
+        match &self.kind {
+            terms::EffectKind::Modes(modes) => Some(modes),
+            _ => None,
+        }
+    }
+
     /// 603.5, 608.2d: the "If you don't, ..." half of a "you may ...". The yes branch is this
     /// effect as written; the no branch is `otherwise`. The result keeps `may`, so the engine
     /// still asks, then takes one branch from the answer.
