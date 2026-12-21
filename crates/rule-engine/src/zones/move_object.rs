@@ -14,7 +14,22 @@ pub fn move_object(
     token: Option<cards::Token>,
     to: Entity,
 ) -> Entity {
-    let new = commands.spawn((definition, owner, damage::Damage(0), zones::InZone(to))).id();
+    if !definition.is_front_face_up() {
+        bevy::log::trace!(
+            target: "verdigris::712.8a",
+            old = ?old,
+            to = ?to,
+            "zone change: new object has only its front face"
+        );
+    }
+    let new = commands
+        .spawn((
+            definition.front_face_up(),
+            owner,
+            damage::Damage(0),
+            zones::InZone(to),
+        ))
+        .id();
     if token.is_some() {
         commands.entity(new).insert(cards::Token);
     }

@@ -47,8 +47,10 @@ use crate::zones;
 /// marker is written or removed and no 708 event is announced.
 /// 701.27e (“transforms into” triggers, 701.27g “transformed permanent”) is J14.4b; 701.27f
 /// (once per ability on the stack) is J14.5. 712.8a (front face outside the battlefield and
-/// stack) is J14.2; casting or entering with a back face (712.11a, 712.13, 712.14a) is
-/// J14.6/J14.7a/J20. The mana value of a back face (712.8e: front face’s cost) is J14.7b.
+/// stack) is done in `zones::move_object` (quoted in `r400_6_move_to_zone`), and 712.13 (a
+/// resolving spell keeps its stack face) in `enter_battlefield`; casting with a back face
+/// (712.11a) and entering transformed (712.14a) are J14.6/J14.7a/J20. The mana value of a
+/// back face (712.8e: front face’s cost) is J14.7b.
 /// 712.15a (a face-down permanent can’t transform) and 712.16 are J14.8. 712.20 (“As [this
 /// permanent] transforms …” applies while transforming) has no model yet.
 pub fn r701_27a_transform(
@@ -92,6 +94,7 @@ pub fn r701_27a_transform(
 #[cfg(test)]
 mod tests {
     use crate::BATTLEFIELD;
+    use crate::GRAVEYARD;
     use crate::HAND;
     use crate::cards;
     use crate::counters;
@@ -100,6 +103,7 @@ mod tests {
     use crate::mana;
     use crate::rules;
     use crate::testing::*;
+    use crate::zones;
     use bevy::ecs::system::RunSystemOnce;
     use vocabulary::HATCHLING;
     use vocabulary::terms;
@@ -191,6 +195,116 @@ mod tests {
             game.did_rows::<events::TurnFaceUp>().len(),
             0,
             "701.27b: transforming is not turning face up"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn transformed_ludevic_bounces_and_recasts_as_its_front_face() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([LUDEVICS_TEST_SUBJECT])
+                .hand([UNSUMMON])
+                .mana_pool(mana![1, 1, 1, 1, 1, U, U, U, U, U, 1, U, U]),
+            P2,
+        ]);
+        let [ludevic] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LUDEVICS_TEST_SUBJECT)?;
+        let [unsummon] = game.player(p1).cards_in(HAND).exactly::<1>(UNSUMMON)?;
+        for _ in 0..5 {
+            game.play([
+                p1.activate_ability(ludevic.activated_ability()),
+                p1.pass_priority(),
+                p2.pass_priority(),
+            ])?;
+        }
+        assert_eq!(
+            game.get::<cards::CardDefinition>(ludevic).unwrap().up(),
+            terms::Face::Back,
+            "transformed before it bounces"
+        );
+        game.play([
+            p1.cast(unsummon).targeting(ludevic).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        let [bounced] = game.player(p1).cards_in(HAND).exactly::<1>(LUDEVICS_TEST_SUBJECT)?;
+        let in_hand = game.get::<cards::CardDefinition>(bounced).unwrap();
+        assert_eq!(
+            in_hand.up(),
+            terms::Face::Front,
+            "712.8a: only the front face in hand"
+        );
+        assert_eq!(
+            *in_hand.name, "Ludevic's Test Subject",
+            "712.8a: front face"
+        );
+        assert_eq!(
+            in_hand.power_toughness,
+            Some(crate::pt!(0, 3)),
+            "712.8a: front 0/3"
+        );
+        game.play([p1.cast(bounced).pass_priority(), p2.pass_priority()])?;
+        let [recast] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LUDEVICS_TEST_SUBJECT)?;
+        let entered = game.get::<cards::CardDefinition>(recast).unwrap();
+        assert_eq!(
+            entered.up(),
+            terms::Face::Front,
+            "712.14: front face up by default"
+        );
+        assert_eq!(*entered.name, "Ludevic's Test Subject");
+        assert_eq!(
+            game.pt(recast),
+            Some(crate::pt!(0, 3)),
+            "712.8d: front face 0/3"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn transformed_ludevic_dies_as_its_front_face_in_the_graveyard() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([LUDEVICS_TEST_SUBJECT]).mana_pool(mana![1, 1, 1, 1, 1, U, U, U, U, U]),
+            P2.hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [ludevic] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(LUDEVICS_TEST_SUBJECT)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        for _ in 0..5 {
+            game.play([
+                p1.activate_ability(ludevic.activated_ability()),
+                p1.pass_priority(),
+                p2.pass_priority(),
+            ])?;
+        }
+        assert_eq!(
+            game.get::<cards::CardDefinition>(ludevic).unwrap().up(),
+            terms::Face::Back,
+            "transformed before it dies"
+        );
+        game.play([
+            p1.pass_priority(),
+            p2.cast(murder).targeting(ludevic).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        let [buried] = game.player(p1).cards_in(GRAVEYARD).exactly::<1>(LUDEVICS_TEST_SUBJECT)?;
+        let in_graveyard = game.get::<cards::CardDefinition>(buried).unwrap();
+        assert_eq!(
+            in_graveyard.up(),
+            terms::Face::Front,
+            "712.8a: in the graveyard only the front face"
+        );
+        assert_eq!(
+            *in_graveyard.name, "Ludevic's Test Subject",
+            "712.8a: front face"
+        );
+        let last_known = game.get::<zones::LastKnown>(ludevic).unwrap();
+        assert_eq!(
+            *last_known.characteristics.name, "Ludevic's Abomination",
+            "603.10a/608.2h: last known information keeps the back face"
+        );
+        assert_eq!(
+            last_known.characteristics.power_toughness,
+            Some(crate::pt!(13, 13)),
+            "603.10a: last known 13/13"
         );
         Ok(())
     }

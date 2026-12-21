@@ -62,6 +62,15 @@ type MovingObject<'w, 's> = Query<
 /// be given counters may specify which player puts those counters on it. If the effect doesn’t
 /// specify a player, the object’s controller puts those counters on it.
 ///
+/// 712.8a While a double-faced card is outside the game or in a zone other than the battlefield or
+/// stack, it has only the characteristics of its front face.
+///
+/// 712.13. By default, a resolving double-faced spell that becomes a permanent is put onto the
+/// battlefield with the same face up that was face up on the stack.
+///
+/// 712.14. A double-faced card put onto the battlefield from a zone other than the stack enters
+/// the battlefield with its front face up by default.
+///
 /// # Notes
 ///
 /// 400.3 is applied when the move is announced: `to` already names the real destination zone.
@@ -95,6 +104,15 @@ type MovingObject<'w, 's> = Query<
 /// face-down permanent." A face-down spell moving from the stack to the battlefield keeps
 /// its listed characteristics on the entering permanent; a countered face-down spell moving
 /// to any other zone is the printed card as a new object (708.9).
+///
+/// 712.8a/712.13/712.14: which face the new object has is decided in one place,
+/// `zones::move_object`, which always spawns the front face up, so a transformed permanent
+/// that leaves the battlefield is its front face in hand, graveyard, library or exile (and
+/// a double-faced token too). `enter_battlefield` then re-applies the stack face for a
+/// resolving spell (712.13); from any other zone the front face stands (712.14). The old
+/// entity keeps its up face, so last known information (603.10a, 608.2h) still sees the
+/// back face a dying permanent had. Entering transformed or converted (712.14a, 712.13a)
+/// is not modelled yet: no part of `MoveToZone` names an entering face.
 pub fn r400_6_move_to_zone(
     mut moves: MessageReader<Resolve<events::MoveToZone>>,
     mut did_moves: MessageWriter<Did<events::MoveToZone>>,
