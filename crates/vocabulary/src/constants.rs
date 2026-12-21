@@ -80,6 +80,7 @@ pub const MITE: terms::SubtypeId = terms::SubtypeId("205.3m/mite");
 pub const MINUS_ONE_MINUS_ONE: terms::CounterId = terms::CounterId("122.1a/minus-one-minus-one");
 pub const POISON: terms::CounterId = terms::CounterId("122.1f/poison");
 pub const TIME: terms::CounterId = terms::CounterId("122.1/time");
+pub const HATCHLING: terms::CounterId = terms::CounterId("122.1/hatchling");
 pub const FADE: terms::CounterId = terms::CounterId("122.1/fade");
 pub const AGE: terms::CounterId = terms::CounterId("122.1/age");
 pub const LEVEL: terms::CounterId = terms::CounterId("122.1/level");

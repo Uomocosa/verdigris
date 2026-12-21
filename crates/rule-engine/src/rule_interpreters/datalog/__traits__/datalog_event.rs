@@ -277,6 +277,16 @@ impl DatalogEvent for events::SetLifeTotal {
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));
 }
 
+impl DatalogEvent for events::Transform {
+    const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::PERMANENT));
+    const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));
+}
+
+impl DatalogEvent for events::Convert {
+    const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::PERMANENT));
+    const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));
+}
+
 impl DatalogEvent for events::Tap {
     const X: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::PERMANENT));
     const Y: datalog::Column = datalog::Column::object(rules::ArgRef::Arg(Self::CAUSE));

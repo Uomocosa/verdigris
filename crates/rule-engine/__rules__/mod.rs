@@ -106,6 +106,8 @@ pub mod r701_23a_r701_23b_r701_23e_search;
 pub mod r701_24a_r701_24b_r701_24e_r701_24g_shuffle;
 pub mod r701_26a_tap;
 pub mod r701_26b_untap;
+pub mod r701_27a_transform;
+pub mod r701_28a_convert;
 pub mod r701_3_attach;
 pub mod r701_6a_counter;
 pub mod r701_7a_create_tokens;

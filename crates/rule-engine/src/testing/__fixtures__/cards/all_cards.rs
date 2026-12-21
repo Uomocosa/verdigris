@@ -123,6 +123,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::KROSAN_GRIP,
     testing::BROTHERHOOD_AMBUSHERS,
     testing::LABORATORY_MANIAC,
+    testing::LUDEVICS_TEST_SUBJECT,
     testing::LATCHKEY_FAERIE,
     testing::LEYLINE_OF_ANTICIPATION,
     testing::LEYLINE_OF_SANCTITY,

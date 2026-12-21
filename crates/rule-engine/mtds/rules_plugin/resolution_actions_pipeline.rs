@@ -59,9 +59,6 @@ pub fn resolution_actions_pipeline() -> ScheduleConfigs<ScheduleSystem> {
         Attempt::<events::BeginTheGameOnTheBattlefield>::resolved_by(
             comprehensive_rules::r103_6a_begin_the_game_on_the_battlefield::r103_6a_begin_the_game_on_the_battlefield,
         ),
-        Attempt::<events::PutCounters>::resolved_by(
-            comprehensive_rules::r122_6_put_counters::r122_6_put_counters,
-        ),
         (comprehensive_rules::r608_3e_cannot_enter::r608_3e_cannot_enter,).chain(),
     )
         .chain()

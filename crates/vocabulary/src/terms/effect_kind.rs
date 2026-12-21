@@ -7,6 +7,14 @@ use crate::terms;
 pub enum EffectKind {
     Damage(terms::Amount),
     Destroy,
+    /// 701.27a To transform a permanent, turn it over so that its other face is up. Only
+    /// permanents represented by double-faced tokens and double-faced cards can transform.
+    /// (See rule 712, “Double-Faced Cards.”)
+    Transform,
+    /// 701.28a To convert a permanent, turn it so that its other face is up. This follows
+    /// rules 701.27a–f, 712.9–10, and 712.18. Those rules apply to converting a permanent
+    /// just as they apply to transforming a permanent.
+    Convert,
     Regenerate,
     Exile,
     /// 400.3. If an object would go to any library, graveyard, or hand other than its owner’s,

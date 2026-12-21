@@ -27,6 +27,9 @@ pub fn settle_pipeline(app: &mut App) {
                 Attempt::<events::MoveToZone>::resolved_by(
                     comprehensive_rules::r400_6_move_to_zone::r400_6_move_to_zone,
                 ),
+                Attempt::<events::PutCounters>::resolved_by(
+                    comprehensive_rules::r122_6_put_counters::r122_6_put_counters,
+                ),
                 Attempt::<events::BecomeDesignation>::resolved_by(
                     comprehensive_rules::r702_112b_becomes_designation::r702_112b_becomes_designation(),
                 ),
@@ -38,6 +41,12 @@ pub fn settle_pipeline(app: &mut App) {
                 ),
                 Attempt::<events::TurnFaceDown>::resolved_by(
                     comprehensive_rules::r708_2a_r708_2b_turn_face_down::r708_2a_r708_2b_turn_face_down,
+                ),
+                Attempt::<events::Transform>::resolved_by(
+                    comprehensive_rules::r701_27a_transform::r701_27a_transform,
+                ),
+                Attempt::<events::Convert>::resolved_by(
+                    comprehensive_rules::r701_28a_convert::r701_28a_convert,
                 ),
                 comprehensive_rules::r708_8_turn_face_up::r708_8_turn_face_up(),
                 comprehensive_rules::r702_179d_speed_increases::r702_179d_speed_increases(),

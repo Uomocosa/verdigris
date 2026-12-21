@@ -81,6 +81,25 @@ pub fn sorcery(name: impl Into<terms::CardName>, cost: logic::Cost) -> logic::Ca
     })
 }
 
+#[must_use]
+pub fn double_faced(
+    kind: logic::DoubleFacedKind,
+    front: logic::CardDefinition,
+    back: logic::CardDefinition,
+) -> logic::CardDefinition {
+    match (front, back) {
+        (logic::CardDefinition::Single(front_face), logic::CardDefinition::Single(back_face)) => {
+            logic::CardDefinition::DoubleFaced {
+                kind,
+                front: Box::new(front_face),
+                back: Box::new(back_face),
+                up: terms::Face::Front,
+            }
+        }
+        (front_face_up, _) => front_face_up,
+    }
+}
+
 pub fn land(
     name: impl Into<terms::CardName>,
     land_subtypes: impl IntoIterator<Item = logic::LandType>,

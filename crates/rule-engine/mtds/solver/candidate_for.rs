@@ -185,6 +185,8 @@ mod tests {
         check!(events::Sacrifice, o, o);
         check!(events::SetLifeTotal, o, o);
         check!(events::Tap, o, o);
+        check!(events::Transform, o, o);
+        check!(events::Convert, o, o);
         check!(events::Untap, o, o);
         check!(events::WinGame, o, p);
         check!(rules::Hooked<events::OpeningHandAction>, o, o);

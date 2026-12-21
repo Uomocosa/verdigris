@@ -58,6 +58,20 @@ pub fn perform_status_effects<E: Event>(
                 )));
             }
         }
+        terms::EffectKind::Transform => {
+            if let Some(permanent) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Transform(
+                    events::Transform { permanent, cause },
+                )));
+            }
+        }
+        terms::EffectKind::Convert => {
+            if let Some(permanent) = permanent_target {
+                outputs.push(rules::EffectOutput::Event(rules::AnyEvent::Convert(
+                    events::Convert { permanent, cause },
+                )));
+            }
+        }
         terms::EffectKind::TurnFaceDown(listed) => {
             if let Some(permanent) = permanent_target {
                 outputs.push(rules::EffectOutput::Event(rules::AnyEvent::TurnFaceDown(
@@ -147,6 +161,31 @@ mod tests {
                 assert_eq!(turned.permanent, Entity::from(bears));
                 assert_eq!(turned.characteristics, listed);
                 assert_eq!(turned.cause, rules::EventId("608.2/resolve"));
+                for (kind, expected) in [
+                    (terms::EffectKind::Transform, "transform"),
+                    (terms::EffectKind::Convert, "convert"),
+                ] {
+                    let outputs = perform_status_effects(
+                        &rules::EffectPerformer,
+                        &kind,
+                        &context,
+                        Some(Entity::from(bears)),
+                        rules::EventId("608.2/resolve"),
+                    );
+                    assert_eq!(outputs.len(), 1, "{expected}");
+                    let turned_over = match &outputs[0] {
+                        rules::EffectOutput::Event(rules::AnyEvent::Transform(event)) => {
+                            assert_eq!(expected, "transform");
+                            event.permanent
+                        }
+                        rules::EffectOutput::Event(rules::AnyEvent::Convert(event)) => {
+                            assert_eq!(expected, "convert");
+                            event.permanent
+                        }
+                        _ => panic!("expected a {expected} output"),
+                    };
+                    assert_eq!(turned_over, Entity::from(bears));
+                }
             })
             .unwrap();
         Ok(())

@@ -167,6 +167,10 @@ pub use set_life_total::SetLifeTotal;
 
 mod tap;
 pub use tap::Tap;
+mod transform;
+pub use transform::Transform;
+mod convert;
+pub use convert::Convert;
 mod turn_face_down;
 pub use turn_face_down::TurnFaceDown;
 pub mod turn_face_up;

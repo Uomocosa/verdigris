@@ -15,6 +15,10 @@ use crate::counters;
 /// no such reader exists yet.
 ///
 /// 122.6a: who puts entering counters is not modelled (the object's controller does).
+///
+/// The resolver runs in the settle pass, not the resolution-actions pipeline: 608.2c
+/// settles between instructions, so a following instruction (for example a “then if”
+/// condition, 608.2h) reads the counters after this put.
 pub fn r122_6_put_counters(
     mut given: MessageReader<Resolve<events::PutCounters>>,
     mut did_counters: MessageWriter<Did<events::PutCounters>>,
