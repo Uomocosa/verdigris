@@ -53,6 +53,12 @@ impl Rules<'_, '_> {
     }
 
     #[must_use]
+    pub fn characteristics(&self, entity: Entity, look_back: bool) -> cards::Characteristics {}
+
+    #[must_use]
+    pub fn announced_form(&self, entity: Entity) -> vocabulary::terms::CastForm {}
+
+    #[must_use]
     pub fn usable_alternative_costs(
         &self,
         spell: Entity,
@@ -185,12 +191,6 @@ impl Rules<'_, '_> {
         paid_additional: stack::PaidAdditional<'_>,
     ) -> bool {
     }
-}
-
-#[rustfmt::skip]
-impl Rules<'_, '_> {
-    #[must_use]
-    pub fn characteristics(&self, entity: Entity, look_back: bool) -> cards::Characteristics { self.characteristics_in_form(entity, look_back, vocabulary::terms::CastForm::Normal) }
 }
 
 impl Rules<'_, '_> {
@@ -328,6 +328,9 @@ impl Rules<'_, '_> {
         viewpoint: Option<Entity>,
     ) -> bool {
     }
+
+    #[must_use]
+    pub(crate) fn is_on_stack(&self, entity: Entity) -> bool {}
 
     #[must_use]
     pub(crate) fn paid_alternative_cost(

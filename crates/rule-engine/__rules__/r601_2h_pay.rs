@@ -321,7 +321,11 @@ fn take_the_chosen_cost_cards(
         let Ok((_, definition, _, _, _, _)) = cards.get(spell) else {
             continue;
         };
-        let base_mana = alternative.map_or(definition.cost, |alternative| alternative.mana);
+        let form = alternative.map_or(terms::CastForm::Normal, |alternative| {
+            terms::CastForm::Alternative(alternative.id)
+        });
+        let considered = form.considered_definition(definition);
+        let base_mana = alternative.map_or(considered.cost, |alternative| alternative.mana);
         let mut mana = base_mana.increased_by(
             additional.map_or_else(cards::Cost::default, |additional| additional.mana),
         );

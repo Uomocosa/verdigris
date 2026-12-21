@@ -26,6 +26,9 @@ pub fn eval_color(
             if let Some(last_known) = last_known {
                 return last_known.colors.contains(&color);
             }
+            if answers.is_on_stack(subject) {
+                return answers.characteristics(subject, false).colors.contains(&color);
+            }
             live.is_some_and(|colors| colors.contains(&color))
         })
     })

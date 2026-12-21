@@ -318,10 +318,11 @@ pub fn r601_2e_legality(
             );
             continue;
         }
-        let target = definition
+        let considered = answers.rules.announced_form(spell).considered_definition(definition);
+        let target = considered
             .spell_ability()
             .and_then(|effect| effect.target.clone())
-            .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
+            .or_else(|| considered.enchant().map(|filter| effects::target(1, filter)));
         if let Some(target) = target.filter(|target| {
             answers.rules.target_required(
                 target,

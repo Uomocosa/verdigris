@@ -30,6 +30,11 @@ pub fn eval_subtype(
     {
         return answers.characteristics(subject, false).subtypes.contains(subtype);
     }
+    if let Some(subject) = viewpoint
+        && answers.is_on_stack(subject)
+    {
+        return answers.characteristics(subject, false).subtypes.contains(subtype);
+    }
     let marker = found.and_then(|found| found.get::<cards::EffectiveSubtypes>());
     let printed = viewpoint.and_then(|subject| answers.definitions.get(subject).ok()).is_some_and(
         |definition| {

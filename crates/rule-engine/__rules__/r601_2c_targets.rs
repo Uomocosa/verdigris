@@ -197,7 +197,15 @@ type AskedSpell<'w, 's> = Query<
 /// that cost — no `MAY` re-ask, no other alternative cost, and no fall back to the mana
 /// cost — and the usual insufficient-payment and no-legal-target returns below apply to
 /// it (732.1) rather than casting the card another way. The MAY question and the zone
-/// inference described here are the `CastForm::Normal` path only. Several available
+/// inference described here are the `CastForm::Normal` path only. The spell's targets,
+/// base mana cost and additional costs are read from the announced form's
+/// `CastForm::considered_definition` (601.3e), the form derived from that same marker:
+/// `Alternative(id)` when a `CastWithAlternativeCost` stands on the spell, `Normal`
+/// otherwise. Both forms existing today consider the printed card, and an alternative
+/// cost still supplies the mana to pay (118.9c: “An alternative cost doesn’t change a
+/// spell’s mana cost, only what its controller has to pay to cast it”), so these reads
+/// change no behaviour until a form whose considered definition differs exists.
+/// Several available
 /// costs from one zone (118.9a) cannot be inferred, so they are put one at a
 /// time in printed order (declining one offers the next, recomputed from the definition):
 /// accepting one applies only that cost, declining every one follows the rule above for its
@@ -282,11 +290,12 @@ fn alternative_and_target(
     let alternative =
         marker.filter(|_| !declined).map(|stack::CastWithAlternativeCost(alternative)| alternative);
     commands.entity(spell).remove::<stack::CastWithAlternativeCost>();
-    let target = definition
-        .spell_ability()
-        .and_then(|effect| effect.target.clone())
-        .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
-    let mana = alternative.as_ref().map_or(definition.cost, |alternative| alternative.mana);
+    let form = alternative.as_ref().map_or(terms::CastForm::Normal, |alternative| {
+        terms::CastForm::Alternative(alternative.id)
+    });
+    let considered = form.considered_definition(definition);
+    let target = spell_target(&considered);
+    let mana = alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana);
     let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
     let target = required_target(
         answers,
@@ -654,9 +663,11 @@ fn take_the_additional_cost_answer(
             )));
             continue;
         }
-        let paid_alternative = alternative.map(|alternative| alternative.id);
+        let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
         let paid_additional = additional.paid.clone();
-        let base_mana = alternative.map_or(definition.cost, |alternative| alternative.mana);
+        let form = paid_alternative.map_or(terms::CastForm::Normal, terms::CastForm::Alternative);
+        let considered = form.considered_definition(definition);
+        let base_mana = alternative.map_or(considered.cost, |alternative| alternative.mana);
         let mana = base_mana.increased_by(additional.mana);
         let mut parts: Vec<stack::UnpaidCastCostPart> =
             alternative.as_ref().map_or_else(Vec::new, |alternative| {
@@ -675,10 +686,7 @@ fn take_the_additional_cost_answer(
             commands.entity(spell).remove::<stack::CastingStage>();
             continue;
         }
-        let target = definition
-            .spell_ability()
-            .and_then(|effect| effect.target.clone())
-            .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)));
+        let target = spell_target(&considered);
         let target = required_target(
             &answers,
             target,
@@ -718,11 +726,11 @@ fn take_the_additional_cost_answer(
     }
 }
 
-fn spell_target(definition: &cards::CardDefinition) -> Option<effects::Target> {
-    definition
+fn spell_target(considered: &cards::CardDefinition) -> Option<effects::Target> {
+    considered
         .spell_ability()
         .and_then(|effect| effect.target.clone())
-        .or_else(|| definition.enchant().map(|filter| effects::target(1, filter)))
+        .or_else(|| considered.enchant().map(|filter| effects::target(1, filter)))
 }
 
 fn ask_for_targets(
@@ -754,7 +762,6 @@ fn ask_for_targets(
             continue;
         }
         let controller = **controller;
-        let target = spell_target(definition);
         let origin = cast_from.get(spell).ok().map(|cast_from_zone| **cast_from_zone);
         let hand = zones.find(HAND, Some(**owner));
         let graveyard = zones.find(GRAVEYARD, Some(**owner));
@@ -776,9 +783,12 @@ fn ask_for_targets(
             continue;
         }
         let alternative = announced_alternative.or_else(|| alternatives.into_iter().next());
-        let mana = alternative.as_ref().map_or(definition.cost, |alternative| alternative.mana);
-        let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
         let paid_alternative = alternative.as_ref().map(|alternative| alternative.id);
+        let form = paid_alternative.map_or(terms::CastForm::Normal, terms::CastForm::Alternative);
+        let considered = form.considered_definition(definition);
+        let mana = alternative.as_ref().map_or(considered.cost, |alternative| alternative.mana);
+        let cost_parts = alternative.as_ref().map(|alternative| alternative.parts.clone());
+        let target = spell_target(&considered);
         if let Some(alternative) = alternative {
             commands.entity(spell).insert(stack::CastWithAlternativeCost(alternative));
         }
@@ -787,7 +797,7 @@ fn ask_for_targets(
             &mut commands,
             spell,
             controller,
-            &definition.additional_cast_costs(),
+            &considered.additional_cast_costs(),
         ) {
             continue;
         }
@@ -878,8 +888,12 @@ fn take_the_chosen_targets(
             target,
             targeted_by: spell,
         }));
+        let form = alternatives.get(spell).map_or(terms::CastForm::Normal, |alternative| {
+            terms::CastForm::Alternative(alternative.id)
+        });
+        let considered = form.considered_definition(definition);
         let base_mana =
-            alternatives.get(spell).map_or(definition.cost, |alternative| alternative.mana);
+            alternatives.get(spell).map_or(considered.cost, |alternative| alternative.mana);
         let additional_mana = additionals
             .get(spell)
             .map_or_else(|_| cards::Cost::default(), |additional| additional.mana);

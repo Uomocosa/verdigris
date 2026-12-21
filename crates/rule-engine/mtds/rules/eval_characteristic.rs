@@ -42,7 +42,13 @@ pub fn eval_characteristic<E: EventArgs>(
                     ?live,
                     "characteristic answer read"
                 );
-                last_known.or(live)
+                if let Some(last_known) = last_known {
+                    return Some(last_known);
+                }
+                if answers.is_on_stack(entity) {
+                    return answers.characteristics(entity, look_back).power_toughness;
+                }
+                live
             })
             .and_then(|effective| match characteristic {
                 rules::Characteristic::Power => Some(effective.power),

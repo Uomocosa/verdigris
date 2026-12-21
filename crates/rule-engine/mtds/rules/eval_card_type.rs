@@ -36,6 +36,17 @@ pub fn eval_card_type(
             );
             return result;
         }
+        if answers.is_on_stack(subject) {
+            let result = answers.characteristics(subject, false).types.contains(&card);
+            bevy::log::trace!(
+                target: "verdigris::601.2a",
+                ?subject,
+                ?card,
+                result,
+                "eval card type of a spell on the stack from its current characteristics (708.4)"
+            );
+            return result;
+        }
     }
     answers
         .definitions
