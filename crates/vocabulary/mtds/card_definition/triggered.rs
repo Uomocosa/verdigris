@@ -39,6 +39,7 @@ mod tests {
             event: another_creature().provided(ENTER).into(),
             intervening_if: None,
             effect: YOU.gain_life(1),
+            functions_in: None,
         };
         assert_eq!(
             triggered(definition, ability.clone())

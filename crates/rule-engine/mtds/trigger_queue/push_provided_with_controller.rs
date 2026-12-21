@@ -20,6 +20,16 @@ pub fn push_provided_with_controller<E: Event>(
             spell_or_ability: source,
         };
         for ability in answers.characteristics(source, true).triggered_abilities {
+            if !answers.triggered_ability_functions_in_zone(&ability, source) {
+                bevy::log::trace!(
+                    target: "verdigris::603.2",
+                    source = ?source,
+                    event = ?E::ID,
+                    functions_in = ?ability.functions_in,
+                    "trigger check: ability does not function from its source's zone (113.6)"
+                );
+                continue;
+            }
             let abilities::TriggerEvent::Provided {
                 subject,
                 definition,
@@ -78,20 +88,27 @@ mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
     use crate::BATTLEFIELD;
+    use crate::HAND;
     use crate::events;
     use crate::rules;
     use crate::stack;
     use crate::testing::*;
     use vocabulary::logic;
+    use vocabulary::logic::event::Event;
 
     use super::push_provided_with_controller;
 
     #[test]
     fn test_usage() -> TestResult {
-        let (mut game, [p1, p2]) =
-            MockGame::new([P1.battlefield([RIGHTEOUS_CAUSE, GRIZZLY_BEARS]), P2]);
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.battlefield([RIGHTEOUS_CAUSE, GRIZZLY_BEARS, JACES_ERASURE]).hand([JACES_ERASURE]),
+            P2,
+        ]);
         let [cause] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(RIGHTEOUS_CAUSE)?;
         let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [jace_battlefield] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(JACES_ERASURE)?;
+        let [jace_hand] = game.player(p1).cards_in(HAND).exactly::<1>(JACES_ERASURE)?;
         game.pass_priority()?;
         game.app
             .world_mut()
@@ -114,6 +131,44 @@ mod tests {
                 assert_eq!(
                     queue[0].event_args.arg(events::Attack::ATTACKER),
                     Some(logic::ArgValue::Entity(*bears))
+                );
+                let draw = events::Draw {
+                    player: p1.id,
+                    amount: 1,
+                    cause: events::Draw::ID,
+                    drawn: Vec::new(),
+                };
+                let mut hand_queue = stack::TriggerQueue::default();
+                push_provided_with_controller(&mut hand_queue, &draw, [*jace_hand], None, &answers);
+                assert_eq!(
+                    hand_queue.len(),
+                    0,
+                    "113.6: a battlefield ability does not function from hand"
+                );
+                let mut battlefield_queue = stack::TriggerQueue::default();
+                push_provided_with_controller(
+                    &mut battlefield_queue,
+                    &draw,
+                    [*jace_battlefield],
+                    None,
+                    &answers,
+                );
+                assert_eq!(battlefield_queue.len(), 1);
+                let mut abilities = answers.characteristics(*jace_hand, true).triggered_abilities;
+                assert_eq!(abilities.len(), 1);
+                let plain = abilities.remove(0);
+                assert!(!answers.triggered_ability_functions_in_zone(&plain, *jace_hand));
+                assert!(answers.triggered_ability_functions_in_zone(&plain, *jace_battlefield));
+                let from_hand = plain.clone().functions_in(vocabulary::terms::ZoneName::Hand);
+                assert!(answers.triggered_ability_functions_in_zone(&from_hand, *jace_hand));
+                assert!(
+                    !answers.triggered_ability_functions_in_zone(&from_hand, *jace_battlefield)
+                );
+                let from_graveyard = plain.functions_in(vocabulary::terms::ZoneName::Graveyard);
+                assert!(!answers.triggered_ability_functions_in_zone(&from_graveyard, *jace_hand));
+                assert!(
+                    !answers
+                        .triggered_ability_functions_in_zone(&from_graveyard, *jace_battlefield)
                 );
             })
             .unwrap();

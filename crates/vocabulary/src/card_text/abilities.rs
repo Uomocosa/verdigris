@@ -21,6 +21,7 @@ where
         event: trigger.event,
         intervening_if: trigger.intervening_if,
         effect: effect(E::Handle::default()).into(),
+        functions_in: None,
     }
 }
 

@@ -1,3 +1,5 @@
+use atomic_delegate_macros::atomic_delegates;
+
 use crate::logic;
 use crate::terms;
 
@@ -10,4 +12,14 @@ pub struct TriggeredAbility {
     pub event: terms::TriggerEvent,
     pub intervening_if: Option<logic::Condition>,
     pub effect: logic::Effect,
+    /// 113.6b: the zone this ability states it functions in. `None` keeps the 113.6
+    /// default: the battlefield, or the stack for a spell's own cast triggers.
+    pub functions_in: Option<terms::ZoneName>,
+}
+
+#[atomic_delegates]
+impl TriggeredAbility {
+    /// 113.6b: this ability functions only from `zone` (702.59a graveyard, 702.94a hand).
+    #[must_use]
+    pub fn functions_in(self, zone: impl Into<terms::ZoneName>) -> Self {}
 }

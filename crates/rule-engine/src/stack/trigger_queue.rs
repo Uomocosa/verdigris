@@ -126,6 +126,7 @@ mod tests {
                 event: another_creature().provided(vocabulary::ENTER).into(),
                 intervening_if: None,
                 effect: YOU.gain_life(1),
+                functions_in: None,
             },
             event_args: stack::TriggerEventArgs::EMPTY,
             looks_back: false,

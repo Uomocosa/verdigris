@@ -22,8 +22,11 @@ use crate::stack;
 /// `drawn`, so a "whenever you draw a card" ability triggers once per card. A draw replaced by
 /// another effect never happens and writes no `Did`, and a draw from an empty library draws no
 /// card, so neither triggers. The drawn card is also a trigger source, so an ability that
-/// functions while its source is in hand sees its own draw; zone gating of triggered abilities
-/// is not yet modelled, so a drawn card's battlefield abilities are considered too.
+/// states it functions in hand sees its own draw: 113.6b “An ability that states which zones
+/// it functions in functions only from those zones.” An ability that states no zone keeps
+/// 113.6's default, “Abilities of all other objects usually function only while that object
+/// is on the battlefield”, so a drawn Jace's Erasure does not trigger on its own draw; the
+/// gate is `Rules::triggered_ability_functions_in_zone`, asked by every `push_provided`.
 pub fn r121_1_draw_triggers(
     mut draws: MessageReader<Did<events::Draw>>,
     mut queue: ResMut<stack::TriggerQueue>,
@@ -51,6 +54,7 @@ pub fn r121_1_draw_triggers(
 mod tests {
     use crate::BATTLEFIELD;
     use crate::GRAVEYARD;
+    use crate::HAND;
     use crate::LIBRARY;
     use crate::MAY;
     use crate::actions;
@@ -95,6 +99,46 @@ mod tests {
         game.tick();
         assert_eq!(game.player(p2).cards_in(LIBRARY).count(), 11);
         assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 1);
+        Ok(())
+    }
+
+    #[test]
+    fn drawing_jaces_erasure_itself_triggers_nothing() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::builder().turn(2, turns::Step::Upkeep).players([
+            P1.library([JACES_ERASURE, GRIZZLY_BEARS, LIGHTNING_BOLT]),
+            P2,
+        ]);
+        let [jace] = game.player(p1).cards_in(LIBRARY).exactly::<1>(JACES_ERASURE)?;
+        game.play([p1.pass_priority(), p2.pass_priority(), p1.pass_priority()])?;
+        assert!(game.moved(jace).to(HAND).of(p1));
+        let mut idle_ticks = 0;
+        while idle_ticks < 100 && (game.stack().count() > 0 || game.pending_choice().is_some()) {
+            match game.pending_choice() {
+                Some(actions::Choice::Pick(pick)) if pick.id == MAY => {
+                    game.play([p1.accept()])?;
+                    idle_ticks = 0;
+                }
+                Some(actions::Choice::Pick(_)) if game.target_choice().is_some() => {
+                    game.play([TestPlayerActions::of(p1).targeting(p2)])?;
+                    idle_ticks = 0;
+                }
+                _ => {
+                    idle_ticks += 1;
+                    if game.priority().holder.is_some() {
+                        game.pass_priority()?;
+                    } else {
+                        game.tick();
+                    }
+                }
+            }
+        }
+        game.tick();
+        assert_eq!(
+            game.player(p2).cards_in(LIBRARY).count(),
+            12,
+            "a card drawn into hand does not trigger its own battlefield ability"
+        );
+        assert_eq!(game.player(p2).cards_in(GRAVEYARD).count(), 0);
         Ok(())
     }
 }

@@ -224,6 +224,29 @@ impl Rules<'_, '_> {
         }
         default.iter().any(|zone| self.zones.contains(*zone, in_zone))
     }
+
+    #[must_use]
+    pub fn triggered_ability_functions_in_zone(
+        &self,
+        ability: &abilities::TriggeredAbility,
+        source: Entity,
+    ) -> bool {
+        let source_zone = self
+            .entities
+            .get(source)
+            .ok()
+            .and_then(|found| found.get::<zones::InZone>())
+            .map(|in_zone| **in_zone);
+        ability.functions_in.map_or_else(
+            || {
+                source_zone.is_none_or(|in_zone| {
+                    self.zones.contains(terms::ZoneName::Battlefield, in_zone)
+                        || self.zones.contains(terms::ZoneName::Stack, in_zone)
+                })
+            },
+            |zone| source_zone.is_some_and(|in_zone| self.zones.contains(zone, in_zone)),
+        )
+    }
 }
 
 #[rustfmt::skip]

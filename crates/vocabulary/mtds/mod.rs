@@ -32,6 +32,7 @@ pub mod subtypes;
 pub mod then;
 pub mod this;
 pub mod trigger_event;
+pub mod triggered_ability;
 pub mod type_line;
 pub mod variable_power_toughness;
 pub mod would;
