@@ -42,10 +42,7 @@ mod tests {
             functions_in: None,
         };
         assert_eq!(
-            triggered(definition, ability.clone())
-                .triggered_abilities()
-                .cloned()
-                .collect::<Vec<_>>(),
+            triggered(definition, ability.clone()).triggered_abilities().collect::<Vec<_>>(),
             [ability]
         );
     }

@@ -60,7 +60,7 @@ fn ask_for_trigger_targets(
             player: **controller,
             source: Some(instance),
             among: actions::Candidates::Matching {
-                filter: target.filter & !effects::Filter::source(),
+                filter: target.filter.clone(),
                 context: events::AbilityContext {
                     spell_or_ability: instance,
                 },

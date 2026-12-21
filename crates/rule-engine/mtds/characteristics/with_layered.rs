@@ -147,7 +147,7 @@ mod tests {
         );
         assert_eq!(gained_flying.keywords, vec![keywords::flying()], "613.1f");
         let warden = (testing::SOUL_WARDEN.definition)();
-        let gained_trigger = warden.triggered_abilities().next().unwrap().clone();
+        let gained_trigger = warden.triggered_abilities().next().unwrap();
         let gained_triggered = with_layered(
             characteristics,
             &effects::Layered::GainAbilities(vec![vocabulary::logic::Ability::from(

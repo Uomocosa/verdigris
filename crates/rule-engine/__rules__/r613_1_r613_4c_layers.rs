@@ -126,9 +126,10 @@ type LayerCard<'w, 's> = Query<
 /// 613.5's continual application also covers a static ability granted by another static ability:
 /// this pass records each object's layer output in `effects::LayerChanged`, and the settle loop
 /// runs another pass only when that output really changed, so 611.3a spawns the granted ability's
-/// effect in the same settle. No card grants a static ability yet (Backup, 702.165, lands later),
-/// so no game test reaches the chain; the loop is proved by the stub tests in
-/// `mtds/rules_plugin/settle_pipeline.rs`.
+/// effect in the same settle. A resolving ability can grant a static ability (Backup, 702.165:
+/// Chomping Kavu's granted "can't be blocked" ability, proved in `r611_3a_static_effects`); a
+/// static ability granting another static ability still has no game test, so the loop itself is
+/// proved by the stub tests in `mtds/rules_plugin/settle_pipeline.rs`.
 ///
 /// 613.6. If an effect starts to apply in one layer and/or sublayer, it will continue to be applied
 /// to the same set of objects in each other applicable layer and/or sublayer, even if the ability
@@ -201,7 +202,9 @@ pub fn r613_1_r613_4c_layers(
 mod tests {
     use bevy::ecs::system::RunSystemOnce;
 
+    use crate::actions;
     use crate::cards;
+    use crate::counters;
     use crate::effects;
     use crate::events;
     use crate::keywords;
@@ -359,6 +362,282 @@ mod tests {
                 );
             })
             .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn backup_grants_vigilance_and_a_counter_to_another_creature_until_end_of_turn() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([SIGILED_SENTINEL]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![2, W]),
+            P2,
+        ]);
+        let [sentinel_card] = game.player(p1).cards_in(HAND).exactly::<1>(SIGILED_SENTINEL)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(sentinel_card).pass_priority(), p2.pass_priority()])?;
+        game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.get::<counters::Counters>(bears).map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(1),
+            "702.165a: another creature gets the counter"
+        );
+        game.pass_priority()?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    answers
+                        .characteristics(*bears, false)
+                        .keywords
+                        .iter()
+                        .any(|keyword| keyword.id == keywords::vigilance().id),
+                    "702.165a/613.1f: another creature gains vigilance until end of turn"
+                );
+            })
+            .unwrap();
+        game.play([p1.end_turn(), p2.end_turn()])?;
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    !answers
+                        .characteristics(*bears, false)
+                        .keywords
+                        .iter()
+                        .any(|keyword| keyword.id == keywords::vigilance().id),
+                    "702.165a: the granted ability ends at cleanup"
+                );
+            })
+            .unwrap();
+        assert_eq!(
+            game.get::<counters::Counters>(bears).map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(1),
+            "702.165a: the counter stays after cleanup"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn backup_targeting_itself_gives_counters_only() -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([SIGILED_SENTINEL]).mana_pool(mana![2, W]), P2]);
+        let [sentinel_card] = game.player(p1).cards_in(HAND).exactly::<1>(SIGILED_SENTINEL)?;
+        game.play([p1.cast(sentinel_card).pass_priority(), p2.pass_priority()])?;
+        let [sentinel] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SIGILED_SENTINEL)?;
+        game.play([TestPlayerActions::of(p1).targeting(sentinel)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.get::<counters::Counters>(sentinel).map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(1),
+            "702.165a: the creature itself gets the counter"
+        );
+        let grants = game.with_query::<&effects::ContinuousEffect, usize>(|granted| {
+            granted
+                .iter()
+                .filter(|effect| {
+                    effect.affected == sentinel
+                        && matches!(
+                            effect.modification,
+                            effects::Modification::Characteristic(effects::Layered::GainAbilities(
+                                _
+                            ))
+                        )
+                })
+                .count()
+        });
+        assert_eq!(
+            grants, 0,
+            "702.165a: targeting itself gains no additional abilities"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn backup_does_not_grant_an_ability_printed_above_it() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CRAGSMASHER_YETI]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![4, R, R]),
+            P2,
+        ]);
+        let [yeti_card] = game.player(p1).cards_in(HAND).exactly::<1>(CRAGSMASHER_YETI)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(yeti_card).pass_priority(), p2.pass_priority()])?;
+        game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.pass_priority()?;
+        assert_eq!(
+            game.get::<counters::Counters>(bears).map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(2),
+            "702.165a: Backup 2 puts two counters on another creature"
+        );
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let characteristics = answers.characteristics(*bears, false);
+                assert!(
+                    characteristics
+                        .keywords
+                        .iter()
+                        .any(|keyword| keyword.id == keywords::trample().id),
+                    "702.165a: the target gains trample, printed below backup"
+                );
+                assert!(
+                    characteristics.activated_abilities.is_empty(),
+                    "702.165a: mountaincycling, printed above backup, is not granted"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn backup_grant_still_happens_when_the_source_leaves_in_response() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([SIGILED_SENTINEL]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![2, W]),
+            P2.hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [sentinel_card] = game.player(p1).cards_in(HAND).exactly::<1>(SIGILED_SENTINEL)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+        game.play([p1.cast(sentinel_card).pass_priority(), p2.pass_priority()])?;
+        let [sentinel] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(SIGILED_SENTINEL)?;
+        game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        game.play([p1.pass_priority()])?;
+        game.play([p2.cast(murder).targeting(sentinel).pass_priority()])?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        game.pass_priority()?;
+        assert!(
+            game.moved(sentinel).to(GRAVEYARD).of(p1),
+            "702.165d setup: the source left in response"
+        );
+        assert_eq!(
+            game.get::<counters::Counters>(bears).map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(1),
+            "702.165d: the counter still happens"
+        );
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                assert!(
+                    answers
+                        .characteristics(*bears, false)
+                        .keywords
+                        .iter()
+                        .any(|keyword| keyword.id == keywords::vigilance().id),
+                    "702.165d: the granted abilities were fixed as the ability was put on the stack"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    fn each_backup_of_conclave_sledge_captain_grants_its_triggered_ability() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CONCLAVE_SLEDGE_CAPTAIN]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![5, G]),
+            P2,
+        ]);
+        let [captain_card] =
+            game.player(p1).cards_in(HAND).exactly::<1>(CONCLAVE_SLEDGE_CAPTAIN)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(captain_card).pass_priority(), p2.pass_priority()])?;
+        let instances: Vec<bevy::prelude::Entity> = game
+            .pending_choice()
+            .and_then(|choice| match choice {
+                actions::Choice::Pick(pick) => {
+                    pick.fixed().map(|set| set.iter().copied().collect())
+                }
+                _ => None,
+            })
+            .unwrap_or_default();
+        assert_eq!(
+            instances.len(),
+            3,
+            "702.165a: each backup triggers separately"
+        );
+        game.play([p1.order_triggers([instances[0], instances[1], instances[2]])])?;
+        for _ in 0..3 {
+            game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        }
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        game.pass_priority()?;
+        assert_eq!(
+            game.get::<counters::Counters>(bears).map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(3),
+            "702.165a: three backups put three counters on another creature"
+        );
+        game.app
+            .world_mut()
+            .run_system_once(move |answers: rules::Rules| {
+                let characteristics = answers.characteristics(*bears, false);
+                assert!(
+                    characteristics
+                        .keywords
+                        .iter()
+                        .any(|keyword| keyword.id == keywords::trample().id),
+                    "702.165a: the target gains trample"
+                );
+                assert_eq!(
+                    characteristics.triggered_abilities.len(),
+                    3,
+                    "702.165a: the target gains one triggered ability per backup"
+                );
+            })
+            .unwrap();
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "known bug: a triggered ability reads its triggering event's amount as 0 at resolution (damage_amount is FromArg against the AbilityContext, not the stored event), so Conclave Sledge-Captain's granted combat-damage trigger puts no counters; expected: 608.2h information is determined when the effect is applied, from the triggering event; fix: resolve FromArg amounts from the AbilityOnStack event snapshot"]
+    fn granted_conclave_trigger_puts_counters_for_combat_damage_dealt() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CONCLAVE_SLEDGE_CAPTAIN]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![5, G]),
+            P2,
+        ]);
+        let [captain_card] =
+            game.player(p1).cards_in(HAND).exactly::<1>(CONCLAVE_SLEDGE_CAPTAIN)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(captain_card).pass_priority(), p2.pass_priority()])?;
+        let instances: Vec<bevy::prelude::Entity> = game
+            .pending_choice()
+            .and_then(|choice| match choice {
+                actions::Choice::Pick(pick) => {
+                    pick.fixed().map(|set| set.iter().copied().collect())
+                }
+                _ => None,
+            })
+            .unwrap_or_default();
+        assert_eq!(
+            instances.len(),
+            3,
+            "702.165a: each backup triggers separately"
+        );
+        game.play([p1.order_triggers([instances[0], instances[1], instances[2]])])?;
+        for _ in 0..3 {
+            game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        }
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        game.pass_priority()?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+            p1.pass_priority(),
+        ])?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        game.pass_priority_all()?;
+        assert_eq!(
+            game.get::<counters::Counters>(bears).map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(18),
+            "702.165a: each granted triggered ability fires, putting 5 more counters three times"
+        );
         Ok(())
     }
 

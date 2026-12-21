@@ -24,7 +24,7 @@ pub fn from_printed(
         colors: definition.colors(),
         power_toughness: definition.power_toughness,
         keywords,
-        triggered_abilities: definition.triggered_abilities().cloned().collect(),
+        triggered_abilities: definition.triggered_abilities().collect(),
         activated_abilities: definition.activated_abilities().cloned().collect(),
         continuous_abilities: definition.continuous_abilities().cloned().collect(),
         replacement_abilities: definition.replacement_abilities().cloned().collect(),

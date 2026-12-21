@@ -170,6 +170,9 @@ pub const VAMPIRE: terms::SubtypeId = terms::SubtypeId("205.3m/vampire");
 pub const WALL: terms::SubtypeId = terms::SubtypeId("205.3m/wall");
 pub const ISLAND: terms::SubtypeId = terms::SubtypeId("205.3i/island");
 pub const JACKAL: terms::SubtypeId = terms::SubtypeId("205.3m/jackal");
+pub const ELEPHANT: terms::SubtypeId = terms::SubtypeId("205.3m/elephant");
+pub const KAVU: terms::SubtypeId = terms::SubtypeId("205.3m/kavu");
+pub const YETI: terms::SubtypeId = terms::SubtypeId("205.3m/yeti");
 pub const KITHKIN: terms::SubtypeId = terms::SubtypeId("205.3m/kithkin");
 pub const KOR: terms::SubtypeId = terms::SubtypeId("205.3m/kor");
 pub const KNIGHT: terms::SubtypeId = terms::SubtypeId("205.3m/knight");
@@ -224,6 +227,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     DWARF,
     ELDRAZI,
     ELEMENTAL,
+    ELEPHANT,
     ELF,
     FAERIE,
     GERM,
@@ -235,6 +239,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     IMP,
     INSECT,
     JACKAL,
+    KAVU,
     KITHKIN,
     KOR,
     KNIGHT,
@@ -266,6 +271,7 @@ pub const CREATURE_TYPES: &[terms::SubtypeId] = &[
     WIZARD,
     WOLF,
     WURM,
+    YETI,
     ZOMBIE,
 ];
 

@@ -72,6 +72,7 @@ macro_rules! for_each_keyword_sample {
             harmonize => $crate::keywords::harmonize($crate::cost![5, R, R]),
             mayhem => $crate::keywords::mayhem($crate::cost![1, R]),
             bargain => $crate::keywords::bargain(),
+            backup => $crate::keywords::backup(1),
             rebound => $crate::keywords::rebound(),
             warp => $crate::keywords::warp($crate::cost![3]),
             morph => $crate::keywords::morph($crate::cost![2]),

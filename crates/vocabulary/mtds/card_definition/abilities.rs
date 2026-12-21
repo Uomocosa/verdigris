@@ -51,7 +51,7 @@ mod tests {
         );
         assert_eq!(definition.keywords().collect::<Vec<_>>(), vec![vigilant]);
         assert_eq!(
-            definition.triggered_abilities().cloned().collect::<Vec<_>>(),
+            definition.triggered_abilities().collect::<Vec<_>>(),
             [triggered]
         );
         assert_eq!(

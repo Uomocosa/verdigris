@@ -716,6 +716,49 @@ mod tests {
     }
 
     #[test]
+    fn backup_grants_chomping_kavus_static_ability_to_another_creature() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([CHOMPING_KAVU]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![3, G]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [kavu_card] = game.player(p1).cards_in(HAND).exactly::<1>(CHOMPING_KAVU)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [blocker_bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p1.cast(kavu_card).pass_priority(), p2.pass_priority()])?;
+        game.play([TestPlayerActions::of(p1).targeting(bears)])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.get::<crate::counters::Counters>(bears)
+                .map(|held| held.get(crate::PLUS_ONE_PLUS_ONE)),
+            Some(1),
+            "702.165a setup: the target got its counter"
+        );
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([bears]),
+            p1.pass_to(turns::Step::DeclareBlockers),
+            p2.pass_to(turns::Step::DeclareBlockers),
+            p1.pass_priority(),
+        ])?;
+        let assignments = vec![actions::BlockAssignment {
+            blocker: blocker_bears.into(),
+            attacker: bears.into(),
+        }];
+        game.act(p2, actions::Action::DeclareBlockers(assignments.clone()))?;
+        assert!(
+            matches!(
+                game.last_rejection(),
+                Some(actions::Rejected::CannotBlock { assignments: rejected, .. }) if *rejected == assignments
+            ),
+            "702.165a/613.1f: the granted static ability stops a blocker with power 2 or less, got {:?}",
+            game.last_rejection()
+        );
+        assert!(!game.is_blocking(blocker_bears));
+        Ok(())
+    }
+
+    #[test]
     fn test_bloodscent_hound_has_haste_while_an_opponent_is_at_ten_life() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([TEST_BLOODSCENT_HOUND]).mana_pool(mana![1, R]),

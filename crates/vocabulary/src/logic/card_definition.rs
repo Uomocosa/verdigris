@@ -66,7 +66,7 @@ impl CardDefinition {
     #[must_use]
     pub fn spell_ability(&self) -> Option<&logic::Effect> {}
 
-    pub fn triggered_abilities(&self) -> impl Iterator<Item = &terms::TriggeredAbility> {}
+    pub fn triggered_abilities(&self) -> impl Iterator<Item = terms::TriggeredAbility> + '_ {}
 
     pub fn activated_abilities(&self) -> impl Iterator<Item = &terms::ActivatedAbility> {}
 
