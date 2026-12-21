@@ -15,10 +15,12 @@ pub fn resolve_amount<E: Event>(
     fn recursion<E: Event>(amount: &terms::Amount, context: &rules::EffectContext<'_, E>) -> u32 {
         match amount {
             terms::Amount::Fixed(fixed) => *fixed,
-            terms::Amount::FromArg(id) => match context.event.arg(*id) {
-                Some(logic::ArgValue::Amount(found)) => found,
-                _ => 0,
-            },
+            terms::Amount::FromArg(id) => {
+                match context.answers.resolve_trigger_arg(*id, context.event) {
+                    Some(logic::ArgValue::Amount(found)) => found,
+                    _ => 0,
+                }
+            }
             terms::Amount::Characteristic(found) => {
                 context.answers.characteristic_amount(*found, context.event, context.source)
             }

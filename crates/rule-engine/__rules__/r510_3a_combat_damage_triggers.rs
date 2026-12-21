@@ -124,6 +124,33 @@ mod tests {
     }
 
     #[test]
+    fn conclave_sledge_captains_printed_ability_puts_that_many_counters_for_combat_damage_dealt()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([P1.battlefield([CONCLAVE_SLEDGE_CAPTAIN]), P2]);
+        let [captain] =
+            game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(CONCLAVE_SLEDGE_CAPTAIN)?;
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+            p1.declare_attackers([captain]),
+        ])?;
+        game.play([
+            p1.pass_to(turns::Step::CombatDamage),
+            p2.pass_to(turns::Step::CombatDamage),
+            p1.pass_priority(),
+        ])?;
+        assert_eq!(game.life(p2), 16);
+        assert!(game.trigger_sources().contains(&captain.into()));
+        game.play([p2.pass_priority()])?;
+        assert_eq!(
+            game.get::<counters::Counters>(captain).map(|held| held.get(PLUS_ONE_PLUS_ONE)),
+            Some(4),
+            "510.2/603.2: the printed ability puts that many (4) counters on it"
+        );
+        Ok(())
+    }
+
+    #[test]
     fn poisonous_creature_gives_poison_counters_when_its_combat_damage_trigger_resolves()
     -> TestResult {
         let (mut game, [p1, p2]) =

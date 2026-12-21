@@ -590,7 +590,6 @@ mod tests {
     }
 
     #[test]
-    #[ignore = "known bug: a triggered ability reads its triggering event's amount as 0 at resolution (damage_amount is FromArg against the AbilityContext, not the stored event), so Conclave Sledge-Captain's granted combat-damage trigger puts no counters; expected: 608.2h information is determined when the effect is applied, from the triggering event; fix: resolve FromArg amounts from the AbilityOnStack event snapshot"]
     fn granted_conclave_trigger_puts_counters_for_combat_damage_dealt() -> TestResult {
         let (mut game, [p1, p2]) = MockGame::new([
             P1.hand([CONCLAVE_SLEDGE_CAPTAIN]).battlefield([GRIZZLY_BEARS]).mana_pool(mana![5, G]),
@@ -630,6 +629,26 @@ mod tests {
             p2.pass_to(turns::Step::CombatDamage),
             p1.pass_priority(),
         ])?;
+        assert_eq!(
+            game.life(p2),
+            15,
+            "510.2: the 5-power bears deals 5 combat damage"
+        );
+        let instances: Vec<bevy::prelude::Entity> = game
+            .pending_choice()
+            .and_then(|choice| match choice {
+                actions::Choice::Pick(pick) => {
+                    pick.fixed().map(|set| set.iter().copied().collect())
+                }
+                _ => None,
+            })
+            .unwrap_or_default();
+        assert_eq!(
+            instances.len(),
+            3,
+            "603.3b: P1 orders the three granted triggers"
+        );
+        game.play([p1.order_triggers([instances[0], instances[1], instances[2]])])?;
         game.pass_priority_all()?;
         game.pass_priority_all()?;
         game.pass_priority_all()?;

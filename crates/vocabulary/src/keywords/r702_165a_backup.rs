@@ -41,11 +41,8 @@ use crate::prelude::*;
 /// already baked (702.165d).
 ///
 /// A granted triggered ability that reads the triggering event's amount (Conclave
-/// Sledge-Captain's "put that many +1/+1 counters on it") currently reads 0 at resolution: the
-/// amount is resolved against the resolving ability, not the stored triggering event, where
-/// 608.2h says "the answer is determined only once, when the effect is applied." The grant
-/// itself works (the ability is on the target and triggers); only the amount is wrong. This is
-/// the same for the printed ability on its own card today.
+/// Sledge-Captain's "put that many +1/+1 counters on it") reads it from the stored
+/// triggering event at resolution, as every other `TriggerArg` role does.
 #[must_use]
 pub fn backup(n: i32) -> logic::Keyword {
     logic::Keyword::from_params(ID, terms::KeywordAmount(n), |_| Vec::new())
