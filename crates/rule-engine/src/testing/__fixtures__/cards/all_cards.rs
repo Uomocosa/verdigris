@@ -139,6 +139,7 @@ pub const ALL_CARDS: &[testing::Card] = &[
     testing::MIND_ROT,
     testing::OGRE_WARRIOR_TOKEN,
     testing::OMINOUS_HARVEST,
+    testing::OJUTAIS_COMMAND,
     testing::OPTIMUS_PRIME_AUTOBOT_LEADER,
     testing::MINISTRANT_OF_OBLIGATION,
     testing::MITE_TOKEN,

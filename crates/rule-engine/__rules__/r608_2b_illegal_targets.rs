@@ -48,11 +48,23 @@ type FizzlingAbility<'w, 's> = Query<
 ///
 /// # Notes
 ///
-/// A modal spell's chosen mode is checked here against its own target (700.2c: “If a spell or
-/// ability targets one or more targets only if a particular mode is chosen for it, its
-/// controller will need to choose those targets only if they chose that mode.”). Checking each
-/// of several chosen modes' targets, and dropping only the modes whose targets are illegal,
-/// is the next job.
+/// A modal spell's chosen modes are each checked here against their own target (700.2c: “If a
+/// spell or ability targets one or more targets only if a particular mode is chosen for it, its
+/// controller will need to choose those targets only if they chose that mode.”). A mode whose
+/// target is still legal, and a mode that needs no target, stay; a mode whose target is illegal
+/// is dropped, so its instruction does not affect that target. If the spell has at least one
+/// target — a chosen mode with a target — and every such target is illegal, the spell does not
+/// resolve, and a chosen mode without a target does not happen either; with no targeted mode
+/// chosen it resolves normally, and with one legal target the untargeted modes happen. Two
+/// modes that chose the same target are two entries, so that target gone makes both illegal.
+///
+/// Known bug: dropping a mode also drops an untargeted follow-up instruction written inside
+/// that same mode; expected: “Other parts of the effect for which those targets are not illegal
+/// may still affect them.” No pool card reaches it: the only modal cards are Applied Biomancy
+/// and Red Elemental Blast, and each of their modes is a single targeted instruction. Fix: keep
+/// the mode but strip its target, once resolution can tell a stripped target from no target. A
+/// modal ability on the stack is not checked per mode here (the ability branch keeps its
+/// single-target check); no pool card is a modal ability.
 pub fn r608_2b_illegal_targets(
     mut resolutions: MessageReader<stack::Resolution>,
     mut commands: Commands,
@@ -73,27 +85,44 @@ pub fn r608_2b_illegal_targets(
                 continue;
             };
             if let Some(modes) = effect.modes() {
-                let Some(entry) = chosen_modes.and_then(|chosen| chosen.entries.first()) else {
+                let Some(chosen_modes) = chosen_modes else {
                     continue;
                 };
-                let Some(requirement) =
-                    modes.modes.get(entry.mode).and_then(|mode| mode.target.as_ref())
-                else {
+                if chosen_modes.entries.is_empty() {
                     continue;
-                };
-                let is_legal = entry
-                    .target
-                    .is_some_and(|target| targeting.is_legal_target(object, requirement, target));
-                bevy::log::trace!(
-                    target: "verdigris::608.2b",
-                    ?object,
-                    mode = entry.mode,
-                    target = ?entry.target,
-                    is_legal,
-                    "608.2b: whether the chosen mode's target is still legal"
-                );
-                if !is_legal {
+                }
+                let mut staying = Vec::new();
+                let mut dropped_targeted = false;
+                let mut has_legal_target = false;
+                for entry in chosen_modes.entries.clone() {
+                    let requirement =
+                        modes.modes.get(entry.mode).and_then(|mode| mode.target.as_ref());
+                    let Some(requirement) = requirement else {
+                        staying.push(entry);
+                        continue;
+                    };
+                    let is_legal = entry.target.is_some_and(|target| {
+                        targeting.is_legal_target(object, requirement, target)
+                    });
+                    bevy::log::trace!(
+                        target: "verdigris::608.2b",
+                        ?object,
+                        mode = entry.mode,
+                        target = ?entry.target,
+                        is_legal,
+                        "608.2b: whether the chosen mode's target is still legal"
+                    );
+                    if is_legal {
+                        has_legal_target = true;
+                        staying.push(entry);
+                    } else {
+                        dropped_targeted = true;
+                    }
+                }
+                if dropped_targeted && !has_legal_target {
                     burials.to_graveyard(object, CAUSE);
+                } else if dropped_targeted {
+                    commands.entity(object).insert(stack::ChosenModes { entries: staying });
                 }
                 continue;
             }
@@ -234,6 +263,178 @@ mod tests {
         assert!(game.stack().has_trigger(PERILOUS_MYR.trigger()));
         game.pass_priority_all()?;
         assert_eq!(game.damage(bears), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn biomancy_second_mode_still_happens_when_first_modes_target_is_gone() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([APPLIED_BIOMANCY, MURDER]).mana_pool(mana![G, U, 1, B, B]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+        ]);
+        let [biomancy] = game.player(p1).cards_in(HAND).exactly::<1>(APPLIED_BIOMANCY)?;
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [bears_1, bears_2] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+
+        game.play([
+            p1.cast(biomancy).choose_modes(&[0, 1]).targeting(bears_1).targeting(bears_2),
+            p1.cast(murder).targeting(bears_1).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears_1).to(GRAVEYARD).of(p2));
+        assert!(game.stack().has(APPLIED_BIOMANCY));
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(bears_2).to(HAND).of(p2));
+        assert!(game.moved(biomancy).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn biomancy_first_mode_still_happens_when_second_modes_target_gains_hexproof() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([APPLIED_BIOMANCY]).mana_pool(mana![G, U]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS])
+                .hand([RANGERS_GUILE])
+                .mana_pool(mana![G]),
+        ]);
+        let [biomancy] = game.player(p1).cards_in(HAND).exactly::<1>(APPLIED_BIOMANCY)?;
+        let [guile] = game.player(p2).cards_in(HAND).exactly::<1>(RANGERS_GUILE)?;
+        let [bears_1, bears_2] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+
+        game.play([
+            p1.cast(biomancy)
+                .choose_modes(&[0, 1])
+                .targeting(bears_1)
+                .targeting(bears_2)
+                .pass_priority(),
+            p2.cast(guile).targeting(bears_2).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        assert!(game.card(bears_2).is_in(BATTLEFIELD).of(p2));
+        assert!(game.stack().has(APPLIED_BIOMANCY));
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        game.tick();
+        assert_eq!(game.pt(bears_1), Some(crate::pt!(3, 3)));
+        assert!(game.card(bears_2).is_in(BATTLEFIELD).of(p2));
+        assert!(game.moved(biomancy).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn biomancy_does_not_resolve_when_both_modes_targets_are_gone() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([APPLIED_BIOMANCY, MURDER, MURDER]).mana_pool(mana![G, U, 1, B, B, 1, B, B]),
+            P2.battlefield([GRIZZLY_BEARS, GRIZZLY_BEARS]),
+        ]);
+        let [biomancy] = game.player(p1).cards_in(HAND).exactly::<1>(APPLIED_BIOMANCY)?;
+        let [murder_1, murder_2] = game.player(p1).cards_in(HAND).exactly::<2>(MURDER)?;
+        let [bears_1, bears_2] =
+            game.player(p2).cards_in(BATTLEFIELD).exactly::<2>(GRIZZLY_BEARS)?;
+
+        game.play([
+            p1.cast(biomancy).choose_modes(&[0, 1]).targeting(bears_1).targeting(bears_2),
+            p1.cast(murder_1).targeting(bears_1),
+            p1.cast(murder_2).targeting(bears_2).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears_2).to(GRAVEYARD).of(p2));
+        assert!(game.stack().has(APPLIED_BIOMANCY));
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(bears_1).to(GRAVEYARD).of(p2));
+        assert!(game.stack().has(APPLIED_BIOMANCY));
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(bears_1).to(GRAVEYARD).of(p2));
+        assert!(game.moved(bears_2).to(GRAVEYARD).of(p2));
+        assert!(game.moved(biomancy).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn biomancy_does_not_resolve_when_the_same_creature_for_both_modes_is_gone() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([APPLIED_BIOMANCY, MURDER]).mana_pool(mana![G, U, 1, B, B]),
+            P2.battlefield([GRIZZLY_BEARS]),
+        ]);
+        let [biomancy] = game.player(p1).cards_in(HAND).exactly::<1>(APPLIED_BIOMANCY)?;
+        let [murder] = game.player(p1).cards_in(HAND).exactly::<1>(MURDER)?;
+        let [bears] = game.player(p2).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([
+            p1.cast(biomancy).choose_modes(&[0, 1]).targeting(bears).targeting(bears),
+            p1.cast(murder).targeting(bears).pass_priority(),
+            p2.pass_priority(),
+        ])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert!(game.stack().has(APPLIED_BIOMANCY));
+
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p2));
+        assert!(game.moved(biomancy).to(GRAVEYARD).of(p1));
+        Ok(())
+    }
+
+    #[test]
+    fn ojutais_command_does_not_draw_when_its_only_target_is_gone() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]),
+            P2.hand([OJUTAIS_COMMAND, CANCEL]).mana_pool(mana![1, 1, W, U, 1, U, U]),
+        ]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [ojutais_command] = game.player(p2).cards_in(HAND).exactly::<1>(OJUTAIS_COMMAND)?;
+        let [cancel] = game.player(p2).cards_in(HAND).exactly::<1>(CANCEL)?;
+
+        game.play([p1.cast(bears).pass_priority()])?;
+        let [bears_on_stack] = game.stack().exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([
+            p2.cast(ojutais_command).choose_modes(&[2, 3]).targeting(bears_on_stack),
+            p2.cast(cancel).targeting(bears_on_stack).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.pass_priority_all()?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+
+        game.pass_priority_all()?;
+        assert_eq!(game.player(p2).cards_in(HAND).count(), 0);
+        assert!(game.moved(ojutais_command).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn ojutais_command_counters_and_draws_when_its_target_is_legal() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([GRIZZLY_BEARS]).mana_pool(mana![1, G]),
+            P2.hand([OJUTAIS_COMMAND]).mana_pool(mana![2, W, U]),
+        ]);
+        let [bears] = game.player(p1).cards_in(HAND).exactly::<1>(GRIZZLY_BEARS)?;
+        let [ojutais_command] = game.player(p2).cards_in(HAND).exactly::<1>(OJUTAIS_COMMAND)?;
+
+        game.play([p1.cast(bears).pass_priority()])?;
+        let [bears_on_stack] = game.stack().exactly::<1>(GRIZZLY_BEARS)?;
+        game.play([p2.cast(ojutais_command).choose_modes(&[2, 3]).targeting(bears_on_stack)])?;
+        game.pass_priority_all()?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        assert_eq!(game.player(p2).cards_in(HAND).count(), 1);
+        assert!(game.moved(ojutais_command).to(GRAVEYARD).of(p2));
+        Ok(())
+    }
+
+    #[test]
+    fn ojutais_command_with_no_targeted_mode_chosen_resolves() -> TestResult {
+        let (mut game, [p1, _p2]) =
+            MockGame::new([P1.hand([OJUTAIS_COMMAND]).mana_pool(mana![2, W, U]), P2]);
+        let [ojutais_command] = game.player(p1).cards_in(HAND).exactly::<1>(OJUTAIS_COMMAND)?;
+
+        game.play([p1.cast(ojutais_command).choose_modes(&[1, 3]).pass_priority()])?;
+        game.pass_priority_all()?;
+        assert_eq!(game.life(p1), 24);
+        assert_eq!(game.player(p1).cards_in(HAND).count(), 1);
+        assert!(game.moved(ojutais_command).to(GRAVEYARD).of(p1));
         Ok(())
     }
 

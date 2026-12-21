@@ -122,6 +122,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::OPTIMUS_PRIME_AUTOBOT_LEADER,
     testing::OX_OF_AGONAS,
     testing::NEGATE,
+    testing::OJUTAIS_COMMAND,
     testing::PERILOUS_MYR,
     testing::POUNCING_JAGUAR,
     testing::PULL_FROM_ETERNITY,

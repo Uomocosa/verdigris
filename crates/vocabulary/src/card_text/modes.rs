@@ -12,6 +12,11 @@ pub fn choose_one_or_both<const N: usize>(modes: [logic::Effect; N]) -> logic::E
 }
 
 #[must_use]
+pub fn choose_two<const N: usize>(modes: [logic::Effect; N]) -> logic::Effect {
+    choose_modes(modes, terms::ModeCount::exactly(2))
+}
+
+#[must_use]
 pub fn choose_one_or_more<const N: usize>(modes: [logic::Effect; N]) -> logic::Effect {
     choose_modes(modes, terms::ModeCount::one_or_more())
 }
