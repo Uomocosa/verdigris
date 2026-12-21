@@ -72,6 +72,13 @@ use vocabulary::terms;
 /// 608.2n: "As the final part of an ability's resolution, the ability is removed from the stack
 /// and ceases to exist."
 ///
+/// A `Choose` nested inside a held may never splits, so no rest was held for it, yet its
+/// request is outstanding: `settle_rest` holds a synthesized nothing rest for a spell the
+/// same way, or 608.2n would put the spell into the graveyard while the choice is still
+/// unanswered, where cipher's exile at 702.99a would find it gone. When that
+/// nothing rest's object has itself left the stack because the answered choice exiled it,
+/// the hold is dropped instead of run, or priority would never resume.
+///
 /// `settle_rest` drops a follow-up: a `creates(..).then(..)` follow-up written before a held
 /// `Choose` in the same effect is discarded (`(None, true)` with the follow-up), and a held rest
 /// with no request and a follow-up returns the follow-up without the rest. That differs from
@@ -307,8 +314,30 @@ fn settle_rest(
     may: &mut stack::ResolutionMayState,
     spell: Entity,
     choose_requests: u32,
+    is_spell: bool,
 ) -> (Option<logic::Effect>, bool) {
     let Some(rest) = held_rest else {
+        if is_spell && choose_requests > 0 && then.is_none() {
+            let rest = logic::Effect {
+                kind: terms::EffectKind::Nothing,
+                follow_ups: [None, None, None, None],
+                then: None,
+                target: None,
+                affected: None,
+                duration: terms::Duration::Instant,
+                may: None,
+                object: None,
+            };
+            if hold_choose_rest(may, spell, rest, choose_requests) {
+                bevy::log::trace!(
+                    target: "verdigris::608.2c",
+                    ?spell,
+                    choose_requests,
+                    "holding resolution for an unanswered choose with no following instruction"
+                );
+                return (None, true);
+            }
+        }
         return (then, false);
     };
     if hold_choose_rest(may, spell, rest.clone(), choose_requests) {
@@ -490,6 +519,14 @@ fn resolve_instruction(
         return None;
     };
     if !lookups.in_zone.get(spell).is_ok_and(|zone| answers.zones.contains(STACK, **zone)) {
+        let holds_nothing_rest = may.pending == Some(spell)
+            && matches!(
+                may.choose_rest.as_ref().map(|rest| &rest.kind),
+                Some(terms::EffectKind::Nothing)
+            );
+        if holds_nothing_rest {
+            let _ = take_choose_rest(&mut may, spell);
+        }
         state.apply(world);
         return None;
     }
@@ -547,7 +584,9 @@ fn resolve_instruction(
     }
     let (then, objects, choose_requests, output_count) =
         write_outputs(&effect, &context, &mut commands);
-    let (then, held_choose) = settle_rest(held_rest, then, &mut may, spell, choose_requests);
+    let is_spell = lookups.abilities.get(spell).is_err();
+    let (then, held_choose) =
+        settle_rest(held_rest, then, &mut may, spell, choose_requests, is_spell);
     trace_done(
         spell,
         is_first,

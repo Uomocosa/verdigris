@@ -143,6 +143,7 @@ pub mod r702_94a_miracle;
 pub mod r702_95a_soulbond;
 pub mod r702_97a_scavenge;
 pub mod r702_98a_unleash;
+pub mod r702_99a_r702_99b_r702_99c_cipher;
 pub mod r702_9b_flying;
 
 pub use r702_2c_deathtouch as deathtouch;
@@ -329,6 +330,8 @@ pub use r702_97a_scavenge as scavenge;
 pub use r702_97a_scavenge::scavenge;
 pub use r702_98a_unleash as unleash;
 pub use r702_98a_unleash::unleash;
+pub use r702_99a_r702_99b_r702_99c_cipher as cipher;
+pub use r702_99a_r702_99b_r702_99c_cipher::cipher;
 pub use r702_100a_evolve as evolve;
 pub use r702_100a_evolve::evolve;
 pub use r702_104a_r702_104b_tribute as tribute;

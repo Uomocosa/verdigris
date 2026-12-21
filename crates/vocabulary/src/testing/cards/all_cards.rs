@@ -98,6 +98,7 @@ pub const REFERENCE_CARDS: &[testing::ReferenceCard] = &[
     testing::KROSAN_GRIP,
     testing::BROTHERHOOD_AMBUSHERS,
     testing::LABORATORY_MANIAC,
+    testing::LAST_THOUGHTS,
     testing::LUDEVICS_TEST_SUBJECT,
     testing::LATCHKEY_FAERIE,
     testing::LEYLINE_OF_ANTICIPATION,

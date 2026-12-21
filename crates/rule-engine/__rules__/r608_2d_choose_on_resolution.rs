@@ -264,11 +264,12 @@ fn apply_then(
 #[cfg(test)]
 mod tests {
     use crate::actions;
+    use crate::cards::LinkedObjects;
     use crate::mana;
     use crate::testing::prelude::*;
     use crate::testing::*;
     use crate::turns;
-    use crate::{BATTLEFIELD, GRAVEYARD, HAND};
+    use crate::{BATTLEFIELD, EXILE, GRAVEYARD, HAND};
     use vocabulary::ENTER;
     use vocabulary::card_text::{choose, put};
     use vocabulary::prelude::another_permanent;
@@ -429,6 +430,239 @@ mod tests {
                 .is_some_and(|pending| pending.is_none()),
             "608.2d: another permanent is required, so no may is offered"
         );
+        Ok(())
+    }
+
+    #[test]
+    fn last_thoughts_draws_then_may_be_encoded_on_a_chosen_creature() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LAST_THOUGHTS, LAST_THOUGHTS])
+                .mana_pool(mana![3, U, 3, U])
+                .battlefield([GRIZZLY_BEARS, WATCHWOLF]),
+            P2,
+        ]);
+        let [thoughts_1, thoughts_2] =
+            game.player(p1).cards_in(HAND).exactly::<2>(LAST_THOUGHTS)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [wolf] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(WATCHWOLF)?;
+
+        game.play([p1.cast(thoughts_1).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..40 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        assert_eq!(
+            game.player(p1).cards_in(HAND).count(),
+            2,
+            "608.2c: Last Thoughts draws a card before the cipher choice, in text order"
+        );
+        game.play([p1.accept()])?;
+        game.play([p1.choose([bears])])?;
+        for _ in 0..40 {
+            if game.player(p1).cards_in(EXILE).has(LAST_THOUGHTS) {
+                break;
+            }
+            game.tick();
+        }
+        assert!(
+            game.player(p1).cards_in(EXILE).has(LAST_THOUGHTS),
+            "702.99a: accepting exiles the card encoded on the chosen creature"
+        );
+        assert!(!game.player(p1).cards_in(GRAVEYARD).has(LAST_THOUGHTS));
+        let [exiled_1] = game.player(p1).cards_in(EXILE).exactly::<1>(LAST_THOUGHTS)?;
+        for _ in 0..40 {
+            let linked_to_bears =
+                game.app.world().get::<LinkedObjects>(exiled_1.into()).is_some_and(|linked| {
+                    linked.linked(vocabulary::keywords::cipher::ENCODED) == [*bears]
+                });
+            if linked_to_bears {
+                break;
+            }
+            game.tick();
+        }
+        let on_exiled = game.app.world().get::<LinkedObjects>(exiled_1.into());
+        assert!(
+            on_exiled.is_some_and(
+                |linked| linked.linked(vocabulary::keywords::cipher::ENCODED) == [*bears]
+            ),
+            "702.99b: the exiled card is encoded on the chosen creature"
+        );
+        let on_bears = game.app.world().get::<LinkedObjects>(bears.into());
+        assert!(
+            on_bears.is_some_and(
+                |linked| linked.linked(vocabulary::keywords::cipher::ENCODED) == [*exiled_1]
+            ),
+            "702.99b: the creature knows the card encoded on it"
+        );
+        assert!(game.card(wolf).is_in(BATTLEFIELD).of(p1));
+
+        for _ in 0..40 {
+            if game.priority_player() == Some(p1.id) {
+                break;
+            }
+            game.tick();
+        }
+        game.play([p1.cast(thoughts_2).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..40 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.tick();
+        }
+        game.play([p1.accept()])?;
+        game.play([p1.choose([bears])])?;
+        for _ in 0..40 {
+            let encoded = game.app.world().get::<LinkedObjects>(bears.into()).map_or(0, |linked| {
+                linked.linked(vocabulary::keywords::cipher::ENCODED).len()
+            });
+            if encoded == 2 {
+                break;
+            }
+            game.tick();
+        }
+        let on_bears = game.app.world().get::<LinkedObjects>(bears.into());
+        assert!(
+            on_bears
+                .is_some_and(
+                    |linked| linked.linked(vocabulary::keywords::cipher::ENCODED).len() == 2
+                ),
+            "702.99b: several cards can be encoded on one creature"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn declining_cipher_puts_last_thoughts_into_the_graveyard() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LAST_THOUGHTS]).mana_pool(mana![3, U]).battlefield([GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [thoughts] = game.player(p1).cards_in(HAND).exactly::<1>(LAST_THOUGHTS)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast(thoughts).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.decline()])?;
+        game.tick();
+        game.tick();
+        assert!(
+            game.moved(thoughts).to(GRAVEYARD).of(p1),
+            "702.99a: declining the may leaves the card to 608.2n's graveyard"
+        );
+        assert!(!game.player(p1).cards_in(EXILE).has(LAST_THOUGHTS));
+        let on_bears = game.app.world().get::<LinkedObjects>(bears.into());
+        assert!(
+            on_bears.is_none_or(|linked| linked
+                .linked(vocabulary::keywords::cipher::ENCODED)
+                .is_empty()),
+            "702.99b: nothing is encoded when the may is declined"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn last_thoughts_with_no_creature_to_encode_on_goes_to_the_graveyard_without_a_choice()
+    -> TestResult {
+        let (mut game, [p1, p2]) =
+            MockGame::new([P1.hand([LAST_THOUGHTS]).mana_pool(mana![3, U]), P2]);
+        let [thoughts] = game.player(p1).cards_in(HAND).exactly::<1>(LAST_THOUGHTS)?;
+
+        game.play([p1.cast(thoughts).pass_priority(), p2.pass_priority()])?;
+        for _ in 0..40 {
+            if game.player(p1).cards_in(GRAVEYARD).has(LAST_THOUGHTS) {
+                break;
+            }
+            game.tick();
+        }
+        assert!(
+            game.app
+                .world()
+                .get_resource::<actions::PendingChoice>()
+                .is_some_and(|pending| pending.is_none()),
+            "702.99a: no creature you control, so no question is asked"
+        );
+        assert!(game.moved(thoughts).to(GRAVEYARD).of(p1));
+        assert_eq!(
+            game.player(p1).cards_in(HAND).count(),
+            1,
+            "608.2c: the draw still happened"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn an_encoded_card_stays_exiled_when_the_creature_it_is_encoded_on_leaves_the_battlefield()
+    -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LAST_THOUGHTS]).mana_pool(mana![3, U]).battlefield([GRIZZLY_BEARS]),
+            P2.hand([MURDER]).mana_pool(mana![1, B, B]),
+        ]);
+        let [thoughts] = game.player(p1).cards_in(HAND).exactly::<1>(LAST_THOUGHTS)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+        let [murder] = game.player(p2).cards_in(HAND).exactly::<1>(MURDER)?;
+
+        game.play([p1.cast(thoughts).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        game.tick();
+        game.tick();
+        assert!(game.player(p1).cards_in(EXILE).has(LAST_THOUGHTS));
+        game.play([
+            p1.pass_priority(),
+            p2.cast(murder).targeting(bears).pass_priority(),
+            p1.pass_priority(),
+        ])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert!(game.moved(bears).to(GRAVEYARD).of(p1));
+        assert!(
+            game.player(p1).cards_in(EXILE).has(LAST_THOUGHTS),
+            "702.99c: the link ends when the creature leaves, and the card remains exiled"
+        );
+        Ok(())
+    }
+
+    #[test]
+    #[ignore = "needs cipher granted trigger and copy-card cast: 702.99a second ability (\"For as long as this card is encoded on that creature, that creature has 'Whenever this creature deals combat damage to a player, you may copy the encoded card and you may cast the copy without paying its mana cost.'\") is not modelled yet"]
+    fn encoded_creature_dealing_combat_damage_may_cast_a_copy_of_the_encoded_card() -> TestResult {
+        let (mut game, [p1, p2]) = MockGame::new([
+            P1.hand([LAST_THOUGHTS]).mana_pool(mana![3, U]).battlefield([GRIZZLY_BEARS]),
+            P2,
+        ]);
+        let [thoughts] = game.player(p1).cards_in(HAND).exactly::<1>(LAST_THOUGHTS)?;
+        let [bears] = game.player(p1).cards_in(BATTLEFIELD).exactly::<1>(GRIZZLY_BEARS)?;
+
+        game.play([p1.cast(thoughts).pass_priority(), p2.pass_priority()])?;
+        game.play([p1.accept()])?;
+        game.tick();
+        game.tick();
+        assert!(game.player(p1).cards_in(EXILE).has(LAST_THOUGHTS));
+        let hand_before = game.player(p1).cards_in(HAND).count();
+        game.play([
+            p1.pass_to(turns::Step::DeclareAttackers),
+            p2.pass_to(turns::Step::DeclareAttackers),
+        ])?;
+        game.play([p1.declare_attackers([bears])])?;
+        for _ in 0..60 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.pass_priority_all()?;
+        }
+        game.play([p1.accept()])?;
+        for _ in 0..60 {
+            if game.pending_choice().is_some() {
+                break;
+            }
+            game.pass_priority_all()?;
+        }
+        game.play([p1.accept()])?;
+        game.play([p1.pass_priority(), p2.pass_priority()])?;
+        assert_eq!(
+            game.player(p1).cards_in(HAND).count(),
+            hand_before + 1,
+            "702.99a: the cast copy resolves and draws a card"
+        );
+        assert!(game.player(p1).cards_in(EXILE).has(LAST_THOUGHTS));
         Ok(())
     }
 
